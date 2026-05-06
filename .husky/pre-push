@@ -1,0 +1,2 @@
+echo "Building Next.js..."
+npm --prefix frontend run build

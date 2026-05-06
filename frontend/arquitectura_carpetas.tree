@@ -1,0 +1,69 @@
+src/
+├── app/                    # App Router (Next.js)
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── usuarios/
+│   │   ├── page.tsx
+│   │   ├── nuevo/page.tsx
+│   │   └── [id]/page.tsx
+│   ├── personal/
+│   │   ├── page.tsx
+│   │   └── [id]/page.tsx
+│   ├── fechas/
+│   │   └── page.tsx
+│   └── impresion/
+│       └── page.tsx
+│
+├── components/             # UI reutilizable
+│   ├── ui/
+│   │   ├── button.tsx
+│   │   ├── input.tsx
+│   │   └── modal.tsx
+│   ├── forms/
+│   │   ├── usuario-form.tsx
+│   │   └── personal-form.tsx
+│   └── tables/
+│       ├── usuarios-table.tsx
+│       └── personal-table.tsx
+│
+├── modules/                # lógica por dominio de acuerdo a las vistas de arriba 
+│   ├── usuarios/
+│   │   ├── api.ts
+│   │   ├── types.ts
+│   │   ├── hooks.ts
+│   │   └── utils.ts
+│   │
+│   ├── personal/
+│   │   ├── api.ts
+│   │   ├── types.ts
+│   │   └── hooks.ts
+│   │
+│   ├── fechas/
+│   │   ├── api.ts
+│   │   ├── utils.ts
+│   │   └── hooks.ts
+│   │
+│   └── impresion/
+│       ├── api.ts
+│       ├── templates.ts
+│       └── hooks.ts
+│
+├── services/               # por dominio como las vistas
+│    ├── usuarios.service.ts
+│    ├── personal.service.ts
+│    ├── fechas.service.ts
+│    ├── impresion.service.ts
+│    └── index.ts
+│
+├── hooks/                  # hooks globales
+│   └── useDebounce.ts
+│
+├── lib/                    # helpers generales
+│   ├── formatDate.ts
+│   └── constants.ts
+│
+├── schemas/                # validaciones (zod)
+│   ├── usuario.schema.ts
+│   └── personal.schema.ts
+│
+└── styles/

@@ -1,0 +1,33 @@
+{
+  "name": "plataforma_san_martin",
+  "version": "1.0.0",
+  "description": "Desarrollo de la plataforma de gestion proyecto san martin",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ceneris-team/Plataforma_San_Martin.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Ceneris-team/Plataforma_San_Martin/issues"
+  },
+  "homepage": "https://github.com/Ceneris-team/Plataforma_San_Martin#readme",
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.2",
+    "prettier": "^3.8.3"
+  },
+  "lint-staged": {
+    "frontend/**/*.{js,jsx,ts,tsx}": [
+      "npm --prefix frontend run lint:fix",
+      "npm --prefix frontend exec prettier --write"
+    ]
+  }
+}
