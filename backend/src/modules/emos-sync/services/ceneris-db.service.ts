@@ -1,0 +1,162 @@
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Pool } from 'pg';
+import {
+  CenerisEmoRaw,
+  CenerisEmoMapped,
+} from '../interfaces/ceneris-emo.interface';
+
+@Injectable()
+export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
+  private pool: Pool;
+
+  constructor(private readonly configService: ConfigService) {}
+
+  onModuleInit(): void {
+    const rawUrl = this.configService.get<string>('CENERIS_DB_URL')!;
+    // Parsear explícitamente para que pg reciba password como string en SASL
+    const parsed = new URL(rawUrl);
+    this.pool = new Pool({
+      host: parsed.hostname,
+      port: parseInt(parsed.port || '5432', 10),
+      database: parsed.pathname.slice(1),
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      max: 3,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+    });
+    console.log('[SIGMA:EmoSync] CenerisDbService pool inicializado');
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.pool) {
+      await this.pool.end();
+      console.log('[SIGMA:EmoSync] CenerisDbService pool cerrado');
+    }
+  }
+
+  async getEmosPorDni(dni: string): Promise<CenerisEmoMapped | null> {
+    try {
+      const result = await this.pool.query<CenerisEmoRaw>(
+        `SELECT
+          t.id::text AS trabajador_externo_id,
+          t.dni,
+          t.nombres,
+          t.apellido_paterno,
+          t.apellido_materno,
+          t.cargo,
+          t.activo,
+          e.id::text AS emo_id,
+          e.aptitud,
+          e.fecha_vencimiento,
+          e.tipo_emo,
+          e.estado,
+          e.restriccion,
+          e.archivo_pdf
+        FROM recursoshumanos_trabajador t
+        LEFT JOIN calidad_emo e ON e.trabajador_id = t.id
+        WHERE t.dni = $1 AND t.activo = true
+        ORDER BY e.fecha_vencimiento DESC NULLS LAST
+        LIMIT 1`,
+        [dni],
+      );
+      if (result.rows.length === 0) return null;
+      return this.mapRow(result.rows[0]);
+    } catch (error) {
+      console.log('[SIGMA:EmoSync] Error en getEmosPorDni:', error);
+      return null;
+    }
+  }
+
+  async getAllEmosVigentes(): Promise<CenerisEmoMapped[]> {
+    try {
+      const result = await this.pool.query<CenerisEmoRaw>(
+        `SELECT DISTINCT ON (t.id)
+          t.id::text AS trabajador_externo_id,
+          t.dni,
+          t.nombres,
+          t.apellido_paterno,
+          t.apellido_materno,
+          t.cargo,
+          t.activo,
+          e.id::text AS emo_id,
+          e.aptitud,
+          e.fecha_vencimiento,
+          e.tipo_emo,
+          e.estado,
+          e.restriccion,
+          e.archivo_pdf
+        FROM recursoshumanos_trabajador t
+        LEFT JOIN calidad_emo e ON e.trabajador_id = t.id
+        WHERE t.activo = true
+        ORDER BY t.id, e.fecha_vencimiento DESC NULLS LAST`,
+      );
+      return result.rows.map((row) => this.mapRow(row));
+    } catch (error) {
+      console.log('[SIGMA:EmoSync] Error en getAllEmosVigentes:', error);
+      return [];
+    }
+  }
+
+  async getEstadoConexion(): Promise<boolean> {
+    const timeout = new Promise<boolean>((_, reject) =>
+      setTimeout(() => reject(new Error('timeout')), 5000),
+    );
+    const check = async (): Promise<boolean> => {
+      const client = await this.pool.connect();
+      try {
+        await client.query('SELECT 1');
+        return true;
+      } finally {
+        client.release();
+      }
+    };
+    try {
+      return await Promise.race([check(), timeout]);
+    } catch {
+      return false;
+    }
+  }
+
+  async getUrlCertificadoPdf(
+    trabajadorExternoId: string,
+  ): Promise<string | null> {
+    try {
+      const result = await this.pool.query<{ archivo_pdf: string | null }>(
+        `SELECT e.archivo_pdf
+        FROM calidad_emo e
+        WHERE e.trabajador_id = $1
+        ORDER BY e.fecha_vencimiento DESC NULLS LAST
+        LIMIT 1`,
+        [trabajadorExternoId],
+      );
+      if (result.rows.length === 0) return null;
+      return result.rows[0].archivo_pdf ?? null;
+    } catch (error) {
+      console.log('[SIGMA:EmoSync] Error en getUrlCertificadoPdf:', error);
+      return null;
+    }
+  }
+
+  private mapRow(row: CenerisEmoRaw): CenerisEmoMapped {
+    return {
+      trabajadorExternoId: String(row.trabajador_externo_id),
+      dni: row.dni,
+      nombres: row.nombres,
+      apellidoPaterno: row.apellido_paterno,
+      apellidoMaterno: row.apellido_materno,
+      cargo: row.cargo,
+      activo: row.activo,
+      emoId: row.emo_id ? String(row.emo_id) : null,
+      aptitud: row.aptitud ?? null,
+      fechaVencimiento: row.fecha_vencimiento ?? null,
+      fechaEmision: null,
+      tipoEmo: row.tipo_emo ?? null,
+      estado: row.estado ?? null,
+      restriccion: row.restriccion ?? null,
+      archivoPdf: row.archivo_pdf ?? null,
+    };
+  }
+}

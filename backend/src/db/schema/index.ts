@@ -1,2 +1,2 @@
 export * from "./usuarios";
-// aqui los demas export de otras tablas....
+export * from "./personal";
