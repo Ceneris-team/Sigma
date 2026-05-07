@@ -14,6 +14,19 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
     AuthModule,
     UsuariosModule,
     EmosSyncModule,
+    ProyectosModule,
+    ClientesModule,
+    SedesMinérasModule,
+  ],
+  providers: [
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    },
   ],
   controllers: [AppController],
   providers: [
