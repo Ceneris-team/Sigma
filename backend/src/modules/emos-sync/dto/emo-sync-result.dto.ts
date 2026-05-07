@@ -1,8 +1,8 @@
 export class EmoSyncResultDto {
-  syncLogId: number;
+  syncLogId: string;
   estado: 'completado' | 'offline' | 'error';
-  iniciadoEn: Date;
-  finalizadoEn: Date | null;
+  iniciadoEn: string;
+  finalizadoEn: string | null;
   totalProcesados: number;
   totalNuevos: number;
   totalActualizados: number;

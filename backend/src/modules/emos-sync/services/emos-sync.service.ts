@@ -1,12 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { eq, desc } from 'drizzle-orm';
 import { db } from '../../../db';
-import {
-  emos,
-  emosStaging,
-  emosSyncLog,
-  personal,
-} from '../../../db/schema';
+import { emos, emosStaging, emosSyncLog, personal } from '../../../db/schema';
 import { CenerisDbService } from './ceneris-db.service';
 import { EmoSyncResultDto } from '../dto/emo-sync-result.dto';
 
@@ -15,18 +10,14 @@ export class EmosSyncService {
   constructor(private readonly cenerisDbService: CenerisDbService) {}
 
   async ejecutarSincronizacion(
-    trigger: 'cron' | 'manual',
-    usuarioId?: string,
+    mecanismo: 'cron' | 'manual',
+    ejecutadoPor?: string,
   ): Promise<EmoSyncResultDto> {
-    console.log(`[SIGMA:EmoSync] Iniciando sincronización — trigger: ${trigger}`);
+    console.log(`[SIGMA:EmoSync] Iniciando sincronización — mecanismo: ${mecanismo}`);
 
     const [logRecord] = await db
       .insert(emosSyncLog)
-      .values({
-        trigger,
-        usuarioId: usuarioId ? parseInt(usuarioId, 10) : null,
-        estado: 'en_proceso',
-      })
+      .values({ mecanismo, ejecutadoPor: ejecutadoPor ?? null })
       .returning();
 
     const online = await this.cenerisDbService.getEstadoConexion();
@@ -35,8 +26,7 @@ export class EmosSyncService {
       await db
         .update(emosSyncLog)
         .set({
-          finalizadoEn: new Date(),
-          estado: 'offline',
+          finalizadoEn: new Date().toISOString(),
           observaciones: 'OFFLINE: ceneris-db no disponible',
         })
         .where(eq(emosSyncLog.id, logRecord.id));
@@ -47,7 +37,7 @@ export class EmosSyncService {
         syncLogId: logRecord.id,
         estado: 'offline',
         iniciadoEn: logRecord.iniciadoEn,
-        finalizadoEn: new Date(),
+        finalizadoEn: new Date().toISOString(),
         totalProcesados: 0,
         totalNuevos: 0,
         totalActualizados: 0,
@@ -60,24 +50,25 @@ export class EmosSyncService {
     const totales = { procesados: 0, nuevos: 0, actualizados: 0, descartados: 0 };
 
     for (const registro of registrosCeneris) {
+      const fechaVencimientoStr = toDateStr(registro.fechaVencimiento);
+      const fechaEmisionStr = toDateStr(registro.fechaEmision);
+
       const [stagingRecord] = await db
         .insert(emosStaging)
         .values({
           syncLogId: logRecord.id,
-          dni: registro.dni,
-          trabajadorExternoId: registro.trabajadorExternoId,
-          nombres: registro.nombres,
-          apellidoPaterno: registro.apellidoPaterno,
-          apellidoMaterno: registro.apellidoMaterno,
-          cargo: registro.cargo,
-          emoIdExterno: registro.emoId,
-          aptitud: registro.aptitud,
-          fechaVencimiento: registro.fechaVencimiento,
-          fechaEmision: registro.fechaEmision,
-          tipoEmo: registro.tipoEmo,
-          estadoEmo: registro.estado,
-          restriccion: registro.restriccion,
-          archivoPdf: registro.archivoPdf,
+          dniPersonal: registro.dni,
+          refExternaId: registro.emoId ?? registro.trabajadorExternoId,
+          fechaEmision: fechaEmisionStr,
+          fechaVencimiento: fechaVencimientoStr,
+          estadoAptitudRaw: registro.aptitud,
+          restriccionesRaw: registro.restriccion,
+          datosClinicosJson: {
+            tipoEmo: registro.tipoEmo,
+            archivoPdf: registro.archivoPdf,
+            nombres: registro.nombres,
+            apellidos: registro.apellidoPaterno,
+          },
           estadoSync: 'pendiente',
         })
         .returning();
@@ -90,26 +81,22 @@ export class EmosSyncService {
       if (!personalRecord) {
         await db
           .update(emosStaging)
-          .set({
-            estadoSync: 'descartado',
-            motivoDescarte: 'Personal no encontrado en SIGMA',
-          })
+          .set({ estadoSync: 'descartado', errorMensaje: 'Personal no encontrado en SIGMA' })
           .where(eq(emosStaging.id, stagingRecord.id));
         totales.descartados++;
         continue;
       }
 
-      if (!registro.emoId || !registro.fechaVencimiento || !registro.aptitud) {
+      if (!registro.emoId || !fechaVencimientoStr || !registro.aptitud) {
         await db
           .update(emosStaging)
-          .set({
-            estadoSync: 'descartado',
-            motivoDescarte: 'Sin EMO vigente en ceneris-db',
-          })
+          .set({ estadoSync: 'descartado', errorMensaje: 'Sin EMO vigente en ceneris-db' })
           .where(eq(emosStaging.id, stagingRecord.id));
         totales.descartados++;
         continue;
       }
+
+      const estadoAptitud = mapAptitud(registro.aptitud);
 
       const [emoExistente] = await db
         .select()
@@ -120,38 +107,30 @@ export class EmosSyncService {
         await db.insert(emos).values({
           personalId: personalRecord.id,
           refExternaId: registro.emoId,
-          fechaEmision: registro.fechaEmision,
-          fechaVencimiento: registro.fechaVencimiento,
-          aptitud: registro.aptitud,
+          stagingId: stagingRecord.id,
+          fechaEmision: fechaEmisionStr ?? new Date().toISOString().split('T')[0],
+          fechaVencimiento: fechaVencimientoStr,
+          estadoAptitud,
           restricciones: registro.restriccion,
-          tipoEmo: registro.tipoEmo,
           vigente: true,
           fuenteOrigen: 'sistema_externo',
-          archivoPdfUrl: registro.archivoPdf,
         });
         totales.nuevos++;
-      } else if (
-        emoExistente.fechaVencimiento?.getTime() !==
-        registro.fechaVencimiento.getTime()
-      ) {
+      } else if (emoExistente.fechaVencimiento !== fechaVencimientoStr) {
         await db
           .update(emos)
           .set({
-            fechaVencimiento: registro.fechaVencimiento,
-            aptitud: registro.aptitud,
+            fechaVencimiento: fechaVencimientoStr,
+            estadoAptitud,
             restricciones: registro.restriccion,
-            archivoPdfUrl: registro.archivoPdf,
-            updatedAt: new Date(),
+            updatedAt: new Date().toISOString(),
           })
           .where(eq(emos.id, emoExistente.id));
         totales.actualizados++;
       } else {
         await db
           .update(emosStaging)
-          .set({
-            estadoSync: 'descartado',
-            motivoDescarte: 'Sin cambios respecto al registro existente',
-          })
+          .set({ estadoSync: 'descartado', errorMensaje: 'Sin cambios respecto al registro existente' })
           .where(eq(emosStaging.id, stagingRecord.id));
         totales.descartados++;
         continue;
@@ -159,20 +138,20 @@ export class EmosSyncService {
 
       await db
         .update(emosStaging)
-        .set({ estadoSync: 'procesado' })
+        .set({ estadoSync: 'procesado', procesadoEn: new Date().toISOString() })
         .where(eq(emosStaging.id, stagingRecord.id));
 
       totales.procesados++;
     }
 
+    const finalizadoEn = new Date().toISOString();
     await db
       .update(emosSyncLog)
       .set({
-        finalizadoEn: new Date(),
-        estado: 'completado',
+        finalizadoEn,
+        totalRecibidos: registrosCeneris.length,
         totalProcesados: totales.procesados,
-        totalNuevos: totales.nuevos,
-        totalActualizados: totales.actualizados,
+        totalErrores: 0,
         totalDescartados: totales.descartados,
       })
       .where(eq(emosSyncLog.id, logRecord.id));
@@ -185,7 +164,7 @@ export class EmosSyncService {
       syncLogId: logRecord.id,
       estado: 'completado',
       iniciadoEn: logRecord.iniciadoEn,
-      finalizadoEn: new Date(),
+      finalizadoEn,
       totalProcesados: totales.procesados,
       totalNuevos: totales.nuevos,
       totalActualizados: totales.actualizados,
@@ -201,14 +180,24 @@ export class EmosSyncService {
     const [ultimoSync] = await db
       .select()
       .from(emosSyncLog)
-      .orderBy(desc(emosSyncLog.id))
+      .orderBy(desc(emosSyncLog.iniciadoEn))
       .limit(1);
 
     const online = await this.cenerisDbService.getEstadoConexion();
 
-    return {
-      ultimoSync: ultimoSync ?? null,
-      online,
-    };
+    return { ultimoSync: ultimoSync ?? null, online };
   }
+}
+
+function toDateStr(d: Date | string | null | undefined): string | null {
+  if (!d) return null;
+  if (typeof d === 'string') return d.split('T')[0];
+  return d.toISOString().split('T')[0];
+}
+
+function mapAptitud(aptitud: string): 'apto' | 'apto_con_restricciones' | 'no_apto' {
+  const lower = aptitud.toLowerCase();
+  if (lower.includes('no apto') || lower.includes('no_apto')) return 'no_apto';
+  if (lower.includes('restricci')) return 'apto_con_restricciones';
+  return 'apto';
 }

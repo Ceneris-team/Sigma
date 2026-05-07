@@ -1,0 +1,215 @@
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, time, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
+import { personal, usuarios } from "./auth"
+import { proyectos, agentesMonitoreo } from "./proyectos"
+import { equipos } from "./equipos"
+
+export const fichasMonitoreo = pgTable("fichas_monitoreo", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	personalId: uuid("personal_id").notNull(),
+	equipoId: uuid("equipo_id").notNull(),
+	agenteId: uuid("agente_id").notNull(),
+	fechaCampo: date("fecha_campo").notNull(),
+	horaInicio: time("hora_inicio").notNull(),
+	horaFin: time("hora_fin").notNull(),
+	dniEvaluado: varchar("dni_evaluado", { length: 15 }).notNull(),
+	nombreEvaluado: varchar("nombre_evaluado", { length: 200 }).notNull(),
+	puestoEvaluado: varchar("puesto_evaluado", { length: 150 }),
+	areaEvaluado: varchar("area_evaluado", { length: 150 }),
+	valorMin: numeric("valor_min", { precision: 10, scale: 4 }),
+	valorMax: numeric("valor_max", { precision: 10, scale: 4 }),
+	valorPico: numeric("valor_pico", { precision: 10, scale: 4 }),
+	valorTwa: numeric("valor_twa", { precision: 10, scale: 4 }),
+	unidad: varchar({ length: 30 }).notNull(),
+	limitePermisible: numeric("limite_permisible", { precision: 10, scale: 4 }),
+	superaLimite: boolean("supera_limite").default(false).notNull(),
+	puntoMonitoreo: varchar("punto_monitoreo", { length: 200 }),
+	estado: estadoFicha().default('borrador').notNull(),
+	pendienteOffline: boolean("pendiente_offline").default(false).notNull(),
+	notasCampo: text("notas_campo"),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
+	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops")),
+	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops"), table.agenteId.asc().nullsLast().op("date_ops")),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "fichas_monitoreo_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.personalId],
+		foreignColumns: [personal.id],
+		name: "fichas_monitoreo_personal_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.equipoId],
+		foreignColumns: [equipos.id],
+		name: "fichas_monitoreo_equipo_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.agenteId],
+		foreignColumns: [agentesMonitoreo.id],
+		name: "fichas_monitoreo_agente_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.creadoPor],
+		foreignColumns: [usuarios.id],
+		name: "fichas_monitoreo_creado_por_fkey"
+	}).onDelete("set null"),
+	check("fichas_monitoreo_check", sql`hora_fin > hora_inicio`),
+]);
+
+export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	fichaId: uuid("ficha_id").notNull(),
+	equipoId: uuid("equipo_id").notNull(),
+	archivoUrl: varchar("archivo_url", { length: 500 }).notNull(),
+	archivoNombre: varchar("archivo_nombre", { length: 255 }).notNull(),
+	formato: varchar({ length: 50 }),
+	extraccionOk: boolean("extraccion_ok").default(false).notNull(),
+	valorMinExtraido: numeric("valor_min_extraido", { precision: 10, scale: 4 }),
+	valorMaxExtraido: numeric("valor_max_extraido", { precision: 10, scale: 4 }),
+	valorTwaExtraido: numeric("valor_twa_extraido", { precision: 10, scale: 4 }),
+	graficaUrl: varchar("grafica_url", { length: 500 }),
+	alertaLimite: boolean("alerta_limite").default(false).notNull(),
+	errorExtraccion: text("error_extraccion"),
+	subidoPor: uuid("subido_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.fichaId],
+		foreignColumns: [fichasMonitoreo.id],
+		name: "ficha_archivos_equipo_ficha_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.equipoId],
+		foreignColumns: [equipos.id],
+		name: "ficha_archivos_equipo_equipo_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.subidoPor],
+		foreignColumns: [usuarios.id],
+		name: "ficha_archivos_equipo_subido_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const fichaFotos = pgTable("ficha_fotos", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	fichaId: uuid("ficha_id").notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	fechaCampo: date("fecha_campo").notNull(),
+	fotoUrl: varchar("foto_url", { length: 500 }).notNull(),
+	fotoNombre: varchar("foto_nombre", { length: 255 }),
+	orden: smallint().default(1).notNull(),
+	incluirInforme: boolean("incluir_informe").default(true).notNull(),
+	subidoPor: uuid("subido_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.fichaId],
+		foreignColumns: [fichasMonitoreo.id],
+		name: "ficha_fotos_ficha_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "ficha_fotos_proyecto_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.subidoPor],
+		foreignColumns: [usuarios.id],
+		name: "ficha_fotos_subido_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const fichaFirmas = pgTable("ficha_firmas", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	fichaId: uuid("ficha_id").notNull(),
+	rolFirmante: rolFirmante("rol_firmante").notNull(),
+	nombreFirmante: varchar("nombre_firmante", { length: 200 }),
+	dniFirmante: varchar("dni_firmante", { length: 15 }),
+	firmaImagenUrl: varchar("firma_imagen_url", { length: 500 }),
+	estadoFirma: varchar("estado_firma", { length: 20 }).default('capturada').notNull(),
+	firmadoEn: timestamp("firmado_en", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.fichaId],
+		foreignColumns: [fichasMonitoreo.id],
+		name: "ficha_firmas_ficha_id_fkey"
+	}).onDelete("cascade"),
+	unique("ficha_firmas_ficha_id_rol_firmante_key").on(table.fichaId, table.rolFirmante),
+	check("ficha_firmas_estado_firma_check", sql`(estado_firma)::text = ANY ((ARRAY['capturada'::character varying, 'pendiente'::character varying])::text[])`),
+]);
+
+export const informes = pgTable("informes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	tipoInforme: tipoInforme("tipo_informe").notNull(),
+	titulo: varchar({ length: 300 }).notNull(),
+	periodoInicio: date("periodo_inicio"),
+	periodoFin: date("periodo_fin"),
+	estado: estadoInforme().default('borrador').notNull(),
+	versionActual: smallint("version_actual").default(1).notNull(),
+	aprobadoPor: uuid("aprobado_por"),
+	aprobadoEn: timestamp("aprobado_en", { withTimezone: true, mode: 'string' }),
+	generadoPor: uuid("generado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("enum_ops"), table.tipoInforme.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops")),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "informes_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.aprobadoPor],
+		foreignColumns: [usuarios.id],
+		name: "informes_aprobado_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.generadoPor],
+		foreignColumns: [usuarios.id],
+		name: "informes_generado_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const informeVersiones = pgTable("informe_versiones", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	informeId: uuid("informe_id").notNull(),
+	numeroVersion: smallint("numero_version").notNull(),
+	archivoUrl: varchar("archivo_url", { length: 500 }).notNull(),
+	archivoNombre: varchar("archivo_nombre", { length: 255 }).notNull(),
+	formato: varchar({ length: 10 }).default('pdf').notNull(),
+	estado: varchar({ length: 20 }).default('borrador').notNull(),
+	notasRevision: text("notas_revision"),
+	generadoPor: uuid("generado_por"),
+	aprobadoPor: uuid("aprobado_por"),
+	aprobadoEn: timestamp("aprobado_en", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.informeId],
+		foreignColumns: [informes.id],
+		name: "informe_versiones_informe_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.generadoPor],
+		foreignColumns: [usuarios.id],
+		name: "informe_versiones_generado_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.aprobadoPor],
+		foreignColumns: [usuarios.id],
+		name: "informe_versiones_aprobado_por_fkey"
+	}).onDelete("set null"),
+	unique("informe_versiones_informe_id_numero_version_key").on(table.informeId, table.numeroVersion),
+	check("informe_versiones_formato_check", sql`(formato)::text = ANY ((ARRAY['pdf'::character varying, 'docx'::character varying])::text[])`),
+	check("informe_versiones_estado_check", sql`(estado)::text = ANY ((ARRAY['borrador'::character varying, 'aprobado'::character varying])::text[])`),
+]);

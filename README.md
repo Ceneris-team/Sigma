@@ -16,6 +16,29 @@ Sistema de gestión para el proyecto San Martín, compuesto por:
 
 ---
 
+# 🧩 Configuracion local
+
+1) Crear tu propio archivo de variables de entorno para el backend:
+
+- Ruta: `backend/.env`
+- Usa la plantilla: `backend/.env.example`
+
+2) Crear la BD y aplicar el schema (ajusta la ruta del .sql si aplica):
+
+```powershell
+psql -U postgres -c "CREATE DATABASE sigma_db;"
+psql -U postgres -d sigma_db -f sigma_schema.sql
+```
+
+3) Instalar dependencias del backend:
+
+```powershell
+cd backend
+npm install
+```
+
+---
+
 # 📦 Instalación inicial
 
 Desde la raíz del proyecto:

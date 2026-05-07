@@ -1,0 +1,203 @@
+import { pgTable, uuid, varchar, text, boolean, date, smallint, numeric, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
+import { personal, usuarios } from "./auth"
+
+export const clientes = pgTable("clientes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	razonSocial: varchar("razon_social", { length: 300 }).notNull(),
+	ruc: varchar({ length: 20 }),
+	contacto: varchar({ length: 150 }),
+	email: varchar({ length: 150 }),
+	telefono: varchar({ length: 30 }),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("clientes_ruc_key").on(table.ruc),
+]);
+
+export const sedesMineras = pgTable("sedes_mineras", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	nombre: varchar({ length: 200 }).notNull(),
+	ubicacion: varchar({ length: 300 }),
+	diasTraslado: smallint("dias_traslado").default(0).notNull(),
+	diasInduccion: smallint("dias_induccion").default(0).notNull(),
+	activa: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("sedes_mineras_nombre_key").on(table.nombre),
+]);
+
+export const agentesMonitoreo = pgTable("agentes_monitoreo", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	nombre: varchar({ length: 150 }).notNull(),
+	descripcion: text(),
+	metaPuntosPorDia: numeric("meta_puntos_por_dia", { precision: 5, scale: 2 }).default('5').notNull(),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("agentes_monitoreo_nombre_key").on(table.nombre),
+]);
+
+export const proyectos = pgTable("proyectos", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codigo: varchar({ length: 50 }),
+	nombre: varchar({ length: 300 }).notNull(),
+	clienteId: uuid("cliente_id").notNull(),
+	sedeMineraId: uuid("sede_minera_id").notNull(),
+	tipoServicio: varchar("tipo_servicio", { length: 150 }),
+	fechaInicio: date("fecha_inicio").notNull(),
+	fechaFin: date("fecha_fin").notNull(),
+	estado: estadoProyecto().default('en_planificacion').notNull(),
+	sustentoDocUrl: varchar("sustento_doc_url", { length: 500 }),
+	sustentoDocNombre: varchar("sustento_doc_nombre", { length: 255 }),
+	alertaFacturacion: boolean("alerta_facturacion").default(false).notNull(),
+	creadoPor: uuid("creado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_proyectos_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops")).where(sql`(estado <> ALL (ARRAY['completado'::estado_proyecto, 'cerrado'::estado_proyecto]))`),
+	index("idx_proyectos_fechas").using("btree", table.fechaInicio.asc().nullsLast().op("date_ops"), table.fechaFin.asc().nullsLast().op("date_ops")),
+	foreignKey({
+		columns: [table.clienteId],
+		foreignColumns: [clientes.id],
+		name: "proyectos_cliente_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.sedeMineraId],
+		foreignColumns: [sedesMineras.id],
+		name: "proyectos_sede_minera_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.creadoPor],
+		foreignColumns: [usuarios.id],
+		name: "proyectos_creado_por_fkey"
+	}).onDelete("set null"),
+	unique("proyectos_codigo_key").on(table.codigo),
+	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
+]);
+
+export const proyectoPersonal = pgTable("proyecto_personal", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	personalId: uuid("personal_id").notNull(),
+	rolEnProyecto: varchar("rol_en_proyecto", { length: 100 }),
+	fechaAsignacion: date("fecha_asignacion").notNull(),
+	fechaDesasignacion: date("fecha_desasignacion"),
+	asignadoPor: uuid("asignado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_proy_personal_activo").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.personalId.asc().nullsLast().op("uuid_ops")).where(sql`(fecha_desasignacion IS NULL)`),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "proyecto_personal_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.personalId],
+		foreignColumns: [personal.id],
+		name: "proyecto_personal_personal_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.asignadoPor],
+		foreignColumns: [usuarios.id],
+		name: "proyecto_personal_asignado_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const proyectosHistorial = pgTable("proyectos_historial", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	tipoCambio: tipoCambioProyecto("tipo_cambio").notNull(),
+	campoModificado: varchar("campo_modificado", { length: 100 }),
+	valorAnterior: text("valor_anterior"),
+	valorNuevo: text("valor_nuevo"),
+	motivo: text(),
+	estadoAnterior: varchar("estado_anterior", { length: 50 }),
+	estadoNuevo: varchar("estado_nuevo", { length: 50 }),
+	fechaInicioAnterior: date("fecha_inicio_anterior"),
+	fechaFinAnterior: date("fecha_fin_anterior"),
+	registradoPor: uuid("registrado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "proyectos_historial_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.registradoPor],
+		foreignColumns: [usuarios.id],
+		name: "proyectos_historial_registrado_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	agenteId: uuid("agente_id").notNull(),
+	puntosRequeridos: smallint("puntos_requeridos").notNull(),
+	metaPuntosPorDia: numeric("meta_puntos_por_dia", { precision: 5, scale: 2 }),
+	diasCampoEstimados: numeric("dias_campo_estimados", { precision: 6, scale: 2 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "proyecto_metas_monitoreo_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.agenteId],
+		foreignColumns: [agentesMonitoreo.id],
+		name: "proyecto_metas_monitoreo_agente_id_fkey"
+	}),
+	unique("proyecto_metas_monitoreo_proyecto_id_agente_id_key").on(table.agenteId, table.proyectoId),
+	check("proyecto_metas_monitoreo_puntos_requeridos_check", sql`puntos_requeridos >= 0`),
+]);
+
+export const cronogramaBloques = pgTable("cronograma_bloques", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	tipoBloque: tipoBloqueCronograma("tipo_bloque").notNull(),
+	fechaInicio: date("fecha_inicio").notNull(),
+	fechaFin: date("fecha_fin").notNull(),
+	orden: smallint().notNull(),
+	notas: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "cronograma_bloques_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	check("cronograma_bloques_check", sql`fecha_fin >= fecha_inicio`),
+]);
+
+export const cronogramaDias = pgTable("cronograma_dias", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	fecha: date().notNull(),
+	tipoDia: tipoDiaCronograma("tipo_dia").notNull(),
+	notas: text(),
+	registradoPor: uuid("registrado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_cronograma_dias_proy").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.tipoDia.asc().nullsLast().op("date_ops"), table.fecha.asc().nullsLast().op("date_ops")),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "cronograma_dias_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.registradoPor],
+		foreignColumns: [usuarios.id],
+		name: "cronograma_dias_registrado_por_fkey"
+	}).onDelete("set null"),
+	unique("cronograma_dias_proyecto_id_fecha_tipo_dia_key").on(table.fecha, table.proyectoId, table.tipoDia),
+]);
