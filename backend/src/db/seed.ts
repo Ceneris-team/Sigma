@@ -2,8 +2,6 @@
  * seed.ts — Datos iniciales de SIGMA
  * Ejecutar: npx ts-node src/db/seed.ts
  * (solo una vez, después de la primera migración)
- * se cargan estos datos iniciales con este comando:  npx ts-node src/db/seed.ts
-
  */
 import 'dotenv/config';
 import { db } from './client';
