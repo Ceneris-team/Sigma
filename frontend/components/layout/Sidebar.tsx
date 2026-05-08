@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   IconLayoutDashboard,
   IconCalendar,
@@ -18,6 +19,7 @@ interface NavItem {
   label: string;
   badge?: number;
   active?: boolean;
+  href?: string;
 }
 
 interface NavSection {
@@ -29,8 +31,8 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', active: true },
-      { icon: <IconCalendar size={17} />, label: 'Cronograma', badge: 3 },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', active: true, href: '/' },
+      { icon: <IconCalendar size={17} />, label: 'Cronograma', badge: 3, href: '/cronograma' },
     ],
   },
   {
@@ -95,27 +97,38 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
         {/* Nav centrada — icono + texto */}
         <nav className="flex-1 flex items-center justify-center gap-[2px]">
-          {ALL_NAV_ITEMS.map((item, i) => (
-            <button
-              key={i}
-              className={`
-                flex items-center gap-[7px] px-3 h-[34px] rounded-lg text-[12.5px]
-                font-medium transition-colors relative flex-shrink-0
-                ${item.active
-                  ? `${activeBg} ${activeText}`
-                  : `${textMain} ${hoverCls}`
-                }
-              `}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {item.badge && (
-                <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          ))}
+          {ALL_NAV_ITEMS.map((item, i) => {
+            const itemClassName = `
+              flex items-center gap-[7px] px-3 h-[34px] rounded-lg text-[12.5px]
+              font-medium transition-colors relative flex-shrink-0
+              ${item.active
+                ? `${activeBg} ${activeText}`
+                : `${textMain} ${hoverCls}`
+              }
+            `;
+
+            const content = (
+              <>
+                {item.icon}
+                <span>{item.label}</span>
+                {item.badge && (
+                  <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
+                    {item.badge}
+                  </span>
+                )}
+              </>
+            );
+
+            return item.href ? (
+              <Link key={i} href={item.href} className={itemClassName}>
+                {content}
+              </Link>
+            ) : (
+              <button key={i} className={itemClassName}>
+                {content}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Usuario derecha */}
@@ -169,30 +182,49 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                 {section.title}
               </span>
             )}
-            {section.items.map((item, ii) => (
-              <button
-                key={ii}
-                title={isSlim && !hovered ? item.label : undefined}
-                className={`
-                  flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
-                  transition-colors duration-150 whitespace-nowrap overflow-hidden
-                  ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
-                  ${item.active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
-                `}
-              >
-                <span className="flex-shrink-0">{item.icon}</span>
-                {expanded && (
-                  <>
-                    <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
-                    {item.badge && (
-                      <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
-                )}
-              </button>
-            ))}
+            {section.items.map((item, ii) => {
+              const itemClassName = `
+                flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+                transition-colors duration-150 whitespace-nowrap overflow-hidden
+                ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+                ${item.active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+              `;
+
+              const content = (
+                <>
+                  <span className="flex-shrink-0">{item.icon}</span>
+                  {expanded && (
+                    <>
+                      <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
+                      {item.badge && (
+                        <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </>
+              );
+
+              return item.href ? (
+                <Link
+                  key={ii}
+                  href={item.href}
+                  title={isSlim && !hovered ? item.label : undefined}
+                  className={itemClassName}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  key={ii}
+                  title={isSlim && !hovered ? item.label : undefined}
+                  className={itemClassName}
+                >
+                  {content}
+                </button>
+              );
+            })}
           </div>
         ))}
       </nav>
