@@ -207,6 +207,7 @@ export class ProyectosService {
       id: proyecto.id,
       codigo: proyecto.codigo,
       nombre: proyecto.nombre,
+      sedeMineraId: sede.id,
       cliente: {
         id: cliente.id,
         razonSocial: cliente.razonSocial,

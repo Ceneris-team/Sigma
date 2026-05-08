@@ -16,6 +16,7 @@ export class ProyectoResponseDto {
   id: string;
   codigo: string | null;
   nombre: string;
+  sedeMineraId: string;
   cliente: ClienteResumenDto;
   sede: SedeResumenDto;
   tipoServicio: string | null;

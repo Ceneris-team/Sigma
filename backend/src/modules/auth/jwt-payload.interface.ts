@@ -3,6 +3,7 @@ export interface JwtPayload {
   email: string;
   rolNombre: string;  // 'administrador' | 'lider_proyecto' | etc.
   rolId: string;
+  permisos: string[];
   iat?: number;
   exp?: number;
 }
