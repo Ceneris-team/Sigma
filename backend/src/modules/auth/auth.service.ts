@@ -1,0 +1,170 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { eq, and } from 'drizzle-orm';
+import { compare } from 'bcrypt';
+import { createHash } from 'crypto';
+import { db } from '../../db/client';
+import {
+  usuarios,
+  roles,
+  sesiones,
+  rolesPermisos,
+  permisos,
+} from '../../db/schema';
+import { LoginDto } from './dto/login.dto';
+import type { JwtPayload } from './jwt-payload.interface';
+
+@Injectable()
+export class AuthService {
+  constructor(private readonly jwtService: JwtService) {}
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+  async login(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
+    // 1. Buscar usuario con su rol
+    const resultado = await db
+      .select({
+        id:               usuarios.id,
+        email:            usuarios.email,
+        nombres:          usuarios.nombres,
+        apellidos:        usuarios.apellidos,
+        passwordHash:     usuarios.passwordHash,
+        activo:           usuarios.activo,
+        bloqueadoHasta:   usuarios.bloqueadoHasta,
+        intentosFallidos: usuarios.intentosFallidos,
+        rolId:            roles.id,
+        rolNombre:        roles.nombre,
+        rolEtiqueta:      roles.etiqueta,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.email, dto.email.toLowerCase().trim()))
+      .limit(1);
+
+    const usuario = resultado[0];
+
+    // 2. Validar existencia
+    if (!usuario) {
+      throw new UnauthorizedException('Credenciales incorrectas');
+    }
+
+    // 3. Validar cuenta activa
+    if (!usuario.activo) {
+      throw new ForbiddenException('Cuenta desactivada. Contacta al administrador.');
+    }
+
+    // 4. Validar bloqueo por intentos fallidos
+    if (usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date()) {
+      const minutos = Math.ceil(
+        (new Date(usuario.bloqueadoHasta).getTime() - Date.now()) / 60000,
+      );
+      throw new ForbiddenException(
+        `Cuenta bloqueada. Intenta nuevamente en ${minutos} minuto(s).`,
+      );
+    }
+
+    // 5. Validar contraseña
+    const passwordOk = await compare(dto.password, usuario.passwordHash);
+    if (!passwordOk) {
+      await db
+        .update(usuarios)
+        .set({ intentosFallidos: (usuario.intentosFallidos ?? 0) + 1 })
+        .where(eq(usuarios.id, usuario.id));
+      throw new UnauthorizedException('Credenciales incorrectas');
+    }
+
+    // 6. Login exitoso — resetear intentos y registrar último acceso
+    await db
+      .update(usuarios)
+      .set({ intentosFallidos: 0, ultimoAcceso: new Date().toISOString() })
+      .where(eq(usuarios.id, usuario.id));
+
+    // 7. Generar JWT
+    const payload: JwtPayload = {
+      sub:       usuario.id,
+      email:     usuario.email,
+      rolNombre: usuario.rolNombre,
+      rolId:     usuario.rolId,
+    };
+    const accessToken = this.jwtService.sign(payload);
+
+    // 8. Registrar sesión en BD
+    const tokenHash = createHash('sha256').update(accessToken).digest('hex');
+    const expiraEn = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    await db.insert(sesiones).values({
+      usuarioId: usuario.id,
+      tokenHash,
+      ipOrigen:  ipOrigen  ?? null,
+      userAgent: userAgent ?? null,
+      expiraEn,
+    });
+
+    return {
+      accessToken,
+      tokenType: 'Bearer',
+      expiresIn: '8h',
+      usuario: {
+        id:        usuario.id,
+        nombres:   usuario.nombres,
+        apellidos: usuario.apellidos,
+        email:     usuario.email,
+        rol: {
+          nombre:   usuario.rolNombre,
+          etiqueta: usuario.rolEtiqueta,
+        },
+      },
+    };
+  }
+
+  // ── Logout ─────────────────────────────────────────────────────────────────
+  async logout(token: string): Promise<void> {
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    await db
+      .update(sesiones)
+      .set({ activa: false, cerradaEn: new Date().toISOString() })
+      .where(eq(sesiones.tokenHash, tokenHash));
+  }
+
+  // ── Perfil ─────────────────────────────────────────────────────────────────
+  async getPerfil(usuarioId: string) {
+    const resultado = await db
+      .select({
+        id:           usuarios.id,
+        nombres:      usuarios.nombres,
+        apellidos:    usuarios.apellidos,
+        email:        usuarios.email,
+        ultimoAcceso: usuarios.ultimoAcceso,
+        rolNombre:    roles.nombre,
+        rolEtiqueta:  roles.etiqueta,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+
+    return resultado[0] ?? null;
+  }
+
+  // ── Permisos del rol ───────────────────────────────────────────────────────
+  async getPermisosDelRol(rolId: string) {
+    const resultado = await db
+      .select({
+        modulo: permisos.modulo,
+        accion: permisos.accion,
+      })
+      .from(rolesPermisos)
+      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+      .where(eq(rolesPermisos.rolId, rolId));
+
+    // Agrupar por módulo: { cronograma: ['ver', 'registrar_dias'], ... }
+    const agrupado: Record<string, string[]> = {};
+    for (const p of resultado) {
+      if (!agrupado[p.modulo]) agrupado[p.modulo] = [];
+      agrupado[p.modulo].push(p.accion);
+    }
+    return agrupado;
+  }
+}

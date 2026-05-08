@@ -1,25 +1,17 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { APP_PIPE } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-
-// Infraestructura
-import { DrizzleModule } from './db/drizzle.module';
-
-// Módulos de negocio
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { AuthModule } from './modules/auth/auth.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { EmosSyncModule } from './modules/emos-sync/emos-sync.module';
-import { ProyectosModule } from './modules/proyectos/proyectos.module';
-import { ClientesModule } from './modules/clientes/clientes.module';
-import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
-
-// TODO: agregar AuthModule cuando esté listo
-// import { AuthModule } from './modules/auth/auth.module';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    DrizzleModule,
+    AuthModule,
     UsuariosModule,
     EmosSyncModule,
     ProyectosModule,
@@ -34,6 +26,16 @@ import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.modul
         forbidNonWhitelisted: true,
         transform: true,
       }),
+    },
+  ],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    // Guard global — todos los endpoints requieren JWT
+    // Para omitirlo en un endpoint: @Public()
+    {
+      provide:  APP_GUARD,
+      useClass: JwtAuthGuard,
     },
   ],
 })
