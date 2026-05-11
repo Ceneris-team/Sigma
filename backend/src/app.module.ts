@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
+import { PersonalModule } from './modules/personal/personal.module';
 import { DrizzleModule } from './db/drizzle.module';
 import { CronogramaModule } from './modules/cronograma/cronograma.module';   // ← nuevo
 import { UploadModule } from './modules/upload/upload.module';               // ← nuevo
@@ -24,6 +25,7 @@ import { UploadModule } from './modules/upload/upload.module';               // 
     ProyectosModule,
     ClientesModule,
     SedesMinérasModule,
+    PersonalModule,
     CronogramaModule,   // ← nuevo
     UploadModule,       // ← nuevo
   ],
