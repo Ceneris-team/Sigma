@@ -120,7 +120,7 @@ export default function ActivarCronogramaPage({
 
   // Token del localStorage (tu app lo guarda ahí tras el login)
   const getToken = () =>
-    typeof window !== 'undefined' ? localStorage.getItem('access_token') ?? '' : '';
+    typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
 
   // ── Cargar proyecto ─────────────────────────────────────────────────────────
   useEffect(() => {

@@ -217,6 +217,7 @@ export class CronogramaService {
         .set({
           fechaInicio: dto.fecha_inicio,
           fechaFin: dto.fecha_fin,
+          estado: 'activo',
           sustentoDocUrl: dto.sustento_doc_url,
           sustentoDocNombre: dto.sustento_doc_nombre,
           alertaFacturacion: alerta,
