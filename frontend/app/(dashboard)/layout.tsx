@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
@@ -13,51 +13,51 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [menuType, setMenuType]   = useState<MenuType>('static');
+  const [menuType, setMenuType] = useState<MenuType>('static');
   const [menuColor, setMenuColor] = useState<MenuColor>('light');
   const [configOpen, setConfigOpen] = useState(false);
 
-  const isDark       = menuColor === 'dark';
-  const isHorizontal = menuType  === 'horizontal';
-
-  const mainBg = isDark ? 'bg-[#081422]' : 'bg-[#f4f6f8]';
+  const isDark = menuColor === 'dark';
+  const isHorizontal = menuType === 'horizontal';
 
   useEffect(() => {
-    const root = document.documentElement;
     if (isDark) {
-      root.classList.add('dark');
+      document.documentElement.classList.add('dark');
     } else {
-      root.classList.remove('dark');
+      document.documentElement.classList.remove('dark');
     }
-
-    return () => root.classList.remove('dark');
   }, [isDark]);
 
   return (
-    <div className={`flex min-h-screen ${isDark ? 'dark' : ''} ${mainBg}`}>
+    <div className={`flex min-h-screen ${isDark ? 'sigma-dark' : ''}`}>
       {isHorizontal ? (
+        // Layout horizontal: sidebar arriba, contenido abajo
         <div className="flex flex-col w-full">
-          <Sidebar menuType={menuType} isDark={isDark} />
+          <Sidebar
+            menuType={menuType}
+            isDark={isDark}
+          />
           <div className="flex flex-col flex-1">
             <Topbar isDark={isDark} pageTitle="Inicio" />
-            <main className={`flex-1 p-6 ${mainBg}`}>
+            <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
           </div>
         </div>
       ) : (
+        // Layout vertical: sidebar izquierda, contenido derecha
         <>
           <Sidebar menuType={menuType} isDark={isDark} />
-          <div className={`flex flex-col flex-1 min-w-0 ${mainBg}`}>
+          <div className="flex flex-col flex-1 min-w-0">
             <Topbar isDark={isDark} pageTitle="Inicio" />
-            <main className={`flex-1 p-6 ${mainBg}`}>
+            <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
           </div>
         </>
       )}
 
-      {/* Flecha panel config */}
+      {/* Flecha sutil para abrir panel de config */}
       <button
         onClick={() => setConfigOpen(!configOpen)}
         className={`

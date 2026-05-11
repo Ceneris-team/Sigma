@@ -1,5 +1,5 @@
 import { Module, ValidationPipe } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -12,6 +12,8 @@ import { ClientesModule } from './modules/clientes/clientes.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { PersonalModule } from './modules/personal/personal.module';
 import { DrizzleModule } from './db/drizzle.module';
+import { CronogramaModule } from './modules/cronograma/cronograma.module';   // ← nuevo
+import { UploadModule } from './modules/upload/upload.module';               // ← nuevo
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { DrizzleModule } from './db/drizzle.module';
     ClientesModule,
     SedesMinérasModule,
     PersonalModule,
+    CronogramaModule,   // ← nuevo
+    UploadModule,       // ← nuevo
   ],
   controllers: [AppController],
   providers: [

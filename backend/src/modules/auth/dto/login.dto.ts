@@ -1,10 +1,11 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'El correo no tiene un formato válido.' })
+  @IsNotEmpty({ message: 'El correo es obligatorio.' })
   email: string;
 
   @IsString()
-  @MinLength(6)
+  @IsNotEmpty({ message: 'La contraseña es obligatoria.' })
   password: string;
 }
