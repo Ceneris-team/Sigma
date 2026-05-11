@@ -12,7 +12,8 @@ import { ClientesModule } from './modules/clientes/clientes.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { DrizzleModule } from './db/drizzle.module';
 import { CronogramaModule } from './modules/cronograma/cronograma.module';   // ← nuevo
-import { UploadModule } from './modules/upload/upload.module';               // ← nuevo
+import { UploadModule } from './modules/upload/upload.module';  
+import { EquiposModule } from './modules/equipos/equipos.module';             // ← nuevo
 
 @Module({
   imports: [
@@ -25,7 +26,8 @@ import { UploadModule } from './modules/upload/upload.module';               // 
     ClientesModule,
     SedesMinérasModule,
     CronogramaModule,   // ← nuevo
-    UploadModule,       // ← nuevo
+    UploadModule,  
+    EquiposModule,     // ← nuevo
   ],
   controllers: [AppController],
   providers: [
