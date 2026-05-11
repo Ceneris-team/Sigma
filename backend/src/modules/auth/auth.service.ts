@@ -83,24 +83,26 @@ export class AuthService {
       .where(eq(usuarios.id, usuario.id));
 
     // 7. Generar JWT
+    const permisosDelRol = await db
+      .select({
+        modulo: permisos.modulo,
+        accion: permisos.accion,
+      })
+      .from(rolesPermisos)
+      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+      .where(eq(rolesPermisos.rolId, usuario.rolId));
+
+    const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
+
+    // 8. Generar JWT con permisos incluidos
     const payload: JwtPayload = {
       sub:       usuario.id,
       email:     usuario.email,
       rolNombre: usuario.rolNombre,
       rolId:     usuario.rolId,
+      permisos:  listaPermisos,   // ← esto es lo que faltaba
     };
     const accessToken = this.jwtService.sign(payload);
-
-    // 8. Registrar sesión en BD
-    const tokenHash = createHash('sha256').update(accessToken).digest('hex');
-    const expiraEn = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-    await db.insert(sesiones).values({
-      usuarioId: usuario.id,
-      tokenHash,
-      ipOrigen:  ipOrigen  ?? null,
-      userAgent: userAgent ?? null,
-      expiraEn,
-    });
 
     return {
       accessToken,
