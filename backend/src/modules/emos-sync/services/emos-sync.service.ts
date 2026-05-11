@@ -47,6 +47,30 @@ export class EmosSyncService {
     }
 
     const registrosCeneris = await this.cenerisDbService.getAllEmosVigentes();
+
+    console.log(`[SIGMA:EmoSync] Sincronizando ${registrosCeneris.length} trabajadores en sigma_db`);
+    for (const registro of registrosCeneris) {
+      const apellidos = `${registro.apellidoPaterno} ${registro.apellidoMaterno}`.trim();
+      await db
+        .insert(personal)
+        .values({
+          dni: registro.dni,
+          nombres: registro.nombres,
+          apellidos,
+          cargo: registro.cargo || null,
+          activo: true,
+        })
+        .onConflictDoUpdate({
+          target: personal.dni,
+          set: {
+            nombres: registro.nombres,
+            apellidos,
+            cargo: registro.cargo || null,
+            updatedAt: new Date().toISOString(),
+          },
+        });
+    }
+
     const totales = { procesados: 0, nuevos: 0, actualizados: 0, descartados: 0 };
 
     for (const registro of registrosCeneris) {

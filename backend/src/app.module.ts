@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
+import { PersonalModule } from './modules/personal/personal.module';
 import { DrizzleModule } from './db/drizzle.module';
 
 @Module({
@@ -22,6 +23,7 @@ import { DrizzleModule } from './db/drizzle.module';
     ProyectosModule,
     ClientesModule,
     SedesMinérasModule,
+    PersonalModule,
   ],
   controllers: [AppController],
   providers: [
