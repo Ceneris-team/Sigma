@@ -29,5 +29,8 @@
       "npm --prefix frontend run lint:fix",
       "npm --prefix frontend exec prettier --write"
     ]
+  },
+  "dependencies": {
+    "tailwindcss": "^4.3.0"
   }
 }
