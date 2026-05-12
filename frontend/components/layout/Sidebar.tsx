@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   IconLayoutDashboard,
   IconCalendar,
@@ -14,11 +15,11 @@ import {
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 
+
 interface NavItem {
   icon: React.ReactNode;
   label: string;
   badge?: number;
-  active?: boolean;
   href?: string;
 }
 
@@ -31,15 +32,15 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', active: true, href: '/' },
-      { icon: <IconCalendar size={17} />, label: 'Cronograma', badge: 3, href: '/cronograma' },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/' },
+      { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
     ],
   },
   {
     title: 'Recursos',
     items: [
       { icon: <IconUsers size={17} />, label: 'Personal' },
-      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos' },
+      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
   {
@@ -56,7 +57,6 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-// Lista plana para el modo horizontal
 const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap(s => s.items);
 
 interface SidebarProps {
@@ -66,6 +66,7 @@ interface SidebarProps {
 
 export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
+  const pathname = usePathname();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
@@ -82,6 +83,12 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     ? 'hover:bg-[#1a3a5c] hover:text-[#5ba3d9]'
     : 'hover:bg-[#deeef9] hover:text-[#185FA5]';
 
+  const isActive = (href?: string) => {
+    if (!href) return false;
+    if (href === '/') return pathname === '/';
+    return pathname.startsWith(href);
+  };
+
   // ── HORIZONTAL ──────────────────────────────────────────────────────────────
   if (isHorizontal) {
     return (
@@ -89,22 +96,20 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
         {/* Logo */}
         <div className="flex items-center gap-2 pr-4 flex-shrink-0" style={{ borderRight: `1px solid ${divider}` }}>
-          <div className="w-[30px] h-[30px] rounded-[8px] bg-[#185FA5] flex items-center justify-content-center flex-shrink-0 flex items-center justify-center">
+          <div className="w-[30px] h-[30px] rounded-[8px] bg-[#185FA5] flex items-center justify-center flex-shrink-0">
             <SigmaLogo />
           </div>
           <span className={`text-[14px] font-medium ${activeText}`}>SIGMA</span>
         </div>
 
-        {/* Nav centrada — icono + texto */}
+        {/* Nav centrada */}
         <nav className="flex-1 flex items-center justify-center gap-[2px]">
           {ALL_NAV_ITEMS.map((item, i) => {
+            const active = isActive(item.href);
             const itemClassName = `
               flex items-center gap-[7px] px-3 h-[34px] rounded-lg text-[12.5px]
               font-medium transition-colors relative flex-shrink-0
-              ${item.active
-                ? `${activeBg} ${activeText}`
-                : `${textMain} ${hoverCls}`
-              }
+              ${active ? `${activeBg} ${activeText}` : `${textMain} ${hoverCls}`}
             `;
 
             const content = (
@@ -183,11 +188,12 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
               </span>
             )}
             {section.items.map((item, ii) => {
+              const active = isActive(item.href);
               const itemClassName = `
                 flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
                 transition-colors duration-150 whitespace-nowrap overflow-hidden
                 ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
-                ${item.active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+                ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
               `;
 
               const content = (
