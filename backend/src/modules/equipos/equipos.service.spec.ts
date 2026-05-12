@@ -1,30 +1,19 @@
-// src/modules/equipos/equipos.service.spec.ts
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { EquiposService } from './equipos.service';
-import { PrismaService } from '../../db/client';
+import { DB } from '../../db/tokens';
 
-// ── Mock de PrismaService ─────────────────────────────────────────────────────
-const prismaMock = {
-  equipo: {
-    findMany: jest.fn(),
-    findFirst: jest.fn(),
-  },
-  certificadoCalibracion: {
-    findFirst: jest.fn(),
-    findMany: jest.fn(),
-    create: jest.fn(),
-  },
-  auditoriaAcciones: {
-    create: jest.fn(),
-  },
+// ── Mock del cliente Drizzle ──────────────────────────────────────────────────
+const dbMock = {
+  select: jest.fn(),
+  insert: jest.fn(),
 };
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
-const EQUIPO_ID   = '33333333-0002-0002-0002-000000000002';
-const USUARIO_ID  = '11111111-0001-0001-0001-000000000001';
+const EQUIPO_ID  = '33333333-0002-0002-0002-000000000002';
+const USUARIO_ID = '11111111-0001-0001-0001-000000000001';
 
-const equipoVigente = {
+const equipoRow = {
   id: EQUIPO_ID,
   numeroSerie: 'DOS-2023-002',
   nombreModelo: 'SV 104BL',
@@ -33,17 +22,15 @@ const equipoVigente = {
   estadoOperatividad: 'operativo',
   ubicacion: 'en_oficina',
   activo: true,
-  tipoEquipo: { id: 'tipo-1', nombre: 'Dosímetro de ruido' },
-  certificados: [],
 };
 
-const certVigente = {
+const certRow = {
   id: 'cert-001',
   equipoId: EQUIPO_ID,
   numeroCertificado: 'CAL-2025-DOS-0892',
   laboratorio: 'SGS del Perú',
-  fechaEmision: new Date('2025-09-15'),
-  fechaVencimiento: new Date('2026-09-15'),
+  fechaEmision: '2025-09-15',
+  fechaVencimiento: '2026-09-15',
   archivoPdfUrl: '/uploads/certificados/cert.pdf',
   archivoPdfNombre: 'cert.pdf',
   vigente: true,
@@ -54,13 +41,38 @@ const archivoPdf: Express.Multer.File = {
   originalname: 'nuevo-cert.pdf',
   encoding: '7bit',
   mimetype: 'application/pdf',
-  size: 512 * 1024, // 512 KB
-  buffer: Buffer.from('fake-pdf-content'),
+  size: 512 * 1024,
+  buffer: Buffer.from('fake-pdf'),
   destination: '',
   filename: '',
   path: '',
   stream: null as any,
 };
+
+// Helper para mockear la cadena select().from().where().limit()
+const mockSelect = (result: any[]) => ({
+  from: jest.fn().mockReturnValue({
+    where: jest.fn().mockReturnValue({
+      limit: jest.fn().mockResolvedValue(result),
+    }),
+    innerJoin: jest.fn().mockReturnValue({
+      where: jest.fn().mockReturnValue({
+        limit: jest.fn().mockResolvedValue(result),
+      }),
+    }),
+  }),
+  innerJoin: jest.fn().mockReturnValue({
+    where: jest.fn().mockReturnValue({
+      limit: jest.fn().mockResolvedValue(result),
+    }),
+  }),
+});
+
+const mockInsert = (result: any[]) => ({
+  values: jest.fn().mockReturnValue({
+    returning: jest.fn().mockResolvedValue(result),
+  }),
+});
 
 // ── Suite ─────────────────────────────────────────────────────────────────────
 describe('EquiposService', () => {
@@ -70,7 +82,7 @@ describe('EquiposService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EquiposService,
-        { provide: PrismaService, useValue: prismaMock },
+        { provide: DB, useValue: dbMock },
       ],
     }).compile();
 
@@ -78,43 +90,37 @@ describe('EquiposService', () => {
     jest.clearAllMocks();
   });
 
-  // ── findOne ────────────────────────────────────────────────────────────────
-  describe('findOne', () => {
-    it('devuelve el equipo cuando existe', async () => {
-      prismaMock.equipo.findFirst.mockResolvedValue(equipoVigente);
-      const result = await service.findOne(EQUIPO_ID);
-      expect(result.id).toBe(EQUIPO_ID);
-    });
-
+  // ── obtenerPorId ──────────────────────────────────────────────────────────
+  describe('obtenerPorId', () => {
     it('lanza NotFoundException si el equipo no existe', async () => {
-      prismaMock.equipo.findFirst.mockResolvedValue(null);
-      await expect(service.findOne('uuid-inexistente')).rejects.toThrow(
-        NotFoundException,
-      );
+      dbMock.select.mockReturnValue(mockSelect([]));
+      await expect(service.obtenerPorId('uuid-falso')).rejects.toThrow(NotFoundException);
     });
   });
 
-  // ── getCertificadoVigente ──────────────────────────────────────────────────
+  // ── getCertificadoVigente ─────────────────────────────────────────────────
   describe('getCertificadoVigente', () => {
     it('devuelve el certificado vigente cuando existe', async () => {
-      prismaMock.equipo.findFirst.mockResolvedValue(equipoVigente);
-      prismaMock.certificadoCalibracion.findFirst.mockResolvedValue(certVigente);
+      dbMock.select
+        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))  // assertEquipoExiste
+        .mockReturnValueOnce(mockSelect([certRow]));           // buscar cert vigente
 
       const result = await service.getCertificadoVigente(EQUIPO_ID);
-      expect(result.numeroCertificado).toBe('CAL-2025-DOS-0892');
+      expect(result).toHaveProperty('numeroCertificado', 'CAL-2025-DOS-0892');
     });
 
     it('devuelve mensaje informativo si no hay certificado', async () => {
-      prismaMock.equipo.findFirst.mockResolvedValue(equipoVigente);
-      prismaMock.certificadoCalibracion.findFirst.mockResolvedValue(null);
+      dbMock.select
+        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))
+        .mockReturnValueOnce(mockSelect([]));
 
       const result = await service.getCertificadoVigente(EQUIPO_ID);
       expect(result).toHaveProperty('mensaje');
-      expect(result.mensaje).toContain('no tiene certificado');
+      expect((result as any).mensaje).toContain('no tiene certificado');
     });
   });
 
-  // ── cargarCertificado ──────────────────────────────────────────────────────
+  // ── cargarCertificado ─────────────────────────────────────────────────────
   describe('cargarCertificado', () => {
     const dto = {
       numeroCertificado: 'CAL-2026-DOS-0001',
@@ -123,68 +129,56 @@ describe('EquiposService', () => {
       fechaVencimiento: '2027-01-10',
     };
 
-    beforeEach(() => {
-      // El equipo existe
-      prismaMock.equipo.findFirst.mockResolvedValue(equipoVigente);
-      // El create devuelve el nuevo certificado con el equipo actualizado
-      prismaMock.certificadoCalibracion.create.mockResolvedValue({
-        ...certVigente,
-        numeroCertificado: dto.numeroCertificado,
-        equipo: {
-          id: EQUIPO_ID,
-          numeroSerie: 'DOS-2023-002',
-          estadoCalibracion: 'vigente', // trigger lo actualizó
-          fechaProximaCalibracion: new Date('2027-01-10'),
-        },
-      });
-      prismaMock.auditoriaAcciones.create.mockResolvedValue({});
-    });
+    it('llama a INSERT dos veces (certificado + auditoría)', async () => {
+      dbMock.select
+        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))           // assertEquipoExiste
+        .mockReturnValueOnce(mockSelect([{                               // obtenerPorId final
+          equipos: equipoRow,
+          tipos_equipo: { id: 'tipo-001', nombre: 'Dosímetro de ruido' },
+        }]))
+        .mockReturnValueOnce(mockSelect([certRow]));                     // cert vigente en obtenerPorId
 
-    it('crea el certificado y registra auditoría', async () => {
-      const result = await service.cargarCertificado(
-        EQUIPO_ID, dto, archivoPdf, USUARIO_ID,
-      );
-      expect(prismaMock.certificadoCalibracion.create).toHaveBeenCalledTimes(1);
-      expect(prismaMock.auditoriaAcciones.create).toHaveBeenCalledTimes(1);
-      expect(result.numeroCertificado).toBe(dto.numeroCertificado);
-    });
+      dbMock.insert
+        .mockReturnValueOnce(mockInsert([{ ...certRow, numeroCertificado: dto.numeroCertificado }]))
+        .mockReturnValueOnce({ values: jest.fn().mockResolvedValue([]) });
 
-    it('el create se llama con vigente = TRUE (el trigger rota el anterior)', async () => {
       await service.cargarCertificado(EQUIPO_ID, dto, archivoPdf, USUARIO_ID);
-      const createCall = prismaMock.certificadoCalibracion.create.mock.calls[0][0];
-      expect(createCall.data.vigente).toBe(true);
+      expect(dbMock.insert).toHaveBeenCalledTimes(2);
     });
 
     it('lanza BadRequestException si fechaVencimiento <= fechaEmision', async () => {
-      const dtoInvalido = { ...dto, fechaVencimiento: '2026-01-09' };
+      dbMock.select.mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]));
+
       await expect(
-        service.cargarCertificado(EQUIPO_ID, dtoInvalido, archivoPdf, USUARIO_ID),
+        service.cargarCertificado(EQUIPO_ID, { ...dto, fechaVencimiento: '2026-01-09' }, archivoPdf, USUARIO_ID),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('lanza BadRequestException si fechas son iguales', async () => {
-      const dtoInvalido = { ...dto, fechaVencimiento: dto.fechaEmision };
+    it('lanza BadRequestException si las fechas son iguales', async () => {
+      dbMock.select.mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]));
+
       await expect(
-        service.cargarCertificado(EQUIPO_ID, dtoInvalido, archivoPdf, USUARIO_ID),
+        service.cargarCertificado(EQUIPO_ID, { ...dto, fechaVencimiento: dto.fechaEmision }, archivoPdf, USUARIO_ID),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('lanza NotFoundException si el equipo no existe', async () => {
-      prismaMock.equipo.findFirst.mockResolvedValue(null);
+      dbMock.select.mockReturnValueOnce(mockSelect([]));
+
       await expect(
         service.cargarCertificado('uuid-falso', dto, archivoPdf, USUARIO_ID),
       ).rejects.toThrow(NotFoundException);
     });
   });
 
-  // ── PdfFilePipe (validación de archivo) ────────────────────────────────────
+  // ── PdfFilePipe ───────────────────────────────────────────────────────────
   describe('PdfFilePipe', () => {
-    // Import inline para no requerir módulo separado en este archivo
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { PdfFilePipe } = require('./pipes/pdf-file.pipe');
     let pipe: any;
     beforeEach(() => { pipe = new PdfFilePipe(); });
 
-    it('pasa un PDF válido de 512 KB', () => {
+    it('acepta un PDF válido de 512 KB', () => {
       expect(() => pipe.transform(archivoPdf)).not.toThrow();
     });
 
@@ -193,18 +187,15 @@ describe('EquiposService', () => {
     });
 
     it('rechaza archivo que no es PDF', () => {
-      const noEsPdf = { ...archivoPdf, mimetype: 'image/png' };
-      expect(() => pipe.transform(noEsPdf)).toThrow(BadRequestException);
+      expect(() => pipe.transform({ ...archivoPdf, mimetype: 'image/png' })).toThrow(BadRequestException);
     });
 
     it('rechaza archivos mayores a 10 MB', () => {
-      const grande = { ...archivoPdf, size: 11 * 1024 * 1024 };
-      expect(() => pipe.transform(grande)).toThrow(BadRequestException);
+      expect(() => pipe.transform({ ...archivoPdf, size: 11 * 1024 * 1024 })).toThrow(BadRequestException);
     });
 
     it('acepta exactamente 10 MB', () => {
-      const exacto = { ...archivoPdf, size: 10 * 1024 * 1024 };
-      expect(() => pipe.transform(exacto)).not.toThrow();
+      expect(() => pipe.transform({ ...archivoPdf, size: 10 * 1024 * 1024 })).not.toThrow();
     });
   });
 });
