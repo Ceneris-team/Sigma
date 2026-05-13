@@ -1,6 +1,6 @@
 // frontend/modules/equipos/equipos.service.ts
 
-import type { Equipo, EquipoDetalle, CertificadoHistorial } from './types';
+import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion } from './types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -10,11 +10,13 @@ export const equiposService = {
     estadoCalibracion?: string;
     estadoOperatividad?: string;
     busqueda?: string;
-  }): Promise<Equipo[]> => {
+    tipoEquipoId?: string; 
+  }): Promise<{ data: Equipo[]; total: number; page: number; limit: number; totalPages: number }> => {
     const qs = new URLSearchParams();
     if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
     if (params?.estadoOperatividad) qs.set('estadoOperatividad', params.estadoOperatividad);
     if (params?.busqueda) qs.set('busqueda', params.busqueda);
+    if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
 
     const res = await fetch(`${API}/equipos?${qs.toString()}`);
     if (!res.ok) throw new Error('Error al cargar equipos');
@@ -65,6 +67,11 @@ export const equiposService = {
       );
     }
 
+    return res.json();
+  },
+  getResumen: async (): Promise<ResumenCalibracion> => {
+    const res = await fetch(`${API}/equipos/calibracion/resumen`);
+    if (!res.ok) throw new Error('Error al cargar resumen');
     return res.json();
   },
 };

@@ -1,10 +1,11 @@
+// src/modules/equipos/equipos.service.ts
 import {
   Injectable,
   BadRequestException,
   NotFoundException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, ilike, or } from 'drizzle-orm';
+import { eq, and, desc, ilike, or, sql, count } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -21,6 +22,29 @@ import { DB } from '../../db/tokens';
 import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 
+// ─── Tipos de respuesta ───────────────────────────────────────────────────────
+// Se declaran aquí para que el controller y el futuro frontend los usen como
+// contrato. Cuando llegue una segunda fuente de datos, estos tipos no cambian;
+// solo cambia la implementación interna de cada método.
+
+export interface ResumenCalibracion {
+  vigente:        number;
+  por_vencer:     number;
+  vencida:        number;
+  sin_certificado: number;
+  total:          number;
+}
+
+export interface PaginatedEquipos<T> {
+  data:       T[];
+  total:      number;
+  page:       number;
+  limit:      number;
+  totalPages: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Injectable()
 export class EquiposService {
   constructor(
@@ -28,12 +52,69 @@ export class EquiposService {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  // ─── Listar equipos con filtros ───────────────────────────────────────────
+  // ─── HU-01: Resumen de calibración (tarjetas del dashboard) ──────────────
+  //
+  // Devuelve los 4 contadores que necesita el dashboard:
+  //   { vigente, por_vencer, vencida, sin_certificado, total }
+  //
+  // La query agrupa por estado_calibracion directamente en PostgreSQL usando
+  // el campo que ya mantiene el trigger trg_sync_calibracion_equipo.
+  // No se calcula nada en el service: el estado ya está correcto en la DB.
+  //
+  // Preparado para segunda fuente: si mañana hay otra DB, este método
+  // permanece igual; solo se reemplaza la implementación de la query.
 
-  async listar(query: EquipoQueryDto) {
-    const { estadoCalibracion, estadoOperatividad, tipoEquipoId, busqueda } =
-      query;
+  async getResumenCalibracion(): Promise<ResumenCalibracion> {
+    const filas = await this.db
+      .select({
+        estado: equipos.estadoCalibracion,
+        cantidad: count(equipos.id),
+      })
+      .from(equipos)
+      .where(eq(equipos.activo, true))
+      .groupBy(equipos.estadoCalibracion);
 
+    // Inicializar en 0 para que siempre devuelva los 4 estados aunque alguno
+    // no tenga equipos (evita que el frontend tenga que manejar claves ausentes)
+    const resumen: ResumenCalibracion = {
+      vigente:         0,
+      por_vencer:      0,
+      vencida:         0,
+      sin_certificado: 0,
+      total:           0,
+    };
+
+    for (const fila of filas) {
+      const cantidad = Number(fila.cantidad);
+      resumen[fila.estado] = cantidad;
+      resumen.total += cantidad;
+    }
+
+    return resumen;
+  }
+
+  // ─── HU-01: Listar equipos con filtros y paginación ──────────────────────
+  //
+  // Cambios respecto a la versión anterior:
+  //   1. La búsqueda por número de serie / modelo ahora se hace en DB con
+  //      ilike() en lugar de filtrar en memoria. Esto es necesario para que
+  //      la paginación sea correcta (contar sobre el total real, no sobre un
+  //      subconjunto ya traído a Node).
+  //   2. Se agrega paginación real con limit/offset.
+  //   3. Los certificados vigentes se traen en la misma query con leftJoin
+  //      en lugar de una segunda query por IDs. Menos round-trips a la DB.
+
+  async listar(query: EquipoQueryDto): Promise<PaginatedEquipos<unknown>> {
+    const {
+      estadoCalibracion,
+      estadoOperatividad,
+      tipoEquipoId,
+      busqueda,
+      page  = 1,
+      limit = 20,
+    } = query;
+
+    // ── Construir condiciones ──────────────────────────────────────────────
     const condiciones = [eq(equipos.activo, true)];
 
     if (estadoCalibracion) {
@@ -45,66 +126,100 @@ export class EquiposService {
     if (tipoEquipoId) {
       condiciones.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
+    if (busqueda) {
+      const termino = `%${busqueda}%`;
+      condiciones.push(
+        sql`(${equipos.numeroSerie} ILIKE ${termino} OR ${equipos.nombreModelo} ILIKE ${termino})`,
+      );
+    }
 
+    const whereClause = and(...condiciones);
+
+    // ── Total para paginación ─────────────────────────────────────────────
+    const [{ total }] = await this.db
+      .select({ total: count(equipos.id) })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(whereClause);
+
+    const totalNum  = Number(total);
+    const offset    = (page - 1) * limit;
+    const totalPages = Math.ceil(totalNum / limit);
+
+    // ── Query principal con leftJoin al certificado vigente ───────────────
+    // leftJoin porque un equipo puede no tener certificado (sin_certificado).
+    // La condición del join filtra directamente vigente = true para traer
+    // solo el certificado activo, no todos los históricos.
     const resultados = await this.db
       .select({
-        id: equipos.id,
-        numeroSerie: equipos.numeroSerie,
-        nombreModelo: equipos.nombreModelo,
-        marca: equipos.marca,
-        estadoCalibracion: equipos.estadoCalibracion,
-        estadoOperatividad: equipos.estadoOperatividad,
-        ubicacion: equipos.ubicacion,
+        // Equipo
+        id:                      equipos.id,
+        numeroSerie:             equipos.numeroSerie,
+        nombreModelo:            equipos.nombreModelo,
+        marca:                   equipos.marca,
+        estadoCalibracion:       equipos.estadoCalibracion,
+        estadoOperatividad:      equipos.estadoOperatividad,
+        ubicacion:               equipos.ubicacion,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        // Tipo de equipo
+        tipoId:     tiposEquipo.id,
         tipoNombre: tiposEquipo.nombre,
-        tipoId: tiposEquipo.id,
+        // Certificado vigente (puede ser null si no tiene)
+        certId:               certificadosCalibracion.id,
+        certNumero:           certificadosCalibracion.numeroCertificado,
+        certFechaEmision: certificadosCalibracion.fechaEmision,  // ← debe estar
+        certFechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        certLaboratorio:      certificadosCalibracion.laboratorio,
+        certArchivoUrl:       certificadosCalibracion.archivoPdfUrl,
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(...condiciones))
-      .orderBy(tiposEquipo.nombre, equipos.numeroSerie);
+      .leftJoin(
+        certificadosCalibracion,
+        and(
+          eq(certificadosCalibracion.equipoId, equipos.id),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .where(whereClause)
+      .orderBy(tiposEquipo.nombre, equipos.numeroSerie)
+      .limit(limit)
+      .offset(offset);
 
-    // Filtro por búsqueda en memoria (numero_serie o nombre_modelo)
-    const filtrados = busqueda
-      ? resultados.filter(
-          (e) =>
-            e.numeroSerie.toLowerCase().includes(busqueda.toLowerCase()) ||
-            e.nombreModelo?.toLowerCase().includes(busqueda.toLowerCase()),
-        )
-      : resultados;
-
-    // Para cada equipo, traer su certificado vigente
-    const ids = filtrados.map((e) => e.id);
-    const certs =
-      ids.length > 0
-        ? await this.db
-            .select({
-              equipoId: certificadosCalibracion.equipoId,
-              id: certificadosCalibracion.id,
-              numeroCertificado: certificadosCalibracion.numeroCertificado,
-              fechaVencimiento: certificadosCalibracion.fechaVencimiento,
-              laboratorio: certificadosCalibracion.laboratorio,
-            })
-            .from(certificadosCalibracion)
-            .where(eq(certificadosCalibracion.vigente, true))
-        : [];
-
-    const certsPorEquipo = Object.fromEntries(
-      certs.map((c) => [c.equipoId, c]),
-    );
-
-    return filtrados.map((e) => ({
-      id: e.id,
-      numeroSerie: e.numeroSerie,
-      nombreModelo: e.nombreModelo,
-      marca: e.marca,
-      tipo: { id: e.tipoId, nombre: e.tipoNombre },
-      estadoCalibracion: e.estadoCalibracion,
-      estadoOperatividad: e.estadoOperatividad,
-      ubicacion: e.ubicacion,
-      fechaProximaCalibracion: e.fechaProximaCalibracion,
-      certificadoVigente: certsPorEquipo[e.id] ?? null,
+    // ── Mapear a forma limpia ─────────────────────────────────────────────
+    const data = resultados.map((r) => ({
+      id:                      r.id,
+      numeroSerie:             r.numeroSerie,
+      nombreModelo:            r.nombreModelo,
+      marca:                   r.marca,
+      estadoCalibracion:       r.estadoCalibracion,
+      estadoOperatividad:      r.estadoOperatividad,
+      ubicacion:               r.ubicacion,
+      fechaProximaCalibracion: r.fechaProximaCalibracion,
+      tipo: {
+        id:     r.tipoId,
+        nombre: r.tipoNombre,
+      },
+      // null si no tiene certificado (frontend muestra "Sin certificado")
+      certificadoVigente: r.certId
+        ? {
+            id:              r.certId,
+            numeroCertificado: r.certNumero,
+            fechaEmision:      r.certFechaEmision,
+            fechaVencimiento:  r.certFechaVencimiento,
+            laboratorio:       r.certLaboratorio,
+            archivoPdfUrl:     r.certArchivoUrl,
+          }
+        : null,
     }));
+
+    return {
+      data,
+      total:      totalNum,
+      page,
+      limit,
+      totalPages,
+    };
   }
 
   // ─── Detalle de un equipo ─────────────────────────────────────────────────
@@ -134,7 +249,7 @@ export class EquiposService {
 
     return {
       ...resultado.equipos,
-      tipo: resultado.tipos_equipo,
+      tipo:               resultado.tipos_equipo,
       certificadoVigente: certVigente[0] ?? null,
     };
   }
@@ -174,15 +289,15 @@ export class EquiposService {
 
     return this.db
       .select({
-        id: certificadosCalibracion.id,
+        id:                certificadosCalibracion.id,
         numeroCertificado: certificadosCalibracion.numeroCertificado,
-        laboratorio: certificadosCalibracion.laboratorio,
-        fechaEmision: certificadosCalibracion.fechaEmision,
-        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
-        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
-        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
-        vigente: certificadosCalibracion.vigente,
-        createdAt: certificadosCalibracion.createdAt,
+        laboratorio:       certificadosCalibracion.laboratorio,
+        fechaEmision:      certificadosCalibracion.fechaEmision,
+        fechaVencimiento:  certificadosCalibracion.fechaVencimiento,
+        archivoPdfNombre:  certificadosCalibracion.archivoPdfNombre,
+        archivoPdfUrl:     certificadosCalibracion.archivoPdfUrl,
+        vigente:           certificadosCalibracion.vigente,
+        createdAt:         certificadosCalibracion.createdAt,
       })
       .from(certificadosCalibracion)
       .where(eq(certificadosCalibracion.equipoId, equipoId))
@@ -192,58 +307,56 @@ export class EquiposService {
   // ─── Cargar nuevo certificado ─────────────────────────────────────────────
 
   async cargarCertificado(
-    equipoId: string,
-    dto: CargarCertificadoDto,
-    archivo: Express.Multer.File,
+    equipoId:  string,
+    dto:       CargarCertificadoDto,
+    archivo:   Express.Multer.File,
     usuarioId: string,
   ) {
     await this._assertEquipoExiste(equipoId);
 
-    // Validar fechas
     if (new Date(dto.fechaVencimiento) <= new Date(dto.fechaEmision)) {
       throw new BadRequestException(
         'La fecha de vencimiento debe ser posterior a la fecha de emisión.',
       );
     }
 
-    // Guardar PDF en disco
     const archivoPdfUrl = this._guardarArchivo(archivo, equipoId);
 
-    // INSERT con vigente = TRUE
-    // El trigger trg_sync_calibracion_equipo se dispara automáticamente:
-    //   1. Pone el certificado anterior en vigente = FALSE
-    //   2. Actualiza equipos.estado_calibracion
-    //   3. Actualiza equipos.fecha_proxima_calibracion
     const [nuevoCert] = await this.db
       .insert(certificadosCalibracion)
       .values({
         equipoId,
         numeroCertificado: dto.numeroCertificado,
-        laboratorio: dto.laboratorio,
-        fechaEmision: dto.fechaEmision,
-        fechaVencimiento: dto.fechaVencimiento,
+        laboratorio:       dto.laboratorio,
+        fechaEmision:      dto.fechaEmision,
+        fechaVencimiento:  dto.fechaVencimiento,
         archivoPdfUrl,
-        archivoPdfNombre: archivo.originalname,
-        vigente: true,
-        subidoPor: usuarioId,
+        archivoPdfNombre:  archivo.originalname,
+        vigente:           true,
+        subidoPor:         usuarioId,
       })
       .returning();
 
-    // Registrar en auditoría
     await this.db.insert(auditoriaAcciones).values({
       usuarioId,
-      accion: 'certificado_calibracion.cargar',
-      tablaAfectada: 'certificados_calibracion',
-      registroId: nuevoCert.id,
+      accion:          'certificado_calibracion.cargar',
+      tablaAfectada:   'certificados_calibracion',
+      registroId:      nuevoCert.id,
       datosDespues: {
         equipoId,
         numeroCertificado: dto.numeroCertificado,
-        fechaVencimiento: dto.fechaVencimiento,
+        fechaVencimiento:  dto.fechaVencimiento,
       },
     });
 
-    // Devolver el equipo actualizado para que el frontend refleje el nuevo estado
     return this.obtenerPorId(equipoId);
+  }
+
+  async getTiposEquipo() {
+    return this.db
+      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
+      .from(tiposEquipo)
+      .orderBy(tiposEquipo.nombre);
   }
 
   // ─── Helpers privados ─────────────────────────────────────────────────────
@@ -261,17 +374,15 @@ export class EquiposService {
   }
 
   private _guardarArchivo(
-    archivo: Express.Multer.File,
+    archivo:  Express.Multer.File,
     equipoId: string,
   ): string {
     const uploadDir = path.join(process.cwd(), 'uploads', 'certificados');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
-
     const nombreFinal = `${equipoId}_${Date.now()}.pdf`;
     fs.writeFileSync(path.join(uploadDir, nombreFinal), archivo.buffer);
-
     return `/uploads/certificados/${nombreFinal}`;
   }
 }

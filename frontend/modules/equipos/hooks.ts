@@ -1,9 +1,9 @@
 // frontend/modules/equipos/hooks.ts
 'use client';
 
-import { useSyncExternalStore, useCallback, useState } from 'react';
+import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
+import type { Equipo, ResumenCalibracion } from './types';
 import { equiposService } from './equipos.service';
-import type { Equipo } from './types';
 
 // ── Store global de equipos (mismo patrón que proyectoStore) ──────────────────
 type EquiposState = {
@@ -30,11 +30,12 @@ const equiposStore = (() => {
     estadoCalibracion?: string;
     estadoOperatividad?: string;
     busqueda?: string;
+    tipoEquipoId?: string;
   }) => {
     setState({ loading: true, error: null });
     try {
-      const data = await equiposService.listar(params);
-      setState({ equipos: Array.isArray(data) ? data : [], loading: false });
+      const resultado = await equiposService.listar(params);
+      setState({ equipos: Array.isArray(resultado.data) ? resultado.data : [], loading: false });
     } catch (e) {
       setState({ loading: false, error: 'Error al cargar equipos' });
       console.error(e);
@@ -52,7 +53,7 @@ export function useEquipos() {
   );
 
   const refresh = useCallback(
-    (params?: { estadoCalibracion?: string; estadoOperatividad?: string; busqueda?: string }) =>
+    (params?: { estadoCalibracion?: string; estadoOperatividad?: string; busqueda?: string; tipoEquipoId?: string}) =>
       equiposStore.refresh(params),
     [],
   );
@@ -94,4 +95,26 @@ export function useCargarCertificado() {
   );
 
   return { cargar, loading, error, setError };
+}
+
+export function useResumenCalibracion() {
+  const [resumen, setResumen] = useState<ResumenCalibracion | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await equiposService.getResumen();
+      setResumen(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  return { resumen, loading, recargar: cargar };
 }
