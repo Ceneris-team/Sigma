@@ -2,6 +2,7 @@ import { pgTable, uuid, text, date, timestamp, foreignKey, index, check } from "
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal, tipoAusencia, estadoAusencia } from "./enums"
 import { personal, usuarios } from "./auth"
+import { sedesMineras } from "./proyectos"
 
 export const personalHistorialDisponibilidad = pgTable("personal_historial_disponibilidad", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

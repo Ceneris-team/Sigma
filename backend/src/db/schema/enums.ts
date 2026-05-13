@@ -1,6 +1,6 @@
 import { pgEnum } from "drizzle-orm/pg-core"
 
-export const disponibilidadPersonal = pgEnum("disponibilidad_personal", ['disponible', 'asignado', 'descanso', 'ausente', 'inactivo'])
+export const disponibilidadPersonal = pgEnum("disponibilidad_personal", ['disponible', 'asignado', 'gabinete', 'descanso', 'vacaciones', 'ausente', 'inactivo'])
 export const estadoAptitud = pgEnum("estado_aptitud", ['apto', 'apto_con_restricciones', 'no_apto'])
 export const estadoAusencia = pgEnum("estado_ausencia", ['pendiente', 'aprobada', 'rechazada'])
 export const estadoCalibracion = pgEnum("estado_calibracion", ['vigente', 'por_vencer', 'vencida', 'sin_certificado'])

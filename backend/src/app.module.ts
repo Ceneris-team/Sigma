@@ -1,11 +1,12 @@
-import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { EmosSyncModule } from './modules/emos-sync/emos-sync.module';
+import { PersonalModule } from './modules/personal/personal.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 
 @Module({
@@ -14,11 +15,11 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
     AuthModule,
     UsuariosModule,
     EmosSyncModule,
-    ProyectosModule,
-    ClientesModule,
-    SedesMinérasModule,
+    PersonalModule,
   ],
+  controllers: [AppController],
   providers: [
+    AppService,
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({
@@ -27,14 +28,8 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
         transform: true,
       }),
     },
-  ],
-  controllers: [AppController],
-  providers: [
-    AppService,
-    // Guard global — todos los endpoints requieren JWT
-    // Para omitirlo en un endpoint: @Public()
     {
-      provide:  APP_GUARD,
+      provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
   ],

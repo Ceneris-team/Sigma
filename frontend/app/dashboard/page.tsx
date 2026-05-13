@@ -7,16 +7,14 @@ import type { UsuarioAuth, PermisosMap } from '@/types/auth.types';
 
 export default function DashboardPage() {
   const router  = useRouter();
-  const [usuario,  setUsuario]  = useState<UsuarioAuth | null>(null);
-  const [permisos, setPermisos] = useState<PermisosMap>({});
+  const [usuario]  = useState<UsuarioAuth | null>(() => authService.getUsuario());
+  const [permisos] = useState<PermisosMap>(() => authService.getPermisos());
 
   useEffect(() => {
     if (!authService.isAuthenticated()) {
       router.replace('/login');
       return;
     }
-    setUsuario(authService.getUsuario());
-    setPermisos(authService.getPermisos());
   }, [router]);
 
   const handleLogout = async () => {
@@ -38,6 +36,12 @@ export default function DashboardPage() {
   const modulosVisibles = modulos.filter(
     (m) => permisos[m.permisoMod]?.includes(m.permisoAcc),
   );
+
+  const handleModuleClick = (key: string) => {
+    if (key === 'personal') {
+      router.push('/personal');
+    }
+  };
 
   return (
     <div className="dash-root">
@@ -87,7 +91,12 @@ export default function DashboardPage() {
 
         <div className="modules-grid">
           {modulosVisibles.map((m) => (
-            <button key={m.key} className="module-card" style={{ '--accent': m.color } as React.CSSProperties}>
+            <button
+              key={m.key}
+              className="module-card"
+              style={{ '--accent': m.color } as React.CSSProperties}
+              onClick={() => handleModuleClick(m.key)}
+            >
               <span className="module-icon">{m.icon}</span>
               <span className="module-label">{m.label}</span>
               <span className="module-arrow">→</span>

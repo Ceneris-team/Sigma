@@ -1,6 +1,7 @@
 import { pgTable, unique, uuid, varchar, text, boolean, timestamp, foreignKey, index, jsonb, smallint, numeric, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal } from "./enums"
+import { sedesMineras } from "./proyectos"
 
 export const roles = pgTable("roles", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -49,6 +50,7 @@ export const personal = pgTable("personal", {
 	nombres: varchar({ length: 100 }).notNull(),
 	apellidos: varchar({ length: 100 }).notNull(),
 	cargo: varchar({ length: 100 }),
+	sedeId: uuid("sede_id"),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),
 	fechaRetornoEstimada: date("fecha_retorno_estimada"),
@@ -57,7 +59,13 @@ export const personal = pgTable("personal", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_personal_disponibilidad").using("btree", table.disponibilidad.asc().nullsLast().op("enum_ops")).where(sql`(activo = true)`),
+	index("idx_personal_sede").using("btree", table.sedeId.asc().nullsLast().op("uuid_ops")),
 	unique("personal_dni_key").on(table.dni),
+	foreignKey({
+		columns: [table.sedeId],
+		foreignColumns: [sedesMineras.id],
+		name: "personal_sede_id_fkey"
+	}).onDelete("set null"),
 ]);
 
 export const usuarios = pgTable("usuarios", {

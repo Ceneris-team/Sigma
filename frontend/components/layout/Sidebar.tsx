@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   IconLayoutDashboard,
   IconCalendar,
@@ -17,7 +19,7 @@ interface NavItem {
   icon: React.ReactNode;
   label: string;
   badge?: number;
-  active?: boolean;
+  href?: string;
 }
 
 interface NavSection {
@@ -29,27 +31,27 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', active: true },
-      { icon: <IconCalendar size={17} />, label: 'Cronograma', badge: 3 },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/dashboard' },
+      { icon: <IconCalendar size={17} />, label: 'Cronograma', badge: 3, href: '/cronograma' },
     ],
   },
   {
     title: 'Recursos',
     items: [
-      { icon: <IconUsers size={17} />, label: 'Personal' },
-      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos' },
+      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
+      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
   {
     title: 'Operaciones',
     items: [
-      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo' },
-      { icon: <IconFileAnalytics size={17} />, label: 'Informes' },
+      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
+      { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
   },
   {
     items: [
-      { icon: <IconSettings size={17} />, label: 'Configuración' },
+      { icon: <IconSettings size={17} />, label: 'Configuración', href: '/configuracion' },
     ],
   },
 ];
@@ -68,6 +70,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
   const expanded     = !isSlim || hovered;
+  const pathname     = usePathname();
+
+  const isActive = (href?: string) => href ? pathname === href : false;
 
   const bg        = isDark ? 'bg-[#0e1c2f]'          : 'bg-white';
   const border    = isDark ? 'border-white/[0.07]'    : 'border-black/[0.08]';
@@ -95,16 +100,14 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
         {/* Nav centrada — icono + texto */}
         <nav className="flex-1 flex items-center justify-center gap-[2px]">
-          {ALL_NAV_ITEMS.map((item, i) => (
-            <button
-              key={i}
+          {ALL_NAV_ITEMS.map((item, i) => {
+          const active = isActive(item.href);
+          const content = (
+            <div
               className={`
                 flex items-center gap-[7px] px-3 h-[34px] rounded-lg text-[12.5px]
                 font-medium transition-colors relative flex-shrink-0
-                ${item.active
-                  ? `${activeBg} ${activeText}`
-                  : `${textMain} ${hoverCls}`
-                }
+                ${active ? `${activeBg} ${activeText}` : `${textMain} ${hoverCls}`}
               `}
             >
               {item.icon}
@@ -114,8 +117,15 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                   {item.badge}
                 </span>
               )}
-            </button>
-          ))}
+            </div>
+          );
+
+          return item.href ? (
+            <Link key={i} href={item.href}>{content}</Link>
+          ) : (
+            <div key={i}>{content}</div>
+          );
+        })}
         </nav>
 
         {/* Usuario derecha */}
@@ -169,30 +179,39 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                 {section.title}
               </span>
             )}
-            {section.items.map((item, ii) => (
-              <button
-                key={ii}
-                title={isSlim && !hovered ? item.label : undefined}
-                className={`
-                  flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
-                  transition-colors duration-150 whitespace-nowrap overflow-hidden
-                  ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
-                  ${item.active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
-                `}
-              >
-                <span className="flex-shrink-0">{item.icon}</span>
-                {expanded && (
-                  <>
-                    <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
-                    {item.badge && (
-                      <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
-                )}
-              </button>
-            ))}
+            {section.items.map((item, ii) => {
+              const active = isActive(item.href);
+              const button = (
+                <div
+                  className={`
+                    flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+                    transition-colors duration-150 whitespace-nowrap overflow-hidden
+                    ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+                    ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+                  `}
+                >
+                  <span className="flex-shrink-0">{item.icon}</span>
+                  {expanded && (
+                    <>
+                      <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
+                      {item.badge && (
+                        <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+
+              return item.href ? (
+                <Link key={ii} href={item.href} title={isSlim && !hovered ? item.label : undefined}>
+                  {button}
+                </Link>
+              ) : (
+                <div key={ii} title={isSlim && !hovered ? item.label : undefined}>{button}</div>
+              );
+            })}
           </div>
         ))}
       </nav>
