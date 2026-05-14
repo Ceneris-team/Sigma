@@ -51,6 +51,7 @@ export const personal = pgTable("personal", {
 	cargo: varchar({ length: 100 }),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),
+	saldoVacaciones: numeric("saldo_vacaciones", { precision: 5, scale: 1 }).default('0').notNull(),
 	fechaRetornoEstimada: date("fecha_retorno_estimada"),
 	activo: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

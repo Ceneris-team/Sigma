@@ -1,9 +1,9 @@
 import { relations } from "drizzle-orm"
 import { roles, permisos, rolesPermisos, personal, usuarios, sesiones, auditoriaAcciones } from "./auth"
-import { personalHistorialDisponibilidad, ausencias } from "./personal"
+import { personalHistorialDisponibilidad, ausencias, tiposHabilitacion, personalHabilitaciones, jornadasCampo, ajustesDescanso } from "./personal"
 import { emosSyncLog, emosStaging, emos } from "./emos"
 import { clientes, sedesMineras, agentesMonitoreo, proyectos, proyectoPersonal, proyectosHistorial, proyectoMetasMonitoreo, cronogramaBloques, cronogramaDias } from "./proyectos"
-import { tiposEquipo, equipos, certificadosCalibracion, equiposHistorialEstado, proyectoEquipos } from "./equipos"
+import { tiposEquipo, equipos, certificadosCalibracion, equiposHistorialEstado, proyectoEquipos, alertasVencimiento } from "./equipos"
 import { fichasMonitoreo, fichaArchivosEquipo, fichaFotos, fichaFirmas, informes, informeVersiones } from "./monitoreo"
 
 export const rolesRelations = relations(roles, ({many}) => ({
@@ -27,6 +27,9 @@ export const personalRelations = relations(personal, ({many}) => ({
 	ausencias: many(ausencias),
 	proyectoPersonals: many(proyectoPersonal),
 	fichasMonitoreos: many(fichasMonitoreo),
+	personalHabilitaciones: many(personalHabilitaciones),
+	jornadasCampo: many(jornadasCampo),
+	ajustesDescanso: many(ajustesDescanso),
 }));
 
 export const usuariosRelations = relations(usuarios, ({one, many}) => ({
@@ -42,7 +45,8 @@ export const usuariosRelations = relations(usuarios, ({one, many}) => ({
 	certificadosCalibracions: many(certificadosCalibracion),
 	equiposHistorialEstados: many(equiposHistorialEstado),
 	proyectoPersonals: many(proyectoPersonal),
-	proyectoEquipos: many(proyectoEquipos),
+	proyectoEquipos_asignadoPor: many(proyectoEquipos, { relationName: "proyectoEquipos_asignadoPor_usuarios_id" }),
+	proyectoEquipos_registradoDevolucionPor: many(proyectoEquipos, { relationName: "proyectoEquipos_registradoDevolucionPor_usuarios_id" }),
 	cronogramaDias: many(cronogramaDias),
 	proyectosHistorials: many(proyectosHistorial),
 	fichasMonitoreos: many(fichasMonitoreo),
@@ -94,6 +98,7 @@ export const clientesRelations = relations(clientes, ({many}) => ({
 
 export const sedesMinerasRelations = relations(sedesMineras, ({many}) => ({
 	proyectos: many(proyectos),
+	tiposHabilitacion: many(tiposHabilitacion),
 }));
 
 export const agentesMonitoreoRelations = relations(agentesMonitoreo, ({many}) => ({
@@ -115,6 +120,7 @@ export const proyectosRelations = relations(proyectos, ({one, many}) => ({
 	fichasMonitoreos: many(fichasMonitoreo),
 	fichaFotos: many(fichaFotos),
 	informes: many(informes),
+	jornadasCampo: many(jornadasCampo),
 }));
 
 export const proyectoPersonalRelations = relations(proyectoPersonal, ({one}) => ({
@@ -169,7 +175,16 @@ export const equiposHistorialEstadoRelations = relations(equiposHistorialEstado,
 export const proyectoEquiposRelations = relations(proyectoEquipos, ({one}) => ({
 	proyecto: one(proyectos, { fields: [proyectoEquipos.proyectoId], references: [proyectos.id] }),
 	equipo: one(equipos, { fields: [proyectoEquipos.equipoId], references: [equipos.id] }),
-	usuario: one(usuarios, { fields: [proyectoEquipos.asignadoPor], references: [usuarios.id] }),
+	usuario_asignadoPor: one(usuarios, {
+		fields: [proyectoEquipos.asignadoPor],
+		references: [usuarios.id],
+		relationName: "proyectoEquipos_asignadoPor_usuarios_id",
+	}),
+	usuario_registradoDevolucionPor: one(usuarios, {
+		fields: [proyectoEquipos.registradoDevolucionPor],
+		references: [usuarios.id],
+		relationName: "proyectoEquipos_registradoDevolucionPor_usuarios_id",
+	}),
 }));
 
 export const fichasMonitoreoRelations = relations(fichasMonitoreo, ({one, many}) => ({
@@ -197,6 +212,28 @@ export const fichaFotosRelations = relations(fichaFotos, ({one}) => ({
 
 export const fichaFirmasRelations = relations(fichaFirmas, ({one}) => ({
 	fichasMonitoreo: one(fichasMonitoreo, { fields: [fichaFirmas.fichaId], references: [fichasMonitoreo.id] }),
+}));
+
+export const tiposHabilitacionRelations = relations(tiposHabilitacion, ({one, many}) => ({
+	sedesMinera: one(sedesMineras, { fields: [tiposHabilitacion.sedeMineraId], references: [sedesMineras.id] }),
+	personalHabilitaciones: many(personalHabilitaciones),
+}));
+
+export const personalHabilitacionesRelations = relations(personalHabilitaciones, ({one}) => ({
+	personal: one(personal, { fields: [personalHabilitaciones.personalId], references: [personal.id] }),
+	tipoHabilitacion: one(tiposHabilitacion, { fields: [personalHabilitaciones.tipoHabilitacionId], references: [tiposHabilitacion.id] }),
+	usuario: one(usuarios, { fields: [personalHabilitaciones.registradoPor], references: [usuarios.id] }),
+}));
+
+export const jornadasCampoRelations = relations(jornadasCampo, ({one}) => ({
+	personal: one(personal, { fields: [jornadasCampo.personalId], references: [personal.id] }),
+	proyecto: one(proyectos, { fields: [jornadasCampo.proyectoId], references: [proyectos.id] }),
+	usuario: one(usuarios, { fields: [jornadasCampo.registradoPor], references: [usuarios.id] }),
+}));
+
+export const ajustesDescansoRelations = relations(ajustesDescanso, ({one}) => ({
+	personal: one(personal, { fields: [ajustesDescanso.personalId], references: [personal.id] }),
+	usuario: one(usuarios, { fields: [ajustesDescanso.registradoPor], references: [usuarios.id] }),
 }));
 
 export const informesRelations = relations(informes, ({one, many}) => ({

@@ -1,6 +1,6 @@
 import { pgTable, uuid, varchar, text, boolean, date, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
-import { estadoCalibracion, estadoOperatividad, ubicacionEquipo } from "./enums"
+import { estadoCalibracion, estadoOperatividad, ubicacionEquipo, estadoDevolucionEquipo, tipoAlertaVencimiento } from "./enums"
 import { usuarios } from "./auth"
 import { proyectos } from "./proyectos"
 
@@ -104,10 +104,14 @@ export const proyectoEquipos = pgTable("proyecto_equipos", {
 	fechaAsignacion: date("fecha_asignacion").notNull(),
 	fechaDevolucion: date("fecha_devolucion"),
 	asignadoPor: uuid("asignado_por"),
+	estadoDevolucion: estadoDevolucionEquipo("estado_devolucion"),
+	observacionDevolucion: varchar("observacion_devolucion", { length: 500 }),
+	registradoDevolucionPor: uuid("registrado_devolucion_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_proy_equipos_activo").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.equipoId.asc().nullsLast().op("uuid_ops")).where(sql`(fecha_devolucion IS NULL)`),
+	index("idx_proy_eq_devolucion").using("btree", table.equipoId.asc().nullsLast().op("uuid_ops"), table.fechaDevolucion.asc().nullsLast().op("date_ops")).where(sql`(fecha_devolucion IS NOT NULL)`),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -123,4 +127,23 @@ export const proyectoEquipos = pgTable("proyecto_equipos", {
 		foreignColumns: [usuarios.id],
 		name: "proyecto_equipos_asignado_por_fkey"
 	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.registradoDevolucionPor],
+		foreignColumns: [usuarios.id],
+		name: "proyecto_equipos_registrado_devolucion_por_fkey"
+	}).onDelete("set null"),
+]);
+
+export const alertasVencimiento = pgTable("alertas_vencimiento", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tipoEntidad: varchar("tipo_entidad", { length: 30 }).notNull(),
+	entidadId: uuid("entidad_id").notNull(),
+	tipoAlerta: tipoAlertaVencimiento("tipo_alerta").notNull(),
+	enviadaEn: timestamp("enviada_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	emailDestino: varchar("email_destino", { length: 150 }).notNull(),
+	leida: boolean().default(false).notNull(),
+	leidaEn: timestamp("leida_en", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("idx_alertas_no_leidas").using("btree", table.tipoEntidad.asc().nullsLast().op("text_ops"), table.leida.asc().nullsLast().op("bool_ops")).where(sql`(leida = false)`),
+	check("alertas_vencimiento_tipo_entidad_check", sql`tipo_entidad IN ('equipo_calibracion', 'personal_emo', 'personal_habilitacion')`),
 ]);

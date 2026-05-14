@@ -1,3 +1,4 @@
+// src/modules/equipos/equipos.controller.ts
 import {
   Controller,
   Get,
@@ -32,7 +33,32 @@ import {
 export class EquiposController {
   constructor(private readonly equiposService: EquiposService) {}
 
+  // ── HU-01: Resumen de calibración para las tarjetas del dashboard ─────────
+  // IMPORTANTE: esta ruta debe ir ANTES de `:id` para que NestJS no interprete
+  // "calibracion" como un UUID y lo pase al ParseUUIDPipe del siguiente endpoint.
+  //
+  // GET /equipos/calibracion/resumen
+  // Devuelve: { vigente, por_vencer, vencida, sin_certificado, total }
+  @Get('calibracion/resumen')
+  // @RequierePermiso('equipos', 'ver')
+  getResumenCalibracion() {
+    return this.equiposService.getResumenCalibracion();
+  }
+
+
+  // GET /equipos/tipos
+  @Get('tipos')
+  getTiposEquipo() {
+    return this.equiposService.getTiposEquipo();
+  }
+  // ── HU-01: Lista de equipos con filtros y paginación ──────────────────────
+  // El frontend envía ?estadoCalibracion=vencida&page=1&limit=20
+  // Cuando el usuario hace click en una tarjeta, el frontend solo cambia el
+  // parámetro estadoCalibracion en la URL y re-llama este mismo endpoint.
+  //
   // GET /equipos
+  // GET /equipos?estadoCalibracion=vencida
+  // GET /equipos?busqueda=SL-001&page=2
   @Get()
   // @RequierePermiso('equipos', 'ver')
   listar(@Query() query: EquipoQueryDto) {
@@ -71,7 +97,6 @@ export class EquiposController {
   }
 
   // POST /equipos/:id/certificados
-  // Solo soporte_tecnico tendrá el permiso equipos.calibracion_cargar
   @Post(':id/certificados')
   // @RequierePermiso('equipos', 'calibracion_cargar')
   @HttpCode(HttpStatus.CREATED)

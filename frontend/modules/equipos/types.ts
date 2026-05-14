@@ -18,10 +18,12 @@ export interface TipoEquipo {
 }
 
 export interface CertificadoVigente {
-  id: string;
+  id:                string;
   numeroCertificado: string;
-  laboratorio: string;
-  fechaVencimiento: string;
+  laboratorio:       string;
+  fechaEmision:      string;  // ← agregar esta línea
+  fechaVencimiento:  string;
+  archivoPdfUrl:     string;
 }
 
 export interface CertificadoHistorial {
@@ -54,4 +56,12 @@ export interface EquipoDetalle extends Equipo {
   activo: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ResumenCalibracion {
+  vigente:         number;
+  por_vencer:      number;
+  vencida:         number;
+  sin_certificado: number;
+  total:           number;
 }
