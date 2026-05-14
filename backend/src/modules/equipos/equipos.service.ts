@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { eq, and, desc, ilike, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -273,5 +274,53 @@ export class EquiposService {
     fs.writeFileSync(path.join(uploadDir, nombreFinal), archivo.buffer);
 
     return `/uploads/certificados/${nombreFinal}`;
+  }
+  async listarTipos() {
+    return this.db
+      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
+      .from(tiposEquipo)
+      .orderBy(tiposEquipo.nombre);
+  }
+
+  async crearEquipo(dto: CrearEquipoDto, usuarioId: string) {
+    const [tipo] = await this.db
+      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
+      .from(tiposEquipo)
+      .where(eq(tiposEquipo.id, dto.tipoEquipoId))
+      .limit(1);
+
+    if (!tipo) throw new BadRequestException('Tipo de equipo no encontrado.');
+
+    const [existente] = await this.db
+      .select({ id: equipos.id })
+      .from(equipos)
+      .where(eq(equipos.numeroSerie, dto.numeroSerie))
+      .limit(1);
+
+    if (existente) throw new BadRequestException(`Ya existe un equipo con el número de serie "${dto.numeroSerie}".`);
+
+    const [nuevo] = await this.db
+      .insert(equipos)
+      .values({
+        tipoEquipoId:       dto.tipoEquipoId,
+        numeroSerie:        dto.numeroSerie,
+        nombreModelo:       dto.nombreModelo ?? null,
+        marca:              dto.marca ?? null,
+        estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
+        estadoCalibracion:  'sin_certificado',
+        ubicacion:          'en_oficina',
+        activo:             true,
+      })
+      .returning();
+
+    await this.db.insert(auditoriaAcciones).values({
+      usuarioId,
+      accion:        'equipo.crear',
+      tablaAfectada: 'equipos',
+      registroId:    nuevo.id,
+      datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
+    });
+
+    return { ...nuevo, tipo: { id: tipo.id, nombre: tipo.nombre }, certificadoVigente: null };
   }
 }

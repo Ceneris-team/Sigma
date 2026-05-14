@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
-
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import { EquiposService } from './equipos.service';
 import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
@@ -38,7 +38,17 @@ export class EquiposController {
   listar(@Query() query: EquipoQueryDto) {
     return this.equiposService.listar(query);
   }
+  @Get('tipos')
+  listarTipos() {
+    return this.equiposService.listarTipos();
+  }
 
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  crearEquipo(@Body() dto: CrearEquipoDto) {
+    const usuarioId = '11111111-0001-0001-0001-000000000001';
+    return this.equiposService.crearEquipo(dto, usuarioId);
+  }
   // GET /equipos/:id
   @Get(':id')
   // @RequierePermiso('equipos', 'ver')

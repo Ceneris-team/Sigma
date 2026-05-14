@@ -5,11 +5,22 @@
  */
 import 'dotenv/config';
 import { db } from './client';
-import { roles, permisos, rolesPermisos, agentesMonitoreo, usuarios } from './schema';
+import { roles, permisos, rolesPermisos, agentesMonitoreo, usuarios, tiposEquipo } from './schema';
 import { hashSync } from 'bcrypt';
 
 async function seed() {
   console.log('🌱 Iniciando seed...');
+
+  // ── 0. LIMPIEZA PREVIA (Solo para desarrollo) ──────────────────────────────
+  console.log('🧹 Limpiando base de datos...');
+  // Borramos en orden inverso a las dependencias para evitar errores de llaves foráneas
+  await db.delete(usuarios);
+  await db.delete(tiposEquipo);
+  await db.delete(agentesMonitoreo);
+  await db.delete(rolesPermisos);
+  await db.delete(permisos);
+  await db.delete(roles);
+  console.log('  ✅ Base de datos limpia');
 
   // ── 1. Roles ───────────────────────────────────────────────────────────────
   const [
@@ -142,7 +153,16 @@ async function seed() {
   ]);
   console.log('  ✅ 17 agentes de monitoreo creados');
 
-  // ── 5. Usuario administrador inicial ───────────────────────────────────────
+  // ── 5. Tipos de Equipo ───────────────────────────────────────────────────
+  const tiposEquipoData = [
+    { nombre: 'Sonómetro', descripcion: 'Equipo para medición de sonido ambiental.' },
+    { nombre: 'Dosímetro', descripcion: 'Equipo para medición de exposición personal al ruido.' },
+    { nombre: 'Luxómetro', descripcion: 'Equipo para medición de iluminación.' },
+  ];
+  await db.insert(tiposEquipo).values(tiposEquipoData);
+  console.log('  ✅ Tipos de equipo creados');
+
+  // ── 6. Usuario administrador inicial ───────────────────────────────────────
   // ⚠️ Cambiar estas credenciales ANTES de producción
   const password = 'Admin.Sigma2026!';
   await db.insert(usuarios).values({
