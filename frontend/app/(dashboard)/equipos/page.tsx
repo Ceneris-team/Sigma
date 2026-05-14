@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ModalRegistrarEquipo } from '../../../modules/equipos/ModalRegistrarEquipo';
 import { createPortal } from 'react-dom';
 import {
   IconTool,
@@ -16,6 +17,7 @@ import {
   IconHistory,
   IconDownload,
   IconChevronDown,
+  IconPlus,
 } from '@tabler/icons-react';
 
 import { useEquipos, useCargarCertificado } from '../../../modules/equipos/hooks';
@@ -89,6 +91,7 @@ export default function EquiposPage() {
   const [filtroOper, setFiltroOper]           = useState('');
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
+  const [modalRegistrar, setModalRegistrar] = useState(false);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -137,6 +140,12 @@ export default function EquiposPage() {
               Estado de calibración y operatividad
             </p>
           </div>
+          <button
+            onClick={() => setModalRegistrar(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+          >
+            <IconPlus size={13} /> Registrar equipo
+          </button>
         </div>
 
         {/* Tarjetas de resumen */}
@@ -243,6 +252,19 @@ export default function EquiposPage() {
           <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={cerrarModal} />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <ModalHistorial equipo={equipoSeleccionado} onClose={cerrarModal} />
+          </div>
+        </>,
+        document.body,
+      )}
+
+      {mounted && modalRegistrar && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={() => setModalRegistrar(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalRegistrarEquipo
+              onClose={() => setModalRegistrar(false)}
+              onRegistrado={() => { setModalRegistrar(false); void refresh(); }}
+            />
           </div>
         </>,
         document.body,

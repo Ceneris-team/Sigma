@@ -16,7 +16,7 @@ export function useAuth() {
     setError(null);
     try {
       await authService.login(dto);
-      router.push('/dashboard');
+      router.push('/inicio');
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');

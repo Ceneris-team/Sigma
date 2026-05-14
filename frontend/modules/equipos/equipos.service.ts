@@ -1,6 +1,5 @@
 // frontend/modules/equipos/equipos.service.ts
-
-import type { Equipo, EquipoDetalle, CertificadoHistorial } from './types';
+import type { Equipo, EquipoDetalle, CertificadoHistorial, TipoEquipo } from './types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -15,9 +14,14 @@ export const equiposService = {
     if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
     if (params?.estadoOperatividad) qs.set('estadoOperatividad', params.estadoOperatividad);
     if (params?.busqueda) qs.set('busqueda', params.busqueda);
-
     const res = await fetch(`${API}/equipos?${qs.toString()}`);
     if (!res.ok) throw new Error('Error al cargar equipos');
+    return res.json();
+  },
+
+  listarTipos: async (): Promise<TipoEquipo[]> => {
+    const res = await fetch(`${API}/equipos/tipos`);
+    if (!res.ok) throw new Error('Error al cargar tipos de equipo');
     return res.json();
   },
 
@@ -30,6 +34,29 @@ export const equiposService = {
   getHistorial: async (equipoId: string): Promise<CertificadoHistorial[]> => {
     const res = await fetch(`${API}/equipos/${equipoId}/certificados`);
     if (!res.ok) throw new Error('Error al cargar historial');
+    return res.json();
+  },
+
+  crearEquipo: async (data: {
+    tipoEquipoId: string;
+    numeroSerie: string;
+    nombreModelo?: string;
+    marca?: string;
+    estadoOperatividad?: string;
+  }): Promise<EquipoDetalle> => {
+    const res = await fetch(`${API}/equipos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(
+        Array.isArray(err.message)
+          ? err.message.join(' · ')
+          : err.message ?? 'Error al registrar el equipo',
+      );
+    }
     return res.json();
   },
 
@@ -49,13 +76,10 @@ export const equiposService = {
     formData.append('laboratorio', data.laboratorio);
     formData.append('fechaEmision', data.fechaEmision);
     formData.append('fechaVencimiento', data.fechaVencimiento);
-
     const res = await fetch(`${API}/equipos/${equipoId}/certificados`, {
       method: 'POST',
       body: formData,
-      // NO poner Content-Type — el browser lo setea solo con el boundary correcto
     });
-
     if (!res.ok) {
       const err = await res.json();
       throw new Error(
@@ -64,7 +88,6 @@ export const equiposService = {
           : err.message ?? 'Error al cargar el certificado',
       );
     }
-
     return res.json();
   },
 };
