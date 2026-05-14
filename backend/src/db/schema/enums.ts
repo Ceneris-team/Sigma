@@ -2,7 +2,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 export const disponibilidadPersonal = pgEnum("disponibilidad_personal", ['disponible', 'asignado', 'descanso', 'ausente', 'inactivo'])
 export const estadoAptitud = pgEnum("estado_aptitud", ['apto', 'apto_con_restricciones', 'no_apto'])
-export const estadoAusencia = pgEnum("estado_ausencia", ['pendiente', 'aprobada', 'rechazada'])
+export const estadoAusencia = pgEnum("estado_ausencia", ['pendiente', 'aprobado_lider', 'pendiente_rrhh', 'aprobada', 'rechazada'])
 export const estadoCalibracion = pgEnum("estado_calibracion", ['vigente', 'por_vencer', 'vencida', 'sin_certificado'])
 export const estadoEmo = pgEnum("estado_emo", ['vigente', 'por_vencer', 'vencido'])
 export const estadoFicha = pgEnum("estado_ficha", ['borrador', 'completa', 'sincronizada', 'con_incidencia'])
@@ -18,3 +18,7 @@ export const tipoCambioProyecto = pgEnum("tipo_cambio_proyecto", ['edicion_basic
 export const tipoDiaCronograma = pgEnum("tipo_dia_cronograma", ['campo', 'traslado', 'induccion', 'gabinete', 'descanso'])
 export const tipoInforme = pgEnum("tipo_informe", ['tecnico_campo', 'reporte_mensual'])
 export const ubicacionEquipo = pgEnum("ubicacion_equipo", ['en_oficina', 'asignado_proyecto', 'en_mantenimiento', 'extraviado'])
+export const estadoDevolucionEquipo = pgEnum("estado_devolucion_equipo", ['devuelto_operativo', 'devuelto_con_observaciones'])
+export const estadoHabilitacion = pgEnum("estado_habilitacion", ['vigente', 'por_vencer', 'vencida', 'sin_documento'])
+export const tipoAlertaVencimiento = pgEnum("tipo_alerta_vencimiento", ['30_dias', '15_dias', 'vencida'])
+export const fuenteAusencia = pgEnum("fuente_ausencia", ['manual', 'sync_rrhh'])
