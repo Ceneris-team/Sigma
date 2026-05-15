@@ -1,0 +1,708 @@
+'use client';
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ModalRegistrarEquipo } from '../../../modules/equipos/ModalRegistrarEquipo';
+import { useEquipos, useCargarCertificado, useResumenCalibracion } from '../../../modules/equipos/hooks';
+import { createPortal } from 'react-dom';
+import {
+  IconTool,
+  IconSearch,
+  IconUpload,
+  IconLoader2,
+  IconFileCheck,
+  IconAlertTriangle,
+  IconX,
+  IconClock,
+  IconCircleCheck,
+  IconCircleX,
+  IconHistory,
+  IconDownload,
+  IconChevronDown,
+  IconPlus,
+} from '@tabler/icons-react';
+
+import { equiposService } from '../../../modules/equipos/equipos.service';
+import type { Equipo, EstadoCalibracion, CertificadoHistorial } from '../../../modules/equipos/types';
+import { PanelDetalle } from './_components/PanelDetalle';
+
+// ── Helpers visuales ──────────────────────────────────────────────────────────
+
+const CALIBRACION_CONFIG: Record<EstadoCalibracion, {
+  label: string;
+  color: string;
+  icon: React.ReactNode;
+}> = {
+  vigente: {
+    label: 'Vigente',
+    color: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400',
+    icon: <IconCircleCheck size={11} />,
+  },
+  por_vencer: {
+    label: 'Por vencer',
+    color: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
+    icon: <IconClock size={11} />,
+  },
+  vencida: {
+    label: 'Vencida',
+    color: 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400',
+    icon: <IconCircleX size={11} />,
+  },
+  sin_certificado: {
+    label: 'Sin certificado',
+    color: 'bg-gray-100 text-gray-500 dark:bg-white/[0.05] dark:text-gray-500',
+    icon: <IconFileCheck size={11} />,
+  },
+};
+
+const OPERATIVIDAD_COLOR: Record<string, string> = {
+  operativo:           'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400',
+  inoperativo:         'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400',
+  en_mantenimiento:    'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
+  pendiente_revision:  'bg-gray-100 text-gray-500 dark:bg-white/[0.05] dark:text-gray-500',
+};
+
+const OPERATIVIDAD_LABEL: Record<string, string> = {
+  operativo:          'Operativo',
+  inoperativo:        'Inoperativo',
+  en_mantenimiento:   'En mantenimiento',
+  pendiente_revision: 'Pendiente revisión',
+};
+
+function formatFecha(fecha: string) {
+  return new Date(fecha + 'T00:00:00').toLocaleDateString('es-PE', {
+    day: '2-digit', month: 'short', year: 'numeric',
+  });
+}
+
+function useIsMounted() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
+
+// ── Página ────────────────────────────────────────────────────────────────────
+export default function EquiposPage() {
+  const mounted = useIsMounted();
+  const { equipos, loading, refresh } = useEquipos();
+  const [tipos, setTipos] = useState<{ id: string; nombre: string }[]>([]);
+  const [filtroTipo, setFiltroTipo] = useState('');
+  const [busqueda, setBusqueda]               = useState('');
+  const [filtroCalib, setFiltroCalib]         = useState('');
+  const [filtroOper, setFiltroOper]           = useState('');
+  const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
+  const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
+  const [modalRegistrar, setModalRegistrar] = useState(false);
+  const [equipoPanel, setEquipoPanel] = useState<Equipo | null>(null);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+// 1 — carga inicial de equipos
+useEffect(() => { 
+  void refresh(); 
+}, [refresh]);
+
+// 2 — carga tipos UNA SOLA VEZ al montar
+useEffect(() => {
+  fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
+    .then(r => r.json())
+    .then(setTipos)
+    .catch(console.error);
+}, []);
+
+// 3 — debounce de filtros
+useEffect(() => {
+  const t = setTimeout(() => {
+    void refresh({
+      ...(filtroCalib && { estadoCalibracion: filtroCalib }),
+      ...(filtroOper  && { estadoOperatividad: filtroOper }),
+      ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
+      ...(busqueda    && { busqueda }),
+    });
+  }, 300);
+  return () => clearTimeout(t);
+}, [busqueda, filtroCalib, filtroOper, filtroTipo, refresh]);
+
+  const abrirCargar = (e: Equipo) => { setEquipoSelec(e); setModalTipo('cargar'); };
+  const abrirHistorial = (e: Equipo) => { setEquipoSelec(e); setModalTipo('historial'); };
+  const cerrarModal = () => { setEquipoSelec(null); setModalTipo(null); };
+  const abrirPanel = (e: Equipo) => setEquipoPanel(e);
+  const cerrarPanel = () => setEquipoPanel(null);
+
+  const handleCertificadoCargado = () => {
+    cerrarModal();
+    void refresh();
+    void recargarResumen();
+  };
+
+  // Contadores para las tarjetas de resumen
+const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
+
+  const modalAbierto = !!modalTipo;
+
+  return (
+    <>
+      <div className={`transition-all duration-200 ${modalAbierto ? 'blur-sm pointer-events-none select-none' : ''}`}>
+
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Equipos de monitoreo
+            </h1>
+            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              Estado de calibración y operatividad
+            </p>
+          </div>
+          <button
+            onClick={() => setModalRegistrar(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+          >
+            <IconPlus size={13} /> Registrar equipo
+          </button>
+        </div>
+
+        {/* Tarjetas de resumen */}
+        <div className="grid grid-cols-4 gap-3 mb-6">
+          {(Object.entries(CALIBRACION_CONFIG) as [EstadoCalibracion, typeof CALIBRACION_CONFIG[EstadoCalibracion]][]).map(([key, cfg]) => (
+            <button
+              key={key}
+              onClick={() => setFiltroCalib(filtroCalib === key ? '' : key)}
+              className={`
+                p-3 rounded-xl border text-left transition-all
+                ${filtroCalib === key
+                  ? 'border-[#185FA5] dark:border-[#5ba3d9] bg-blue-50 dark:bg-blue-950/30'
+                  : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-black/[0.12] dark:hover:border-white/[0.12]'
+                }
+              `}
+            >
+              <div className="text-[22px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                {totales?.[key] ?? '—'}
+              </div>
+              <div className={`flex items-center gap-1 text-[11px] font-medium mt-1 ${cfg.color} w-fit px-2 py-[2px] rounded-full`}>
+                {cfg.icon} {cfg.label}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Barra de filtros */}
+        <div className="flex items-center gap-3 mb-4">
+          <div className="relative flex-1">
+            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+            <input
+              type="text"
+              placeholder="Buscar por número de serie o modelo..."
+              value={busqueda}
+              onChange={e => setBusqueda(e.target.value)}
+              className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#7a9ab5] placeholder:text-gray-300 dark:placeholder:text-[#2a4a62] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors"
+            />
+          </div>
+          <div className="relative">
+            <select
+              value={filtroOper}
+              onChange={e => setFiltroOper(e.target.value)}
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            >
+              <option value="">Operatividad</option>
+              <option value="operativo">Operativo</option>
+              <option value="inoperativo">Inoperativo</option>
+              <option value="en_mantenimiento">En mantenimiento</option>
+              <option value="pendiente_revision">Pendiente revisión</option>
+            </select>
+            <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          <div className="relative">
+            <select
+              value={filtroTipo}
+              onChange={e => setFiltroTipo(e.target.value)}
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            >
+              <option value="">Tipo de equipo</option>
+              {tipos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </select>
+            <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          {(busqueda || filtroCalib || filtroOper || filtroTipo) && (
+            <button
+              onClick={() => { setBusqueda(''); setFiltroCalib(''); setFiltroOper(''); setFiltroTipo(''); }}
+              className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
+            >
+              <IconX size={12} /> Limpiar
+            </button>
+          )}
+        </div>
+
+        {/* Lista */}
+        {loading ? (
+          <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+            <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...
+          </div>
+        ) : equipos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
+            <IconTool size={36} className="opacity-30" />
+            {(busqueda || filtroCalib || filtroOper || filtroTipo) ? (
+              <p className="text-[13px]">No se encontraron equipos con esos filtros.</p>
+            ) : (
+              <p className="text-[13px] text-center max-w-xs">
+                No hay equipos registrados. Por favor, solicite a Soporte Técnico agregar equipos al sistema.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2">
+            {equipos.map(e => (
+              <EquipoCard
+                key={e.id}
+                equipo={e}
+                onVerDetalle={() => abrirPanel(e)}
+                onCargar={() => abrirCargar(e)}
+                onHistorial={() => abrirHistorial(e)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Portales */}
+      {mounted && modalTipo === 'cargar' && equipoSeleccionado && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={cerrarModal} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalCargarCertificado
+              equipo={equipoSeleccionado}
+              onClose={cerrarModal}
+              onCargado={handleCertificadoCargado}
+            />
+          </div>
+        </>,
+        document.body,
+      )}
+
+      {mounted && modalTipo === 'historial' && equipoSeleccionado && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={cerrarModal} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalHistorial equipo={equipoSeleccionado} onClose={cerrarModal} />
+          </div>
+        </>,
+        document.body,
+      )}
+
+      {mounted && modalRegistrar && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={() => setModalRegistrar(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalRegistrarEquipo
+              onClose={() => setModalRegistrar(false)}
+              onRegistrado={() => { setModalRegistrar(false); void refresh(); }}
+            />
+          </div>
+        </>,
+        document.body,
+      )}
+      <PanelDetalle
+        equipo={equipoPanel}
+        onClose={cerrarPanel}
+        onActualizado={() => void refresh()}
+      />
+    </>
+  );
+}
+
+// ── Tarjeta de equipo ─────────────────────────────────────────────────────────
+function EquipoCard({
+  equipo: e,
+  onVerDetalle,
+  onCargar,
+  onHistorial,
+}: {
+  equipo: Equipo;
+  onVerDetalle: () => void;
+  onCargar: () => void;
+  onHistorial: () => void;
+}) {
+  const calib = CALIBRACION_CONFIG[e.estadoCalibracion];
+
+  return (
+    <div
+      onClick={onVerDetalle}
+      className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:border-black/[0.12] dark:hover:border-white/[0.12] hover:shadow-sm transition-all"
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1 flex-wrap">
+          <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+            {e.tipo.nombre}
+          </span>
+          <span className={`flex items-center gap-1 text-[10px] font-medium px-2 py-[2px] rounded-full ${calib.color}`}>
+            {calib.icon} {calib.label}
+          </span>
+          <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${OPERATIVIDAD_COLOR[e.estadoOperatividad]}`}>
+            {OPERATIVIDAD_LABEL[e.estadoOperatividad]}
+          </span>
+        </div>
+        <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+          {e.numeroSerie}
+          {e.nombreModelo && (
+            <span className="text-gray-400 dark:text-[#3d5a72] font-normal ml-2">
+              {e.nombreModelo}
+            </span>
+          )}
+        </h3>
+        {e.marca && (
+          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{e.marca}</p>
+        )}
+        {e.fechaProximaCalibracion && (
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            Próxima calibración: {formatFecha(e.fechaProximaCalibracion)}
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <button
+          onClick={e => { e.stopPropagation(); onHistorial(); }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-gray-500 dark:text-[#3d5a72] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
+        >
+          <IconHistory size={13} /> Historial
+        </button>
+        <button
+          onClick={e => { e.stopPropagation(); onCargar(); }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+        >
+          <IconUpload size={13} /> Cargar certificado
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal cargar certificado ──────────────────────────────────────────────────
+function ModalCargarCertificado({
+  equipo,
+  onClose,
+  onCargado,
+}: {
+  equipo: Equipo;
+  onClose: () => void;
+  onCargado: () => void;
+}) {
+  const { cargar, loading, error, setError } = useCargarCertificado();
+  const [form, setForm] = useState({
+    numeroCertificado: '',
+    laboratorio: '',
+    fechaEmision: '',
+    fechaVencimiento: '',
+  });
+  const [archivo, setArchivo]   = useState<File | null>(null);
+  const [errors, setErrors]     = useState<Record<string, string>>({});
+  const [dragOver, setDragOver] = useState(false);
+
+  const set = (k: string, v: string) => {
+    setForm(f => ({ ...f, [k]: v }));
+    setErrors(e => ({ ...e, [k]: '' }));
+    setError(null);
+  };
+
+  const handleArchivo = (file: File) => {
+    if (file.type !== 'application/pdf') {
+      setErrors(e => ({ ...e, archivo: 'Solo se aceptan archivos PDF' }));
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setErrors(e => ({ ...e, archivo: 'El archivo no puede superar 10 MB' }));
+      return;
+    }
+    setArchivo(file);
+    setErrors(e => ({ ...e, archivo: '' }));
+  };
+
+  const validate = () => {
+    const e: Record<string, string> = {};
+    if (!archivo)                          e.archivo            = 'El archivo PDF es obligatorio';
+    if (!form.numeroCertificado.trim())    e.numeroCertificado  = 'Campo obligatorio';
+    if (!form.laboratorio.trim())          e.laboratorio        = 'Campo obligatorio';
+    if (!form.fechaEmision)                e.fechaEmision       = 'Campo obligatorio';
+    if (!form.fechaVencimiento)            e.fechaVencimiento   = 'Campo obligatorio';
+    if (form.fechaEmision && form.fechaVencimiento && form.fechaVencimiento <= form.fechaEmision)
+      e.fechaVencimiento = 'Debe ser posterior a la fecha de emisión';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async () => {
+    if (!validate() || !archivo) return;
+    const result = await cargar(equipo.id, { archivo, ...form });
+    if (result) onCargado();
+  };
+
+  return (
+    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Cargar certificado de calibración
+          </h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            {equipo.numeroSerie} — {equipo.tipo.nombre}
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+        >
+          <IconX size={15} />
+        </button>
+      </div>
+
+      {/* Formulario */}
+      <div className="px-6 py-5 flex flex-col gap-4">
+
+        {/* Drop zone PDF */}
+        <div>
+          <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1 block">
+            Archivo PDF <span className="text-red-400">*</span>
+            <span className="text-gray-300 dark:text-[#2a4a62] font-normal ml-1">(máx. 10 MB)</span>
+          </label>
+          <div
+            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleArchivo(f); }}
+            className={`
+              relative border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer
+              ${dragOver
+                ? 'border-[#185FA5] bg-blue-50 dark:bg-blue-950/20'
+                : errors.archivo
+                  ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/20'
+                  : archivo
+                    ? 'border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/20'
+                    : 'border-black/[0.1] dark:border-white/[0.08] hover:border-[#185FA5] dark:hover:border-[#5ba3d9]'
+              }
+            `}
+            onClick={() => document.getElementById('pdf-input')?.click()}
+          >
+            <input
+              id="pdf-input"
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={e => { const f = e.target.files?.[0]; if (f) handleArchivo(f); }}
+            />
+            {archivo ? (
+              <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400">
+                <IconFileCheck size={18} />
+                <span className="text-[13px] font-medium truncate max-w-xs">{archivo.name}</span>
+                <button
+                  onClick={e => { e.stopPropagation(); setArchivo(null); }}
+                  className="text-gray-400 hover:text-red-500 transition-colors ml-1"
+                >
+                  <IconX size={14} />
+                </button>
+              </div>
+            ) : (
+              <div className="text-gray-400 dark:text-[#3d5a72]">
+                <IconUpload size={20} className="mx-auto mb-1 opacity-50" />
+                <p className="text-[12px]">Arrastrá el PDF aquí o hacé clic para seleccionarlo</p>
+              </div>
+            )}
+          </div>
+          {errors.archivo && (
+            <span className="text-[11px] text-red-500 dark:text-red-400 mt-0.5 block">{errors.archivo}</span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Número de certificado" required error={errors.numeroCertificado}>
+            <input
+              type="text" placeholder="CAL-2026-XXX-0001"
+              value={form.numeroCertificado}
+              onChange={e => set('numeroCertificado', e.target.value)}
+              className={inputCls(!!errors.numeroCertificado)}
+            />
+          </Field>
+          <Field label="Laboratorio" required error={errors.laboratorio}>
+            <input
+              type="text" placeholder="SGS del Perú S.A.C."
+              value={form.laboratorio}
+              onChange={e => set('laboratorio', e.target.value)}
+              className={inputCls(!!errors.laboratorio)}
+            />
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Fecha de emisión" required error={errors.fechaEmision}>
+            <input
+              type="date" value={form.fechaEmision}
+              onChange={e => set('fechaEmision', e.target.value)}
+              className={inputCls(!!errors.fechaEmision)}
+            />
+          </Field>
+          <Field label="Fecha de vencimiento" required error={errors.fechaVencimiento}>
+            <input
+              type="date" value={form.fechaVencimiento}
+              onChange={e => set('fechaVencimiento', e.target.value)}
+              className={inputCls(!!errors.fechaVencimiento)}
+            />
+          </Field>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[12px] text-red-600 dark:text-red-400 flex items-start gap-2">
+            <IconAlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          onClick={handleSubmit}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+        >
+          {loading && <IconLoader2 size={13} className="animate-spin" />}
+          {loading ? 'Registrando...' : 'Registrar certificado y habilitar equipo'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal historial ───────────────────────────────────────────────────────────
+function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => void }) {
+  const [historial, setHistorial] = useState<CertificadoHistorial[]>([]);
+  const [loading, setLoading]     = useState(true);
+
+  useEffect(() => {
+    equiposService.getHistorial(equipo.id)
+      .then(setHistorial)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [equipo.id]);
+
+  return (
+    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Historial de certificados
+          </h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            {equipo.numeroSerie} — {equipo.tipo.nombre}
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+        >
+          <IconX size={15} />
+        </button>
+      </div>
+
+      <div className="px-6 py-4 max-h-[400px] overflow-y-auto">
+        {loading ? (
+          <div className="flex items-center justify-center h-24 text-gray-400">
+            <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando...
+          </div>
+        ) : historial.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-24 text-gray-400 dark:text-[#3d5a72]">
+            <IconHistory size={28} className="opacity-30 mb-2" />
+            <p className="text-[13px]">Sin certificados registrados</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {historial.map(c => (
+              <div
+                key={c.id}
+                className={`p-3 rounded-xl border transition-colors ${
+                  c.vigente
+                    ? 'border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20'
+                    : 'border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-white/[0.02]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[12px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+                        {c.numeroCertificado}
+                      </span>
+                      {c.vigente && (
+                        <span className="text-[10px] font-medium px-2 py-[1px] rounded-full bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400">
+                          Vigente
+                        </span>
+                      )}
+                      {!c.vigente && (
+                        <span className="text-[10px] font-medium px-2 py-[1px] rounded-full bg-gray-100 text-gray-500 dark:bg-white/[0.05] dark:text-gray-500">
+                          Historial
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">{c.laboratorio}</p>
+                    <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                      {formatFecha(c.fechaEmision)} → {formatFecha(c.fechaVencimiento)}
+                    </p>
+                  </div>
+                  <a
+                    href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}${c.archivoPdfUrl}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={e => e.stopPropagation()}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] text-[#185FA5] dark:text-[#5ba3d9] border border-[#185FA5]/20 dark:border-[#5ba3d9]/20 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors flex-shrink-0"
+                  >
+                    <IconDownload size={12} /> PDF
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="flex justify-end px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Helpers compartidos ───────────────────────────────────────────────────────
+function Field({ label, required, error, children }: {
+  label: string; required?: boolean; error?: string; children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95]">
+        {label} {required && <span className="text-red-400">*</span>}
+      </label>
+      {children}
+      {error && <span className="text-[11px] text-red-500 dark:text-red-400">{error}</span>}
+    </div>
+  );
+}
+
+function inputCls(hasError: boolean) {
+  return `
+    w-full px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
+    text-gray-700 dark:text-[#7a9ab5]
+    placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+    ${hasError
+      ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 focus:border-red-400'
+      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] focus:border-[#185FA5] dark:focus:border-[#5ba3d9]'
+    }
+  `;
+}
