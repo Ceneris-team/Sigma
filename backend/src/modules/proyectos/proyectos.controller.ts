@@ -15,13 +15,10 @@ import {
   PermisosGuard,
   RequierePermiso,
 } from '../../common/guards/permisos.guard';
+import { Public } from '../auth/decorators/public.decorator';
 
-// TODO: descomentar cuando el módulo de auth esté listo
-// import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-// import { UseGuards } from '@nestjs/common';
-
+@Public()
 @Controller('proyectos')
-// @UseGuards(JwtAuthGuard, PermisosGuard)
 export class ProyectosController {
   constructor(private readonly proyectosService: ProyectosService) {}
 

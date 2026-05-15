@@ -24,13 +24,13 @@ const MENU_COLORS: { value: MenuColor; label: string }[] = [
 ];
 
 export default function ConfigPanel({
-  open, menuType, menuColor,
+  open, isDark, menuType, menuColor,
   onMenuTypeChange, onMenuColorChange,
 }: ConfigPanelProps) {
-  const bg = 'bg-[var(--sb-bg)]';
-  const border = 'border-[var(--sb-border)]';
-  const textMain = 'text-[var(--text-main)]';
-  const textMuted = 'text-[var(--text-muted)]';
+  const bg = isDark ? 'bg-[#0e1c2f]' : 'bg-white';
+  const border = isDark ? 'border-white/[0.07]' : 'border-black/[0.08]';
+  const textMain = isDark ? 'text-[#7a9ab5]' : 'text-[#5b7a8e]';
+  const textMuted = isDark ? 'text-[#3d5a72]' : 'text-[#8faab8]';
 
   return (
     <div
@@ -60,7 +60,7 @@ export default function ConfigPanel({
                 px-3 py-[4px] rounded-full text-[11.5px] border transition-colors
                 ${menuType === t.value
                   ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                  : 'border-[var(--sb-border)] text-[var(--text-main)] hover:bg-[var(--active-bg)] hover:text-[var(--active-text)]'
+                  : `${isDark ? 'border-white/10 text-[#7a9ab5] hover:bg-[#1a3a5c] hover:text-[#5ba3d9]' : 'border-black/10 text-[#5b7a8e] hover:bg-[#deeef9] hover:text-[#185FA5]'}`
                 }
               `}
             >
@@ -83,7 +83,7 @@ export default function ConfigPanel({
                 px-3 py-[4px] rounded-full text-[11.5px] border transition-colors
                 ${menuColor === c.value
                   ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                  : 'border-[var(--sb-border)] text-[var(--text-main)] hover:bg-[var(--active-bg)] hover:text-[var(--active-text)]'
+                  : `${isDark ? 'border-white/10 text-[#7a9ab5] hover:bg-[#1a3a5c] hover:text-[#5ba3d9]' : 'border-black/10 text-[#5b7a8e] hover:bg-[#deeef9] hover:text-[#185FA5]'}`
                 }
               `}
             >

@@ -68,18 +68,20 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
   const pathname = usePathname();
 
-  const isSlim = menuType === 'slim';
+  const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
-  const expanded = !isSlim || hovered;
+  const expanded     = !isSlim || hovered;
 
-  const bg = 'bg-[var(--sb-bg)]';
-  const border = 'border-[var(--sb-border)]';
-  const divider = 'var(--sb-border)';
-  const textMain = 'text-[var(--text-main)]';
-  const textMuted = 'text-[var(--text-muted)]';
-  const activeBg = 'bg-[var(--active-bg)]';
-  const activeText = 'text-[var(--active-text)]';
-  const hoverCls = 'hover:bg-[var(--active-bg)] hover:text-[var(--active-text)]';
+  const bg        = isDark ? 'bg-[#0e1c2f]'          : 'bg-white';
+  const border    = isDark ? 'border-white/[0.07]'    : 'border-black/[0.08]';
+  const divider   = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)';
+  const textMain  = isDark ? 'text-[#7a9ab5]'         : 'text-[#5b7a8e]';
+  const textMuted = isDark ? 'text-[#3d5a72]'         : 'text-[#8faab8]';
+  const activeBg  = isDark ? 'bg-[#1a3a5c]'           : 'bg-[#deeef9]';
+  const activeText= isDark ? 'text-[#5ba3d9]'         : 'text-[#185FA5]';
+  const hoverCls  = isDark
+    ? 'hover:bg-[#1a3a5c] hover:text-[#5ba3d9]'
+    : 'hover:bg-[#deeef9] hover:text-[#185FA5]';
 
   const isActive = (href?: string) => {
     if (!href) return false;
