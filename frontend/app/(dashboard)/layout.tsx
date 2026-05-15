@@ -65,10 +65,7 @@ export default function DashboardLayout({
           w-4 h-11 flex items-center justify-center
           border border-r-0 rounded-l-md
           transition-all duration-200 cursor-pointer
-          ${isDark
-            ? 'bg-[#0e1c2f] border-white/10 text-[#4a6278]'
-            : 'bg-white border-black/10 text-gray-400'
-          }
+          bg-[var(--sb-bg)] border-[var(--sb-border)] text-[var(--text-muted)]
           ${configOpen ? 'right-[220px]' : 'right-0'}
         `}
         aria-label="Personalización"

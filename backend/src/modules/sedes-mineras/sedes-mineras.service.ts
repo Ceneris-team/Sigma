@@ -1,21 +1,15 @@
 // ─── sedes-mineras.service.ts ─────────────────────────────────────────────────
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import * as schema from '../../db/schema';
+import { db } from '../../db/client';
 import { sedesMineras } from '../../db/schema/proyectos';
-import { DB } from '../../db/tokens';
 
 @Injectable()
 export class SedesMinérasService {
-  constructor(
-    @Inject(DB)
-    private readonly db: NodePgDatabase<typeof schema>,
-  ) {}
 
   /** Lista sedes activas con días de traslado/inducción (útil para HU-47) */
   async listarActivas() {
-    return this.db
+    return db
       .select({
         id: sedesMineras.id,
         nombre: sedesMineras.nombre,
