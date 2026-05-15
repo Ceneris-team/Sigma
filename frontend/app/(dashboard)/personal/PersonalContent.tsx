@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo, type ComponentType } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/modules/auth/services/auth.service';
 import { fetchPersonalList, fetchSedes } from '@/modules/personal/api';
 import type { DisponibilidadPersonal, PersonalItem, SedeMinera } from '@/modules/personal/types';
-import { 
-  IconCircleCheckFilled, IconHelmet, IconDesk, IconMoon, 
+import {
+  IconCircleCheckFilled, IconHelmet, IconDesk, IconMoon,
   IconBeach, IconFileDescription, IconSearch, IconX,
   IconGridDots, IconListDetails, IconMapPin, IconCalendar,
-  IconBriefcase, IconIdBadge, IconChevronRight, IconFilterX
+  IconChevronRight, IconFilterX
 } from '@tabler/icons-react';
 
 import './personal.css';
@@ -49,7 +49,7 @@ const disponibilidadOptions: Array<{ value: string; label: string }> = [
 ];
 
 // Configuration for colors and icons based on the state
-const STATE_CONFIG: Record<string, { label: string, color: string, bg: string, glow: string, icon: any }> = {
+const STATE_CONFIG: Record<string, { label: string, color: string, bg: string, glow: string, icon: ComponentType<{ size?: number; className?: string }> }> = {
   disponible: { label: 'Disponible', color: '#16a34a', bg: 'rgba(22,163,74,0.1)', glow: 'rgba(22,163,74,0.2)', icon: IconCircleCheckFilled },
   asignado:   { label: 'Asignado',   color: '#ca8a04', bg: 'rgba(202,138,4,0.1)', glow: 'rgba(202,138,4,0.2)', icon: IconHelmet },
   gabinete:   { label: 'Gabinete',   color: '#2563eb', bg: 'rgba(37,99,235,0.1)', glow: 'rgba(37,99,235,0.2)', icon: IconDesk },
@@ -90,11 +90,6 @@ export default function PersonalContent() {
   const [error, setError] = useState('');
 
   const token = authService.getToken();
-
-  const sedeLabel = useMemo(() => {
-    if (!sedeId) return 'Todas las sedes';
-    return sedes.find((s) => s.id === sedeId)?.nombre ?? 'Seleccionada';
-  }, [sedeId, sedes]);
 
   // Check authentication on mount
   useEffect(() => {

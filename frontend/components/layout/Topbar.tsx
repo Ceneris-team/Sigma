@@ -7,7 +7,7 @@ interface TopbarProps {
   pageTitle: string;
 }
 
-export default function Topbar({ isDark, pageTitle }: TopbarProps) {
+export default function Topbar({ pageTitle }: TopbarProps) {
   const bg = 'bg-[var(--sb-bg)]';
   const border = 'border-[var(--sb-border)]';
   const textMain = 'text-[var(--text-main)]';

@@ -71,9 +71,6 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const isSlim = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
   const expanded = !isSlim || hovered;
-  const pathname = usePathname();
-
-  const isActive = (href?: string) => href ? pathname === href : false;
 
   const bg = 'bg-[var(--sb-bg)]';
   const border = 'border-[var(--sb-border)]';
@@ -83,12 +80,6 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const activeBg = 'bg-[var(--active-bg)]';
   const activeText = 'text-[var(--active-text)]';
   const hoverCls = 'hover:bg-[var(--active-bg)] hover:text-[var(--active-text)]';
-
-  const isActive = (href?: string) => {
-    if (!href) return false;
-    if (href === '/') return pathname === '/';
-    return pathname.startsWith(href);
-  };
 
   const isActive = (href?: string) => {
     if (!href) return false;

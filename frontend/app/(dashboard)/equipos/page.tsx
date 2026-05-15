@@ -106,8 +106,8 @@ useEffect(() => {
 // 2 — carga tipos UNA SOLA VEZ al montar
 useEffect(() => {
   fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
-    .then(r => r.json())
-    .then(setTipos)
+    .then(r => r.ok ? r.json() : [])
+    .then(data => setTipos(Array.isArray(data) ? data : []))
     .catch(console.error);
 }, []);
 

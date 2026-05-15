@@ -6,7 +6,6 @@ import {
   IconAlertTriangle,
   IconAlertCircle,
   IconUsers,
-  IconLoader2,
   IconSearch,
   IconMoodEmpty,
   IconPlugConnectedX,

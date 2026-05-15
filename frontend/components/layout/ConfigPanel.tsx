@@ -24,7 +24,7 @@ const MENU_COLORS: { value: MenuColor; label: string }[] = [
 ];
 
 export default function ConfigPanel({
-  open, isDark, menuType, menuColor,
+  open, menuType, menuColor,
   onMenuTypeChange, onMenuColorChange,
 }: ConfigPanelProps) {
   const bg = 'bg-[var(--sb-bg)]';
