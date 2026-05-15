@@ -3,6 +3,29 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  /* Sigma Theme Variables - Light */
+  --sb-bg: #ffffff;
+  --sb-border: rgba(0, 0, 0, 0.08);
+  --text-main: #5b7a8e;
+  --text-muted: #8faab8;
+  --active-bg: #deeef9;
+  --active-text: #185FA5;
+  --pg-bg: #f4f7f9;
+}
+
+.sigma-dark {
+  --background: #07101d;
+  --foreground: #ededed;
+
+  /* Sigma Theme Variables - Dark */
+  --sb-bg: #0e1c2f;
+  --sb-border: rgba(255, 255, 255, 0.07);
+  --text-main: #7a9ab5;
+  --text-muted: #3d5a72;
+  --active-bg: #1a3a5c;
+  --active-text: #5ba3d9;
+  --pg-bg: #07101d;
 }
 
 @theme inline {
@@ -12,15 +35,19 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Global Transition for smooth theme switching */
+* {
+  transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              color 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              fill 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              stroke 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
 }
