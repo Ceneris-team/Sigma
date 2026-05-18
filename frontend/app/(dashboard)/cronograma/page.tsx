@@ -9,7 +9,6 @@ import {
   IconBuilding,
   IconMapPin,
   IconAlertTriangle,
-  IconCheck,
   IconX,
   IconLoader2,
   IconChevronRight,
@@ -120,11 +119,14 @@ export default function CronogramaPage() {
 
   // Al hacer clic en una tarjeta → va a activar si está en planificación
   const handleCardClick = (p: Proyecto) => {
-    // Si el cronograma ya fue activado, aquí irá al detalle del proyecto (HU futura)
-    // Por ahora solo los que están en planificación SIN cronograma son clickeables
     const cronogramaActivado = !!p.sustentoDocUrl;
+  
     if (p.estado === 'en_planificacion' && !cronogramaActivado) {
+      // Paso pendiente: activar cronograma
       router.push(`/cronograma/${p.id}/activar`);
+    } else {
+      // Tiene cronograma activado o cualquier otro estado: ir al detalle
+      router.push(`/cronograma/${p.id}`);
     }
   };
 
@@ -197,8 +199,6 @@ export default function CronogramaPage() {
   );
 }
 
-// ── Tarjeta de proyecto ───────────────────────────────────────────────────────
-function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: () => void }) {
     /**
    * DETECCIÓN DE CRONOGRAMA ACTIVADO — Opción B (campo sustentoDocUrl)
    *
@@ -215,31 +215,25 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
    * no genera ninguna consulta adicional. Si en el futuro el listado crece
    * mucho, considerar paginación antes de agregar más campos al response.
    */
+// ── Tarjeta de proyecto ───────────────────────────────────────────────────────
+function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: () => void }) {
   const cronogramaActivado = !!p.sustentoDocUrl;
-  const esClickeable = p.estado === 'en_planificacion' && !cronogramaActivado;
-  const estadoLabel = cronogramaActivado
-    ? 'Activo'
-    : (ESTADO_LABEL[p.estado] ?? p.estado);
-  const estadoColor = cronogramaActivado
-    ? 'bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400'
-    : (ESTADO_COLOR[p.estado] ?? 'bg-gray-100 text-gray-500');
+  const necesitaActivar    = p.estado === 'en_planificacion' && !cronogramaActivado;
+ 
+  const estadoLabel = ESTADO_LABEL[p.estado] ?? p.estado;
+  const estadoColor = ESTADO_COLOR[p.estado] ?? 'bg-gray-100 text-gray-500';
+ 
   return (
     <div
       onClick={onClick}
-      className={`
+      className="
         bg-white dark:bg-[#0e1c2f]
         border border-black/[0.07] dark:border-white/[0.07]
         rounded-xl p-4 flex items-center gap-4
-        transition-all
-        ${cronogramaActivado
-          ? 'bg-green-50/60 dark:bg-green-950/20 border-green-200/80 dark:border-green-900/50'
-          : ''
-        }
-        ${esClickeable
-          ? 'cursor-pointer hover:shadow-sm dark:hover:shadow-none dark:hover:border-white/[0.12] hover:border-black/[0.12]'
-          : 'cursor-default'
-        }
-      `}
+        transition-all cursor-pointer
+        hover:shadow-sm dark:hover:shadow-none
+        dark:hover:border-white/[0.12] hover:border-black/[0.12]
+      "
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
@@ -256,17 +250,8 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
               <IconAlertTriangle size={10} /> Alerta facturación
             </span>
           )}
-          {cronogramaActivado && (
-            <span className="flex items-center gap-1 text-[10px] font-medium text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 px-2 py-[2px] rounded-full">
-              <IconCheck size={10} /> Cronograma listo
-            </span>
-          )}
-          {esClickeable && (
-            <span className="text-[10px] text-gray-400 dark:text-[#3d5a72] ml-auto">
-              Activar cronograma →
-            </span>
-          )}
         </div>
+ 
         <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
           {p.nombre}
         </h3>
@@ -279,6 +264,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
           </span>
         </div>
       </div>
+ 
       <div className="text-right flex-shrink-0 flex items-center gap-3">
         <div>
           <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] justify-end">
@@ -287,15 +273,21 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
             <span className="text-gray-300 dark:text-white/10">→</span>
             <span>{formatFecha(p.fechaFin)}</span>
           </div>
-          {p.tipoServicio && (
-            <span className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1 block">
-              {p.tipoServicio}
-            </span>
-          )}
+ 
+          {/* Label contextual según estado del proyecto */}
+          <p className="text-[11px] mt-1 text-right">
+            {necesitaActivar ? (
+              <span className="text-[#185FA5] dark:text-[#5ba3d9] font-medium">
+                Activar cronograma →
+              </span>
+            ) : (
+              <span className="text-gray-400 dark:text-[#3d5a72]">
+                Ver detalle →
+              </span>
+            )}
+          </p>
         </div>
-        {esClickeable && (
-          <IconChevronRight size={14} className="text-gray-300 dark:text-white/20 flex-shrink-0" />
-        )}
+        <IconChevronRight size={14} className="text-gray-300 dark:text-white/20 flex-shrink-0" />
       </div>
     </div>
   );
