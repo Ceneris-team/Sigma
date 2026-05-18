@@ -101,7 +101,7 @@ export class EquiposController {
     }),
   )
   cargarCertificado(
-    @Param('id', ParseUUIDPipe) equipoId: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) equipoId: string,
     @Body() dto: CargarCertificadoDto,
     @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
   ) {
@@ -133,7 +133,7 @@ export class ProyectoEquiposController {
   @Get('disponibles')
   // @RequierePermiso('proyectos', 'ver')
   listarDisponibles(
-    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('proyectoId') proyectoId: string,
   ) {
     return this.equiposService.listarDisponiblesParaProyecto(proyectoId);
   }
@@ -152,7 +152,7 @@ export class ProyectoEquiposController {
   @HttpCode(HttpStatus.CREATED)
   // @RequierePermiso('proyectos', 'asignar_recursos')
   asignar(
-    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('proyectoId') proyectoId: string,
     @Body() dto: AsignarEquiposDto,
     @Request() req: any,
   ) {
@@ -168,9 +168,7 @@ export class ProyectoEquiposController {
    */
   @Get()
   // @RequierePermiso('proyectos', 'ver')
-  listarAsignados(
-    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
-  ) {
+  listarAsignados(@Param('proyectoId') proyectoId: string) {
     return this.equiposService.listarAsignadosAlProyecto(proyectoId);
   }
 }

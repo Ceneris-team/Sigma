@@ -157,6 +157,7 @@ export default function AsignarEquiposModal({
     if (seleccionados.size === 0) return;
     setGuardando(true);
     setApiError('');
+    console.log('equipoIds a enviar:', Array.from(seleccionados));
     try {
       const res = await fetch(`${API}/proyectos/${proyectoId}/equipos`, {
         method:  'POST',

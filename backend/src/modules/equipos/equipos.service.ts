@@ -21,9 +21,7 @@ import {
   certificadosCalibracion,
   proyectoEquipos,
 } from '../../db/schema/equipos';
-import {
-  proyectos,
-} from '../../db/schema/proyectos';
+import { proyectos } from '../../db/schema/proyectos';
 import { auditoriaAcciones } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
@@ -430,7 +428,7 @@ export class EquiposService {
     // Todos los equipos activos con su tipo
     const todosEquipos = await this.db
       .select({
-        id:                 equipos.id,
+        equipoId:           equipos.id,
         numeroSerie:        equipos.numeroSerie,
         nombreModelo:       equipos.nombreModelo,
         marca:              equipos.marca,
@@ -489,14 +487,14 @@ export class EquiposService {
       }
 
       // Regla 3: solapamiento de fechas
-      if (disponible && mapaConflictos.has(e.id)) {
+      if (disponible && mapaConflictos.has(e.equipoId)) {
         disponible        = false;
-        proyectoConflicto = mapaConflictos.get(e.id)!;
+        proyectoConflicto = mapaConflictos.get(e.equipoId)!;
         motivoBloqueo     = `Asignado a: ${proyectoConflicto}`;
       }
 
       return {
-        id:                 e.id,
+        id:                 e.equipoId,
         numeroSerie:        e.numeroSerie,
         nombreModelo:       e.nombreModelo,
         marca:              e.marca,
