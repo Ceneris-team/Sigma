@@ -37,20 +37,20 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Recursos',
     items: [
-      { icon: <IconUsers size={17} />, label: 'Personal' },
+      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
   {
     title: 'Operaciones',
     items: [
-      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo' },
-      { icon: <IconFileAnalytics size={17} />, label: 'Informes' },
+      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
+      { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
   },
   {
     items: [
-      { icon: <IconSettings size={17} />, label: 'Configuración' },
+      { icon: <IconSettings size={17} />, label: 'Configuración', href: '/configuracion' },
     ],
   },
 ];
@@ -75,7 +75,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const divider   = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)';
   const textMain  = isDark ? 'text-[#7a9ab5]'         : 'text-[#5b7a8e]';
   const textMuted = isDark ? 'text-[#3d5a72]'         : 'text-[#8faab8]';
-  const activeBg  = isDark ? 'bg-[#1a3a5c]'          : 'bg-[#deeef9]';
+  const activeBg  = isDark ? 'bg-[#1a3a5c]'           : 'bg-[#deeef9]';
   const activeText= isDark ? 'text-[#5ba3d9]'         : 'text-[#185FA5]';
   const hoverCls  = isDark
     ? 'hover:bg-[#1a3a5c] hover:text-[#5ba3d9]'
@@ -259,7 +259,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 function SigmaLogo() {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/>
+      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18" />
     </svg>
   );
 }

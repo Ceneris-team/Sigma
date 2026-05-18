@@ -1,12 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
 import { SedesMinérasService } from './sedes-mineras.service';
+import { Public } from '../auth/decorators/public.decorator';
 
-// TODO: descomentar cuando auth esté listo
-// import { UseGuards } from '@nestjs/common';
-// import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-
+@Public()
 @Controller('sedes-mineras')
-// @UseGuards(JwtAuthGuard)
 export class SedesMinérasController {
   constructor(private readonly sedesService: SedesMinérasService) {}
 

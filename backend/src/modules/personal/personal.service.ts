@@ -1,10 +1,14 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosSyncLog } from '../../db/schema/emos';
+import { sedesMineras } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import type { QueryPersonalDto } from './dto/query-personal.dto';
+
+// ── Tipos exportados ──────────────────────────────────────────────────────────
 
 export type EstadoEmo = 'vigente' | 'por_vencer' | 'vencido' | 'sin_emo';
 
@@ -33,6 +37,8 @@ export interface EmosResumen {
   ultimaSincronizacion: string | null;
 }
 
+// ── Tipos internos ────────────────────────────────────────────────────────────
+
 type PersonalRow = {
   id: string;
   dni: string;
@@ -51,12 +57,70 @@ type EmoRow = {
   vigente: boolean;
 };
 
+// ── Servicio ──────────────────────────────────────────────────────────────────
+
 @Injectable()
 export class PersonalService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
-  ) {}
+  ) { }
+
+  // ── Disponibilidad (SM-81 / SM-83) ─────────────────────────────────────────
+
+  /**
+   * Retorna el listado de personal activo con filtros opcionales.
+   * SM-81 / SM-83: solo devuelve personal con activo = true.
+   */
+  async findAll(query: QueryPersonalDto) {
+    const conditions = [eq(personal.activo, true)];
+
+    if (query.disponibilidad) {
+      conditions.push(eq(personal.disponibilidad, query.disponibilidad));
+    }
+
+    if (query.sedeId) {
+      conditions.push(eq(personal.sedeId, query.sedeId));
+    }
+
+    return this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        disponibilidad: personal.disponibilidad,
+        diasDescansoAcumulados: personal.diasDescansoAcumulados,
+        fechaRetornoEstimada: personal.fechaRetornoEstimada,
+        activo: personal.activo,
+        // Sede
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+        sedeUbicacion: sedesMineras.ubicacion,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .where(and(...conditions))
+      .orderBy(personal.apellidos, personal.nombres);
+  }
+
+  /** Retorna un resumen con conteo por estado de disponibilidad */
+  async getResumen() {
+    const todos = await this.db
+      .select({ disponibilidad: personal.disponibilidad })
+      .from(personal)
+      .where(eq(personal.activo, true));
+
+    const conteo: Record<string, number> = {};
+    for (const p of todos) {
+      conteo[p.disponibilidad] = (conteo[p.disponibilidad] ?? 0) + 1;
+    }
+
+    return { total: todos.length, porEstado: conteo };
+  }
+
+  // ── EMOs ──────────────────────────────────────────────────────────────────
 
   calcularEstadoEmo(fechaVencimiento: string | null): EstadoEmo {
     if (!fechaVencimiento) return 'sin_emo';

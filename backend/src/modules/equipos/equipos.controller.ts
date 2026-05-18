@@ -27,9 +27,10 @@ import {
   PermisosGuard,
   RequierePermiso,
 } from '../../common/guards/permisos.guard';
+import { Public } from '../auth/decorators/public.decorator';
 
+@Public()
 @Controller('equipos')
-// @UseGuards(JwtAuthGuard, PermisosGuard)
 export class EquiposController {
   constructor(private readonly equiposService: EquiposService) {}
 
@@ -63,10 +64,6 @@ export class EquiposController {
   // @RequierePermiso('equipos', 'ver')
   listar(@Query() query: EquipoQueryDto) {
     return this.equiposService.listar(query);
-  }
-  @Get('tipos')
-  listarTipos() {
-    return this.equiposService.listarTipos();
   }
 
   @Post()
