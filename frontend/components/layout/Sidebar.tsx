@@ -3,16 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  IconLayoutDashboard,
-  IconCalendar,
-  IconUsers,
-  IconDeviceDesktopAnalytics,
-  IconClipboardList,
-  IconFileAnalytics,
-  IconSettings,
-  IconLogout,
-} from '@tabler/icons-react';
+import IconLayoutDashboard from '@tabler/icons-react/dist/esm/icons/IconLayoutDashboard';
+import IconCalendar from '@tabler/icons-react/dist/esm/icons/IconCalendar';
+import IconUsers from '@tabler/icons-react/dist/esm/icons/IconUsers';
+import IconDeviceDesktopAnalytics from '@tabler/icons-react/dist/esm/icons/IconDeviceDesktopAnalytics';
+import IconClipboardList from '@tabler/icons-react/dist/esm/icons/IconClipboardList';
+import IconFileAnalytics from '@tabler/icons-react/dist/esm/icons/IconFileAnalytics';
+import IconSettings from '@tabler/icons-react/dist/esm/icons/IconSettings';
+import IconLogout from '@tabler/icons-react/dist/esm/icons/IconLogout';
 import type { MenuType } from '@/app/(dashboard)/layout';
 
 

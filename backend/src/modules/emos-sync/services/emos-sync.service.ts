@@ -20,6 +20,30 @@ export class EmosSyncService {
       .values({ mecanismo, ejecutadoPor: ejecutadoPor ?? null })
       .returning();
 
+    try {
+      return await this.ejecutarSincronizacionCore(logRecord, ejecutadoPor);
+    } catch (error: any) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      const finalizadoEn = new Date().toISOString();
+      console.error(`[SIGMA:EmoSync] Error inesperado: ${errorMsg}`, error);
+
+      try {
+        await db
+          .update(emosSyncLog)
+          .set({ finalizadoEn, observaciones: `ERROR: ${errorMsg}` })
+          .where(eq(emosSyncLog.id, logRecord.id));
+      } catch (dbError) {
+        console.error('[SIGMA:EmoSync] Falló registrar error en log:', dbError);
+      }
+
+      throw error;
+    }
+  }
+
+  private async ejecutarSincronizacionCore(
+    logRecord: typeof emosSyncLog.$inferSelect,
+    ejecutadoPor?: string,
+  ): Promise<EmoSyncResultDto> {
     const online = await this.cenerisDbService.getEstadoConexion();
 
     if (!online) {
