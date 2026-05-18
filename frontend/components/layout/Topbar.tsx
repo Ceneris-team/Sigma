@@ -1,7 +1,6 @@
 'use client';
 
-import IconBell from '@tabler/icons-react/dist/esm/icons/IconBell';
-import IconHelp from '@tabler/icons-react/dist/esm/icons/IconHelp';
+import { IconBell, IconHelp } from '@tabler/icons-react';
 
 interface TopbarProps {
   isDark: boolean;
