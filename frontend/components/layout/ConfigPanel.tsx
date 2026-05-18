@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import IconAdjustmentsHorizontal from '@tabler/icons-react/dist/esm/icons/IconAdjustmentsHorizontal';
 import type { MenuType, MenuColor } from '@/app/(dashboard)/layout';
 
 interface ConfigPanelProps {

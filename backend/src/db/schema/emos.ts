@@ -24,7 +24,7 @@ export const emosSyncLog = pgTable("emos_sync_log", {
 
 export const emosStaging = pgTable("emos_staging", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	refExternaId: varchar("ref_externa_id", { length: 100 }).notNull(),
+	refExternaId: varchar("ref_externa_id", { length: 100 }),
 	dniPersonal: varchar("dni_personal", { length: 15 }).notNull(),
 	fechaEmision: date("fecha_emision"),
 	fechaVencimiento: date("fecha_vencimiento"),
