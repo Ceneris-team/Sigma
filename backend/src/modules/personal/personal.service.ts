@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
@@ -73,9 +73,10 @@ export class PersonalService {
    * SM-81 / SM-83: solo devuelve personal con activo = true.
    */
   async findAll(query: QueryPersonalDto) {
-    const conditions = [eq(personal.activo, true)];
+    const soloInactivos = query.soloInactivos === 'true';
+    const conditions = [eq(personal.activo, !soloInactivos)];
 
-    if (query.disponibilidad) {
+    if (!soloInactivos && query.disponibilidad) {
       conditions.push(eq(personal.disponibilidad, query.disponibilidad));
     }
 
@@ -105,19 +106,29 @@ export class PersonalService {
       .orderBy(personal.apellidos, personal.nombres);
   }
 
-  /** Retorna un resumen con conteo por estado de disponibilidad */
+  /** Retorna un resumen con conteo por estado de disponibilidad e inactivos */
   async getResumen() {
-    const todos = await this.db
-      .select({ disponibilidad: personal.disponibilidad })
-      .from(personal)
-      .where(eq(personal.activo, true));
+    const [activos, [inactivosRow]] = await Promise.all([
+      this.db
+        .select({ disponibilidad: personal.disponibilidad })
+        .from(personal)
+        .where(eq(personal.activo, true)),
+      this.db
+        .select({ count: sql<number>`cast(count(*) as int)` })
+        .from(personal)
+        .where(eq(personal.activo, false)),
+    ]);
 
     const conteo: Record<string, number> = {};
-    for (const p of todos) {
+    for (const p of activos) {
       conteo[p.disponibilidad] = (conteo[p.disponibilidad] ?? 0) + 1;
     }
 
-    return { total: todos.length, porEstado: conteo };
+    return {
+      total: activos.length,
+      porEstado: conteo,
+      inactivo: inactivosRow?.count ?? 0,
+    };
   }
 
   // ── EMOs ──────────────────────────────────────────────────────────────────

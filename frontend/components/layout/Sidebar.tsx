@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
+  IconChevronDown,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
@@ -12,15 +13,22 @@ import {
   IconLogout,
   IconSettings,
   IconUsers,
+  IconUsersPlus,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 
+
+interface SubItem {
+  label: string;
+  href: string;
+}
 
 interface NavItem {
   icon: React.ReactNode;
   label: string;
   badge?: number;
   href?: string;
+  subItems?: SubItem[];
 }
 
 interface NavSection {
@@ -39,7 +47,14 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Recursos',
     items: [
-      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
+      {
+        icon: <IconUsers size={17} />,
+        label: 'Personal',
+        subItems: [
+          { label: 'Ver personal', href: '/personal' },
+          { label: 'Asignar personal', href: '/personal/asignar' },
+        ],
+      },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
@@ -57,7 +72,18 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap(s => s.items);
+// Flatten for horizontal layout (expand subItems to individual items)
+const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(s =>
+  s.items.flatMap(item =>
+    item.subItems
+      ? item.subItems.map((sub, i) => ({
+          icon: i === 0 ? item.icon : <IconUsersPlus size={17} />,
+          label: sub.label,
+          href: sub.href,
+        }))
+      : [item],
+  ),
+);
 
 interface SidebarProps {
   menuType: MenuType;
@@ -66,11 +92,24 @@ interface SidebarProps {
 
 export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
+  const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
   const expanded     = !isSlim || hovered;
+
+  // Auto-expand items whose subItems include the current route
+  useEffect(() => {
+    for (const section of NAV_SECTIONS) {
+      for (const item of section.items) {
+        if (item.subItems?.some(sub => pathname.startsWith(sub.href))) {
+          setExpandedItem(item.label);
+          return;
+        }
+      }
+    }
+  }, [pathname]);
 
   const bg        = isDark ? 'bg-[#0e1c2f]'          : 'bg-white';
   const border    = isDark ? 'border-white/[0.07]'    : 'border-black/[0.08]';
@@ -88,6 +127,26 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
   };
+
+  // For sub-items: /personal is active only when NOT on /personal/asignar
+  const isSubActive = (href: string) => {
+    if (href === '/personal') {
+      return pathname.startsWith('/personal') && !pathname.startsWith('/personal/asignar');
+    }
+    return pathname.startsWith(href);
+  };
+
+  const isParentActive = (item: NavItem) => {
+    if (item.href) return isActive(item.href);
+    return item.subItems?.some(sub => isSubActive(sub.href)) ?? false;
+  };
+
+  const itemBaseCls = (active: boolean, slim: boolean) => `
+    flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+    transition-colors duration-150 whitespace-nowrap overflow-hidden
+    ${slim ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+    ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+  `;
 
   // ── HORIZONTAL ──────────────────────────────────────────────────────────────
   if (isHorizontal) {
@@ -188,13 +247,60 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
               </span>
             )}
             {section.items.map((item, ii) => {
+              // ── Item with sub-menu ──────────────────────────────────────
+              if (item.subItems) {
+                const parentActive = isParentActive(item);
+                const isExpanded   = expandedItem === item.label;
+
+                return (
+                  <div key={ii}>
+                    <button
+                      title={isSlim && !hovered ? item.label : undefined}
+                      onClick={() => setExpandedItem(isExpanded ? null : item.label)}
+                      className={itemBaseCls(parentActive, isSlim && !hovered)}
+                    >
+                      <span className="flex-shrink-0">{item.icon}</span>
+                      {expanded && (
+                        <>
+                          <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
+                          <IconChevronDown
+                            size={13}
+                            className={`flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                          />
+                        </>
+                      )}
+                    </button>
+
+                    {/* Sub-items */}
+                    {expanded && isExpanded && (
+                      <div className={`ml-3 mt-0.5 flex flex-col gap-[1px] pl-3 ${isDark ? 'border-l border-white/[0.07]' : 'border-l border-black/[0.07]'}`}>
+                        {item.subItems.map((sub) => {
+                          const subActive = isSubActive(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              className={`
+                                flex items-center gap-[8px] w-full rounded-lg text-[12.5px] cursor-pointer
+                                transition-colors duration-150 whitespace-nowrap overflow-hidden
+                                px-[10px] py-[7px]
+                                ${subActive ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+                              `}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${subActive ? 'bg-current' : 'bg-current opacity-30'}`} />
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              // ── Regular item ────────────────────────────────────────────
               const active = isActive(item.href);
-              const itemClassName = `
-                flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
-                transition-colors duration-150 whitespace-nowrap overflow-hidden
-                ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
-                ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
-              `;
+              const itemClassName = itemBaseCls(active, isSlim && !hovered);
 
               const content = (
                 <>
