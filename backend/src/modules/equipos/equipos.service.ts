@@ -2,12 +2,15 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
   NotFoundException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, ilike, or, sql, count } from 'drizzle-orm';
+import {
+  eq, and, desc, sql, count,
+  isNull, inArray, lte, gte, ne,
+} from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -16,24 +19,25 @@ import {
   equipos,
   tiposEquipo,
   certificadosCalibracion,
+  proyectoEquipos,
 } from '../../db/schema/equipos';
+import { proyectos } from '../../db/schema/proyectos';
 import { auditoriaAcciones } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
-import { EquipoQueryDto } from './dto/equipo-query.dto';
+import { EquipoQueryDto }       from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
+import { CrearEquipoDto }       from './dto/crear-equipo.dto';
+import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
 
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
-// Se declaran aquí para que el controller y el futuro frontend los usen como
-// contrato. Cuando llegue una segunda fuente de datos, estos tipos no cambian;
-// solo cambia la implementación interna de cada método.
 
 export interface ResumenCalibracion {
-  vigente:        number;
-  por_vencer:     number;
-  vencida:        number;
+  vigente:         number;
+  por_vencer:      number;
+  vencida:         number;
   sin_certificado: number;
-  total:          number;
+  total:           number;
 }
 
 export interface PaginatedEquipos<T> {
@@ -42,6 +46,32 @@ export interface PaginatedEquipos<T> {
   page:       number;
   limit:      number;
   totalPages: number;
+}
+
+// HU-13
+export interface EquipoDisponibleItem {
+  id:                  string;
+  numeroSerie:         string;
+  nombreModelo:        string | null;
+  marca:               string | null;
+  tipoEquipo:          string;
+  estadoCalibracion:   string;
+  estadoOperatividad:  string;
+  ubicacion:           string;
+  disponible:          boolean;
+  motivoBloqueo:       string | null;
+  proyectoConflicto:   string | null;
+}
+
+export interface EquipoAsignadoItem {
+  id:                 string;
+  equipoId:           string;
+  numeroSerie:        string;
+  nombreModelo:       string | null;
+  tipoEquipo:         string;
+  estadoCalibracion:  string;
+  estadoOperatividad: string;
+  fechaAsignacion:    string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,30 +83,18 @@ export class EquiposService {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  // ─── HU-01: Resumen de calibración (tarjetas del dashboard) ──────────────
-  //
-  // Devuelve los 4 contadores que necesita el dashboard:
-  //   { vigente, por_vencer, vencida, sin_certificado, total }
-  //
-  // La query agrupa por estado_calibracion directamente en PostgreSQL usando
-  // el campo que ya mantiene el trigger trg_sync_calibracion_equipo.
-  // No se calcula nada en el service: el estado ya está correcto en la DB.
-  //
-  // Preparado para segunda fuente: si mañana hay otra DB, este método
-  // permanece igual; solo se reemplaza la implementación de la query.
+  // ─── HU-01: Resumen de calibración ───────────────────────────────────────
 
   async getResumenCalibracion(): Promise<ResumenCalibracion> {
     const filas = await this.db
       .select({
-        estado: equipos.estadoCalibracion,
+        estado:   equipos.estadoCalibracion,
         cantidad: count(equipos.id),
       })
       .from(equipos)
       .where(eq(equipos.activo, true))
       .groupBy(equipos.estadoCalibracion);
 
-    // Inicializar en 0 para que siempre devuelva los 4 estados aunque alguno
-    // no tenga equipos (evita que el frontend tenga que manejar claves ausentes)
     const resumen: ResumenCalibracion = {
       vigente:         0,
       por_vencer:      0,
@@ -95,15 +113,6 @@ export class EquiposService {
   }
 
   // ─── HU-01: Listar equipos con filtros y paginación ──────────────────────
-  //
-  // Cambios respecto a la versión anterior:
-  //   1. La búsqueda por número de serie / modelo ahora se hace en DB con
-  //      ilike() en lugar de filtrar en memoria. Esto es necesario para que
-  //      la paginación sea correcta (contar sobre el total real, no sobre un
-  //      subconjunto ya traído a Node).
-  //   2. Se agrega paginación real con limit/offset.
-  //   3. Los certificados vigentes se traen en la misma query con leftJoin
-  //      en lugar de una segunda query por IDs. Menos round-trips a la DB.
 
   async listar(query: EquipoQueryDto): Promise<PaginatedEquipos<unknown>> {
     const {
@@ -115,7 +124,6 @@ export class EquiposService {
       limit = 20,
     } = query;
 
-    // ── Construir condiciones ──────────────────────────────────────────────
     const condiciones = [eq(equipos.activo, true)];
 
     if (estadoCalibracion) {
@@ -136,24 +144,18 @@ export class EquiposService {
 
     const whereClause = and(...condiciones);
 
-    // ── Total para paginación ─────────────────────────────────────────────
     const [{ total }] = await this.db
       .select({ total: count(equipos.id) })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(whereClause);
 
-    const totalNum  = Number(total);
-    const offset    = (page - 1) * limit;
+    const totalNum   = Number(total);
+    const offset     = (page - 1) * limit;
     const totalPages = Math.ceil(totalNum / limit);
 
-    // ── Query principal con leftJoin al certificado vigente ───────────────
-    // leftJoin porque un equipo puede no tener certificado (sin_certificado).
-    // La condición del join filtra directamente vigente = true para traer
-    // solo el certificado activo, no todos los históricos.
     const resultados = await this.db
       .select({
-        // Equipo
         id:                      equipos.id,
         numeroSerie:             equipos.numeroSerie,
         nombreModelo:            equipos.nombreModelo,
@@ -162,16 +164,14 @@ export class EquiposService {
         estadoOperatividad:      equipos.estadoOperatividad,
         ubicacion:               equipos.ubicacion,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-        // Tipo de equipo
-        tipoId:     tiposEquipo.id,
-        tipoNombre: tiposEquipo.nombre,
-        // Certificado vigente (puede ser null si no tiene)
-        certId:               certificadosCalibracion.id,
-        certNumero:           certificadosCalibracion.numeroCertificado,
-        certFechaEmision: certificadosCalibracion.fechaEmision,  // ← debe estar
-        certFechaVencimiento: certificadosCalibracion.fechaVencimiento,
-        certLaboratorio:      certificadosCalibracion.laboratorio,
-        certArchivoUrl:       certificadosCalibracion.archivoPdfUrl,
+        tipoId:                  tiposEquipo.id,
+        tipoNombre:              tiposEquipo.nombre,
+        certId:                  certificadosCalibracion.id,
+        certNumero:              certificadosCalibracion.numeroCertificado,
+        certFechaEmision:        certificadosCalibracion.fechaEmision,
+        certFechaVencimiento:    certificadosCalibracion.fechaVencimiento,
+        certLaboratorio:         certificadosCalibracion.laboratorio,
+        certArchivoUrl:          certificadosCalibracion.archivoPdfUrl,
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
@@ -187,7 +187,6 @@ export class EquiposService {
       .limit(limit)
       .offset(offset);
 
-    // ── Mapear a forma limpia ─────────────────────────────────────────────
     const data = resultados.map((r) => ({
       id:                      r.id,
       numeroSerie:             r.numeroSerie,
@@ -197,14 +196,10 @@ export class EquiposService {
       estadoOperatividad:      r.estadoOperatividad,
       ubicacion:               r.ubicacion,
       fechaProximaCalibracion: r.fechaProximaCalibracion,
-      tipo: {
-        id:     r.tipoId,
-        nombre: r.tipoNombre,
-      },
-      // null si no tiene certificado (frontend muestra "Sin certificado")
+      tipo: { id: r.tipoId, nombre: r.tipoNombre },
       certificadoVigente: r.certId
         ? {
-            id:              r.certId,
+            id:                r.certId,
             numeroCertificado: r.certNumero,
             fechaEmision:      r.certFechaEmision,
             fechaVencimiento:  r.certFechaVencimiento,
@@ -214,13 +209,7 @@ export class EquiposService {
         : null,
     }));
 
-    return {
-      data,
-      total:      totalNum,
-      page,
-      limit,
-      totalPages,
-    };
+    return { data, total: totalNum, page, limit, totalPages };
   }
 
   // ─── Detalle de un equipo ─────────────────────────────────────────────────
@@ -340,9 +329,9 @@ export class EquiposService {
 
     await this.db.insert(auditoriaAcciones).values({
       usuarioId,
-      accion:          'certificado_calibracion.cargar',
-      tablaAfectada:   'certificados_calibracion',
-      registroId:      nuevoCert.id,
+      accion:        'certificado_calibracion.cargar',
+      tablaAfectada: 'certificados_calibracion',
+      registroId:    nuevoCert.id,
       datosDespues: {
         equipoId,
         numeroCertificado: dto.numeroCertificado,
@@ -353,11 +342,358 @@ export class EquiposService {
     return this.obtenerPorId(equipoId);
   }
 
+  // ─── Tipos de equipo ──────────────────────────────────────────────────────
+
   async getTiposEquipo() {
     return this.db
       .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
       .from(tiposEquipo)
       .orderBy(tiposEquipo.nombre);
+  }
+
+  // Alias para compatibilidad con rutas existentes
+  async listarTipos() {
+    return this.getTiposEquipo();
+  }
+
+  // ─── Crear equipo ─────────────────────────────────────────────────────────
+
+  async crearEquipo(dto: CrearEquipoDto, usuarioId: string) {
+    const [tipo] = await this.db
+      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
+      .from(tiposEquipo)
+      .where(eq(tiposEquipo.id, dto.tipoEquipoId))
+      .limit(1);
+
+    if (!tipo) throw new BadRequestException('Tipo de equipo no encontrado.');
+
+    const [existente] = await this.db
+      .select({ id: equipos.id })
+      .from(equipos)
+      .where(eq(equipos.numeroSerie, dto.numeroSerie))
+      .limit(1);
+
+    if (existente) {
+      throw new BadRequestException(
+        `Ya existe un equipo con el número de serie "${dto.numeroSerie}".`,
+      );
+    }
+
+    const [nuevo] = await this.db
+      .insert(equipos)
+      .values({
+        tipoEquipoId:       dto.tipoEquipoId,
+        numeroSerie:        dto.numeroSerie,
+        nombreModelo:       dto.nombreModelo ?? null,
+        marca:              dto.marca ?? null,
+        estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
+        estadoCalibracion:  'sin_certificado',
+        ubicacion:          'en_oficina',
+        activo:             true,
+      })
+      .returning();
+
+    await this.db.insert(auditoriaAcciones).values({
+      usuarioId,
+      accion:        'equipo.crear',
+      tablaAfectada: 'equipos',
+      registroId:    nuevo.id,
+      datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
+    });
+
+    return { ...nuevo, tipo: { id: tipo.id, nombre: tipo.nombre }, certificadoVigente: null };
+  }
+
+  // ─── HU-13: Listar equipos disponibles para un proyecto ──────────────────
+  //
+  // Un equipo está disponible si cumple SIMULTÁNEAMENTE:
+  //   1. estado_operatividad = 'operativo'
+  //   2. estado_calibracion  = 'vigente'
+  //   3. Sin asignación activa en otro proyecto con fechas solapadas
+  //
+  // Los bloqueados se incluyen con disponible=false para que el frontend
+  // los muestre deshabilitados con el motivo visible.
+
+  async listarDisponiblesParaProyecto(
+    proyectoId: string,
+  ): Promise<{ data: EquipoDisponibleItem[] }> {
+    const proyecto = await this.db.query.proyectos.findFirst({
+      where: eq(proyectos.id, proyectoId),
+      columns: { id: true, nombre: true, fechaInicio: true, fechaFin: true },
+    });
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // Todos los equipos activos con su tipo
+    const todosEquipos = await this.db
+      .select({
+        equipoId:           equipos.id,
+        numeroSerie:        equipos.numeroSerie,
+        nombreModelo:       equipos.nombreModelo,
+        marca:              equipos.marca,
+        estadoCalibracion:  equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        ubicacion:          equipos.ubicacion,
+        tipoEquipoNombre:   tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(eq(equipos.activo, true));
+
+    // Asignaciones activas en OTROS proyectos con solapamiento de fechas
+    const asignacionesConflicto = await this.db
+      .select({
+        equipoId:       proyectoEquipos.equipoId,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
+      .where(
+        and(
+          isNull(proyectoEquipos.fechaDevolucion),
+          ne(proyectoEquipos.proyectoId, proyectoId),
+          lte(proyectos.fechaInicio, proyecto.fechaFin),
+          gte(proyectos.fechaFin,    proyecto.fechaInicio),
+        ),
+      );
+
+    const mapaConflictos = new Map<string, string>(
+      asignacionesConflicto.map((a) => [a.equipoId, a.proyectoNombre]),
+    );
+
+    const resultado: EquipoDisponibleItem[] = todosEquipos.map((e) => {
+      let disponible         = true;
+      let motivoBloqueo:     string | null = null;
+      let proyectoConflicto: string | null = null;
+
+      // Regla 1: operatividad
+      if (e.estadoOperatividad !== 'operativo') {
+        disponible    = false;
+        motivoBloqueo =
+          e.estadoOperatividad === 'inoperativo'      ? 'Inoperativo'       :
+          e.estadoOperatividad === 'en_mantenimiento' ? 'En mantenimiento'  :
+          'Pendiente de revisión';
+      }
+
+      // Regla 2: calibración
+      // 'por_vencer' sigue siendo asignable — la calibración aún está activa.
+      // Solo 'vencida' y 'sin_certificado' bloquean la asignación.
+      if (disponible && (e.estadoCalibracion === 'vencida' || e.estadoCalibracion === 'sin_certificado')) {
+        disponible    = false;
+        motivoBloqueo = e.estadoCalibracion === 'vencida'
+          ? 'Calibración vencida'
+          : 'Sin certificado de calibración';
+      }
+
+      // Regla 3: solapamiento de fechas
+      if (disponible && mapaConflictos.has(e.equipoId)) {
+        disponible        = false;
+        proyectoConflicto = mapaConflictos.get(e.equipoId)!;
+        motivoBloqueo     = `Asignado a: ${proyectoConflicto}`;
+      }
+
+      return {
+        id:                 e.equipoId,
+        numeroSerie:        e.numeroSerie,
+        nombreModelo:       e.nombreModelo,
+        marca:              e.marca,
+        tipoEquipo:         e.tipoEquipoNombre,
+        estadoCalibracion:  e.estadoCalibracion,
+        estadoOperatividad: e.estadoOperatividad,
+        ubicacion:          e.ubicacion,
+        disponible,
+        motivoBloqueo,
+        proyectoConflicto,
+      };
+    });
+
+    // Disponibles primero, luego bloqueados
+    resultado.sort((a, b) => {
+      if (a.disponible === b.disponible) return 0;
+      return a.disponible ? -1 : 1;
+    });
+
+    return { data: resultado };
+  }
+
+  // ─── HU-13: Asignar equipos a un proyecto ────────────────────────────────
+  //
+  // Valida las 3 reglas en el servidor aunque el frontend ya deshabilite
+  // visualmente los equipos bloqueados. Rechaza la operación completa si
+  // cualquier equipo no pasa — devuelve todos los errores juntos.
+  // El trigger trg_sync_ubicacion_equipo actualiza equipos.ubicacion
+  // automáticamente al hacer el INSERT, sin UPDATE adicional.
+
+  async asignarEquipos(
+    proyectoId: string,
+    dto:        AsignarEquiposDto,
+    usuarioId:  string,
+  ): Promise<{ data: { asignados: number; equipoIds: string[] }; message: string }> {
+    const proyecto = await this.db.query.proyectos.findFirst({
+      where: eq(proyectos.id, proyectoId),
+      columns: { id: true, nombre: true, fechaInicio: true, fechaFin: true },
+    });
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 1. Verificar existencia de todos los equipos
+    const equiposEncontrados = await this.db
+      .select({
+        id:                 equipos.id,
+        numeroSerie:        equipos.numeroSerie,
+        estadoCalibracion:  equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        activo:             equipos.activo,
+      })
+      .from(equipos)
+      .where(inArray(equipos.id, dto.equipoIds));
+
+    if (equiposEncontrados.length !== dto.equipoIds.length) {
+      const encontradosIds = new Set(equiposEncontrados.map((e) => e.id));
+      const noEncontrados  = dto.equipoIds.filter((id) => !encontradosIds.has(id));
+      throw new NotFoundException(
+        `Los siguientes equipos no existen: ${noEncontrados.join(', ')}`,
+      );
+    }
+
+    // 2. Validar reglas 1 y 2 por equipo
+    const errores: string[] = [];
+
+    for (const equipo of equiposEncontrados) {
+      if (!equipo.activo) {
+        errores.push(`Equipo ${equipo.numeroSerie}: inactivo en el sistema.`);
+        continue;
+      }
+      if (equipo.estadoOperatividad !== 'operativo') {
+        const motivo =
+          equipo.estadoOperatividad === 'inoperativo'      ? 'Inoperativo'       :
+          equipo.estadoOperatividad === 'en_mantenimiento' ? 'En mantenimiento'  :
+          'Pendiente de revisión';
+        errores.push(`Equipo ${equipo.numeroSerie}: ${motivo}.`);
+        continue;
+      }
+      if (equipo.estadoCalibracion === 'vencida' || equipo.estadoCalibracion === 'sin_certificado') {
+        errores.push(`Equipo ${equipo.numeroSerie}: ${equipo.estadoCalibracion === 'vencida' ? 'Calibración vencida' : 'Sin certificado de calibración'}.`);
+      }
+    }
+
+    // 3. Validar regla 3: solapamiento en bloque
+    const asignacionesSolapadas = await this.db
+      .select({
+        equipoId:       proyectoEquipos.equipoId,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
+      .where(
+        and(
+          inArray(proyectoEquipos.equipoId, dto.equipoIds),
+          isNull(proyectoEquipos.fechaDevolucion),
+          ne(proyectoEquipos.proyectoId, proyectoId),
+          lte(proyectos.fechaInicio, proyecto.fechaFin),
+          gte(proyectos.fechaFin,    proyecto.fechaInicio),
+        ),
+      );
+
+    for (const conflicto of asignacionesSolapadas) {
+      const equipo = equiposEncontrados.find((e) => e.id === conflicto.equipoId);
+      errores.push(
+        `Equipo ${equipo?.numeroSerie ?? conflicto.equipoId}: conflicto con el proyecto "${conflicto.proyectoNombre}".`,
+      );
+    }
+
+    if (errores.length > 0) {
+      throw new ConflictException({
+        message: 'No se pudo completar la asignación. Revisa los siguientes errores:',
+        errores,
+      });
+    }
+
+    // 4. Evitar duplicados en este mismo proyecto
+    const yaAsignados = await this.db
+      .select({ equipoId: proyectoEquipos.equipoId })
+      .from(proyectoEquipos)
+      .where(
+        and(
+          eq(proyectoEquipos.proyectoId, proyectoId),
+          inArray(proyectoEquipos.equipoId, dto.equipoIds),
+          isNull(proyectoEquipos.fechaDevolucion),
+        ),
+      );
+
+    if (yaAsignados.length > 0) {
+      const series = yaAsignados
+        .map((a) => equiposEncontrados.find((e) => e.id === a.equipoId)?.numeroSerie ?? a.equipoId)
+        .join(', ');
+      throw new BadRequestException(
+        `Los siguientes equipos ya están asignados a este proyecto: ${series}.`,
+      );
+    }
+
+    // 5. Insertar — el trigger actualiza equipos.ubicacion automáticamente
+    const registros = dto.equipoIds.map((equipoId) => ({
+      proyectoId,
+      equipoId,
+      fechaAsignacion: proyecto.fechaInicio,
+      asignadoPor:     usuarioId,
+    }));
+
+    await this.db.insert(proyectoEquipos).values(registros);
+
+    return {
+      data: { asignados: dto.equipoIds.length, equipoIds: dto.equipoIds },
+      message: `${dto.equipoIds.length} equipo${dto.equipoIds.length > 1 ? 's' : ''} asignado${dto.equipoIds.length > 1 ? 's' : ''} correctamente al proyecto "${proyecto.nombre}".`,
+    };
+  }
+
+  // ─── HU-13: Equipos asignados a un proyecto ───────────────────────────────
+
+  async listarAsignadosAlProyecto(
+    proyectoId: string,
+  ): Promise<{ data: EquipoAsignadoItem[] }> {
+    const proyecto = await this.db.query.proyectos.findFirst({
+      where: eq(proyectos.id, proyectoId),
+      columns: { id: true },
+    });
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const asignaciones = await this.db
+      .select({
+        id:                 proyectoEquipos.id,
+        equipoId:           proyectoEquipos.equipoId,
+        fechaAsignacion:    proyectoEquipos.fechaAsignacion,
+        numeroSerie:        equipos.numeroSerie,
+        nombreModelo:       equipos.nombreModelo,
+        estadoCalibracion:  equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        tipoEquipoNombre:   tiposEquipo.nombre,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(equipos,     eq(proyectoEquipos.equipoId, equipos.id))
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId,     tiposEquipo.id))
+      .where(
+        and(
+          eq(proyectoEquipos.proyectoId, proyectoId),
+          isNull(proyectoEquipos.fechaDevolucion),
+        ),
+      );
+
+    return {
+      data: asignaciones.map((a) => ({
+        id:                 a.id,
+        equipoId:           a.equipoId,
+        numeroSerie:        a.numeroSerie,
+        nombreModelo:       a.nombreModelo,
+        tipoEquipo:         a.tipoEquipoNombre,
+        estadoCalibracion:  a.estadoCalibracion,
+        estadoOperatividad: a.estadoOperatividad,
+        fechaAsignacion:    a.fechaAsignacion,
+      })),
+    };
   }
 
   // ─── Helpers privados ─────────────────────────────────────────────────────
@@ -385,53 +721,5 @@ export class EquiposService {
     const nombreFinal = `${equipoId}_${Date.now()}.pdf`;
     fs.writeFileSync(path.join(uploadDir, nombreFinal), archivo.buffer);
     return `/uploads/certificados/${nombreFinal}`;
-  }
-  async listarTipos() {
-    return this.db
-      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
-      .from(tiposEquipo)
-      .orderBy(tiposEquipo.nombre);
-  }
-
-  async crearEquipo(dto: CrearEquipoDto, usuarioId: string) {
-    const [tipo] = await this.db
-      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
-      .from(tiposEquipo)
-      .where(eq(tiposEquipo.id, dto.tipoEquipoId))
-      .limit(1);
-
-    if (!tipo) throw new BadRequestException('Tipo de equipo no encontrado.');
-
-    const [existente] = await this.db
-      .select({ id: equipos.id })
-      .from(equipos)
-      .where(eq(equipos.numeroSerie, dto.numeroSerie))
-      .limit(1);
-
-    if (existente) throw new BadRequestException(`Ya existe un equipo con el número de serie "${dto.numeroSerie}".`);
-
-    const [nuevo] = await this.db
-      .insert(equipos)
-      .values({
-        tipoEquipoId:       dto.tipoEquipoId,
-        numeroSerie:        dto.numeroSerie,
-        nombreModelo:       dto.nombreModelo ?? null,
-        marca:              dto.marca ?? null,
-        estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
-        estadoCalibracion:  'sin_certificado',
-        ubicacion:          'en_oficina',
-        activo:             true,
-      })
-      .returning();
-
-    await this.db.insert(auditoriaAcciones).values({
-      usuarioId,
-      accion:        'equipo.crear',
-      tablaAfectada: 'equipos',
-      registroId:    nuevo.id,
-      datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
-    });
-
-    return { ...nuevo, tipo: { id: tipo.id, nombre: tipo.nombre }, certificadoVigente: null };
   }
 }
