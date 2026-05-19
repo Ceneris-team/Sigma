@@ -569,9 +569,9 @@ export default function PersonalContent() {
                 </div>
               )}
 
-              {!modalEmosLoading && modalEmosData?.emos?.length > 0 && (
+              {!modalEmosLoading && (modalEmosData?.emos?.length ?? 0) > 0 && (
                 <div className="space-y-3">
-                  {modalEmosData.emos.map((emo: EmoItem) => {
+                  {modalEmosData?.emos.map((emo: EmoItem) => {
                     const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
                     const hoy = new Date(); hoy.setHours(0,0,0,0);
                     const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
