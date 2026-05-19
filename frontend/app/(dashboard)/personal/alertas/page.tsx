@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import {
   IconBell,
   IconCheck,
-  IconMail,
   IconAlertTriangle,
   IconMoodEmpty,
   IconPlugConnectedX,

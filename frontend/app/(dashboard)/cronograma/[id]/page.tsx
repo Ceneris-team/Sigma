@@ -23,6 +23,7 @@ import {
   IconSchool,
   IconUsers,
   IconLock,
+  IconHelmet,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 
@@ -62,6 +63,15 @@ interface BloqueProyectado {
   fecha_fin: string;
   orden: number;
   duracion_dias: number;
+}
+
+interface PersonalAsignadoItem {
+  asignacionId: string;
+  nombres:       string;
+  apellidos:     string;
+  cargo?:        string;
+  rolEnProyecto?: string;
+  fechaAsignacion: string;
 }
 
 interface EquipoAsignadoItem {
@@ -188,11 +198,26 @@ export default function DetalleProyectoPage({
   const { id: proyectoId } = use(params);
   const router = useRouter();
 
-  const [proyecto,       setProyecto]       = useState<Proyecto | null>(null);
-  const [loadingP,       setLoadingP]       = useState(true);
-  const [equipos,        setEquipos]        = useState<EquipoAsignadoItem[]>([]);
-  const [loadingEquipos, setLoadingEquipos] = useState(true);
-  const [modalAbierto,   setModalAbierto]   = useState(false);
+  const [proyecto,         setProyecto]         = useState<Proyecto | null>(null);
+  const [loadingP,         setLoadingP]         = useState(true);
+  const [bloques,          setBloques]          = useState<BloqueProyectado[]>([]);
+  const [equipos,          setEquipos]          = useState<EquipoAsignadoItem[]>([]);
+  const [loadingEquipos,   setLoadingEquipos]   = useState(true);
+  const [modalAbierto,     setModalAbierto]     = useState(false);
+  const [personalAsignado, setPersonalAsignado] = useState<PersonalAsignadoItem[]>([]);
+  const [loadingPersonal,  setLoadingPersonal]  = useState(true);
+  const [modalPersonal,    setModalPersonal]    = useState(false);
+  const [activeRecurso,    setActiveRecurso]    = useState<'equipos' | 'personal'>('equipos');
+  const [fadingRecurso,    setFadingRecurso]    = useState(false);
+
+  const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
+    if (seccion === activeRecurso) return;
+    setFadingRecurso(true);
+    setTimeout(() => {
+      setActiveRecurso(seccion);
+      setFadingRecurso(false);
+    }, 180);
+  }, [activeRecurso]);
 
   // ── Cargar proyecto + bloques en paralelo ───────────────────────────────────
   useEffect(() => {
@@ -234,7 +259,6 @@ export default function DetalleProyectoPage({
 
   // ── Cargar personal asignado ────────────────────────────────────────────────
   const cargarPersonal = useCallback(() => {
-    setLoadingPersonal(true);
     fetch(`${API}/proyectos/${proyectoId}/personal`, {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
@@ -416,7 +440,6 @@ export default function DetalleProyectoPage({
             Recursos
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {/* Equipos — ya implementado abajo, este es el link rápido */}
             <TarjetaBloque
               icon={IconDeviceLaptop}
               titulo="Equipos"
@@ -424,27 +447,31 @@ export default function DetalleProyectoPage({
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-purple-500"
-              colorBg="bg-purple-50 dark:bg-purple-950/20"
-              onClick={() => {
-                // Scroll suave a la sección de equipos abajo
-                document.getElementById('seccion-equipos')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              colorBg={activeRecurso === 'equipos' ? 'bg-purple-100 dark:bg-purple-950/40' : 'bg-purple-50 dark:bg-purple-950/20'}
+              onClick={() => switchRecurso('equipos')}
             />
 
             <TarjetaBloque
               icon={IconUsers}
               titulo="Personal"
-              descripcion="Asigna el personal habilitado para este proyecto"
+              descripcion={`${personalAsignado.length} persona${personalAsignado.length !== 1 ? 's' : ''} asignada${personalAsignado.length !== 1 ? 's' : ''}`}
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-teal-500"
-              colorBg="bg-teal-50 dark:bg-teal-950/20"
-              onClick={() => router.push(`/cronograma/${proyectoId}/personal`)}
+              colorBg={activeRecurso === 'personal' ? 'bg-teal-100 dark:bg-teal-950/40' : 'bg-teal-50 dark:bg-teal-950/20'}
+              onClick={() => switchRecurso('personal')}
             />
           </div>
         </div>
 
+        {/* ── Secciones de recursos con fade ──────────────────────────────── */}
+        <div
+          className="transition-opacity duration-[180ms]"
+          style={{ opacity: fadingRecurso ? 0 : 1 }}
+        >
+
         {/* ── Sección equipos detallada (HU-13) ───────────────────────────── */}
+        {activeRecurso === 'equipos' && (
         <div
           id="seccion-equipos"
           className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden"
@@ -543,9 +570,11 @@ export default function DetalleProyectoPage({
             )}
           </div>
         </div>
+        )}
 
         {/* ── Sección: Personal asignado (HU-14) ──────────────────────────── */}
-        <div className="mt-4 bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        {activeRecurso === 'personal' && (
+        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
 
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
             <div className="flex items-center gap-2">
@@ -631,6 +660,9 @@ export default function DetalleProyectoPage({
             )}
           </div>
         </div>
+        )}
+
+        </div>{/* fin fade wrapper */}
 
       </div>
 

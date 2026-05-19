@@ -104,7 +104,6 @@ export default function PersonalAsignarContent() {
 
   // Cargar proyectos al montar
   useEffect(() => {
-    setLoading(true);
     const token = getToken();
     fetch(`${API}/proyectos`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},

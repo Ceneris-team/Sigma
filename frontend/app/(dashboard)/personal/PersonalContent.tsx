@@ -100,18 +100,16 @@ export default function PersonalContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
-  const [page, setPage]         = useState(1);
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>(() => {
+    try {
+      const s = typeof window !== 'undefined' ? localStorage.getItem('personalViewMode') : null;
+      if (s === 'table' || s === 'grid') return s;
+    } catch { /* localStorage no disponible */ }
+    return 'grid';
+  });
+  const [page, setPage] = useState(1);
 
   const token = authService.getToken();
-
-  // Restaurar modo de vista guardado
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('personalViewMode');
-      if (saved === 'table' || saved === 'grid') setViewMode(saved);
-    } catch { /* localStorage no disponible */ }
-  }, []);
 
   useEffect(() => {
     if (!authService.isAuthenticated()) router.replace('/login');
@@ -126,9 +124,9 @@ export default function PersonalContent() {
   // Cargar personal cuando cambian filtros de disponibilidad/sede
   useEffect(() => {
     if (!authService.isAuthenticated()) return;
-    setLoading(true);
-    setError('');
     const load = async () => {
+      setLoading(true);
+      setError('');
       try {
         if (!sedesLoadedRef.current) {
           const sedesData = await fetchSedes(token);
@@ -163,13 +161,11 @@ export default function PersonalContent() {
     );
   }, [personal, busqueda]);
 
-  // Resetear página al cambiar búsqueda
-  useEffect(() => { setPage(1); }, [busqueda]);
 
   const totalPages  = Math.max(1, Math.ceil(displayed.length / ITEMS_PER_PAGE));
   const paginated   = displayed.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
-  const limpiarFiltros = () => { setFiltroDisp(''); setFiltroSede(''); setBusqueda(''); };
+  const limpiarFiltros = () => { setFiltroDisp(''); setFiltroSede(''); setBusqueda(''); setPage(1); };
   const hayFiltros     = !!(filtroDisp || filtroSede || busqueda);
 
   const getCount = (key: string): number => {
@@ -245,7 +241,7 @@ export default function PersonalContent() {
             type="text"
             placeholder="Buscar por nombre, cargo o DNI..."
             value={busqueda}
-            onChange={e => setBusqueda(e.target.value)}
+            onChange={e => { setBusqueda(e.target.value); setPage(1); }}
             className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#7a9ab5] placeholder:text-gray-300 dark:placeholder:text-[#2a4a62] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors"
           />
         </div>
