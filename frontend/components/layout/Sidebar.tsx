@@ -48,14 +48,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Recursos',
     items: [
-      {
-        icon: <IconUsers size={17} />,
-        label: 'Personal',
-        subItems: [
-          { label: 'Ver personal', href: '/personal' },
-          { label: 'Asignar personal', href: '/personal/asignar' },
-        ],
-      },
+      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
       { icon: <IconBell size={17} />, label: 'Alertas', href: '/personal/alertas' },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
@@ -130,13 +123,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     return pathname.startsWith(href);
   };
 
-  // For sub-items: /personal is active only when NOT on /personal/asignar
-  const isSubActive = (href: string) => {
-    if (href === '/personal') {
-      return pathname.startsWith('/personal') && !pathname.startsWith('/personal/asignar');
-    }
-    return pathname.startsWith(href);
-  };
+  const isSubActive = (href: string) => pathname.startsWith(href);
 
   const isParentActive = (item: NavItem) => {
     if (item.href) return isActive(item.href);
