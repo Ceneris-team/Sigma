@@ -1,3 +1,4 @@
+// src/modules/cronograma/cronograma.service.ts
 import {
   BadRequestException,
   ConflictException,
@@ -10,22 +11,29 @@ import {
   proyectos,
   sedesMineras,
   cronogramaBloques,
+  cronogramaDias,
 } from '../../db/schema';
-import { eq, and } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import {
   BloqueProyectado,
   CronogramaActivadoResponse,
+  DiaCampoRegistrado,
+  EliminarDiaCampoResponse,
+  ListaDiasCampoResponse,
   PreviewBloquesResponse,
+  RegistrarDiasCampoResponse,
   TipoBloque,
+  TipoDia,
 } from './interfaces/cronograma.interfaces';
 
 @Injectable()
 export class CronogramaService {
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // PRIVADOS
+  // PRIVADOS — helpers generales
   // ─────────────────────────────────────────────────────────────────────────────
 
   private toDateStr(date: Date): string {
@@ -293,5 +301,230 @@ export class CronogramaService {
           (1000 * 60 * 60 * 24),
         ) + 1,
     }));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-15
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Valida que una fecha (YYYY-MM-DD) esté dentro del rango del proyecto.
+   * Comparación lexicográfica — funciona porque el formato es fijo ISO 8601.
+   */
+  private esFechaEnRango(fecha: string, fechaInicio: string, fechaFin: string): boolean {
+    return fecha >= fechaInicio && fecha <= fechaFin;
+  }
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaCampo(row: typeof cronogramaDias.$inferSelect): DiaCampoRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: row.tipoDia as TipoDia,
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'campo' de un proyecto, ordenados por fecha.
+   * Reutilizado por registrar y eliminar para devolver la lista actualizada.
+   */
+  private async fetchDiasCampo(proyectoId: string): Promise<DiaCampoRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaCampo(f));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Registrar días de campo (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-campo
+   *
+   * Registra uno o varios días de tipo 'campo'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'campo' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   */
+  async registrarDiasCampo(
+    proyectoId: string,
+    dto: RegistrarDiasCampoDto,
+    usuarioId: string,
+  ): Promise<RegistrarDiasCampoResponse> {
+    // 1. Verificar que el proyecto existe y obtener su rango
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 2. Deduplicar dentro del mismo payload
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    // 3. Validar que todas las fechas estén en el rango (CA #3)
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    // 4. Detectar duplicados ya existentes en BD (CA #4)
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas     = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    // 5. Insertar solo las nuevas
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'campo' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    // 6. Devolver lista fresca para que el frontend refresque el calendario (CA #2)
+    const diasActualizados = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Listar días de campo
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-campo
+   *
+   * Lista todos los días registrados como tipo 'campo', ordenados por fecha asc.
+   */
+  async getDiasCampo(proyectoId: string): Promise<ListaDiasCampoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Eliminar un día de campo
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-campo/:diaId
+   *
+   * Elimina un día de campo por su UUID.
+   * Solo elimina días de tipo 'campo' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaCampo(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaCampoResponse> {
+    // 1. Verificar que existe el proyecto
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 2. Verificar que el día existe, pertenece al proyecto y es tipo 'campo'
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de campo con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    // 3. Eliminar
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    // 4. Contar días restantes para el response
+    const diasRestantes = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      message: `Día de campo ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+    };
   }
 }
