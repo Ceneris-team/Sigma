@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
   IconChevronDown,
+  IconBell,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
@@ -55,6 +56,7 @@ const NAV_SECTIONS: NavSection[] = [
           { label: 'Asignar personal', href: '/personal/asignar' },
         ],
       },
+      { icon: <IconBell size={17} />, label: 'Alertas', href: '/personal/alertas' },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },

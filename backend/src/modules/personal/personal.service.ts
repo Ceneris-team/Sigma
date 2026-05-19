@@ -3,7 +3,7 @@ import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
-import { emos, emosSyncLog } from '../../db/schema/emos';
+import { emos, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
@@ -297,5 +297,33 @@ export class PersonalService {
       sinEmo: items.filter((i) => i.estadoEmo === 'sin_emo').length,
       ultimaSincronizacion,
     };
+  }
+
+  // ── Alertas de vencimiento EMO (HU-11) ────────────────────────────────────
+
+  async getAlertas() {
+    console.log('[SIGMA:Personal] Consultando alertas de vencimiento');
+
+    return this.db
+      .select({
+        alertaId: alertasEmo.id,
+        tipoEntidad: alertasEmo.tipoEntidad,
+        entidadId: alertasEmo.entidadId,
+        diasAnticipacion: alertasEmo.diasAnticipacion,
+        enviadaEn: alertasEmo.enviadaEn,
+        leida: alertasEmo.leida,
+        createdAt: alertasEmo.createdAt,
+        personalId: personal.id,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        dni: personal.dni,
+        cargo: personal.cargo,
+        fechaVencimiento: emos.fechaVencimiento,
+        estadoAptitud: emos.estadoAptitud,
+      })
+      .from(alertasEmo)
+      .innerJoin(personal, eq(alertasEmo.personalId, personal.id))
+      .innerJoin(emos, eq(alertasEmo.entidadId, emos.id))
+      .orderBy(desc(alertasEmo.createdAt));
   }
 }
