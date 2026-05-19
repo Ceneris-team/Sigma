@@ -346,7 +346,7 @@ export default function EmoPersonalPage() {
                   <p className="text-[13px]">No hay EMOs registrados.</p>
                 </div>
               )}
-              {!modalLoading && modalData?.emos?.length > 0 && (
+              {!modalLoading && (modalData?.emos?.length ?? 0) > 0 && (
                 <div className="border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
                   {/* Header tablita */}
                   <div className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
