@@ -23,11 +23,17 @@ import {
   IconSchool,
   IconUsers,
   IconLock,
+  IconHelmet,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
+  { ssr: false },
+);
+
+const AsignarPersonalModal = dynamic(
+  () => import('../../../../components/personal/AsignarPersonalModal'),
   { ssr: false },
 );
 
@@ -57,6 +63,15 @@ interface BloqueProyectado {
   fecha_fin: string;
   orden: number;
   duracion_dias: number;
+}
+
+interface PersonalAsignadoItem {
+  asignacionId: string;
+  nombres:       string;
+  apellidos:     string;
+  cargo?:        string;
+  rolEnProyecto?: string;
+  fechaAsignacion: string;
 }
 
 interface EquipoAsignadoItem {
@@ -183,12 +198,26 @@ export default function DetalleProyectoPage({
   const { id: proyectoId } = use(params);
   const router = useRouter();
 
-  const [proyecto,       setProyecto]       = useState<Proyecto | null>(null);
-  const [bloques,        setBloques]        = useState<BloqueProyectado[]>([]);
-  const [loadingP,       setLoadingP]       = useState(true);
-  const [equipos,        setEquipos]        = useState<EquipoAsignadoItem[]>([]);
-  const [loadingEquipos, setLoadingEquipos] = useState(true);
-  const [modalAbierto,   setModalAbierto]   = useState(false);
+  const [proyecto,         setProyecto]         = useState<Proyecto | null>(null);
+  const [loadingP,         setLoadingP]         = useState(true);
+  const [bloques,          setBloques]          = useState<BloqueProyectado[]>([]);
+  const [equipos,          setEquipos]          = useState<EquipoAsignadoItem[]>([]);
+  const [loadingEquipos,   setLoadingEquipos]   = useState(true);
+  const [modalAbierto,     setModalAbierto]     = useState(false);
+  const [personalAsignado, setPersonalAsignado] = useState<PersonalAsignadoItem[]>([]);
+  const [loadingPersonal,  setLoadingPersonal]  = useState(true);
+  const [modalPersonal,    setModalPersonal]    = useState(false);
+  const [activeRecurso,    setActiveRecurso]    = useState<'equipos' | 'personal'>('equipos');
+  const [fadingRecurso,    setFadingRecurso]    = useState(false);
+
+  const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
+    if (seccion === activeRecurso) return;
+    setFadingRecurso(true);
+    setTimeout(() => {
+      setActiveRecurso(seccion);
+      setFadingRecurso(false);
+    }, 180);
+  }, [activeRecurso]);
 
   // ── Cargar proyecto + bloques en paralelo ───────────────────────────────────
   useEffect(() => {
@@ -227,6 +256,19 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => { cargarEquipos(); }, [cargarEquipos]);
+
+  // ── Cargar personal asignado ────────────────────────────────────────────────
+  const cargarPersonal = useCallback(() => {
+    fetch(`${API}/proyectos/${proyectoId}/personal`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    })
+      .then((r) => r.json())
+      .then((json: { data: PersonalAsignadoItem[] }) => setPersonalAsignado(json.data ?? []))
+      .catch(console.error)
+      .finally(() => setLoadingPersonal(false));
+  }, [proyectoId]);
+
+  useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (loadingP) {
@@ -398,7 +440,6 @@ export default function DetalleProyectoPage({
             Recursos
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {/* Equipos — ya implementado abajo, este es el link rápido */}
             <TarjetaBloque
               icon={IconDeviceLaptop}
               titulo="Equipos"
@@ -406,27 +447,31 @@ export default function DetalleProyectoPage({
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-purple-500"
-              colorBg="bg-purple-50 dark:bg-purple-950/20"
-              onClick={() => {
-                // Scroll suave a la sección de equipos abajo
-                document.getElementById('seccion-equipos')?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              colorBg={activeRecurso === 'equipos' ? 'bg-purple-100 dark:bg-purple-950/40' : 'bg-purple-50 dark:bg-purple-950/20'}
+              onClick={() => switchRecurso('equipos')}
             />
 
             <TarjetaBloque
               icon={IconUsers}
               titulo="Personal"
-              descripcion="Asigna el personal habilitado para este proyecto"
+              descripcion={`${personalAsignado.length} persona${personalAsignado.length !== 1 ? 's' : ''} asignada${personalAsignado.length !== 1 ? 's' : ''}`}
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-teal-500"
-              colorBg="bg-teal-50 dark:bg-teal-950/20"
-              onClick={() => router.push(`/cronograma/${proyectoId}/personal`)}
+              colorBg={activeRecurso === 'personal' ? 'bg-teal-100 dark:bg-teal-950/40' : 'bg-teal-50 dark:bg-teal-950/20'}
+              onClick={() => switchRecurso('personal')}
             />
           </div>
         </div>
 
+        {/* ── Secciones de recursos con fade ──────────────────────────────── */}
+        <div
+          className="transition-opacity duration-[180ms]"
+          style={{ opacity: fadingRecurso ? 0 : 1 }}
+        >
+
         {/* ── Sección equipos detallada (HU-13) ───────────────────────────── */}
+        {activeRecurso === 'equipos' && (
         <div
           id="seccion-equipos"
           className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden"
@@ -525,6 +570,99 @@ export default function DetalleProyectoPage({
             )}
           </div>
         </div>
+        )}
+
+        {/* ── Sección: Personal asignado (HU-14) ──────────────────────────── */}
+        {activeRecurso === 'personal' && (
+        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
+            <div className="flex items-center gap-2">
+              <IconUsers size={14} className="text-gray-400 dark:text-[#3d5a72]" />
+              <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+                Personal asignado
+              </h2>
+              {!loadingPersonal && (
+                <span className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded-full">
+                  {personalAsignado.length}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => setModalPersonal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
+            >
+              <IconPlus size={12} />
+              Asignar personal
+            </button>
+          </div>
+
+          <div className="p-5">
+            {loadingPersonal ? (
+              <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+                <IconLoader2 size={13} className="animate-spin" /> Cargando personal...
+              </div>
+            ) : personalAsignado.length === 0 ? (
+              <div className="py-8 text-center">
+                <div className="w-10 h-10 mx-auto rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-black/6 dark:border-white/6 flex items-center justify-center mb-3">
+                  <IconHelmet size={18} className="text-gray-300 dark:text-[#2a4a62]" />
+                </div>
+                <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                  No hay personal asignado a este proyecto.
+                </p>
+                <button
+                  onClick={() => setModalPersonal(true)}
+                  className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-2 block mx-auto"
+                >
+                  Asignar el primer trabajador →
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {personalAsignado.map((p) => (
+                  <div
+                    key={p.asignacionId}
+                    className="flex items-center gap-3 p-3 rounded-xl border border-black/6 dark:border-white/6 bg-gray-50/50 dark:bg-white/[0.02]"
+                  >
+                    <div className="w-8 h-8 shrink-0 rounded-full bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                      {`${p.nombres.charAt(0)}${p.apellidos.charAt(0)}`.toUpperCase()}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                          {p.apellidos}, {p.nombres}
+                        </span>
+                        {p.rolEnProyecto && (
+                          <span className="text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full font-medium">
+                            {p.rolEnProyecto}
+                          </span>
+                        )}
+                      </div>
+                      {p.cargo && (
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{p.cargo}</p>
+                      )}
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                        <IconClockHour4 size={10} />
+                        <span>Desde {fmt(p.fechaAsignacion)}</span>
+                      </div>
+                      <div className="flex items-center gap-1 mt-0.5 justify-end">
+                        <IconCheck size={9} className="text-green-500" />
+                        <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">Asignado</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        )}
+
+        </div>{/* fin fade wrapper */}
 
       </div>
 
@@ -534,6 +672,15 @@ export default function DetalleProyectoPage({
           proyectoNombre={proyecto.nombre}
           onClose={() => setModalAbierto(false)}
           onAsignado={() => { cargarEquipos(); setModalAbierto(false); }}
+        />
+      )}
+
+      {modalPersonal && (
+        <AsignarPersonalModal
+          proyectoId={proyectoId}
+          proyectoNombre={proyecto.nombre}
+          onClose={() => setModalPersonal(false)}
+          onAsignado={() => { cargarPersonal(); setModalPersonal(false); }}
         />
       )}
     </>

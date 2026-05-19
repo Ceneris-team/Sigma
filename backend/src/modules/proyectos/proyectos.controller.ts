@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ProyectosService } from './proyectos.service';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
+import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -52,5 +53,41 @@ export class ProyectosController {
   // @RequierePermiso('proyectos', 'ver')
   async obtenerPorId(@Param('id', ParseUUIDPipe) id: string) {
     return this.proyectosService.obtenerPorId(id);
+  }
+
+  /**
+   * GET /proyectos/:id/personal/disponible
+   * HU-14 / SM120: Listado de personal activo con elegibilidad para el proyecto.
+   * Incluye motivo de bloqueo para no elegibles.
+   */
+  @Get(':id/personal/disponible')
+  async obtenerPersonalElegible(@Param('id', ParseUUIDPipe) id: string) {
+    const data = await this.proyectosService.obtenerPersonalElegible(id);
+    return { data };
+  }
+
+  /**
+   * GET /proyectos/:id/personal
+   * HU-14: Listar trabajadores actualmente asignados al proyecto.
+   */
+  @Get(':id/personal')
+  async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
+    const data = await this.proyectosService.obtenerPersonalAsignado(id);
+    return { data };
+  }
+
+  /**
+   * POST /proyectos/:id/personal
+   * HU-14 / SM118: Asignar trabajadores disponibles a un proyecto.
+   * SM119: Valida EMO vigente, ausencias y conflictos de asignación.
+   */
+  @Post(':id/personal')
+  @HttpCode(HttpStatus.CREATED)
+  async asignarPersonal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AsignarPersonalDto,
+  ) {
+    const usuarioId = '00000000-0000-0000-0000-000000000000';
+    return this.proyectosService.asignarPersonal(id, dto, usuarioId);
   }
 }

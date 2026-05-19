@@ -4,11 +4,13 @@ import { Pool } from 'pg';
 import {
   CenerisEmoRaw,
   CenerisEmoMapped,
+  CenerisTrabajadorRaw,
+  CenerisTrabajador,
 } from '../interfaces/ceneris-emo.interface';
 
 @Injectable()
 export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
-  private pool: Pool;
+  private pool!: Pool;
 
   constructor(private readonly configService: ConfigService) {}
 
@@ -138,6 +140,70 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
       console.log('[SIGMA:EmoSync] Error en getUrlCertificadoPdf:', error);
       return null;
     }
+  }
+
+  async getTrabajadores(soloActivos = true): Promise<CenerisTrabajador[]> {
+    try {
+      const whereClause = soloActivos ? 'WHERE t.activo = true' : '';
+      const result = await this.pool.query<CenerisTrabajadorRaw>(
+        `SELECT
+          t.id::text,
+          t.dni,
+          t.nombres,
+          t.apellido_paterno,
+          t.apellido_materno,
+          t.cargo,
+          t.area_id::text,
+          t.fecha_ingreso,
+          t.fecha_cese,
+          t.fecha_nacimiento,
+          t.sexo,
+          t.email,
+          t.telefono,
+          t.aptitud_actual,
+          t.activo,
+          t.centro_costo_id::text,
+          t.empresa_id::text,
+          t.user_id::text,
+          t.sede_id::text,
+          t.es_jefe,
+          t.es_gerente
+        FROM recursoshumanos_trabajador t
+        ${whereClause}
+        ORDER BY t.apellido_paterno, t.apellido_materno, t.nombres`,
+      );
+      return result.rows.map((row) => this.mapTrabajador(row));
+    } catch (error) {
+      console.log('[SIGMA:CenerisDb] Error en getTrabajadores:', error);
+      return [];
+    }
+  }
+
+  private mapTrabajador(row: CenerisTrabajadorRaw): CenerisTrabajador {
+    return {
+      id: row.id,
+      dni: row.dni,
+      nombres: row.nombres,
+      apellidoPaterno: row.apellido_paterno,
+      apellidoMaterno: row.apellido_materno,
+      nombreCompleto: `${row.apellido_paterno} ${row.apellido_materno}, ${row.nombres}`.trim(),
+      cargo: row.cargo ?? null,
+      areaId: row.area_id ?? null,
+      fechaIngreso: row.fecha_ingreso ?? null,
+      fechaCese: row.fecha_cese ?? null,
+      fechaNacimiento: row.fecha_nacimiento ?? null,
+      sexo: row.sexo ?? null,
+      email: row.email ?? null,
+      telefono: row.telefono ?? null,
+      aptitudActual: row.aptitud_actual ?? null,
+      activo: row.activo,
+      centroCostoId: row.centro_costo_id ?? null,
+      empresaId: row.empresa_id ?? null,
+      userId: row.user_id ?? null,
+      sedeId: row.sede_id ?? null,
+      esJefe: row.es_jefe,
+      esGerente: row.es_gerente,
+    };
   }
 
   private mapRow(row: CenerisEmoRaw): CenerisEmoMapped {
