@@ -99,4 +99,39 @@ export const equiposService = {
     if (!res.ok) throw new Error('Error al cargar resumen');
     return res.json();
   },
+
+  getUltimoUso: async (equipoId: string): Promise<any> => {
+    const res = await fetch(`${API}/equipos/${equipoId}/ultimo-uso`);
+    if (!res.ok) throw new Error('Error al cargar último uso');
+    return res.json();
+  },
+
+  getHistorialUsos: async (equipoId: string, params?: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string }): Promise<any> => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.desde) qs.set('desde', params.desde);
+    if (params?.hasta) qs.set('hasta', params.hasta);
+    if (params?.proyecto) qs.set('proyecto', params.proyecto);
+    const res = await fetch(`${API}/equipos/${equipoId}/historial-usos?${qs.toString()}`);
+    if (!res.ok) throw new Error('Error al cargar historial de usos');
+    return res.json();
+  },
+
+  registrarDevolucion: async (asignacionId: string, data: { estadoDevolucion: string; observacionDevolucion?: string }): Promise<any> => {
+    const token = localStorage.getItem('sigma_token');
+    const res = await fetch(`${API}/proyectos/equipos/${asignacionId}/devolver`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message ?? 'Error al registrar devolución');
+    }
+    return res.json();
+  },
 };

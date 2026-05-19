@@ -11,12 +11,14 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Query,
   Body,
   Request,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
@@ -29,8 +31,11 @@ import { EquipoQueryDto }       from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 import { CrearEquipoDto }       from './dto/crear-equipo.dto';
 import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
+import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { PdfFilePipe }          from './pipes/pdf-file.pipe';
 import { Public }               from '../auth/decorators/public.decorator';
+import { JwtAuthGuard }         from '../auth/guards/jwt-auth.guard';
+import { SoporteTecnicoGuard }  from './guards/soporte-tecnico.guard';
 
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard }      from '../auth/guards/jwt-auth.guard';
@@ -109,6 +114,25 @@ export class EquiposController {
     const usuarioId = '11111111-0001-0001-0001-000000000001';
     return this.equiposService.cargarCertificado(equipoId, dto, archivo, usuarioId);
   }
+
+  // ─── HU-04: Último uso del equipo ───────────────────────────────────────────
+
+  @Public()
+  @Get(':id/ultimo-uso')
+  getUltimoUso(@Param('id', ParseUUIDPipe) id: string) {
+    return this.equiposService.getUltimoUso(id);
+  }
+
+  // ─── HU-04b: Historial de usos del equipo ───────────────────────────────────
+
+  @Public()
+  @Get(':id/historial-usos')
+  getHistorialUsos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string },
+  ) {
+    return this.equiposService.getHistorialUsos(id, query);
+  }
 }
 
 // ─── Rutas /proyectos/:proyectoId/equipos — HU-13 ────────────────────────────
@@ -170,5 +194,22 @@ export class ProyectoEquiposController {
   // @RequierePermiso('proyectos', 'ver')
   listarAsignados(@Param('proyectoId') proyectoId: string) {
     return this.equiposService.listarAsignadosAlProyecto(proyectoId);
+  }
+
+  /**
+   * HU-04 — Registrar devolución de un equipo.
+   * Solo Soporte Técnico puede ejecutar esta acción.
+   *
+   * PATCH /proyectos/:proyectoId/equipos/:asignacionId/devolver
+   */
+  @Patch(':asignacionId/devolver')
+  @UseGuards(JwtAuthGuard, SoporteTecnicoGuard)
+  async registrarDevolucion(
+    @Param('asignacionId', ParseUUIDPipe) asignacionId: string,
+    @Body() dto: RegistrarDevolucionDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    return this.equiposService.registrarDevolucion(asignacionId, dto, usuarioId);
   }
 }
