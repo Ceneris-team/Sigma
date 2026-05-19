@@ -115,9 +115,11 @@ export default function EmoPersonalPage() {
     setLoading(true);
     setError(null);
     try {
+      const token = localStorage.getItem('sigma_token') ?? '';
+      const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
       const [resEmos, resResumen] = await Promise.all([
-        fetch(`${API}/personal/emos`),
-        fetch(`${API}/personal/emos/resumen`),
+        fetch(`${API}/personal/emos`, { headers }),
+        fetch(`${API}/personal/emos/resumen`, { headers }),
       ]);
 
       if (!resEmos.ok || !resResumen.ok) {
@@ -187,6 +189,8 @@ export default function EmoPersonalPage() {
             icon={<IconAlertTriangle size={18} />}
             colorCls="text-amber-700 dark:text-amber-400"
             bgCls="bg-amber-50 dark:bg-amber-950/40"
+            badge={resumen.porVencer > 0 ? resumen.porVencer : undefined}
+            badgeColor="amber"
           />
           <ResumenCard
             label="Vencidos"
@@ -195,6 +199,8 @@ export default function EmoPersonalPage() {
             colorCls="text-red-700 dark:text-red-400"
             bgCls="bg-red-50 dark:bg-red-950/40"
             subtitle={`${resumen.vencidos} vencidos · ${resumen.sinEmo} sin EMO`}
+            badge={resumen.vencidos > 0 ? resumen.vencidos : undefined}
+            badgeColor="red"
           />
         </div>
       ) : null}
@@ -328,11 +334,20 @@ interface ResumenCardProps {
   colorCls: string;
   bgCls: string;
   subtitle?: string;
+  badge?: number;
+  badgeColor?: 'amber' | 'red';
 }
 
-function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle }: ResumenCardProps) {
+function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle, badge, badgeColor }: ResumenCardProps) {
+  const badgeCls =
+    badgeColor === 'red'
+      ? 'bg-red-500 text-white'
+      : badgeColor === 'amber'
+        ? 'bg-amber-500 text-white'
+        : 'bg-gray-500 text-white';
+
   return (
-    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-start gap-3">
+    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-start gap-3 relative">
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${bgCls} ${colorCls}`}>
         {icon}
       </div>
@@ -343,6 +358,13 @@ function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle }: ResumenC
           <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{subtitle}</p>
         )}
       </div>
+      {badge !== undefined && badge > 0 && (
+        <span
+          className={`absolute top-3 right-3 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${badgeCls}`}
+        >
+          {badge}
+        </span>
+      )}
     </div>
   );
 }

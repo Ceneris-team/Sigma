@@ -10,6 +10,7 @@ import IconDeviceDesktopAnalytics from '@tabler/icons-react/dist/esm/icons/IconD
 import IconClipboardList from '@tabler/icons-react/dist/esm/icons/IconClipboardList';
 import IconFileAnalytics from '@tabler/icons-react/dist/esm/icons/IconFileAnalytics';
 import IconSettings from '@tabler/icons-react/dist/esm/icons/IconSettings';
+import IconBell from '@tabler/icons-react/dist/esm/icons/IconBell';
 import IconLogout from '@tabler/icons-react/dist/esm/icons/IconLogout';
 import type { MenuType } from '@/app/(dashboard)/layout';
 
@@ -38,6 +39,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Recursos',
     items: [
       { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
+      { icon: <IconBell size={17} />, label: 'Alertas', href: '/personal/alertas' },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
