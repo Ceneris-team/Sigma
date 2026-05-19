@@ -60,10 +60,16 @@ export class PersonalController {
     return this.personalService.getAlertas();
   }
 
-  /** GET /personal/:id/emo — EMO del trabajador con el ID dado */
+  /** GET /personal/:id/emo — EMO vigente del trabajador con el ID dado */
   @Get('personal/:id/emo')
   getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.getEmoPersonal(id);
+  }
+
+  /** GET /personal/:id/emos — historial completo de EMOs del trabajador */
+  @Get('personal/:id/emos')
+  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getEmosPorPersonal(id);
   }
 
   /**
