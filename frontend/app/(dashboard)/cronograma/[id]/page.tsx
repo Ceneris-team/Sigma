@@ -1,7 +1,7 @@
 'use client';
 
 // app/(dashboard)/cronograma/[id]/page.tsx
-// HU-13: Detalle del proyecto con sección de equipos asignados.
+// Detalle del proyecto — HU-13 (equipos) + navegación a días de campo y bloques
 
 import { useEffect, useState, use, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -18,6 +18,11 @@ import {
   IconClockHour4,
   IconCheck,
   IconExternalLink,
+  IconPick,
+  IconTruck,
+  IconSchool,
+  IconUsers,
+  IconLock,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 
@@ -31,20 +36,27 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
 interface Proyecto {
-  id:               string;
-  codigo:           string | null;
-  nombre:           string;
-  estado:           string;
-  fechaInicio:      string;
-  fechaFin:         string;
+  id:                string;
+  codigo:            string | null;
+  nombre:            string;
+  estado:            string;
+  fechaInicio:       string;
+  fechaFin:          string;
   alertaFacturacion: boolean;
-  tipoServicio:     string | null;
-  sustentoDocUrl:   string | null;
-  // El backend puede devolver cliente/sede como objetos o campos planos
+  tipoServicio:      string | null;
+  sustentoDocUrl:    string | null;
   cliente?:          { id: string; razonSocial: string };
   clienteRazonSocial?: string;
-  sede?:             { id: string; nombre: string };
+  sede?:             { id: string; nombre: string; diasTraslado: number; diasInduccion: number };
   sedeNombre?:       string;
+}
+
+interface BloqueProyectado {
+  tipo_bloque: 'traslado' | 'induccion' | 'campo';
+  fecha_inicio: string;
+  fecha_fin: string;
+  orden: number;
+  duracion_dias: number;
 }
 
 interface EquipoAsignadoItem {
@@ -74,7 +86,7 @@ const ESTADO_CONFIG: Record<string, { label: string; cls: string }> = {
   activo:           { label: 'Activo',           cls: 'bg-green-50  text-green-600 dark:bg-green-950/60 dark:text-green-400' },
   reprogramado:     { label: 'Reprogramado',     cls: 'bg-amber-50  text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
   completado:       { label: 'Completado',       cls: 'bg-gray-100  text-gray-500  dark:bg-white/[0.06] dark:text-[#5a7a95]' },
-  cerrado:          { label: 'Cerrado',           cls: 'bg-gray-100  text-gray-400  dark:bg-white/[0.04] dark:text-[#3d5a72]' },
+  cerrado:          { label: 'Cerrado',          cls: 'bg-gray-100  text-gray-400  dark:bg-white/[0.04] dark:text-[#3d5a72]' },
 };
 
 const CALIBRACION_CFG: Record<string, string> = {
@@ -91,6 +103,76 @@ const CALIBRACION_LABEL: Record<string, string> = {
   sin_certificado: 'Sin cert.',
 };
 
+// ── Componente tarjeta de acción (bloques) ────────────────────────────────────
+
+function TarjetaBloque({
+  icon: Icon,
+  titulo,
+  descripcion,
+  rango,
+  dias,
+  bloqueado,
+  motivoBloqueo,
+  colorIcon,
+  colorBg,
+  onClick,
+}: {
+  icon: React.ElementType;
+  titulo: string;
+  descripcion: string;
+  rango?: string;
+  dias?: number;
+  bloqueado?: boolean;
+  motivoBloqueo?: string;
+  colorIcon: string;
+  colorBg: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={bloqueado ? undefined : onClick}
+      disabled={bloqueado || !onClick}
+      className={`
+        w-full text-left p-3.5 rounded-xl border transition-all
+        ${bloqueado || !onClick
+          ? 'bg-gray-50 dark:bg-white/[0.02] border-black/[0.05] dark:border-white/[0.04] cursor-default opacity-60'
+          : 'bg-white dark:bg-[#0e1c2f] border-black/[0.07] dark:border-white/[0.07] cursor-pointer hover:shadow-sm hover:border-black/[0.12] dark:hover:border-white/[0.12]'
+        }
+      `}
+    >
+      <div className="flex items-center gap-3">
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+          bloqueado ? 'bg-gray-100 dark:bg-white/[0.04]' : colorBg
+        }`}>
+          {bloqueado
+            ? <IconLock size={13} className="text-gray-300 dark:text-white/20" />
+            : <Icon size={15} className={colorIcon} />
+          }
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[12.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">{titulo}</p>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            {bloqueado ? motivoBloqueo : descripcion}
+          </p>
+          {rango && !bloqueado && (
+            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-1 flex items-center gap-1">
+              <IconCalendar size={9} />
+              {rango}
+              {dias !== undefined && (
+                <span className="ml-1 font-semibold">{dias}d</span>
+              )}
+            </p>
+          )}
+        </div>
+        {!bloqueado && onClick && (
+          <IconChevronRight size={13} className="text-gray-300 dark:text-white/20 flex-shrink-0" />
+        )}
+      </div>
+    </button>
+  );
+}
+
 // ── Página ────────────────────────────────────────────────────────────────────
 
 export default function DetalleProyectoPage({
@@ -102,20 +184,35 @@ export default function DetalleProyectoPage({
   const router = useRouter();
 
   const [proyecto,       setProyecto]       = useState<Proyecto | null>(null);
+  const [bloques,        setBloques]        = useState<BloqueProyectado[]>([]);
   const [loadingP,       setLoadingP]       = useState(true);
   const [equipos,        setEquipos]        = useState<EquipoAsignadoItem[]>([]);
   const [loadingEquipos, setLoadingEquipos] = useState(true);
   const [modalAbierto,   setModalAbierto]   = useState(false);
 
-  // ── Cargar proyecto ─────────────────────────────────────────────────────────
+  // ── Cargar proyecto + bloques en paralelo ───────────────────────────────────
   useEffect(() => {
-    fetch(`${API}/proyectos/${proyectoId}`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
-      .then((r) => r.json())
-      .then(setProyecto)
-      .catch(console.error)
-      .finally(() => setLoadingP(false));
+    const init = async () => {
+      try {
+        const [rProy, rBloques] = await Promise.all([
+          fetch(`${API}/proyectos/${proyectoId}`, {
+            headers: { Authorization: `Bearer ${getToken()}` },
+          }),
+          fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
+            headers: { Authorization: `Bearer ${getToken()}` },
+          }),
+        ]);
+        const proy    = await rProy.json();
+        const bloques = await rBloques.json();
+        setProyecto(proy);
+        setBloques(Array.isArray(bloques) ? bloques : []);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoadingP(false);
+      }
+    };
+    void init();
   }, [proyectoId]);
 
   // ── Cargar equipos asignados ────────────────────────────────────────────────
@@ -151,11 +248,16 @@ export default function DetalleProyectoPage({
     );
   }
 
-  // Normalizar campos (el backend puede devolver objeto o plano)
-  const clienteNombre = proyecto.cliente?.razonSocial ?? proyecto.clienteRazonSocial ?? '—';
-  const sedeNombre    = proyecto.sede?.nombre ?? proyecto.sedeNombre ?? '—';
-  const estadoCfg     = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
-  const cronogramaActivado = !!proyecto.sustentoDocUrl;
+  const clienteNombre      = proyecto.cliente?.razonSocial ?? proyecto.clienteRazonSocial ?? '—';
+  const sedeNombre         = proyecto.sede?.nombre ?? proyecto.sedeNombre ?? '—';
+  const diasTraslado       = proyecto.sede?.diasTraslado ?? 0;
+  const diasInduccion      = proyecto.sede?.diasInduccion ?? 0;
+  const estadoCfg          = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
+  const cronogramaActivado = bloques.length > 0;
+
+  const bloqueCampo    = bloques.find(b => b.tipo_bloque === 'campo');
+  const bloqueTraslado = bloques.find(b => b.tipo_bloque === 'traslado');
+  const bloqueInduccion = bloques.find(b => b.tipo_bloque === 'induccion');
 
   return (
     <>
@@ -224,7 +326,6 @@ export default function DetalleProyectoPage({
               </div>
             </div>
 
-            {/* Acción rápida: activar cronograma si no está activado */}
             {!cronogramaActivado && (
               <button
                 onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
@@ -237,9 +338,99 @@ export default function DetalleProyectoPage({
           </div>
         </div>
 
-        {/* ── Sección: Equipos asignados (HU-13) ──────────────────────────── */}
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        {/* ── Bloques de ejecución ────────────────────────────────────────── */}
+        <div className="mb-5">
+          <div className="flex items-center justify-between px-1 mb-2">
+            <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
+              Bloques de ejecución
+            </p>
+            <button
+              onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+              className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+            >
+              {cronogramaActivado ? 'Editar cronograma →' : 'Activar cronograma →'}
+            </button>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <TarjetaBloque
+              icon={IconTruck}
+              titulo="Traslado"
+              descripcion={`${diasTraslado} día(s) configurados para esta sede`}
+              rango={bloqueTraslado ? `${fmt(bloqueTraslado.fecha_inicio)} — ${fmt(bloqueTraslado.fecha_fin)}` : undefined}
+              dias={bloqueTraslado?.duracion_dias}
+              bloqueado={!cronogramaActivado}
+              motivoBloqueo="Activa el cronograma primero"
+              colorIcon="text-orange-500"
+              colorBg="bg-orange-50 dark:bg-orange-950/20"
+            />
+
+            <TarjetaBloque
+              icon={IconSchool}
+              titulo="Inducción"
+              descripcion={`${diasInduccion} día(s) configurados para esta sede`}
+              rango={bloqueInduccion ? `${fmt(bloqueInduccion.fecha_inicio)} — ${fmt(bloqueInduccion.fecha_fin)}` : undefined}
+              dias={bloqueInduccion?.duracion_dias}
+              bloqueado={!cronogramaActivado}
+              motivoBloqueo="Activa el cronograma primero"
+              colorIcon="text-blue-500"
+              colorBg="bg-blue-50 dark:bg-blue-950/20"
+            />
+
+            <TarjetaBloque
+              icon={IconPick}
+              titulo="Campo"
+              descripcion="Días de ejecución del monitoreo"
+              rango={bloqueCampo ? `${fmt(bloqueCampo.fecha_inicio)} — ${fmt(bloqueCampo.fecha_fin)}` : undefined}
+              dias={bloqueCampo?.duracion_dias}
+              bloqueado={!cronogramaActivado}
+              motivoBloqueo="Activa el cronograma primero"
+              colorIcon="text-amber-500"
+              colorBg="bg-amber-50 dark:bg-amber-950/20"
+              onClick={() => router.push(`/cronograma/${proyectoId}/dias-campo`)}
+            />
+          </div>
+        </div>
+
+        {/* ── Recursos ────────────────────────────────────────────────────── */}
+        <div className="mb-5">
+          <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide px-1 mb-2">
+            Recursos
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {/* Equipos — ya implementado abajo, este es el link rápido */}
+            <TarjetaBloque
+              icon={IconDeviceLaptop}
+              titulo="Equipos"
+              descripcion={`${equipos.length} equipo${equipos.length !== 1 ? 's' : ''} asignado${equipos.length !== 1 ? 's' : ''}`}
+              bloqueado={!cronogramaActivado}
+              motivoBloqueo="Activa el cronograma primero"
+              colorIcon="text-purple-500"
+              colorBg="bg-purple-50 dark:bg-purple-950/20"
+              onClick={() => {
+                // Scroll suave a la sección de equipos abajo
+                document.getElementById('seccion-equipos')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+
+            <TarjetaBloque
+              icon={IconUsers}
+              titulo="Personal"
+              descripcion="Asigna el personal habilitado para este proyecto"
+              bloqueado={!cronogramaActivado}
+              motivoBloqueo="Activa el cronograma primero"
+              colorIcon="text-teal-500"
+              colorBg="bg-teal-50 dark:bg-teal-950/20"
+              onClick={() => router.push(`/cronograma/${proyectoId}/personal`)}
+            />
+          </div>
+        </div>
+
+        {/* ── Sección equipos detallada (HU-13) ───────────────────────────── */}
+        <div
+          id="seccion-equipos"
+          className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden"
+        >
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
             <div className="flex items-center gap-2">
               <IconDeviceLaptop size={14} className="text-gray-400 dark:text-[#3d5a72]" />
@@ -291,7 +482,6 @@ export default function DetalleProyectoPage({
                     <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-white dark:bg-[#0a1828] border border-black/[0.07] dark:border-white/[0.07] flex items-center justify-center">
                       <IconDeviceLaptop size={14} className="text-[#185FA5] dark:text-[#5ba3d9]" />
                     </div>
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
@@ -317,7 +507,6 @@ export default function DetalleProyectoPage({
                         )}
                       </div>
                     </div>
-
                     <div className="text-right flex-shrink-0">
                       <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
                         <IconClockHour4 size={10} />

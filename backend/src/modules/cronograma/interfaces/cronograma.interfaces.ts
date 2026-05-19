@@ -1,7 +1,18 @@
+// src/modules/cronograma/interfaces/cronograma.interfaces.ts
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTA: Este archivo extiende el existente agregando los tipos de HU-15.
+// Los tipos anteriores (TipoBloque, BloqueProyectado, etc.) no se tocan.
+// ─────────────────────────────────────────────────────────────────────────────
+
 /**
  * Tipos de bloque disponibles, alineados con el ENUM tipo_bloque_cronograma en PostgreSQL.
  */
 export type TipoBloque = 'traslado' | 'induccion' | 'campo' | 'gabinete';
+
+/**
+ * Tipos de día disponibles, alineados con el ENUM tipo_dia_cronograma en PostgreSQL.
+ */
+export type TipoDia = 'campo' | 'traslado' | 'induccion' | 'gabinete' | 'descanso';
 
 /**
  * Representa un bloque proyectado (calculado) antes de persistir.
@@ -48,4 +59,53 @@ export interface CronogramaActivadoResponse {
   };
   bloques: BloqueProyectado[];
   alerta_facturacion_mensaje: string | null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-15: Días de campo
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Representa un día de campo ya persistido en cronograma_dias.
+ */
+export interface DiaCampoRegistrado {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: TipoDia;
+  notas: string | null;
+  registrado_por: string | null;
+  created_at: string;
+}
+
+/**
+ * Resultado del bulk-insert de días de campo.
+ * Devuelve cuántos se insertaron, cuáles ya existían (duplicados omitidos)
+ * y la lista completa actualizada para que el frontend refresque el calendario.
+ */
+export interface RegistrarDiasCampoResponse {
+  insertados: number;
+  duplicados: string[];          // fechas que ya existían y se omitieron
+  dias: DiaCampoRegistrado[];    // lista completa de días de campo del proyecto tras la operación
+}
+
+/**
+ * Respuesta del GET de días de campo de un proyecto.
+ */
+export interface ListaDiasCampoResponse {
+  proyecto_id: string;
+  total: number;
+  dias: DiaCampoRegistrado[];
+}
+
+/**
+ * Respuesta del DELETE de un día de campo.
+ */
+export interface EliminarDiaCampoResponse {
+  message: string;
+  dia_eliminado: {
+    id: string;
+    fecha: string;
+  };
+  dias_restantes: number;
 }
