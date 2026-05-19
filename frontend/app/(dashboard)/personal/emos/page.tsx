@@ -356,7 +356,7 @@ export default function EmoPersonalPage() {
                   </div>
                   {/* Filas */}
                   <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
-                    {modalData.emos.map((emo: EmoHistorialItem) => {
+                    {modalData?.emos.map((emo: EmoHistorialItem) => {
                       const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
                       const hoy = new Date(); hoy.setHours(0,0,0,0);
                       const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
