@@ -69,7 +69,7 @@ export class EquiposController {
   @HttpCode(HttpStatus.CREATED)
   crearEquipo(@Body() dto: CrearEquipoDto) {
     // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '11111111-0001-0001-0001-000000000001';
+    const usuarioId = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
     return this.equiposService.crearEquipo(dto, usuarioId);
   }
 
@@ -157,7 +157,7 @@ export class ProyectoEquiposController {
     @Request() req: any,
   ) {
     // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = req?.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
     return this.equiposService.asignarEquipos(proyectoId, dto, usuarioId);
   }
 
