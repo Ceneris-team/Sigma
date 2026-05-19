@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
+  IconBell,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
@@ -40,6 +41,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Recursos',
     items: [
       { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
+      { icon: <IconBell size={17} />, label: 'Alertas', href: '/personal/alertas' },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },

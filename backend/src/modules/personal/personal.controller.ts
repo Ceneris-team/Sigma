@@ -50,6 +50,12 @@ export class PersonalController {
     return this.personalService.getEmosResumen();
   }
 
+  /** GET /personal/alertas — historial de alertas de vencimiento EMO (HU-11) */
+  @Get('personal/alertas')
+  getAlertas() {
+    return this.personalService.getAlertas();
+  }
+
   /** GET /personal/:id/emo — EMO del trabajador con el ID dado */
   @Get('personal/:id/emo')
   getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
