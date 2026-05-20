@@ -9,6 +9,9 @@ import {
   IconSearch,
   IconMoodEmpty,
   IconPlugConnectedX,
+  IconEye,
+  IconX,
+  IconLoader2,
 } from '@tabler/icons-react';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -107,6 +110,11 @@ export default function EmoPersonalPage() {
   const [query, setQuery]       = useState('');
   const debouncedQuery          = useDebounce(query, 300);
 
+  const [modalOpen, setModalOpen]     = useState(false);
+  const [modalData, setModalData]     = useState<any>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalNombre, setModalNombre] = useState('');
+
   useEffect(() => {
     void cargarDatos();
   }, []);
@@ -137,6 +145,26 @@ export default function EmoPersonalPage() {
       setError(e instanceof Error ? e.message : 'Error desconocido.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function abrirModalEmos(personalId: string, nombre: string) {
+    setModalOpen(true);
+    setModalLoading(true);
+    setModalData(null);
+    setModalNombre(nombre);
+    try {
+      const token = localStorage.getItem('sigma_token') ?? '';
+      const res = await fetch(`${API}/personal/${personalId}/emos`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) throw new Error('Error al cargar EMOs');
+      const data = await res.json();
+      setModalData(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setModalLoading(false);
     }
   }
 
@@ -244,8 +272,8 @@ export default function EmoPersonalPage() {
           rounded-xl overflow-hidden
         ">
           {/* Cabecera */}
-          <div className="grid grid-cols-[1fr_100px_1fr_110px_110px_110px_140px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
-            {['Nombre', 'DNI', 'Cargo', 'Último EMO', 'Vencimiento', 'Estado', 'Aptitud'].map((h) => (
+          <div className="grid grid-cols-[1fr_100px_1fr_110px_110px_110px_140px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
+            {['Nombre', 'DNI', 'Cargo', 'Último EMO', 'Vencimiento', 'Estado', 'Aptitud', 'Acciones'].map((h) => (
               <span key={h} className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
                 {h}
               </span>
@@ -255,7 +283,7 @@ export default function EmoPersonalPage() {
           {/* Filas */}
           <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
             {filtrados.map((item) => (
-              <FilaEmo key={item.personalId} item={item} />
+              <FilaEmo key={item.personalId} item={item} onVerEmos={abrirModalEmos} />
             ))}
           </div>
 
@@ -275,19 +303,93 @@ export default function EmoPersonalPage() {
           {new Date(resumen.ultimaSincronizacion).toLocaleString('es-PE')}
         </p>
       )}
+
+      {/* Modal de historial EMOs */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60" onClick={() => setModalOpen(false)}>
+          <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl shadow-xl w-full max-w-2xl mx-4 max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+              <div>
+                <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Historial de EMOs</h2>
+                <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">{modalNombre}</p>
+              </div>
+              <button onClick={() => setModalOpen(false)} className="p-1.5 rounded-lg text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors">
+                <IconX size={16} />
+              </button>
+            </div>
+
+            {/* Contenido */}
+            <div className="flex-1 overflow-y-auto p-5">
+              {modalLoading && (
+                <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
+                  <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando EMOs...
+                </div>
+              )}
+              {!modalLoading && !modalData?.emos?.length && (
+                <div className="flex flex-col items-center justify-center h-32 gap-2 text-gray-400 dark:text-[#3d5a72]">
+                  <IconMoodEmpty size={32} className="opacity-30" />
+                  <p className="text-[13px]">No hay EMOs registrados.</p>
+                </div>
+              )}
+              {!modalLoading && modalData?.emos?.length > 0 && (
+                <div className="border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+                  {/* Header tablita */}
+                  <div className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
+                    {['Emisión', 'Vencimiento', 'Días', 'Estado', 'Aptitud', 'Origen', ''].map((h) => (
+                      <span key={h} className="text-[10px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">{h}</span>
+                    ))}
+                  </div>
+                  {/* Filas */}
+                  <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
+                    {modalData.emos.map((emo: any) => {
+                      const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
+                      const hoy = new Date(); hoy.setHours(0,0,0,0);
+                      const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
+                      const estado = diff === null ? 'sin_emo' : diff < 0 ? 'vencido' : diff <= 30 ? 'por_vencer' : 'vigente';
+                      const estadoCls = estado === 'vencido'
+                        ? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400'
+                        : estado === 'por_vencer'
+                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
+                          : 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400';
+                      const estadoLabel = estado === 'vencido' ? 'Vencido' : estado === 'por_vencer' ? `${diff}d` : 'Vigente';
+                      return (
+                        <div key={emo.id} className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 items-center hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fechaEmision ? new Date(emo.fechaEmision + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short'}) : '—'}</span>
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short'}) : '—'}</span>
+                          <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[9px] font-medium w-fit ${estadoCls}`}>{estadoLabel}</span>
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.estadoAptitud ?? '—'}</span>
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fuenteOrigen === 'sistema_externo' ? 'Ceneris' : 'Manual'}</span>
+                          <span className="text-[11px]">{emo.vigente ? <span className="text-blue-600 dark:text-blue-400 font-medium">Actual</span> : <span className="text-gray-300 dark:text-[#2a4a62]">—</span>}</span>
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278] truncate" title={emo.restricciones ?? ''}>{emo.restricciones ?? '—'}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-black/[0.07] dark:border-white/[0.07] flex justify-end">
+              <button onClick={() => setModalOpen(false)} className="px-4 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ── Fila de tabla ─────────────────────────────────────────────────────────────
 
-function FilaEmo({ item }: { item: EmoPersonalItem }) {
+function FilaEmo({ item, onVerEmos }: { item: EmoPersonalItem; onVerEmos: (id: string, nombre: string) => void }) {
   const chip = EMO_CHIP[item.estadoEmo];
   const rowBorder = ROW_BG[item.estadoEmo];
 
   return (
     <div
-      className={`grid grid-cols-[1fr_100px_1fr_110px_110px_110px_140px] gap-2 px-4 py-3 items-center ${rowBorder} hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors`}
+      className={`grid grid-cols-[1fr_100px_1fr_110px_110px_110px_140px_100px] gap-2 px-4 py-3 items-center ${rowBorder} hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors`}
     >
       <span className="text-[13px] text-gray-800 dark:text-[#8ab4cc] font-medium truncate">
         {item.apellidos}, {item.nombres}
@@ -321,6 +423,14 @@ function FilaEmo({ item }: { item: EmoPersonalItem }) {
       <span className="text-[12px] text-gray-500 dark:text-[#4a6278]">
         {item.estadoAptitud ? APTITUD_LABEL[item.estadoAptitud] : '—'}
       </span>
+
+      <button
+        onClick={() => onVerEmos(item.personalId, `${item.apellidos}, ${item.nombres}`)}
+        className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors w-fit"
+        title="Ver todos los EMOs"
+      >
+        <IconEye size={12} /> Ver EMOs
+      </button>
     </div>
   );
 }

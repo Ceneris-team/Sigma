@@ -99,7 +99,8 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     for (const section of NAV_SECTIONS) {
       for (const item of section.items) {
         if (item.subItems?.some(sub => pathname.startsWith(sub.href))) {
-          setExpandedItem(item.label);
+          const label = item.label;
+          Promise.resolve().then(() => setExpandedItem(label));
           return;
         }
       }

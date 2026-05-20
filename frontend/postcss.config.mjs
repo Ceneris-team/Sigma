@@ -5,7 +5,7 @@ import path from "path";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-globalThis.__tw_resolve = (id, _base) => {
+globalThis.__tw_resolve = (id) => {
   try {
     return require.resolve(id, { paths: [__dirname] });
   } catch {

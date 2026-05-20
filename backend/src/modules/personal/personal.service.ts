@@ -277,6 +277,48 @@ export class PersonalService {
     return this.buildItem(persona, ultimoEmo ?? null);
   }
 
+  async getEmosPorPersonal(id: string) {
+    console.log(`[SIGMA:Personal] Consultando historial de EMOs del trabajador ${id}`);
+
+    const [persona] = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+      })
+      .from(personal)
+      .where(eq(personal.id, id))
+      .limit(1);
+
+    if (!persona) {
+      throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
+    }
+
+    const emosList = await this.db
+      .select({
+        id: emos.id,
+        personalId: emos.personalId,
+        fechaEmision: emos.fechaEmision,
+        fechaVencimiento: emos.fechaVencimiento,
+        estadoAptitud: emos.estadoAptitud,
+        restricciones: emos.restricciones,
+        vigente: emos.vigente,
+        fuenteOrigen: emos.fuenteOrigen,
+        refExternaId: emos.refExternaId,
+        createdAt: emos.createdAt,
+      })
+      .from(emos)
+      .where(eq(emos.personalId, id))
+      .orderBy(desc(emos.fechaVencimiento));
+
+    return {
+      personal: persona,
+      emos: emosList,
+    };
+  }
+
   async getEmosResumen(): Promise<EmosResumen> {
     console.log('[SIGMA:Personal] Generando resumen de EMOs');
 
