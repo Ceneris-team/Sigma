@@ -1,12 +1,21 @@
+// src/modules/equipos/equipos.service.spec.ts
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { EquiposService } from './equipos.service';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
 import { DB } from '../../db/tokens';
 
 // ── Mock del cliente Drizzle ──────────────────────────────────────────────────
 const dbMock = {
   select: jest.fn(),
   insert: jest.fn(),
+  update: jest.fn(),   // ← nuevo: alertasCesan hace un UPDATE
+};
+
+// ── Mock de CalibracionAlertService ──────────────────────────────────────────
+const calibracionAlertMock = {
+  alertasCesanConNuevoCertificado: jest.fn().mockResolvedValue(undefined),
 };
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -49,7 +58,8 @@ const archivoPdf: Express.Multer.File = {
   stream: null as any,
 };
 
-// Helper para mockear la cadena select().from().where().limit()
+// ── Helpers de mock ───────────────────────────────────────────────────────────
+
 const mockSelect = (result: any[]) => ({
   from: jest.fn().mockReturnValue({
     where: jest.fn().mockReturnValue({
@@ -74,6 +84,11 @@ const mockInsert = (result: any[]) => ({
   }),
 });
 
+// INSERT sin returning (auditoría)
+const mockInsertVoid = () => ({
+  values: jest.fn().mockResolvedValue([]),
+});
+
 // ── Suite ─────────────────────────────────────────────────────────────────────
 describe('EquiposService', () => {
   let service: EquiposService;
@@ -82,12 +97,16 @@ describe('EquiposService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EquiposService,
-        { provide: DB, useValue: dbMock },
+        { provide: DB,                     useValue: dbMock },
+        { provide: CalibracionAlertService, useValue: calibracionAlertMock },
       ],
     }).compile();
 
     service = module.get<EquiposService>(EquiposService);
     jest.clearAllMocks();
+
+    // Resetear el mock de alertasCesan en cada test
+    calibracionAlertMock.alertasCesanConNuevoCertificado.mockResolvedValue(undefined);
   });
 
   // ── obtenerPorId ──────────────────────────────────────────────────────────
@@ -102,8 +121,8 @@ describe('EquiposService', () => {
   describe('getCertificadoVigente', () => {
     it('devuelve el certificado vigente cuando existe', async () => {
       dbMock.select
-        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))  // assertEquipoExiste
-        .mockReturnValueOnce(mockSelect([certRow]));           // buscar cert vigente
+        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))
+        .mockReturnValueOnce(mockSelect([certRow]));
 
       const result = await service.getCertificadoVigente(EQUIPO_ID);
       expect(result).toHaveProperty('numeroCertificado', 'CAL-2025-DOS-0892');
@@ -124,41 +143,56 @@ describe('EquiposService', () => {
   describe('cargarCertificado', () => {
     const dto = {
       numeroCertificado: 'CAL-2026-DOS-0001',
-      laboratorio: 'SGS del Perú',
-      fechaEmision: '2026-01-10',
-      fechaVencimiento: '2027-01-10',
+      laboratorio:       'SGS del Perú',
+      fechaEmision:      '2026-01-10',
+      fechaVencimiento:  '2027-01-10',
     };
 
-    it('llama a INSERT dos veces (certificado + auditoría)', async () => {
+    it('llama a INSERT dos veces (certificado + auditoría) y limpia alertas', async () => {
       dbMock.select
-        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))           // assertEquipoExiste
-        .mockReturnValueOnce(mockSelect([{                               // obtenerPorId final
-          equipos: equipoRow,
+        .mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]))   // assertEquipoExiste
+        .mockReturnValueOnce(mockSelect([{                       // obtenerPorId
+          equipos:      equipoRow,
           tipos_equipo: { id: 'tipo-001', nombre: 'Dosímetro de ruido' },
         }]))
-        .mockReturnValueOnce(mockSelect([certRow]));                     // cert vigente en obtenerPorId
+        .mockReturnValueOnce(mockSelect([certRow]));             // cert vigente en obtenerPorId
 
       dbMock.insert
         .mockReturnValueOnce(mockInsert([{ ...certRow, numeroCertificado: dto.numeroCertificado }]))
-        .mockReturnValueOnce({ values: jest.fn().mockResolvedValue([]) });
+        .mockReturnValueOnce(mockInsertVoid());
 
       await service.cargarCertificado(EQUIPO_ID, dto, archivoPdf, USUARIO_ID);
+
       expect(dbMock.insert).toHaveBeenCalledTimes(2);
+      expect(calibracionAlertMock.alertasCesanConNuevoCertificado)
+        .toHaveBeenCalledWith(EQUIPO_ID);
     });
 
-    it('lanza BadRequestException si fechaVencimiento <= fechaEmision', async () => {
+    it('no llama a alertasCesan si falla la validación de fechas', async () => {
       dbMock.select.mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]));
 
       await expect(
-        service.cargarCertificado(EQUIPO_ID, { ...dto, fechaVencimiento: '2026-01-09' }, archivoPdf, USUARIO_ID),
+        service.cargarCertificado(
+          EQUIPO_ID,
+          { ...dto, fechaVencimiento: '2026-01-09' },
+          archivoPdf,
+          USUARIO_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
+
+      expect(calibracionAlertMock.alertasCesanConNuevoCertificado).not.toHaveBeenCalled();
     });
 
     it('lanza BadRequestException si las fechas son iguales', async () => {
       dbMock.select.mockReturnValueOnce(mockSelect([{ id: EQUIPO_ID }]));
 
       await expect(
-        service.cargarCertificado(EQUIPO_ID, { ...dto, fechaVencimiento: dto.fechaEmision }, archivoPdf, USUARIO_ID),
+        service.cargarCertificado(
+          EQUIPO_ID,
+          { ...dto, fechaVencimiento: dto.fechaEmision },
+          archivoPdf,
+          USUARIO_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -168,6 +202,8 @@ describe('EquiposService', () => {
       await expect(
         service.cargarCertificado('uuid-falso', dto, archivoPdf, USUARIO_ID),
       ).rejects.toThrow(NotFoundException);
+
+      expect(calibracionAlertMock.alertasCesanConNuevoCertificado).not.toHaveBeenCalled();
     });
   });
 

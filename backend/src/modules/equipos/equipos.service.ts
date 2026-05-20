@@ -7,8 +7,16 @@ import {
   Inject,
 } from '@nestjs/common';
 import {
-  eq, and, desc, sql, count,
-  isNull, inArray, lte, gte, ne,
+  eq,
+  and,
+  desc,
+  sql,
+  count,
+  isNull,
+  inArray,
+  lte,
+  gte,
+  ne,
 } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as path from 'path';
@@ -29,7 +37,8 @@ import { EquipoQueryDto }         from './dto/equipo-query.dto';
 import { CargarCertificadoDto }   from './dto/cargar-certificado.dto';
 import { CrearEquipoDto }         from './dto/crear-equipo.dto';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
-import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
+import { AsignarEquiposDto }      from './dto/asignar-equipos.dto';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
 
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
 
@@ -82,6 +91,7 @@ export class EquiposService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly calibracionAlertService: CalibracionAlertService,
   ) {}
 
   // ─── HU-01: Resumen de calibración ───────────────────────────────────────
@@ -340,6 +350,7 @@ export class EquiposService {
       },
     });
 
+    await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
     return this.obtenerPorId(equipoId);
   }
 

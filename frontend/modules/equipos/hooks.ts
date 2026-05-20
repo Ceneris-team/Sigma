@@ -2,8 +2,9 @@
 'use client';
 
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
-import type { Equipo, ResumenCalibracion } from './types';
+import type { Equipo, ResumenCalibracion, AlertaCalibracion } from './types';
 import { equiposService } from './equipos.service';
+
 
 // ── Store global de equipos (mismo patrón que proyectoStore) ──────────────────
 type EquiposState = {
@@ -117,4 +118,62 @@ export function useResumenCalibracion() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   return { resumen, loading, recargar: cargar };
+}
+
+export function useAlertasCalibracion() {
+  const [alertas, setAlertas]   = useState<AlertaCalibracion[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('sigma_token') ?? ''}`,
+          },
+        },
+      );
+      if (!res.ok) throw new Error('Error al obtener alertas de calibración.');
+      const data = await res.json();
+      setAlertas(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error desconocido.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const marcarLeida = useCallback(async (alertaId: string) => {
+    try {
+      await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion/${alertaId}/leer`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('sigma_token') ?? ''}`,
+          },
+        },
+      );
+      // Actualizar estado local sin refetch completo
+      setAlertas(prev =>
+        prev.map(a => a.id === alertaId ? { ...a, leida: true, leidaEn: new Date().toISOString() } : a),
+      );
+    } catch {
+      // silencioso — el estado visual ya cambió, el backend reintentará en el próximo cron
+    }
+  }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  // Derivados — calculados en el hook para no repetirlos en cada componente
+  const noLeidas  = alertas.filter(a => !a.leida);
+  const porVencer = alertas.filter(a => a.tipoAlerta === 'por_vencer' && !a.leida);
+  const vencidas  = alertas.filter(a => a.tipoAlerta === 'vencida'    && !a.leida);
+
+  return { alertas, noLeidas, porVencer, vencidas, loading, error, cargar, marcarLeida };
 }

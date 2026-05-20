@@ -26,7 +26,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
-import { EquiposService }       from './equipos.service';
+import { EquiposService }            from './equipos.service';
+import { CalibracionAlertService }  from './services/calibracion-alert.service';
 import { EquipoQueryDto }       from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 import { CrearEquipoDto }       from './dto/crear-equipo.dto';
@@ -47,7 +48,10 @@ import { SoporteTecnicoGuard }  from './guards/soporte-tecnico.guard';
 @Public()
 @Controller('equipos')
 export class EquiposController {
-  constructor(private readonly equiposService: EquiposService) {}
+  constructor(
+    private readonly equiposService: EquiposService,
+    private readonly calibracionAlertService: CalibracionAlertService,
+  ) {}
 
   // GET /equipos/calibracion/resumen
   // IMPORTANTE: debe ir ANTES de `:id` para que NestJS no lo interprete como UUID
@@ -132,6 +136,26 @@ export class EquiposController {
     @Query() query: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string },
   ) {
     return this.equiposService.getHistorialUsos(id, query);
+  }
+
+  // GET /equipos/alertas/calibracion
+  @Get('alertas/calibracion')
+  getAlertasCalibracion() {
+    return this.calibracionAlertService.listarAlertasActivas();
+  }
+
+  // PATCH /equipos/alertas/calibracion/:id/leer
+  @Patch('alertas/calibracion/:id/leer')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  marcarAlertaLeida(@Param('id', ParseUUIDPipe) id: string) {
+    return this.calibracionAlertService.marcarLeida(id);
+  }
+
+  // POST /equipos/alertas/calibracion/forzar-verificacion — solo para dev, quitar antes de producción
+  @Post('alertas/calibracion/forzar-verificacion')
+  async forzarVerificacion() {
+    await this.calibracionAlertService.verificarYEnviarAlertas();
+    return { message: 'Verificación ejecutada' };
   }
 }
 
