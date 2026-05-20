@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { fetchPersonalList, fetchSedes, fetchResumen } from '@/modules/personal/api';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
+import PersonalDetailDrawer from '@/components/personal/PersonalDetailDrawer';
 import {
   IconCircleCheckFilled, IconHelmet, IconDesk, IconMoon,
   IconBeach, IconSearch, IconX, IconMapPin, IconCalendar,
@@ -114,14 +115,18 @@ export default function PersonalContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>(() => {
+  const [viewMode, setViewMode]   = useState<'grid' | 'table'>('grid');
+  const [page, setPage]           = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Restaurar modo de vista guardado
+  useEffect(() => {
     try {
-      const s = typeof window !== 'undefined' ? localStorage.getItem('personalViewMode') : null;
-      if (s === 'table' || s === 'grid') return s;
+      const saved = localStorage.getItem('personalViewMode');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved === 'table' || saved === 'grid') setViewMode(saved);
     } catch { /* localStorage no disponible */ }
-    return 'grid';
-  });
-  const [page, setPage] = useState(1);
+  }, []);
 
   const [modalEmosOpen, setModalEmosOpen]     = useState(false);
   const [modalEmosData, setModalEmosData]       = useState<ModalEmosData | null>(null);
@@ -391,7 +396,8 @@ export default function PersonalContent() {
             return (
               <div
                 key={w.id}
-                className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden hover:shadow-md transition-all"
+                onClick={() => setSelectedId(w.id)}
+                className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden hover:shadow-md hover:border-[#185FA5]/30 dark:hover:border-[#5ba3d9]/30 transition-all cursor-pointer"
               >
                 {/* Franja de color según estado */}
                 <div className={`h-1 ${cfg.stripe}`} />
@@ -472,7 +478,8 @@ export default function PersonalContent() {
                 return (
                   <tr
                     key={w.id}
-                    className="border-b border-black/4 dark:border-white/4 last:border-0 hover:bg-gray-50 dark:hover:bg-white/2 transition-colors"
+                    onClick={() => setSelectedId(w.id)}
+                    className="border-b border-black/4 dark:border-white/4 last:border-0 hover:bg-gray-50 dark:hover:bg-white/2 transition-colors cursor-pointer"
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -676,6 +683,11 @@ export default function PersonalContent() {
           </div>
         </div>
       )}
+      {/* Drawer de detalle */}
+      <PersonalDetailDrawer
+        personalId={selectedId}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

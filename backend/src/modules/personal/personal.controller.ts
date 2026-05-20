@@ -60,6 +60,12 @@ export class PersonalController {
     return this.personalService.getAlertas();
   }
 
+  /** GET /personal/:id — Detalle completo de un trabajador (info, EMO, proyecto) */
+  @Get('personal/:id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.findOne(id);
+  }
+
   /** GET /personal/:id/emo — EMO vigente del trabajador con el ID dado */
   @Get('personal/:id/emo')
   getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {

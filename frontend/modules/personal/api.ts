@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem } from './types';
+import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem, PersonalDetalle } from './types';
 
 // Auth: la cookie HttpOnly viaja sola gracias a `credentials: 'include'` en apiFetch.
 
@@ -44,6 +44,12 @@ export async function fetchPersonalAsignado(
     `/proyectos/${proyectoId}/personal`,
   );
   return res.data;
+}
+
+export async function fetchPersonalDetalle(
+  id: string,
+): Promise<PersonalDetalle> {
+  return apiFetch<PersonalDetalle>(`/personal/${id}`);
 }
 
 export async function asignarPersonalAProyecto(

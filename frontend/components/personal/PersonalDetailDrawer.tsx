@@ -1,0 +1,358 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { fetchPersonalDetalle } from '@/modules/personal/api';
+import type { PersonalDetalle } from '@/modules/personal/types';
+import {
+  IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
+  IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
+  IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
+  IconClipboardList, IconUser, IconBuilding,
+} from '@tabler/icons-react';
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getInitials(nombres = '', apellidos = '') {
+  return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
+}
+
+function formatDate(d: string | null | undefined) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+const ESTADO_CFG = {
+  disponible:  { label: 'Disponible',  pill: 'bg-green-50 text-green-700',   stripe: 'bg-green-500',  avatar: 'bg-green-100 text-green-700',   icon: IconCircleCheckFilled },
+  asignado:    { label: 'Asignado',    pill: 'bg-amber-50 text-amber-700',   stripe: 'bg-amber-500',  avatar: 'bg-amber-100 text-amber-700',   icon: IconHelmet },
+  gabinete:    { label: 'Gabinete',    pill: 'bg-blue-50 text-blue-700',     stripe: 'bg-blue-500',   avatar: 'bg-blue-100 text-blue-700',     icon: IconDesk },
+  descanso:    { label: 'Descanso',    pill: 'bg-sky-50 text-sky-700',       stripe: 'bg-sky-500',    avatar: 'bg-sky-100 text-sky-700',       icon: IconMoon },
+  vacaciones:  { label: 'Vacaciones',  pill: 'bg-orange-50 text-orange-700', stripe: 'bg-orange-500', avatar: 'bg-orange-100 text-orange-700', icon: IconBeach },
+  ausente:     { label: 'Ausente',     pill: 'bg-gray-100 text-gray-500',    stripe: 'bg-gray-400',   avatar: 'bg-gray-100 text-gray-500',     icon: IconUserOff },
+  inactivo:    { label: 'Inactivo',    pill: 'bg-gray-100 text-gray-500',    stripe: 'bg-gray-400',   avatar: 'bg-gray-100 text-gray-500',     icon: IconUserOff },
+} as const;
+
+const EMO_CFG = {
+  vigente:    { label: 'Vigente',       cls: 'bg-green-50 text-green-700 border-green-200',  icon: IconShieldCheck },
+  por_vencer: { label: 'Por vencer',    cls: 'bg-yellow-50 text-yellow-700 border-yellow-200', icon: IconAlertTriangle },
+  vencido:    { label: 'Vencido',       cls: 'bg-red-50 text-red-700 border-red-200',        icon: IconCircleX },
+  sin_emo:    { label: 'Sin EMO',       cls: 'bg-gray-100 text-gray-500 border-gray-200',    icon: IconUserOff },
+} as const;
+
+const APTITUD_CFG = {
+  apto:                  { label: 'Apto',                   cls: 'text-green-700' },
+  apto_con_restricciones: { label: 'Apto con restricciones', cls: 'text-yellow-700' },
+  no_apto:               { label: 'No apto',               cls: 'text-red-700' },
+} as const;
+
+const PROYECTO_ESTADO_LABEL: Record<string, string> = {
+  activo:          'Activo',
+  en_planificacion: 'En planificación',
+  completado:      'Completado',
+  cerrado:         'Cerrado',
+  suspendido:      'Suspendido',
+};
+
+// ─── Sección reutilizable ─────────────────────────────────────────────────────
+
+function Section({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-3">
+        <Icon size={14} className="text-[#185FA5] shrink-0" />
+        <span className="text-[11px] font-semibold text-[#185FA5] uppercase tracking-wide">{title}</span>
+      </div>
+      <div className="space-y-2">{children}</div>
+    </div>
+  );
+}
+
+function Field({ label, value, className = '' }: { label: string; value: React.ReactNode; className?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <span className="text-[11px] text-gray-400 dark:text-[#3d5a72] shrink-0">{label}</span>
+      <span className={`text-[12px] text-gray-700 dark:text-[#8ab4cc] text-right ${className}`}>{value ?? '—'}</span>
+    </div>
+  );
+}
+
+// ─── Componente principal ─────────────────────────────────────────────────────
+
+interface Props {
+  personalId: string | null;
+  onClose: () => void;
+}
+
+export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
+  const [data, setData]     = useState<PersonalDetalle | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError]   = useState('');
+
+  useEffect(() => {
+    if (!personalId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setData(null);
+      return;
+    }
+     
+    setLoading(true);
+    setError('');
+    setData(null);
+    fetchPersonalDetalle(personalId)
+      .then(setData)
+      .catch(e => setError(e instanceof Error ? e.message : 'Error al cargar datos'))
+      .finally(() => setLoading(false));
+  }, [personalId]);
+
+  // Cerrar con Escape
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  const open = !!personalId;
+
+  return (
+    <>
+      {/* Overlay */}
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 bg-black/30 z-40 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      />
+
+      {/* Panel */}
+      <div
+        className={`
+          fixed top-0 right-0 h-full w-[400px] max-w-full z-50
+          bg-white dark:bg-[#0a1628]
+          border-l border-black/[0.07] dark:border-white/[0.07]
+          shadow-2xl flex flex-col
+          transition-transform duration-300 ease-in-out
+          ${open ? 'translate-x-0' : 'translate-x-full'}
+        `}
+      >
+        {/* Header fijo */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07] shrink-0">
+          <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+            Detalle del trabajador
+          </span>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-[#5ba3d9] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
+          >
+            <IconX size={16} />
+          </button>
+        </div>
+
+        {/* Contenido con scroll */}
+        <div className="flex-1 overflow-y-auto">
+          {loading && (
+            <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+              <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando...
+            </div>
+          )}
+
+          {error && (
+            <div className="m-5 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-[12px] text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          {data && <DrawerBody data={data} />}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─── Cuerpo del drawer ────────────────────────────────────────────────────────
+
+function DrawerBody({ data }: { data: PersonalDetalle }) {
+  const disp   = data.activo ? data.disponibilidad : 'inactivo';
+  const cfg    = ESTADO_CFG[disp] ?? ESTADO_CFG.inactivo;
+  const Icon   = cfg.icon;
+  const activo = data.activo;
+
+  return (
+    <div>
+      {/* Franja + avatar + nombre */}
+      <div className={`h-1.5 ${cfg.stripe}`} />
+      <div className="px-5 py-5 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div className="flex items-center gap-4">
+          <div className={`w-14 h-14 rounded-full flex items-center justify-center text-[18px] font-bold shrink-0 ${cfg.avatar}`}>
+            {getInitials(data.nombres, data.apellidos)}
+          </div>
+          <div>
+            <p className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] leading-tight">
+              {data.nombres} {data.apellidos}
+            </p>
+            {data.cargo && (
+              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{data.cargo}</p>
+            )}
+            <div className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full mt-2 ${cfg.pill}`}>
+              <Icon size={10} /> {cfg.label}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-5 py-4 space-y-5">
+
+        {/* Información personal */}
+        <Section title="Información personal" icon={IconUser}>
+          <Field label="DNI" value={data.dni || '—'} />
+          <Field label="Cargo" value={data.cargo || '—'} />
+          <Field
+            label="Sede"
+            value={data.sedeNombre
+              ? <span className="flex items-center gap-1 justify-end">
+                  <IconMapPin size={11} className="shrink-0" />
+                  {data.sedeNombre}
+                </span>
+              : '—'}
+          />
+          {data.sedeUbicacion && (
+            <Field label="Ubicación" value={data.sedeUbicacion} />
+          )}
+          <Field label="Registrado" value={formatDate(data.createdAt?.split('T')[0])} />
+        </Section>
+
+        {/* Estado actual — solo activos */}
+        {activo && (
+          <Section title="Estado actual" icon={IconCalendar}>
+            {disp === 'descanso' && (
+              <Field
+                label="Días de descanso acumulados"
+                value={data.diasDescansoAcumulados ? `${data.diasDescansoAcumulados} días` : '—'}
+              />
+            )}
+            {(disp === 'vacaciones' || disp === 'ausente') && (
+              <Field
+                label="Saldo de vacaciones"
+                value={data.saldoVacaciones ? `${data.saldoVacaciones} días` : '—'}
+              />
+            )}
+            {data.fechaRetornoEstimada && (
+              <Field label="Retorno estimado" value={formatDate(data.fechaRetornoEstimada)} />
+            )}
+            {disp === 'disponible' && (
+              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin novedades activas.</p>
+            )}
+          </Section>
+        )}
+
+        {/* EMO — solo personal activo que no está en vacaciones/inactivo */}
+        {activo && disp !== 'vacaciones' && disp !== 'inactivo' && (
+          <Section title="Examen Médico Ocupacional" icon={IconShieldCheck}>
+            <EmoBlock emo={data.emo} />
+          </Section>
+        )}
+
+        {/* Proyecto actual — solo asignado o gabinete */}
+        {activo && (disp === 'asignado' || disp === 'gabinete') && (
+          <Section title="Proyecto actual" icon={IconClipboardList}>
+            <ProyectoBlock proyecto={data.proyecto} />
+          </Section>
+        )}
+
+        {/* Inactivo */}
+        {!activo && (
+          <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/4 border border-black/6 dark:border-white/6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+            Este trabajador está inactivo en el sistema.
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+// ─── Bloque EMO ───────────────────────────────────────────────────────────────
+
+function EmoBlock({ emo }: { emo: PersonalDetalle['emo'] }) {
+  if (!emo) {
+    const cfg = EMO_CFG.sin_emo;
+    const Icon = cfg.icon;
+    return (
+      <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-[12px] font-medium ${cfg.cls}`}>
+        <Icon size={14} /> Sin EMO registrado
+      </div>
+    );
+  }
+
+  const estadoCfg = EMO_CFG[emo.estadoEmo] ?? EMO_CFG.sin_emo;
+  const EmoIcon   = estadoCfg.icon;
+  const aptCfg    = emo.estadoAptitud ? APTITUD_CFG[emo.estadoAptitud] : null;
+
+  return (
+    <div className="space-y-2">
+      <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-[12px] font-medium ${estadoCfg.cls}`}>
+        <EmoIcon size={14} /> {estadoCfg.label}
+        {emo.diasParaVencer !== null && emo.estadoEmo !== 'vencido' && (
+          <span className="ml-auto font-normal opacity-80">{emo.diasParaVencer} días restantes</span>
+        )}
+        {emo.estadoEmo === 'vencido' && emo.diasParaVencer !== null && (
+          <span className="ml-auto font-normal opacity-80">Venció hace {Math.abs(emo.diasParaVencer)} días</span>
+        )}
+      </div>
+      <Field label="Emisión"    value={formatDate(emo.fechaEmision)} />
+      <Field label="Vencimiento" value={formatDate(emo.fechaVencimiento)} />
+      {aptCfg && (
+        <Field
+          label="Aptitud"
+          value={<span className={`font-medium ${aptCfg.cls}`}>{aptCfg.label}</span>}
+        />
+      )}
+      {emo.restricciones && (
+        <div className="mt-1">
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mb-1">Restricciones</p>
+          <p className="text-[12px] text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 rounded-lg px-3 py-2">
+            {emo.restricciones}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Bloque Proyecto ──────────────────────────────────────────────────────────
+
+function ProyectoBlock({ proyecto }: { proyecto: PersonalDetalle['proyecto'] }) {
+  if (!proyecto) {
+    return (
+      <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">
+        Sin proyecto asignado actualmente.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+        <IconBuilding size={14} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+        <div>
+          <p className="text-[12px] font-semibold text-amber-800 dark:text-amber-300 leading-tight">
+            {proyecto.proyectoNombre}
+          </p>
+          {proyecto.proyectoCodigo && (
+            <p className="text-[11px] text-amber-600 dark:text-amber-500 mt-0.5">{proyecto.proyectoCodigo}</p>
+          )}
+        </div>
+      </div>
+      {proyecto.clienteNombre && (
+        <Field label="Cliente" value={proyecto.clienteNombre} />
+      )}
+      {proyecto.tipoServicio && (
+        <Field label="Tipo de servicio" value={proyecto.tipoServicio} />
+      )}
+      <Field label="Estado" value={PROYECTO_ESTADO_LABEL[proyecto.proyectoEstado] ?? proyecto.proyectoEstado} />
+      <Field label="Inicio" value={formatDate(proyecto.proyectoFechaInicio)} />
+      <Field label="Fin estimado" value={formatDate(proyecto.proyectoFechaFin)} />
+      {proyecto.rolEnProyecto && (
+        <Field label="Rol" value={<span className="flex items-center gap-1"><IconBriefcase size={11} />{proyecto.rolEnProyecto}</span>} />
+      )}
+      <Field label="Asignado desde" value={formatDate(proyecto.fechaAsignacion)} />
+    </div>
+  );
+}

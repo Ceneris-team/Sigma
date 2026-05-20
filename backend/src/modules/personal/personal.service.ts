@@ -1,10 +1,10 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosSyncLog, alertasEmo } from '../../db/schema/emos';
-import { sedesMineras } from '../../db/schema/proyectos';
+import { sedesMineras, proyectos, proyectoPersonal, clientes } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
 
@@ -147,7 +147,7 @@ export class PersonalService {
     return 'vigente';
   }
 
-  private calcularDiasParaVencer(fechaVencimiento: string | null): number | null {
+  protected calcularDiasParaVencer(fechaVencimiento: string | null): number | null {
     if (!fechaVencimiento) return null;
 
     const hoy = new Date();
@@ -367,5 +367,83 @@ export class PersonalService {
       .innerJoin(personal, eq(alertasEmo.personalId, personal.id))
       .innerJoin(emos, eq(alertasEmo.entidadId, emos.id))
       .orderBy(desc(alertasEmo.createdAt));
+  }
+
+  // ── Detalle completo de un trabajador (para modal/drawer) ─────────────────
+
+  async findOne(id: string) {
+    const [persona] = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        disponibilidad: personal.disponibilidad,
+        diasDescansoAcumulados: personal.diasDescansoAcumulados,
+        saldoVacaciones: personal.saldoVacaciones,
+        fechaRetornoEstimada: personal.fechaRetornoEstimada,
+        activo: personal.activo,
+        createdAt: personal.createdAt,
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+        sedeUbicacion: sedesMineras.ubicacion,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .where(eq(personal.id, id))
+      .limit(1);
+
+    if (!persona) throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
+
+    const [ultimoEmo] = await this.db
+      .select({
+        emoId: emos.id,
+        fechaEmision: emos.fechaEmision,
+        fechaVencimiento: emos.fechaVencimiento,
+        estadoAptitud: emos.estadoAptitud,
+        restricciones: emos.restricciones,
+        vigente: emos.vigente,
+      })
+      .from(emos)
+      .where(eq(emos.personalId, id))
+      .orderBy(desc(emos.fechaVencimiento))
+      .limit(1);
+
+    const [asignacion] = await this.db
+      .select({
+        proyectoId: proyectoPersonal.proyectoId,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoEstado: proyectos.estado,
+        proyectoFechaInicio: proyectos.fechaInicio,
+        proyectoFechaFin: proyectos.fechaFin,
+        tipoServicio: proyectos.tipoServicio,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
+        fechaAsignacion: proyectoPersonal.fechaAsignacion,
+        clienteNombre: clientes.razonSocial,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .leftJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .where(and(
+        eq(proyectoPersonal.personalId, id),
+        isNull(proyectoPersonal.fechaDesasignacion),
+      ))
+      .limit(1);
+
+    const emo = ultimoEmo
+      ? {
+          ...ultimoEmo,
+          estadoEmo: this.calcularEstadoEmo(ultimoEmo.fechaVencimiento),
+          diasParaVencer: this.calcularDiasParaVencer(ultimoEmo.fechaVencimiento),
+        }
+      : null;
+
+    return {
+      ...persona,
+      emo,
+      proyecto: asignacion ?? null,
+    };
   }
 }
