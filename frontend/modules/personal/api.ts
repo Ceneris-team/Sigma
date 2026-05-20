@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api';
-import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem } from './types';
+import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem, PersonalDetalle } from './types';
 
 export async function fetchPersonalList(
   token: string | null,
@@ -56,6 +56,16 @@ export async function fetchPersonalAsignado(
     { method: 'GET', token: token ?? undefined },
   );
   return res.data;
+}
+
+export async function fetchPersonalDetalle(
+  id: string,
+  token: string | null,
+): Promise<PersonalDetalle> {
+  return apiFetch<PersonalDetalle>(`/personal/${id}`, {
+    method: 'GET',
+    token: token ?? undefined,
+  });
 }
 
 export async function asignarPersonalAProyecto(
