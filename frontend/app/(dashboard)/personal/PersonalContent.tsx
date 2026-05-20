@@ -115,15 +115,11 @@ export default function PersonalContent() {
       const saved = localStorage.getItem('personalViewMode');
       if (saved === 'table' || saved === 'grid') setViewMode(saved);
     } catch { /* localStorage no disponible */ }
-    return 'grid';
   });
-  const [page, setPage] = useState(1);
 
   const [modalEmosOpen, setModalEmosOpen]     = useState(false);
   const [modalEmosData, setModalEmosData]       = useState<any>(null);
   const [modalEmosLoading, setModalEmosLoading] = useState(false);
-
-  const token = authService.getToken();
 
   useEffect(() => {
     if (!authService.isAuthenticated()) router.replace('/login');
