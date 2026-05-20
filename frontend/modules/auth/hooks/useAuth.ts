@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
@@ -14,9 +14,16 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
+// Lee `?next=` directamente de la URL en el momento del login.
+// Evita useSearchParams (que requiere Suspense boundary en pre-render).
+function readNextFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('next');
+}
+
 export function useAuth() {
-  const router       = useRouter();
-  const searchParams = useSearchParams();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
   const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
@@ -32,7 +39,7 @@ export function useAuth() {
     setError(null);
     try {
       await authService.login(dto);
-      const next = safeNext(searchParams?.get('next') ?? null);
+      const next = safeNext(readNextFromUrl());
       router.replace(next);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -45,7 +52,7 @@ export function useAuth() {
     } finally {
       setLoading(false);
     }
-  }, [router, searchParams]);
+  }, [router]);
 
   const logout = useCallback(async () => {
     await authService.logout();
