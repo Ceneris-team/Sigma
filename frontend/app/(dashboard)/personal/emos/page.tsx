@@ -137,11 +137,9 @@ export default function EmoPersonalPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('sigma_token') ?? '';
-      const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
       const [resEmos, resResumen] = await Promise.all([
-        fetch(`${API}/personal/emos`, { headers }),
-        fetch(`${API}/personal/emos/resumen`, { headers }),
+        fetch(`${API}/personal/emos`, { credentials: 'include' }),
+        fetch(`${API}/personal/emos/resumen`, { credentials: 'include' }),
       ]);
 
       if (!resEmos.ok || !resResumen.ok) {
@@ -168,9 +166,8 @@ export default function EmoPersonalPage() {
     setModalData(null);
     setModalNombre(nombre);
     try {
-      const token = localStorage.getItem('sigma_token') ?? '';
       const res = await fetch(`${API}/personal/${personalId}/emos`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
       });
       if (!res.ok) throw new Error('Error al cargar EMOs');
       const data = await res.json();

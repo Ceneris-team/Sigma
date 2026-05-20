@@ -5,6 +5,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
+import { AuthGuard } from '@/modules/auth/components/AuthGuard';
 
 export type MenuType  = 'static' | 'slim' | 'horizontal';
 export type MenuColor = 'light'  | 'dark';
@@ -30,6 +31,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [isDark]);
 
   return (
+    <AuthGuard>
     <div className={`flex min-h-screen ${isDark ? 'sigma-dark' : ''}`}>
       {isHorizontal ? (
         <div className="flex flex-col w-full">
@@ -84,5 +86,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         onMenuColorChange={setMenuColor}
       />
     </div>
+    </AuthGuard>
   );
 }

@@ -87,8 +87,7 @@ interface EquipoAsignadoItem {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const getToken = () =>
-  typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
+// Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
 
 function fmt(fecha: string) {
   return new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {
@@ -224,12 +223,8 @@ export default function DetalleProyectoPage({
     const init = async () => {
       try {
         const [rProy, rBloques] = await Promise.all([
-          fetch(`${API}/proyectos/${proyectoId}`, {
-            headers: { Authorization: `Bearer ${getToken()}` },
-          }),
-          fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
-            headers: { Authorization: `Bearer ${getToken()}` },
-          }),
+          fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' }),
+          fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, { credentials: 'include' }),
         ]);
         const proy    = await rProy.json();
         const bloques = await rBloques.json();
@@ -246,9 +241,7 @@ export default function DetalleProyectoPage({
 
   // ── Cargar equipos asignados ────────────────────────────────────────────────
   const cargarEquipos = useCallback(() => {
-    fetch(`${API}/proyectos/${proyectoId}/equipos`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
+    fetch(`${API}/proyectos/${proyectoId}/equipos`, { credentials: 'include' })
       .then((r) => r.json())
       .then((json: { data: EquipoAsignadoItem[] }) => setEquipos(json.data ?? []))
       .catch(console.error)
@@ -259,9 +252,7 @@ export default function DetalleProyectoPage({
 
   // ── Cargar personal asignado ────────────────────────────────────────────────
   const cargarPersonal = useCallback(() => {
-    fetch(`${API}/proyectos/${proyectoId}/personal`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
+    fetch(`${API}/proyectos/${proyectoId}/personal`, { credentials: 'include' })
       .then((r) => r.json())
       .then((json: { data: PersonalAsignadoItem[] }) => setPersonalAsignado(json.data ?? []))
       .catch(console.error)

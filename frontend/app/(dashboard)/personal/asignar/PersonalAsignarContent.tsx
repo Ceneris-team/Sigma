@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { authService } from '@/modules/auth/services/auth.service';
 import {
   IconAlertTriangle,
   IconBuilding,
@@ -70,8 +68,7 @@ const ESTADO_COLOR: Record<string, string> = {
   cerrado:          'bg-gray-100 text-gray-400 dark:bg-white/[0.05] dark:text-gray-600',
 };
 
-const getToken = () =>
-  typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
+// Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
 
 function fmt(fecha: string) {
   return new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {
@@ -86,8 +83,6 @@ function getInitials(nombres = '', apellidos = '') {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function PersonalAsignarContent() {
-  const router = useRouter();
-
   const [proyectos,      setProyectos]      = useState<Proyecto[]>([]);
   const [loading,        setLoading]        = useState(true);
   const [busqueda,       setBusqueda]       = useState('');
@@ -98,16 +93,11 @@ export default function PersonalAsignarContent() {
 
   const loadedIds = useRef(new Set<string>());
 
-  useEffect(() => {
-    if (!authService.isAuthenticated()) router.replace('/login');
-  }, [router]);
+  // Auth: cubierto por AuthGuard en el layout.
 
   // Cargar proyectos al montar
   useEffect(() => {
-    const token = getToken();
-    fetch(`${API}/proyectos`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    fetch(`${API}/proyectos`, { credentials: 'include' })
       .then(r => r.json())
       .then((data: unknown) => {
         const list = Array.isArray(data) ? (data as Proyecto[]) : [];
@@ -125,7 +115,7 @@ export default function PersonalAsignarContent() {
     setLoadingPersonal(prev => ({ ...prev, [proyectoId]: true }));
     try {
       const res = await fetch(`${API}/proyectos/${proyectoId}/personal`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
+        credentials: 'include',
       });
       const json = await res.json() as { data?: PersonalAsignadoItem[] };
       setPersonalMap(prev => ({ ...prev, [proyectoId]: json.data ?? [] }));

@@ -16,6 +16,7 @@ import {
   IconUsersPlus,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 
 interface SubItem {
@@ -40,7 +41,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/' },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/inicio' },
       { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
     ],
   },
@@ -102,6 +103,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
+  const { logout, usuario } = useAuth();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
@@ -199,7 +201,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                   <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
                     {item.badge}
                   </span>
-                )}
+                )} 
               </>
             );
 
@@ -377,10 +379,18 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
           {expanded && (
             <>
               <div className="flex-1 overflow-hidden">
-                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>Ing. Liliana</div>
-                <div className={`text-[10px] truncate ${textMuted}`}>Líder de Proyecto</div>
+                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>
+                  {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
+                </div>
+                <div className={`text-[10px] truncate ${textMuted}`}>
+                  {usuario?.rol?.etiqueta ?? ''}
+                </div>
               </div>
-              <button className={`flex-shrink-0 transition-colors ${textMuted}`} aria-label="Cerrar sesión">
+              <button
+                onClick={() => void logout()}
+                className={`shrink-0 transition-colors hover:text-red-400 ${textMuted}`}
+                aria-label="Cerrar sesión"
+              >
                 <IconLogout size={15} />
               </button>
             </>

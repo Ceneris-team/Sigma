@@ -1,8 +1,9 @@
 import { apiFetch } from '@/lib/api';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem } from './types';
 
+// Auth: la cookie HttpOnly viaja sola gracias a `credentials: 'include'` en apiFetch.
+
 export async function fetchPersonalList(
-  token: string | null,
   filtros: { disponibilidad?: DisponibilidadPersonal; sedeId?: string; soloInactivos?: boolean } = {},
 ): Promise<PersonalItem[]> {
   const params = new URLSearchParams();
@@ -16,44 +17,31 @@ export async function fetchPersonalList(
 
   const query = params.toString();
   const path = query ? `/trabajadores?${query}` : '/trabajadores';
-  return apiFetch<PersonalItem[]>(path, {
-    method: 'GET',
-    token: token ?? undefined,
-  });
+  return apiFetch<PersonalItem[]>(path);
 }
 
-export async function fetchResumen(token: string | null): Promise<PersonalResumen> {
-  return apiFetch<PersonalResumen>('/personal/resumen', {
-    method: 'GET',
-    token: token ?? undefined,
-  });
+export async function fetchResumen(): Promise<PersonalResumen> {
+  return apiFetch<PersonalResumen>('/personal/resumen');
 }
 
-export async function fetchSedes(token: string | null): Promise<SedeMinera[]> {
-  return apiFetch<SedeMinera[]>('/sedes-mineras', {
-    method: 'GET',
-    token: token ?? undefined,
-  });
+export async function fetchSedes(): Promise<SedeMinera[]> {
+  return apiFetch<SedeMinera[]>('/sedes-mineras');
 }
 
 export async function fetchPersonalElegible(
   proyectoId: string,
-  token: string | null,
 ): Promise<PersonalElegibilidadItem[]> {
   const res = await apiFetch<{ data: PersonalElegibilidadItem[] }>(
     `/proyectos/${proyectoId}/personal/disponible`,
-    { method: 'GET', token: token ?? undefined },
   );
   return res.data;
 }
 
 export async function fetchPersonalAsignado(
   proyectoId: string,
-  token: string | null,
 ): Promise<PersonalAsignadoItem[]> {
   const res = await apiFetch<{ data: PersonalAsignadoItem[] }>(
     `/proyectos/${proyectoId}/personal`,
-    { method: 'GET', token: token ?? undefined },
   );
   return res.data;
 }
@@ -61,13 +49,11 @@ export async function fetchPersonalAsignado(
 export async function asignarPersonalAProyecto(
   proyectoId: string,
   personalIds: string[],
-  token: string | null,
 ): Promise<{ asignados: number; advertencias: string[] }> {
   return apiFetch<{ asignados: number; advertencias: string[] }>(
     `/proyectos/${proyectoId}/personal`,
     {
       method: 'POST',
-      token: token ?? undefined,
       body: { personalIds },
     },
   );

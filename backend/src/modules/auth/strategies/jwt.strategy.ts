@@ -2,16 +2,26 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import type { Request } from 'express';
 import { eq } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { usuarios } from '../../../db/schema';
 import type { JwtPayload } from '../jwt-payload.interface';
+import { TOKEN_COOKIE } from '../auth.controller';
+
+// Cookie HttpOnly primero (caso normal del frontend),
+// header Authorization Bearer como fallback (curl/postman/tests).
+function fromCookieOrHeader(req: Request): string | null {
+  const fromCookie = (req as Request & { cookies?: Record<string, string> }).cookies?.[TOKEN_COOKIE];
+  if (fromCookie) return fromCookie;
+  return ExtractJwt.fromAuthHeaderAsBearerToken()(req);
+}
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(configService: ConfigService) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: fromCookieOrHeader,
       ignoreExpiration: false,
       secretOrKey: configService.get<string>('JWT_SECRET')!,
     });

@@ -49,25 +49,25 @@ export const equiposService = {
     if (params?.busqueda) qs.set('busqueda', params.busqueda);
     if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
 
-    const res = await fetch(`${API}/equipos?${qs.toString()}`);
+    const res = await fetch(`${API}/equipos?${qs.toString()}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar equipos');
     return res.json();
   },
 
   listarTipos: async (): Promise<TipoEquipo[]> => {
-    const res = await fetch(`${API}/equipos/tipos`);
+    const res = await fetch(`${API}/equipos/tipos`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar tipos de equipo');
     return res.json();
   },
 
   obtenerPorId: async (id: string): Promise<EquipoDetalle> => {
-    const res = await fetch(`${API}/equipos/${id}`);
+    const res = await fetch(`${API}/equipos/${id}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Equipo no encontrado');
     return res.json();
   },
 
   getHistorial: async (equipoId: string): Promise<CertificadoHistorial[]> => {
-    const res = await fetch(`${API}/equipos/${equipoId}/certificados`);
+    const res = await fetch(`${API}/equipos/${equipoId}/certificados`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar historial');
     return res.json();
   },
@@ -82,6 +82,7 @@ export const equiposService = {
     const res = await fetch(`${API}/equipos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(data),
     });
     if (!res.ok) {
@@ -113,6 +114,7 @@ export const equiposService = {
     formData.append('fechaVencimiento', data.fechaVencimiento);
     const res = await fetch(`${API}/equipos/${equipoId}/certificados`, {
       method: 'POST',
+      credentials: 'include',
       body: formData,
     });
     if (!res.ok) {
@@ -126,13 +128,13 @@ export const equiposService = {
     return res.json();
   },
   getResumen: async (): Promise<ResumenCalibracion> => {
-    const res = await fetch(`${API}/equipos/calibracion/resumen`);
+    const res = await fetch(`${API}/equipos/calibracion/resumen`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar resumen');
     return res.json();
   },
 
   getUltimoUso: async (equipoId: string): Promise<UltimoUsoData> => {
-    const res = await fetch(`${API}/equipos/${equipoId}/ultimo-uso`);
+    const res = await fetch(`${API}/equipos/${equipoId}/ultimo-uso`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar último uso');
     return res.json();
   },
@@ -144,19 +146,16 @@ export const equiposService = {
     if (params?.desde) qs.set('desde', params.desde);
     if (params?.hasta) qs.set('hasta', params.hasta);
     if (params?.proyecto) qs.set('proyecto', params.proyecto);
-    const res = await fetch(`${API}/equipos/${equipoId}/historial-usos?${qs.toString()}`);
+    const res = await fetch(`${API}/equipos/${equipoId}/historial-usos?${qs.toString()}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar historial de usos');
     return res.json();
   },
 
   registrarDevolucion: async (asignacionId: string, data: { estadoDevolucion: string; observacionDevolucion?: string }): Promise<Record<string, unknown>> => {
-    const token = localStorage.getItem('sigma_token');
     const res = await fetch(`${API}/proyectos/equipos/${asignacionId}/devolver`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(data),
     });
     if (!res.ok) {

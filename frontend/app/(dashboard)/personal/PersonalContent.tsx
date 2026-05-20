@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { authService } from '@/modules/auth/services/auth.service';
 import { fetchPersonalList, fetchSedes, fetchResumen } from '@/modules/personal/api';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
 import {
@@ -103,7 +101,6 @@ interface ModalEmosData {
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function PersonalContent() {
-  const router = useRouter();
   const sedesLoadedRef = useRef(false);
 
   const [personal, setPersonal]   = useState<PersonalItem[]>([]);
@@ -130,31 +127,25 @@ export default function PersonalContent() {
   const [modalEmosData, setModalEmosData]       = useState<ModalEmosData | null>(null);
   const [modalEmosLoading, setModalEmosLoading] = useState(false);
 
-  const token = authService.getToken();
-
-  useEffect(() => {
-    if (!authService.isAuthenticated()) router.replace('/login');
-  }, [router]);
+  // Auth: cookie HttpOnly — AuthGuard ya verificó la sesión en el layout.
 
   // Cargar resumen una sola vez
   useEffect(() => {
-    if (!authService.isAuthenticated()) return;
-    fetchResumen(token).then(setResumen).catch(console.error);
-  }, [token]);
+    fetchResumen().then(setResumen).catch(console.error);
+  }, []);
 
   // Cargar personal cuando cambian filtros de disponibilidad/sede
   useEffect(() => {
-    if (!authService.isAuthenticated()) return;
     const load = async () => {
       setLoading(true);
       setError('');
       try {
         if (!sedesLoadedRef.current) {
-          const sedesData = await fetchSedes(token);
+          const sedesData = await fetchSedes();
           setSedes(sedesData);
           sedesLoadedRef.current = true;
         }
-        const data = await fetchPersonalList(token, {
+        const data = await fetchPersonalList({
           disponibilidad: (filtroDisp !== 'inactivo_bd' ? filtroDisp as DisponibilidadPersonal : undefined) || undefined,
           sedeId: filtroSede || undefined,
           soloInactivos: filtroDisp === 'inactivo_bd',
@@ -168,7 +159,7 @@ export default function PersonalContent() {
       }
     };
     void load();
-  }, [token, filtroDisp, filtroSede]);
+  }, [filtroDisp, filtroSede]);
 
   // Filtro local por búsqueda de texto
   const displayed = useMemo(() => {
@@ -206,7 +197,7 @@ export default function PersonalContent() {
     setModalEmosData(null);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/personal/${personalId}/emos`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       if (!res.ok) throw new Error('Error al cargar EMOs');
       const data = await res.json();

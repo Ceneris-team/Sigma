@@ -131,11 +131,7 @@ export function useAlertasCalibracion() {
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('sigma_token') ?? ''}`,
-          },
-        },
+        { credentials: 'include' },
       );
       if (!res.ok) throw new Error('Error al obtener alertas de calibración.');
       const data = await res.json();
@@ -151,12 +147,7 @@ export function useAlertasCalibracion() {
     try {
       await fetch(
         `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/alertas/calibracion/${alertaId}/leer`,
-        {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('sigma_token') ?? ''}`,
-          },
-        },
+        { method: 'PATCH', credentials: 'include' },
       );
       // Actualizar estado local sin refetch completo
       setAlertas(prev =>
