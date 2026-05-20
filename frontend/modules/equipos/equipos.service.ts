@@ -4,6 +4,37 @@ import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, T
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+export interface UltimoUsoData {
+  id: string;
+  responsableNombre: string;
+  proyectoNombre: string;
+  clienteNombre: string;
+  sedeMineraNombre: string;
+  fechaAsignacion: string;
+  fechaDevolucion: string | null;
+  observacionDevolucion: string | null;
+  mensaje?: string;
+}
+
+export interface HistorialUsoRow {
+  id: string;
+  responsableNombre: string;
+  proyectoNombre: string;
+  clienteNombre: string;
+  sedeMineraNombre: string;
+  fechaAsignacion: string;
+  fechaDevolucion: string | null;
+  observacionDevolucion: string | null;
+}
+
+export interface HistorialUsosResponse {
+  data: HistorialUsoRow[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export const equiposService = {
 
   listar: async (params?: {
@@ -97,6 +128,41 @@ export const equiposService = {
   getResumen: async (): Promise<ResumenCalibracion> => {
     const res = await fetch(`${API}/equipos/calibracion/resumen`);
     if (!res.ok) throw new Error('Error al cargar resumen');
+    return res.json();
+  },
+
+  getUltimoUso: async (equipoId: string): Promise<UltimoUsoData> => {
+    const res = await fetch(`${API}/equipos/${equipoId}/ultimo-uso`);
+    if (!res.ok) throw new Error('Error al cargar último uso');
+    return res.json();
+  },
+
+  getHistorialUsos: async (equipoId: string, params?: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string }): Promise<HistorialUsosResponse> => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.desde) qs.set('desde', params.desde);
+    if (params?.hasta) qs.set('hasta', params.hasta);
+    if (params?.proyecto) qs.set('proyecto', params.proyecto);
+    const res = await fetch(`${API}/equipos/${equipoId}/historial-usos?${qs.toString()}`);
+    if (!res.ok) throw new Error('Error al cargar historial de usos');
+    return res.json();
+  },
+
+  registrarDevolucion: async (asignacionId: string, data: { estadoDevolucion: string; observacionDevolucion?: string }): Promise<Record<string, unknown>> => {
+    const token = localStorage.getItem('sigma_token');
+    const res = await fetch(`${API}/proyectos/equipos/${asignacionId}/devolver`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message ?? 'Error al registrar devolución');
+    }
     return res.json();
   },
 };
