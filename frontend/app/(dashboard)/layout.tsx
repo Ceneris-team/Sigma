@@ -4,21 +4,22 @@ import { useState, useEffect } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
+import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 
-export type MenuType = 'static' | 'slim' | 'horizontal';
-export type MenuColor = 'light' | 'dark';
+export type MenuType  = 'static' | 'slim' | 'horizontal';
+export type MenuColor = 'light'  | 'dark';
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [menuType, setMenuType] = useState<MenuType>('static');
-  const [menuColor, setMenuColor] = useState<MenuColor>('light');
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const [menuType,   setMenuType]   = useState<MenuType>('static');
+  const [menuColor,  setMenuColor]  = useState<MenuColor>('light');
   const [configOpen, setConfigOpen] = useState(false);
 
-  const isDark = menuColor === 'dark';
-  const isHorizontal = menuType === 'horizontal';
+  const isDark       = menuColor === 'dark';
+  const isHorizontal = menuType  === 'horizontal';
+
+  // ── Conteo global de alertas para el badge de la campana ─────────────────
+  const { noLeidas } = useAlertasCalibracion();
+  const alertasCount = noLeidas.length;
 
   useEffect(() => {
     if (isDark) {
@@ -31,25 +32,20 @@ export default function DashboardLayout({
   return (
     <div className={`flex min-h-screen ${isDark ? 'sigma-dark' : ''}`}>
       {isHorizontal ? (
-        // Layout horizontal: sidebar arriba, contenido abajo
         <div className="flex flex-col w-full">
-          <Sidebar
-            menuType={menuType}
-            isDark={isDark}
-          />
+          <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1">
-            <Topbar isDark={isDark} pageTitle="Inicio" />
+            <Topbar isDark={isDark} pageTitle="Inicio" alertasCount={alertasCount} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
           </div>
         </div>
       ) : (
-        // Layout vertical: sidebar izquierda, contenido derecha
         <>
           <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1 min-w-0">
-            <Topbar isDark={isDark} pageTitle="Inicio" />
+            <Topbar isDark={isDark} pageTitle="Inicio" alertasCount={alertasCount} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
@@ -57,7 +53,6 @@ export default function DashboardLayout({
         </>
       )}
 
-      {/* Flecha sutil para abrir panel de config */}
       <button
         onClick={() => setConfigOpen(!configOpen)}
         className={`
@@ -65,7 +60,9 @@ export default function DashboardLayout({
           w-4 h-11 flex items-center justify-center
           border border-r-0 rounded-l-md
           transition-all duration-200 cursor-pointer
-          ${isDark ? 'bg-[#0e1c2f] border-white/[0.07] text-[#3d5a72]' : 'bg-white border-black/[0.08] text-[#8faab8]'}
+          ${isDark
+            ? 'bg-[#0e1c2f] border-white/[0.07] text-[#3d5a72]'
+            : 'bg-white border-black/[0.08] text-[#8faab8]'}
           ${configOpen ? 'right-[220px]' : 'right-0'}
         `}
         aria-label="Personalización"
