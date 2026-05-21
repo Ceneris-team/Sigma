@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { fetchPersonalDetalle } from '@/modules/personal/api';
 import type { PersonalDetalle } from '@/modules/personal/types';
 import {
   IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
   IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
-  IconClipboardList, IconUser, IconBuilding,
+  IconClipboardList, IconUser, IconBuilding, IconPlus, IconClock,
 } from '@tabler/icons-react';
+import { ausenciasService } from '../../modules/ausencias/ausencias.service';
+import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
+import { CalendarioDisponibilidad } from './CalendarioDisponibilidad';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -87,21 +90,39 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
   const [data, setData]     = useState<PersonalDetalle | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState('');
+  const [mostrarModal, setMostrarModal] = useState(false);
+  const [ausencias, setAusencias] = useState<any[]>([]);
+  const [saldoVacaciones, setSaldoVacaciones] = useState<any>(null);
+  const [loadingExtras, setLoadingExtras] = useState(false);
 
   useEffect(() => {
     if (!personalId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setData(null);
+      setAusencias([]);
+      setSaldoVacaciones(null);
       return;
     }
-     
+
     setLoading(true);
+    setLoadingExtras(true);
     setError('');
     setData(null);
+
     fetchPersonalDetalle(personalId)
       .then(setData)
       .catch(e => setError(e instanceof Error ? e.message : 'Error al cargar datos'))
       .finally(() => setLoading(false));
+
+    Promise.all([
+      ausenciasService.getAusenciasPorPersonal(personalId),
+      ausenciasService.getSaldoVacaciones(personalId),
+    ])
+      .then(([ausData, saldoData]) => {
+        setAusencias(ausData);
+        setSaldoVacaciones(saldoData);
+      })
+      .catch(console.error)
+      .finally(() => setLoadingExtras(false));
   }, [personalId]);
 
   // Cerrar con Escape
@@ -159,20 +180,69 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
             </div>
           )}
 
-          {data && <DrawerBody data={data} />}
+          {data && <DrawerBody data={data} ausencias={ausencias} saldoVacaciones={saldoVacaciones} loadingExtras={loadingExtras} onRegistrar={() => setMostrarModal(true)} />}
         </div>
       </div>
+
+      {mostrarModal && data && (
+        <RegistrarAusenciaModal
+          personalId={data.id}
+          nombreCompleto={`${data.nombres} ${data.apellidos}`}
+          onClose={() => setMostrarModal(false)}
+          onSuccess={() => {
+            setMostrarModal(false);
+            // Recargar ausencias y saldo
+            setLoadingExtras(true);
+            Promise.all([
+              ausenciasService.getAusenciasPorPersonal(data.id),
+              ausenciasService.getSaldoVacaciones(data.id),
+            ])
+              .then(([ausData, saldoData]) => {
+                setAusencias(ausData);
+                setSaldoVacaciones(saldoData);
+              })
+              .catch(console.error)
+              .finally(() => setLoadingExtras(false));
+          }}
+        />
+      )}
     </>
   );
 }
 
 // ─── Cuerpo del drawer ────────────────────────────────────────────────────────
 
-function DrawerBody({ data }: { data: PersonalDetalle }) {
+function DrawerBody({
+  data,
+  ausencias,
+  saldoVacaciones,
+  loadingExtras,
+  onRegistrar,
+}: {
+  data: PersonalDetalle;
+  ausencias: any[];
+  saldoVacaciones: any;
+  loadingExtras: boolean;
+  onRegistrar: () => void;
+}) {
   const disp   = data.activo ? data.disponibilidad : 'inactivo';
   const cfg    = ESTADO_CFG[disp] ?? ESTADO_CFG.inactivo;
   const Icon   = cfg.icon;
   const activo = data.activo;
+
+  // Preparar eventos para el calendario
+  const eventosCalendario = useMemo(() => {
+    const evs: any[] = [];
+    for (const a of ausencias) {
+      evs.push({
+        fechaInicio: a.fechaInicio,
+        fechaFin: a.fechaFin,
+        tipo: a.estado === 'aprobada' || a.estado === 'aprobado_lider' ? 'ausencia_aprobada' : 'ausencia_pendiente',
+        label: a.tipo,
+      });
+    }
+    return evs;
+  }, [ausencias]);
 
   return (
     <div>
@@ -199,6 +269,17 @@ function DrawerBody({ data }: { data: PersonalDetalle }) {
 
       <div className="px-5 py-4 space-y-5">
 
+        {/* Botón registrar ausencia */}
+        {activo && (
+          <button
+            onClick={onRegistrar}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
+          >
+            <IconPlus size={14} />
+            Registrar permiso o vacaciones
+          </button>
+        )}
+
         {/* Información personal */}
         <Section title="Información personal" icon={IconUser}>
           <Field label="DNI" value={data.dni || '—'} />
@@ -218,6 +299,20 @@ function DrawerBody({ data }: { data: PersonalDetalle }) {
           <Field label="Registrado" value={formatDate(data.createdAt?.split('T')[0])} />
         </Section>
 
+        {/* Calendario de disponibilidad */}
+        {activo && (
+          <Section title="Calendario de disponibilidad" icon={IconCalendar}>
+            {loadingExtras ? (
+              <div className="flex items-center justify-center h-24 text-gray-400 dark:text-[#3d5a72]">
+                <IconLoader2 size={16} className="animate-spin mr-2" />
+                <span className="text-[12px]">Cargando calendario...</span>
+              </div>
+            ) : (
+              <CalendarioDisponibilidad eventos={eventosCalendario} />
+            )}
+          </Section>
+        )}
+
         {/* Estado actual — solo activos */}
         {activo && (
           <Section title="Estado actual" icon={IconCalendar}>
@@ -227,17 +322,74 @@ function DrawerBody({ data }: { data: PersonalDetalle }) {
                 value={data.diasDescansoAcumulados ? `${data.diasDescansoAcumulados} días` : '—'}
               />
             )}
-            {(disp === 'vacaciones' || disp === 'ausente') && (
-              <Field
-                label="Saldo de vacaciones"
-                value={data.saldoVacaciones ? `${data.saldoVacaciones} días` : '—'}
-              />
-            )}
             {data.fechaRetornoEstimada && (
               <Field label="Retorno estimado" value={formatDate(data.fechaRetornoEstimada)} />
             )}
             {disp === 'disponible' && (
               <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin novedades activas.</p>
+            )}
+          </Section>
+        )}
+
+        {/* Saldo de vacaciones e historial */}
+        {activo && (
+          <Section title="Vacaciones" icon={IconBeach}>
+            <Field
+              label="Saldo disponible"
+              value={
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                  {saldoVacaciones?.saldoVacaciones ?? 0} días
+                </span>
+              }
+            />
+
+            {/* Vacaciones en trámite (pendientes, aprobadas por líder, pendientes RRHH) */}
+            {(() => {
+              const enTramite = ausencias.filter((a: any) => a.tipo === 'vacaciones' && a.estado !== 'aprobada');
+              if (enTramite.length === 0) return null;
+              return (
+                <div className="mt-2 space-y-2">
+                  <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">En trámite</p>
+                  {enTramite.map((v: any) => (
+                    <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
+                      <IconClock size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-[11px] text-gray-700 dark:text-[#7a9ab5]">
+                          {formatDate(v.fechaInicio)} — {formatDate(v.fechaFin)}
+                        </p>
+                        <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                          {v.estado === 'pendiente' ? 'Pendiente' : v.estado === 'aprobado_lider' ? 'Aprobado por líder' : 'Pendiente RRHH'}
+                          {v.motivo ? ` · ${v.motivo}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {/* Vacaciones aprobadas */}
+            {saldoVacaciones?.historialVacaciones?.length > 0 && (
+              <div className="mt-2 space-y-2">
+                <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">Aprobadas</p>
+                {saldoVacaciones.historialVacaciones.map((v: any) => (
+                  <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
+                    <IconCircleCheckFilled size={13} className="text-green-500 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-[11px] text-gray-700 dark:text-[#7a9ab5]">
+                        {formatDate(v.fechaInicio)} — {formatDate(v.fechaFin)}
+                      </p>
+                      <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                        {v.dias} días · Aprobado por {v.aprobadoPorNombre} · {formatDate(v.aprobadoEn?.split('T')[0])}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {(!saldoVacaciones?.historialVacaciones || saldoVacaciones.historialVacaciones.length === 0) &&
+              ausencias.filter((a: any) => a.tipo === 'vacaciones').length === 0 && (
+              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin vacaciones registradas.</p>
             )}
           </Section>
         )}

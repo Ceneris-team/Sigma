@@ -15,6 +15,7 @@ import { DrizzleModule } from './db/drizzle.module';
 import { CronogramaModule } from './modules/cronograma/cronograma.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { EquiposModule } from './modules/equipos/equipos.module';
+import { AusenciasModule } from './modules/ausencias/ausencias.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { EquiposModule } from './modules/equipos/equipos.module';
     CronogramaModule,
     UploadModule,
     EquiposModule,
+    AusenciasModule,
   ],
   controllers: [AppController],
   providers: [
