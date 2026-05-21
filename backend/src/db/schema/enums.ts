@@ -28,5 +28,5 @@ export const ubicacionEquipo = pgEnum("ubicacion_equipo", [
 ])
 export const estadoDevolucionEquipo = pgEnum("estado_devolucion_equipo", ['devuelto_operativo', 'devuelto_con_observaciones'])
 export const estadoHabilitacion = pgEnum("estado_habilitacion", ['vigente', 'por_vencer', 'vencida', 'sin_documento'])
-export const tipoAlertaVencimiento = pgEnum("tipo_alerta_vencimiento", ['30_dias', '15_dias', 'vencida'])
+export const tipoAlertaVencimiento = pgEnum("tipo_alerta_vencimiento", ['30_dias', '15_dias', 'vencida', 'por_vencer'])
 export const fuenteAusencia = pgEnum("fuente_ausencia", ['manual', 'sync_rrhh'])

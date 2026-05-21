@@ -36,6 +36,13 @@
       "when": 1779126251947,
       "tag": "0004_hu11_alertas_emo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1779373200000,
+      "tag": "0005_sync_esquema_equipos_y_alertas",
+      "breakpoints": true
     }
   ]
 }
