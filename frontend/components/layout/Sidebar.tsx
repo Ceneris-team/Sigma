@@ -14,6 +14,7 @@ import {
   IconSettings,
   IconUsers,
   IconUsersPlus,
+  IconTarget,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -70,6 +71,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Operaciones',
     items: [
+      { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],

@@ -8,6 +8,7 @@ import {
   IconArrowRight,
   IconDeviceDesktopAnalytics,
   IconUsers,
+  IconTarget,
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '../../../modules/equipos/hooks';
 
@@ -26,6 +27,27 @@ export default function InicioPage() {
           Resumen operativo — Proyecto San Martín
         </p>
       </div>
+
+      {/* Acceso rápido */}
+      <Link
+        href="/metas-monitoreo"
+        className="flex items-center justify-between p-4 rounded-xl border border-[#185FA5]/20 dark:border-[#5ba3d9]/25 bg-blue-50/60 dark:bg-blue-950/25 hover:border-[#185FA5]/40 dark:hover:border-[#5ba3d9]/50 transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-[#185FA5]/10 dark:bg-[#185FA5]/20 flex items-center justify-center">
+            <IconTarget size={20} className="text-[#185FA5] dark:text-[#5ba3d9]" />
+          </div>
+          <div>
+            <p className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+              Metas de monitoreo
+            </p>
+            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              Definir puntos por agente en cada proyecto (HU-48)
+            </p>
+          </div>
+        </div>
+        <IconArrowRight size={16} className="text-[#185FA5] dark:text-[#5ba3d9] group-hover:translate-x-0.5 transition-transform" />
+      </Link>
 
       {/* Widgets de alertas */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
