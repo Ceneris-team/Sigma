@@ -5,7 +5,7 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, inArray, isNull, lte, gte, ne } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull, lte, gte, ne, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
@@ -52,6 +52,7 @@ export interface PersonalElegibilidadItem {
   motivoBloqueo: string | null;
   estadoEmo: string | null;
   proyectoConflicto: string | null;
+  advertenciaAusencia: string | null;
 }
 
 @Injectable()
@@ -289,29 +290,55 @@ export class ProyectosService {
       conflictoMap.set(a.personalId, a.proyectoNombre);
     }
 
-    // Ausencias aprobadas con fechas solapadas
-    const ausenciasConflicto = await this.db
+    // Ausencias que BLOQUEAN: aprobada + aprobado_lider (fechas solapadas)
+    const ausenciasBloqueo = await this.db
       .select({
         personalId: ausencias.personalId,
         tipo: ausencias.tipo,
         motivo: ausencias.motivo,
+        estado: ausencias.estado,
       })
       .from(ausencias)
       .where(
         and(
-          eq(ausencias.estado, 'aprobada'),
+          sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider')`,
           lte(ausencias.fechaInicio, proyecto.fechaFin),
           gte(ausencias.fechaFin, proyecto.fechaInicio),
         ),
       );
 
-    const ausenciaMap = new Map<string, string>();
-    for (const a of ausenciasConflicto) {
+    const ausenciaBloqueoMap = new Map<string, string>();
+    for (const a of ausenciasBloqueo) {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
         : 'Ausencia';
-      ausenciaMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
+      ausenciaBloqueoMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
+    }
+
+    // Ausencias que ADVIERTEN: pendiente + pendiente_rrhh (fechas solapadas)
+    const ausenciasAdvertencia = await this.db
+      .select({
+        personalId: ausencias.personalId,
+        tipo: ausencias.tipo,
+        estado: ausencias.estado,
+      })
+      .from(ausencias)
+      .where(
+        and(
+          sql`${ausencias.estado} IN ('pendiente', 'pendiente_rrhh')`,
+          lte(ausencias.fechaInicio, proyecto.fechaFin),
+          gte(ausencias.fechaFin, proyecto.fechaInicio),
+        ),
+      );
+
+    const ausenciaAdvertenciaMap = new Map<string, string>();
+    for (const a of ausenciasAdvertencia) {
+      const label = a.tipo === 'vacaciones' ? 'Vacaciones'
+        : a.tipo === 'permiso' ? 'Permiso'
+        : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : 'Ausencia';
+      ausenciaAdvertenciaMap.set(a.personalId, `${label} (${a.estado === 'pendiente' ? 'pendiente' : 'pendiente RRHH'})`);
     }
 
     const hoy = new Date();
@@ -320,7 +347,8 @@ export class ProyectosService {
     return personalList.map((p) => {
       const emo = emoMap.get(p.id);
       const conflicto = conflictoMap.get(p.id);
-      const ausencia = ausenciaMap.get(p.id);
+      const ausenciaBloqueo = ausenciaBloqueoMap.get(p.id);
+      const ausenciaAdvertencia = ausenciaAdvertenciaMap.get(p.id);
 
       // Verificar EMO
       let emoValido = false;
@@ -355,16 +383,21 @@ export class ProyectosService {
       let motivoBloqueo: string | null = null;
       let proyectoConflicto: string | null = null;
 
+      let advertenciaAusencia: string | null = null;
+
       if (!emoValido) {
         elegible = false;
         motivoBloqueo = estadoEmoLabel ?? 'Sin EMO vigente';
-      } else if (ausencia) {
+      } else if (ausenciaBloqueo) {
         elegible = false;
-        motivoBloqueo = ausencia;
+        motivoBloqueo = ausenciaBloqueo;
       } else if (conflicto) {
         elegible = false;
         motivoBloqueo = `Asignado al proyecto: ${conflicto}`;
         proyectoConflicto = conflicto;
+      } else if (ausenciaAdvertencia) {
+        // Advertencia sin bloquear
+        advertenciaAusencia = `Tiene una ausencia en trámite: ${ausenciaAdvertencia}`;
       } else if (enDescanso) {
         // Advertencia, no bloqueo duro — se marca elegible pero con nota
         estadoEmoLabel = estadoEmoLabel ?? 'EMO vigente';
@@ -381,6 +414,7 @@ export class ProyectosService {
         motivoBloqueo,
         estadoEmo: estadoEmoLabel,
         proyectoConflicto,
+        advertenciaAusencia,
         enDescansoRegimen: enDescanso,
         diasDescansoAcumulados: p.diasDescansoAcumulados,
       } as PersonalElegibilidadItem;
@@ -463,27 +497,51 @@ export class ProyectosService {
         );
       }
 
-      // 4. SM119: Verificar ausencias aprobadas en el período
-      const [ausencia] = await this.db
-        .select({ tipo: ausencias.tipo, motivo: ausencias.motivo })
+      // 4. Verificar ausencias BLOQUEANTES (aprobada + aprobado_lider) en el período
+      const [ausenciaBloqueo] = await this.db
+        .select({ tipo: ausencias.tipo, motivo: ausencias.motivo, estado: ausencias.estado })
         .from(ausencias)
         .where(
           and(
             eq(ausencias.personalId, pid),
-            eq(ausencias.estado, 'aprobada'),
+            sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider')`,
             lte(ausencias.fechaInicio, proyecto.fechaFin),
             gte(ausencias.fechaFin, proyecto.fechaInicio),
           ),
         )
         .limit(1);
 
-      if (ausencia) {
-        const tipoLabel = ausencia.tipo === 'vacaciones' ? 'Vacaciones'
-          : ausencia.tipo === 'permiso' ? 'Permiso'
-          : ausencia.tipo === 'enfermedad' ? 'Enfermedad'
+      if (ausenciaBloqueo) {
+        const tipoLabel = ausenciaBloqueo.tipo === 'vacaciones' ? 'Vacaciones'
+          : ausenciaBloqueo.tipo === 'permiso' ? 'Permiso'
+          : ausenciaBloqueo.tipo === 'enfermedad' ? 'Enfermedad'
           : 'Ausencia';
         throw new BadRequestException(
-          `${nombreCompleto} tiene una ausencia registrada que coincide con las fechas del proyecto: ${tipoLabel}${ausencia.motivo ? ' - ' + ausencia.motivo : ''}.`,
+          `Personal no disponible por ${tipoLabel.toLowerCase()}.`,
+        );
+      }
+
+      // 4b. Verificar ausencias en trámite (pendiente + pendiente_rrhh) → advertencia sin bloquear
+      const [ausenciaPendiente] = await this.db
+        .select({ tipo: ausencias.tipo, estado: ausencias.estado })
+        .from(ausencias)
+        .where(
+          and(
+            eq(ausencias.personalId, pid),
+            sql`${ausencias.estado} IN ('pendiente', 'pendiente_rrhh')`,
+            lte(ausencias.fechaInicio, proyecto.fechaFin),
+            gte(ausencias.fechaFin, proyecto.fechaInicio),
+          ),
+        )
+        .limit(1);
+
+      if (ausenciaPendiente) {
+        const tipoLabel = ausenciaPendiente.tipo === 'vacaciones' ? 'Vacaciones'
+          : ausenciaPendiente.tipo === 'permiso' ? 'Permiso'
+          : ausenciaPendiente.tipo === 'enfermedad' ? 'Enfermedad'
+          : 'Ausencia';
+        advertencias.push(
+          `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,
         );
       }
 
