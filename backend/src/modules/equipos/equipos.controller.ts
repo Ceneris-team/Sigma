@@ -26,22 +26,25 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
-import { EquiposService }            from './equipos.service';
-import { CalibracionAlertService }  from './services/calibracion-alert.service';
-import { EquipoQueryDto }       from './dto/equipo-query.dto';
+import { EquiposService } from './equipos.service';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
+import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
-import { CrearEquipoDto }       from './dto/crear-equipo.dto';
-import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
+import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
+import { TIPOS_UBICACION } from './dto/tipo-ubicacion.enum';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
-import { PdfFilePipe }          from './pipes/pdf-file.pipe';
-import { Public }               from '../auth/decorators/public.decorator';
-import { JwtAuthGuard }         from '../auth/guards/jwt-auth.guard';
-import { SoporteTecnicoGuard }  from './guards/soporte-tecnico.guard';
-
+import { PdfFilePipe } from './pipes/pdf-file.pipe';
+import { Public } from '../auth/decorators/public.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard }      from '../auth/guards/jwt-auth.guard';
 // import { UseGuards }         from '@nestjs/common';
 // import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+
+/** Usuario admin en BD (temporal hasta usar req.user.sub con JWT) */
+const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 
@@ -66,6 +69,12 @@ export class EquiposController {
     return this.equiposService.getTiposEquipo();
   }
 
+  // GET /equipos/ubicaciones
+  @Get('ubicaciones')
+  getTiposUbicacion() {
+    return { data: TIPOS_UBICACION };
+  }
+
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
   @Get()
@@ -78,7 +87,7 @@ export class EquiposController {
   @HttpCode(HttpStatus.CREATED)
   crearEquipo(@Body() dto: CrearEquipoDto) {
     // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '11111111-0001-0001-0001-000000000001';
+    const usuarioId = USUARIO_SISTEMA_ID;
     return this.equiposService.crearEquipo(dto, usuarioId);
   }
 
@@ -115,7 +124,7 @@ export class EquiposController {
     @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
   ) {
     // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '11111111-0001-0001-0001-000000000001';
+    const usuarioId = USUARIO_SISTEMA_ID;
     return this.equiposService.cargarCertificado(equipoId, dto, archivo, usuarioId);
   }
 
@@ -189,7 +198,7 @@ export class ProyectoEquiposController {
   /**
    * HU-13 — Asignar uno o varios equipos al proyecto.
    * Valida las 3 condiciones: operativo + calibración vigente + sin solapamiento.
-   * El trigger trg_sync_ubicacion_equipo actualiza equipos.ubicacion automáticamente.
+   * Actualiza equipos.ubicacion (por defecto CAMPO al asignar a proyecto).
    *
    * Roles permitidos: lider_proyecto, administrador
    *
@@ -205,7 +214,7 @@ export class ProyectoEquiposController {
     @Request() req: any,
   ) {
     // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = req?.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? USUARIO_SISTEMA_ID;
     return this.equiposService.asignarEquipos(proyectoId, dto, usuarioId);
   }
 

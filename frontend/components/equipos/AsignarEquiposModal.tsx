@@ -15,6 +15,7 @@ import {
   IconLock,
   IconCircleCheck,
 } from '@tabler/icons-react';
+import type { TipoUbicacion } from '@/modules/equipos/types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -28,7 +29,7 @@ interface EquipoDisponibleItem {
   tipoEquipo:          string;
   estadoCalibracion:   string;
   estadoOperatividad:  string;
-  ubicacion:           string;
+  ubicacion:           TipoUbicacion;
   disponible:          boolean;
   motivoBloqueo:       string | null;
   proyectoConflicto:   string | null;

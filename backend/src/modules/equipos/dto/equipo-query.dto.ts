@@ -1,6 +1,7 @@
 // src/modules/equipos/dto/equipo-query.dto.ts
-import { IsOptional, IsEnum, IsString, IsInt, Min, Max } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { IsOptional, IsEnum, IsString, IsInt, Min, Max, IsIn } from 'class-validator';
+import { Type } from 'class-transformer';
+import { TIPOS_UBICACION, type TipoUbicacion } from './tipo-ubicacion.enum';
 
 export enum EstadoCalibracionFilter {
   VIGENTE         = 'vigente',
@@ -33,6 +34,10 @@ export class EquipoQueryDto {
   @IsString()
   // búsqueda por número de serie o nombre de modelo
   busqueda?: string;
+
+  @IsOptional()
+  @IsIn(TIPOS_UBICACION)
+  ubicacion?: TipoUbicacion;
 
   // ── Paginación ──────────────────────────────────────────────────────────────
   // Se agrega aquí porque la lista de equipos para HU-01 puede crecer mucho.

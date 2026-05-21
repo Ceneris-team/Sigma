@@ -2,7 +2,7 @@
 'use client';
 
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
-import type { Equipo, ResumenCalibracion, AlertaCalibracion } from './types';
+import type { Equipo, ResumenCalibracion, TipoUbicacion, AlertaCalibracion } from './types';
 import { equiposService } from './equipos.service';
 
 
@@ -32,6 +32,7 @@ const equiposStore = (() => {
     estadoOperatividad?: string;
     busqueda?: string;
     tipoEquipoId?: string;
+    ubicacion?: TipoUbicacion;
   }) => {
     setState({ loading: true, error: null });
     try {
@@ -54,8 +55,13 @@ export function useEquipos() {
   );
 
   const refresh = useCallback(
-    (params?: { estadoCalibracion?: string; estadoOperatividad?: string; busqueda?: string; tipoEquipoId?: string}) =>
-      equiposStore.refresh(params),
+    (params?: {
+      estadoCalibracion?: string;
+      estadoOperatividad?: string;
+      busqueda?: string;
+      tipoEquipoId?: string;
+      ubicacion?: TipoUbicacion;
+    }) => equiposStore.refresh(params),
     [],
   );
 

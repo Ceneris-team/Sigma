@@ -6,7 +6,9 @@ import {
   IsUUID,
   MaxLength,
   IsEnum,
+  IsIn,
 } from 'class-validator';
+import { TIPOS_UBICACION, type TipoUbicacion } from './tipo-ubicacion.enum';
 
 export enum EstadoOperatividadDto {
   OPERATIVO          = 'operativo',
@@ -38,4 +40,8 @@ export class CrearEquipoDto {
   @IsEnum(EstadoOperatividadDto)
   @IsOptional()
   estadoOperatividad?: EstadoOperatividadDto;
+
+  @IsIn(TIPOS_UBICACION)
+  @IsOptional()
+  ubicacion?: TipoUbicacion;
 }

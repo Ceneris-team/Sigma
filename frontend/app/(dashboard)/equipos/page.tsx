@@ -22,7 +22,8 @@ import {
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../modules/equipos/equipos.service';
-import type { Equipo, EstadoCalibracion, CertificadoHistorial } from '../../../modules/equipos/types';
+import type { Equipo, EstadoCalibracion, CertificadoHistorial, TipoUbicacion } from '../../../modules/equipos/types';
+import { UBICACION_OPTS, UBICACION_LABEL, UBICACION_COLOR } from '../../../modules/equipos/constants';
 import { PanelDetalle } from './_components/PanelDetalle';
 
 // ── Helpers visuales ──────────────────────────────────────────────────────────
@@ -91,38 +92,31 @@ export default function EquiposPage() {
   const [busqueda, setBusqueda]               = useState('');
   const [filtroCalib, setFiltroCalib]         = useState('');
   const [filtroOper, setFiltroOper]           = useState('');
+  const [filtroUbicacion, setFiltroUbicacion] = useState<TipoUbicacion | ''>('');
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
   const [modalRegistrar, setModalRegistrar] = useState(false);
   const [equipoPanel, setEquipoPanel] = useState<Equipo | null>(null);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setTipos(Array.isArray(data) ? data : []))
+      .catch(console.error);
+  }, []);
 
-// 1 — carga inicial de equipos
-useEffect(() => { 
-  void refresh(); 
-}, [refresh]);
-
-// 2 — carga tipos UNA SOLA VEZ al montar
-useEffect(() => {
-  fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
-    .then(r => r.ok ? r.json() : [])
-    .then(data => setTipos(Array.isArray(data) ? data : []))
-    .catch(console.error);
-}, []);
-
-// 3 — debounce de filtros
-useEffect(() => {
-  const t = setTimeout(() => {
-    void refresh({
-      ...(filtroCalib && { estadoCalibracion: filtroCalib }),
-      ...(filtroOper  && { estadoOperatividad: filtroOper }),
-      ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
-      ...(busqueda    && { busqueda }),
-    });
-  }, 300);
-  return () => clearTimeout(t);
-}, [busqueda, filtroCalib, filtroOper, filtroTipo, refresh]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void refresh({
+        ...(filtroCalib && { estadoCalibracion: filtroCalib }),
+        ...(filtroOper  && { estadoOperatividad: filtroOper }),
+        ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
+        ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+        ...(busqueda    && { busqueda }),
+      });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [busqueda, filtroCalib, filtroOper, filtroTipo, filtroUbicacion, refresh]);
 
   const abrirCargar = (e: Equipo) => { setEquipoSelec(e); setModalTipo('cargar'); };
   const abrirHistorial = (e: Equipo) => { setEquipoSelec(e); setModalTipo('historial'); };
@@ -224,9 +218,28 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             </select>
             <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>
-          {(busqueda || filtroCalib || filtroOper || filtroTipo) && (
+          <div className="relative">
+            <select
+              value={filtroUbicacion}
+              onChange={e => setFiltroUbicacion(e.target.value as TipoUbicacion | '')}
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            >
+              <option value="">Ubicación</option>
+              {UBICACION_OPTS.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion) && (
             <button
-              onClick={() => { setBusqueda(''); setFiltroCalib(''); setFiltroOper(''); setFiltroTipo(''); }}
+              onClick={() => {
+                setBusqueda('');
+                setFiltroCalib('');
+                setFiltroOper('');
+                setFiltroTipo('');
+                setFiltroUbicacion('');
+              }}
               className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
             >
               <IconX size={12} /> Limpiar
@@ -242,7 +255,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         ) : equipos.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
             <IconTool size={36} className="opacity-30" />
-            {(busqueda || filtroCalib || filtroOper || filtroTipo) ? (
+            {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion) ? (
               <p className="text-[13px]">No se encontraron equipos con esos filtros.</p>
             ) : (
               <p className="text-[13px] text-center max-w-xs">
@@ -296,7 +309,16 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <ModalRegistrarEquipo
               onClose={() => setModalRegistrar(false)}
-              onRegistrado={() => { setModalRegistrar(false); void refresh(); }}
+              onRegistrado={() => {
+                setModalRegistrar(false);
+                void refresh({
+                  ...(filtroCalib && { estadoCalibracion: filtroCalib }),
+                  ...(filtroOper  && { estadoOperatividad: filtroOper }),
+                  ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
+                  ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+                  ...(busqueda    && { busqueda }),
+                });
+              }}
             />
           </div>
         </>,
@@ -339,6 +361,9 @@ function EquipoCard({
           </span>
           <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${OPERATIVIDAD_COLOR[e.estadoOperatividad]}`}>
             {OPERATIVIDAD_LABEL[e.estadoOperatividad]}
+          </span>
+          <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${UBICACION_COLOR[e.ubicacion]}`}>
+            {UBICACION_LABEL[e.ubicacion]}
           </span>
         </div>
         <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">

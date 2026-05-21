@@ -20,7 +20,7 @@ const calibracionAlertMock = {
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 const EQUIPO_ID  = '33333333-0002-0002-0002-000000000002';
-const USUARIO_ID = '11111111-0001-0001-0001-000000000001';
+const USUARIO_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 const equipoRow = {
   id: EQUIPO_ID,
@@ -29,7 +29,7 @@ const equipoRow = {
   marca: 'Svantek',
   estadoCalibracion: 'vigente',
   estadoOperatividad: 'operativo',
-  ubicacion: 'en_oficina',
+  ubicacion: 'OFICINA',
   activo: true,
 };
 

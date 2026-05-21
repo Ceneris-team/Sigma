@@ -1,6 +1,6 @@
 // frontend/modules/equipos/equipos.service.ts
 
-import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, TipoEquipo } from './types';
+import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, TipoEquipo, TipoUbicacion } from './types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -41,18 +41,27 @@ export const equiposService = {
     estadoCalibracion?: string;
     estadoOperatividad?: string;
     busqueda?: string;
-    tipoEquipoId?: string; 
+    tipoEquipoId?: string;
+    ubicacion?: TipoUbicacion;
   }): Promise<{ data: Equipo[]; total: number; page: number; limit: number; totalPages: number }> => {
     const qs = new URLSearchParams();
     if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
     if (params?.estadoOperatividad) qs.set('estadoOperatividad', params.estadoOperatividad);
     if (params?.busqueda) qs.set('busqueda', params.busqueda);
     if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
+    if (params?.ubicacion) qs.set('ubicacion', params.ubicacion);
 
     const res = await fetch(`${API}/equipos?${qs.toString()}`, { credentials: 'include' });
-    if (!res.ok) throw new Error('Error al cargar equipos');
-    return res.json();
-  },
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const err = await res.json();
+      detail = Array.isArray(err.message) ? err.message.join(' · ') : (err.message ?? detail);
+    } catch { /* respuesta no JSON */ }
+    throw new Error(`Error al cargar equipos: ${detail}`);
+  }
+  return res.json();
+},
 
   listarTipos: async (): Promise<TipoEquipo[]> => {
     const res = await fetch(`${API}/equipos/tipos`, { credentials: 'include' });
@@ -78,6 +87,7 @@ export const equiposService = {
     nombreModelo?: string;
     marca?: string;
     estadoOperatividad?: string;
+    ubicacion?: TipoUbicacion;
   }): Promise<EquipoDetalle> => {
     const res = await fetch(`${API}/equipos`, {
       method: 'POST',
