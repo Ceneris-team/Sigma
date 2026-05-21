@@ -12,6 +12,15 @@ export type EstadoOperatividad =
   | 'en_mantenimiento'
   | 'pendiente_revision';
 
+export type TipoUbicacion =
+  | 'OFICINA'
+  | 'LABORATORIO'
+  | 'ALMACEN'
+  | 'PLANTA'
+  | 'CAMPO'
+  | 'CLIENTE'
+  | 'REMOTO';
+
 export interface TipoEquipo {
   id: string;
   nombre: string;
@@ -46,7 +55,7 @@ export interface Equipo {
   tipo: TipoEquipo;
   estadoCalibracion: EstadoCalibracion;
   estadoOperatividad: EstadoOperatividad;
-  ubicacion: string;
+  ubicacion: TipoUbicacion;
   fechaProximaCalibracion: string | null;
   certificadoVigente: CertificadoVigente | null;
 }

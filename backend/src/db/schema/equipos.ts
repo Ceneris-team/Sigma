@@ -58,7 +58,7 @@ export const equipos = pgTable(
     estadoOperatividad: estadoOperatividad('estado_operatividad')
       .default('operativo')
       .notNull(),
-    ubicacion: ubicacionEquipo().default('en_oficina').notNull(),
+    ubicacion: ubicacionEquipo().default('OFICINA').notNull(),
     proyectoAsignadoId: uuid('proyecto_asignado_id'),
     fechaRetornoEstimada: date('fecha_retorno_estimada'),
     activo: boolean().default(true).notNull(),
