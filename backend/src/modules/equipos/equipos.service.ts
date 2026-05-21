@@ -7,8 +7,16 @@ import {
   Inject,
 } from '@nestjs/common';
 import {
-  eq, and, desc, sql, count,
-  isNull, inArray, lte, gte, ne,
+  eq,
+  and,
+  desc,
+  sql,
+  count,
+  isNull,
+  inArray,
+  lte,
+  gte,
+  ne,
 } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as path from 'path';
@@ -21,16 +29,17 @@ import {
   certificadosCalibracion,
   proyectoEquipos,
 } from '../../db/schema/equipos';
-import { proyectos } from '../../db/schema/proyectos';
-import { auditoriaAcciones } from '../../db/schema/auth';
+import { proyectos, sedesMineras, clientes } from '../../db/schema/proyectos';
+import { usuarios, auditoriaAcciones } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
-import { EquipoQueryDto }       from './dto/equipo-query.dto';
+import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
-import { CrearEquipoDto }       from './dto/crear-equipo.dto';
-import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
+import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
+import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
 import { TipoUbicacion, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
-
+import { CalibracionAlertService } from './services/calibracion-alert.service';
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
 
 export interface ResumenCalibracion {
@@ -82,6 +91,7 @@ export class EquiposService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly calibracionAlertService: CalibracionAlertService,
   ) {}
 
   // ─── HU-01: Resumen de calibración ───────────────────────────────────────
@@ -356,6 +366,7 @@ export class EquiposService {
       },
     });
 
+    await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
     return this.obtenerPorId(equipoId);
   }
 
@@ -716,6 +727,157 @@ export class EquiposService {
         estadoOperatividad: a.estadoOperatividad,
         fechaAsignacion:    a.fechaAsignacion,
       })),
+    };
+  }
+
+  // ─── HU-04: Registrar devolución de equipo ────────────────────────────────
+
+  async registrarDevolucion(
+    asignacionId: string,
+    dto: RegistrarDevolucionDto,
+    usuarioId: string,
+  ) {
+    if (dto.estadoDevolucion === 'devuelto_con_observaciones' && !dto.observacionDevolucion?.trim()) {
+      throw new BadRequestException('La observación es obligatoria cuando el estado es "devuelto_con_observaciones".');
+    }
+    if (dto.estadoDevolucion === 'devuelto_operativo' && dto.observacionDevolucion?.trim()) {
+      throw new BadRequestException('No debe ingresar observación cuando el estado es "devuelto_operativo".');
+    }
+
+    const [asignacion] = await this.db
+      .select()
+      .from(proyectoEquipos)
+      .where(eq(proyectoEquipos.id, asignacionId))
+      .limit(1);
+
+    if (!asignacion) {
+      throw new NotFoundException(`Asignación con ID ${asignacionId} no encontrada.`);
+    }
+
+    if (asignacion.fechaDevolucion) {
+      throw new ConflictException('Esta asignación ya fue devuelta anteriormente.');
+    }
+
+    await this.db
+      .update(proyectoEquipos)
+      .set({
+        fechaDevolucion: new Date().toISOString().split('T')[0],
+        estadoDevolucion: dto.estadoDevolucion as any,
+        observacionDevolucion: dto.observacionDevolucion ?? null,
+        registradoDevolucionPor: usuarioId,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(proyectoEquipos.id, asignacionId));
+
+    return { message: 'Devolución registrada correctamente.' };
+  }
+
+  // ─── HU-04: Último uso de un equipo ────────────────────────────────────────
+
+  async getUltimoUso(equipoId: string) {
+    await this._assertEquipoExiste(equipoId);
+
+    const [ultimo] = await this.db
+      .select({
+        id: proyectoEquipos.id,
+        proyectoId: proyectoEquipos.proyectoId,
+        fechaAsignacion: proyectoEquipos.fechaAsignacion,
+        fechaDevolucion: proyectoEquipos.fechaDevolucion,
+        estadoDevolucion: proyectoEquipos.estadoDevolucion,
+        observacionDevolucion: proyectoEquipos.observacionDevolucion,
+        proyectoNombre: proyectos.nombre,
+        usuarioNombres: usuarios.nombres,
+        usuarioApellidos: usuarios.apellidos,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(proyectoEquipos.registradoDevolucionPor, usuarios.id))
+      .where(
+        and(
+          eq(proyectoEquipos.equipoId, equipoId),
+          sql`${proyectoEquipos.fechaDevolucion} IS NOT NULL`,
+        ),
+      )
+      .orderBy(desc(proyectoEquipos.fechaDevolucion))
+      .limit(1);
+
+    if (!ultimo) {
+      return { mensaje: 'Sin uso previo registrado' };
+    }
+
+    return {
+      proyecto: ultimo.proyectoNombre,
+      usuario: ultimo.usuarioNombres
+        ? `${ultimo.usuarioNombres} ${ultimo.usuarioApellidos}`
+        : null,
+      fechaAsignacion: ultimo.fechaAsignacion,
+      fechaDevolucion: ultimo.fechaDevolucion,
+      estadoDevolucion: ultimo.estadoDevolucion,
+      observacionDevolucion: ultimo.observacionDevolucion,
+    };
+  }
+
+  // ─── HU-04b: Historial de usos de un equipo ────────────────────────────────
+
+  async getHistorialUsos(
+    equipoId: string,
+    query: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string },
+  ) {
+    await this._assertEquipoExiste(equipoId);
+
+    const page  = query.page  ?? 1;
+    const limit = query.limit ?? 20;
+
+    const condiciones = [eq(proyectoEquipos.equipoId, equipoId)];
+
+    if (query.desde) {
+      condiciones.push(gte(proyectoEquipos.fechaAsignacion, query.desde));
+    }
+    if (query.hasta) {
+      condiciones.push(lte(proyectoEquipos.fechaAsignacion, query.hasta));
+    }
+    if (query.proyecto) {
+      condiciones.push(sql`${proyectos.nombre} ILIKE ${`%${query.proyecto}%`}`);
+    }
+
+    const whereClause = and(...condiciones);
+
+    const [{ total }] = await this.db
+      .select({ total: count(proyectoEquipos.id) })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
+      .where(whereClause);
+
+    const totalNum   = Number(total);
+    const offset     = (page - 1) * limit;
+    const totalPages = Math.ceil(totalNum / limit);
+
+    const rows = await this.db
+      .select({
+        id: proyectoEquipos.id,
+        fechaAsignacion: proyectoEquipos.fechaAsignacion,
+        fechaDevolucion: proyectoEquipos.fechaDevolucion,
+        estadoDevolucion: proyectoEquipos.estadoDevolucion,
+        observacionDevolucion: proyectoEquipos.observacionDevolucion,
+        proyectoNombre: proyectos.nombre,
+        clienteNombre: clientes.razonSocial,
+        sedeNombre: sedesMineras.nombre,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
+      .leftJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .leftJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(whereClause)
+      .orderBy(desc(proyectoEquipos.fechaDevolucion))
+      .limit(limit)
+      .offset(offset);
+
+    return {
+      data: rows,
+      total: totalNum,
+      page,
+      limit,
+      totalPages,
     };
   }
 

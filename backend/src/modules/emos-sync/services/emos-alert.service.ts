@@ -1,62 +1,125 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, lte } from 'drizzle-orm';
 import { db } from '../../../db';
-import { emos, personal } from '../../../db/schema';
+import { emos, personal as personalTbl, alertasEmo } from '../../../db/schema';
+import { EmailService } from './email.service';
 
 @Injectable()
 export class EmosAlertService {
+  constructor(private readonly emailService: EmailService) {}
+
   async verificarYEnviarAlertas(): Promise<void> {
     const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const fechaHoyStr = hoy.toISOString().split('T')[0];
+
     const treintaDias = new Date(hoy);
     treintaDias.setDate(hoy.getDate() + 30);
-
-    const hoyStr = hoy.toISOString().split('T')[0];
     const treintaDiasStr = treintaDias.toISOString().split('T')[0];
 
-    const emosProximos = await db
+    const quinceDias = new Date(hoy);
+    quinceDias.setDate(hoy.getDate() + 15);
+    const quinceDiasStr = quinceDias.toISOString().split('T')[0];
+
+    const candidatos = await db
       .select({
         id: emos.id,
         personalId: emos.personalId,
         fechaVencimiento: emos.fechaVencimiento,
         estadoAptitud: emos.estadoAptitud,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
+        nombres: personalTbl.nombres,
+        apellidos: personalTbl.apellidos,
+        dni: personalTbl.dni,
       })
       .from(emos)
-      .innerJoin(personal, eq(emos.personalId, personal.id))
+      .innerJoin(personalTbl, eq(emos.personalId, personalTbl.id))
       .where(
         and(
           eq(emos.vigente, true),
-          gte(emos.fechaVencimiento, hoyStr),
+          eq(personalTbl.activo, true),
+          gte(emos.fechaVencimiento, fechaHoyStr),
           lte(emos.fechaVencimiento, treintaDiasStr),
         ),
       );
 
-    for (const emo of emosProximos) {
-      const vencimiento = new Date(emo.fechaVencimiento);
-      const diasRestantes = Math.ceil((vencimiento.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
-      const tipoAlerta = diasRestantes <= 14 ? '2_semanas' : '1_mes';
-      const nombreCompleto = `${emo.nombres} ${emo.apellidos}`;
+    for (const c of candidatos) {
+      const fechaVencimiento = new Date(c.fechaVencimiento + 'T00:00:00');
+      const diffMs = fechaVencimiento.getTime() - hoy.getTime();
+      const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-      // TODO: reemplazar console.log por nodemailer/SendGrid cuando se configure SMTP
-      console.log(
-        `[SIGMA ALERTA EMO] Trabajador: ${nombreCompleto} | Vence: ${emo.fechaVencimiento} | Tipo: ${tipoAlerta}`,
-      );
+      const diasAnticipacion = diasRestantes <= 15 ? 15 : 30;
+      if (diasRestantes <= 0 || diasRestantes > 30) continue;
+
+      try {
+        const yaAlertada = await db
+          .select()
+          .from(alertasEmo)
+          .where(
+            and(
+              eq(alertasEmo.personalId, c.personalId),
+              eq(alertasEmo.diasAnticipacion, diasAnticipacion),
+              eq(alertasEmo.leida, false),
+            ),
+          );
+
+        if (yaAlertada.length > 0) {
+          console.log(
+            `[SIGMA:AlertaEMO] Ya existe alerta ${diasAnticipacion}d para personal ${c.personalId} — omitiendo`,
+          );
+          continue;
+        }
+
+        const [inserted] = await db
+          .insert(alertasEmo)
+          .values({
+            tipoEntidad: 'personal_emo',
+            entidadId: c.id,
+            diasAnticipacion,
+            personalId: c.personalId,
+          })
+          .returning();
+
+        await this.emailService.enviarAlertaEmo({
+          nombres: c.nombres,
+          apellidos: c.apellidos,
+          dni: c.dni,
+          fechaVencimiento: c.fechaVencimiento,
+          estadoAptitud: c.estadoAptitud ?? '—',
+          dias: diasRestantes,
+        });
+
+        await db
+          .update(alertasEmo)
+          .set({ enviadaEn: new Date().toISOString() })
+          .where(eq(alertasEmo.id, inserted.id));
+
+        console.log(
+          `[SIGMA:AlertaEMO] Alerta ${diasAnticipacion}d enviada para ${c.dni} — quedan ${diasRestantes} días`,
+        );
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        console.error(
+          `[SIGMA:AlertaEMO] Error procesando alerta para ${c.dni} (${diasAnticipacion}d): ${msg}`,
+        );
+      }
     }
   }
 
   async alertasCesanConNuevoCertificado(personalId: string): Promise<void> {
-    // El trigger trg_emo_unico_vigente del schema ya maneja esto automáticamente.
-    // Se implementa también en código como salvaguarda explícita.
-    await db
-      .update(emos)
-      .set({ vigente: false, updatedAt: new Date().toISOString() })
-      .where(
-        and(
-          eq(emos.personalId, personalId),
-          eq(emos.vigente, true),
-          ne(emos.fuenteOrigen, 'sistema_externo'),
-        ),
+    try {
+      await db
+        .update(alertasEmo)
+        .set({ leida: true })
+        .where(eq(alertasEmo.personalId, personalId));
+
+      console.log(
+        `[SIGMA:AlertaEMO] Alertas previas marcadas como leídas para personal ${personalId}`,
       );
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(
+        `[SIGMA:AlertaEMO] Error marcando alertas como leídas para ${personalId}: ${msg}`,
+      );
+    }
   }
 }

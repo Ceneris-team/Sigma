@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
+  IconChevronDown,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
@@ -12,15 +13,23 @@ import {
   IconLogout,
   IconSettings,
   IconUsers,
+  IconUsersPlus,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
+
+interface SubItem {
+  label: string;
+  href: string;
+}
 
 interface NavItem {
   icon: React.ReactNode;
   label: string;
   badge?: number;
   href?: string;
+  subItems?: SubItem[];
 }
 
 interface NavSection {
@@ -32,15 +41,30 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/' },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/inicio' },
       { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
     ],
   },
   {
     title: 'Recursos',
     items: [
-      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
-      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
+      {
+        icon: <IconUsers size={17} />,
+        label: 'Personal',
+        subItems: [
+          { label: 'Ver personal',  href: '/personal' },
+          { label: 'Ver EMOs',      href: '/personal/emos' },
+          { label: 'Alertas EMO',   href: '/personal/alertas' },
+        ],
+      },
+      {
+        icon: <IconDeviceDesktopAnalytics size={17} />,
+        label: 'Equipos',
+        subItems: [
+          { label: 'Ver equipos',             href: '/equipos' },
+          { label: 'Alertas de calibración',  href: '/equipos/alertas' },
+        ],
+      },
     ],
   },
   {
@@ -57,7 +81,18 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap(s => s.items);
+// Flatten for horizontal layout (expand subItems to individual items)
+const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(s =>
+  s.items.flatMap(item =>
+    item.subItems
+      ? item.subItems.map((sub, i) => ({
+          icon: i === 0 ? item.icon : <IconUsersPlus size={17} />,
+          label: sub.label,
+          href: sub.href,
+        }))
+      : [item],
+  ),
+);
 
 interface SidebarProps {
   menuType: MenuType;
@@ -66,11 +101,26 @@ interface SidebarProps {
 
 export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
+  const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
+  const { logout, usuario } = useAuth();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
   const expanded     = !isSlim || hovered;
+
+  // Auto-expand items whose subItems include the current route
+  useEffect(() => {
+    for (const section of NAV_SECTIONS) {
+      for (const item of section.items) {
+        if (item.subItems?.some(sub => pathname.startsWith(sub.href))) {
+          const label = item.label;
+          Promise.resolve().then(() => setExpandedItem(label));
+          return;
+        }
+      }
+    }
+  }, [pathname]);
 
   const bg        = isDark ? 'bg-[#0e1c2f]'          : 'bg-white';
   const border    = isDark ? 'border-white/[0.07]'    : 'border-black/[0.08]';
@@ -88,6 +138,37 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
   };
+
+  // For sub-items: /personal is active only when NOT on /personal/asignar
+  const isSubActive = (href: string) => {
+    if (href === '/personal') {
+      return pathname === '/personal';
+    }
+    if (href === '/equipos') {
+      return pathname === '/equipos';
+    }
+    return pathname.startsWith(href);
+  };
+
+  const isParentActive = (item: NavItem) => {
+    if (item.href) return isActive(item.href);
+    return item.subItems?.some(sub => isSubActive(sub.href)) ?? false;
+  };
+
+  const itemBaseCls = (active: boolean, slim: boolean) => `
+    flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+    transition-colors duration-150 whitespace-nowrap overflow-hidden
+    ${slim ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+    ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+  `;
+
+  // Botón padre con hijos: solo cambia color de texto, nunca fondo sombreado
+  const parentBtnCls = (parentActive: boolean, slim: boolean) => `
+    flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+    transition-colors duration-150 whitespace-nowrap overflow-hidden
+    ${slim ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+    ${parentActive ? `${activeText} font-medium ${hoverCls}` : `${textMain} ${hoverCls}`}
+  `;
 
   // ── HORIZONTAL ──────────────────────────────────────────────────────────────
   if (isHorizontal) {
@@ -120,7 +201,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                   <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
                     {item.badge}
                   </span>
-                )}
+                )} 
               </>
             );
 
@@ -158,7 +239,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
   return (
     <aside
-      className={`flex flex-col flex-shrink-0 border-r transition-all duration-200 ease-in-out ${bg} ${border} ${sidebarWidth} ${isSlim ? 'overflow-hidden z-20' : ''}`}
+      className={`flex flex-col flex-shrink-0 border-r h-screen sticky top-0 transition-all duration-200 ease-in-out ${bg} ${border} ${sidebarWidth} ${isSlim ? 'overflow-hidden z-20' : ''}`}
       onMouseEnter={() => isSlim && setHovered(true)}
       onMouseLeave={() => isSlim && setHovered(false)}
     >
@@ -176,7 +257,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-hidden">
+      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden">
         {NAV_SECTIONS.map((section, si) => (
           <div key={si}>
             {si > 0 && !section.title && (
@@ -188,13 +269,67 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
               </span>
             )}
             {section.items.map((item, ii) => {
+              // ── Item with sub-menu ──────────────────────────────────────
+              if (item.subItems) {
+                const parentActive = isParentActive(item);
+                const isExpanded   = expandedItem === item.label;
+
+                return (
+                  <div key={ii}>
+                    <button
+                      title={isSlim && !hovered ? item.label : undefined}
+                      onClick={() => setExpandedItem(isExpanded ? null : item.label)}
+                      className={parentBtnCls(parentActive, isSlim && !hovered)}
+                    >
+                      <span className="flex-shrink-0">{item.icon}</span>
+                      {expanded && (
+                        <>
+                          <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
+                          <IconChevronDown
+                            size={13}
+                            className={`flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                          />
+                        </>
+                      )}
+                    </button>
+
+                    {/* Sub-items — siempre en DOM, animados con max-height */}
+                    {expanded && (
+                      <div
+                        className={`
+                          ml-3 pl-3 flex flex-col gap-px overflow-hidden
+                          transition-all duration-200 ease-in-out
+                          ${isDark ? 'border-l border-white/[0.07]' : 'border-l border-black/[0.07]'}
+                          ${isExpanded ? 'max-h-50 opacity-100 mt-0.5' : 'max-h-0 opacity-0 mt-0'}
+                        `}
+                      >
+                        {item.subItems.map((sub) => {
+                          const subActive = isSubActive(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              className={`
+                                flex items-center gap-[8px] w-full rounded-lg text-[12.5px] cursor-pointer
+                                transition-colors duration-150 whitespace-nowrap overflow-hidden
+                                px-[10px] py-[7px]
+                                ${subActive ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+                              `}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${subActive ? 'bg-current' : 'bg-current opacity-30'}`} />
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              // ── Regular item ────────────────────────────────────────────
               const active = isActive(item.href);
-              const itemClassName = `
-                flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
-                transition-colors duration-150 whitespace-nowrap overflow-hidden
-                ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
-                ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
-              `;
+              const itemClassName = itemBaseCls(active, isSlim && !hovered);
 
               const content = (
                 <>
@@ -244,10 +379,18 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
           {expanded && (
             <>
               <div className="flex-1 overflow-hidden">
-                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>Ing. Liliana</div>
-                <div className={`text-[10px] truncate ${textMuted}`}>Líder de Proyecto</div>
+                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>
+                  {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
+                </div>
+                <div className={`text-[10px] truncate ${textMuted}`}>
+                  {usuario?.rol?.etiqueta ?? ''}
+                </div>
               </div>
-              <button className={`flex-shrink-0 transition-colors ${textMuted}`} aria-label="Cerrar sesión">
+              <button
+                onClick={() => void logout()}
+                className={`shrink-0 transition-colors hover:text-red-400 ${textMuted}`}
+                aria-label="Cerrar sesión"
+              >
                 <IconLogout size={15} />
               </button>
             </>

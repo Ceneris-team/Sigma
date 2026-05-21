@@ -3,6 +3,7 @@ import { ParseUUIDPipe } from '@nestjs/common';
 import { PersonalService } from './personal.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 
 /**
  * Routes:
@@ -16,7 +17,10 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class PersonalController {
-  constructor(private readonly personalService: PersonalService) { }
+  constructor(
+    private readonly personalService: PersonalService,
+    private readonly cenerisDbService: CenerisDbService,
+  ) { }
 
   /**
    * GET /personal
@@ -50,9 +54,38 @@ export class PersonalController {
     return this.personalService.getEmosResumen();
   }
 
-  /** GET /personal/:id/emo — EMO del trabajador con el ID dado */
+  /** GET /personal/alertas — historial de alertas de vencimiento EMO (HU-11) */
+  @Get('personal/alertas')
+  getAlertas() {
+    return this.personalService.getAlertas();
+  }
+
+  /** GET /personal/:id — Detalle completo de un trabajador (info, EMO, proyecto) */
+  @Get('personal/:id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.findOne(id);
+  }
+
+  /** GET /personal/:id/emo — EMO vigente del trabajador con el ID dado */
   @Get('personal/:id/emo')
   getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.getEmoPersonal(id);
+  }
+
+  /** GET /personal/:id/emos — historial completo de EMOs del trabajador */
+  @Get('personal/:id/emos')
+  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getEmosPorPersonal(id);
+  }
+
+  /**
+   * GET /personal/ceneris
+   * Retorna los trabajadores activos desde la base de datos externa Ceneris (Render).
+   * Query param: ?todos=true para incluir inactivos.
+   */
+  @Get('personal/ceneris')
+  getTrabajadoresCeneris(@Query('todos') todos?: string) {
+    const soloActivos = todos !== 'true';
+    return this.cenerisDbService.getTrabajadores(soloActivos);
   }
 }

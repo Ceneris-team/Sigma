@@ -11,12 +11,14 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Query,
   Body,
   Request,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
@@ -24,15 +26,18 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
-import { EquiposService }       from './equipos.service';
-import { EquipoQueryDto }       from './dto/equipo-query.dto';
+import { EquiposService } from './equipos.service';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
+import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
-import { CrearEquipoDto }       from './dto/crear-equipo.dto';
-import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
-import { TIPOS_UBICACION }      from './dto/tipo-ubicacion.enum';
-import { PdfFilePipe }          from './pipes/pdf-file.pipe';
-import { Public }               from '../auth/decorators/public.decorator';
-
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
+import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
+import { TIPOS_UBICACION } from './dto/tipo-ubicacion.enum';
+import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
+import { PdfFilePipe } from './pipes/pdf-file.pipe';
+import { Public } from '../auth/decorators/public.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard }      from '../auth/guards/jwt-auth.guard';
 // import { UseGuards }         from '@nestjs/common';
@@ -46,7 +51,10 @@ const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 @Public()
 @Controller('equipos')
 export class EquiposController {
-  constructor(private readonly equiposService: EquiposService) {}
+  constructor(
+    private readonly equiposService: EquiposService,
+    private readonly calibracionAlertService: CalibracionAlertService,
+  ) {}
 
   // GET /equipos/calibracion/resumen
   // IMPORTANTE: debe ir ANTES de `:id` para que NestJS no lo interprete como UUID
@@ -119,6 +127,45 @@ export class EquiposController {
     const usuarioId = USUARIO_SISTEMA_ID;
     return this.equiposService.cargarCertificado(equipoId, dto, archivo, usuarioId);
   }
+
+  // ─── HU-04: Último uso del equipo ───────────────────────────────────────────
+
+  @Public()
+  @Get(':id/ultimo-uso')
+  getUltimoUso(@Param('id', ParseUUIDPipe) id: string) {
+    return this.equiposService.getUltimoUso(id);
+  }
+
+  // ─── HU-04b: Historial de usos del equipo ───────────────────────────────────
+
+  @Public()
+  @Get(':id/historial-usos')
+  getHistorialUsos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string },
+  ) {
+    return this.equiposService.getHistorialUsos(id, query);
+  }
+
+  // GET /equipos/alertas/calibracion
+  @Get('alertas/calibracion')
+  getAlertasCalibracion() {
+    return this.calibracionAlertService.listarAlertasActivas();
+  }
+
+  // PATCH /equipos/alertas/calibracion/:id/leer
+  @Patch('alertas/calibracion/:id/leer')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  marcarAlertaLeida(@Param('id', ParseUUIDPipe) id: string) {
+    return this.calibracionAlertService.marcarLeida(id);
+  }
+
+  // POST /equipos/alertas/calibracion/forzar-verificacion — solo para dev, quitar antes de producción
+  @Post('alertas/calibracion/forzar-verificacion')
+  async forzarVerificacion() {
+    await this.calibracionAlertService.verificarYEnviarAlertas();
+    return { message: 'Verificación ejecutada' };
+  }
 }
 
 // ─── Rutas /proyectos/:proyectoId/equipos — HU-13 ────────────────────────────
@@ -180,5 +227,22 @@ export class ProyectoEquiposController {
   // @RequierePermiso('proyectos', 'ver')
   listarAsignados(@Param('proyectoId') proyectoId: string) {
     return this.equiposService.listarAsignadosAlProyecto(proyectoId);
+  }
+
+  /**
+   * HU-04 — Registrar devolución de un equipo.
+   * Solo Soporte Técnico puede ejecutar esta acción.
+   *
+   * PATCH /proyectos/:proyectoId/equipos/:asignacionId/devolver
+   */
+  @Patch(':asignacionId/devolver')
+  @UseGuards(JwtAuthGuard, SoporteTecnicoGuard)
+  async registrarDevolucion(
+    @Param('asignacionId', ParseUUIDPipe) asignacionId: string,
+    @Body() dto: RegistrarDevolucionDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    return this.equiposService.registrarDevolucion(asignacionId, dto, usuarioId);
   }
 }

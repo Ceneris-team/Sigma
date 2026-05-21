@@ -44,8 +44,7 @@ interface AsignarEquiposModalProps {
 
 // ── Helpers de UI ─────────────────────────────────────────────────────────────
 
-const getToken = () =>
-  typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
+// Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
 
 function BadgeCalibracion({ estado }: { estado: string }) {
   const cfg: Record<string, string> = {
@@ -107,7 +106,7 @@ export default function AsignarEquiposModal({
   // ── Cargar equipos disponibles ──────────────────────────────────────────────
   useEffect(() => {
     fetch(`${API}/proyectos/${proyectoId}/equipos/disponibles`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
+      credentials: 'include',
     })
       .then((r) => {
         if (!r.ok) throw new Error('Error al cargar equipos.');
@@ -162,10 +161,8 @@ export default function AsignarEquiposModal({
     try {
       const res = await fetch(`${API}/proyectos/${proyectoId}/equipos`, {
         method:  'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization:  `Bearer ${getToken()}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ equipoIds: Array.from(seleccionados) }),
       });
 

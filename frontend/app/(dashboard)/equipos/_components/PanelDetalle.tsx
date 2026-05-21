@@ -11,12 +11,19 @@ import {
   IconFileOff,
   IconAlertTriangle,
   IconHistory,
+  IconUser,
+  IconBuilding,
+  IconCalendar,
+  IconNote,
+  IconEye,
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../../modules/equipos/equipos.service';
+import type { UltimoUsoData } from '../../../../modules/equipos/equipos.service';
 import type { Equipo, CertificadoHistorial } from '../../../../modules/equipos/types';
 import { UBICACION_LABEL, UBICACION_COLOR } from '../../../../modules/equipos/constants';
-
+import { HistorialUsosModal } from './HistorialUsosModal';
+import { DevolucionModal } from './DevolucionModal';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 function formatFecha(fecha: string) {
@@ -33,17 +40,31 @@ interface PanelDetalleProps {
 export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
   const [historial, setHistorial] = useState<CertificadoHistorial[]>([]);
   const [historialEquipoId, setHistorialEquipoId] = useState<string | null>(null);
+  const [ultimoUso, setUltimoUso] = useState<UltimoUsoData | null>(null);
+  const [loadingUltimoUso, setLoadingUltimoUso] = useState(false);
+  const [mostrarHistorial, setMostrarHistorial] = useState(false);
+  const [mostrarDevolucion, setMostrarDevolucion] = useState(false);
   const equipoId = equipo?.id ?? null;
 
-  // Cargar historial cada vez que cambia el equipo seleccionado
+  // Cargar historial y último uso cada vez que cambia el equipo seleccionado
   useEffect(() => {
     if (!equipoId || historialEquipoId === equipoId) return;
-    equiposService.getHistorial(equipoId)
-      .then(data => {
-        setHistorial(data);
+
+    void Promise.resolve()
+      .then(() => {
+        setLoadingUltimoUso(true);
+        return Promise.all([
+          equiposService.getHistorial(equipoId),
+          equiposService.getUltimoUso(equipoId),
+        ]);
+      })
+      .then(([histData, usoData]) => {
+        setHistorial(histData);
+        setUltimoUso(usoData);
         setHistorialEquipoId(equipoId);
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setLoadingUltimoUso(false));
   }, [equipoId, historialEquipoId]);
 
   // Cerrar con Escape
@@ -225,6 +246,86 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                 )}
               </section>
 
+              {/* ── Último uso ── */}
+              <section>
+                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <IconUser size={12} />
+                  Último uso
+                </h3>
+
+                {loadingUltimoUso ? (
+                  <div className="flex items-center justify-center h-16 text-gray-400 dark:text-[#3d5a72]">
+                    <IconLoader2 size={16} className="animate-spin mr-2" />
+                    <span className="text-[12px]">Cargando...</span>
+                  </div>
+                ) : !ultimoUso || ultimoUso.mensaje ? (
+                  <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4">
+                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                      {ultimoUso?.mensaje ?? 'Sin uso previo registrado'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4 space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <IconUser size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Responsable</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                          {ultimoUso.responsableNombre}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <IconBuilding size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Proyecto / Cliente / Sede</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                          {ultimoUso.proyectoNombre}
+                        </p>
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                          {ultimoUso.clienteNombre} · {ultimoUso.sedeMineraNombre}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <IconCalendar size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Período</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                          {formatFecha(ultimoUso.fechaAsignacion)} — {ultimoUso.fechaDevolucion ? formatFecha(ultimoUso.fechaDevolucion) : 'En uso'}
+                        </p>
+                      </div>
+                    </div>
+                    {ultimoUso.observacionDevolucion && (
+                      <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 p-2.5">
+                        <IconNote size={13} className="text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">Observación de devolución</p>
+                          <p className="text-[11.5px] text-amber-800 dark:text-amber-300 mt-0.5">{ultimoUso.observacionDevolucion}</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        onClick={() => setMostrarHistorial(true)}
+                        className="flex items-center gap-1 text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                      >
+                        <IconEye size={12} />
+                        Ver historial completo
+                      </button>
+                      {!ultimoUso.fechaDevolucion && (
+                        <button
+                          onClick={() => setMostrarDevolucion(true)}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
+                        >
+                          Registrar devolución
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </section>
+
               {/* ── Historial de certificados ── */}
               <section>
                 <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3 flex items-center gap-1.5">
@@ -294,6 +395,24 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
           </>
         )}
       </div>
+
+      {mostrarHistorial && equipoId && (
+        <HistorialUsosModal
+          equipoId={equipoId}
+          onClose={() => setMostrarHistorial(false)}
+        />
+      )}
+
+      {mostrarDevolucion && ultimoUso && (
+        <DevolucionModal
+          asignacionId={ultimoUso.id}
+          onClose={() => setMostrarDevolucion(false)}
+          onSuccess={() => {
+            setMostrarDevolucion(false);
+            setHistorialEquipoId(null); // recarga
+          }}
+        />
+      )}
     </>
   );
 }

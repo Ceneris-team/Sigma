@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsUUID } from 'class-validator';
 
 export enum DisponibilidadPersonalEnum {
   disponible  = 'disponible',
@@ -21,4 +21,9 @@ export class QueryPersonalDto {
   @IsOptional()
   @IsUUID('4', { message: 'sedeId debe ser un UUID válido' })
   sedeId?: string;
+
+  /** Si es 'true', devuelve personal inactivo (activo = false) en vez de activo */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  soloInactivos?: string;
 }

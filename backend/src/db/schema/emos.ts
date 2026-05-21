@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, date, text, jsonb, boolean, integer, timestamp, foreignKey, index } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, date, text, jsonb, boolean, integer, timestamp, foreignKey, index, unique } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoSync, estadoAptitud, estadoEmo, fuenteEmo } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -43,6 +43,24 @@ export const emosStaging = pgTable("emos_staging", {
 		foreignColumns: [emosSyncLog.id],
 		name: "emos_staging_sync_log_id_fkey"
 	}).onDelete("set null"),
+]);
+
+export const alertasEmo = pgTable("alertas_emo", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tipoEntidad: varchar("tipo_entidad", { length: 50 }).notNull(),
+	entidadId: uuid("entidad_id").notNull(),
+	diasAnticipacion: integer("dias_anticipacion").notNull(),
+	enviadaEn: timestamp("enviada_en", { withTimezone: true, mode: 'string' }),
+	leida: boolean().notNull().default(false),
+	personalId: uuid("personal_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_alertas_emo_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.diasAnticipacion.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+		columns: [table.personalId],
+		foreignColumns: [personal.id],
+		name: "alertas_emo_personal_id_fkey"
+	}).onDelete("cascade"),
 ]);
 
 export const emos = pgTable("emos", {

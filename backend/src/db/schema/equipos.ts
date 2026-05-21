@@ -16,6 +16,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { usuarios } from './auth';
+import { pgEnum } from 'drizzle-orm/pg-core';
 import { proyectos } from './proyectos';
 import {
   estadoCalibracion,
@@ -227,20 +228,21 @@ export const alertasVencimiento = pgTable(
   'alertas_vencimiento',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    equipoId: uuid('equipo_id').notNull(),
-    tipo: tipoAlertaVencimiento('tipo').notNull(),
-    fechaAlerta: date('fecha_alerta').notNull(),
-    enviada: boolean().default(false).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+    tipoEntidad: varchar('tipo_entidad', { length: 30 }).notNull(),
+    entidadId: uuid('entidad_id').notNull(),
+    tipoAlerta: tipoAlertaVencimiento('tipo_alerta').notNull(),
+    enviadaEn: timestamp('enviada_en', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
+    emailDestino: varchar('email_destino', { length: 150 }).notNull(),
+    leida: boolean().default(false).notNull(),
+    leidaEn: timestamp('leida_en', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
-    index('idx_alertas_equipo').using('btree', table.equipoId.asc()),
-    foreignKey({
-      columns: [table.equipoId],
-      foreignColumns: [equipos.id],
-      name: 'alertas_vencimiento_equipo_id_fkey',
-    }).onDelete('cascade'),
+    index('idx_alertas_no_leidas')
+      .using('btree', table.tipoEntidad.asc(), table.leida.asc())
+      .where(sql`leida = FALSE`),
+    index('idx_alertas_entidad')
+      .using('btree', table.entidadId.asc(), table.tipoEntidad.asc()),
   ],
 );

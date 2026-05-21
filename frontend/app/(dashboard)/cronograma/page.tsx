@@ -12,6 +12,7 @@ import {
   IconX,
   IconLoader2,
   IconChevronRight,
+  IconPick,
 } from '@tabler/icons-react';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -29,7 +30,7 @@ interface Proyecto {
   fechaFin: string;
   estado: string;
   alertaFacturacion: boolean;
-  sustentoDocUrl?: string | null; // ← agregar
+  sustentoDocUrl?: string | null;
 }
 
 const ESTADO_LABEL: Record<string, string> = {
@@ -111,21 +112,23 @@ export default function CronogramaPage() {
 
   const handleAbrirModal = () => { cargarDropdowns(); setModalOpen(true); };
 
-  // Al crear → redirige a activar cronograma
+  // Al crear → redirige a activar cronograma (HU-47)
   const handleProyectoCreado = (proyectoId: string) => {
     setModalOpen(false);
     router.push(`/cronograma/${proyectoId}/activar`);
   };
 
-  // Al hacer clic en una tarjeta → va a activar si está en planificación
+  // Lógica de navegación:
+  //   en_planificacion  →  /activar      (HU-47, falta activar cronograma)
+  //   activo / resto    →  /dias-campo   (HU-15, cronograma ya activado)
+  // Nota: el backend pone estado='activo' al completar HU-47, que es el
+  // único campo que el listado GET /proyectos expone como señal confiable.
+  // TODO: cuando exista página de detalle completa, redirigir allí en vez de
+  //       a /dias-campo directamente.
   const handleCardClick = (p: Proyecto) => {
-    const cronogramaActivado = !!p.sustentoDocUrl;
-  
-    if (p.estado === 'en_planificacion' && !cronogramaActivado) {
-      // Paso pendiente: activar cronograma
+    if (p.estado === 'en_planificacion') {
       router.push(`/cronograma/${p.id}/activar`);
     } else {
-      // Tiene cronograma activado o cualquier otro estado: ir al detalle
       router.push(`/cronograma/${p.id}`);
     }
   };
@@ -199,30 +202,19 @@ export default function CronogramaPage() {
   );
 }
 
-    /**
-   * DETECCIÓN DE CRONOGRAMA ACTIVADO — Opción B (campo sustentoDocUrl)
-   *
-   * Actualmente usamos sustentoDocUrl != null como señal de que el cronograma
-   * fue activado (HU-47), ya que ese campo solo se llena al completar ese paso.
-   *
-   * TODO — Opción A (futura): cuando se implemente el cambio de estado en el
-   * backend, reemplazar esta lógica por:
-   *   const cronogramaActivado = p.estado === 'cronograma_activado';
-   * y agregar ese valor al ENUM estado_proyecto en PostgreSQL + actualizar
-   * el trigger o el endpoint de activar en cronograma.service.ts.
-   *
-   * NOTA DE RENDIMIENTO: este campo ya viene en el listado GET /proyectos,
-   * no genera ninguna consulta adicional. Si en el futuro el listado crece
-   * mucho, considerar paginación antes de agregar más campos al response.
-   */
 // ── Tarjeta de proyecto ───────────────────────────────────────────────────────
+//
+// DETECCIÓN: usamos p.estado !== 'en_planificacion' como señal de cronograma
+// activado, porque el listado GET /proyectos no incluye sustentoDocUrl
+// (ProyectoListItemDto) y el backend pone estado='activo' al activar (HU-47).
+
 function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: () => void }) {
-  const cronogramaActivado = !!p.sustentoDocUrl;
-  const necesitaActivar    = p.estado === 'en_planificacion' && !cronogramaActivado;
- 
+  const cronogramaActivado = p.estado !== 'en_planificacion';
+  const necesitaActivar    = p.estado === 'en_planificacion';
+
   const estadoLabel = ESTADO_LABEL[p.estado] ?? p.estado;
   const estadoColor = ESTADO_COLOR[p.estado] ?? 'bg-gray-100 text-gray-500';
- 
+
   return (
     <div
       onClick={onClick}
@@ -236,7 +228,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
       "
     >
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-2 mb-1 flex-wrap">
           {p.codigo && (
             <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
               {p.codigo}
@@ -251,7 +243,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
             </span>
           )}
         </div>
- 
+
         <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
           {p.nombre}
         </h3>
@@ -264,8 +256,22 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
           </span>
         </div>
       </div>
- 
+
       <div className="text-right flex-shrink-0 flex items-center gap-3">
+
+        {/* Badge acción: días de campo (solo si cronograma ya activado) */}
+        {cronogramaActivado && (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium
+            bg-[#185FA5]/10 dark:bg-[#185FA5]/20
+            text-[#185FA5] dark:text-[#5ba3d9]
+            border border-[#185FA5]/20 dark:border-[#185FA5]/30
+            flex-shrink-0"
+          >
+            <IconPick size={11} />
+            Días de campo
+          </div>
+        )}
+
         <div>
           <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] justify-end">
             <IconCalendar size={12} />
@@ -273,20 +279,21 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
             <span className="text-gray-300 dark:text-white/10">→</span>
             <span>{formatFecha(p.fechaFin)}</span>
           </div>
- 
-          {/* Label contextual según estado del proyecto */}
+
+          {/* Label contextual según estado */}
           <p className="text-[11px] mt-1 text-right">
             {necesitaActivar ? (
               <span className="text-[#185FA5] dark:text-[#5ba3d9] font-medium">
                 Activar cronograma →
               </span>
             ) : (
-              <span className="text-gray-400 dark:text-[#3d5a72]">
-                Ver detalle →
+              <span className="text-[#185FA5] dark:text-[#5ba3d9] font-medium">
+                Registrar días →
               </span>
             )}
           </p>
         </div>
+
         <IconChevronRight size={14} className="text-gray-300 dark:text-white/20 flex-shrink-0" />
       </div>
     </div>

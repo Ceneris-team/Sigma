@@ -1,13 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { authService } from '@/modules/auth/services/auth.service';
 
 export default function LoginPage() {
+  const router = useRouter();
   const { login, loading, error } = useAuth();
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+
+  // Si ya hay sesión válida, no mostramos el login: lo mandamos al dashboard.
+  useEffect(() => {
+    if (authService.isAuthenticated()) {
+      router.replace('/inicio');
+    }
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
