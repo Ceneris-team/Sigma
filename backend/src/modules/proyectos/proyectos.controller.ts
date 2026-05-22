@@ -31,9 +31,8 @@ export class ProyectosController {
   // @UseGuards(JwtAuthGuard, PermisosGuard)
   // @RequierePermiso('proyectos', 'crear')
   @HttpCode(HttpStatus.CREATED)
-  async crear(@Body() dto: CreateProyectoDto) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '00000000-0000-0000-0000-000000000000';
+  async crear(@Body() dto: CreateProyectoDto, @Request() req: any) {
+    const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.crear(dto, usuarioId);
   }
 
@@ -86,8 +85,9 @@ export class ProyectosController {
   async asignarPersonal(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AsignarPersonalDto,
+    @Request() req: any,
   ) {
-    const usuarioId = '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.asignarPersonal(id, dto, usuarioId);
   }
 }

@@ -163,7 +163,7 @@ export class CronogramaService {
   async activarCronograma(
     proyectoId: string,
     dto: ActivarCronogramaDto,
-    usuarioId: string,
+    usuarioId: string | null,
   ): Promise<CronogramaActivadoResponse> {
     // 1. Verificar que el proyecto existe
     const [proyecto] = await db
@@ -365,7 +365,7 @@ export class CronogramaService {
   async registrarDiasCampo(
     proyectoId: string,
     dto: RegistrarDiasCampoDto,
-    usuarioId: string,
+    usuarioId: string | null,
   ): Promise<RegistrarDiasCampoResponse> {
     // 1. Verificar que el proyecto existe y obtener su rango
     const [proyecto] = await db

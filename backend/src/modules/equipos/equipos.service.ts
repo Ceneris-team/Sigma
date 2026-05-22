@@ -301,7 +301,7 @@ export class EquiposService {
     equipoId:  string,
     dto:       CargarCertificadoDto,
     archivo:   Express.Multer.File,
-    usuarioId: string,
+    usuarioId: string | null,
   ) {
     await this._assertEquipoExiste(equipoId);
 
@@ -359,7 +359,7 @@ export class EquiposService {
 
   // ─── Crear equipo ─────────────────────────────────────────────────────────
 
-  async crearEquipo(dto: CrearEquipoDto, usuarioId: string) {
+  async crearEquipo(dto: CrearEquipoDto, usuarioId: string | null) {
     const [tipo] = await this.db
       .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
       .from(tiposEquipo)
@@ -529,7 +529,7 @@ export class EquiposService {
   async asignarEquipos(
     proyectoId: string,
     dto:        AsignarEquiposDto,
-    usuarioId:  string,
+    usuarioId:  string | null,
   ): Promise<{ data: { asignados: number; equipoIds: string[] }; message: string }> {
     const proyecto = await this.db.query.proyectos.findFirst({
       where: eq(proyectos.id, proyectoId),

@@ -1,0 +1,236 @@
+'use client';
+
+import { useEffect, useState, useCallback, type ElementType } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import {
+  IconArrowLeft, IconLoader2, IconCalendar, IconMoon, IconHelmet,
+  IconUser, IconMapPin, IconAdjustments,
+} from '@tabler/icons-react';
+import { authService } from '@/modules/auth/services/auth.service';
+import {
+  fetchPersonalDetalle,
+  fetchJornadasPersonal,
+  fetchSaldoDescanso,
+} from '@/modules/personal/api';
+import type { PersonalDetalle, JornadaCampo, SaldoDescanso } from '@/modules/personal/types';
+import CalendarioJornadas from '@/components/personal/CalendarioJornadas';
+import SaldoDescansoCard from '@/components/personal/SaldoDescansoCard';
+import HistorialAjustes from '@/components/personal/HistorialAjustes';
+import RegistrarJornadaForm from '@/components/personal/RegistrarJornadaForm';
+import RegistrarAjusteForm from '@/components/personal/RegistrarAjusteForm';
+
+type Tab = 'jornadas' | 'saldo' | 'ajustes';
+
+const STATE_COLORS: Record<string, string> = {
+  disponible:  'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400',
+  asignado:    'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400',
+  gabinete:    'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400',
+  descanso:    'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400',
+  vacaciones:  'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400',
+  ausente:     'bg-gray-100 text-gray-500',
+  inactivo:    'bg-gray-100 text-gray-500',
+};
+
+export default function PersonalDetallePage() {
+  const params  = useParams();
+  const router  = useRouter();
+  const id      = params.id as string;
+
+  const [tab,      setTab]      = useState<Tab>('jornadas');
+  const [personal, setPersonal] = useState<PersonalDetalle | null>(null);
+  const [jornadas, setJornadas] = useState<JornadaCampo[]>([]);
+  const [saldo,    setSaldo]    = useState<SaldoDescanso | null>(null);
+  const [loading,  setLoading]  = useState(true);
+  const [error,    setError]    = useState('');
+
+  const token = authService.getToken();
+  const puedeRegistrar = authService.isAuthenticated();
+
+  const cargarDatos = useCallback(async () => {
+    if (!token) { router.push('/login'); return; }
+    try {
+      const [detResult, jornResult, salResult] = await Promise.allSettled([
+        fetchPersonalDetalle(id, token),
+        fetchJornadasPersonal(id, token),
+        fetchSaldoDescanso(id, token),
+      ]);
+
+      if (detResult.status === 'rejected') {
+        setError('No se pudo cargar la información del trabajador.');
+        return;
+      }
+
+      setPersonal(detResult.value);
+      if (jornResult.status === 'fulfilled') setJornadas(jornResult.value);
+      if (salResult.status === 'fulfilled') setSaldo(salResult.value);
+    } catch {
+      setError('No se pudo cargar la información del trabajador.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id, token, router]);
+
+  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <IconLoader2 size={24} className="animate-spin text-[#185FA5]" />
+      </div>
+    );
+  }
+
+  if (error || !personal) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 py-12 text-center">
+        <p className="text-red-500 mb-4">{error || 'No encontrado.'}</p>
+        <Link href="/personal" className="text-[#185FA5] text-[13px] underline">
+          Volver a personal
+        </Link>
+      </div>
+    );
+  }
+
+  const estadoColor = STATE_COLORS[personal.disponibilidad] ?? STATE_COLORS.ausente;
+
+  return (
+    <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2">
+        <Link
+          href="/personal"
+          className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72] hover:text-[#185FA5] transition-colors"
+        >
+          <IconArrowLeft size={14} />
+          Personal
+        </Link>
+        <span className="text-[12px] text-gray-300 dark:text-[#1e3a50]">/</span>
+        <span className="text-[12px] text-gray-600 dark:text-[#8ab4cc]">
+          {personal.apellidos}, {personal.nombres}
+        </span>
+      </div>
+
+      {/* Header del trabajador */}
+      <div className="flex items-start gap-4 p-5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d]">
+        <div className="w-14 h-14 rounded-full bg-[#185FA5]/10 dark:bg-[#185FA5]/20 flex items-center justify-center flex-shrink-0">
+          <IconUser size={24} className="text-[#185FA5]" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-[18px] font-bold text-gray-800 dark:text-[#c5daea]">
+              {personal.apellidos}, {personal.nombres}
+            </h1>
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${estadoColor}`}>
+              {personal.disponibilidad}
+            </span>
+          </div>
+          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            DNI {personal.dni}{personal.cargo ? ` · ${personal.cargo}` : ''}
+          </p>
+          {personal.sedeNombre && (
+            <p className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1">
+              <IconMapPin size={11} /> {personal.sedeNombre}
+              {personal.sedeUbicacion ? ` — ${personal.sedeUbicacion}` : ''}
+            </p>
+          )}
+        </div>
+
+        {/* Métricas rápidas */}
+        <div className="flex gap-5 flex-shrink-0">
+          <div className="text-center">
+            <p className="text-[20px] font-bold text-gray-800 dark:text-[#c5daea]">
+              {parseFloat(personal.diasDescansoAcumulados ?? '0').toFixed(1)}
+            </p>
+            <p className="text-[9px] text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">días descanso</p>
+          </div>
+          <div className="text-center">
+            <p className="text-[20px] font-bold text-gray-800 dark:text-[#c5daea]">
+              {saldo?.totalJornadas ?? 0}
+            </p>
+            <p className="text-[9px] text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">jornadas campo</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-black/[0.06] dark:border-white/[0.06]">
+        {([
+          { key: 'jornadas', label: 'Calendario', icon: IconCalendar },
+          { key: 'saldo',    label: 'Saldo descanso', icon: IconMoon },
+          { key: 'ajustes',  label: 'Ajustes',    icon: IconAdjustments },
+        ] as { key: Tab; label: string; icon: ElementType }[]).map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`
+              flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-colors
+              ${tab === key
+                ? 'border-[#185FA5] text-[#185FA5] dark:text-[#60a5fa]'
+                : 'border-transparent text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a8ca8]'
+              }
+            `}
+          >
+            <Icon size={13} />
+            {label}
+          </button>
+        ))}
+
+        {puedeRegistrar && (
+          <button
+            onClick={() => setTab('jornadas')}
+            className={`
+              ml-auto flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-lg text-[11px] font-semibold transition-colors
+              bg-[#185FA5] hover:bg-[#1a6dbf] text-white
+            `}
+          >
+            <IconHelmet size={12} />
+            Registrar jornada
+          </button>
+        )}
+      </div>
+
+      {/* Contenido de tabs */}
+      {tab === 'jornadas' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2">
+            <CalendarioJornadas
+              jornadas={jornadas}
+              periodoDescanso={saldo?.periodoProyectado ?? null}
+            />
+          </div>
+          <div className="space-y-4">
+            {saldo && <SaldoDescansoCard saldo={saldo} />}
+            {puedeRegistrar && token && (
+              <RegistrarJornadaForm
+                personalId={id}
+                token={token}
+                onJornadaRegistrada={cargarDatos}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'saldo' && saldo && (
+        <div className="space-y-5">
+          <SaldoDescansoCard saldo={saldo} />
+          <HistorialAjustes ajustes={saldo.ajustes} />
+        </div>
+      )}
+
+      {tab === 'ajustes' && (
+        <div className="space-y-5">
+          {puedeRegistrar && token && (
+            <RegistrarAjusteForm
+              personalId={id}
+              token={token}
+              onAjusteRegistrado={cargarDatos}
+            />
+          )}
+          <HistorialAjustes ajustes={saldo?.ajustes ?? []} />
+        </div>
+      )}
+    </div>
+  );
+}

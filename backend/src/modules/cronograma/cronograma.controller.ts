@@ -47,7 +47,7 @@ export class CronogramaController {
     @Body() dto: ActivarCronogramaDto,
     @Req() req: Request & { user?: any },
   ) {
-    const usuarioId = req?.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? null;
     return this.cronogramaService.activarCronograma(proyectoId, dto, usuarioId);
   }
 
@@ -70,7 +70,7 @@ export class CronogramaController {
     @Body() dto: RegistrarDiasCampoDto,
     @Req() req: Request & { user?: any },
   ) {
-    const usuarioId = req?.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? null;
     return this.cronogramaService.registrarDiasCampo(proyectoId, dto, usuarioId);
   }
 

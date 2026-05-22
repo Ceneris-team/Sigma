@@ -1,7 +1,9 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, Body, Request, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ParseUUIDPipe } from '@nestjs/common';
 import { PersonalService } from './personal.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
+import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
+import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 
@@ -87,5 +89,35 @@ export class PersonalController {
   getTrabajadoresCeneris(@Query('todos') todos?: string) {
     const soloActivos = todos !== 'true';
     return this.cenerisDbService.getTrabajadores(soloActivos);
+  }
+
+  // ── HU-09 SM-143: Jornadas de campo ───────────────────────────────────────
+
+  /** POST /jornadas-campo — Registrar día de campo. */
+  @Post('jornadas-campo')
+  @HttpCode(HttpStatus.CREATED)
+  registrarJornada(@Body() dto: CreateJornadaCampoDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.personalService.registrarJornadaCampo(dto, usuarioId);
+  }
+
+  /** POST /ajustes-descanso — Ajuste manual excepcional con motivo obligatorio. */
+  @Post('ajustes-descanso')
+  @HttpCode(HttpStatus.CREATED)
+  registrarAjuste(@Body() dto: CreateAjusteDescansoDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.personalService.registrarAjusteDescanso(dto, usuarioId);
+  }
+
+  /** GET /personal/:id/jornadas — Historial de jornadas de campo del monitorista. */
+  @Get('personal/:id/jornadas')
+  getJornadas(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getJornadasPorPersonal(id);
+  }
+
+  /** GET /personal/:id/saldo-descanso — Saldo acumulado y período proyectado de descanso. */
+  @Get('personal/:id/saldo-descanso')
+  getSaldoDescanso(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getSaldoDescanso(id);
   }
 }

@@ -100,3 +100,52 @@ export type PersonalElegibilidadItem = {
   enDescansoRegimen?: boolean;
   diasDescansoAcumulados?: string;
 };
+
+export type JornadaCampo = {
+  id: string;
+  fecha: string;
+  horasJornada: number;
+  generaDescanso: boolean;
+  notas: string | null;
+  registradoPor: string | null;
+  createdAt: string;
+  proyectoId: string | null;
+  proyectoNombre: string | null;
+  proyectoCodigo: string | null;
+};
+
+export type AjusteDescanso = {
+  id: string;
+  diasAjuste: string;
+  motivo: string;
+  registradoPor: string;
+  createdAt: string;
+};
+
+export type SaldoDescanso = {
+  diasAcumulados: number;
+  periodoProyectado: { fechaInicio: string; fechaFin: string } | null;
+  totalJornadas: number;
+  ajustes: AjusteDescanso[];
+};
+
+export type AdvertenciaAsignacion = {
+  tipo: string;
+  mensaje: string;
+  periodoDescanso?: { fechaInicio: string; fechaFin: string };
+};
+
+export type CreateJornadaCampoPayload = {
+  personalId: string;
+  proyectoId: string;
+  fecha: string;
+  horasJornada?: number;
+  generaDescanso?: boolean;
+  notas?: string;
+};
+
+export type CreateAjusteDescansoPayload = {
+  personalId: string;
+  delta: number;
+  motivo: string;
+};

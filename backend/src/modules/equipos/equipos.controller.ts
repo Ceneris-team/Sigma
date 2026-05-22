@@ -72,9 +72,8 @@ export class EquiposController {
   // POST /equipos
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  crearEquipo(@Body() dto: CrearEquipoDto) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '11111111-0001-0001-0001-000000000001';
+  crearEquipo(@Body() dto: CrearEquipoDto, @Request() req: any) {
+    const usuarioId = req?.user?.sub ?? null;
     return this.equiposService.crearEquipo(dto, usuarioId);
   }
 
@@ -109,9 +108,9 @@ export class EquiposController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) equipoId: string,
     @Body() dto: CargarCertificadoDto,
     @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
+    @Request() req: any,
   ) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = '11111111-0001-0001-0001-000000000001';
+    const usuarioId = req?.user?.sub ?? null;
     return this.equiposService.cargarCertificado(equipoId, dto, archivo, usuarioId);
   }
 
@@ -180,8 +179,7 @@ export class ProyectoEquiposController {
     @Body() dto: AsignarEquiposDto,
     @Request() req: any,
   ) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = req?.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const usuarioId = req?.user?.sub ?? null;
     return this.equiposService.asignarEquipos(proyectoId, dto, usuarioId);
   }
 

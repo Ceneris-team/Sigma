@@ -53,7 +53,7 @@ export default function AsignarPersonalModal({
   const [seleccionados, setSeleccionados]   = useState<Set<string>>(new Set());
   const [guardando, setGuardando]           = useState(false);
   const [apiError, setApiError]             = useState('');
-  const [advertencias, setAdvertencias]     = useState<string[]>([]);
+  const [advertencias, setAdvertencias]     = useState<Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }>>([]);
   const [exito, setExito]                   = useState(false);
 
   // ── Cargar personal elegible ────────────────────────────────────────────────
@@ -119,7 +119,7 @@ export default function AsignarPersonalModal({
           'Content-Type': 'application/json',
           Authorization:  `Bearer ${getToken()}`,
         },
-        body: JSON.stringify({ personalIds: Array.from(seleccionados) }),
+        body: JSON.stringify({ personalIds: Array.from(seleccionados), rolEnProyecto: 'Monitorista de campo' }),
       });
 
       if (!res.ok) {
@@ -130,7 +130,7 @@ export default function AsignarPersonalModal({
         return;
       }
 
-      const resultado = await res.json() as { asignados: number; advertencias: string[] };
+      const resultado = await res.json() as { asignados: number; advertencias: Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }> };
 
       if (resultado.advertencias?.length > 0) {
         setAdvertencias(resultado.advertencias);
@@ -389,7 +389,7 @@ export default function AsignarPersonalModal({
               {advertencias.map((adv, i) => (
                 <p key={i} className="text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5">
                   <IconAlertTriangle size={11} className="flex-shrink-0 mt-0.5" />
-                  {adv}
+                  {adv.mensaje}
                 </p>
               ))}
             </div>

@@ -1,5 +1,18 @@
 import { apiFetch } from '@/lib/api';
-import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera, PersonalAsignadoItem, PersonalElegibilidadItem, PersonalDetalle } from './types';
+import type {
+  DisponibilidadPersonal,
+  PersonalItem,
+  PersonalResumen,
+  SedeMinera,
+  PersonalAsignadoItem,
+  PersonalElegibilidadItem,
+  PersonalDetalle,
+  JornadaCampo,
+  SaldoDescanso,
+  AdvertenciaAsignacion,
+  CreateJornadaCampoPayload,
+  CreateAjusteDescansoPayload,
+} from './types';
 
 export async function fetchPersonalList(
   token: string | null,
@@ -72,8 +85,8 @@ export async function asignarPersonalAProyecto(
   proyectoId: string,
   personalIds: string[],
   token: string | null,
-): Promise<{ asignados: number; advertencias: string[] }> {
-  return apiFetch<{ asignados: number; advertencias: string[] }>(
+): Promise<{ asignados: number; advertencias: AdvertenciaAsignacion[] }> {
+  return apiFetch<{ asignados: number; advertencias: AdvertenciaAsignacion[] }>(
     `/proyectos/${proyectoId}/personal`,
     {
       method: 'POST',
@@ -81,4 +94,48 @@ export async function asignarPersonalAProyecto(
       body: { personalIds },
     },
   );
+}
+
+export async function fetchJornadasPersonal(
+  personalId: string,
+  token: string | null,
+): Promise<JornadaCampo[]> {
+  const res = await apiFetch<{ data: JornadaCampo[] }>(`/personal/${personalId}/jornadas`, {
+    method: 'GET',
+    token: token ?? undefined,
+  });
+  return res.data;
+}
+
+export async function fetchSaldoDescanso(
+  personalId: string,
+  token: string | null,
+): Promise<SaldoDescanso> {
+  const res = await apiFetch<{ data: SaldoDescanso }>(`/personal/${personalId}/saldo-descanso`, {
+    method: 'GET',
+    token: token ?? undefined,
+  });
+  return res.data;
+}
+
+export async function registrarJornadaCampo(
+  payload: CreateJornadaCampoPayload,
+  token: string | null,
+): Promise<{ data: JornadaCampo; message: string }> {
+  return apiFetch('/jornadas-campo', {
+    method: 'POST',
+    token: token ?? undefined,
+    body: payload,
+  });
+}
+
+export async function registrarAjusteDescanso(
+  payload: CreateAjusteDescansoPayload,
+  token: string | null,
+): Promise<{ message: string }> {
+  return apiFetch('/ajustes-descanso', {
+    method: 'POST',
+    token: token ?? undefined,
+    body: payload,
+  });
 }

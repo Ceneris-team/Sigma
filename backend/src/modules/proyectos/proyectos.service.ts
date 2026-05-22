@@ -5,7 +5,7 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, inArray, isNull, lte, gte, ne } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull, lte, gte, ne, max } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
@@ -25,7 +25,7 @@ import {
 } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { emos } from '../../db/schema/emos';
-import { ausencias } from '../../db/schema/personal';
+import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 
 // ── Tipos de respuesta HU-14 ──────────────────────────────────────────────────
@@ -65,7 +65,7 @@ export class ProyectosService {
 
   async crear(
     dto: CreateProyectoDto,
-    usuarioId: string,
+    usuarioId: string | null,
   ): Promise<ProyectoResponseDto> {
     // 1. Validar fechas
     if (dto.fechaFin < dto.fechaInicio) {
@@ -389,19 +389,45 @@ export class ProyectosService {
 
   // ─── HU-14: Asignar personal a un proyecto ───────────────────────────────────
 
+  // ── Tipo para advertencias estructuradas (HU-09 SM-144) ──────────────────
+
+  private async _calcularPeriodoDescanso(
+    pid: string,
+    diasDescanso: number,
+  ): Promise<{ fechaInicio: string; fechaFin: string } | null> {
+    if (diasDescanso <= 0) return null;
+
+    const [row] = await this.db
+      .select({ maxFecha: max(jornadasCampo.fecha) })
+      .from(jornadasCampo)
+      .where(eq(jornadasCampo.personalId, pid));
+
+    if (!row.maxFecha) return null;
+
+    const fechaUltima = new Date(row.maxFecha + 'T00:00:00');
+    const fechaInicio = new Date(fechaUltima);
+    fechaInicio.setDate(fechaInicio.getDate() + 1);
+
+    const fechaFin = new Date(fechaInicio);
+    fechaFin.setDate(fechaFin.getDate() + Math.floor(diasDescanso));
+
+    const toISO = (d: Date) => d.toISOString().split('T')[0];
+    return { fechaInicio: toISO(fechaInicio), fechaFin: toISO(fechaFin) };
+  }
+
   async asignarPersonal(
     proyectoId: string,
     dto: AsignarPersonalDto,
-    usuarioId: string,
-  ): Promise<{ asignados: number; advertencias: string[] }> {
+    usuarioId: string | null,
+  ): Promise<{ asignados: number; advertencias: Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }> }> {
     const proyecto = await this._obtenerProyectoPorId(proyectoId);
     const fechaAsignacion = dto.fechaAsignacion ?? proyecto.fechaInicio;
-    const advertencias: string[] = [];
+    const advertencias: Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }> = [];
 
     for (const pid of dto.personalIds) {
       // 1. Verificar que el personal existe y está activo
       const [trabajador] = await this.db
-        .select({ id: personal.id, nombres: personal.nombres, apellidos: personal.apellidos, disponibilidad: personal.disponibilidad })
+        .select({ id: personal.id, nombres: personal.nombres, apellidos: personal.apellidos, disponibilidad: personal.disponibilidad, diasDescansoAcumulados: personal.diasDescansoAcumulados })
         .from(personal)
         .where(and(eq(personal.id, pid), eq(personal.activo, true)))
         .limit(1);
@@ -487,11 +513,20 @@ export class ProyectosService {
         );
       }
 
-      // 5. Advertencia por descanso de régimen (no bloquea, solo advierte)
-      if (trabajador.disponibilidad === 'descanso') {
-        advertencias.push(
-          `Personal en descanso por régimen: ${nombreCompleto}. Verifique fechas de descanso antes de confirmar.`,
-        );
+      // 5. Advertencia por descanso de régimen: calcular período real (HU-09 SM-144, no bloquea)
+      const diasDescanso = parseFloat(String(trabajador.diasDescansoAcumulados ?? '0'));
+      const periodoDescanso = await this._calcularPeriodoDescanso(pid, diasDescanso);
+      if (periodoDescanso) {
+        const solapa =
+          proyecto.fechaInicio <= periodoDescanso.fechaFin &&
+          proyecto.fechaFin >= periodoDescanso.fechaInicio;
+        if (solapa) {
+          advertencias.push({
+            tipo: 'descanso_regimen',
+            mensaje: `Personal en período de descanso por régimen. Días de descanso calculados: ${periodoDescanso.fechaInicio} – ${periodoDescanso.fechaFin}`,
+            periodoDescanso,
+          });
+        }
       }
 
       // 6. Evitar duplicado en el mismo proyecto (ya asignado sin desasignar)

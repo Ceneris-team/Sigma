@@ -137,6 +137,7 @@ export const jornadasCampo = pgTable("jornadas_campo", {
 	fecha: date().notNull(),
 	horasJornada: smallint("horas_jornada").default(12).notNull(),
 	generaDescanso: boolean("genera_descanso").default(true).notNull(),
+	notas: text(),
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

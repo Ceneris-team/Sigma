@@ -12,7 +12,7 @@ import {
   IconBeach, IconSearch, IconX, IconMapPin, IconCalendar,
   IconChevronDown, IconChevronLeft, IconChevronRight,
   IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList,
-  IconHeartRateMonitor, IconX as IconClose,
+  IconHeartRateMonitor, IconX as IconClose, IconExternalLink,
 } from '@tabler/icons-react';
 
 // ─── Configuración de estados ────────────────────────────────────────────────
@@ -411,13 +411,13 @@ export default function PersonalContent() {
                     </div>
                   </div>
 
-                  {/* Badge de estado + botón EMOs */}
+                  {/* Badge de estado + botones */}
                   <div className="flex items-center gap-2 mb-3">
                     <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>
                       <Icon size={10} /> {cfg.label}
                     </span>
                     <button
-                      onClick={() => abrirModalEmos(w.id)}
+                      onClick={(e) => { e.stopPropagation(); abrirModalEmos(w.id); }}
                       className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
                       title="Ver historial de EMOs"
                     >
@@ -440,10 +440,17 @@ export default function PersonalContent() {
                   )}
                 </div>
 
-                {/* DNI al pie */}
+                {/* DNI al pie + acceso a perfil HU-09 */}
                 <div className="px-4 py-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between">
                   <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">DNI {w.dni || '—'}</span>
-                  <IconChevronRight size={13} className="text-gray-300 dark:text-[#2a4a62]" />
+                  <Link
+                    href={`/personal/${w.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-1 text-[10px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                    title="Ver jornadas y descanso"
+                  >
+                    <IconExternalLink size={11} /> Perfil
+                  </Link>
                 </div>
               </div>
             );
@@ -502,13 +509,23 @@ export default function PersonalContent() {
                       <span className="text-[12px] text-gray-500 dark:text-[#3d5a72]">{w.fechaRetornoEstimada || '—'}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={() => abrirModalEmos(w.id)}
-                        className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
-                        title="Ver historial de EMOs"
-                      >
-                        <IconHeartRateMonitor size={10} /> EMOs
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); abrirModalEmos(w.id); }}
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
+                          title="Ver historial de EMOs"
+                        >
+                          <IconHeartRateMonitor size={10} /> EMOs
+                        </button>
+                        <Link
+                          href={`/personal/${w.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-[#185FA5] dark:bg-blue-950 dark:text-[#5ba3d9] hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+                          title="Ver jornadas y descanso"
+                        >
+                          <IconExternalLink size={10} /> Perfil
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );

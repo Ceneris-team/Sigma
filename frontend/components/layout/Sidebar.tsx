@@ -10,11 +10,11 @@ import {
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
+  IconHeartRateMonitor,
   IconLayoutDashboard,
   IconLogout,
   IconSettings,
   IconUsers,
-  IconUsersPlus,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 
@@ -22,6 +22,7 @@ import type { MenuType } from '@/app/(dashboard)/layout';
 interface SubItem {
   label: string;
   href: string;
+  icon?: React.ReactNode;
 }
 
 interface NavItem {
@@ -48,8 +49,15 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Recursos',
     items: [
-      { icon: <IconUsers size={17} />, label: 'Personal', href: '/personal' },
-      { icon: <IconBell size={17} />, label: 'Alertas', href: '/personal/alertas' },
+      {
+        icon: <IconUsers size={17} />,
+        label: 'Personal',
+        subItems: [
+          { label: 'Disponibilidad', href: '/personal',         icon: <IconUsers size={17} /> },
+          { label: 'EMOs',           href: '/personal/emos',    icon: <IconHeartRateMonitor size={17} /> },
+          { label: 'Alertas EMO',    href: '/personal/alertas', icon: <IconBell size={17} /> },
+        ],
+      },
       { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
     ],
   },
@@ -71,8 +79,8 @@ const NAV_SECTIONS: NavSection[] = [
 const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(s =>
   s.items.flatMap(item =>
     item.subItems
-      ? item.subItems.map((sub, i) => ({
-          icon: i === 0 ? item.icon : <IconUsersPlus size={17} />,
+      ? item.subItems.map((sub) => ({
+          icon: sub.icon ?? item.icon,
           label: sub.label,
           href: sub.href,
         }))

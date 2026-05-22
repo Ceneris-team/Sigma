@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { fetchPersonalDetalle } from '@/modules/personal/api';
 import type { PersonalDetalle } from '@/modules/personal/types';
 import {
   IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
   IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
-  IconClipboardList, IconUser, IconBuilding,
+  IconClipboardList, IconUser, IconBuilding, IconExternalLink,
 } from '@tabler/icons-react';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -133,12 +134,25 @@ export default function PersonalDetailDrawer({ personalId, token, onClose }: Pro
           <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
             Detalle del trabajador
           </span>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-[#5ba3d9] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
-          >
-            <IconX size={16} />
-          </button>
+          <div className="flex items-center gap-2">
+            {personalId && (
+              <Link
+                href={`/personal/${personalId}`}
+                onClick={onClose}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:bg-[#185FA5]/10 dark:hover:bg-[#5ba3d9]/10 transition-colors"
+                title="Ver perfil completo con jornadas y descanso"
+              >
+                <IconExternalLink size={13} />
+                Ver perfil completo
+              </Link>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-[#5ba3d9] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
+            >
+              <IconX size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Contenido con scroll */}

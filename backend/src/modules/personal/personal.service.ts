@@ -1,12 +1,15 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { and, desc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes } from '../../db/schema/proyectos';
+import { jornadasCampo, ajustesDescanso } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
+import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
+import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 
 // ── Tipos exportados ──────────────────────────────────────────────────────────
 
@@ -367,6 +370,199 @@ export class PersonalService {
       .innerJoin(personal, eq(alertasEmo.personalId, personal.id))
       .innerJoin(emos, eq(alertasEmo.entidadId, emos.id))
       .orderBy(desc(alertasEmo.createdAt));
+  }
+
+  // ── HU-09 SM-143: Jornadas de campo y saldo de descanso ──────────────────
+
+  async registrarJornadaCampo(dto: CreateJornadaCampoDto, usuarioId: string | null) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id, activo: personal.activo })
+      .from(personal)
+      .where(and(eq(personal.id, dto.personalId), eq(personal.activo, true)))
+      .limit(1);
+
+    if (!trabajador) {
+      throw new NotFoundException(`Personal con ID ${dto.personalId} no encontrado o inactivo.`);
+    }
+
+    const [proyecto] = await this.db
+      .select({ id: proyectos.id, fechaInicio: proyectos.fechaInicio, fechaFin: proyectos.fechaFin })
+      .from(proyectos)
+      .where(eq(proyectos.id, dto.proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${dto.proyectoId} no encontrado.`);
+    }
+
+    if (dto.fecha < proyecto.fechaInicio || dto.fecha > proyecto.fechaFin) {
+      throw new BadRequestException(
+        `La fecha ${dto.fecha} está fuera del rango del proyecto (${proyecto.fechaInicio} – ${proyecto.fechaFin}).`,
+      );
+    }
+
+    const [jornada] = await this.db
+      .insert(jornadasCampo)
+      .values({
+        personalId: dto.personalId,
+        proyectoId: dto.proyectoId,
+        fecha: dto.fecha,
+        horasJornada: dto.horasJornada ?? 12,
+        generaDescanso: dto.generaDescanso ?? true,
+        notas: dto.notas ?? null,
+        registradoPor: usuarioId,
+      })
+      .onConflictDoUpdate({
+        target: [jornadasCampo.personalId, jornadasCampo.fecha],
+        set: {
+          horasJornada: dto.horasJornada ?? 12,
+          generaDescanso: dto.generaDescanso ?? true,
+          notas: dto.notas ?? null,
+        },
+      })
+      .returning();
+
+    return { data: jornada, message: 'Jornada registrada correctamente' };
+  }
+
+  async registrarAjusteDescanso(dto: CreateAjusteDescansoDto, usuarioId: string | null) {
+    if (!usuarioId) {
+      throw new BadRequestException('Se requiere autenticación para registrar ajustes de descanso.');
+    }
+
+    const [trabajador] = await this.db
+      .select({ id: personal.id, diasDescansoAcumulados: personal.diasDescansoAcumulados })
+      .from(personal)
+      .where(eq(personal.id, dto.personalId))
+      .limit(1);
+
+    if (!trabajador) {
+      throw new NotFoundException(`Personal con ID ${dto.personalId} no encontrado.`);
+    }
+
+    const saldoActual = parseFloat(trabajador.diasDescansoAcumulados ?? '0');
+    const nuevoSaldo = saldoActual + dto.delta;
+
+    if (nuevoSaldo < 0) {
+      throw new BadRequestException(
+        `El ajuste dejaría el saldo en ${nuevoSaldo.toFixed(1)} días, lo cual no es válido. Saldo actual: ${saldoActual}.`,
+      );
+    }
+
+    const result = await this.db.transaction(async (tx) => {
+      const [ajuste] = await tx
+        .insert(ajustesDescanso)
+        .values({
+          personalId: dto.personalId,
+          diasAjuste: dto.delta.toFixed(1),
+          motivo: dto.motivo,
+          registradoPor: usuarioId,
+        })
+        .returning();
+
+      await tx
+        .update(personal)
+        .set({
+          diasDescansoAcumulados: nuevoSaldo.toFixed(1),
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(personal.id, dto.personalId));
+
+      return ajuste;
+    });
+
+    return { data: result, message: 'Ajuste registrado con trazabilidad de auditoría' };
+  }
+
+  async getJornadasPorPersonal(personalId: string) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id })
+      .from(personal)
+      .where(eq(personal.id, personalId))
+      .limit(1);
+
+    if (!trabajador) {
+      throw new NotFoundException(`Personal con ID ${personalId} no encontrado.`);
+    }
+
+    const jornadas = await this.db
+      .select({
+        id: jornadasCampo.id,
+        fecha: jornadasCampo.fecha,
+        horasJornada: jornadasCampo.horasJornada,
+        generaDescanso: jornadasCampo.generaDescanso,
+        notas: jornadasCampo.notas,
+        registradoPor: jornadasCampo.registradoPor,
+        createdAt: jornadasCampo.createdAt,
+        proyectoId: proyectos.id,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(jornadasCampo)
+      .leftJoin(proyectos, eq(jornadasCampo.proyectoId, proyectos.id))
+      .where(eq(jornadasCampo.personalId, personalId))
+      .orderBy(desc(jornadasCampo.fecha));
+
+    return { data: jornadas };
+  }
+
+  async getSaldoDescanso(personalId: string) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id, diasDescansoAcumulados: personal.diasDescansoAcumulados })
+      .from(personal)
+      .where(eq(personal.id, personalId))
+      .limit(1);
+
+    if (!trabajador) {
+      throw new NotFoundException(`Personal con ID ${personalId} no encontrado.`);
+    }
+
+    const diasAcumulados = parseFloat(trabajador.diasDescansoAcumulados ?? '0');
+
+    const [ultimaJornada] = await this.db
+      .select({ maxFecha: max(jornadasCampo.fecha) })
+      .from(jornadasCampo)
+      .where(eq(jornadasCampo.personalId, personalId));
+
+    const [totalRow] = await this.db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(jornadasCampo)
+      .where(eq(jornadasCampo.personalId, personalId));
+
+    const ajustes = await this.db
+      .select({
+        id: ajustesDescanso.id,
+        diasAjuste: ajustesDescanso.diasAjuste,
+        motivo: ajustesDescanso.motivo,
+        registradoPor: ajustesDescanso.registradoPor,
+        createdAt: ajustesDescanso.createdAt,
+      })
+      .from(ajustesDescanso)
+      .where(eq(ajustesDescanso.personalId, personalId))
+      .orderBy(desc(ajustesDescanso.createdAt));
+
+    let periodoProyectado: { fechaInicio: string; fechaFin: string } | null = null;
+
+    if (ultimaJornada.maxFecha && diasAcumulados > 0) {
+      const fechaUltima = new Date(ultimaJornada.maxFecha + 'T00:00:00');
+      const fechaInicio = new Date(fechaUltima);
+      fechaInicio.setDate(fechaInicio.getDate() + 1);
+
+      const fechaFin = new Date(fechaInicio);
+      fechaFin.setDate(fechaFin.getDate() + Math.floor(diasAcumulados));
+
+      const toISO = (d: Date) => d.toISOString().split('T')[0];
+      periodoProyectado = { fechaInicio: toISO(fechaInicio), fechaFin: toISO(fechaFin) };
+    }
+
+    return {
+      data: {
+        diasAcumulados,
+        periodoProyectado,
+        totalJornadas: totalRow?.count ?? 0,
+        ajustes,
+      },
+    };
   }
 
   // ── Detalle completo de un trabajador (para modal/drawer) ─────────────────
