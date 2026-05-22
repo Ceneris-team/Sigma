@@ -12,9 +12,13 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  Query,
+  Res,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { LiderProyectoGuard } from './guards/lider-proyecto.guard';
 import { AusenciasService } from './ausencias.service';
@@ -22,6 +26,7 @@ import { AusenciasUrgenteService } from './ausencias-urgente.service';
 import { CrearAusenciaDto } from './dto/crear-ausencia.dto';
 import { CrearAusenciaUrgenteDto } from './dto/crear-ausencia-urgente.dto';
 import { PreviewAusenciaUrgenteDto } from './dto/preview-ausencia-urgente.dto';
+import { ValidarLiderDto, AprobarRrhhDto } from './dto/flujo-aprobacion.dto';
 import { RespaldoAusenciaFilePipe } from './pipes/respaldo-ausencia-file.pipe';
 import { Public } from '../auth/decorators/public.decorator';
 
@@ -92,6 +97,81 @@ export class AusenciasController {
     @UploadedFile(RespaldoAusenciaFilePipe) archivo: Express.Multer.File,
   ) {
     return this.ausenciasUrgenteService.adjuntarRespaldo(id, archivo);
+  }
+
+  /**
+   * HU-46: Bandeja de solicitudes pendientes según rol.
+   * Líder ve estado 'pendiente'. Administrador (RRHH) ve estado 'aprobado_lider'.
+   */
+  @Get('bandeja')
+  @UseGuards(JwtAuthGuard)
+  async listarBandeja(
+    @Request() req: { user?: { sub?: string; rolNombre?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const rolNombre = req.user?.rolNombre ?? '';
+    return this.ausenciasService.listarBandeja(usuarioId, rolNombre);
+  }
+
+  /**
+   * HU-46: Contador de solicitudes pendientes para badge.
+   */
+  @Get('bandeja/contador')
+  @UseGuards(JwtAuthGuard)
+  async contarPendientes(
+    @Request() req: { user?: { sub?: string; rolNombre?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const rolNombre = req.user?.rolNombre ?? '';
+    return { count: await this.ausenciasService.contarPendientes(usuarioId, rolNombre) };
+  }
+
+  /**
+   * HU-46: Líder de Proyecto valida (aprueba o rechaza) una solicitud.
+   */
+  @Patch(':id/validar-lider')
+  @UseGuards(JwtAuthGuard, LiderProyectoGuard)
+  async validarLider(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ValidarLiderDto,
+    @Request() req: { user?: { sub?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    return this.ausenciasService.validarLider(id, dto, usuarioId);
+  }
+
+  /**
+   * HU-46: RRHH (Administrador) aprueba o rechaza definitivamente una solicitud.
+   */
+  @Patch(':id/aprobar-rrhh')
+  @UseGuards(JwtAuthGuard)
+  async aprobarRrhh(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AprobarRrhhDto,
+    @Request() req: { user?: { sub?: string; rolNombre?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? '00000000-0000-0000-0000-000000000000';
+    const rolNombre = req.user?.rolNombre ?? '';
+    if (rolNombre !== 'administrador') {
+      return { statusCode: 403, message: 'Acceso denegado: se requiere rol Administrador (RRHH).' };
+    }
+    return this.ausenciasService.aprobarRrhh(id, dto, usuarioId);
+  }
+
+  /**
+   * HU-46: Reporte mensual exportable a Excel.
+   */
+  @Get('reporte-mensual')
+  @UseGuards(JwtAuthGuard)
+  async reporteMensual(
+    @Query('anio', ParseIntPipe) anio: number,
+    @Query('mes', ParseIntPipe) mes: number,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.ausenciasService.reporteMensual(anio, mes);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   /**

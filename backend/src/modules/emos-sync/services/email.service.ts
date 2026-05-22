@@ -151,4 +151,104 @@ export class EmailService {
 
     console.log(`[SIGMA:HU-45] Email ausencia urgente enviado para ${params.trabajadorNombre}`);
   }
+
+  /** HU-46 — notificar al trabajador que su solicitud fue rechazada */
+  async enviarNotificacionRechazo(params: {
+    destinatarioEmail: string;
+    trabajadorNombre: string;
+    tipoAusencia: string;
+    fechaInicio: string;
+    fechaFin: string;
+    motivoRechazo: string;
+    rechazadoPor: string;
+  }): Promise<void> {
+    const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
+    const subject = `[SIGMA] Solicitud rechazada: ${params.tipoAusencia} de ${params.trabajadorNombre}`;
+
+    const text = [
+      `Hola ${params.trabajadorNombre},`,
+      '',
+      `Tu solicitud de ${params.tipoAusencia} ha sido rechazada.`,
+      '',
+      `Fechas solicitadas: ${params.fechaInicio} al ${params.fechaFin}`,
+      `Rechazado por: ${params.rechazadoPor}`,
+      '',
+      `Motivo del rechazo:`,
+      params.motivoRechazo,
+      '',
+      'Si consideras que esto es un error, comunícate con tu Líder de Proyecto o RRHH.',
+      '— Sistema SIGMA, Proyecto San Martín',
+    ].join('\n');
+
+    await this.transporter.sendMail({ from, to: params.destinatarioEmail, subject, text });
+    console.log(`[SIGMA:HU-46] Email de rechazo enviado a ${params.destinatarioEmail}`);
+  }
+
+  /** HU-46 — notificar a RRHH que hay una solicitud pendiente de aprobación */
+  async enviarNotificacionPendienteRrhh(params: {
+    trabajadorNombre: string;
+    tipoAusencia: string;
+    fechaInicio: string;
+    fechaFin: string;
+    motivo: string | null;
+    validadoPor: string;
+  }): Promise<void> {
+    const rrhh = this.configService.get<string>('AUSENCIA_EMAIL_RRHH') ?? '';
+    const fallback = this.configService.get<string>('ALERT_EMAIL_TO') ?? '';
+    const destinatarios = [rrhh, fallback].filter(Boolean).join(', ');
+
+    if (!destinatarios) {
+      console.warn('[SIGMA:HU-46] Sin destinatarios RRHH configurados');
+      return;
+    }
+
+    const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
+    const subject = `[SIGMA] Solicitud pendiente de aprobación RRHH: ${params.tipoAusencia} — ${params.trabajadorNombre}`;
+
+    const text = [
+      'Nueva solicitud de ausencia validada por el Líder de Proyecto.',
+      '',
+      `Trabajador: ${params.trabajadorNombre}`,
+      `Tipo: ${params.tipoAusencia}`,
+      `Fechas: ${params.fechaInicio} al ${params.fechaFin}`,
+      `Motivo: ${params.motivo ?? '—'}`,
+      `Validado técnico por: ${params.validadoPor}`,
+      '',
+      'Acción requerida: ingresar a SIGMA para aprobar o rechazar la solicitud.',
+      '— Sistema SIGMA, Proyecto San Martín',
+    ].join('\n');
+
+    await this.transporter.sendMail({ from, to: destinatarios, subject, text });
+    console.log(`[SIGMA:HU-46] Email pendiente RRHH enviado a ${destinatarios}`);
+  }
+
+  /** HU-46 — notificar aprobación definitiva al trabajador y líder */
+  async enviarNotificacionAprobacionDefinitiva(params: {
+    destinatarioEmail: string;
+    trabajadorNombre: string;
+    tipoAusencia: string;
+    fechaInicio: string;
+    fechaFin: string;
+    aprobadoPor: string;
+    ccLiderEmail?: string;
+  }): Promise<void> {
+    const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
+    const subject = `[SIGMA] Solicitud aprobada: ${params.tipoAusencia} de ${params.trabajadorNombre}`;
+
+    const text = [
+      `Hola ${params.trabajadorNombre},`,
+      '',
+      `Tu solicitud de ${params.tipoAusencia} ha sido aprobada definitivamente.`,
+      '',
+      `Fechas aprobadas: ${params.fechaInicio} al ${params.fechaFin}`,
+      `Aprobado por RRHH: ${params.aprobadoPor}`,
+      '',
+      'Las fechas han sido bloqueadas en el cronograma general.',
+      '— Sistema SIGMA, Proyecto San Martín',
+    ].join('\n');
+
+    const cc = params.ccLiderEmail ? { cc: params.ccLiderEmail } : {};
+    await this.transporter.sendMail({ from, to: params.destinatarioEmail, subject, text, ...cc });
+    console.log(`[SIGMA:HU-46] Email de aprobación definitiva enviado a ${params.destinatarioEmail}`);
+  }
 }

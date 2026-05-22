@@ -1,11 +1,14 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import type {
   AusenciaItem,
+  BandejaAusenciaItem,
   CrearAusenciaUrgenteResponse,
   PreviewAusenciaUrgenteResponse,
   SaldoVacacionesResponse,
   TipoAusenciaPlanificada,
   TipoAusenciaUrgente,
+  ValidarLiderPayload,
+  AprobarRrhhPayload,
 } from './ausencias.types';
 
 function toError(err: unknown): Error {
@@ -83,6 +86,55 @@ export const ausenciasService = {
   getAusenciasPorPersonal: async (personalId: string): Promise<AusenciaItem[]> => {
     try {
       return await apiFetch(`/ausencias/personal/${personalId}`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  // ─── HU-46: Flujo de aprobación ───────────────────────────────────────────
+
+  listarBandeja: async (): Promise<BandejaAusenciaItem[]> => {
+    try {
+      return await apiFetch('/ausencias/bandeja');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  contarPendientes: async (): Promise<number> => {
+    try {
+      const res = await apiFetch<{ count: number }>('/ausencias/bandeja/contador');
+      return res.count ?? 0;
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  validarLider: async (ausenciaId: string, payload: ValidarLiderPayload): Promise<{ id: string; mensaje: string }> => {
+    try {
+      return await apiFetch(`/ausencias/${ausenciaId}/validar-lider`, { method: 'PATCH', body: payload });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  aprobarRrhh: async (ausenciaId: string, payload: AprobarRrhhPayload): Promise<{ id: string; mensaje: string }> => {
+    try {
+      return await apiFetch(`/ausencias/${ausenciaId}/aprobar-rrhh`, { method: 'PATCH', body: payload });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  descargarReporteMensual: async (anio: number, mes: number): Promise<Blob> => {
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+      const res = await fetch(`${API_URL}/ausencias/reporte-mensual?anio=${anio}&mes=${mes}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Error al descargar reporte');
+      return await res.blob();
     } catch (e) {
       throw toError(e);
     }
