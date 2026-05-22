@@ -52,6 +52,8 @@ export default function AusenciasUrgentesPage() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewIntentado, setPreviewIntentado] = useState(false);
   const [asignandoId, setAsignandoId] = useState<string | null>(null);
+  const [asignadosOk, setAsignadosOk] = useState<Set<string>>(() => new Set());
+  const [mensajeAsignacion, setMensajeAsignacion] = useState<string | null>(null);
 
   const puedeRegistrar =
     usuario?.rol?.nombre === 'lider_proyecto' ||
@@ -193,8 +195,27 @@ export default function AusenciasUrgentesPage() {
     const key = `${r.proyectoId}:${r.personalId}`;
     setAsignandoId(key);
     setError(null);
+    setMensajeAsignacion(null);
     try {
-      await asignarPersonalAProyecto(r.proyectoId, [r.personalId]);
+      const res = await asignarPersonalAProyecto(r.proyectoId, [r.personalId]);
+      const nombre = `${r.nombres} ${r.apellidos}`.trim();
+      if (res.asignados > 0) {
+        setAsignadosOk((prev) => new Set(prev).add(key));
+        setMensajeAsignacion(
+          `${nombre} asignada correctamente al proyecto «${r.proyectoNombre}».`,
+        );
+      } else {
+        setAsignadosOk((prev) => new Set(prev).add(key));
+        setMensajeAsignacion(
+          `${nombre} ya figuraba en el equipo del proyecto «${r.proyectoNombre}» (sin cambios en BD).`,
+        );
+      }
+      if (res.advertencias?.length) {
+        setMensajeAsignacion(
+          (prev) =>
+            `${prev ?? ''} ${res.advertencias.join(' ')}`.trim(),
+        );
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No se pudo asignar el reemplazo');
     } finally {
@@ -209,6 +230,8 @@ export default function AusenciasUrgentesPage() {
     setMotivo('');
     setPreviewError(null);
     setPreviewIntentado(false);
+    setAsignadosOk(new Set());
+    setMensajeAsignacion(null);
   };
 
   return (
@@ -418,6 +441,12 @@ export default function AusenciasUrgentesPage() {
             intentado={previewIntentadoVista}
           />
 
+          {mensajeAsignacion && (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+              {mensajeAsignacion}
+            </p>
+          )}
+
           <PanelReemplazos
             reemplazos={reemplazosVista}
             loading={loadingPreview && !resultado}
@@ -425,6 +454,7 @@ export default function AusenciasUrgentesPage() {
             intentado={previewIntentadoVista}
             confirmado={!!resultado}
             asignandoId={asignandoId}
+            asignadosOk={asignadosOk}
             onAsignar={resultado ? handleAsignar : undefined}
           />
 

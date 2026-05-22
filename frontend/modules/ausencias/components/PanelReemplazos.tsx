@@ -16,6 +16,7 @@ export function PanelReemplazos({
   intentado = false,
   confirmado,
   asignandoId,
+  asignadosOk,
   onAsignar,
 }: {
   reemplazos: ReemplazoSugerido[];
@@ -24,6 +25,7 @@ export function PanelReemplazos({
   intentado?: boolean;
   confirmado: boolean;
   asignandoId: string | null;
+  asignadosOk?: Set<string>;
   onAsignar?: (r: ReemplazoSugerido) => void;
 }) {
   const aptos = reemplazos.filter((r) => r.nivel !== 'parcial');
@@ -71,6 +73,7 @@ export function PanelReemplazos({
                     r={r}
                     confirmado={confirmado}
                     busy={asignandoId === `${r.proyectoId}:${r.personalId}`}
+                    asignado={asignadosOk?.has(`${r.proyectoId}:${r.personalId}`)}
                     onAsignar={onAsignar}
                   />
                 ))}
@@ -113,16 +116,18 @@ function ReemplazoCard({
   r,
   confirmado,
   busy,
+  asignado,
   onAsignar,
   parcial,
 }: {
   r: ReemplazoSugerido;
   confirmado: boolean;
   busy: boolean;
+  asignado?: boolean;
   onAsignar?: (r: ReemplazoSugerido) => void;
   parcial?: boolean;
 }) {
-  const puedeAsignar = confirmado && !parcial && onAsignar;
+  const puedeAsignar = confirmado && !parcial && onAsignar && !asignado;
 
   return (
     <li
@@ -151,7 +156,12 @@ function ReemplazoCard({
           <p className="mt-0.5 text-[10px] text-slate-400">{r.estadoEmo}</p>
         )}
       </div>
-      {puedeAsignar ? (
+      {asignado ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+          <IconCheck size={14} />
+          Asignado
+        </span>
+      ) : puedeAsignar ? (
         <button
           type="button"
           disabled={busy}
