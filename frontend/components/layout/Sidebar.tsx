@@ -15,6 +15,7 @@ import {
   IconUsers,
   IconUsersPlus,
   IconTarget,
+  IconAlertTriangle,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -72,6 +73,13 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Operaciones',
     items: [
+      {
+        icon: <IconAlertTriangle size={17} />,
+        label: 'Emergencias',
+        subItems: [
+          { label: 'Ausencias urgentes (HU-45)', href: '/emergencias/ausencias' },
+        ],
+      },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },

@@ -94,7 +94,8 @@ async function seed() {
 
   // Líder de Proyecto
   [
-    perm('personal','ver'), perm('emos','ver'), perm('ausencias','ver'), perm('ausencias','aprobar'),
+    perm('personal','ver'), perm('emos','ver'),
+    perm('ausencias','ver'), perm('ausencias','registrar'), perm('ausencias','aprobar'),
     perm('equipos','ver'),
     perm('proyectos','ver'), perm('proyectos','crear'), perm('proyectos','editar'),
     perm('proyectos','asignar_recursos'), perm('proyectos','reprogramar'),

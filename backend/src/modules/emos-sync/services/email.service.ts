@@ -88,4 +88,67 @@ export class EmailService {
 
     console.log(`[SIGMA:AlertaCAL] Email enviado para ${params.numeroSerie} — ${diasTexto}`);
   }
+
+  /** HU-45 — notificación de alta prioridad por ausencia inesperada */
+  async enviarAlertaAusenciaUrgente(params: {
+    trabajadorNombre: string;
+    tipoAusencia: string;
+    fechaInicio: string;
+    fechaFin: string;
+    proyectos: Array<{
+      nombre: string;
+      puntosPendientes: number;
+      fechaFinProyectada: string | null;
+      horasRetraso: number;
+    }>;
+  }): Promise<void> {
+    const lider = this.configService.get<string>('AUSENCIA_EMAIL_LIDER') ?? '';
+    const soporte = this.configService.get<string>('AUSENCIA_EMAIL_SOPORTE') ?? '';
+    const rrhh = this.configService.get<string>('AUSENCIA_EMAIL_RRHH') ?? '';
+    const fallback = this.configService.get<string>('ALERT_EMAIL_TO') ?? '';
+
+    const destinatarios = [lider, soporte, rrhh, fallback]
+      .filter(Boolean)
+      .join(', ');
+
+    if (!destinatarios) {
+      console.warn('[SIGMA:HU-45] Sin destinatarios de email configurados (AUSENCIA_EMAIL_* / ALERT_EMAIL_TO)');
+      return;
+    }
+
+    const tipoLabel = params.tipoAusencia === 'emergencia' ? 'Emergencia' : 'Enfermedad';
+    const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
+    const subject = `[SIGMA][URGENTE] Ausencia ${tipoLabel}: ${params.trabajadorNombre}`;
+
+    const lineasProyectos = params.proyectos.length
+      ? params.proyectos.map(
+          (p) =>
+            `• ${p.nombre}: ${p.puntosPendientes} pts pendientes. Fin proyectado: ${p.fechaFinProyectada ?? '—'} (+${p.horasRetraso}h est.)`,
+        )
+      : ['• Sin proyectos activos asignados en el rango de fechas.'];
+
+    const text = [
+      'ALERTA OPERATIVA — Ausencia inesperada registrada',
+      '',
+      `Trabajador: ${params.trabajadorNombre}`,
+      `Tipo: ${tipoLabel}`,
+      `Fechas afectadas: ${params.fechaInicio} al ${params.fechaFin}`,
+      '',
+      'Proyectos afectados:',
+      ...lineasProyectos,
+      '',
+      'Acción requerida: evaluar reemplazo y comunicar al cliente si aplica.',
+      '— Sistema SIGMA, Módulo de Emergencias (HU-45)',
+    ].join('\n');
+
+    await this.transporter.sendMail({
+      from,
+      to: destinatarios,
+      subject,
+      text,
+      priority: 'high',
+    });
+
+    console.log(`[SIGMA:HU-45] Email ausencia urgente enviado para ${params.trabajadorNombre}`);
+  }
 }

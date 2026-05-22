@@ -145,6 +145,8 @@ export class AusenciasService {
         fechaFin: ausencias.fechaFin,
         estado: ausencias.estado,
         motivo: ausencias.motivo,
+        documentoRespaldoUrl: ausencias.documentoRespaldoUrl,
+        documentoRespaldoNombre: ausencias.documentoRespaldoNombre,
       })
       .from(ausencias)
       .where(and(...condiciones))

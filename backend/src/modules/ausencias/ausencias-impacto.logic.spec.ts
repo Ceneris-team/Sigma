@@ -1,0 +1,36 @@
+import { calcularImpactoProyecto } from './ausencias-impacto.logic';
+
+describe('calcularImpactoProyecto (HU-45)', () => {
+  it('calcula retraso cuando hay capacidad restante', () => {
+    const r = calcularImpactoProyecto({
+      proyectoId: 'p1',
+      proyectoNombre: 'Proyecto Alpha',
+      fechaFinActual: '2026-06-01',
+      puntosTotalesMonitoreo: 30,
+      puntosAsignadosMetas: 10,
+      monitoristasAsignados: 3,
+    });
+
+    expect(r.puntosPendientes).toBe(20);
+    expect(r.monitoristasRestantes).toBe(2);
+    expect(r.diasRetrasoEstimados).toBe(2);
+    expect(r.horasRetrasoEstimadas).toBe(48);
+    expect(r.fechaFinProyectada).toBe('2026-06-03');
+    expect(r.mensajeAlerta).toContain('Proyecto Alpha');
+    expect(r.mensajeAlerta).toContain('20 puntos');
+  });
+
+  it('advierte cuando no queda capacidad en el mix', () => {
+    const r = calcularImpactoProyecto({
+      proyectoId: 'p2',
+      proyectoNombre: 'Beta',
+      fechaFinActual: '2026-05-15',
+      puntosTotalesMonitoreo: 12,
+      puntosAsignadosMetas: 4,
+      monitoristasAsignados: 1,
+    });
+
+    expect(r.monitoristasRestantes).toBe(0);
+    expect(r.mensajeAlerta).toContain('sin capacidad restante');
+  });
+});
