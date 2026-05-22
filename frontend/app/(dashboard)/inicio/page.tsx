@@ -9,6 +9,7 @@ import {
   IconDeviceDesktopAnalytics,
   IconUsers,
   IconTarget,
+  IconShieldCheck,
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '../../../modules/equipos/hooks';
 
@@ -29,6 +30,26 @@ export default function InicioPage() {
       </div>
 
       {/* Acceso rápido */}
+      <Link
+        href="/personal/habilitaciones"
+        className="flex items-center justify-between p-4 rounded-xl border border-emerald-600/20 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-950/25 hover:border-emerald-600/40 dark:hover:border-emerald-500/50 transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-emerald-600/10 dark:bg-emerald-600/20 flex items-center justify-center">
+            <IconShieldCheck size={20} className="text-emerald-700 dark:text-emerald-400" />
+          </div>
+          <div>
+            <p className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+              Habilitaciones por persona
+            </p>
+            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              Semáforo por sede y documento antes de movilizar personal (HU-08)
+            </p>
+          </div>
+        </div>
+        <IconArrowRight size={16} className="text-emerald-700 dark:text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
+      </Link>
+
       <Link
         href="/metas-monitoreo"
         className="flex items-center justify-between p-4 rounded-xl border border-[#185FA5]/20 dark:border-[#5ba3d9]/25 bg-blue-50/60 dark:bg-blue-950/25 hover:border-[#185FA5]/40 dark:hover:border-[#5ba3d9]/50 transition-colors group"

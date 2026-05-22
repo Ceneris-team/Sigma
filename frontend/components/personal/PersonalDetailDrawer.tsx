@@ -12,6 +12,14 @@ import {
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
 import { CalendarioDisponibilidad } from './CalendarioDisponibilidad';
+import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
+
+type EventoCalendario = {
+  fechaInicio: string;
+  fechaFin: string;
+  tipo: 'ausencia_aprobada' | 'ausencia_pendiente' | 'campo' | 'traslado' | 'descanso';
+  label?: string;
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -91,38 +99,53 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState('');
   const [mostrarModal, setMostrarModal] = useState(false);
-  const [ausencias, setAusencias] = useState<any[]>([]);
-  const [saldoVacaciones, setSaldoVacaciones] = useState<any>(null);
+  const [ausencias, setAusencias] = useState<AusenciaItem[]>([]);
+  const [saldoVacaciones, setSaldoVacaciones] = useState<SaldoVacacionesResponse | null>(null);
   const [loadingExtras, setLoadingExtras] = useState(false);
 
   useEffect(() => {
-    if (!personalId) {
+    if (!personalId) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      setLoading(true);
+      setLoadingExtras(true);
+      setError('');
       setData(null);
       setAusencias([]);
       setSaldoVacaciones(null);
-      return;
-    }
 
-    setLoading(true);
-    setLoadingExtras(true);
-    setError('');
-    setData(null);
+      try {
+        const detalle = await fetchPersonalDetalle(personalId);
+        if (!cancelled) setData(detalle);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : 'Error al cargar datos');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
 
-    fetchPersonalDetalle(personalId)
-      .then(setData)
-      .catch(e => setError(e instanceof Error ? e.message : 'Error al cargar datos'))
-      .finally(() => setLoading(false));
+      try {
+        const [ausData, saldoData] = await Promise.all([
+          ausenciasService.getAusenciasPorPersonal(personalId),
+          ausenciasService.getSaldoVacaciones(personalId),
+        ]);
+        if (!cancelled) {
+          setAusencias(ausData);
+          setSaldoVacaciones(saldoData);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!cancelled) setLoadingExtras(false);
+      }
+    })();
 
-    Promise.all([
-      ausenciasService.getAusenciasPorPersonal(personalId),
-      ausenciasService.getSaldoVacaciones(personalId),
-    ])
-      .then(([ausData, saldoData]) => {
-        setAusencias(ausData);
-        setSaldoVacaciones(saldoData);
-      })
-      .catch(console.error)
-      .finally(() => setLoadingExtras(false));
+    return () => {
+      cancelled = true;
+    };
   }, [personalId]);
 
   // Cerrar con Escape
@@ -220,8 +243,8 @@ function DrawerBody({
   onRegistrar,
 }: {
   data: PersonalDetalle;
-  ausencias: any[];
-  saldoVacaciones: any;
+  ausencias: AusenciaItem[];
+  saldoVacaciones: SaldoVacacionesResponse | null;
   loadingExtras: boolean;
   onRegistrar: () => void;
 }) {
@@ -232,7 +255,7 @@ function DrawerBody({
 
   // Preparar eventos para el calendario
   const eventosCalendario = useMemo(() => {
-    const evs: any[] = [];
+    const evs: EventoCalendario[] = [];
     for (const a of ausencias) {
       evs.push({
         fechaInicio: a.fechaInicio,
@@ -345,12 +368,14 @@ function DrawerBody({
 
             {/* Vacaciones en trámite (pendientes, aprobadas por líder, pendientes RRHH) */}
             {(() => {
-              const enTramite = ausencias.filter((a: any) => a.tipo === 'vacaciones' && a.estado !== 'aprobada');
+              const enTramite = ausencias.filter(
+                (a) => a.tipo === 'vacaciones' && a.estado !== 'aprobada',
+              );
               if (enTramite.length === 0) return null;
               return (
                 <div className="mt-2 space-y-2">
                   <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">En trámite</p>
-                  {enTramite.map((v: any) => (
+                  {enTramite.map((v) => (
                     <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
                       <IconClock size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
                       <div>
@@ -369,10 +394,10 @@ function DrawerBody({
             })()}
 
             {/* Vacaciones aprobadas */}
-            {saldoVacaciones?.historialVacaciones?.length > 0 && (
+            {(saldoVacaciones?.historialVacaciones?.length ?? 0) > 0 && (
               <div className="mt-2 space-y-2">
                 <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">Aprobadas</p>
-                {saldoVacaciones.historialVacaciones.map((v: any) => (
+                {saldoVacaciones!.historialVacaciones.map((v) => (
                   <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
                     <IconCircleCheckFilled size={13} className="text-green-500 mt-0.5 flex-shrink-0" />
                     <div>
@@ -388,7 +413,7 @@ function DrawerBody({
               </div>
             )}
             {(!saldoVacaciones?.historialVacaciones || saldoVacaciones.historialVacaciones.length === 0) &&
-              ausencias.filter((a: any) => a.tipo === 'vacaciones').length === 0 && (
+              ausencias.filter((a) => a.tipo === 'vacaciones').length === 0 && (
               <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin vacaciones registradas.</p>
             )}
           </Section>

@@ -1,9 +1,29 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ParseUUIDPipe } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { PersonalService } from './personal.service';
+import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
+import { QueryHabilitacionesDto } from './dto/query-habilitaciones.dto';
+import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
+import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
+import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 
 /**
  * Routes:
@@ -12,6 +32,8 @@ import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
  *   GET /personal/resumen      → conteo por estado
  *   GET /personal/emos         → estado EMO de todo el personal activo
  *   GET /personal/emos/resumen → resumen de EMOs (aptos, por vencer, etc.)
+ *   GET /personal/:id/habilitaciones → HU-08 habilitaciones por sede
+ *   POST/PUT /personal/:id/habilitaciones → carga y renovación (RRHH / Soporte)
  *   GET /personal/:id/emo      → EMO de un trabajador específico
  */
 @UseGuards(JwtAuthGuard)
@@ -19,6 +41,7 @@ import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 export class PersonalController {
   constructor(
     private readonly personalService: PersonalService,
+    private readonly habilitacionesService: HabilitacionesService,
     private readonly cenerisDbService: CenerisDbService,
   ) { }
 
@@ -33,22 +56,19 @@ export class PersonalController {
     return this.personalService.findAll(query);
   }
 
-  /**
-   * GET /personal/resumen
-   * Conteo por estado — útil para los badges del dashboard.
-   */
+  /** GET /personal/resumen */
   @Get('personal/resumen')
   getResumen() {
     return this.personalService.getResumen();
   }
 
-  /** GET /personal/emos — estado EMO de todo el personal activo */
+  /** GET /personal/emos */
   @Get('personal/emos')
   getEmosPersonal() {
     return this.personalService.getEmosPersonal();
   }
 
-  /** GET /personal/emos/resumen — resumen agregado de EMOs */
+  /** GET /personal/emos/resumen */
   @Get('personal/emos/resumen')
   getEmosResumen() {
     return this.personalService.getEmosResumen();
@@ -60,32 +80,89 @@ export class PersonalController {
     return this.personalService.getAlertas();
   }
 
-  /** GET /personal/:id — Detalle completo de un trabajador (info, EMO, proyecto) */
-  @Get('personal/:id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.findOne(id);
-  }
-
-  /** GET /personal/:id/emo — EMO vigente del trabajador con el ID dado */
-  @Get('personal/:id/emo')
-  getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmoPersonal(id);
-  }
-
-  /** GET /personal/:id/emos — historial completo de EMOs del trabajador */
-  @Get('personal/:id/emos')
-  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
-    return this.personalService.getEmosPorPersonal(id);
-  }
-
   /**
    * GET /personal/ceneris
-   * Retorna los trabajadores activos desde la base de datos externa Ceneris (Render).
-   * Query param: ?todos=true para incluir inactivos.
+   * Trabajadores desde Ceneris (debe ir antes de :id).
    */
   @Get('personal/ceneris')
   getTrabajadoresCeneris(@Query('todos') todos?: string) {
     const soloActivos = todos !== 'true';
     return this.cenerisDbService.getTrabajadores(soloActivos);
+  }
+
+  // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
+
+  /** GET /personal/:id/habilitaciones */
+  @Get('personal/:id/habilitaciones')
+  getHabilitaciones(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: QueryHabilitacionesDto,
+  ) {
+    return this.habilitacionesService.getHabilitacionesPorPersonal(id, query);
+  }
+
+  /** POST /personal/:id/habilitaciones — carga inicial o nuevo documento */
+  @Post('personal/:id/habilitaciones')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  crearHabilitacion(
+    @Param('id', ParseUUIDPipe) personalId: string,
+    @Body() dto: GuardarHabilitacionDto,
+    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
+  ) {
+    const usuarioId = USUARIO_PLACEHOLDER_ID;
+    return this.habilitacionesService.crearHabilitacion(
+      personalId,
+      dto,
+      archivo,
+      usuarioId,
+    );
+  }
+
+  /** PUT /personal/:id/habilitaciones/:habilitacionId — renovación */
+  @Put('personal/:id/habilitaciones/:habilitacionId')
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  renovarHabilitacion(
+    @Param('id', ParseUUIDPipe) personalId: string,
+    @Param('habilitacionId', ParseUUIDPipe) habilitacionId: string,
+    @Body() dto: GuardarHabilitacionDto,
+    @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
+  ) {
+    const usuarioId = USUARIO_PLACEHOLDER_ID;
+    return this.habilitacionesService.renovarHabilitacion(
+      personalId,
+      habilitacionId,
+      dto,
+      archivo,
+      usuarioId,
+    );
+  }
+
+  /** GET /personal/:id — Detalle completo de un trabajador */
+  @Get('personal/:id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.findOne(id);
+  }
+
+  /** GET /personal/:id/emo */
+  @Get('personal/:id/emo')
+  getEmoPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getEmoPersonal(id);
+  }
+
+  /** GET /personal/:id/emos */
+  @Get('personal/:id/emos')
+  getEmosPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.getEmosPorPersonal(id);
   }
 }

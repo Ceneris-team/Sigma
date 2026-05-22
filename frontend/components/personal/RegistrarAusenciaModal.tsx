@@ -49,8 +49,8 @@ export function RegistrarAusenciaModal({ personalId, nombreCompleto, onClose, on
         motivo: motivo.trim() || undefined,
       });
       onSuccess();
-    } catch (err: any) {
-      setError(err.message ?? 'Error al registrar la ausencia');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al registrar la ausencia');
     } finally {
       setLoading(false);
     }
