@@ -147,7 +147,20 @@ export class AuthService {
       .where(eq(usuarios.id, usuarioId))
       .limit(1);
 
-    return resultado[0] ?? null;
+    const row = resultado[0];
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      nombres: row.nombres,
+      apellidos: row.apellidos,
+      email: row.email,
+      ultimoAcceso: row.ultimoAcceso,
+      rol: {
+        nombre: row.rolNombre,
+        etiqueta: row.rolEtiqueta,
+      },
+    };
   }
 
   // ── Permisos del rol ───────────────────────────────────────────────────────

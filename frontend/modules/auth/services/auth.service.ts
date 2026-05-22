@@ -15,6 +15,38 @@ type MeResponse = {
   permisos: PermisosMap;
 };
 
+/** Compatible con respuestas antiguas de /auth/me (rolNombre plano). */
+export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const u = raw as Record<string, unknown>;
+  if (u.rol && typeof u.rol === 'object') {
+    const rol = u.rol as { nombre?: string; etiqueta?: string };
+    return {
+      id: String(u.id),
+      nombres: String(u.nombres),
+      apellidos: String(u.apellidos),
+      email: String(u.email),
+      rol: {
+        nombre: String(rol.nombre ?? ''),
+        etiqueta: String(rol.etiqueta ?? ''),
+      },
+    };
+  }
+  if (u.rolNombre) {
+    return {
+      id: String(u.id),
+      nombres: String(u.nombres),
+      apellidos: String(u.apellidos),
+      email: String(u.email),
+      rol: {
+        nombre: String(u.rolNombre),
+        etiqueta: String(u.rolEtiqueta ?? u.rolNombre),
+      },
+    };
+  }
+  return null;
+}
+
 function clearStorage() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(USER_KEY);
@@ -30,7 +62,8 @@ export const authService = {
       body: dto,
     });
 
-    localStorage.setItem(USER_KEY, JSON.stringify(data.usuario));
+    const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
+    localStorage.setItem(USER_KEY, JSON.stringify(usuario));
 
     // Cargar permisos (también vía cookie, ya autenticado)
     const permisos = await apiFetch<PermisosMap>('/auth/permisos');
@@ -58,11 +91,12 @@ export const authService = {
   async verifySession(): Promise<MeResponse | null> {
     try {
       const data = await apiFetch<MeResponse>('/auth/me');
+      const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
       if (typeof window !== 'undefined') {
-        localStorage.setItem(USER_KEY,     JSON.stringify(data.usuario));
+        localStorage.setItem(USER_KEY, JSON.stringify(usuario));
         localStorage.setItem(PERMISOS_KEY, JSON.stringify(data.permisos));
       }
-      return data;
+      return { usuario, permisos: data.permisos };
     } catch {
       clearStorage();
       return null;
@@ -74,7 +108,11 @@ export const authService = {
     if (typeof window === 'undefined') return null;
     const raw = localStorage.getItem(USER_KEY);
     if (!raw) return null;
-    try { return JSON.parse(raw) as UsuarioAuth; } catch { return null; }
+    try {
+      return normalizeUsuario(JSON.parse(raw)) ?? null;
+    } catch {
+      return null;
+    }
   },
 
   getPermisos(): PermisosMap {

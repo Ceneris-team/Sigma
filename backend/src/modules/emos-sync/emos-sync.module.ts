@@ -11,6 +11,6 @@ import { EmosSyncController } from './emos-sync.controller';
   imports: [ScheduleModule.forRoot()],
   controllers: [EmosSyncController],
   providers: [CenerisDbService, EmosSyncService, EmosAlertService, EmailService, EmosSyncJob],
-  exports: [EmosSyncService, CenerisDbService],
+  exports: [EmosSyncService, CenerisDbService, EmailService],
 })
 export class EmosSyncModule {}

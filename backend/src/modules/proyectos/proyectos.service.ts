@@ -573,6 +573,7 @@ export class ProyectosService {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : a.tipo === 'emergencia' ? 'Emergencia'
         : 'Ausencia';
       ausenciaBloqueoMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
     }
@@ -598,6 +599,7 @@ export class ProyectosService {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : a.tipo === 'emergencia' ? 'Emergencia'
         : 'Ausencia';
       ausenciaAdvertenciaMap.set(a.personalId, `${label} (${a.estado === 'pendiente' ? 'pendiente' : 'pendiente RRHH'})`);
     }
@@ -777,6 +779,7 @@ export class ProyectosService {
         const tipoLabel = ausenciaBloqueo.tipo === 'vacaciones' ? 'Vacaciones'
           : ausenciaBloqueo.tipo === 'permiso' ? 'Permiso'
           : ausenciaBloqueo.tipo === 'enfermedad' ? 'Enfermedad'
+          : ausenciaBloqueo.tipo === 'emergencia' ? 'Emergencia'
           : 'Ausencia';
         throw new BadRequestException(
           `Personal no disponible por ${tipoLabel.toLowerCase()}.`,
@@ -801,6 +804,7 @@ export class ProyectosService {
         const tipoLabel = ausenciaPendiente.tipo === 'vacaciones' ? 'Vacaciones'
           : ausenciaPendiente.tipo === 'permiso' ? 'Permiso'
           : ausenciaPendiente.tipo === 'enfermedad' ? 'Enfermedad'
+          : ausenciaPendiente.tipo === 'emergencia' ? 'Emergencia'
           : 'Ausencia';
         advertencias.push(
           `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,
