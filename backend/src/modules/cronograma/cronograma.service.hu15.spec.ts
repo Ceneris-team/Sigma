@@ -225,10 +225,25 @@ class CronogramaDiasRepositorioMock {
 
   private nextId = 1;
 
-  insert(proyectoId: string, fecha: string, tipoDia: string, notas: string | null, registradoPor: string | null) {
+  insert(
+    proyectoId: string,
+    fecha: string,
+    tipoDia: string,
+    notas: string | null,
+    registradoPor: string | null,
+  ) {
     const id = `uuid-${this.nextId++}`;
     const now = new Date().toISOString();
-    this.dias.set(id, { id, proyectoId, fecha, tipoDia, notas, registradoPor, createdAt: now, updatedAt: now });
+    this.dias.set(id, {
+      id,
+      proyectoId,
+      fecha,
+      tipoDia,
+      notas,
+      registradoPor,
+      createdAt: now,
+      updatedAt: now,
+    });
     return id;
   }
 

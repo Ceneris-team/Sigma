@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { authService } from '@/modules/auth/services/auth.service';
 import { fetchPersonalList, fetchSedes, fetchResumen } from '@/modules/personal/api';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
 import PersonalDetailDrawer from '@/components/personal/PersonalDetailDrawer';
@@ -86,10 +84,24 @@ function getInitials(nombres = '', apellidos = '') {
   return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
 }
 
+interface EmoItem {
+  id: string;
+  fechaVencimiento: string | null;
+  fechaEmision?: string | null;
+  estadoAptitud?: string | null;
+  fuenteOrigen?: string | null;
+  vigente?: boolean;
+  restricciones?: string | null;
+}
+
+interface ModalEmosData {
+  personal: { nombres: string; apellidos: string; dni: string };
+  emos: EmoItem[];
+}
+
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function PersonalContent() {
-  const router = useRouter();
   const sedesLoadedRef = useRef(false);
 
   const [personal, setPersonal]   = useState<PersonalItem[]>([]);
@@ -107,43 +119,38 @@ export default function PersonalContent() {
   const [page, setPage]           = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const token = authService.getToken();
-
   // Restaurar modo de vista guardado
   useEffect(() => {
     try {
       const saved = localStorage.getItem('personalViewMode');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved === 'table' || saved === 'grid') setViewMode(saved);
     } catch { /* localStorage no disponible */ }
-  });
+  }, []);
 
   const [modalEmosOpen, setModalEmosOpen]     = useState(false);
-  const [modalEmosData, setModalEmosData]       = useState<any>(null);
+  const [modalEmosData, setModalEmosData]       = useState<ModalEmosData | null>(null);
   const [modalEmosLoading, setModalEmosLoading] = useState(false);
 
-  useEffect(() => {
-    if (!authService.isAuthenticated()) router.replace('/login');
-  }, [router]);
+  // Auth: cookie HttpOnly — AuthGuard ya verificó la sesión en el layout.
 
   // Cargar resumen una sola vez
   useEffect(() => {
-    if (!authService.isAuthenticated()) return;
-    fetchResumen(token).then(setResumen).catch(console.error);
-  }, [token]);
+    fetchResumen().then(setResumen).catch(console.error);
+  }, []);
 
   // Cargar personal cuando cambian filtros de disponibilidad/sede
   useEffect(() => {
-    if (!authService.isAuthenticated()) return;
     const load = async () => {
       setLoading(true);
       setError('');
       try {
         if (!sedesLoadedRef.current) {
-          const sedesData = await fetchSedes(token);
+          const sedesData = await fetchSedes();
           setSedes(sedesData);
           sedesLoadedRef.current = true;
         }
-        const data = await fetchPersonalList(token, {
+        const data = await fetchPersonalList({
           disponibilidad: (filtroDisp !== 'inactivo_bd' ? filtroDisp as DisponibilidadPersonal : undefined) || undefined,
           sedeId: filtroSede || undefined,
           soloInactivos: filtroDisp === 'inactivo_bd',
@@ -157,7 +164,7 @@ export default function PersonalContent() {
       }
     };
     void load();
-  }, [token, filtroDisp, filtroSede]);
+  }, [filtroDisp, filtroSede]);
 
   // Filtro local por búsqueda de texto
   const displayed = useMemo(() => {
@@ -195,7 +202,7 @@ export default function PersonalContent() {
     setModalEmosData(null);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/personal/${personalId}/emos`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       if (!res.ok) throw new Error('Error al cargar EMOs');
       const data = await res.json();
@@ -577,9 +584,9 @@ export default function PersonalContent() {
                 </div>
               )}
 
-              {!modalEmosLoading && modalEmosData?.emos?.length > 0 && (
+              {!modalEmosLoading && (modalEmosData?.emos?.length ?? 0) > 0 && (
                 <div className="space-y-3">
-                  {modalEmosData.emos.map((emo: any) => {
+                  {modalEmosData?.emos.map((emo: EmoItem) => {
                     const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
                     const hoy = new Date(); hoy.setHours(0,0,0,0);
                     const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
@@ -696,7 +703,6 @@ export default function PersonalContent() {
       {/* Drawer de detalle */}
       <PersonalDetailDrawer
         personalId={selectedId}
-        token={token}
         onClose={() => setSelectedId(null)}
       />
     </div>

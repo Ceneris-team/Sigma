@@ -40,8 +40,8 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
         ...(estado === 'devuelto_con_observaciones' ? { observacionDevolucion: observacion.trim() } : {}),
       });
       onSuccess();
-    } catch (err: any) {
-      setError(err.message ?? 'Error al registrar la devolución');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al registrar la devolución');
     } finally {
       setLoading(false);
     }

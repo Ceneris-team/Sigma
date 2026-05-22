@@ -54,6 +54,7 @@ export const proyectos = pgTable("proyectos", {
 	sustentoDocUrl: varchar("sustento_doc_url", { length: 500 }),
 	sustentoDocNombre: varchar("sustento_doc_nombre", { length: 255 }),
 	alertaFacturacion: boolean("alerta_facturacion").default(false).notNull(),
+	puntosTotalesMonitoreo: smallint("puntos_totales_monitoreo"),
 	creadoPor: uuid("creado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

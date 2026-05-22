@@ -47,11 +47,7 @@ export default function AlertasPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API}/personal/alertas`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('sigma_token') ?? ''}`,
-        },
-      });
+      const res = await fetch(`${API}/personal/alertas`, { credentials: 'include' });
 
       if (!res.ok) {
         throw new Error('Error al obtener alertas del servidor.');

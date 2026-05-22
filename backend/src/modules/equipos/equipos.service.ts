@@ -7,8 +7,16 @@ import {
   Inject,
 } from '@nestjs/common';
 import {
-  eq, and, desc, sql, count,
-  isNull, inArray, lte, gte, ne,
+  eq,
+  and,
+  desc,
+  sql,
+  count,
+  isNull,
+  inArray,
+  lte,
+  gte,
+  ne,
 } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as path from 'path';
@@ -25,12 +33,13 @@ import { proyectos, sedesMineras, clientes } from '../../db/schema/proyectos';
 import { usuarios, auditoriaAcciones } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
-import { EquipoQueryDto }         from './dto/equipo-query.dto';
-import { CargarCertificadoDto }   from './dto/cargar-certificado.dto';
-import { CrearEquipoDto }         from './dto/crear-equipo.dto';
+import { EquipoQueryDto } from './dto/equipo-query.dto';
+import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
+import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
-import { AsignarEquiposDto }    from './dto/asignar-equipos.dto';
-
+import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
+import { TipoUbicacion, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
+import { CalibracionAlertService } from './services/calibracion-alert.service';
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
 
 export interface ResumenCalibracion {
@@ -58,7 +67,7 @@ export interface EquipoDisponibleItem {
   tipoEquipo:          string;
   estadoCalibracion:   string;
   estadoOperatividad:  string;
-  ubicacion:           string;
+  ubicacion:           TipoUbicacionValor;
   disponible:          boolean;
   motivoBloqueo:       string | null;
   proyectoConflicto:   string | null;
@@ -82,6 +91,7 @@ export class EquiposService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly calibracionAlertService: CalibracionAlertService,
   ) {}
 
   // ─── HU-01: Resumen de calibración ───────────────────────────────────────
@@ -121,6 +131,7 @@ export class EquiposService {
       estadoOperatividad,
       tipoEquipoId,
       busqueda,
+      ubicacion,
       page  = 1,
       limit = 20,
     } = query;
@@ -139,8 +150,16 @@ export class EquiposService {
     if (busqueda) {
       const termino = `%${busqueda}%`;
       condiciones.push(
-        sql`(${equipos.numeroSerie} ILIKE ${termino} OR ${equipos.nombreModelo} ILIKE ${termino})`,
+        sql`(
+          ${equipos.numeroSerie} ILIKE ${termino}
+          OR ${equipos.nombreModelo} ILIKE ${termino}
+          OR ${equipos.marca} ILIKE ${termino}
+          OR ${equipos.ubicacion}::text ILIKE ${termino}
+        )`,
       );
+    }
+    if (ubicacion) {
+      condiciones.push(eq(equipos.ubicacion, ubicacion));
     }
 
     const whereClause = and(...condiciones);
@@ -328,6 +347,13 @@ export class EquiposService {
       })
       .returning();
 
+    if (dto.ubicacion) {
+      await this.db
+        .update(equipos)
+        .set({ ubicacion: dto.ubicacion, updatedAt: new Date().toISOString() })
+        .where(eq(equipos.id, equipoId));
+    }
+
     await this.db.insert(auditoriaAcciones).values({
       usuarioId,
       accion:        'certificado_calibracion.cargar',
@@ -340,6 +366,7 @@ export class EquiposService {
       },
     });
 
+    await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
     return this.obtenerPorId(equipoId);
   }
 
@@ -389,7 +416,7 @@ export class EquiposService {
         marca:              dto.marca ?? null,
         estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
         estadoCalibracion:  'sin_certificado',
-        ubicacion:          'en_oficina',
+        ubicacion:          dto.ubicacion ?? TipoUbicacion.OFICINA,
         activo:             true,
       })
       .returning();
@@ -523,8 +550,7 @@ export class EquiposService {
   // Valida las 3 reglas en el servidor aunque el frontend ya deshabilite
   // visualmente los equipos bloqueados. Rechaza la operación completa si
   // cualquier equipo no pasa — devuelve todos los errores juntos.
-  // El trigger trg_sync_ubicacion_equipo actualiza equipos.ubicacion
-  // automáticamente al hacer el INSERT, sin UPDATE adicional.
+  // Actualiza ubicacion física del equipo al asignarlo al proyecto.
 
   async asignarEquipos(
     proyectoId: string,
@@ -633,7 +659,9 @@ export class EquiposService {
       );
     }
 
-    // 5. Insertar — el trigger actualiza equipos.ubicacion automáticamente
+    // 5. Insertar asignaciones y actualizar ubicación física
+    const ubicacionAsignacion = dto.ubicacion ?? TipoUbicacion.CAMPO;
+
     const registros = dto.equipoIds.map((equipoId) => ({
       proyectoId,
       equipoId,
@@ -642,6 +670,11 @@ export class EquiposService {
     }));
 
     await this.db.insert(proyectoEquipos).values(registros);
+
+    await this.db
+      .update(equipos)
+      .set({ ubicacion: ubicacionAsignacion, updatedAt: new Date().toISOString() })
+      .where(inArray(equipos.id, dto.equipoIds));
 
     return {
       data: { asignados: dto.equipoIds.length, equipoIds: dto.equipoIds },

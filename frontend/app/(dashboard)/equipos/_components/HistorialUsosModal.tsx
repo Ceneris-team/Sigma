@@ -11,6 +11,7 @@ import {
   IconCalendar,
 } from '@tabler/icons-react';
 import { equiposService } from '../../../../modules/equipos/equipos.service';
+import type { HistorialUsoRow, HistorialUsosResponse } from '../../../../modules/equipos/equipos.service';
 
 function formatFecha(fecha: string) {
   return new Date(fecha + 'T00:00:00').toLocaleDateString('es-PE', {
@@ -24,14 +25,14 @@ interface HistorialUsosModalProps {
 }
 
 export function HistorialUsosModal({ equipoId, onClose }: HistorialUsosModalProps) {
-  const [data, setData] = useState<any>({ data: [], total: 0, page: 1, limit: 10, totalPages: 0 });
+  const [data, setData] = useState<HistorialUsosResponse>({ data: [], total: 0, page: 1, limit: 10, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [proyecto, setProyecto] = useState('');
-  const [observacionActiva, setObservacionActiva] = useState<any>(null);
+  const [observacionActiva, setObservacionActiva] = useState<HistorialUsoRow | null>(null);
 
   const cargar = async () => {
     setLoading(true);
@@ -52,7 +53,7 @@ export function HistorialUsosModal({ equipoId, onClose }: HistorialUsosModalProp
   };
 
   useEffect(() => {
-    cargar();
+    void Promise.resolve().then(() => cargar());
   }, [equipoId, page]);
 
   useEffect(() => {
@@ -142,7 +143,7 @@ export function HistorialUsosModal({ equipoId, onClose }: HistorialUsosModalProp
                 </tr>
               </thead>
               <tbody>
-                {data.data.map((row: any) => {
+                {data.data.map((row: HistorialUsoRow) => {
                   const tieneObs = !!row.observacionDevolucion;
                   return (
                     <tr

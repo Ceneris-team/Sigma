@@ -19,10 +19,11 @@ import {
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../../modules/equipos/equipos.service';
+import type { UltimoUsoData } from '../../../../modules/equipos/equipos.service';
 import type { Equipo, CertificadoHistorial } from '../../../../modules/equipos/types';
+import { UBICACION_LABEL, UBICACION_COLOR } from '../../../../modules/equipos/constants';
 import { HistorialUsosModal } from './HistorialUsosModal';
 import { DevolucionModal } from './DevolucionModal';
-
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 function formatFecha(fecha: string) {
@@ -39,7 +40,7 @@ interface PanelDetalleProps {
 export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
   const [historial, setHistorial] = useState<CertificadoHistorial[]>([]);
   const [historialEquipoId, setHistorialEquipoId] = useState<string | null>(null);
-  const [ultimoUso, setUltimoUso] = useState<any>(null);
+  const [ultimoUso, setUltimoUso] = useState<UltimoUsoData | null>(null);
   const [loadingUltimoUso, setLoadingUltimoUso] = useState(false);
   const [mostrarHistorial, setMostrarHistorial] = useState(false);
   const [mostrarDevolucion, setMostrarDevolucion] = useState(false);
@@ -48,12 +49,15 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
   // Cargar historial y último uso cada vez que cambia el equipo seleccionado
   useEffect(() => {
     if (!equipoId || historialEquipoId === equipoId) return;
-    setLoadingUltimoUso(true);
 
-    Promise.all([
-      equiposService.getHistorial(equipoId),
-      equiposService.getUltimoUso(equipoId),
-    ])
+    void Promise.resolve()
+      .then(() => {
+        setLoadingUltimoUso(true);
+        return Promise.all([
+          equiposService.getHistorial(equipoId),
+          equiposService.getUltimoUso(equipoId),
+        ]);
+      })
       .then(([histData, usoData]) => {
         setHistorial(histData);
         setUltimoUso(usoData);
@@ -102,9 +106,12 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
             {/* ── Cabecera ── */}
             <div className="flex items-start justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07] flex-shrink-0">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
                   <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
                     {equipo.tipo.nombre}
+                  </span>
+                  <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${UBICACION_COLOR[equipo.ubicacion]}`}>
+                    {UBICACION_LABEL[equipo.ubicacion]}
                   </span>
                 </div>
                 <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
@@ -126,6 +133,16 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
 
             {/* ── Contenido scrolleable ── */}
             <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+
+              {/* ── Ubicación ── */}
+              <section>
+                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-2">
+                  Ubicación física
+                </h3>
+                <p className={`inline-flex text-[12px] font-medium px-2.5 py-1 rounded-full ${UBICACION_COLOR[equipo.ubicacion]}`}>
+                  {UBICACION_LABEL[equipo.ubicacion]}
+                </p>
+              </section>
 
               {/* ── Certificado vigente ── */}
               <section>

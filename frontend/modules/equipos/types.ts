@@ -1,4 +1,5 @@
 // frontend/modules/equipos/types.ts
+export type TipoAlertaCalibracion = 'por_vencer' | 'vencida';
 
 export type EstadoCalibracion =
   | 'vigente'
@@ -11,6 +12,15 @@ export type EstadoOperatividad =
   | 'inoperativo'
   | 'en_mantenimiento'
   | 'pendiente_revision';
+
+export type TipoUbicacion =
+  | 'OFICINA'
+  | 'LABORATORIO'
+  | 'ALMACEN'
+  | 'PLANTA'
+  | 'CAMPO'
+  | 'CLIENTE'
+  | 'REMOTO';
 
 export interface TipoEquipo {
   id: string;
@@ -46,7 +56,7 @@ export interface Equipo {
   tipo: TipoEquipo;
   estadoCalibracion: EstadoCalibracion;
   estadoOperatividad: EstadoOperatividad;
-  ubicacion: string;
+  ubicacion: TipoUbicacion;
   fechaProximaCalibracion: string | null;
   certificadoVigente: CertificadoVigente | null;
 }
@@ -64,4 +74,19 @@ export interface ResumenCalibracion {
   vencida:         number;
   sin_certificado: number;
   total:           number;
+}
+
+export interface AlertaCalibracion {
+  id:                string;
+  tipoAlerta:        TipoAlertaCalibracion;
+  enviadaEn:         string;
+  leida:             boolean;
+  leidaEn:           string | null;
+  // datos del equipo (join en el backend)
+  equipoId:          string;
+  numeroSerie:       string;
+  nombreModelo:      string | null;
+  estadoCalibracion: string;
+  tipoEquipo:        string;
+  fechaVencimiento:  string | null;
 }

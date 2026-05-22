@@ -8,6 +8,8 @@ import {
   IconDeviceFloppy,
   IconTool,
 } from '@tabler/icons-react';
+import type { TipoUbicacion } from './types';
+import { UBICACION_OPTS } from './constants';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -23,6 +25,7 @@ interface RegistrarEquipoForm {
   nombreModelo: string;
   marca: string;
   estadoOperatividad: string;
+  ubicacion: TipoUbicacion;
 }
 
 interface Props {
@@ -86,6 +89,7 @@ export function ModalRegistrarEquipo({ onClose, onRegistrado }: Props) {
     nombreModelo:       '',
     marca:              '',
     estadoOperatividad: 'operativo',
+    ubicacion:          'OFICINA',
   });
 
   // Cargar tipos de equipo al abrir el modal
@@ -126,6 +130,7 @@ export function ModalRegistrarEquipo({ onClose, onRegistrado }: Props) {
           nombreModelo:       form.nombreModelo.trim() || undefined,
           marca:              form.marca.trim() || undefined,
           estadoOperatividad: form.estadoOperatividad,
+          ubicacion:          form.ubicacion,
         }),
       });
 
@@ -237,6 +242,19 @@ export function ModalRegistrarEquipo({ onClose, onRegistrado }: Props) {
             className={inputCls(!!errors.estadoOperatividad)}
           >
             {OPERATIVIDAD_OPTS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </Field>
+
+        {/* Ubicación física */}
+        <Field label="Ubicación" required error={errors.ubicacion}>
+          <select
+            value={form.ubicacion}
+            onChange={(e) => set('ubicacion', e.target.value)}
+            className={inputCls(!!errors.ubicacion)}
+          >
+            {UBICACION_OPTS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>

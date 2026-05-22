@@ -92,7 +92,7 @@ describe('CronogramaController — HU-15 (HTTP)', () => {
     });
   });
 
-  // ── POST /dias-campo ────────────────────────────────────────────────────────
+  // ── POST /dias-campo dadadad────────────────────────────────────────────────────────
 
   describe('POST /cronograma/proyectos/:id/dias-campo', () => {
     it('devuelve 201 con insertados y dias al enviar fechas válidas', async () => {

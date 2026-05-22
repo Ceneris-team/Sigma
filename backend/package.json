@@ -17,7 +17,12 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "db:migrate": "ts-node scripts/run-migrations.ts",
+    "db:seed:hu08": "ts-node scripts/seed-hu08-prueba.ts",
+    "db:seed:hu08:completo": "ts-node scripts/seed-hu08-completo.ts",
+    "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",
+    "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -30,6 +35,7 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "cookie-parser": "^1.4.7",
     "date-fns": "^4.1.0",
     "drizzle-orm": "^0.45.2",
     "multer": "^2.1.1",
@@ -48,6 +54,7 @@
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
     "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/multer": "^2.1.0",

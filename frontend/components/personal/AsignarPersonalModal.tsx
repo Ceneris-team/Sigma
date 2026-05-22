@@ -31,8 +31,7 @@ interface AsignarPersonalModalProps {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const getToken = () =>
-  typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
+// Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
 
 function getInitials(nombres = '', apellidos = '') {
   return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
@@ -59,7 +58,7 @@ export default function AsignarPersonalModal({
   // ── Cargar personal elegible ────────────────────────────────────────────────
   useEffect(() => {
     fetch(`${API}/proyectos/${proyectoId}/personal/disponible`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
+      credentials: 'include',
     })
       .then((r) => {
         if (!r.ok) throw new Error('Error al cargar personal.');

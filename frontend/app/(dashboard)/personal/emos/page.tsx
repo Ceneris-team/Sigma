@@ -35,6 +35,20 @@ interface EmoPersonalItem {
   vigente: boolean;
 }
 
+interface EmoHistorialItem {
+  id: string;
+  fechaVencimiento: string | null;
+  fechaEmision: string | null;
+  estadoAptitud: string | null;
+  fuenteOrigen: string | null;
+  vigente: boolean;
+  restricciones: string | null;
+}
+
+interface ModalEmosData {
+  emos: EmoHistorialItem[];
+}
+
 interface EmosResumen {
   totalPersonal: number;
   aptosCampo: number;
@@ -111,7 +125,7 @@ export default function EmoPersonalPage() {
   const debouncedQuery          = useDebounce(query, 300);
 
   const [modalOpen, setModalOpen]     = useState(false);
-  const [modalData, setModalData]     = useState<any>(null);
+  const [modalData, setModalData]     = useState<ModalEmosData | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [modalNombre, setModalNombre] = useState('');
 
@@ -123,11 +137,9 @@ export default function EmoPersonalPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('sigma_token') ?? '';
-      const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
       const [resEmos, resResumen] = await Promise.all([
-        fetch(`${API}/personal/emos`, { headers }),
-        fetch(`${API}/personal/emos/resumen`, { headers }),
+        fetch(`${API}/personal/emos`, { credentials: 'include' }),
+        fetch(`${API}/personal/emos/resumen`, { credentials: 'include' }),
       ]);
 
       if (!resEmos.ok || !resResumen.ok) {
@@ -154,9 +166,8 @@ export default function EmoPersonalPage() {
     setModalData(null);
     setModalNombre(nombre);
     try {
-      const token = localStorage.getItem('sigma_token') ?? '';
       const res = await fetch(`${API}/personal/${personalId}/emos`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
       });
       if (!res.ok) throw new Error('Error al cargar EMOs');
       const data = await res.json();
@@ -332,7 +343,7 @@ export default function EmoPersonalPage() {
                   <p className="text-[13px]">No hay EMOs registrados.</p>
                 </div>
               )}
-              {!modalLoading && modalData?.emos?.length > 0 && (
+              {!modalLoading && (modalData?.emos?.length ?? 0) > 0 && (
                 <div className="border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
                   {/* Header tablita */}
                   <div className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
@@ -342,7 +353,7 @@ export default function EmoPersonalPage() {
                   </div>
                   {/* Filas */}
                   <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
-                    {modalData.emos.map((emo: any) => {
+                    {modalData?.emos.map((emo: EmoHistorialItem) => {
                       const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
                       const hoy = new Date(); hoy.setHours(0,0,0,0);
                       const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;

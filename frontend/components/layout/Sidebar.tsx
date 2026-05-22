@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
   IconChevronDown,
-  IconBell,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
@@ -15,8 +14,11 @@ import {
   IconLogout,
   IconSettings,
   IconUsers,
+  IconUsersPlus,
+  IconTarget,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 
 interface SubItem {
@@ -42,7 +44,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/' },
+      { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/inicio' },
       { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
     ],
   },
@@ -53,17 +55,26 @@ const NAV_SECTIONS: NavSection[] = [
         icon: <IconUsers size={17} />,
         label: 'Personal',
         subItems: [
-          { label: 'Disponibilidad', href: '/personal',         icon: <IconUsers size={17} /> },
-          { label: 'EMOs',           href: '/personal/emos',    icon: <IconHeartRateMonitor size={17} /> },
-          { label: 'Alertas EMO',    href: '/personal/alertas', icon: <IconBell size={17} /> },
+          { label: 'Ver personal',  href: '/personal' },
+          { label: 'Habilitaciones', href: '/personal/habilitaciones' },
+          { label: 'Ver EMOs',      href: '/personal/emos' },
+          { label: 'Alertas EMO',   href: '/personal/alertas' },
         ],
       },
-      { icon: <IconDeviceDesktopAnalytics size={17} />, label: 'Equipos', href: '/equipos' },
+      {
+        icon: <IconDeviceDesktopAnalytics size={17} />,
+        label: 'Equipos',
+        subItems: [
+          { label: 'Ver equipos',             href: '/equipos' },
+          { label: 'Alertas de calibración',  href: '/equipos/alertas' },
+        ],
+      },
     ],
   },
   {
     title: 'Operaciones',
     items: [
+      { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
@@ -97,6 +108,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
+  const { logout, usuario } = useAuth();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
@@ -132,7 +144,16 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     return pathname.startsWith(href);
   };
 
-  const isSubActive = (href: string) => pathname.startsWith(href);
+  // For sub-items: /personal is active only when NOT on /personal/asignar
+  const isSubActive = (href: string) => {
+    if (href === '/personal') {
+      return pathname === '/personal';
+    }
+    if (href === '/equipos') {
+      return pathname === '/equipos';
+    }
+    return pathname.startsWith(href);
+  };
 
   const isParentActive = (item: NavItem) => {
     if (item.href) return isActive(item.href);
@@ -144,6 +165,14 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     transition-colors duration-150 whitespace-nowrap overflow-hidden
     ${slim ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
     ${active ? `${activeBg} ${activeText} font-medium` : `${textMain} ${hoverCls}`}
+  `;
+
+  // Botón padre con hijos: solo cambia color de texto, nunca fondo sombreado
+  const parentBtnCls = (parentActive: boolean, slim: boolean) => `
+    flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer
+    transition-colors duration-150 whitespace-nowrap overflow-hidden
+    ${slim ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'}
+    ${parentActive ? `${activeText} font-medium ${hoverCls}` : `${textMain} ${hoverCls}`}
   `;
 
   // ── HORIZONTAL ──────────────────────────────────────────────────────────────
@@ -177,7 +206,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                   <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
                     {item.badge}
                   </span>
-                )}
+                )} 
               </>
             );
 
@@ -215,7 +244,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
   return (
     <aside
-      className={`flex flex-col flex-shrink-0 border-r transition-all duration-200 ease-in-out ${bg} ${border} ${sidebarWidth} ${isSlim ? 'overflow-hidden z-20' : ''}`}
+      className={`flex flex-col flex-shrink-0 border-r h-screen sticky top-0 transition-all duration-200 ease-in-out ${bg} ${border} ${sidebarWidth} ${isSlim ? 'overflow-hidden z-20' : ''}`}
       onMouseEnter={() => isSlim && setHovered(true)}
       onMouseLeave={() => isSlim && setHovered(false)}
     >
@@ -233,7 +262,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-hidden">
+      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden">
         {NAV_SECTIONS.map((section, si) => (
           <div key={si}>
             {si > 0 && !section.title && (
@@ -255,7 +284,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                     <button
                       title={isSlim && !hovered ? item.label : undefined}
                       onClick={() => setExpandedItem(isExpanded ? null : item.label)}
-                      className={itemBaseCls(parentActive, isSlim && !hovered)}
+                      className={parentBtnCls(parentActive, isSlim && !hovered)}
                     >
                       <span className="flex-shrink-0">{item.icon}</span>
                       {expanded && (
@@ -269,9 +298,16 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                       )}
                     </button>
 
-                    {/* Sub-items */}
-                    {expanded && isExpanded && (
-                      <div className={`ml-3 mt-0.5 flex flex-col gap-[1px] pl-3 ${isDark ? 'border-l border-white/[0.07]' : 'border-l border-black/[0.07]'}`}>
+                    {/* Sub-items — siempre en DOM, animados con max-height */}
+                    {expanded && (
+                      <div
+                        className={`
+                          ml-3 pl-3 flex flex-col gap-px overflow-hidden
+                          transition-all duration-200 ease-in-out
+                          ${isDark ? 'border-l border-white/[0.07]' : 'border-l border-black/[0.07]'}
+                          ${isExpanded ? 'max-h-50 opacity-100 mt-0.5' : 'max-h-0 opacity-0 mt-0'}
+                        `}
+                      >
                         {item.subItems.map((sub) => {
                           const subActive = isSubActive(sub.href);
                           return (
@@ -348,10 +384,18 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
           {expanded && (
             <>
               <div className="flex-1 overflow-hidden">
-                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>Ing. Liliana</div>
-                <div className={`text-[10px] truncate ${textMuted}`}>Líder de Proyecto</div>
+                <div className={`text-[12.5px] font-medium truncate ${textMain}`}>
+                  {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
+                </div>
+                <div className={`text-[10px] truncate ${textMuted}`}>
+                  {usuario?.rol?.etiqueta ?? ''}
+                </div>
               </div>
-              <button className={`flex-shrink-0 transition-colors ${textMuted}`} aria-label="Cerrar sesión">
+              <button
+                onClick={() => void logout()}
+                className={`shrink-0 transition-colors hover:text-red-400 ${textMuted}`}
+                aria-label="Cerrar sesión"
+              >
                 <IconLogout size={15} />
               </button>
             </>

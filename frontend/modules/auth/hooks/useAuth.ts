@@ -1,22 +1,46 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
-import type { LoginDto } from '@/types/auth.types';
+import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
+
+// Solo permitimos rutas internas en `next` para evitar open-redirect
+function safeNext(raw: string | null): string {
+  if (!raw) return '/inicio';
+  if (!raw.startsWith('/') || raw.startsWith('//')) return '/inicio';
+  if (raw === '/login') return '/inicio';
+  return raw;
+}
+
+// Lee `?next=` directamente de la URL en el momento del login.
+// Evita useSearchParams (que requiere Suspense boundary en pre-render).
+function readNextFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('next');
+}
 
 export function useAuth() {
-  const router  = useRouter();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+
+  // Solo leer localStorage en el cliente, después del mount
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUsuario(authService.getUsuario());
+  }, []);
 
   const login = useCallback(async (dto: LoginDto) => {
     setLoading(true);
     setError(null);
     try {
       await authService.login(dto);
-      router.push('/inicio');
+      const next = safeNext(readNextFromUrl());
+      router.replace(next);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');
@@ -32,7 +56,8 @@ export function useAuth() {
 
   const logout = useCallback(async () => {
     await authService.logout();
-    router.push('/login');
+    setUsuario(null);
+    router.replace('/login');
   }, [router]);
 
   return {
@@ -40,8 +65,8 @@ export function useAuth() {
     logout,
     loading,
     error,
-    isAuthenticated: authService.isAuthenticated(),
-    usuario:         authService.getUsuario(),
+    isAuthenticated: !!usuario,
+    usuario,
     tienePermiso:    authService.tienePermiso.bind(authService),
   };
 }

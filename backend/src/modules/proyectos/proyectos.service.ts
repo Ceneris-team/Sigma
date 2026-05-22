@@ -22,8 +22,12 @@ import {
   sedesMineras,
   proyectosHistorial,
   proyectoPersonal,
+  agentesMonitoreo,
+  proyectoMetasMonitoreo,
 } from '../../db/schema/proyectos';
-import { personal } from '../../db/schema/auth';
+import { RegistrarMetasDto } from './dto/registrar-metas.dto';
+import { personal, usuarios } from '../../db/schema/auth';
+import { esUsuarioPlaceholder } from '../../common/usuario-sistema';
 import { emos } from '../../db/schema/emos';
 import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
@@ -52,6 +56,34 @@ export interface PersonalElegibilidadItem {
   motivoBloqueo: string | null;
   estadoEmo: string | null;
   proyectoConflicto: string | null;
+  advertenciaAusencia: string | null;
+}
+
+export interface AgenteMonitoreoItem {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  metaPuntosPorDia: string;
+}
+
+export interface MetaMonitoreoItem {
+  id: string;
+  proyectoId: string;
+  agenteId: string;
+  agenteNombre: string;
+  /** Columna BD: puntos_requeridos (spec: puntos_asignados) */
+  puntosRequeridos: number;
+  puntosAsignados: number;
+  metaPuntosPorDia: string | null;
+  diasCampoEstimados: string | null;
+}
+
+export interface ResumenMetasMonitoreo {
+  puntosTotalesProyecto: number | null;
+  puntosAsignados: number;
+  puntosPendientes: number | null;
+  agentesConMeta: number;
+  excedeTotal: boolean;
 }
 
 @Injectable()
@@ -113,6 +145,8 @@ export class ProyectosService {
     const corteFacturacion = new Date(fechaFin.getFullYear(), 11, 7);
     const alertaFacturacion = fechaFin > corteFacturacion;
 
+    const creadorId = await this._resolverUsuarioId(usuarioId);
+
     // 6. Insertar proyecto
     const [nuevoProyecto] = await this.db
       .insert(proyectos)
@@ -126,7 +160,7 @@ export class ProyectosService {
         fechaFin: dto.fechaFin,
         estado: 'en_planificacion',
         alertaFacturacion,
-        creadoPor: usuarioId,
+        creadoPor: creadorId,
       })
       .returning();
 
@@ -142,7 +176,7 @@ export class ProyectosService {
         estado: 'en_planificacion',
       }),
       estadoNuevo: 'en_planificacion',
-      registradoPor: usuarioId,
+      registradoPor: creadorId,
     });
 
     return this._mapearProyectoCompleto(nuevoProyecto, cliente, sede);
@@ -210,7 +244,235 @@ export class ProyectosService {
     );
   }
 
+  // ─── HU-48: Catálogo de agentes de monitoreo ─────────────────────────────
+
+  async listarAgentesMonitoreo(): Promise<AgenteMonitoreoItem[]> {
+    const filas = await this.db
+      .select({
+        id: agentesMonitoreo.id,
+        nombre: agentesMonitoreo.nombre,
+        descripcion: agentesMonitoreo.descripcion,
+        metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+      })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true))
+      .orderBy(agentesMonitoreo.nombre);
+
+    return filas.map((a) => ({
+      id: a.id,
+      nombre: a.nombre,
+      descripcion: a.descripcion,
+      metaPuntosPorDia: String(a.metaPuntosPorDia ?? '5'),
+    }));
+  }
+
+  // ─── HU-48: Metas de monitoreo por proyecto ───────────────────────────────
+
+  private async _obtenerPuntosTotalesProyecto(proyectoId: string): Promise<number | null> {
+    const [row] = await this.db
+      .select({ puntosTotalesMonitoreo: proyectos.puntosTotalesMonitoreo })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    return row?.puntosTotalesMonitoreo ?? null;
+  }
+
+  private _calcularResumen(
+    puntosTotalesProyecto: number | null,
+    metas: MetaMonitoreoItem[],
+  ): ResumenMetasMonitoreo {
+    const puntosAsignados = metas.reduce((acc, m) => acc + m.puntosRequeridos, 0);
+    const puntosPendientes =
+      puntosTotalesProyecto != null
+        ? Math.max(0, puntosTotalesProyecto - puntosAsignados)
+        : null;
+
+    return {
+      puntosTotalesProyecto,
+      puntosAsignados,
+      puntosPendientes,
+      agentesConMeta: metas.length,
+      excedeTotal:
+        puntosTotalesProyecto != null && puntosAsignados > puntosTotalesProyecto,
+    };
+  }
+
+  private _simularAsignacionTrasGuardado(
+    metasExistentes: MetaMonitoreoItem[],
+    payload: RegistrarMetasDto['metas'],
+  ): MetaMonitoreoItem[] {
+    const mapa = new Map(
+      metasExistentes.map((m) => [m.agenteId, m]),
+    );
+
+    for (const meta of payload) {
+      const puntos = meta.puntosRequeridos ?? meta.puntosAsignados ?? 0;
+      const prev = mapa.get(meta.agenteId);
+      mapa.set(meta.agenteId, {
+        id: prev?.id ?? '',
+        proyectoId: prev?.proyectoId ?? '',
+        agenteId: meta.agenteId,
+        agenteNombre: prev?.agenteNombre ?? '',
+        puntosRequeridos: puntos,
+        puntosAsignados: puntos,
+        metaPuntosPorDia:
+          meta.metaPuntosPorDia != null ? String(meta.metaPuntosPorDia) : prev?.metaPuntosPorDia ?? null,
+        diasCampoEstimados:
+          meta.diasCampoEstimados != null
+            ? String(meta.diasCampoEstimados)
+            : prev?.diasCampoEstimados ?? null,
+      });
+    }
+
+    return [...mapa.values()].filter((m) => m.puntosRequeridos > 0);
+  }
+
+  async listarMetas(proyectoId: string): Promise<{
+    data: MetaMonitoreoItem[];
+    resumen: ResumenMetasMonitoreo;
+  }> {
+    await this.obtenerPorId(proyectoId);
+
+    const filas = await this.db
+      .select({
+        id: proyectoMetasMonitoreo.id,
+        proyectoId: proyectoMetasMonitoreo.proyectoId,
+        agenteId: proyectoMetasMonitoreo.agenteId,
+        agenteNombre: agentesMonitoreo.nombre,
+        puntosRequeridos: proyectoMetasMonitoreo.puntosRequeridos,
+        metaPuntosPorDia: proyectoMetasMonitoreo.metaPuntosPorDia,
+        diasCampoEstimados: proyectoMetasMonitoreo.diasCampoEstimados,
+      })
+      .from(proyectoMetasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(proyectoMetasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(proyectoMetasMonitoreo.proyectoId, proyectoId))
+      .orderBy(agentesMonitoreo.nombre);
+
+    const data = filas.map((m) => ({
+      id: m.id,
+      proyectoId: m.proyectoId,
+      agenteId: m.agenteId,
+      agenteNombre: m.agenteNombre,
+      puntosRequeridos: m.puntosRequeridos,
+      puntosAsignados: m.puntosRequeridos,
+      metaPuntosPorDia: m.metaPuntosPorDia != null ? String(m.metaPuntosPorDia) : null,
+      diasCampoEstimados:
+        m.diasCampoEstimados != null ? String(Math.round(Number(m.diasCampoEstimados))) : null,
+    }));
+
+    const puntosTotales = await this._obtenerPuntosTotalesProyecto(proyectoId);
+
+    return {
+      data,
+      resumen: this._calcularResumen(puntosTotales, data),
+    };
+  }
+
+  async registrarMetas(
+    proyectoId: string,
+    dto: RegistrarMetasDto,
+  ): Promise<{ data: MetaMonitoreoItem[]; resumen: ResumenMetasMonitoreo; message: string }> {
+    await this.obtenerPorId(proyectoId);
+
+    const metasExistentes = (await this.listarMetas(proyectoId)).data;
+    const simulacion = this._simularAsignacionTrasGuardado(metasExistentes, dto.metas);
+    const resumenPrevio = this._calcularResumen(dto.puntosTotalesProyecto, simulacion);
+
+    if (resumenPrevio.excedeTotal) {
+      throw new BadRequestException({
+        message: `Los puntos asignados (${resumenPrevio.puntosAsignados}) superan el total del proyecto (${dto.puntosTotalesProyecto}).`,
+        resumen: resumenPrevio,
+      });
+    }
+
+    await this.db
+      .update(proyectos)
+      .set({
+        puntosTotalesMonitoreo: dto.puntosTotalesProyecto,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(proyectos.id, proyectoId));
+
+    const agenteIds = [...new Set(dto.metas.map((m) => m.agenteId))];
+    if (agenteIds.length !== dto.metas.length) {
+      throw new BadRequestException('No se puede repetir el mismo agente en la misma solicitud.');
+    }
+
+    const agentesEncontrados = await this.db
+      .select({ id: agentesMonitoreo.id })
+      .from(agentesMonitoreo)
+      .where(
+        and(
+          inArray(agentesMonitoreo.id, agenteIds),
+          eq(agentesMonitoreo.activo, true),
+        ),
+      );
+
+    if (agentesEncontrados.length !== agenteIds.length) {
+      throw new NotFoundException('Uno o más agentes de monitoreo no existen o están inactivos.');
+    }
+
+    const now = new Date().toISOString();
+
+    for (const meta of dto.metas) {
+      const puntosAsignados = meta.puntosRequeridos ?? meta.puntosAsignados ?? 0;
+      await this.db
+        .insert(proyectoMetasMonitoreo)
+        .values({
+          proyectoId,
+          agenteId: meta.agenteId,
+          puntosRequeridos: puntosAsignados,
+          metaPuntosPorDia: meta.metaPuntosPorDia != null ? String(meta.metaPuntosPorDia) : null,
+          diasCampoEstimados:
+            meta.diasCampoEstimados != null ? String(Math.round(meta.diasCampoEstimados)) : null,
+        })
+        .onConflictDoUpdate({
+          target: [proyectoMetasMonitoreo.proyectoId, proyectoMetasMonitoreo.agenteId],
+          set: {
+            puntosRequeridos: puntosAsignados,
+            metaPuntosPorDia: meta.metaPuntosPorDia != null ? String(meta.metaPuntosPorDia) : null,
+            diasCampoEstimados:
+              meta.diasCampoEstimados != null ? String(Math.round(meta.diasCampoEstimados)) : null,
+            updatedAt: now,
+          },
+        });
+    }
+
+    const { data, resumen } = await this.listarMetas(proyectoId);
+
+    return {
+      data,
+      resumen,
+      message: `Metas guardadas: ${dto.metas.length} agente${dto.metas.length > 1 ? 's' : ''}. ${resumen.puntosAsignados}/${resumen.puntosTotalesProyecto} puntos asignados (${resumen.puntosPendientes} pendientes).`,
+    };
+  }
+
   // ─── Helpers privados ─────────────────────────────────────────────────────
+
+  /**
+   * Resuelve un usuario válido para FKs (creado_por, asignado_por, etc.).
+   * Si el ID es placeholder o no existe, usa el primer usuario activo o null.
+   */
+  private async _resolverUsuarioId(
+    usuarioId?: string | null,
+  ): Promise<string | null> {
+    if (usuarioId && !esUsuarioPlaceholder(usuarioId)) {
+      const [existente] = await this.db
+        .select({ id: usuarios.id })
+        .from(usuarios)
+        .where(and(eq(usuarios.id, usuarioId), eq(usuarios.activo, true)))
+        .limit(1);
+      if (existente) return existente.id;
+    }
+
+    const [fallback] = await this.db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(eq(usuarios.activo, true))
+      .limit(1);
+
+    return fallback?.id ?? null;
+  }
 
   private async _generarCodigo(): Promise<string> {
     const anio = new Date().getFullYear();
@@ -289,29 +551,55 @@ export class ProyectosService {
       conflictoMap.set(a.personalId, a.proyectoNombre);
     }
 
-    // Ausencias aprobadas con fechas solapadas
-    const ausenciasConflicto = await this.db
+    // Ausencias que BLOQUEAN: aprobada + aprobado_lider (fechas solapadas)
+    const ausenciasBloqueo = await this.db
       .select({
         personalId: ausencias.personalId,
         tipo: ausencias.tipo,
         motivo: ausencias.motivo,
+        estado: ausencias.estado,
       })
       .from(ausencias)
       .where(
         and(
-          eq(ausencias.estado, 'aprobada'),
+          sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider')`,
           lte(ausencias.fechaInicio, proyecto.fechaFin),
           gte(ausencias.fechaFin, proyecto.fechaInicio),
         ),
       );
 
-    const ausenciaMap = new Map<string, string>();
-    for (const a of ausenciasConflicto) {
+    const ausenciaBloqueoMap = new Map<string, string>();
+    for (const a of ausenciasBloqueo) {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
         : 'Ausencia';
-      ausenciaMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
+      ausenciaBloqueoMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
+    }
+
+    // Ausencias que ADVIERTEN: pendiente + pendiente_rrhh (fechas solapadas)
+    const ausenciasAdvertencia = await this.db
+      .select({
+        personalId: ausencias.personalId,
+        tipo: ausencias.tipo,
+        estado: ausencias.estado,
+      })
+      .from(ausencias)
+      .where(
+        and(
+          sql`${ausencias.estado} IN ('pendiente', 'pendiente_rrhh')`,
+          lte(ausencias.fechaInicio, proyecto.fechaFin),
+          gte(ausencias.fechaFin, proyecto.fechaInicio),
+        ),
+      );
+
+    const ausenciaAdvertenciaMap = new Map<string, string>();
+    for (const a of ausenciasAdvertencia) {
+      const label = a.tipo === 'vacaciones' ? 'Vacaciones'
+        : a.tipo === 'permiso' ? 'Permiso'
+        : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : 'Ausencia';
+      ausenciaAdvertenciaMap.set(a.personalId, `${label} (${a.estado === 'pendiente' ? 'pendiente' : 'pendiente RRHH'})`);
     }
 
     const hoy = new Date();
@@ -320,7 +608,8 @@ export class ProyectosService {
     return personalList.map((p) => {
       const emo = emoMap.get(p.id);
       const conflicto = conflictoMap.get(p.id);
-      const ausencia = ausenciaMap.get(p.id);
+      const ausenciaBloqueo = ausenciaBloqueoMap.get(p.id);
+      const ausenciaAdvertencia = ausenciaAdvertenciaMap.get(p.id);
 
       // Verificar EMO
       let emoValido = false;
@@ -355,16 +644,21 @@ export class ProyectosService {
       let motivoBloqueo: string | null = null;
       let proyectoConflicto: string | null = null;
 
+      let advertenciaAusencia: string | null = null;
+
       if (!emoValido) {
         elegible = false;
         motivoBloqueo = estadoEmoLabel ?? 'Sin EMO vigente';
-      } else if (ausencia) {
+      } else if (ausenciaBloqueo) {
         elegible = false;
-        motivoBloqueo = ausencia;
+        motivoBloqueo = ausenciaBloqueo;
       } else if (conflicto) {
         elegible = false;
         motivoBloqueo = `Asignado al proyecto: ${conflicto}`;
         proyectoConflicto = conflicto;
+      } else if (ausenciaAdvertencia) {
+        // Advertencia sin bloquear
+        advertenciaAusencia = `Tiene una ausencia en trámite: ${ausenciaAdvertencia}`;
       } else if (enDescanso) {
         // Advertencia, no bloqueo duro — se marca elegible pero con nota
         estadoEmoLabel = estadoEmoLabel ?? 'EMO vigente';
@@ -381,6 +675,7 @@ export class ProyectosService {
         motivoBloqueo,
         estadoEmo: estadoEmoLabel,
         proyectoConflicto,
+        advertenciaAusencia,
         enDescansoRegimen: enDescanso,
         diasDescansoAcumulados: p.diasDescansoAcumulados,
       } as PersonalElegibilidadItem;
@@ -489,24 +784,24 @@ export class ProyectosService {
         );
       }
 
-      // 4. SM119: Verificar ausencias aprobadas en el período
-      const [ausencia] = await this.db
-        .select({ tipo: ausencias.tipo, motivo: ausencias.motivo })
+      // 4. Verificar ausencias BLOQUEANTES (aprobada + aprobado_lider) en el período
+      const [ausenciaBloqueo] = await this.db
+        .select({ tipo: ausencias.tipo, motivo: ausencias.motivo, estado: ausencias.estado })
         .from(ausencias)
         .where(
           and(
             eq(ausencias.personalId, pid),
-            eq(ausencias.estado, 'aprobada'),
+            sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider')`,
             lte(ausencias.fechaInicio, proyecto.fechaFin),
             gte(ausencias.fechaFin, proyecto.fechaInicio),
           ),
         )
         .limit(1);
 
-      if (ausencia) {
-        const tipoLabel = ausencia.tipo === 'vacaciones' ? 'Vacaciones'
-          : ausencia.tipo === 'permiso' ? 'Permiso'
-          : ausencia.tipo === 'enfermedad' ? 'Enfermedad'
+      if (ausenciaBloqueo) {
+        const tipoLabel = ausenciaBloqueo.tipo === 'vacaciones' ? 'Vacaciones'
+          : ausenciaBloqueo.tipo === 'permiso' ? 'Permiso'
+          : ausenciaBloqueo.tipo === 'enfermedad' ? 'Enfermedad'
           : 'Ausencia';
         throw new BadRequestException(
           `${nombreCompleto} tiene una ausencia registrada que coincide con las fechas del proyecto: ${tipoLabel}${ausencia.motivo ? ' - ' + ausencia.motivo : ''}.`,
@@ -550,7 +845,7 @@ export class ProyectosService {
         personalId: pid,
         rolEnProyecto: dto.rolEnProyecto ?? null,
         fechaAsignacion,
-        asignadoPor: usuarioId,
+        asignadoPor: asignadorId,
       });
 
       // 8. Actualizar disponibilidad del trabajador a 'asignado'

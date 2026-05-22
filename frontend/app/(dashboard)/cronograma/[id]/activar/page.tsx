@@ -118,15 +118,11 @@ export default function ActivarCronogramaPage({
   const [saving, setSaving]             = useState(false);
   const [apiError, setApiError]         = useState('');
 
-  // Token del localStorage (tu app lo guarda ahí tras el login)
-  const getToken = () =>
-    typeof window !== 'undefined' ? localStorage.getItem('sigma_token') ?? '' : '';
+  // Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
 
   // ── Cargar proyecto ─────────────────────────────────────────────────────────
   useEffect(() => {
-    fetch(`${API}/proyectos/${proyectoId}`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
+    fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' })
       .then(r => r.json())
       .then((data: Proyecto) => {
         setProyecto(data);
@@ -144,9 +140,7 @@ export default function ActivarCronogramaPage({
     setPreviewError('');
     try {
       const url = `${API}/cronograma/preview-bloques?sede_id=${sedeId}&fecha_inicio=${inicio}&fecha_fin=${fin}`;
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${getToken()}` },
-      });
+      const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
         const err = await res.json();
         setPreviewError(err.message ?? 'Error al calcular bloques.');
@@ -188,7 +182,7 @@ export default function ActivarCronogramaPage({
       fd.append('file', file);
       const res = await fetch(`${API}/uploads/sustento`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${getToken()}` },
+        credentials: 'include',
         body: fd,
       });
       if (!res.ok) throw new Error();
@@ -217,10 +211,8 @@ export default function ActivarCronogramaPage({
     try {
       const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/activar`, {
         method:  'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           fecha_inicio:        fechaInicio,
           fecha_fin:           fechaFin,
