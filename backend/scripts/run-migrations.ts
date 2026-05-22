@@ -13,6 +13,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const MIGRATION_FILES = [
   '0005_sync_esquema_equipos_y_alertas.sql',
   '0006_puntos_totales_monitoreo.sql',
+  '0008_seed_tipos_habilitacion.sql',
 ];
 
 function parseStatements(raw: string): string[] {

@@ -19,6 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "db:migrate": "ts-node scripts/run-migrations.ts",
+    "db:seed:hu08": "ts-node scripts/seed-hu08-prueba.ts",
+    "db:seed:hu08:completo": "ts-node scripts/seed-hu08-completo.ts",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts"
   },
   "dependencies": {

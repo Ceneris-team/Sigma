@@ -54,6 +54,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Personal',
         subItems: [
           { label: 'Ver personal',  href: '/personal' },
+          { label: 'Habilitaciones', href: '/personal/habilitaciones' },
           { label: 'Ver EMOs',      href: '/personal/emos' },
           { label: 'Alertas EMO',   href: '/personal/alertas' },
         ],
