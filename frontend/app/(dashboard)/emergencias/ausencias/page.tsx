@@ -15,12 +15,16 @@ import type { PersonalItem } from '@/modules/personal/types';
 import { ausenciasService } from '@/modules/ausencias/ausencias.service';
 import { PanelImpactoEntrega } from '@/modules/ausencias/components/PanelImpactoEntrega';
 import { PanelReemplazos } from '@/modules/ausencias/components/PanelReemplazos';
+import { PanelControlAusenciasHu10 } from '@/modules/ausencias/components/PanelControlAusenciasHu10'; // HU-10
+import { TablaRegistroRecienteHu10 } from '@/modules/ausencias/components/TablaRegistroRecienteHu10'; // HU-10
 import type {
+  ControlAusenciasHu10,
   CrearAusenciaUrgenteResponse,
   ImpactoProyecto,
   PreviewAusenciaUrgenteResponse,
+  RegistroAusenciaHu10Item,
   ReemplazoSugerido,
-  TipoAusenciaUrgente,
+  TipoAusenciaRegistro,
 } from '@/modules/ausencias/ausencias.types';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
@@ -39,7 +43,7 @@ export default function AusenciasUrgentesPage() {
   const [trabajadores, setTrabajadores] = useState<PersonalItem[]>([]);
   const [loadingLista, setLoadingLista] = useState(true);
   const [personalId, setPersonalId] = useState('');
-  const [tipo, setTipo] = useState<TipoAusenciaUrgente>('enfermedad');
+  const [tipo, setTipo] = useState<TipoAusenciaRegistro>('enfermedad');
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
   const [motivo, setMotivo] = useState('');
@@ -55,11 +59,33 @@ export default function AusenciasUrgentesPage() {
   const [asignadosOk, setAsignadosOk] = useState<Set<string>>(() => new Set());
   const [mensajeAsignacion, setMensajeAsignacion] = useState<string | null>(null);
 
+  // HU-10 — panel y tabla (no alteran el formulario HU-45)
+  const [controlHu10, setControlHu10] = useState<ControlAusenciasHu10 | null>(null);
+  const [registroHu10, setRegistroHu10] = useState<RegistroAusenciaHu10Item[]>([]);
+  const [loadingHu10, setLoadingHu10] = useState(true);
+
   const puedeRegistrar =
     usuario?.rol?.nombre === 'lider_proyecto' ||
     usuario?.rol?.nombre === 'administrador' ||
     tienePermiso('ausencias', 'registrar') ||
     tienePermiso('ausencias', 'aprobar');
+
+  // HU-10 — cargar contadores y registro reciente (también tras registrar HU-45)
+  const cargarDatosHu10 = useCallback(async () => {
+    setLoadingHu10(true);
+    try {
+      const [panel, registro] = await Promise.all([
+        ausenciasService.getControlPanelHu10(),
+        ausenciasService.getRegistroRecienteHu10(),
+      ]);
+      setControlHu10(panel);
+      setRegistroHu10(registro);
+    } catch {
+      /* panel HU-10 opcional si falla la API */
+    } finally {
+      setLoadingHu10(false);
+    }
+  }, []);
 
   useEffect(() => {
     const hoy = fechaHoyLocal();
@@ -68,6 +94,29 @@ export default function AusenciasUrgentesPage() {
       setFechaInicio(hoy);
       setFechaFin(hoy);
     });
+
+    let cancelled = false;
+    void (async () => {
+      setLoadingHu10(true);
+      try {
+        const [panel, registro] = await Promise.all([
+          ausenciasService.getControlPanelHu10(),
+          ausenciasService.getRegistroRecienteHu10(),
+        ]);
+        if (!cancelled) {
+          setControlHu10(panel);
+          setRegistroHu10(registro);
+        }
+      } catch {
+        /* panel HU-10 opcional si falla la API */
+      } finally {
+        if (!cancelled) setLoadingHu10(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -101,6 +150,9 @@ export default function AusenciasUrgentesPage() {
   }, [preview, resultado, trabajadores, personalId]);
 
   const previewListo = !!personalId && !!fechaInicio && !!fechaFin && fechaFin >= fechaInicio;
+
+  // HU-10 — evidencia obligatoria solo para interrupción inmediata (HU-45)
+  const requiereEvidencia = tipo === 'enfermedad' || tipo === 'emergencia';
 
   const proyectosVista: ImpactoProyecto[] = resultado
     ? (resultado.proyectosAfectados ?? [])
@@ -178,12 +230,13 @@ export default function AusenciasUrgentesPage() {
         motivo: motivo.trim() || undefined,
       });
 
-      if (archivo) {
+      if (requiereEvidencia && archivo) {
         await ausenciasService.adjuntarRespaldo(res.id, archivo);
       }
 
       setResultado(res);
       setPreview(null);
+      void cargarDatosHu10(); // HU-10
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al registrar la ausencia');
     } finally {
@@ -272,9 +325,14 @@ export default function AusenciasUrgentesPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-3">
+          {/* HU-10 — encima del formulario HU-45 */}
+          <PanelControlAusenciasHu10 data={controlHu10} loading={loadingHu10} />
+          <TablaRegistroRecienteHu10 filas={registroHu10} loading={loadingHu10} />
+
         <form
           onSubmit={handleSubmit}
-          className={`space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#0e1c2f] lg:col-span-3 ${mounted && !puedeRegistrar ? 'pointer-events-none opacity-60' : ''}`}
+          className={`space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#0e1c2f] ${mounted && !puedeRegistrar ? 'pointer-events-none opacity-60' : ''}`}
         >
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-slate-800 dark:text-[#8ab4cc]">
             <IconAlertTriangle size={18} className="text-red-500" />
@@ -314,14 +372,16 @@ export default function AusenciasUrgentesPage() {
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-[#7a9ab5]">
-              Tipo de emergencia
+              Categoría de ausencia
             </label>
             <select
               value={tipo}
-              onChange={(e) => setTipo(e.target.value as TipoAusenciaUrgente)}
+              onChange={(e) => setTipo(e.target.value as TipoAusenciaRegistro)}
               disabled={!!resultado}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#8ab4cc]"
             >
+              <option value="permiso">Permiso personal</option>
+              <option value="vacaciones">Vacaciones</option>
               <option value="enfermedad">Enfermedad</option>
               <option value="emergencia">Emergencia personal / accidente</option>
             </select>
@@ -370,6 +430,7 @@ export default function AusenciasUrgentesPage() {
             />
           </div>
 
+          {requiereEvidencia && (
           <div>
             <p className="mb-2 text-[12px] font-medium text-slate-600">Módulo de evidencia digital</p>
             <label
@@ -391,6 +452,13 @@ export default function AusenciasUrgentesPage() {
               )}
             </label>
           </div>
+          )}
+
+          {!requiereEvidencia && !resultado && (
+            <p className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-200">
+              Permiso y vacaciones quedan en estado Pendiente RRHH hasta aprobación en la app móvil.
+            </p>
+          )}
 
           {!resultado && (
             <div className="space-y-2">
@@ -431,6 +499,7 @@ export default function AusenciasUrgentesPage() {
             </button>
           )}
         </form>
+        </div>
 
         <aside className="space-y-4 lg:col-span-2">
           <PanelImpactoEntrega

@@ -1,11 +1,13 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import type {
   AusenciaItem,
+  ControlAusenciasHu10,
   CrearAusenciaUrgenteResponse,
   PreviewAusenciaUrgenteResponse,
+  RegistroAusenciaHu10Item,
   SaldoVacacionesResponse,
   TipoAusenciaPlanificada,
-  TipoAusenciaUrgente,
+  TipoAusenciaRegistro,
 } from './ausencias.types';
 
 function toError(err: unknown): Error {
@@ -43,7 +45,7 @@ export const ausenciasService = {
 
   crearUrgente: async (data: {
     personalId: string;
-    tipo: TipoAusenciaUrgente;
+    tipo: TipoAusenciaRegistro;
     fechaInicio: string;
     fechaFin: string;
     motivo?: string;
@@ -83,6 +85,24 @@ export const ausenciasService = {
   getAusenciasPorPersonal: async (personalId: string): Promise<AusenciaItem[]> => {
     try {
       return await apiFetch(`/ausencias/personal/${personalId}`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  // HU-10 — panel de control (contadores)
+  getControlPanelHu10: async (): Promise<ControlAusenciasHu10> => {
+    try {
+      return await apiFetch('/ausencias/control-panel');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  // HU-10 — tabla registro reciente
+  getRegistroRecienteHu10: async (): Promise<RegistroAusenciaHu10Item[]> => {
+    try {
+      return await apiFetch('/ausencias/registro-reciente');
     } catch (e) {
       throw toError(e);
     }

@@ -11,7 +11,11 @@ import {
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
-import { CalendarioDisponibilidad } from './CalendarioDisponibilidad';
+import {
+  CalendarioDisponibilidad,
+  type CategoriaAusenciaCalendario,
+  type EventoCalendario,
+} from './CalendarioDisponibilidad'; // HU-10
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
 
 type EventoCalendario = {
@@ -253,14 +257,23 @@ function DrawerBody({
   const Icon   = cfg.icon;
   const activo = data.activo;
 
-  // Preparar eventos para el calendario
+  // HU-10 — eventos del calendario por tipo y fuente
   const eventosCalendario = useMemo(() => {
+    const cats = new Set<CategoriaAusenciaCalendario>([
+      'permiso',
+      'vacaciones',
+      'enfermedad',
+      'emergencia',
+    ]);
     const evs: EventoCalendario[] = [];
     for (const a of ausencias) {
+      if (!cats.has(a.tipo as CategoriaAusenciaCalendario)) continue;
       evs.push({
         fechaInicio: a.fechaInicio,
         fechaFin: a.fechaFin,
-        tipo: a.estado === 'aprobada' || a.estado === 'aprobado_lider' ? 'ausencia_aprobada' : 'ausencia_pendiente',
+        categoria: a.tipo as CategoriaAusenciaCalendario,
+        aprobada: a.estado === 'aprobada' || a.estado === 'aprobado_lider',
+        fuente: a.fuente,
         label: a.tipo,
       });
     }
