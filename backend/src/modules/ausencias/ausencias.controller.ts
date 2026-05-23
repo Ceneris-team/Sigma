@@ -61,6 +61,13 @@ export class AusenciasController {
     return this.ausenciasHu10PanelService.getRegistroReciente();
   }
 
+  // HU-10: Historial de faltas de un monitorista (modal al clic en registro reciente)
+  @Get('personal/:id/historial-faltas')
+  @UseGuards(JwtAuthGuard)
+  async getHistorialFaltasHu10(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ausenciasHu10PanelService.getHistorialFaltas(id);
+  }
+
   /**
    * HU-44: Registrar permiso o vacaciones.
    * Solo Líder de Proyecto puede crear ausencias manualmente.

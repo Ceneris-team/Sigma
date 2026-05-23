@@ -8,6 +8,10 @@ import { usuarios, personal } from '../../db/schema/auth';
 import { proyectos, proyectoPersonal } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { CrearAusenciaDto } from './dto/crear-ausencia.dto';
+import {
+  buscarAusenciaContenedora,
+  mensajeConflictoAusencia,
+} from './ausencias-solape.logic';
 
 @Injectable()
 export class AusenciasService {
@@ -37,24 +41,14 @@ export class AusenciasService {
       throw new BadRequestException('La fecha de fin debe ser mayor o igual a la fecha de inicio.');
     }
 
-    // Verificar conflictos con ausencias existentes en estado bloqueante
-    const [conflicto] = await this.db
-      .select({ id: ausencias.id, tipo: ausencias.tipo, estado: ausencias.estado })
-      .from(ausencias)
-      .where(
-        and(
-          eq(ausencias.personalId, dto.personalId),
-          eq(ausencias.estado, 'aprobada'),
-          lte(ausencias.fechaInicio, dto.fechaFin),
-          gte(ausencias.fechaFin, dto.fechaInicio),
-        ),
-      )
-      .limit(1);
-
+    const conflicto = await buscarAusenciaContenedora(
+      this.db,
+      dto.personalId,
+      dto.fechaInicio,
+      dto.fechaFin,
+    );
     if (conflicto) {
-      throw new BadRequestException(
-        `El trabajador ya tiene una ausencia aprobada (${conflicto.tipo}) en ese rango de fechas.`,
-      );
+      throw new BadRequestException(mensajeConflictoAusencia(conflicto));
     }
 
     // Insertar la ausencia con estado inicial "pendiente"

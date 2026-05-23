@@ -38,6 +38,27 @@ export interface RegistroAusenciaHu10Item {
   documentoRespaldoUrl: string | null;
   documentoRespaldoNombre: string | null;
   createdAt: string;
+  faltasAcumuladas: number;
+  proyectos: Array<{ codigo: string; nombre: string }>;
+}
+
+export interface HistorialFaltaHu10Item {
+  id: string;
+  tipo: string;
+  tipoLabel: string;
+  estado: string;
+  estadoLabel: string;
+  fuente: FuenteAusencia;
+  fechaInicio: string;
+  fechaFin: string;
+  proyectos: Array<{ codigo: string; nombre: string }>;
+  createdAt: string;
+}
+
+export interface HistorialFaltasHu10Response {
+  personalId: string;
+  monitoristaNombre: string;
+  faltas: HistorialFaltaHu10Item[];
 }
 
 export interface SaldoVacacionesResponse {

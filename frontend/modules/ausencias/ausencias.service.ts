@@ -4,6 +4,7 @@ import type {
   ControlAusenciasHu10,
   CrearAusenciaUrgenteResponse,
   PreviewAusenciaUrgenteResponse,
+  HistorialFaltasHu10Response,
   RegistroAusenciaHu10Item,
   SaldoVacacionesResponse,
   TipoAusenciaPlanificada,
@@ -103,6 +104,16 @@ export const ausenciasService = {
   getRegistroRecienteHu10: async (): Promise<RegistroAusenciaHu10Item[]> => {
     try {
       return await apiFetch('/ausencias/registro-reciente');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  getHistorialFaltasHu10: async (
+    personalId: string,
+  ): Promise<HistorialFaltasHu10Response> => {
+    try {
+      return await apiFetch(`/ausencias/personal/${personalId}/historial-faltas`);
     } catch (e) {
       throw toError(e);
     }

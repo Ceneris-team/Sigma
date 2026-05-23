@@ -29,6 +29,10 @@ import {
   esEstadoCancelado,
   mapEstadoSync,
 } from './ausencias-sync.logic';
+import {
+  buscarAusenciaContenedora,
+  mensajeConflictoAusencia,
+} from './ausencias-solape.logic';
 
 export interface SyncAusenciaRrhhResponse {
   id: string;
@@ -79,6 +83,17 @@ export class AusenciasSyncService {
     const estado = mapEstadoSync(dto.estado, dto.accion);
     const now = new Date().toISOString();
     const existente = await this._buscarAusenciaExistente(dto, personalId);
+
+    const conflicto = await buscarAusenciaContenedora(
+      this.db,
+      personalId,
+      dto.fechaInicio,
+      dto.fechaFin,
+      existente?.id,
+    );
+    if (conflicto) {
+      throw new BadRequestException(mensajeConflictoAusencia(conflicto));
+    }
 
     const valores = {
       personalId,

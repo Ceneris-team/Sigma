@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { and, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { format } from 'date-fns';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
@@ -31,6 +31,30 @@ export interface RegistroAusenciaHu10Item {
   documentoRespaldoUrl: string | null;
   documentoRespaldoNombre: string | null;
   createdAt: string;
+  /** Total de ausencias no rechazadas del monitorista (faltas acumuladas) */
+  faltasAcumuladas: number;
+  /** Proyectos activos del monitorista que solapan con el rango de la ausencia */
+  proyectos: Array<{ codigo: string; nombre: string }>;
+}
+
+/** HU-10 — Una falta en el historial del monitorista (sin contador) */
+export interface HistorialFaltaHu10Item {
+  id: string;
+  tipo: string;
+  tipoLabel: string;
+  estado: string;
+  estadoLabel: string;
+  fuente: 'manual' | 'sync_rrhh';
+  fechaInicio: string;
+  fechaFin: string;
+  proyectos: Array<{ codigo: string; nombre: string }>;
+  createdAt: string;
+}
+
+export interface HistorialFaltasHu10Response {
+  personalId: string;
+  monitoristaNombre: string;
+  faltas: HistorialFaltaHu10Item[];
 }
 
 @Injectable()
@@ -84,9 +108,9 @@ export class AusenciasHu10PanelService {
     };
   }
 
-  // HU-10: tabla de registro reciente
+  // HU-10: tabla de registro reciente (un monitorista = una fila, la ausencia más reciente)
   async getRegistroReciente(limit = 20): Promise<RegistroAusenciaHu10Item[]> {
-    const rows = await this.db
+    const rowsRecientes = await this.db
       .select({
         id: ausencias.id,
         personalId: ausencias.personalId,
@@ -104,18 +128,52 @@ export class AusenciasHu10PanelService {
       .from(ausencias)
       .innerJoin(personal, eq(ausencias.personalId, personal.id))
       .orderBy(desc(ausencias.createdAt))
-      .limit(limit);
+      .limit(limit * 8);
+
+    const vistos = new Set<string>();
+    const rows: typeof rowsRecientes = [];
+    for (const row of rowsRecientes) {
+      if (vistos.has(row.personalId)) continue;
+      vistos.add(row.personalId);
+      rows.push(row);
+      if (rows.length >= limit) break;
+    }
+
+    rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    const personalIds = rows.map((r) => r.personalId);
+    const faltasPorPersonal = new Map<string, number>();
+
+    if (personalIds.length > 0) {
+      const conteos = await this.db
+        .select({
+          personalId: ausencias.personalId,
+          total: sql<number>`count(*)::int`,
+        })
+        .from(ausencias)
+        .where(
+          and(
+            inArray(ausencias.personalId, personalIds),
+            ne(ausencias.estado, 'rechazada'),
+          ),
+        )
+        .groupBy(ausencias.personalId);
+
+      for (const c of conteos) {
+        faltasPorPersonal.set(c.personalId, c.total);
+      }
+    }
 
     const resultado: RegistroAusenciaHu10Item[] = [];
 
     for (const row of rows) {
-      const proyectosAfectados = await this._proyectosActivosSolapados(
+      const proyectosDetalle = await this._proyectosActivosSolapadosDetalle(
         row.personalId,
         row.fechaInicio,
         row.fechaFin,
       );
       const impactoAlto =
-        row.estado === 'aprobada' && proyectosAfectados.length > 0;
+        row.estado === 'aprobada' && proyectosDetalle.length > 0;
 
       resultado.push({
         id: row.id,
@@ -132,10 +190,77 @@ export class AusenciasHu10PanelService {
         documentoRespaldoUrl: row.documentoRespaldoUrl,
         documentoRespaldoNombre: row.documentoRespaldoNombre,
         createdAt: row.createdAt,
+        faltasAcumuladas: faltasPorPersonal.get(row.personalId) ?? 1,
+        proyectos: proyectosDetalle,
       });
     }
 
     return resultado;
+  }
+
+  // HU-10: historial completo de faltas de un monitorista
+  async getHistorialFaltas(personalId: string): Promise<HistorialFaltasHu10Response> {
+    const [trabajador] = await this.db
+      .select({
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+      })
+      .from(personal)
+      .where(eq(personal.id, personalId))
+      .limit(1);
+
+    if (!trabajador) {
+      return {
+        personalId,
+        monitoristaNombre: 'Monitorista',
+        faltas: [],
+      };
+    }
+
+    const rows = await this.db
+      .select({
+        id: ausencias.id,
+        tipo: ausencias.tipo,
+        estado: ausencias.estado,
+        fuente: ausencias.fuente,
+        fechaInicio: ausencias.fechaInicio,
+        fechaFin: ausencias.fechaFin,
+        createdAt: ausencias.createdAt,
+      })
+      .from(ausencias)
+      .where(
+        and(eq(ausencias.personalId, personalId), ne(ausencias.estado, 'rechazada')),
+      )
+      .orderBy(desc(ausencias.createdAt));
+
+    const faltas: HistorialFaltaHu10Item[] = [];
+
+    for (const row of rows) {
+      const proyectosDetalle = await this._proyectosActivosSolapadosDetalle(
+        personalId,
+        row.fechaInicio,
+        row.fechaFin,
+      );
+
+      faltas.push({
+        id: row.id,
+        tipo: row.tipo,
+        tipoLabel: this._tipoLabel(row.tipo),
+        estado: row.estado,
+        estadoLabel: this._estadoLabel(row.estado),
+        fuente: row.fuente,
+        fechaInicio: row.fechaInicio,
+        fechaFin: row.fechaFin,
+        proyectos: proyectosDetalle,
+        createdAt: row.createdAt,
+      });
+    }
+
+    return {
+      personalId,
+      monitoristaNombre: `${trabajador.nombres} ${trabajador.apellidos}`,
+      faltas,
+    };
   }
 
   // HU-10: proyectos activos que solapan con el rango de la ausencia
@@ -144,8 +269,24 @@ export class AusenciasHu10PanelService {
     fechaInicio: string,
     fechaFin: string,
   ): Promise<string[]> {
+    const rows = await this._proyectosActivosSolapadosDetalle(
+      personalId,
+      fechaInicio,
+      fechaFin,
+    );
+    return rows.map((r) => r.codigo);
+  }
+
+  private async _proyectosActivosSolapadosDetalle(
+    personalId: string,
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<Array<{ codigo: string; nombre: string }>> {
     const rows = await this.db
-      .select({ proyectoId: proyectos.id })
+      .select({
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+      })
       .from(proyectoPersonal)
       .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .where(
@@ -156,9 +297,13 @@ export class AusenciasHu10PanelService {
           lte(proyectos.fechaInicio, fechaFin),
           gte(proyectos.fechaFin, fechaInicio),
         ),
-      );
+      )
+      .orderBy(proyectos.codigo);
 
-    return rows.map((r) => r.proyectoId);
+    return rows.map((r) => ({
+      codigo: r.codigo ?? 'SIN-CODIGO',
+      nombre: r.nombre,
+    }));
   }
 
   private _tipoLabel(tipo: string): string {

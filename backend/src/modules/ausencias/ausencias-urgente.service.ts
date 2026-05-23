@@ -18,6 +18,10 @@ import { HabilitacionesService } from '../personal/habilitaciones.service';
 import { EmailService } from '../emos-sync/services/email.service';
 import { CrearAusenciaUrgenteDto } from './dto/crear-ausencia-urgente.dto';
 import {
+  buscarAusenciaContenedora,
+  mensajeConflictoAusencia,
+} from './ausencias-solape.logic';
+import {
   calcularImpactoProyecto,
   type ImpactoProyectoResult,
 } from './ausencias-impacto.logic';
@@ -110,23 +114,14 @@ export class AusenciasUrgenteService {
       throw new BadRequestException('La fecha de fin debe ser mayor o igual a la de inicio.');
     }
 
-    const [conflicto] = await this.db
-      .select({ id: ausencias.id, tipo: ausencias.tipo })
-      .from(ausencias)
-      .where(
-        and(
-          eq(ausencias.personalId, dto.personalId),
-          sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider', 'pendiente', 'pendiente_rrhh')`,
-          lte(ausencias.fechaInicio, dto.fechaFin),
-          gte(ausencias.fechaFin, dto.fechaInicio),
-        ),
-      )
-      .limit(1);
-
+    const conflicto = await buscarAusenciaContenedora(
+      this.db,
+      dto.personalId,
+      dto.fechaInicio,
+      dto.fechaFin,
+    );
     if (conflicto) {
-      throw new BadRequestException(
-        `Ya existe una ausencia (${conflicto.tipo}) que solapa con las fechas indicadas.`,
-      );
+      throw new BadRequestException(mensajeConflictoAusencia(conflicto));
     }
 
     const ahora = new Date().toISOString();
