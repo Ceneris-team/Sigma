@@ -152,6 +152,59 @@ export class EmailService {
     console.log(`[SIGMA:HU-45] Email ausencia urgente enviado para ${params.trabajadorNombre}`);
   }
 
+  // HU-10 — notificación al Líder cuando RRHH sincroniza ausencia con proyecto activo
+  async enviarAlertaAusenciaRrhhSync(params: {
+    trabajadorNombre: string;
+    tipoAusencia: string;
+    fechaInicio: string;
+    fechaFin: string;
+    proyectos: Array<{ nombre: string; mensajeAlerta: string }>;
+  }): Promise<void> {
+    const lider = this.configService.get<string>('AUSENCIA_EMAIL_LIDER') ?? '';
+    const fallback = this.configService.get<string>('ALERT_EMAIL_TO') ?? '';
+    const destinatarios = [lider, fallback].filter(Boolean).join(', ');
+
+    if (!destinatarios) {
+      console.warn(
+        '[SIGMA:HU-10] Sin destinatarios (AUSENCIA_EMAIL_LIDER / ALERT_EMAIL_TO)',
+      );
+      return;
+    }
+
+    const tipoLabels: Record<string, string> = {
+      permiso: 'Permiso personal',
+      vacaciones: 'Vacaciones',
+      enfermedad: 'Enfermedad',
+      emergencia: 'Emergencia',
+    };
+    const tipoLabel = tipoLabels[params.tipoAusencia] ?? params.tipoAusencia;
+    const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
+    const subject = `[SIGMA][RRHH] Ausencia ${tipoLabel}: ${params.trabajadorNombre}`;
+
+    const lineasProyectos = params.proyectos.map(
+      (p) => `• ${p.nombre}: ${p.mensajeAlerta}`,
+    );
+
+    const text = [
+      'NOTIFICACIÓN — Ausencia sincronizada desde RRHH',
+      '',
+      `Trabajador: ${params.trabajadorNombre}`,
+      `Tipo de ausencia: ${tipoLabel}`,
+      `Fechas: ${params.fechaInicio} al ${params.fechaFin}`,
+      '',
+      'Proyectos activos afectados:',
+      ...lineasProyectos,
+      '',
+      'Revise la programación y tome acción de inmediato.',
+      '— Sistema SIGMA, Módulo de Personal (HU-10)',
+    ].join('\n');
+
+    await this.transporter.sendMail({ from, to: destinatarios, subject, text });
+    console.log(
+      `[SIGMA:HU-10] Email ausencia RRHH enviado para ${params.trabajadorNombre}`,
+    );
+  }
+
   /** HU-46 — notificar al trabajador que su solicitud fue rechazada */
   async enviarNotificacionRechazo(params: {
     destinatarioEmail: string;

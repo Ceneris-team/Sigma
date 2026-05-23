@@ -50,7 +50,9 @@ export default function SolicitudesAusenciaPage() {
   }, [puedeVer]);
 
   useEffect(() => {
-    fetchBandeja();
+    queueMicrotask(() => {
+      void fetchBandeja();
+    });
   }, [fetchBandeja]);
 
   const handleAprobar = async (id: string, esRrhh: boolean) => {

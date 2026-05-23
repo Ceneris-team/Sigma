@@ -24,8 +24,12 @@ export function useContadorSolicitudes() {
   }, [usuario?.rol?.nombre]);
 
   useEffect(() => {
-    fetchCount();
-    const interval = setInterval(fetchCount, 30000);
+    queueMicrotask(() => {
+      void fetchCount();
+    });
+    const interval = setInterval(() => {
+      void fetchCount();
+    }, 30000);
     return () => clearInterval(interval);
   }, [fetchCount]);
 

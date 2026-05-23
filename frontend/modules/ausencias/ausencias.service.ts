@@ -1,14 +1,17 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import type {
   AusenciaItem,
+  AprobarRrhhPayload,
   BandejaAusenciaItem,
+  ControlAusenciasHu10,
   CrearAusenciaUrgenteResponse,
+  HistorialFaltasHu10Response,
   PreviewAusenciaUrgenteResponse,
+  RegistroAusenciaHu10Item,
   SaldoVacacionesResponse,
   TipoAusenciaPlanificada,
-  TipoAusenciaUrgente,
+  TipoAusenciaRegistro,
   ValidarLiderPayload,
-  AprobarRrhhPayload,
 } from './ausencias.types';
 
 function toError(err: unknown): Error {
@@ -46,7 +49,7 @@ export const ausenciasService = {
 
   crearUrgente: async (data: {
     personalId: string;
-    tipo: TipoAusenciaUrgente;
+    tipo: TipoAusenciaRegistro;
     fechaInicio: string;
     fechaFin: string;
     motivo?: string;
@@ -91,8 +94,34 @@ export const ausenciasService = {
     }
   },
 
-  // ─── HU-46: Flujo de aprobación ───────────────────────────────────────────
+  // HU-10
+  getControlPanelHu10: async (): Promise<ControlAusenciasHu10> => {
+    try {
+      return await apiFetch('/ausencias/control-panel');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
 
+  getRegistroRecienteHu10: async (): Promise<RegistroAusenciaHu10Item[]> => {
+    try {
+      return await apiFetch('/ausencias/registro-reciente');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  getHistorialFaltasHu10: async (
+    personalId: string,
+  ): Promise<HistorialFaltasHu10Response> => {
+    try {
+      return await apiFetch(`/ausencias/personal/${personalId}/historial-faltas`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  // HU-46
   listarBandeja: async (): Promise<BandejaAusenciaItem[]> => {
     try {
       return await apiFetch('/ausencias/bandeja');
@@ -110,17 +139,29 @@ export const ausenciasService = {
     }
   },
 
-  validarLider: async (ausenciaId: string, payload: ValidarLiderPayload): Promise<{ id: string; mensaje: string }> => {
+  validarLider: async (
+    ausenciaId: string,
+    payload: ValidarLiderPayload,
+  ): Promise<{ id: string; mensaje: string }> => {
     try {
-      return await apiFetch(`/ausencias/${ausenciaId}/validar-lider`, { method: 'PATCH', body: payload });
+      return await apiFetch(`/ausencias/${ausenciaId}/validar-lider`, {
+        method: 'PATCH',
+        body: payload,
+      });
     } catch (e) {
       throw toError(e);
     }
   },
 
-  aprobarRrhh: async (ausenciaId: string, payload: AprobarRrhhPayload): Promise<{ id: string; mensaje: string }> => {
+  aprobarRrhh: async (
+    ausenciaId: string,
+    payload: AprobarRrhhPayload,
+  ): Promise<{ id: string; mensaje: string }> => {
     try {
-      return await apiFetch(`/ausencias/${ausenciaId}/aprobar-rrhh`, { method: 'PATCH', body: payload });
+      return await apiFetch(`/ausencias/${ausenciaId}/aprobar-rrhh`, {
+        method: 'PATCH',
+        body: payload,
+      });
     } catch (e) {
       throw toError(e);
     }

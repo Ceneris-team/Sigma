@@ -23,7 +23,11 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { LiderProyectoGuard } from './guards/lider-proyecto.guard';
 import { AusenciasService } from './ausencias.service';
 import { AusenciasUrgenteService } from './ausencias-urgente.service';
+import { AusenciasSyncService } from './ausencias-sync.service'; // HU-10
+import { AusenciasHu10PanelService } from './ausencias-hu10-panel.service'; // HU-10
+import { RrhhApiKeyGuard } from './guards/rrhh-api-key.guard'; // HU-10
 import { CrearAusenciaDto } from './dto/crear-ausencia.dto';
+import { SyncAusenciaRrhhDto } from './dto/sync-ausencia-rrhh.dto'; // HU-10
 import { CrearAusenciaUrgenteDto } from './dto/crear-ausencia-urgente.dto';
 import { PreviewAusenciaUrgenteDto } from './dto/preview-ausencia-urgente.dto';
 import { ValidarLiderDto, AprobarRrhhDto } from './dto/flujo-aprobacion.dto';
@@ -35,7 +39,39 @@ export class AusenciasController {
   constructor(
     private readonly ausenciasService: AusenciasService,
     private readonly ausenciasUrgenteService: AusenciasUrgenteService,
+    private readonly ausenciasSyncService: AusenciasSyncService, // HU-10
+    private readonly ausenciasHu10PanelService: AusenciasHu10PanelService, // HU-10
   ) {}
+
+  // HU-10: Webhook sincronización RRHH (API key, sin JWT)
+  @Public()
+  @Post('sync')
+  @UseGuards(RrhhApiKeyGuard)
+  @HttpCode(HttpStatus.OK)
+  async syncFromRrhh(@Body() dto: SyncAusenciaRrhhDto) {
+    return this.ausenciasSyncService.sincronizar(dto);
+  }
+
+  // HU-10: Contadores del panel de control
+  @Get('control-panel')
+  @UseGuards(JwtAuthGuard)
+  async getControlPanelHu10() {
+    return this.ausenciasHu10PanelService.getControlPanel();
+  }
+
+  // HU-10: Registro reciente para tabla
+  @Get('registro-reciente')
+  @UseGuards(JwtAuthGuard)
+  async getRegistroRecienteHu10() {
+    return this.ausenciasHu10PanelService.getRegistroReciente();
+  }
+
+  // HU-10: Historial de faltas de un monitorista (modal al clic en registro reciente)
+  @Get('personal/:id/historial-faltas')
+  @UseGuards(JwtAuthGuard)
+  async getHistorialFaltasHu10(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ausenciasHu10PanelService.getHistorialFaltas(id);
+  }
 
   /**
    * HU-44: Registrar permiso o vacaciones.

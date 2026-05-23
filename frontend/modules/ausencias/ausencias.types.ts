@@ -1,5 +1,8 @@
 export type TipoAusenciaPlanificada = 'permiso' | 'vacaciones';
 export type TipoAusenciaUrgente = 'enfermedad' | 'emergencia';
+/** HU-10 — los 4 tipos en el formulario de registro (campo + RRHH) */
+export type TipoAusenciaRegistro = TipoAusenciaPlanificada | TipoAusenciaUrgente;
+export type FuenteAusencia = 'manual' | 'sync_rrhh'; // HU-10
 
 export interface AusenciaItem {
   id: string;
@@ -8,8 +11,54 @@ export interface AusenciaItem {
   fechaFin: string;
   estado: string;
   motivo: string | null;
+  fuente?: FuenteAusencia; // HU-10
   documentoRespaldoUrl?: string | null;
   documentoRespaldoNombre?: string | null;
+}
+
+// HU-10 — panel y tabla en página de ausencias
+export interface ControlAusenciasHu10 {
+  totalPersonal: number;
+  ausenciasHoy: number;
+  impactoCriticoProyectos: number;
+}
+
+export interface RegistroAusenciaHu10Item {
+  id: string;
+  personalId: string;
+  monitoristaNombre: string;
+  tipo: string;
+  tipoLabel: string;
+  estado: string;
+  estadoLabel: string;
+  impacto: 'ALTA' | 'Ninguno';
+  fuente: FuenteAusencia;
+  fechaInicio: string;
+  fechaFin: string;
+  documentoRespaldoUrl: string | null;
+  documentoRespaldoNombre: string | null;
+  createdAt: string;
+  faltasAcumuladas: number;
+  proyectos: Array<{ codigo: string; nombre: string }>;
+}
+
+export interface HistorialFaltaHu10Item {
+  id: string;
+  tipo: string;
+  tipoLabel: string;
+  estado: string;
+  estadoLabel: string;
+  fuente: FuenteAusencia;
+  fechaInicio: string;
+  fechaFin: string;
+  proyectos: Array<{ codigo: string; nombre: string }>;
+  createdAt: string;
+}
+
+export interface HistorialFaltasHu10Response {
+  personalId: string;
+  monitoristaNombre: string;
+  faltas: HistorialFaltaHu10Item[];
 }
 
 export interface BandejaAusenciaItem {

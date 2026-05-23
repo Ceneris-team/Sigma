@@ -18,9 +18,14 @@ import { HabilitacionesService } from '../personal/habilitaciones.service';
 import { EmailService } from '../emos-sync/services/email.service';
 import { CrearAusenciaUrgenteDto } from './dto/crear-ausencia-urgente.dto';
 import {
+  buscarAusenciaContenedora,
+  mensajeConflictoAusencia,
+} from './ausencias-solape.logic';
+import {
   calcularImpactoProyecto,
   type ImpactoProyectoResult,
 } from './ausencias-impacto.logic';
+import { disponibilidadPorTipoAusencia } from './ausencias-sync.logic'; // HU-10
 
 export interface ReemplazoSugerido {
   personalId: string;
@@ -109,26 +114,21 @@ export class AusenciasUrgenteService {
       throw new BadRequestException('La fecha de fin debe ser mayor o igual a la de inicio.');
     }
 
-    const [conflicto] = await this.db
-      .select({ id: ausencias.id, tipo: ausencias.tipo })
-      .from(ausencias)
-      .where(
-        and(
-          eq(ausencias.personalId, dto.personalId),
-          sql`${ausencias.estado} IN ('aprobada', 'aprobado_lider', 'pendiente', 'pendiente_rrhh')`,
-          lte(ausencias.fechaInicio, dto.fechaFin),
-          gte(ausencias.fechaFin, dto.fechaInicio),
-        ),
-      )
-      .limit(1);
-
+    const conflicto = await buscarAusenciaContenedora(
+      this.db,
+      dto.personalId,
+      dto.fechaInicio,
+      dto.fechaFin,
+    );
     if (conflicto) {
-      throw new BadRequestException(
-        `Ya existe una ausencia (${conflicto.tipo}) que solapa con las fechas indicadas.`,
-      );
+      throw new BadRequestException(mensajeConflictoAusencia(conflicto));
     }
 
     const ahora = new Date().toISOString();
+    // HU-10: enfermedad/emergencia = bloqueo inmediato (HU-45); permiso/vacaciones = pendiente RRHH
+    const esInterrupcionInmediata =
+      dto.tipo === 'enfermedad' || dto.tipo === 'emergencia';
+    const estado = esInterrupcionInmediata ? 'aprobada' : 'pendiente_rrhh';
 
     const [ausencia] = await this.db
       .insert(ausencias)
@@ -138,22 +138,26 @@ export class AusenciasUrgenteService {
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
         motivo: dto.motivo ?? null,
-        estado: 'aprobada',
+        estado,
         solicitadoPor: usuarioId,
-        validadoLiderPor: usuarioId,
-        validadoLiderEn: ahora,
+        validadoLiderPor: esInterrupcionInmediata ? usuarioId : null,
+        validadoLiderEn: esInterrupcionInmediata ? ahora : null,
         aprobadoRrhhPor: null,
         aprobadoRrhhEn: null,
         fuente: 'manual',
       })
       .returning();
 
-    await this._bloquearDisponibilidad(
-      dto.personalId,
-      trabajador.disponibilidad,
-      usuarioId,
-      dto.tipo,
-    );
+    let disponibilidadBloqueada = false;
+    if (esInterrupcionInmediata) {
+      await this._bloquearDisponibilidad(
+        dto.personalId,
+        trabajador.disponibilidad,
+        usuarioId,
+        dto.tipo,
+      );
+      disponibilidadBloqueada = true;
+    }
 
     const proyectosAfectados = await this._calcularProyectosAfectados(
       dto.personalId,
@@ -170,32 +174,36 @@ export class AusenciasUrgenteService {
 
     const nombreTrabajador = `${trabajador.nombres} ${trabajador.apellidos}`;
     let notificacionEnviada = false;
-    try {
-      await this.emailService.enviarAlertaAusenciaUrgente({
-        trabajadorNombre: nombreTrabajador,
-        tipoAusencia: dto.tipo,
-        fechaInicio: dto.fechaInicio,
-        fechaFin: dto.fechaFin,
-        proyectos: proyectosAfectados.map((p) => ({
-          nombre: p.proyectoNombre,
-          puntosPendientes: p.puntosPendientes,
-          fechaFinProyectada: p.fechaFinProyectada,
-          horasRetraso: p.horasRetrasoEstimadas,
-        })),
-      });
-      notificacionEnviada = true;
-    } catch (err) {
-      console.warn('[SIGMA:HU-45] No se pudo enviar email de ausencia urgente:', err);
+    // HU-45: correo urgente solo para interrupción inmediata con proyectos afectados
+    if (esInterrupcionInmediata && proyectosAfectados.length > 0) {
+      try {
+        await this.emailService.enviarAlertaAusenciaUrgente({
+          trabajadorNombre: nombreTrabajador,
+          tipoAusencia: dto.tipo,
+          fechaInicio: dto.fechaInicio,
+          fechaFin: dto.fechaFin,
+          proyectos: proyectosAfectados.map((p) => ({
+            nombre: p.proyectoNombre,
+            puntosPendientes: p.puntosPendientes,
+            fechaFinProyectada: p.fechaFinProyectada,
+            horasRetraso: p.horasRetrasoEstimadas,
+          })),
+        });
+        notificacionEnviada = true;
+      } catch (err) {
+        console.warn('[SIGMA:HU-45] No se pudo enviar email de ausencia urgente:', err);
+      }
     }
 
     return {
       id: ausencia.id,
-      mensaje:
-        'Ausencia registrada. Disponibilidad bloqueada de inmediato. Revise el impacto en proyectos y reemplazos sugeridos.',
+      mensaje: esInterrupcionInmediata
+        ? 'Ausencia registrada. Disponibilidad bloqueada de inmediato. Revise el impacto en proyectos y reemplazos sugeridos.'
+        : 'Solicitud registrada en SIGMA. Queda pendiente de validación en RRHH antes de bloquear disponibilidad.',
       trabajador: { id: trabajador.id, nombre: nombreTrabajador },
       tipo: dto.tipo,
-      estado: 'aprobada',
-      disponibilidadBloqueada: true,
+      estado,
+      disponibilidadBloqueada,
       proyectosAfectados,
       reemplazosSugeridos,
       notificacionEnviada,
@@ -245,9 +253,13 @@ export class AusenciasUrgenteService {
     usuarioId: string,
     tipo: string,
   ) {
+    const nueva = disponibilidadPorTipoAusencia(
+      tipo as 'permiso' | 'vacaciones' | 'enfermedad' | 'emergencia',
+    );
+
     await this.db
       .update(personal)
-      .set({ disponibilidad: 'ausente', updatedAt: new Date().toISOString() })
+      .set({ disponibilidad: nueva, updatedAt: new Date().toISOString() })
       .where(eq(personal.id, personalId));
 
     await this.db.insert(personalHistorialDisponibilidad).values({
@@ -260,7 +272,7 @@ export class AusenciasUrgenteService {
         | 'vacaciones'
         | 'ausente'
         | 'inactivo',
-      disponibilidadNueva: 'ausente',
+      disponibilidadNueva: nueva,
       motivo: `HU-45: ausencia por ${tipo} registrada en tiempo real`,
       registradoPor: usuarioId,
     });

@@ -1,12 +1,12 @@
 import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
-/** HU-45 — ausencia inesperada en tiempo real (enfermedad o emergencia). */
+/** HU-45 — registro en campo; HU-10 — incluye permiso y vacaciones (pendiente RRHH). */
 export class CrearAusenciaUrgenteDto {
   @IsUUID('4')
   personalId: string;
 
-  @IsEnum(['enfermedad', 'emergencia'])
-  tipo: 'enfermedad' | 'emergencia';
+  @IsEnum(['permiso', 'vacaciones', 'enfermedad', 'emergencia'])
+  tipo: 'permiso' | 'vacaciones' | 'enfermedad' | 'emergencia';
 
   @IsDateString()
   fechaInicio: string;
