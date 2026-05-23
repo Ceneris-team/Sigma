@@ -1,14 +1,17 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import type {
   AusenciaItem,
+  AprobarRrhhPayload,
+  BandejaAusenciaItem,
   ControlAusenciasHu10,
   CrearAusenciaUrgenteResponse,
-  PreviewAusenciaUrgenteResponse,
   HistorialFaltasHu10Response,
+  PreviewAusenciaUrgenteResponse,
   RegistroAusenciaHu10Item,
   SaldoVacacionesResponse,
   TipoAusenciaPlanificada,
   TipoAusenciaRegistro,
+  ValidarLiderPayload,
 } from './ausencias.types';
 
 function toError(err: unknown): Error {
@@ -91,7 +94,7 @@ export const ausenciasService = {
     }
   },
 
-  // HU-10 — panel de control (contadores)
+  // HU-10
   getControlPanelHu10: async (): Promise<ControlAusenciasHu10> => {
     try {
       return await apiFetch('/ausencias/control-panel');
@@ -100,7 +103,6 @@ export const ausenciasService = {
     }
   },
 
-  // HU-10 — tabla registro reciente
   getRegistroRecienteHu10: async (): Promise<RegistroAusenciaHu10Item[]> => {
     try {
       return await apiFetch('/ausencias/registro-reciente');
@@ -114,6 +116,66 @@ export const ausenciasService = {
   ): Promise<HistorialFaltasHu10Response> => {
     try {
       return await apiFetch(`/ausencias/personal/${personalId}/historial-faltas`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  // HU-46
+  listarBandeja: async (): Promise<BandejaAusenciaItem[]> => {
+    try {
+      return await apiFetch('/ausencias/bandeja');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  contarPendientes: async (): Promise<number> => {
+    try {
+      const res = await apiFetch<{ count: number }>('/ausencias/bandeja/contador');
+      return res.count ?? 0;
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  validarLider: async (
+    ausenciaId: string,
+    payload: ValidarLiderPayload,
+  ): Promise<{ id: string; mensaje: string }> => {
+    try {
+      return await apiFetch(`/ausencias/${ausenciaId}/validar-lider`, {
+        method: 'PATCH',
+        body: payload,
+      });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  aprobarRrhh: async (
+    ausenciaId: string,
+    payload: AprobarRrhhPayload,
+  ): Promise<{ id: string; mensaje: string }> => {
+    try {
+      return await apiFetch(`/ausencias/${ausenciaId}/aprobar-rrhh`, {
+        method: 'PATCH',
+        body: payload,
+      });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  descargarReporteMensual: async (anio: number, mes: number): Promise<Blob> => {
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+      const res = await fetch(`${API_URL}/ausencias/reporte-mensual?anio=${anio}&mes=${mes}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Error al descargar reporte');
+      return await res.blob();
     } catch (e) {
       throw toError(e);
     }

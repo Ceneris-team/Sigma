@@ -16,9 +16,11 @@ import {
   IconUsersPlus,
   IconTarget,
   IconAlertTriangle,
+  IconMail,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
 
 
 interface SubItem {
@@ -81,6 +83,7 @@ const NAV_SECTIONS: NavSection[] = [
         ],
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
+      { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
@@ -115,6 +118,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
   const { logout, usuario } = useAuth();
+  const { count: contadorSolicitudes } = useContadorSolicitudes();
 
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
@@ -208,9 +212,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
               <>
                 {item.icon}
                 <span>{item.label}</span>
-                {item.badge && (
+                {(item.badge || (item.label === 'Solicitudes de Ausencia' && contadorSolicitudes > 0)) && (
                   <span className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] text-[8px] font-medium rounded-full bg-[#185FA5] text-white flex items-center justify-center">
-                    {item.badge}
+                    {item.label === 'Solicitudes de Ausencia' ? contadorSolicitudes : item.badge}
                   </span>
                 )} 
               </>
@@ -348,9 +352,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                   {expanded && (
                     <>
                       <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
-                      {item.badge && (
+                      {(item.badge || (item.label === 'Solicitudes de Ausencia' && contadorSolicitudes > 0)) && (
                         <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
-                          {item.badge}
+                          {item.label === 'Solicitudes de Ausencia' ? contadorSolicitudes : item.badge}
                         </span>
                       )}
                     </>

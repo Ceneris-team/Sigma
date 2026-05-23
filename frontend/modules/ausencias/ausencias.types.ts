@@ -61,6 +61,36 @@ export interface HistorialFaltasHu10Response {
   faltas: HistorialFaltaHu10Item[];
 }
 
+export interface BandejaAusenciaItem {
+  id: string;
+  tipo: string;
+  fechaInicio: string;
+  fechaFin: string;
+  motivo: string | null;
+  estado: string;
+  motivoRechazo: string | null;
+  solicitadoPor: string | null;
+  validadoLiderPor: string | null;
+  validadoLiderEn: string | null;
+  aprobadoRrhhPor: string | null;
+  aprobadoRrhhEn: string | null;
+  createdAt: string;
+  trabajadorNombres: string;
+  trabajadorApellidos: string;
+  trabajadorDni: string;
+  trabajadorCargo: string | null;
+}
+
+export interface ValidarLiderPayload {
+  aprobar: boolean;
+  motivoRechazo?: string;
+}
+
+export interface AprobarRrhhPayload {
+  aprobar: boolean;
+  motivoRechazo?: string;
+}
+
 export interface SaldoVacacionesResponse {
   personalId: string;
   nombre: string;
