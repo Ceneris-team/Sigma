@@ -18,13 +18,6 @@ import {
 } from './CalendarioDisponibilidad'; // HU-10
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
 
-type EventoCalendario = {
-  fechaInicio: string;
-  fechaFin: string;
-  tipo: 'ausencia_aprobada' | 'ausencia_pendiente' | 'campo' | 'traslado' | 'descanso';
-  label?: string;
-};
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getInitials(nombres = '', apellidos = '') {
