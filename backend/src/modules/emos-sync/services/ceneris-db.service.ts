@@ -72,7 +72,7 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Trae TODOS los EMOs históricos de un trabajador (incluyendo proyecto) */
+  /** Trae TODOS los EMOs históricos de un trabajador (incluyendo proyecto y subproyecto) */
   async getHistorialEmosPorDni(dni: string): Promise<CenerisEmoMapped[]> {
     try {
       const result = await this.pool.query<CenerisEmoRaw>(
@@ -93,10 +93,13 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
           e.estado,
           e.restriccion,
           e.archivo_pdf,
-          p.nombre AS proyecto_nombre
+          p.nombre AS proyecto_nombre,
+          sp.codigo AS subproyecto_codigo,
+          sp.nombre AS subproyecto_nombre
         FROM recursoshumanos_trabajador t
         LEFT JOIN calidad_emo e ON e.trabajador_id = t.id
         LEFT JOIN recursoshumanos_proyecto p ON e.proyecto_id = p.id
+        LEFT JOIN recursoshumanos_proyecto sp ON e.subproyecto_id = sp.id
         WHERE t.dni = $1 AND t.activo = true
         ORDER BY e.fecha_vencimiento DESC NULLS LAST`,
         [dni],
@@ -265,6 +268,8 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
       restriccion: row.restriccion ?? null,
       archivoPdf: row.archivo_pdf ?? null,
       proyectoNombre: row.proyecto_nombre ?? null,
+      subproyectoCodigo: row.subproyecto_codigo ?? null,
+      subproyectoNombre: row.subproyecto_nombre ?? null,
     };
   }
 }

@@ -315,7 +315,7 @@ export class PersonalService {
         fuenteOrigen: 'sistema_externo' as const,
         refExternaId: c.emoId!,
         datosClinicosJson: {
-          proyectoNombre: c.proyectoNombre ?? null,
+          proyectoNombre: c.subproyectoCodigo ?? c.proyectoNombre ?? null,
           tipoEmo: c.tipoEmo ?? null,
         },
         createdAt: new Date().toISOString(),
