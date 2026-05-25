@@ -4,27 +4,42 @@
 import { useEffect, useState } from 'react';
 import {
   IconX,
-  IconDownload,
   IconLoader2,
-  IconCircleCheck,
-  IconCircleX,
-  IconFileOff,
-  IconAlertTriangle,
   IconHistory,
   IconUser,
   IconBuilding,
   IconCalendar,
   IconNote,
   IconEye,
+  IconClockHour4,
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../../modules/equipos/equipos.service';
 import type { UltimoUsoData } from '../../../../modules/equipos/equipos.service';
-import type { Equipo, CertificadoHistorial } from '../../../../modules/equipos/types';
+import type { Equipo, HistorialEstadoRow } from '../../../../modules/equipos/types';
 import { UBICACION_LABEL, UBICACION_COLOR } from '../../../../modules/equipos/constants';
 import { HistorialUsosModal } from './HistorialUsosModal';
 import { DevolucionModal } from './DevolucionModal';
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+const OPERATIVIDAD_LABEL: Record<string, string> = {
+  operativo:          'Operativo',
+  inoperativo:        'Inoperativo',
+  en_mantenimiento:   'En mantenimiento',
+  pendiente_revision: 'Pendiente de revisión',
+};
+
+const OPERATIVIDAD_COLOR: Record<string, string> = {
+  operativo:          'text-green-700 dark:text-green-400',
+  inoperativo:        'text-red-700 dark:text-red-400',
+  en_mantenimiento:   'text-amber-700 dark:text-amber-400',
+  pendiente_revision: 'text-orange-700 dark:text-orange-400',
+};
+
+function formatFechaHora(fecha: string) {
+  return new Date(fecha).toLocaleDateString('es-PE', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
 
 function formatFecha(fecha: string) {
   return new Date(fecha + 'T00:00:00').toLocaleDateString('es-PE', {
@@ -33,41 +48,39 @@ function formatFecha(fecha: string) {
 }
 
 interface PanelDetalleProps {
-  equipo:   Equipo | null;
-  onClose:  () => void;
+  equipo:  Equipo | null;
+  onClose: () => void;
 }
 
 export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
-  const [historial, setHistorial] = useState<CertificadoHistorial[]>([]);
-  const [historialEquipoId, setHistorialEquipoId] = useState<string | null>(null);
-  const [ultimoUso, setUltimoUso] = useState<UltimoUsoData | null>(null);
-  const [loadingUltimoUso, setLoadingUltimoUso] = useState(false);
-  const [mostrarHistorial, setMostrarHistorial] = useState(false);
-  const [mostrarDevolucion, setMostrarDevolucion] = useState(false);
+  const [historialEstado, setHistorialEstado] = useState<HistorialEstadoRow[]>([]);
+  const [ultimoUso, setUltimoUso]             = useState<UltimoUsoData | null>(null);
+  const [cargadoParaId, setCargadoParaId]     = useState<string | null>(null);
+
+  const [mostrarHistorialUsos, setMostrarHistorialUsos] = useState(false);
+  const [mostrarDevolucion, setMostrarDevolucion]       = useState(false);
+
   const equipoId = equipo?.id ?? null;
 
-  // Cargar historial y último uso cada vez que cambia el equipo seleccionado
   useEffect(() => {
-    if (!equipoId || historialEquipoId === equipoId) return;
+    if (!equipoId || cargadoParaId === equipoId) return;
 
-    void Promise.resolve()
-      .then(() => {
-        setLoadingUltimoUso(true);
-        return Promise.all([
-          equiposService.getHistorial(equipoId),
-          equiposService.getUltimoUso(equipoId),
-        ]);
+    let activo = true;
+    void Promise.all([
+      equiposService.getUltimoUso(equipoId),
+      equiposService.getHistorialEstado(equipoId),
+    ])
+      .then(([uso, estado]) => {
+        if (!activo) return;
+        setUltimoUso(uso);
+        setHistorialEstado(estado.data);
+        setCargadoParaId(equipoId);
       })
-      .then(([histData, usoData]) => {
-        setHistorial(histData);
-        setUltimoUso(usoData);
-        setHistorialEquipoId(equipoId);
-      })
-      .catch(console.error)
-      .finally(() => setLoadingUltimoUso(false));
-  }, [equipoId, historialEquipoId]);
+      .catch(console.error);
 
-  // Cerrar con Escape
+    return () => { activo = false; };
+  }, [equipoId, cargadoParaId]);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handler);
@@ -75,31 +88,19 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
   }, [onClose]);
 
   const abierto = !!equipo;
-  const loadingHist = !!equipoId && historialEquipoId !== equipoId;
-  const historialActual = historialEquipoId === equipoId ? historial : [];
+  const loading = !!equipoId && cargadoParaId !== equipoId;
 
   return (
     <>
       {/* Overlay */}
       <div
-        className={`
-          fixed inset-0 bg-black/20 dark:bg-black/40 z-30
-          transition-opacity duration-200
-          ${abierto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
-        `}
+        className={`fixed inset-0 bg-black/20 dark:bg-black/40 z-30 transition-opacity duration-200 ${abierto ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
 
       {/* Panel */}
       <div
-        className={`
-          fixed top-0 right-0 h-full w-[420px] z-40
-          bg-white dark:bg-[#0e1c2f]
-          border-l border-black/[0.07] dark:border-white/[0.07]
-          shadow-2xl flex flex-col
-          transition-transform duration-250 ease-in-out
-          ${abierto ? 'translate-x-0' : 'translate-x-full'}
-        `}
+        className={`fixed top-0 right-0 h-full w-[420px] z-40 bg-white dark:bg-[#0e1c2f] border-l border-black/[0.07] dark:border-white/[0.07] shadow-2xl flex flex-col transition-transform duration-250 ease-in-out ${abierto ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {equipo && (
           <>
@@ -134,116 +135,14 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
             {/* ── Contenido scrolleable ── */}
             <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
 
-              {/* ── Ubicación ── */}
+              {/* ── Estado operativo ── */}
               <section>
                 <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-2">
-                  Ubicación física
+                  Estado operativo
                 </h3>
-                <p className={`inline-flex text-[12px] font-medium px-2.5 py-1 rounded-full ${UBICACION_COLOR[equipo.ubicacion]}`}>
-                  {UBICACION_LABEL[equipo.ubicacion]}
-                </p>
-              </section>
-
-              {/* ── Certificado vigente ── */}
-              <section>
-                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3">
-                  Certificado de calibración
-                </h3>
-
-                {/* CASO 1: Vigente o por vencer → mostrar en verde/amarillo */}
-                {(equipo.estadoCalibracion === 'vigente' || equipo.estadoCalibracion === 'por_vencer') && equipo.certificadoVigente ? (
-                  <div className={`
-                    rounded-xl border p-4
-                    ${equipo.estadoCalibracion === 'vigente'
-                      ? 'border-green-200 dark:border-green-800/60 bg-green-50/60 dark:bg-green-950/20'
-                      : 'border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20'
-                    }
-                  `}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        {/* Badge estado */}
-                        <div className="flex items-center gap-1.5 mb-2">
-                          {equipo.estadoCalibracion === 'vigente'
-                            ? <IconCircleCheck size={13} className="text-green-600 dark:text-green-400" />
-                            : <IconAlertTriangle size={13} className="text-amber-600 dark:text-amber-400" />
-                          }
-                          <span className={`text-[11px] font-semibold ${
-                            equipo.estadoCalibracion === 'vigente'
-                              ? 'text-green-700 dark:text-green-400'
-                              : 'text-amber-700 dark:text-amber-400'
-                          }`}>
-                            {equipo.estadoCalibracion === 'vigente' ? 'Vigente' : 'Por vencer'}
-                          </span>
-                        </div>
-                        {/* Datos del certificado */}
-                        <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] mb-1">
-                          {equipo.certificadoVigente.numeroCertificado}
-                        </p>
-                        <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] mb-0.5">
-                          {equipo.certificadoVigente.laboratorio}
-                        </p>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                        Emisión: <span className="font-medium">{formatFecha(equipo.certificadoVigente.fechaEmision)}</span>
-                        </p>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                        Vencimiento: <span className="font-medium">{formatFecha(equipo.certificadoVigente.fechaVencimiento)}</span>
-                        </p>
-                      </div>
-                      {/* Botón descargar */}
-                      <a
-                        href={`${API}${equipo.certificadoVigente.archivoPdfUrl}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors flex-shrink-0"
-                      >
-                        <IconDownload size={13} /> Descargar PDF
-                      </a>
-                    </div>
-                  </div>
-
-                ) : equipo.estadoCalibracion === 'vencida' ? (
-                  /* CASO 2: Vencida → alerta roja */
-                  <div className="rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50/60 dark:bg-red-950/20 p-4">
-                    <div className="flex items-start gap-2 mb-2">
-                      <IconCircleX size={15} className="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-[12px] font-semibold text-red-700 dark:text-red-400">
-                        Certificado vencido
-                      </p>
-                    </div>
-                    <p className="text-[11.5px] text-red-600/80 dark:text-red-400/80 mb-2">
-                      Este equipo no puede ser asignado a proyectos en el módulo de Cronograma hasta que se cargue un nuevo certificado.
-                    </p>
-                    {equipo.certificadoVigente && (
-                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-red-200 dark:border-red-800/40">
-                        <div>
-                          <p className="text-[11px] font-medium text-gray-600 dark:text-[#5a7a95]">
-                            {equipo.certificadoVigente.numeroCertificado}
-                          </p>
-                          <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
-                            Venció: {formatFecha(equipo.certificadoVigente.fechaVencimiento)}
-                          </p>
-                        </div>
-                        <a
-                          href={`${API}${equipo.certificadoVigente.archivoPdfUrl}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-100 dark:hover:bg-white/[0.05] transition-colors"
-                        >
-                          <IconDownload size={11} /> PDF
-                        </a>
-                      </div>
-                    )}
-                  </div>
-
-                ) : (
-                  /* CASO 3: Sin certificado */
-                  <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4 flex items-start gap-3">
-                    <IconFileOff size={16} className="text-gray-300 dark:text-[#2a4a62] flex-shrink-0 mt-0.5" />
-                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
-                      Este equipo no tiene certificado de calibración registrado. Por favor, cargue el certificado para habilitarlo.
-                    </p>
-                  </div>
-                )}
+                <span className={`text-[13px] font-semibold ${OPERATIVIDAD_COLOR[equipo.estadoOperatividad] ?? 'text-gray-600 dark:text-[#7a9ab5]'}`}>
+                  {OPERATIVIDAD_LABEL[equipo.estadoOperatividad] ?? equipo.estadoOperatividad}
+                </span>
               </section>
 
               {/* ── Último uso ── */}
@@ -253,7 +152,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                   Último uso
                 </h3>
 
-                {loadingUltimoUso ? (
+                {loading ? (
                   <div className="flex items-center justify-center h-16 text-gray-400 dark:text-[#3d5a72]">
                     <IconLoader2 size={16} className="animate-spin mr-2" />
                     <span className="text-[12px]">Cargando...</span>
@@ -270,21 +169,15 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                       <IconUser size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
                       <div>
                         <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Responsable</p>
-                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
-                          {ultimoUso.responsableNombre}
-                        </p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">{ultimoUso.responsableNombre}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
                       <IconBuilding size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
                       <div>
                         <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Proyecto / Cliente / Sede</p>
-                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
-                          {ultimoUso.proyectoNombre}
-                        </p>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                          {ultimoUso.clienteNombre} · {ultimoUso.sedeMineraNombre}
-                        </p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">{ultimoUso.proyectoNombre}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">{ultimoUso.clienteNombre} · {ultimoUso.sedeMineraNombre}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
@@ -307,7 +200,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                     )}
                     <div className="flex items-center justify-between pt-1">
                       <button
-                        onClick={() => setMostrarHistorial(true)}
+                        onClick={() => setMostrarHistorialUsos(true)}
                         className="flex items-center gap-1 text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
                       >
                         <IconEye size={12} />
@@ -326,80 +219,78 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                 )}
               </section>
 
-              {/* ── Historial de certificados ── */}
+              {/* ── Historial de cambios de estado ── */}
               <section>
                 <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <IconHistory size={12} />
-                  Historial de certificados anteriores
+                  Historial de cambios de estado
                 </h3>
 
-                {loadingHist ? (
+                {loading ? (
                   <div className="flex items-center justify-center h-16 text-gray-400 dark:text-[#3d5a72]">
                     <IconLoader2 size={16} className="animate-spin mr-2" />
                     <span className="text-[12px]">Cargando...</span>
                   </div>
-                ) : historialActual.filter(c => !c.vigente).length === 0 ? (
-                  <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
-                    Sin certificados anteriores registrados.
-                  </p>
+                ) : historialEstado.length === 0 ? (
+                  <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4">
+                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">Sin cambios de estado registrados.</p>
+                  </div>
                 ) : (
-                  // Tabla de historial — solo los NO vigentes (el vigente ya está arriba)
-                  <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-hidden">
-                    {/* Cabecera tabla */}
-                    <div className="grid grid-cols-[1fr_auto_auto] gap-3 px-3 py-2 bg-gray-50 dark:bg-[#0a1828] border-b border-black/[0.06] dark:border-white/[0.06]">
-                      {['N° Certificado', 'Vencimiento', ''].map(h => (
-                        <span key={h} className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
-                          {h}
-                        </span>
-                      ))}
-                    </div>
-                    {/* Filas */}
-                    {historialActual
-                      .filter(c => !c.vigente)
-                      .map(c => (
-                        <div
-                          key={c.id}
-                          className="grid grid-cols-[1fr_auto_auto] gap-3 px-3 py-2.5 border-b border-black/[0.04] dark:border-white/[0.04] last:border-0 items-center"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-[12px] text-gray-700 dark:text-[#7a9ab5] truncate">
-                              {c.numeroCertificado}
-                            </p>
-                            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] truncate">
-                              {c.laboratorio}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] whitespace-nowrap">
-                              {formatFecha(c.fechaVencimiento)}
-                            </p>
-                            <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">
-                              Archivado
+                  <div className="flex flex-col gap-2">
+                    {historialEstado.slice(0, 5).map(row => (
+                      <div
+                        key={row.id}
+                        className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] px-3 py-2.5"
+                      >
+                        {row.operatividadAnterior != null && (
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Operatividad</span>
+                            <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                              {OPERATIVIDAD_LABEL[row.operatividadAnterior] ?? row.operatividadAnterior}
+                            </span>
+                            <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
+                            <span className={`text-[11px] font-medium ${OPERATIVIDAD_COLOR[row.operatividadNueva ?? ''] ?? 'text-gray-700 dark:text-[#7a9ab5]'}`}>
+                              {OPERATIVIDAD_LABEL[row.operatividadNueva ?? ''] ?? row.operatividadNueva}
                             </span>
                           </div>
-                          <a
-                            href={`${API}${c.archivoPdfUrl}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] text-[#185FA5] dark:text-[#5ba3d9] border border-[#185FA5]/20 dark:border-[#5ba3d9]/20 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors whitespace-nowrap"
-                          >
-                            <IconDownload size={11} /> PDF
-                          </a>
+                        )}
+                        {row.ubicacionAnterior != null && (
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Ubicación</span>
+                            <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                              {UBICACION_LABEL[row.ubicacionAnterior] ?? row.ubicacionAnterior}
+                            </span>
+                            <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
+                            <span className="text-[11px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                              {UBICACION_LABEL[row.ubicacionNueva ?? ''] ?? row.ubicacionNueva}
+                            </span>
+                          </div>
+                        )}
+                        {row.motivo && (
+                          <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] italic mb-1">&ldquo;{row.motivo}&rdquo;</p>
+                        )}
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <IconClockHour4 size={10} className="text-gray-300 dark:text-[#2a4a62]" />
+                          <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">
+                            {formatFechaHora(row.createdAt)}
+                            {row.registradoPorNombre ? ` · ${row.registradoPorNombre}` : ''}
+                          </span>
                         </div>
-                      ))
-                    }
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
+
             </div>
           </>
         )}
       </div>
 
-      {mostrarHistorial && equipoId && (
+      {mostrarHistorialUsos && equipoId && (
         <HistorialUsosModal
           equipoId={equipoId}
-          onClose={() => setMostrarHistorial(false)}
+          onClose={() => setMostrarHistorialUsos(false)}
         />
       )}
 
@@ -409,7 +300,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
           onClose={() => setMostrarDevolucion(false)}
           onSuccess={() => {
             setMostrarDevolucion(false);
-            setHistorialEquipoId(null); // recarga
+            setCargadoParaId(null);
           }}
         />
       )}

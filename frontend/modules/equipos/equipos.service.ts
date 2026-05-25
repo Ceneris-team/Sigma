@@ -1,6 +1,6 @@
 // frontend/modules/equipos/equipos.service.ts
 
-import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, TipoEquipo, TipoUbicacion } from './types';
+import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, TipoEquipo, TipoUbicacion, HistorialEstadoRow } from './types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -158,6 +158,29 @@ export const equiposService = {
     if (params?.proyecto) qs.set('proyecto', params.proyecto);
     const res = await fetch(`${API}/equipos/${equipoId}/historial-usos?${qs.toString()}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al cargar historial de usos');
+    return res.json();
+  },
+
+  getHistorialEstado: async (equipoId: string): Promise<{ data: HistorialEstadoRow[] }> => {
+    const res = await fetch(`${API}/equipos/${equipoId}/historial-estado`, { credentials: 'include' });
+    if (!res.ok) throw new Error('Error al cargar historial de estado');
+    return res.json();
+  },
+
+  actualizarEstado: async (
+    equipoId: string,
+    data: { estadoOperatividad?: string; ubicacion?: string; motivo?: string },
+  ): Promise<EquipoDetalle> => {
+    const res = await fetch(`${API}/equipos/${equipoId}/estado`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as { message?: string };
+      throw new Error(err.message ?? 'Error al actualizar estado');
+    }
     return res.json();
   },
 

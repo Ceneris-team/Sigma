@@ -645,7 +645,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {historial.map(c => (
+            {[...historial].sort((a, b) => (a.vigente === b.vigente ? 0 : a.vigente ? -1 : 1)).map(c => (
               <div
                 key={c.id}
                 className={`p-3 rounded-xl border transition-colors ${

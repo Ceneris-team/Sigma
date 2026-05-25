@@ -198,9 +198,10 @@ export const equiposHistorialEstado = pgTable(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     equipoId: uuid('equipo_id').notNull(),
-    campoModificado: varchar('campo_modificado', { length: 50 }).notNull(),
-    valorAnterior: varchar('valor_anterior', { length: 100 }),
-    valorNuevo: varchar('valor_nuevo', { length: 100 }).notNull(),
+    operatividadAnterior: estadoOperatividad('operatividad_anterior'),
+    operatividadNueva: estadoOperatividad('operatividad_nueva'),
+    ubicacionAnterior: ubicacionEquipo('ubicacion_anterior'),
+    ubicacionNueva: ubicacionEquipo('ubicacion_nueva'),
     motivo: varchar({ length: 500 }),
     registradoPor: uuid('registrado_por'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
