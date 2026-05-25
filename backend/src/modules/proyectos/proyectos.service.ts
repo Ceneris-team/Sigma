@@ -573,6 +573,7 @@ export class ProyectosService {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : a.tipo === 'emergencia' ? 'Emergencia'
         : 'Ausencia';
       ausenciaBloqueoMap.set(a.personalId, `${label}${a.motivo ? ': ' + a.motivo : ''}`);
     }
@@ -598,6 +599,7 @@ export class ProyectosService {
       const label = a.tipo === 'vacaciones' ? 'Vacaciones'
         : a.tipo === 'permiso' ? 'Permiso'
         : a.tipo === 'enfermedad' ? 'Enfermedad'
+        : a.tipo === 'emergencia' ? 'Emergencia'
         : 'Ausencia';
       ausenciaAdvertenciaMap.set(a.personalId, `${label} (${a.estado === 'pendiente' ? 'pendiente' : 'pendiente RRHH'})`);
     }
@@ -802,26 +804,42 @@ export class ProyectosService {
         const tipoLabel = ausenciaBloqueo.tipo === 'vacaciones' ? 'Vacaciones'
           : ausenciaBloqueo.tipo === 'permiso' ? 'Permiso'
           : ausenciaBloqueo.tipo === 'enfermedad' ? 'Enfermedad'
+          : ausenciaBloqueo.tipo === 'emergencia' ? 'Emergencia'
           : 'Ausencia';
         throw new BadRequestException(
           `${nombreCompleto} tiene una ausencia registrada que coincide con las fechas del proyecto: ${tipoLabel}${ausenciaBloqueo.motivo ? ' - ' + ausenciaBloqueo.motivo : ''}.`,
         );
       }
 
-      // 5. Advertencia por descanso de régimen: calcular período real (HU-09 SM-144, no bloquea)
-      const diasDescanso = parseFloat(String(trabajador.diasDescansoAcumulados ?? '0'));
-      const periodoDescanso = await this._calcularPeriodoDescanso(pid, diasDescanso);
-      if (periodoDescanso) {
-        const solapa =
-          proyecto.fechaInicio <= periodoDescanso.fechaFin &&
-          proyecto.fechaFin >= periodoDescanso.fechaInicio;
-        if (solapa) {
-          advertencias.push({
-            tipo: 'descanso_regimen',
-            mensaje: `Personal en período de descanso por régimen. Días de descanso calculados: ${periodoDescanso.fechaInicio} – ${periodoDescanso.fechaFin}`,
-            periodoDescanso,
-          });
-        }
+      // 4b. Verificar ausencias en trámite (pendiente + pendiente_rrhh) → advertencia sin bloquear
+      const [ausenciaPendiente] = await this.db
+        .select({ tipo: ausencias.tipo, estado: ausencias.estado })
+        .from(ausencias)
+        .where(
+          and(
+            eq(ausencias.personalId, pid),
+            sql`${ausencias.estado} IN ('pendiente', 'pendiente_rrhh')`,
+            lte(ausencias.fechaInicio, proyecto.fechaFin),
+            gte(ausencias.fechaFin, proyecto.fechaInicio),
+          ),
+        )
+        .limit(1);
+
+      if (ausenciaPendiente) {
+        const tipoLabel = ausenciaPendiente.tipo === 'vacaciones' ? 'Vacaciones'
+          : ausenciaPendiente.tipo === 'permiso' ? 'Permiso'
+          : ausenciaPendiente.tipo === 'enfermedad' ? 'Enfermedad'
+          : 'Ausencia';
+        advertencias.push(
+          `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,
+        );
+      }
+
+      // 5. Advertencia por descanso de régimen (no bloquea, solo advierte)
+      if (trabajador.disponibilidad === 'descanso') {
+        advertencias.push(
+          `Personal en descanso por régimen: ${nombreCompleto}. Verifique fechas de descanso antes de confirmar.`,
+        );
       }
 
       // 6. Evitar duplicado en el mismo proyecto (ya asignado sin desasignar)

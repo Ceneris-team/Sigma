@@ -43,6 +43,7 @@ interface EmoHistorialItem {
   fuenteOrigen: string | null;
   vigente: boolean;
   restricciones: string | null;
+  datosClinicosJson: { proyectoNombre?: string; tipoEmo?: string } | null;
 }
 
 interface ModalEmosData {
@@ -346,7 +347,7 @@ export default function EmoPersonalPage() {
               {!modalLoading && (modalData?.emos?.length ?? 0) > 0 && (
                 <div className="border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
                   {/* Header tablita */}
-                  <div className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
+                  <div className="grid grid-cols-[120px_120px_70px_80px_80px_100px_90px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
                     {['Emisión', 'Vencimiento', 'Días', 'Estado', 'Aptitud', 'Origen', ''].map((h) => (
                       <span key={h} className="text-[10px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">{h}</span>
                     ))}
@@ -357,22 +358,44 @@ export default function EmoPersonalPage() {
                       const venc = emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00') : null;
                       const hoy = new Date(); hoy.setHours(0,0,0,0);
                       const diff = venc ? Math.ceil((venc.getTime() - hoy.getTime()) / (1000*60*60*24)) : null;
-                      const estado = diff === null ? 'sin_emo' : diff < 0 ? 'vencido' : diff <= 30 ? 'por_vencer' : 'vigente';
+                      const estado = diff === null ? 'programado' : diff < 0 ? 'vencido' : diff <= 30 ? 'por_vencer' : 'vigente';
                       const estadoCls = estado === 'vencido'
                         ? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400'
                         : estado === 'por_vencer'
                           ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
-                          : 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400';
-                      const estadoLabel = estado === 'vencido' ? 'Vencido' : estado === 'por_vencer' ? `${diff}d` : 'Vigente';
+                          : estado === 'programado'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400'
+                            : 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400';
+                      const estadoLabel = estado === 'vencido' ? 'Vencido' : estado === 'por_vencer' ? `${diff}d` : estado === 'programado' ? 'Programado' : 'Vigente';
+                      const diasLabel = diff === null ? '—' : diff < 0 ? `${diff}d` : `${diff}d`;
                       return (
-                        <div key={emo.id} className="grid grid-cols-[110px_110px_90px_90px_100px_90px_100px] gap-2 px-4 py-2.5 items-center hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
-                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fechaEmision ? new Date(emo.fechaEmision + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short'}) : '—'}</span>
-                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fechaVencimiento ? new Date(emo.fechaVencimiento + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short'}) : '—'}</span>
+                        <div key={emo.id} className="grid grid-cols-[120px_120px_70px_80px_80px_100px_90px] gap-2 px-4 py-2.5 items-center hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
+                          {/* Emisión */}
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">
+                            {emo.fechaEmision
+                              ? new Date(emo.fechaEmision + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short', year:'numeric'})
+                              : '—'}
+                          </span>
+                          {/* Vencimiento */}
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">
+                            {emo.fechaVencimiento
+                              ? new Date(emo.fechaVencimiento + 'T00:00:00').toLocaleDateString('es-PE', {day:'2-digit', month:'short', year:'numeric'})
+                              : '—'}
+                          </span>
+                          {/* Días restantes */}
+                          <span className={`text-[11px] font-medium ${diff !== null && diff < 0 ? 'text-red-600' : diff !== null && diff <= 30 ? 'text-amber-600' : 'text-gray-500 dark:text-[#4a6278]'}`}>
+                            {diasLabel}
+                          </span>
+                          {/* Estado EMO */}
                           <span className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[9px] font-medium w-fit ${estadoCls}`}>{estadoLabel}</span>
-                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.estadoAptitud ?? '—'}</span>
-                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278]">{emo.fuenteOrigen === 'sistema_externo' ? 'Ceneris' : 'Manual'}</span>
+                          {/* Aptitud */}
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278] capitalize">{emo.estadoAptitud ?? '—'}</span>
+                          {/* Origen — proyecto desde Ceneris */}
+                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278] truncate" title={emo.datosClinicosJson?.proyectoNombre ?? ''}>
+                            {emo.datosClinicosJson?.proyectoNombre ?? (emo.fuenteOrigen === 'sistema_externo' ? 'Ceneris' : 'Manual')}
+                          </span>
+                          {/* Vigente / Actual */}
                           <span className="text-[11px]">{emo.vigente ? <span className="text-blue-600 dark:text-blue-400 font-medium">Actual</span> : <span className="text-gray-300 dark:text-[#2a4a62]">—</span>}</span>
-                          <span className="text-[11px] text-gray-500 dark:text-[#4a6278] truncate" title={emo.restricciones ?? ''}>{emo.restricciones ?? '—'}</span>
                         </div>
                       );
                     })}

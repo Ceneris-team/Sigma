@@ -1,12 +1,21 @@
 'use client';
 
+// HU-10 — Calendario con 4 colores por tipo y icono sync RRHH
 import { useState, useMemo } from 'react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconCloudUpload } from '@tabler/icons-react';
 
-interface EventoCalendario {
+export type CategoriaAusenciaCalendario =
+  | 'permiso'
+  | 'vacaciones'
+  | 'enfermedad'
+  | 'emergencia';
+
+export interface EventoCalendario {
   fechaInicio: string;
   fechaFin: string;
-  tipo: 'ausencia_aprobada' | 'ausencia_pendiente' | 'campo' | 'traslado' | 'descanso';
+  categoria: CategoriaAusenciaCalendario;
+  aprobada: boolean;
+  fuente?: 'manual' | 'sync_rrhh'; // HU-10
   label?: string;
 }
 
@@ -18,7 +27,7 @@ function getDiasDelMes(anio: number, mes: number) {
   const primerDia = new Date(anio, mes, 1);
   const ultimoDia = new Date(anio, mes + 1, 0);
   const diasEnMes = ultimoDia.getDate();
-  const diaSemanaInicio = primerDia.getDay(); // 0 = domingo
+  const diaSemanaInicio = primerDia.getDay();
 
   const dias: (number | null)[] = [];
   for (let i = 0; i < diaSemanaInicio; i++) dias.push(null);
@@ -32,107 +41,162 @@ function formatearFechaKey(anio: number, mes: number, dia: number) {
   return `${anio}-${m}-${d}`;
 }
 
-function obtenerTipoDia(fechaKey: string, eventos: EventoCalendario[]): EventoCalendario['tipo'] | null {
+const PRIORIDAD: Record<CategoriaAusenciaCalendario, number> = {
+  emergencia: 4,
+  enfermedad: 3,
+  permiso: 2,
+  vacaciones: 1,
+};
+
+// HU-10 — azul, verde, amarillo, rojo
+const ESTILOS: Record<
+  CategoriaAusenciaCalendario,
+  { aprobada: string; pendiente: string; leyenda: string }
+> = {
+  permiso: {
+    aprobada: 'bg-blue-500 text-white',
+    pendiente:
+      'bg-blue-50 text-blue-700 border border-dashed border-blue-300 dark:bg-blue-950/30 dark:text-blue-300',
+    leyenda: 'bg-blue-500',
+  },
+  vacaciones: {
+    aprobada: 'bg-emerald-500 text-white',
+    pendiente:
+      'bg-emerald-50 text-emerald-700 border border-dashed border-emerald-300 dark:bg-emerald-950/30 dark:text-emerald-300',
+    leyenda: 'bg-emerald-500',
+  },
+  enfermedad: {
+    aprobada: 'bg-amber-500 text-white',
+    pendiente:
+      'bg-amber-50 text-amber-800 border border-dashed border-amber-300 dark:bg-amber-950/30 dark:text-amber-300',
+    leyenda: 'bg-amber-500',
+  },
+  emergencia: {
+    aprobada: 'bg-red-500 text-white',
+    pendiente:
+      'bg-red-50 text-red-700 border border-dashed border-red-300 dark:bg-red-950/30 dark:text-red-300',
+    leyenda: 'bg-red-500',
+  },
+};
+
+const LABEL: Record<CategoriaAusenciaCalendario, string> = {
+  permiso: 'Permiso personal',
+  vacaciones: 'Vacaciones',
+  enfermedad: 'Enfermedad',
+  emergencia: 'Emergencia',
+};
+
+function obtenerEventoDia(
+  fechaKey: string,
+  eventos: EventoCalendario[],
+): EventoCalendario | null {
   const f = new Date(fechaKey + 'T00:00:00');
+  let mejor: EventoCalendario | null = null;
+  let pMax = 0;
   for (const ev of eventos) {
     const ini = new Date(ev.fechaInicio + 'T00:00:00');
     const fin = new Date(ev.fechaFin + 'T00:00:00');
-    if (f >= ini && f <= fin) return ev.tipo;
+    if (f < ini || f > fin) continue;
+    const p = PRIORIDAD[ev.categoria];
+    if (p >= pMax) {
+      pMax = p;
+      mejor = ev;
+    }
   }
-  return null;
+  return mejor;
 }
 
 const NOMBRES_MESES = [
-  'Enero','Febrero','Marzo','Abril','Mayo','Junio',
-  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre',
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
-
-const DIAS_SEMANA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DIAS_SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadProps) {
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
-
   const dias = useMemo(() => getDiasDelMes(anio, mes), [anio, mes]);
-
-  const irMesAnterior = () => {
-    if (mes === 0) { setMes(11); setAnio(a => a - 1); }
-    else setMes(m => m - 1);
-  };
-  const irMesSiguiente = () => {
-    if (mes === 11) { setMes(0); setAnio(a => a + 1); }
-    else setMes(m => m + 1);
-  };
 
   return (
     <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] p-3">
-      {/* Cabecera navegación */}
       <div className="flex items-center justify-between mb-3">
-        <button onClick={irMesAnterior} className="w-6 h-6 rounded flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+        <button
+          type="button"
+          onClick={() => (mes === 0 ? (setMes(11), setAnio((a) => a - 1)) : setMes((m) => m - 1))}
+          className="w-6 h-6 rounded flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"
+        >
           <IconChevronLeft size={14} />
         </button>
         <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
           {NOMBRES_MESES[mes]} {anio}
         </span>
-        <button onClick={irMesSiguiente} className="w-6 h-6 rounded flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+        <button
+          type="button"
+          onClick={() => (mes === 11 ? (setMes(0), setAnio((a) => a + 1)) : setMes((m) => m + 1))}
+          className="w-6 h-6 rounded flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"
+        >
           <IconChevronRight size={14} />
         </button>
       </div>
 
-      {/* Días de la semana */}
       <div className="grid grid-cols-7 gap-1 mb-1">
-        {DIAS_SEMANA.map(d => (
-          <div key={d} className="text-center text-[9px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase">
+        {DIAS_SEMANA.map((d) => (
+          <div key={d} className="text-center text-[9px] font-medium text-gray-400 uppercase">
             {d}
           </div>
         ))}
       </div>
 
-      {/* Grilla de días */}
       <div className="grid grid-cols-7 gap-1">
         {dias.map((dia, idx) => {
-          if (dia === null) return <div key={`empty-${idx}`} />;
+          if (dia === null) return <div key={`e-${idx}`} />;
           const fechaKey = formatearFechaKey(anio, mes, dia);
-          const tipo = obtenerTipoDia(fechaKey, eventos);
-
-          const baseCls = 'aspect-square rounded-md flex items-center justify-center text-[10px] font-medium transition-colors';
-          const tipoCls =
-            tipo === 'ausencia_aprobada' ? 'bg-gray-400 text-white'
-            : tipo === 'ausencia_pendiente' ? 'bg-gray-100 text-gray-500 border border-dashed border-gray-300 dark:border-gray-600 dark:bg-gray-800/30 dark:text-gray-400'
-            : tipo === 'campo' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400'
-            : tipo === 'traslado' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400'
-            : tipo === 'descanso' ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400'
-            : 'text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.02]';
-
-          const isHoy = fechaKey === formatearFechaKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-
+          const ev = obtenerEventoDia(fechaKey, eventos);
+          const base =
+            'relative aspect-square rounded-md flex flex-col items-center justify-center text-[10px] font-medium';
+          let cls =
+            'text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.02]';
+          let title: string | undefined;
+          if (ev) {
+            const s = ESTILOS[ev.categoria];
+            cls = ev.aprobada ? s.aprobada : s.pendiente;
+            const sync = ev.fuente === 'sync_rrhh' ? ' · RRHH' : ' · manual'; // HU-10
+            title = `${LABEL[ev.categoria]}${ev.aprobada ? '' : ' (pendiente)'}${sync}`;
+          }
+          const isHoy =
+            fechaKey ===
+            formatearFechaKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
           return (
             <div
               key={fechaKey}
-              className={`${baseCls} ${tipoCls} ${isHoy ? 'ring-1 ring-[#185FA5]' : ''}`}
-              title={tipo ? `${tipo.replace('_', ' ')}` : undefined}
+              className={`${base} ${cls} ${isHoy ? 'ring-1 ring-[#185FA5]' : ''}`}
+              title={title}
             >
-              {dia}
+              <span>{dia}</span>
+              {ev?.fuente === 'sync_rrhh' && (
+                <IconCloudUpload
+                  size={8}
+                  className="absolute bottom-0.5 right-0.5"
+                  aria-label="Sync RRHH"
+                />
+              )}
             </div>
           );
         })}
       </div>
 
-      {/* Leyenda */}
-      <div className="mt-3 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] flex flex-wrap gap-2">
-        {[
-          { label: 'Ausencia aprobada', cls: 'bg-gray-400' },
-          { label: 'Ausencia pendiente', cls: 'border border-dashed border-gray-300 bg-gray-50' },
-          { label: 'Campo', cls: 'bg-amber-100' },
-          { label: 'Traslado', cls: 'bg-orange-100' },
-          { label: 'Descanso', cls: 'bg-sky-100' },
-        ].map(item => (
-          <div key={item.label} className="flex items-center gap-1">
-            <div className={`w-2.5 h-2.5 rounded-sm ${item.cls}`} />
-            <span className="text-[9px] text-gray-400 dark:text-[#3d5a72]">{item.label}</span>
+      <div className="mt-3 pt-2 border-t border-black/[0.05] flex flex-wrap gap-x-3 gap-y-1">
+        {(Object.keys(LABEL) as CategoriaAusenciaCalendario[]).map((cat) => (
+          <div key={cat} className="flex items-center gap-1">
+            <div className={`w-2.5 h-2.5 rounded-sm ${ESTILOS[cat].leyenda}`} />
+            <span className="text-[9px] text-gray-400">{LABEL[cat]}</span>
           </div>
         ))}
+        <div className="flex items-center gap-1">
+          <IconCloudUpload size={10} className="text-indigo-500" />
+          <span className="text-[9px] text-gray-400">Sync RRHH</span>
+        </div>
       </div>
     </div>
   );

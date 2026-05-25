@@ -43,6 +43,7 @@ export const ausencias = pgTable("ausencias", {
 	documentoRespaldoUrl: varchar("documento_respaldo_url", { length: 500 }),
 	documentoRespaldoNombre: varchar("documento_respaldo_nombre", { length: 255 }),
 	fuente: fuenteAusencia().default('manual').notNull(),
+	refExternaRrhh: varchar("ref_externa_rrhh", { length: 100 }), // HU-10
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

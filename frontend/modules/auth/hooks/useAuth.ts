@@ -28,10 +28,21 @@ export function useAuth() {
   const [error,   setError]   = useState<string | null>(null);
   const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
 
-  // Solo leer localStorage en el cliente, después del mount
+  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard)
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUsuario(authService.getUsuario());
+    let active = true;
+    (async () => {
+      const session = await authService.verifySession();
+      if (!active) return;
+      if (session?.usuario) {
+        setUsuario(session.usuario);
+      } else {
+        setUsuario(authService.getUsuario());
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (dto: LoginDto) => {

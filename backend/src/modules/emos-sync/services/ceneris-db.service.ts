@@ -72,10 +72,11 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async getAllEmosVigentes(): Promise<CenerisEmoMapped[]> {
+  /** Trae TODOS los EMOs históricos de un trabajador (incluyendo proyecto y subproyecto) */
+  async getHistorialEmosPorDni(dni: string): Promise<CenerisEmoMapped[]> {
     try {
       const result = await this.pool.query<CenerisEmoRaw>(
-        `SELECT DISTINCT ON (t.id)
+        `SELECT
           t.id::text AS trabajador_externo_id,
           t.dni,
           t.nombres,
@@ -86,12 +87,54 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
           e.id::text AS emo_id,
           e.aptitud,
           e.fecha_vencimiento,
+          e.fecha_programada,
+          e.fecha_realizacion,
           e.tipo_emo,
           e.estado,
           e.restriccion,
-          e.archivo_pdf
+          e.archivo_pdf,
+          p.nombre AS proyecto_nombre,
+          sp.codigo AS subproyecto_codigo,
+          sp.nombre AS subproyecto_nombre
         FROM recursoshumanos_trabajador t
         LEFT JOIN calidad_emo e ON e.trabajador_id = t.id
+        LEFT JOIN recursoshumanos_proyecto p ON e.proyecto_id = p.id
+        LEFT JOIN recursoshumanos_proyecto sp ON e.subproyecto_id = sp.id
+        WHERE t.dni = $1 AND t.activo = true
+        ORDER BY e.fecha_vencimiento DESC NULLS LAST`,
+        [dni],
+      );
+      return result.rows.map((row) => this.mapRow(row));
+    } catch (error) {
+      console.log('[SIGMA:EmoSync] Error en getHistorialEmosPorDni:', error);
+      return [];
+    }
+  }
+
+  async getAllEmosVigentes(): Promise<CenerisEmoMapped[]> {
+    try {
+      const result = await this.pool.query<CenerisEmoRaw>(
+        `SELECT
+          t.id::text AS trabajador_externo_id,
+          t.dni,
+          t.nombres,
+          t.apellido_paterno,
+          t.apellido_materno,
+          t.cargo,
+          t.activo,
+          e.id::text AS emo_id,
+          e.aptitud,
+          e.fecha_vencimiento,
+          e.fecha_programada,
+          e.fecha_realizacion,
+          e.tipo_emo,
+          e.estado,
+          e.restriccion,
+          e.archivo_pdf,
+          p.nombre AS proyecto_nombre
+        FROM recursoshumanos_trabajador t
+        LEFT JOIN calidad_emo e ON e.trabajador_id = t.id
+        LEFT JOIN recursoshumanos_proyecto p ON e.proyecto_id = p.id
         WHERE t.activo = true
         ORDER BY t.id, e.fecha_vencimiento DESC NULLS LAST`,
       );
@@ -218,11 +261,15 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
       emoId: row.emo_id ? String(row.emo_id) : null,
       aptitud: row.aptitud ?? null,
       fechaVencimiento: row.fecha_vencimiento ?? null,
-      fechaEmision: null,
+      fechaProgramada: row.fecha_programada ?? null,
+      fechaRealizacion: row.fecha_realizacion ?? null,
       tipoEmo: row.tipo_emo ?? null,
       estado: row.estado ?? null,
       restriccion: row.restriccion ?? null,
       archivoPdf: row.archivo_pdf ?? null,
+      proyectoNombre: row.proyecto_nombre ?? null,
+      subproyectoCodigo: row.subproyecto_codigo ?? null,
+      subproyectoNombre: row.subproyecto_nombre ?? null,
     };
   }
 }

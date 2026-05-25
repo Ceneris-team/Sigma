@@ -18,11 +18,8 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Serve uploaded files (e.g. /uploads/sustentos/archivo.pdf)
-  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
-
-  const port = process.env.PORT ?? 3000;
-  await app.listen(3001);
+  const port = Number(process.env.PORT ?? 3001);
+  await app.listen(port);
   console.log(`API listening on http://localhost:${port}`);
 }
 bootstrap();

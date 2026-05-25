@@ -1,4 +1,4 @@
-import { Controller, Post, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, HttpCode, HttpStatus, InternalServerErrorException } from '@nestjs/common';
 import { EmosSyncService } from './services/emos-sync.service';
 
 @Controller('emos-sync')
@@ -8,6 +8,13 @@ export class EmosSyncController {
   @Post('sync')
   @HttpCode(HttpStatus.OK)
   async sincronizarManual() {
-    return this.emosSyncService.ejecutarSincronizacion('manual');
+    try {
+      return await this.emosSyncService.ejecutarSincronizacion('manual');
+    } catch (error: any) {
+      console.error('[SIGMA:EmoSync:Controller] Error en sincronización:', error);
+      throw new InternalServerErrorException(
+        error?.message ?? 'Error interno al sincronizar EMOs',
+      );
+    }
   }
 }
