@@ -65,6 +65,30 @@ export interface CenerisEmoRaw {
   restriccion: string | null;
   archivo_pdf: string | null;
   proyecto_nombre: string | null;
+  subproyecto_codigo: string | null;
+  subproyecto_nombre: string | null;
+}
+
+export interface CenerisEmoMapped {
+  trabajadorExternoId: string;
+  dni: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  cargo: string;
+  activo: boolean;
+  emoId: string | null;
+  aptitud: string | null;
+  fechaVencimiento: Date | null;
+  fechaProgramada: Date | null;
+  fechaRealizacion: Date | null;
+  tipoEmo: string | null;
+  estado: string | null;
+  restriccion: string | null;
+  archivoPdf: string | null;
+  proyectoNombre: string | null;
+  subproyectoCodigo: string | null;
+  subproyectoNombre: string | null;
 }
 
 export interface CenerisEmoMapped {
