@@ -66,7 +66,6 @@ export async function fetchPersonalDetalle(
 export async function asignarPersonalAProyecto(
   proyectoId: string,
   personalIds: string[],
-  token: string | null,
 ): Promise<{ asignados: number; advertencias: AdvertenciaAsignacion[] }> {
   return apiFetch<{ asignados: number; advertencias: AdvertenciaAsignacion[] }>(
     `/proyectos/${proyectoId}/personal`,

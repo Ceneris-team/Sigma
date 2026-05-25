@@ -70,7 +70,8 @@ export default function PersonalDetallePage() {
     }
   }, [id, router]);
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void cargarDatos(); }, [cargarDatos]);
 
   if (loading) {
     return (

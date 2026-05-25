@@ -113,11 +113,9 @@ export default function AsignarPersonalModal({
 
     try {
       const res = await fetch(`${API}/proyectos/${proyectoId}/personal`, {
-        method:  'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization:  `Bearer ${getToken()}`,
-        },
+        method:      'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ personalIds: Array.from(seleccionados), rolEnProyecto: 'Monitorista de campo' }),
       });
 
