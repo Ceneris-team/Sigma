@@ -8,7 +8,7 @@ import {
   IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
   IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
-  IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconPlus,
+  IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconPlus, IconClock,
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';

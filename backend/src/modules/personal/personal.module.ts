@@ -10,6 +10,6 @@ import { PermisosGuard } from '../../common/guards/permisos.guard';
   imports: [AuthModule, EmosSyncModule],
   controllers: [PersonalController],
   providers: [PersonalService, HabilitacionesService, PermisosGuard],
-  exports: [PersonalService],
+  exports: [PersonalService, HabilitacionesService],
 })
 export class PersonalModule { }

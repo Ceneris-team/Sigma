@@ -831,16 +831,26 @@ export class ProyectosService {
           : ausenciaPendiente.tipo === 'enfermedad' ? 'Enfermedad'
           : ausenciaPendiente.tipo === 'emergencia' ? 'Emergencia'
           : 'Ausencia';
-        advertencias.push(
-          `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,
-        );
+        advertencias.push({
+          tipo: 'ausencia_pendiente',
+          mensaje: `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,
+        });
       }
 
-      // 5. Advertencia por descanso de régimen (no bloquea, solo advierte)
-      if (trabajador.disponibilidad === 'descanso') {
-        advertencias.push(
-          `Personal en descanso por régimen: ${nombreCompleto}. Verifique fechas de descanso antes de confirmar.`,
-        );
+      // 5. Advertencia por descanso de régimen: calcular período real (HU-09 SM-144, no bloquea)
+      const diasDescanso = parseFloat(String(trabajador.diasDescansoAcumulados ?? '0'));
+      const periodoDescanso = await this._calcularPeriodoDescanso(pid, diasDescanso);
+      if (periodoDescanso) {
+        const solapa =
+          proyecto.fechaInicio <= periodoDescanso.fechaFin &&
+          proyecto.fechaFin >= periodoDescanso.fechaInicio;
+        if (solapa) {
+          advertencias.push({
+            tipo: 'descanso_regimen',
+            mensaje: `Personal en período de descanso por régimen. Días de descanso calculados: ${periodoDescanso.fechaInicio} – ${periodoDescanso.fechaFin}`,
+            periodoDescanso,
+          });
+        }
       }
 
       // 6. Evitar duplicado en el mismo proyecto (ya asignado sin desasignar)
