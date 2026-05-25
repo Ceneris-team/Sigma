@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gte, lte } from 'drizzle-orm';
+import { and, eq, gte, lte, isNotNull } from 'drizzle-orm';
 import { db } from '../../../db';
 import { emos, personal as personalTbl, alertasEmo } from '../../../db/schema';
 import { EmailService } from './email.service';
@@ -37,12 +37,14 @@ export class EmosAlertService {
         and(
           eq(emos.vigente, true),
           eq(personalTbl.activo, true),
+          isNotNull(emos.fechaVencimiento),
           gte(emos.fechaVencimiento, fechaHoyStr),
           lte(emos.fechaVencimiento, treintaDiasStr),
         ),
       );
 
     for (const c of candidatos) {
+      if (!c.fechaVencimiento) continue;
       const fechaVencimiento = new Date(c.fechaVencimiento + 'T00:00:00');
       const diffMs = fechaVencimiento.getTime() - hoy.getTime();
       const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));

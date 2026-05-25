@@ -58,10 +58,13 @@ export interface CenerisEmoRaw {
   emo_id: string | null;
   aptitud: string | null;
   fecha_vencimiento: Date | null;
+  fecha_programada: Date | null;
+  fecha_realizacion: Date | null;
   tipo_emo: string | null;
   estado: string | null;
   restriccion: string | null;
   archivo_pdf: string | null;
+  proyecto_nombre: string | null;
 }
 
 export interface CenerisEmoMapped {
@@ -75,9 +78,11 @@ export interface CenerisEmoMapped {
   emoId: string | null;
   aptitud: string | null;
   fechaVencimiento: Date | null;
-  fechaEmision: Date | null;
+  fechaProgramada: Date | null;
+  fechaRealizacion: Date | null;
   tipoEmo: string | null;
   estado: string | null;
   restriccion: string | null;
   archivoPdf: string | null;
+  proyectoNombre: string | null;
 }
