@@ -829,6 +829,7 @@ export class ProyectosService {
         const tipoLabel = ausenciaPendiente.tipo === 'vacaciones' ? 'Vacaciones'
           : ausenciaPendiente.tipo === 'permiso' ? 'Permiso'
           : ausenciaPendiente.tipo === 'enfermedad' ? 'Enfermedad'
+          : ausenciaPendiente.tipo === 'emergencia' ? 'Emergencia'
           : 'Ausencia';
         advertencias.push(
           `${nombreCompleto} tiene ${tipoLabel.toLowerCase()} en estado ${ausenciaPendiente.estado === 'pendiente' ? 'pendiente' : 'pendiente de RRHH'} en el rango de fechas del proyecto.`,

@@ -13,10 +13,13 @@ async function bootstrap() {
   app.use(cookieParser());
 
   // CORS — credentials: true exige origen explícito (no '*')
-  app.enableCors({
-    origin: ['http://localhost:3001', 'http://localhost:3000'],
-    credentials: true,
-  });
+  const corsOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    ...(process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ??
+      []),
+  ];
+  app.enableCors({ origin: corsOrigins, credentials: true });
 
   const port = Number(process.env.PORT ?? 3001);
   await app.listen(port);
