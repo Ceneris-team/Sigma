@@ -1,5 +1,5 @@
 /**
- * Ejecuta migraciones SQL manuales pendientes (0004 ubicación suelta + 0005 sync).
+ * Ejecuta migraciones SQL manuales pendientes.
  * Uso: npm run db:migrate
  */
 import * as fs from 'fs';
@@ -11,9 +11,10 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /** Migraciones manuales idempotentes (fuera del journal de drizzle-kit). */
 const MIGRATION_FILES = [
-  '0005_sync_esquema_equipos_y_alertas.sql',
+  '0005_migrate_alertas_vencimiento.sql',
   '0006_puntos_totales_monitoreo.sql',
-  '0006_hu10_ref_externa_rrhh.sql', // HU-10
+  '0006_hu10_ref_externa_rrhh.sql',
+  '0007_historial_estado_equipos.sql',
   '0008_seed_tipos_habilitacion.sql',
 ];
 

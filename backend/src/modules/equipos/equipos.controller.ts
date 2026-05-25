@@ -32,6 +32,7 @@ import { EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
+import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
 import { TIPOS_UBICACION } from './dto/tipo-ubicacion.enum';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { PdfFilePipe } from './pipes/pdf-file.pipe';
@@ -152,6 +153,24 @@ export class EquiposController {
   @Get('alertas/calibracion')
   getAlertasCalibracion() {
     return this.calibracionAlertService.listarAlertasActivas();
+  }
+
+  // PATCH /equipos/:id/estado
+  @Patch(':id/estado')
+  @UseGuards(JwtAuthGuard, SoporteTecnicoGuard)
+  actualizarEstado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarEstadoDto,
+    @Request() req: { user?: { sub?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? USUARIO_SISTEMA_ID;
+    return this.equiposService.actualizarEstado(id, dto, usuarioId);
+  }
+
+  // GET /equipos/:id/historial-estado
+  @Get(':id/historial-estado')
+  getHistorialEstado(@Param('id', ParseUUIDPipe) id: string) {
+    return this.equiposService.getHistorialEstado(id);
   }
 
   // PATCH /equipos/alertas/calibracion/:id/leer

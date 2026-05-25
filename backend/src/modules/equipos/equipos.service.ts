@@ -28,6 +28,7 @@ import {
   tiposEquipo,
   certificadosCalibracion,
   proyectoEquipos,
+  equiposHistorialEstado,
 } from '../../db/schema/equipos';
 import { proyectos, sedesMineras, clientes } from '../../db/schema/proyectos';
 import { usuarios, auditoriaAcciones } from '../../db/schema/auth';
@@ -38,6 +39,7 @@ import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
+import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
 import { TipoUbicacion, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
 import { CalibracionAlertService } from './services/calibracion-alert.service';
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
@@ -879,6 +881,72 @@ export class EquiposService {
       limit,
       totalPages,
     };
+  }
+
+  // ─── Actualizar operatividad / ubicacion + registrar historial ────────────
+
+  async actualizarEstado(equipoId: string, dto: ActualizarEstadoDto, usuarioId: string) {
+    const [actual] = await this.db
+      .select({ estadoOperatividad: equipos.estadoOperatividad, ubicacion: equipos.ubicacion })
+      .from(equipos)
+      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .limit(1);
+
+    if (!actual) throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
+
+    const cambios: Record<string, string> = {};
+    if (dto.estadoOperatividad && dto.estadoOperatividad !== actual.estadoOperatividad) {
+      cambios.estadoOperatividad = dto.estadoOperatividad;
+    }
+    if (dto.ubicacion && dto.ubicacion !== actual.ubicacion) {
+      cambios.ubicacion = dto.ubicacion;
+    }
+
+    if (Object.keys(cambios).length === 0) return this.obtenerPorId(equipoId);
+
+    await this.db
+      .update(equipos)
+      .set({ ...cambios, updatedAt: new Date().toISOString() })
+      .where(eq(equipos.id, equipoId));
+
+    await this.db.insert(equiposHistorialEstado).values({
+      equipoId,
+      operatividadAnterior: actual.estadoOperatividad,
+      operatividadNueva: (cambios.estadoOperatividad ??
+        actual.estadoOperatividad) as typeof actual.estadoOperatividad,
+      ubicacionAnterior: actual.ubicacion,
+      ubicacionNueva: (cambios.ubicacion ??
+        actual.ubicacion) as typeof actual.ubicacion,
+      motivo: dto.motivo ?? null,
+      registradoPor: usuarioId,
+    });
+
+    return this.obtenerPorId(equipoId);
+  }
+
+  // ─── Historial de cambios de estado ───────────────────────────────────────
+
+  async getHistorialEstado(equipoId: string) {
+    await this._assertEquipoExiste(equipoId);
+
+    const rows = await this.db
+      .select({
+        id:                   equiposHistorialEstado.id,
+        operatividadAnterior: equiposHistorialEstado.operatividadAnterior,
+        operatividadNueva:    equiposHistorialEstado.operatividadNueva,
+        ubicacionAnterior:    equiposHistorialEstado.ubicacionAnterior,
+        ubicacionNueva:       equiposHistorialEstado.ubicacionNueva,
+        motivo:               equiposHistorialEstado.motivo,
+        createdAt:            equiposHistorialEstado.createdAt,
+        registradoPorNombre:  sql<string>`CONCAT(${usuarios.nombres}, ' ', ${usuarios.apellidos})`,
+      })
+      .from(equiposHistorialEstado)
+      .leftJoin(usuarios, eq(equiposHistorialEstado.registradoPor, usuarios.id))
+      .where(eq(equiposHistorialEstado.equipoId, equipoId))
+      .orderBy(desc(equiposHistorialEstado.createdAt))
+      .limit(50);
+
+    return { data: rows };
   }
 
   // ─── Helpers privados ─────────────────────────────────────────────────────

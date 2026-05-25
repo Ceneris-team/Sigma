@@ -68,6 +68,17 @@ export interface EquipoDetalle extends Equipo {
   updatedAt: string;
 }
 
+export interface HistorialEstadoRow {
+  id:                    string;
+  operatividadAnterior:  string | null;
+  operatividadNueva:     string | null;
+  ubicacionAnterior:     string | null;
+  ubicacionNueva:        string | null;
+  motivo:                string | null;
+  createdAt:             string;
+  registradoPorNombre:   string | null;
+}
+
 export interface ResumenCalibracion {
   vigente:         number;
   por_vencer:      number;
