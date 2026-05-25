@@ -258,11 +258,11 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Ubicación</span>
                             <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
-                              {UBICACION_LABEL[row.ubicacionAnterior] ?? row.ubicacionAnterior}
+                              {UBICACION_LABEL[row.ubicacionAnterior as keyof typeof UBICACION_LABEL] ?? row.ubicacionAnterior}
                             </span>
                             <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
                             <span className="text-[11px] font-medium text-gray-700 dark:text-[#7a9ab5]">
-                              {UBICACION_LABEL[row.ubicacionNueva ?? ''] ?? row.ubicacionNueva}
+                              {UBICACION_LABEL[(row.ubicacionNueva ?? '') as keyof typeof UBICACION_LABEL] ?? row.ubicacionNueva}
                             </span>
                           </div>
                         )}
