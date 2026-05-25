@@ -7,7 +7,7 @@ import type { CreateAjusteDescansoPayload } from '@/modules/personal/types';
 
 interface RegistrarAjusteFormProps {
   personalId: string;
-  token: string;
+  token?: string;
   onAjusteRegistrado: () => void;
 }
 

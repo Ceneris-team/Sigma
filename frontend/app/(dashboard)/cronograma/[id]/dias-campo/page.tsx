@@ -292,6 +292,7 @@ export default function DiasCampoPage({ params }: { params: Promise<{ id: string
           fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-campo`, { credentials: 'include' }),
         ]);
 
+        if (!rProy.ok) throw new Error('No se pudo cargar el proyecto');
         const proy    = await rProy.json();
         const bloques = await rBloques.json();
         const dias    = await rDias.json();
@@ -501,7 +502,7 @@ export default function DiasCampoPage({ params }: { params: Promise<{ id: string
             </div>
             <h1 className="text-[17px] font-semibold text-gray-800 dark:text-[#8ab4cc]">{proyecto.nombre}</h1>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
-              {proyecto.cliente.razonSocial} · {proyecto.sede.nombre}
+              {proyecto.cliente?.razonSocial} · {proyecto.sede?.nombre}
             </p>
           </div>
 

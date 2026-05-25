@@ -9,7 +9,7 @@ import { PermisosGuard } from '../../common/guards/permisos.guard';
 @Module({
   imports: [AuthModule, EmosSyncModule],
   controllers: [PersonalController],
-  providers: [PersonalService, PermisosGuard],
+  providers: [PersonalService, HabilitacionesService, PermisosGuard],
   exports: [PersonalService],
 })
 export class PersonalModule { }

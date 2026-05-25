@@ -123,11 +123,11 @@ export default function ActivarCronogramaPage({
   // ── Cargar proyecto ─────────────────────────────────────────────────────────
   useEffect(() => {
     fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' })
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error('Error al cargar el proyecto'); return r.json(); })
       .then((data: Proyecto) => {
         setProyecto(data);
-        setFechaInicio(data.fechaInicio.substring(0, 10));
-        setFechaFin(data.fechaFin.substring(0, 10));
+        setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
+        setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
       })
       .catch(console.error)
       .finally(() => setLoadingP(false));

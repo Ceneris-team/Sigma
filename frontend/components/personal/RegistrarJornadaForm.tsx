@@ -15,7 +15,7 @@ interface Proyecto {
 
 interface RegistrarJornadaFormProps {
   personalId: string;
-  token: string;
+  token?: string;
   onJornadaRegistrada: () => void;
 }
 
@@ -72,6 +72,12 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
     setError('');
     setResultado(null);
     setProgreso({ actual: 0, total: dias.length });
+
+    try {
+      await apiFetch(`/personal/${personalId}/jornadas/${proyectoId}`, { method: 'DELETE', token });
+    } catch {
+      // Si no había jornadas previas, ignorar el error
+    }
 
     let registradas = 0;
 

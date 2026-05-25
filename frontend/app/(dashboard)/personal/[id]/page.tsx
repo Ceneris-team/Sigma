@@ -44,16 +44,15 @@ export default function PersonalDetallePage() {
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
 
-  const token = authService.getToken();
   const puedeRegistrar = authService.isAuthenticated();
 
   const cargarDatos = useCallback(async () => {
-    if (!token) { router.push('/login'); return; }
+    if (!authService.isAuthenticated()) { router.push('/login'); return; }
     try {
       const [detResult, jornResult, salResult] = await Promise.allSettled([
-        fetchPersonalDetalle(id, token),
-        fetchJornadasPersonal(id, token),
-        fetchSaldoDescanso(id, token),
+        fetchPersonalDetalle(id),
+        fetchJornadasPersonal(id, null),
+        fetchSaldoDescanso(id, null),
       ]);
 
       if (detResult.status === 'rejected') {
@@ -69,7 +68,7 @@ export default function PersonalDetallePage() {
     } finally {
       setLoading(false);
     }
-  }, [id, token, router]);
+  }, [id, router]);
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
@@ -201,10 +200,9 @@ export default function PersonalDetallePage() {
           </div>
           <div className="space-y-4">
             {saldo && <SaldoDescansoCard saldo={saldo} />}
-            {puedeRegistrar && token && (
+            {puedeRegistrar && (
               <RegistrarJornadaForm
                 personalId={id}
-                token={token}
                 onJornadaRegistrada={cargarDatos}
               />
             )}
@@ -221,10 +219,9 @@ export default function PersonalDetallePage() {
 
       {tab === 'ajustes' && (
         <div className="space-y-5">
-          {puedeRegistrar && token && (
+          {puedeRegistrar && (
             <RegistrarAjusteForm
               personalId={id}
-              token={token}
               onAjusteRegistrado={cargarDatos}
             />
           )}

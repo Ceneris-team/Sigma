@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { fetchPersonalDetalle } from '@/modules/personal/api';
 import type { PersonalDetalle } from '@/modules/personal/types';
@@ -8,7 +8,7 @@ import {
   IconX, IconMapPin, IconCalendar, IconBriefcase, IconShieldCheck,
   IconAlertTriangle, IconCircleX, IconMoon, IconBeach, IconHelmet,
   IconDesk, IconCircleCheckFilled, IconUserOff, IconLoader2,
-  IconClipboardList, IconUser, IconBuilding, IconExternalLink,
+  IconClipboardList, IconUser, IconBuilding, IconExternalLink, IconPlus,
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';

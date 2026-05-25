@@ -425,6 +425,18 @@ export class PersonalService {
     return { data: jornada, message: 'Jornada registrada correctamente' };
   }
 
+  async limpiarJornadasProyecto(personalId: string, proyectoId: string): Promise<{ eliminadas: number }> {
+    const result = await this.db
+      .delete(jornadasCampo)
+      .where(and(
+        eq(jornadasCampo.personalId, personalId),
+        eq(jornadasCampo.proyectoId, proyectoId),
+      ))
+      .returning({ id: jornadasCampo.id });
+
+    return { eliminadas: result.length };
+  }
+
   async registrarAjusteDescanso(dto: CreateAjusteDescansoDto, usuarioId: string | null) {
     if (!usuarioId) {
       throw new BadRequestException('Se requiere autenticación para registrar ajustes de descanso.');
@@ -549,7 +561,7 @@ export class PersonalService {
       fechaInicio.setDate(fechaInicio.getDate() + 1);
 
       const fechaFin = new Date(fechaInicio);
-      fechaFin.setDate(fechaFin.getDate() + Math.floor(diasAcumulados));
+      fechaFin.setDate(fechaFin.getDate() + Math.ceil(diasAcumulados) - 1);
 
       const toISO = (d: Date) => d.toISOString().split('T')[0];
       periodoProyectado = { fechaInicio: toISO(fechaInicio), fechaFin: toISO(fechaFin) };

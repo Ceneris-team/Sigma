@@ -1,10 +1,12 @@
-import { Controller, Get, Post, Param, Query, Body, Request, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, Body, Request, UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus } from '@nestjs/common';
 import { ParseUUIDPipe } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { PersonalService } from './personal.service';
 import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
+import { QueryHabilitacionesDto } from './dto/query-habilitaciones.dto';
+import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -153,17 +155,6 @@ export class PersonalController {
     return this.personalService.getEmosPorPersonal(id);
   }
 
-  /**
-   * GET /personal/ceneris
-   * Retorna los trabajadores activos desde la base de datos externa Ceneris (Render).
-   * Query param: ?todos=true para incluir inactivos.
-   */
-  @Get('personal/ceneris')
-  getTrabajadoresCeneris(@Query('todos') todos?: string) {
-    const soloActivos = todos !== 'true';
-    return this.cenerisDbService.getTrabajadores(soloActivos);
-  }
-
   // ── HU-09 SM-143: Jornadas de campo ───────────────────────────────────────
 
   /** POST /jornadas-campo — Registrar día de campo. */
@@ -180,6 +171,15 @@ export class PersonalController {
   registrarAjuste(@Body() dto: CreateAjusteDescansoDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.personalService.registrarAjusteDescanso(dto, usuarioId);
+  }
+
+  /** DELETE /personal/:id/jornadas/:proyectoId — elimina todas las jornadas de un proyecto para reemplazarlas */
+  @Delete('personal/:id/jornadas/:proyectoId')
+  limpiarJornadas(
+    @Param('id', ParseUUIDPipe) personalId: string,
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+  ) {
+    return this.personalService.limpiarJornadasProyecto(personalId, proyectoId);
   }
 
   /** GET /personal/:id/jornadas — Historial de jornadas de campo del monitorista. */

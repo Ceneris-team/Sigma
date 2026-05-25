@@ -5,7 +5,7 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, inArray, isNull, lte, gte, ne, max } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
@@ -804,7 +804,7 @@ export class ProyectosService {
           : ausenciaBloqueo.tipo === 'enfermedad' ? 'Enfermedad'
           : 'Ausencia';
         throw new BadRequestException(
-          `${nombreCompleto} tiene una ausencia registrada que coincide con las fechas del proyecto: ${tipoLabel}${ausencia.motivo ? ' - ' + ausencia.motivo : ''}.`,
+          `${nombreCompleto} tiene una ausencia registrada que coincide con las fechas del proyecto: ${tipoLabel}${ausenciaBloqueo.motivo ? ' - ' + ausenciaBloqueo.motivo : ''}.`,
         );
       }
 
@@ -845,7 +845,7 @@ export class ProyectosService {
         personalId: pid,
         rolEnProyecto: dto.rolEnProyecto ?? null,
         fechaAsignacion,
-        asignadoPor: asignadorId,
+        asignadoPor: usuarioId,
       });
 
       // 8. Actualizar disponibilidad del trabajador a 'asignado'
