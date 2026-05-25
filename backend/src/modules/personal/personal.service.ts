@@ -3,9 +3,10 @@ import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
-import { emos, emosSyncLog, alertasEmo } from '../../db/schema/emos';
+import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
 
 // ── Tipos exportados ──────────────────────────────────────────────────────────
@@ -52,7 +53,7 @@ type EmoRow = {
   personalId: string;
   fechaEmision: string | null;
   fechaVencimiento: string | null;
-  estadoAptitud: 'apto' | 'apto_con_restricciones' | 'no_apto';
+  estadoAptitud: 'apto' | 'apto_con_restricciones' | 'no_apto' | null;
   restricciones: string | null;
   vigente: boolean;
 };
@@ -64,6 +65,7 @@ export class PersonalService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly cenerisDbService: CenerisDbService,
   ) { }
 
   // ── Disponibilidad (SM-81 / SM-83) ─────────────────────────────────────────
@@ -296,22 +298,40 @@ export class PersonalService {
       throw new NotFoundException(`Trabajador con ID ${id} no encontrado.`);
     }
 
-    const emosList = await this.db
-      .select({
-        id: emos.id,
-        personalId: emos.personalId,
-        fechaEmision: emos.fechaEmision,
-        fechaVencimiento: emos.fechaVencimiento,
-        estadoAptitud: emos.estadoAptitud,
-        restricciones: emos.restricciones,
-        vigente: emos.vigente,
-        fuenteOrigen: emos.fuenteOrigen,
-        refExternaId: emos.refExternaId,
-        createdAt: emos.createdAt,
-      })
-      .from(emos)
-      .where(eq(emos.personalId, id))
-      .orderBy(desc(emos.fechaVencimiento));
+    // Traer historial completo desde Ceneris (incluye proyecto)
+    const emosCeneris = await this.cenerisDbService.getHistorialEmosPorDni(persona.dni);
+
+    // Mapear al formato que espera el frontend
+    const emosList = emosCeneris
+      .filter((c) => c.emoId !== null) // solo EMOs reales (no trabajadores sin EMO)
+      .map((c) => ({
+        id: c.emoId!,
+        personalId: id,
+        fechaEmision: c.fechaRealizacion ? new Date(c.fechaRealizacion).toISOString().split('T')[0] : null,
+        fechaVencimiento: c.fechaVencimiento ? new Date(c.fechaVencimiento).toISOString().split('T')[0] : null,
+        estadoAptitud: c.aptitud ?? null,
+        restricciones: c.restriccion ?? null,
+        vigente: false, // se determina después
+        fuenteOrigen: 'sistema_externo' as const,
+        refExternaId: c.emoId!,
+        datosClinicosJson: {
+          proyectoNombre: c.proyectoNombre ?? null,
+          tipoEmo: c.tipoEmo ?? null,
+        },
+        createdAt: new Date().toISOString(),
+      }));
+
+    // Marcar el más reciente (por fecha_vencimiento) como vigente
+    if (emosList.length > 0) {
+      const conVencimiento = emosList.filter((e) => e.fechaVencimiento !== null);
+      if (conVencimiento.length > 0) {
+        conVencimiento.sort((a, b) => (new Date(b.fechaVencimiento!) > new Date(a.fechaVencimiento!) ? 1 : -1));
+        conVencimiento[0].vigente = true;
+      } else {
+        // Si ninguno tiene vencimiento, marcar el primero (más reciente)
+        emosList[0].vigente = true;
+      }
+    }
 
     return {
       personal: persona,

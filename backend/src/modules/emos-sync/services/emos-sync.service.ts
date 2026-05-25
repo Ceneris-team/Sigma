@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and, isNotNull } from 'drizzle-orm';
 import { db } from '../../../db';
 import { emos, emosStaging, emosSyncLog, personal } from '../../../db/schema';
 import { CenerisDbService } from './ceneris-db.service';
@@ -72,8 +72,11 @@ export class EmosSyncService {
 
     const registrosCeneris = await this.cenerisDbService.getAllEmosVigentes();
 
-    console.log(`[SIGMA:EmoSync] Sincronizando ${registrosCeneris.length} trabajadores en sigma_db`);
+    // Insertar/actualizar personal (solo una vez por DNI)
+    const dniVistos = new Set<string>();
     for (const registro of registrosCeneris) {
+      if (dniVistos.has(registro.dni)) continue;
+      dniVistos.add(registro.dni);
       const apellidos = `${registro.apellidoPaterno} ${registro.apellidoMaterno}`.trim();
       await db
         .insert(personal)
@@ -96,10 +99,20 @@ export class EmosSyncService {
     }
 
     const totales = { procesados: 0, nuevos: 0, actualizados: 0, descartados: 0 };
+    const emosPorPersonal = new Map<string, { fechaVencimiento: string | null; emoId: string }[]>();
 
+    // Procesar cada EMO (puede haber múltiples por trabajador)
     for (const registro of registrosCeneris) {
       const fechaVencimientoStr = toDateStr(registro.fechaVencimiento);
-      const fechaEmisionStr = toDateStr(registro.fechaEmision);
+      const fechaProgramadaStr = toDateStr(registro.fechaProgramada);
+      const fechaRealizacionStr = toDateStr(registro.fechaRealizacion);
+      const fechaEmisionStr = fechaRealizacionStr; // usar fecha_realizacion como emision
+
+      // Determinar si tiene datos mínimos para guardar
+      const tieneEmo = !!registro.emoId;
+      const tieneFechaVencimiento = !!fechaVencimientoStr;
+      const tieneFechaProgramada = !!fechaProgramadaStr;
+      const tieneAptitud = !!registro.aptitud;
 
       const [stagingRecord] = await db
         .insert(emosStaging)
@@ -116,6 +129,10 @@ export class EmosSyncService {
             archivoPdf: registro.archivoPdf,
             nombres: registro.nombres,
             apellidos: registro.apellidoPaterno,
+            fechaProgramada: fechaProgramadaStr,
+            fechaRealizacion: fechaRealizacionStr,
+            estado: registro.estado,
+            proyectoNombre: registro.proyectoNombre,
           },
           estadoSync: 'pendiente',
         })
@@ -135,41 +152,51 @@ export class EmosSyncService {
         continue;
       }
 
-      if (!registro.emoId || !fechaVencimientoStr || !registro.aptitud) {
+      // Descartar solo si NO tiene emoId (registro de trabajador sin EMO)
+      if (!tieneEmo) {
         await db
           .update(emosStaging)
-          .set({ estadoSync: 'descartado', errorMensaje: 'Sin EMO vigente en ceneris-db' })
+          .set({ estadoSync: 'descartado', errorMensaje: 'Sin EMO asociado en ceneris-db' })
           .where(eq(emosStaging.id, stagingRecord.id));
         totales.descartados++;
         continue;
       }
 
-      const estadoAptitud = mapAptitud(registro.aptitud);
+      const estadoAptitud = registro.aptitud ? mapAptitud(registro.aptitud) : null;
+
+      // Rastrear EMOs por personal para luego marcar el más reciente como vigente
+      const lista = emosPorPersonal.get(personalRecord.id) ?? [];
+      lista.push({ fechaVencimiento: fechaVencimientoStr, emoId: registro.emoId! });
+      emosPorPersonal.set(personalRecord.id, lista);
 
       const [emoExistente] = await db
         .select()
         .from(emos)
-        .where(eq(emos.refExternaId, registro.emoId));
+        .where(eq(emos.refExternaId, registro.emoId!));
 
       if (!emoExistente) {
         await db.insert(emos).values({
           personalId: personalRecord.id,
-          refExternaId: registro.emoId,
+          refExternaId: registro.emoId!,
           stagingId: stagingRecord.id,
-          fechaEmision: fechaEmisionStr ?? new Date().toISOString().split('T')[0],
+          fechaEmision: fechaEmisionStr,
           fechaVencimiento: fechaVencimientoStr,
-          estadoAptitud,
+          estadoAptitud: estadoAptitud ?? 'apto',
           restricciones: registro.restriccion,
-          vigente: true,
+          vigente: true, // temporal, se ajusta al final
           fuenteOrigen: 'sistema_externo',
         });
         totales.nuevos++;
-      } else if (emoExistente.fechaVencimiento !== fechaVencimientoStr) {
+      } else if (
+        emoExistente.fechaVencimiento !== fechaVencimientoStr ||
+        emoExistente.estadoAptitud !== (estadoAptitud ?? 'apto') ||
+        emoExistente.restricciones !== registro.restriccion
+      ) {
         await db
           .update(emos)
           .set({
             fechaVencimiento: fechaVencimientoStr,
-            estadoAptitud,
+            estadoAptitud: estadoAptitud ?? 'apto',
             restricciones: registro.restriccion,
             updatedAt: new Date().toISOString(),
           })
@@ -192,6 +219,30 @@ export class EmosSyncService {
       totales.procesados++;
     }
 
+    // Ajustar flag vigente: solo el EMO con fecha de vencimiento más reciente por trabajador
+    // Si un trabajador tiene EMOs programados (sin fecha_vencimiento), no compiten por vigente
+    for (const [personalId, emoList] of emosPorPersonal.entries()) {
+      // Filtrar solo los que tienen fecha de vencimiento para determinar vigente
+      const conVencimiento = emoList.filter((e) => !!e.fechaVencimiento);
+      if (conVencimiento.length === 0) continue;
+
+      conVencimiento.sort((a, b) => (a.fechaVencimiento! > b.fechaVencimiento! ? -1 : 1));
+      const masRecienteEmoId = conVencimiento[0].emoId;
+
+      const emosDb = await db
+        .select({ id: emos.id, refExternaId: emos.refExternaId })
+        .from(emos)
+        .where(eq(emos.personalId, personalId));
+
+      for (const emoDb of emosDb) {
+        const debeSerVigente = emoDb.refExternaId === masRecienteEmoId;
+        await db
+          .update(emos)
+          .set({ vigente: debeSerVigente, updatedAt: new Date().toISOString() })
+          .where(eq(emos.id, emoDb.id));
+      }
+    }
+
     const finalizadoEn = new Date().toISOString();
     await db
       .update(emosSyncLog)
@@ -205,7 +256,7 @@ export class EmosSyncService {
       .where(eq(emosSyncLog.id, logRecord.id));
 
     console.log(
-      `[SIGMA:EmoSync] Sync completado — nuevos: ${totales.nuevos}, actualizados: ${totales.actualizados}, descartados: ${totales.descartados}`,
+      `[SIGMA:EmoSync] Sync completado — nuevos: ${totales.nuevos}, actualizados: ${totales.actualizados}, descartados: ${totales.descartados}, trabajadores: ${emosPorPersonal.size}`,
     );
 
     return {

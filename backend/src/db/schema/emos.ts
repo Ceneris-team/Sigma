@@ -66,9 +66,9 @@ export const alertasEmo = pgTable("alertas_emo", {
 export const emos = pgTable("emos", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),
-	fechaEmision: date("fecha_emision").notNull(),
-	fechaVencimiento: date("fecha_vencimiento").notNull(),
-	estadoAptitud: estadoAptitud("estado_aptitud").notNull(),
+	fechaEmision: date("fecha_emision"),
+	fechaVencimiento: date("fecha_vencimiento"),
+	estadoAptitud: estadoAptitud("estado_aptitud"),
 	restricciones: text(),
 	estadoEmo: estadoEmo("estado_emo").default('vigente').notNull(),
 	vigente: boolean().default(true).notNull(),
