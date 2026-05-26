@@ -9,12 +9,10 @@ import {
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconFileAnalytics,
-  IconHeartRateMonitor,
   IconLayoutDashboard,
   IconLogout,
   IconSettings,
   IconUsers,
-  IconUsersPlus,
   IconTarget,
   IconAlertTriangle,
   IconMail,
@@ -22,6 +20,7 @@ import {
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
+import SigmaLogo from '@/components/SigmaLogo';
 
 
 interface SubItem {
@@ -81,7 +80,7 @@ const NAV_SECTIONS: NavSection[] = [
         icon: <IconAlertTriangle size={17} />,
         label: 'Emergencias',
         subItems: [
-          { label: 'Ausencias urgentes (HU-45)', href: '/emergencias/ausencias' },
+          { label: 'Ausencias urgentes', href: '/emergencias/ausencias' },
         ],
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
@@ -193,11 +192,8 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       <header className={`flex items-center h-[50px] px-4 border-b ${bg} ${border} flex-shrink-0`}>
 
         {/* Logo */}
-        <div className="flex items-center gap-2 pr-4 flex-shrink-0" style={{ borderRight: `1px solid ${divider}` }}>
-          <div className="w-[30px] h-[30px] rounded-[8px] bg-[#185FA5] flex items-center justify-center flex-shrink-0">
-            <SigmaLogo />
-          </div>
-          <span className={`text-[14px] font-medium ${activeText}`}>SIGMA</span>
+        <div className="flex items-center pr-4 flex-shrink-0" style={{ borderRight: `1px solid ${divider}` }}>
+          <SigmaLogo size={38} />
         </div>
 
         {/* Nav centrada */}
@@ -261,14 +257,24 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       onMouseLeave={() => isSlim && setHovered(false)}
     >
       {/* Brand */}
-      <div className={`flex items-center border-b flex-shrink-0 overflow-hidden ${border} ${isSlim && !hovered ? 'p-4 justify-center' : 'px-4 py-[16px] gap-[10px]'}`}>
-        <div className="w-[34px] min-w-[34px] h-[34px] rounded-[9px] bg-[#185FA5] flex items-center justify-center flex-shrink-0">
-          <SigmaLogo />
-        </div>
+      <div className={`flex border-b flex-shrink-0 ${border} ${isSlim && !hovered ? 'items-center justify-center h-[66px]' : 'items-center px-3 h-[90px] gap-[8px]'}`}>
+        <SigmaLogo size={isSlim && !hovered ? 42 : 68} />
         {expanded && (
-          <div className="overflow-hidden">
-            <div className={`text-[15px] font-medium whitespace-nowrap ${activeText}`}>SIGMA</div>
-            <div className={`text-[10px] whitespace-nowrap ${textMuted}`}>San Martín · Gestión Operativa</div>
+          <div className="flex flex-col min-w-0 brand-text-anim">
+            <span className={`text-[14px] font-semibold ${activeText} brand-title`}>SIGMA</span>
+            <span className={`text-[9px] ${textMuted} brand-subtitle`}>San Martín · Gestión Operativa</span>
+            <style jsx>{`
+              .brand-text-anim .brand-title {
+                animation: fadeSlideIn 0.4s ease-out both;
+              }
+              .brand-text-anim .brand-subtitle {
+                animation: fadeSlideIn 0.4s ease-out 0.15s both;
+              }
+              @keyframes fadeSlideIn {
+                0% { opacity: 0; transform: translateX(-8px); }
+                100% { opacity: 1; transform: translateX(0); }
+              }
+            `}</style>
           </div>
         )}
       </div>
@@ -418,10 +424,3 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   );
 }
 
-function SigmaLogo() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18" />
-    </svg>
-  );
-}

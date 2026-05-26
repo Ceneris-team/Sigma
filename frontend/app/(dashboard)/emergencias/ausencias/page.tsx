@@ -320,7 +320,7 @@ export default function AusenciasUrgentesPage() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
               SIGMA — Módulo de Emergencias
             </p>
-            <h1 className="text-lg font-bold">HU-45 | Gestión de Ausencias por Salud</h1>
+            <h1 className="text-lg font-bold">Gestión de Ausencias por Salud</h1>
           </div>
           <div className="text-right text-[12px]">
             <p className="text-slate-300" suppressHydrationWarning>

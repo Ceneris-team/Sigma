@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { authService } from '@/modules/auth/services/auth.service';
+import SplashScreen from '@/components/SplashScreen';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [showSplash, setShowSplash] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const prevErrorRef = useRef<string | null>(null);
@@ -59,8 +61,18 @@ export default function LoginPage() {
       setTimeout(() => setShaking(false), 500);
       return;
     }
-    await login({ email, password });
+    const success = await login({ email, password }, { skipRedirect: true });
+    if (success) {
+      setShowSplash(true);
+      setTimeout(() => {
+        router.replace('/inicio');
+      }, 2500);
+    }
   };
+
+  if (showSplash) {
+    return <SplashScreen />;
+  }
 
   return (
     <div className="login-root">

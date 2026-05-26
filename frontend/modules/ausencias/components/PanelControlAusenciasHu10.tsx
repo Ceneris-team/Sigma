@@ -40,7 +40,7 @@ export function PanelControlAusenciasHu10({
   return (
     <section className="rounded-2xl border border-[#185FA5]/20 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm dark:border-[#185FA5]/30 dark:from-[#0e1c2f] dark:to-[#0a1525]">
       <h2 className="mb-3 text-[14px] font-semibold text-slate-800 dark:text-[#8ab4cc]">
-        Control de Ausencias del Personal (HU-10)
+        Control de Ausencias del Personal
       </h2>
       <div className="grid gap-3 sm:grid-cols-3">
         {cards.map((c) => {
@@ -82,7 +82,7 @@ export function PanelControlAusenciasHu10({
       </div>
       <p className="mt-2 text-[10px] text-slate-400 dark:text-[#3d5a72]">
         Las ausencias aprobadas desde RRHH se sincronizan automáticamente; el
-        formulario inferior (HU-45) registra interrupciones manuales en campo.
+        formulario inferior registra interrupciones manuales en campo.
       </p>
     </section>
   );
