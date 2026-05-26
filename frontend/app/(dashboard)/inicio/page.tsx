@@ -43,7 +43,7 @@ export default function InicioPage() {
               Habilitaciones por persona
             </p>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Semáforo por sede y documento antes de movilizar personal (HU-08)
+              Semáforo por sede y documento antes de movilizar personal
             </p>
           </div>
         </div>
@@ -63,7 +63,7 @@ export default function InicioPage() {
               Metas de monitoreo
             </p>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Definir puntos por agente en cada proyecto (HU-48)
+              Definir puntos por agente en cada proyecto
             </p>
           </div>
         </div>
