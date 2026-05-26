@@ -275,14 +275,25 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                 100% { opacity: 1; transform: translateX(0); }
               }
             `}</style>
+            <style jsx global>{`
+              .sidebar-section {
+                opacity: 0;
+                transform: translateX(-12px);
+                animation: sidebarItemIn 0.4s ease-out forwards;
+              }
+              @keyframes sidebarItemIn {
+                0% { opacity: 0; transform: translateX(-12px); }
+                100% { opacity: 1; transform: translateX(0); }
+              }
+            `}</style>
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden">
+      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden sidebar-nav-anim">
         {NAV_SECTIONS.map((section, si) => (
-          <div key={si}>
+          <div key={si} className="sidebar-section" style={{ animationDelay: `${si * 0.1}s` }}>
             {si > 0 && !section.title && (
               <div className={`h-px mx-2 my-[5px] ${isDark ? 'bg-white/[0.07]' : 'bg-black/[0.06]'}`} />
             )}
