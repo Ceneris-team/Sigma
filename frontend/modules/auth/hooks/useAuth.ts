@@ -45,13 +45,16 @@ export function useAuth() {
     };
   }, []);
 
-  const login = useCallback(async (dto: LoginDto) => {
+  const login = useCallback(async (dto: LoginDto, opts?: { skipRedirect?: boolean }): Promise<boolean> => {
     setLoading(true);
     setError(null);
     try {
       await authService.login(dto);
-      const next = safeNext(readNextFromUrl());
-      router.replace(next);
+      if (!opts?.skipRedirect) {
+        const next = safeNext(readNextFromUrl());
+        router.replace(next);
+      }
+      return true;
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');
@@ -60,6 +63,7 @@ export function useAuth() {
       } else {
         setError('Error inesperado. Intenta nuevamente.');
       }
+      return false;
     } finally {
       setLoading(false);
     }

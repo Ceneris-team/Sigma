@@ -1,18 +1,20 @@
 'use client';
 
-import Image from 'next/image';
-
 export default function SigmaLogo({ size = 34 }: { size?: number }) {
   return (
-    <div className="sigma-logo-wrap" style={{ width: size, height: size }}>
-      <Image
-        src="/images/sigma-logo.jpg"
-        alt="SIGMA"
-        width={size}
-        height={size}
-        className="sigma-logo-img"
-        priority
-      />
+    <div
+      className="sigma-logo-wrap"
+      style={{
+        width: size,
+        height: size,
+        minWidth: size,
+        minHeight: size,
+        backgroundImage: 'url(/images/sigma-logo.png)',
+        backgroundSize: 'contain',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
       <div className="sigma-shimmer" />
 
       <style jsx>{`
@@ -20,14 +22,7 @@ export default function SigmaLogo({ size = 34 }: { size?: number }) {
           position: relative;
           border-radius: 9px;
           overflow: hidden;
-          background: #0a1628;
           flex-shrink: 0;
-        }
-        .sigma-logo-img {
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-          display: block;
         }
         .sigma-shimmer {
           position: absolute;

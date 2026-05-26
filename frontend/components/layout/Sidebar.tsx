@@ -257,10 +257,25 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       onMouseLeave={() => isSlim && setHovered(false)}
     >
       {/* Brand */}
-      <div className={`flex flex-col border-b flex-shrink-0 overflow-hidden ${border} ${isSlim && !hovered ? 'items-center py-[12px]' : 'items-start px-4 py-[12px] gap-[6px]'}`}>
-        <SigmaLogo size={isSlim && !hovered ? 42 : 48} />
+      <div className={`flex border-b flex-shrink-0 ${border} ${isSlim && !hovered ? 'items-center justify-center h-[66px]' : 'items-center px-3 h-[90px] gap-[8px]'}`}>
+        <SigmaLogo size={isSlim && !hovered ? 42 : 68} />
         {expanded && (
-          <div className={`text-[9px] whitespace-nowrap ${textMuted}`}>San Martín · Gestión Operativa</div>
+          <div className="flex flex-col min-w-0 brand-text-anim">
+            <span className={`text-[14px] font-semibold ${activeText} brand-title`}>SIGMA</span>
+            <span className={`text-[9px] ${textMuted} brand-subtitle`}>San Martín · Gestión Operativa</span>
+            <style jsx>{`
+              .brand-text-anim .brand-title {
+                animation: fadeSlideIn 0.4s ease-out both;
+              }
+              .brand-text-anim .brand-subtitle {
+                animation: fadeSlideIn 0.4s ease-out 0.15s both;
+              }
+              @keyframes fadeSlideIn {
+                0% { opacity: 0; transform: translateX(-8px); }
+                100% { opacity: 1; transform: translateX(0); }
+              }
+            `}</style>
+          </div>
         )}
       </div>
 
