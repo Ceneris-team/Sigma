@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { authService } from '@/modules/auth/services/auth.service';
@@ -8,386 +8,474 @@ import { authService } from '@/modules/auth/services/auth.service';
 export default function LoginPage() {
   const router = useRouter();
   const { login, loading, error } = useAuth();
-  const [email,    setEmail]    = useState('');
+
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [shaking, setShaking] = useState(false);
 
-  // Si ya hay sesión válida, no mostramos el login: lo mandamos al dashboard.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const prevErrorRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (authService.isAuthenticated()) {
       router.replace('/inicio');
     }
   }, [router]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    queueMicrotask(() => setMounted(true));
+  }, []);
+
+  useEffect(() => {
+    if (error && error !== prevErrorRef.current) {
+      queueMicrotask(() => {
+        setShaking(true);
+        setTimeout(() => setShaking(false), 500);
+      });
+    }
+    prevErrorRef.current = error ?? null;
+  }, [error]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    cardRef.current.style.transform = `perspective(1000px) rotateX(${y * -4}deg) rotateY(${x * 4}deg)`;
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    if (cardRef.current) {
+      cardRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+    }
+  }, []);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || password.length < 6) {
+      setShaking(true);
+      setTimeout(() => setShaking(false), 500);
+      return;
+    }
     await login({ email, password });
   };
 
   return (
     <div className="login-root">
-      {/* Grid de fondo */}
-      <div className="bg-grid" />
-      <div className="bg-glow" />
+      {/* Animated nebula background */}
+      <div className="nebula-bg">
+        <div className="nebula-orb orb-1" />
+        <div className="nebula-orb orb-2" />
+        <div className="nebula-orb orb-3" />
+        <div className="nebula-orb orb-4" />
+      </div>
 
-      <div className="login-wrapper">
-        {/* Panel izquierdo — branding */}
+      <div className={`login-layout ${mounted ? 'mounted' : ''}`}>
+        {/* Left: Brand */}
         <div className="brand-panel">
-          <div className="brand-inner">
-            <div className="logo-mark">
-              <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                <rect x="4"  y="4"  width="18" height="18" rx="3" fill="#F97316"/>
-                <rect x="26" y="4"  width="18" height="18" rx="3" fill="#F97316" opacity="0.5"/>
-                <rect x="4"  y="26" width="18" height="18" rx="3" fill="#F97316" opacity="0.5"/>
-                <rect x="26" y="26" width="18" height="18" rx="3" fill="#F97316" opacity="0.25"/>
-              </svg>
-            </div>
+          <div className="brand-content">
             <h1 className="brand-name">SIGMA</h1>
-            <p className="brand-sub">Plataforma de Gestión Operativa</p>
-
-            <div className="brand-divider" />
+            <p className="brand-sub">PLATAFORMA DE GESTIÓN OPERATIVA</p>
 
             <div className="brand-features">
-              <FeatureItem icon="◈" text="Gestión de proyectos en tiempo real" />
-              <FeatureItem icon="◈" text="Monitoreo de higiene ocupacional" />
-              <FeatureItem icon="◈" text="Control de recursos y cronograma" />
-              <FeatureItem icon="◈" text="Generación automática de informes" />
-            </div>
-
-            <div className="brand-footer">
-              <span>San Martín Contratistas Generales</span>
+              <FeatureItem icon="layers" text="Gestión de proyectos en tiempo real" />
+              <FeatureItem icon="activity" text="Monitoreo de higiene ocupacional" />
+              <FeatureItem icon="trending" text="Control de recursos y cronograma" />
+              <FeatureItem icon="file" text="Generación automática de informes" />
             </div>
           </div>
+
+          <footer className="brand-footer">SAN MARTÍN CONTRATISTAS GENERALES</footer>
         </div>
 
-        {/* Panel derecho — formulario */}
-        <div className="form-panel">
-          <div className="form-inner">
-            <div className="form-header">
-              <h2 className="form-title">Iniciar sesión</h2>
-              <p className="form-subtitle">Ingresa tus credenciales para continuar</p>
+        {/* Right: Card */}
+        <div
+          ref={cardRef}
+          className={`form-card ${shaking ? 'shake' : ''}`}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+        >
+          <div className="card-glow" />
+
+          <h2 className="form-title">Iniciar sesión</h2>
+          <p className="form-subtitle">Ingresa tus credenciales para continuar</p>
+
+          <form onSubmit={handleSubmit} className="form-body">
+            <div className="field-group">
+              <label className="field-label">CORREO ELECTRÓNICO</label>
+              <div className="field-wrap">
+                <span className="field-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+                <input
+                  type="email"
+                  className="field-input"
+                  placeholder="usuario@sigma.pe"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="form-body">
-              {/* Email */}
-              <div className="field-group">
-                <label className="field-label" htmlFor="email">
-                  Correo electrónico
-                </label>
-                <div className="field-wrap">
-                  <span className="field-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="2" y="4" width="20" height="16" rx="2"/>
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                    </svg>
-                  </span>
-                  <input
-                    id="email"
-                    type="email"
-                    className="field-input"
-                    placeholder="usuario@sigma.pe"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div className="field-group">
-                <label className="field-label" htmlFor="password">
-                  Contraseña
-                </label>
-                <div className="field-wrap">
-                  <span className="field-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                    </svg>
-                  </span>
-                  <input
-                    id="password"
-                    type={showPass ? 'text' : 'password'}
-                    className="field-input"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    className="field-toggle"
-                    onClick={() => setShowPass(!showPass)}
-                    tabIndex={-1}
-                  >
-                    {showPass ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Error */}
-              {error && (
-                <div className="error-box">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="8" x2="12" y2="12"/>
-                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+            <div className="field-group">
+              <label className="field-label">CONTRASEÑA</label>
+              <div className="field-wrap">
+                <span className="field-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                   </svg>
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* Submit */}
-              <button
-                type="submit"
-                className="submit-btn"
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="btn-loading">
-                    <span className="spinner" />
-                    Verificando...
-                  </span>
-                ) : (
-                  <span className="btn-text">
-                    Ingresar al sistema
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M5 12h14M12 5l7 7-7 7"/>
+                </span>
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  className="field-input"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <button type="button" className="field-toggle" onClick={() => setShowPass(!showPass)} tabIndex={-1}>
+                  {showPass ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
                     </svg>
-                  </span>
-                )}
-              </button>
-            </form>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
 
-            <p className="form-help">
-              ¿Problemas para ingresar? Contacta a tu administrador del sistema.
-            </p>
-          </div>
+            {error && (
+              <div className="error-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button type="submit" className="submit-btn" disabled={loading}>
+              {loading ? (
+                <>
+                  <span className="spinner" />
+                  <span>Ingresando...</span>
+                </>
+              ) : (
+                <>
+                  <span>Ingresar al sistema</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                  </svg>
+                </>
+              )}
+            </button>
+          </form>
         </div>
       </div>
 
       <style>{`
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
         .login-root {
           min-height: 100vh;
-          background: #0A0D14;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+          position: relative;
+          overflow: hidden;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-family: 'DM Sans', 'Helvetica Neue', sans-serif;
+          background: #030712;
+        }
+
+        /* ═══ Animated Nebula Background ═══ */
+        .nebula-bg {
+          position: absolute; inset: 0;
+          overflow: hidden;
+          z-index: 0;
+        }
+        .nebula-orb {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(80px);
+          opacity: 0.6;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
+        }
+        .orb-1 {
+          width: 600px; height: 600px;
+          background: radial-gradient(circle, #0ea5e9 0%, #0369a1 40%, transparent 70%);
+          top: -10%; left: 20%;
+          animation: drift1 4s infinite alternate;
+        }
+        .orb-2 {
+          width: 500px; height: 500px;
+          background: radial-gradient(circle, #06b6d4 0%, #0e7490 40%, transparent 70%);
+          bottom: -15%; right: 10%;
+          animation: drift2 5s infinite alternate;
+        }
+        .orb-3 {
+          width: 400px; height: 400px;
+          background: radial-gradient(circle, #10b981 0%, #065f46 40%, transparent 70%);
+          top: 30%; right: 30%;
+          opacity: 0.35;
+          animation: drift3 6s infinite alternate;
+        }
+        .orb-4 {
+          width: 350px; height: 350px;
+          background: radial-gradient(circle, #3b82f6 0%, #1e3a8a 40%, transparent 70%);
+          bottom: 20%; left: 5%;
+          opacity: 0.45;
+          animation: drift4 4.5s infinite alternate;
+        }
+
+        @keyframes drift1 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(120px, -60px) scale(1.2); }
+          100% { transform: translate(-80px, 80px) scale(0.9); }
+        }
+        @keyframes drift2 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-100px, 70px) scale(1.15); }
+          100% { transform: translate(90px, -50px) scale(0.95); }
+        }
+        @keyframes drift3 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(80px, 90px) scale(1.25); }
+          100% { transform: translate(-70px, -60px) scale(0.85); }
+        }
+        @keyframes drift4 {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-90px, -80px) scale(1.2); }
+          100% { transform: translate(100px, 60px) scale(0.9); }
+        }
+
+        /* ═══ Layout ═══ */
+        .login-layout {
+          position: relative; z-index: 1;
+          display: flex;
+          align-items: center;
+          width: 100%; max-width: 1100px;
+          padding: 40px;
+          gap: 80px;
+          opacity: 0;
+          transform: translateY(20px);
+          transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .login-layout.mounted {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        /* ═══ Brand Panel ═══ */
+        .brand-panel {
+          flex: 1;
+          display: flex; flex-direction: column;
+          justify-content: center;
+          gap: 0;
+        }
+        .brand-content {
+          display: flex; flex-direction: column;
+        }
+        .brand-name {
+          font-size: 72px;
+          font-weight: 200;
+          color: #fff;
+          letter-spacing: 0.22em;
+          line-height: 1;
+          margin: 0 0 12px;
+        }
+        .brand-sub {
+          font-size: 11px;
+          font-weight: 600;
+          color: #22d3ee;
+          letter-spacing: 0.25em;
+          text-transform: uppercase;
+          margin: 0 0 40px;
+        }
+        .brand-features {
+          display: flex; flex-direction: column; gap: 14px;
+        }
+        .feature-item {
+          display: flex; align-items: center; gap: 12px;
+        }
+        .feature-icon-box {
+          width: 32px; height: 32px;
+          border-radius: 8px;
+          background: rgba(6, 182, 212, 0.08);
+          border: 1px solid rgba(6, 182, 212, 0.3);
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+        }
+        .feature-icon-box svg {
+          width: 15px; height: 15px;
+          stroke: #22d3ee;
+          fill: none;
+          stroke-width: 2;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+        .feature-text {
+          font-size: 14px;
+          color: rgba(255,255,255,0.9);
+          font-weight: 500;
+          letter-spacing: 0.02em;
+        }
+
+        .brand-footer {
+          font-size: 10px;
+          color: #475569;
+          letter-spacing: 0.25em;
+          text-transform: uppercase;
+          margin-top: 60px;
+          padding-top: 20px;
+          border-top: 1px solid rgba(255,255,255,0.04);
+        }
+
+        /* ═══ Card ═══ */
+        .form-card {
+          width: 400px; flex-shrink: 0;
+          background: rgba(15, 23, 42, 0.45);
+          backdrop-filter: blur(24px) saturate(150%);
+          -webkit-backdrop-filter: blur(24px) saturate(150%);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 24px;
+          padding: 36px 32px;
           position: relative;
           overflow: hidden;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 40px rgba(6,182,212,0.06);
+          transition: transform 0.15s ease-out, border-color 0.4s;
+          transform-style: preserve-3d;
+          will-change: transform;
         }
-
-        .bg-grid {
+        .form-card:hover {
+          border-color: rgba(6, 182, 212, 0.2);
+        }
+        .card-glow {
           position: absolute; inset: 0;
-          background-image:
-            linear-gradient(rgba(249,115,22,.06) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(249,115,22,.06) 1px, transparent 1px);
-          background-size: 48px 48px;
-          mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
-        }
-
-        .bg-glow {
-          position: absolute;
-          width: 600px; height: 600px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(249,115,22,.12) 0%, transparent 70%);
-          top: 50%; left: 30%;
-          transform: translate(-50%, -50%);
+          background: linear-gradient(135deg, rgba(6,182,212,0.05) 0%, transparent 50%, rgba(59,130,246,0.04) 100%);
           pointer-events: none;
         }
 
-        .login-wrapper {
-          position: relative; z-index: 1;
-          display: flex;
-          width: 100%; max-width: 960px;
-          min-height: 560px;
-          border-radius: 20px;
-          overflow: hidden;
-          box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 32px 80px rgba(0,0,0,.6);
-          margin: 24px;
+        .shake { animation: shakeAnim 0.4s ease; }
+        @keyframes shakeAnim {
+          0%,100% { transform: perspective(1000px) translateX(0); }
+          20% { transform: perspective(1000px) translateX(-6px); }
+          40% { transform: perspective(1000px) translateX(6px); }
+          60% { transform: perspective(1000px) translateX(-4px); }
+          80% { transform: perspective(1000px) translateX(4px); }
         }
 
-        /* ── Brand panel ── */
-        .brand-panel {
-          width: 420px; flex-shrink: 0;
-          background: linear-gradient(145deg, #111827 0%, #0d1520 100%);
-          border-right: 1px solid rgba(249,115,22,.15);
-          padding: 48px 40px;
-          display: flex; flex-direction: column;
-          position: relative; overflow: hidden;
-        }
-        .brand-panel::before {
-          content: '';
-          position: absolute; top: -80px; right: -80px;
-          width: 300px; height: 300px; border-radius: 50%;
-          background: radial-gradient(circle, rgba(249,115,22,.08) 0%, transparent 70%);
-        }
-
-        .brand-inner { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
-
-        .logo-mark { margin-bottom: 20px; }
-
-        .brand-name {
-          font-size: 42px; font-weight: 800; letter-spacing: -2px;
-          color: #fff;
-          font-family: 'DM Mono', 'Courier New', monospace;
-          line-height: 1;
-        }
-
-        .brand-sub {
-          font-size: 13px; color: #6B7280; letter-spacing: .5px;
-          margin-top: 8px; text-transform: uppercase;
-        }
-
-        .brand-divider {
-          width: 40px; height: 2px;
-          background: linear-gradient(90deg, #F97316, transparent);
-          margin: 32px 0;
-        }
-
-        .brand-features { display: flex; flex-direction: column; gap: 16px; }
-
-        .feature-item { display: flex; align-items: flex-start; gap: 12px; }
-        .feature-icon { color: #F97316; font-size: 12px; margin-top: 2px; flex-shrink: 0; }
-        .feature-text { font-size: 13.5px; color: #9CA3AF; line-height: 1.4; }
-
-        .brand-footer {
-          margin-top: auto; padding-top: 32px;
-          font-size: 11px; color: #374151;
-          text-transform: uppercase; letter-spacing: 1px;
-        }
-
-        /* ── Form panel ── */
-        .form-panel {
-          flex: 1;
-          background: #0F1319;
-          display: flex; align-items: center; justify-content: center;
-          padding: 48px 40px;
-        }
-
-        .form-inner { width: 100%; max-width: 360px; }
-
-        .form-header { margin-bottom: 36px; }
         .form-title {
-          font-size: 26px; font-weight: 700; color: #F9FAFB;
-          letter-spacing: -.5px;
+          font-size: 24px; font-weight: 700; color: #fff;
+          margin: 0 0 4px;
         }
-        .form-subtitle { font-size: 14px; color: #6B7280; margin-top: 6px; }
+        .form-subtitle {
+          font-size: 12px; color: #94a3b8;
+          margin: 0 0 24px;
+        }
+        .form-body { display: flex; flex-direction: column; gap: 18px; }
 
-        .form-body { display: flex; flex-direction: column; gap: 20px; }
-
-        .field-group { display: flex; flex-direction: column; gap: 7px; }
-
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
         .field-label {
-          font-size: 12.5px; font-weight: 500;
-          color: #9CA3AF; letter-spacing: .3px; text-transform: uppercase;
+          font-size: 10px; font-weight: 700; color: #64748b;
+          letter-spacing: 0.12em; font-family: monospace;
         }
-
         .field-wrap { position: relative; display: flex; align-items: center; }
-
         .field-icon {
-          position: absolute; left: 14px;
-          color: #4B5563; display: flex; pointer-events: none;
+          position: absolute; left: 14px; color: #64748b;
+          display: flex; pointer-events: none;
+          transition: color 0.3s;
         }
+        .field-wrap:focus-within .field-icon { color: #22d3ee; }
 
         .field-input {
           width: 100%;
-          background: rgba(255,255,255,.04);
-          border: 1px solid rgba(255,255,255,.08);
-          border-radius: 10px;
-          padding: 12px 14px 12px 42px;
-          font-size: 14px; color: #F9FAFB;
-          outline: none;
-          transition: border-color .2s, background .2s;
-          font-family: inherit;
+          background: rgba(2, 6, 23, 0.6);
+          border: 1px solid rgba(255,255,255,0.1);
+          border-radius: 12px;
+          padding: 12px 40px 12px 42px;
+          font-size: 14px; color: #e2e8f0;
+          outline: none; font-family: monospace;
+          transition: border-color 0.3s, box-shadow 0.3s;
         }
-        .field-input::placeholder { color: #374151; }
+        .field-input::placeholder { color: #475569; }
         .field-input:focus {
-          border-color: rgba(249,115,22,.5);
-          background: rgba(249,115,22,.04);
+          border-color: rgba(6, 182, 212, 0.5);
+          box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
         }
 
         .field-toggle {
           position: absolute; right: 14px;
           background: none; border: none; cursor: pointer;
-          color: #4B5563; display: flex; padding: 4px;
-          transition: color .2s;
+          color: #64748b; display: flex; padding: 4px;
+          transition: color 0.2s;
         }
-        .field-toggle:hover { color: #9CA3AF; }
+        .field-toggle:hover { color: #e2e8f0; }
 
         .error-box {
-          display: flex; align-items: center; gap: 10px;
+          display: flex; align-items: center; gap: 8px;
           background: rgba(239,68,68,.08);
-          border: 1px solid rgba(239,68,68,.2);
-          border-radius: 8px; padding: 12px 14px;
-          color: #FCA5A5; font-size: 13.5px;
-          animation: shake .3s ease;
-        }
-
-        @keyframes shake {
-          0%,100% { transform: translateX(0); }
-          25% { transform: translateX(-6px); }
-          75% { transform: translateX(6px); }
+          border: 1px solid rgba(239,68,68,.3);
+          border-radius: 12px; padding: 10px 12px;
+          color: #fca5a5; font-size: 12px;
         }
 
         .submit-btn {
           width: 100%;
-          background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
-          border: none; border-radius: 10px;
-          padding: 13px 20px;
+          background: linear-gradient(135deg, #2563eb, #00a6ff, #06b6d4);
+          border: 1px solid rgba(6,182,212,0.2);
+          border-radius: 12px;
+          padding: 14px;
           cursor: pointer;
-          font-family: inherit; font-size: 14px; font-weight: 600;
-          color: #fff;
-          transition: opacity .2s, transform .15s, box-shadow .2s;
-          box-shadow: 0 4px 20px rgba(249,115,22,.3);
-          margin-top: 4px;
+          font-family: inherit; font-size: 14px; font-weight: 700;
+          color: #fff; letter-spacing: 0.03em;
+          display: flex; align-items: center; justify-content: center; gap: 8px;
+          transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+          box-shadow: 0 4px 20px rgba(6,182,212,.25);
         }
         .submit-btn:hover:not(:disabled) {
-          opacity: .92; transform: translateY(-1px);
-          box-shadow: 0 6px 28px rgba(249,115,22,.4);
+          transform: translateY(-1px) scale(1.01);
+          box-shadow: 0 6px 30px rgba(6,182,212,.4);
+          filter: brightness(1.05);
         }
-        .submit-btn:active:not(:disabled) { transform: translateY(0); }
+        .submit-btn:active:not(:disabled) {
+          transform: translateY(1px) scale(0.99);
+          box-shadow: 0 2px 10px rgba(6,182,212,.2);
+        }
         .submit-btn:disabled { opacity: .6; cursor: not-allowed; }
 
-        .btn-text, .btn-loading {
-          display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-
         .spinner {
-          width: 16px; height: 16px; border-radius: 50%;
+          width: 16px; height: 16px;
           border: 2px solid rgba(255,255,255,.3);
           border-top-color: #fff;
-          animation: spin .7s linear infinite;
-          flex-shrink: 0;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        .form-help {
-          font-size: 12px; color: #374151; text-align: center;
-          margin-top: 24px; line-height: 1.5;
+        /* ═══ Responsive ═══ */
+        @media (max-width: 860px) {
+          .login-layout { flex-direction: column; gap: 40px; padding: 24px; }
+          .brand-panel { align-items: center; text-align: center; }
+          .brand-features { align-items: center; }
+          .brand-name { font-size: 48px; }
+          .form-card { width: 100%; max-width: 400px; }
+          .brand-footer { text-align: center; }
         }
 
-        /* Responsive */
-        @media (max-width: 700px) {
-          .brand-panel { display: none; }
-          .form-panel { padding: 40px 24px; }
-          .login-wrapper { margin: 16px; }
+        @media (prefers-reduced-motion: reduce) {
+          .nebula-orb { animation: none !important; }
         }
       `}</style>
     </div>
@@ -397,7 +485,20 @@ export default function LoginPage() {
 function FeatureItem({ icon, text }: { icon: string; text: string }) {
   return (
     <div className="feature-item">
-      <span className="feature-icon">{icon}</span>
+      <div className="feature-icon-box">
+        {icon === 'layers' && (
+          <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        )}
+        {icon === 'activity' && (
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        )}
+        {icon === 'trending' && (
+          <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        )}
+        {icon === 'file' && (
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        )}
+      </div>
       <span className="feature-text">{text}</span>
     </div>
   );
