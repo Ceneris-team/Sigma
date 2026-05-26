@@ -81,7 +81,7 @@ const NAV_SECTIONS: NavSection[] = [
         icon: <IconAlertTriangle size={17} />,
         label: 'Emergencias',
         subItems: [
-          { label: 'Ausencias urgentes (HU-45)', href: '/emergencias/ausencias' },
+          { label: 'Ausencias urgentes', href: '/emergencias/ausencias' },
         ],
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },

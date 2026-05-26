@@ -46,7 +46,7 @@ export function TablaRegistroRecienteHu10({
     <>
       <section className="w-full rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0e1c2f]">
         <h3 className="mb-3 text-[13px] font-semibold text-slate-800 dark:text-[#8ab4cc]">
-          Registro reciente (HU-10)
+          Registro reciente
         </h3>
 
         {loading ? (
