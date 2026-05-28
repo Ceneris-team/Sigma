@@ -134,7 +134,7 @@ export default function HabilitacionesPorPersonaPage() {
           Habilitaciones por persona
         </h1>
         <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-          Consulta de habilitaciones técnicas y de seguridad por sede minera (HU-08)
+          Consulta de habilitaciones técnicas y de seguridad por sede minera
           {puedeGestionar ? '' : ' — solo lectura'}
         </p>
       </div>
