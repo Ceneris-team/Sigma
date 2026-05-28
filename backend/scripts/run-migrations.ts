@@ -11,12 +11,14 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /** Migraciones manuales idempotentes (fuera del journal de drizzle-kit). */
 const MIGRATION_FILES = [
-  '0007_historial_estado_equipos.sql',  // reemplaza 0004: misma migración + soporta historial
   '0005_migrate_alertas_vencimiento.sql',
-  '0005_hu09_trigger_descanso.sql',
+  '0005_hu09_trigger_descanso.sql',       // jornadas_campo.notas + trigger descanso
   '0006_puntos_totales_monitoreo.sql',
   '0006_hu10_ref_externa_rrhh.sql',
+  '0007_historial_estado_equipos.sql',    // enum ubicacion + trigger (omite historial legacy)
   '0008_seed_tipos_habilitacion.sql',
+  '0009_fix_trigger_ubicacion_equipo.sql',
+  '0010_jornadas_campo_notas.sql',
 ];
 
 function parseStatements(raw: string): string[] {
