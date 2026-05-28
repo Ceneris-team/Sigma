@@ -1,0 +1,114 @@
+import { apiFetch, ApiError } from '@/lib/api';
+import type {
+  AgentesResponse,
+  GenerarInformeResponse,
+  AprobarInformeResponse,
+  InformeItem,
+  InformeVersion,
+} from './informes.types';
+
+function toError(err: unknown): Error {
+  if (err instanceof ApiError) return new Error(err.message);
+  if (err instanceof Error) return err;
+  return new Error('Error de conexión con el servidor');
+}
+
+export const informesService = {
+  /* ── Listar proyectos ─────────────────────────────────────────────── */
+  listarProyectos: async (): Promise<{ id: string; nombre: string; codigo: string | null }[]> => {
+    try {
+      return await apiFetch('/proyectos');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Listar agentes con fichas por proyecto ───────────────────────── */
+  listarAgentesConFichas: async (proyectoId: string): Promise<AgentesResponse> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}/agentes`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Listar informes por proyecto ─────────────────────────────────── */
+  listarPorProyecto: async (proyectoId: string): Promise<InformeItem[]> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Generar informe PDF ──────────────────────────────────────────── */
+  generar: async (data: { proyectoId: string; agenteId: string; notasRevision?: string }): Promise<GenerarInformeResponse> => {
+    try {
+      return await apiFetch('/informes/generar', { method: 'POST', body: data });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Previsualizar informe PDF (devuelve blob) ────────────────────── */
+  previsualizar: async (data: { proyectoId: string; agenteId: string }): Promise<Blob> => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/informes/previsualizar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, data?.message ?? 'Error del servidor');
+      }
+      return res.blob();
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Aprobar informe ──────────────────────────────────────────────── */
+  aprobar: async (data: { versionId: string; notasRevision?: string }): Promise<AprobarInformeResponse> => {
+    try {
+      return await apiFetch('/informes/aprobar', { method: 'PATCH', body: data });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Descargar versión PDF ────────────────────────────────────────── */
+  descargar: async (versionId: string, fileName: string): Promise<void> => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/informes/version/${versionId}/descargar`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, data?.message ?? 'Error del servidor');
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Obtener versión (metadata) ───────────────────────────────────── */
+  obtenerVersion: async (versionId: string): Promise<InformeVersion & { informe: InformeItem }> => {
+    try {
+      return await apiFetch(`/informes/version/${versionId}`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+};

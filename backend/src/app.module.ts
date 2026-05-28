@@ -16,6 +16,7 @@ import { CronogramaModule } from './modules/cronograma/cronograma.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { EquiposModule } from './modules/equipos/equipos.module';
 import { AusenciasModule } from './modules/ausencias/ausencias.module';
+import { InformesModule } from './modules/informes/informes.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AusenciasModule } from './modules/ausencias/ausencias.module';
     UploadModule,
     EquiposModule,
     AusenciasModule,
+    InformesModule,
   ],
   controllers: [AppController],
   providers: [
