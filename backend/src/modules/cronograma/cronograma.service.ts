@@ -1,0 +1,530 @@
+// src/modules/cronograma/cronograma.service.ts
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { addDays, format, parseISO, isBefore } from 'date-fns';
+import { db } from '../../db/client';
+import {
+  proyectos,
+  sedesMineras,
+  cronogramaBloques,
+  cronogramaDias,
+} from '../../db/schema';
+import { and, eq, inArray } from 'drizzle-orm';
+import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
+import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
+import {
+  BloqueProyectado,
+  CronogramaActivadoResponse,
+  DiaCampoRegistrado,
+  EliminarDiaCampoResponse,
+  ListaDiasCampoResponse,
+  PreviewBloquesResponse,
+  RegistrarDiasCampoResponse,
+  TipoBloque,
+  TipoDia,
+} from './interfaces/cronograma.interfaces';
+
+@Injectable()
+export class CronogramaService {
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers generales
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  private toDateStr(date: Date): string {
+    return format(date, 'yyyy-MM-dd');
+  }
+
+  private calcularAlertaFacturacion(fechaFin: string): boolean {
+    // Alerta si fecha_fin SUPERA el 7 de diciembre (desde el 8 en adelante).
+    const [, month, day] = fechaFin.split('-').map(Number);
+    if (month < 12) return false;
+    return day > 7;
+  }
+
+  private calcularBloques(
+    fechaInicioStr: string,
+    fechaFinStr: string,
+    diasTraslado: number,
+    diasInduccion: number,
+  ): BloqueProyectado[] {
+    const bloques: BloqueProyectado[] = [];
+    let cursor = parseISO(fechaInicioStr);
+    const fechaFin = parseISO(fechaFinStr);
+    let orden = 1;
+
+    // ── Bloque TRASLADO ───────────────────────────────────────────────────────
+    if (diasTraslado > 0) {
+      const inicio = cursor;
+      const fin = addDays(cursor, diasTraslado - 1);
+      bloques.push({
+        tipo_bloque: 'traslado',
+        fecha_inicio: this.toDateStr(inicio),
+        fecha_fin: this.toDateStr(fin),
+        orden: orden++,
+        duracion_dias: diasTraslado,
+      });
+      cursor = addDays(fin, 1);
+    }
+
+    // ── Bloque INDUCCIÓN ──────────────────────────────────────────────────────
+    if (diasInduccion > 0) {
+      const inicio = cursor;
+      const fin = addDays(cursor, diasInduccion - 1);
+      bloques.push({
+        tipo_bloque: 'induccion',
+        fecha_inicio: this.toDateStr(inicio),
+        fecha_fin: this.toDateStr(fin),
+        orden: orden++,
+        duracion_dias: diasInduccion,
+      });
+      cursor = addDays(fin, 1);
+    }
+
+    // ── Bloque CAMPO ──────────────────────────────────────────────────────────
+    if (cursor > fechaFin) {
+      throw new BadRequestException(
+        'El rango de fechas del proyecto es insuficiente. Los días de traslado e ' +
+        `inducción de esta sede (${diasTraslado + diasInduccion} días) ocupan todo el rango. ` +
+        'Por favor extiende la fecha de fin del proyecto.',
+      );
+    }
+
+    const duracionCampo =
+      Math.round((fechaFin.getTime() - cursor.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+    bloques.push({
+      tipo_bloque: 'campo',
+      fecha_inicio: this.toDateStr(cursor),
+      fecha_fin: this.toDateStr(fechaFin),
+      orden,
+      duracion_dias: duracionCampo,
+    });
+
+    return bloques;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO: Preview (sin persistir)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async previewBloques(query: PreviewBloquesQueryDto): Promise<PreviewBloquesResponse> {
+    const [sede] = await db
+      .select()
+      .from(sedesMineras)
+      .where(
+        and(
+          eq(sedesMineras.id, query.sede_id),
+          eq(sedesMineras.activa, true),
+        ),
+      )
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException(
+        `Sede minera con id ${query.sede_id} no encontrada o inactiva.`,
+      );
+    }
+
+    const bloques = this.calcularBloques(
+      query.fecha_inicio,
+      query.fecha_fin,
+      sede.diasTraslado,
+      sede.diasInduccion,
+    );
+
+    const alerta = this.calcularAlertaFacturacion(query.fecha_fin);
+
+    return {
+      sede: {
+        id: sede.id,
+        nombre: sede.nombre,
+        dias_traslado: sede.diasTraslado,
+        dias_induccion: sede.diasInduccion,
+      },
+      bloques,
+      fecha_fin_calculada: query.fecha_fin,
+      alerta_facturacion: alerta,
+      alerta_facturacion_mensaje: alerta
+        ? 'Advertencia: el cierre del proyecto supera la primera semana de diciembre. Riesgo para la facturación anual.'
+        : null,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO: Activar cronograma (persiste bloques)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async activarCronograma(
+    proyectoId: string,
+    dto: ActivarCronogramaDto,
+    usuarioId: string | null,
+  ): Promise<CronogramaActivadoResponse> {
+    // 1. Verificar que el proyecto existe
+    const [proyecto] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 2. Verificar que no tenga bloques ya generados (idempotencia)
+    const bloquesExistentes = await db
+      .select({ id: cronogramaBloques.id })
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .limit(1);
+
+    if (bloquesExistentes.length > 0) {
+      throw new ConflictException(
+        'Este proyecto ya tiene un cronograma activado. ' +
+        'Para modificarlo usa el flujo de reprogramación.',
+      );
+    }
+
+    // 3. Obtener sede
+    const [sede] = await db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, proyecto.sedeMineraId))
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+    }
+
+    // 4. Validar fechas
+    if (isBefore(parseISO(dto.fecha_fin), parseISO(dto.fecha_inicio))) {
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      );
+    }
+
+    // 5. Calcular bloques
+    const bloques = this.calcularBloques(
+      dto.fecha_inicio,
+      dto.fecha_fin,
+      sede.diasTraslado,
+      sede.diasInduccion,
+    );
+
+    const alerta = this.calcularAlertaFacturacion(dto.fecha_fin);
+
+    // 6. Persistir: actualizar proyecto + insertar bloques
+    await db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          fechaInicio: dto.fecha_inicio,
+          fechaFin: dto.fecha_fin,
+          estado: 'activo',
+          sustentoDocUrl: dto.sustento_doc_url,
+          sustentoDocNombre: dto.sustento_doc_nombre,
+          alertaFacturacion: alerta,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(cronogramaBloques).values(
+        bloques.map((b) => ({
+          proyectoId,
+          tipoBloque: b.tipo_bloque,
+          fechaInicio: b.fecha_inicio,
+          fechaFin: b.fecha_fin,
+          orden: b.orden,
+        })),
+      );
+    });
+
+    // 7. Releer proyecto actualizado
+    const [proyectoActualizado] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    return {
+      proyecto: {
+        id: proyectoActualizado.id,
+        nombre: proyectoActualizado.nombre,
+        estado: proyectoActualizado.estado,
+        fecha_inicio: proyectoActualizado.fechaInicio,
+        fecha_fin: proyectoActualizado.fechaFin,
+        alerta_facturacion: proyectoActualizado.alertaFacturacion ?? false,
+        sustento_doc_url: proyectoActualizado.sustentoDocUrl ?? '',
+        sustento_doc_nombre: proyectoActualizado.sustentoDocNombre ?? '',
+      },
+      bloques,
+      alerta_facturacion_mensaje: alerta
+        ? 'Advertencia: el cierre del proyecto supera la primera semana de diciembre. Riesgo para la facturación anual.'
+        : null,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO: Obtener bloques persistidos
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async getBloquesByProyecto(proyectoId: string): Promise<BloqueProyectado[]> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto ${proyectoId} no encontrado.`);
+    }
+
+    const bloques = await db
+      .select()
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .orderBy(cronogramaBloques.orden);
+
+    return bloques.map((b) => ({
+      tipo_bloque: b.tipoBloque as TipoBloque,
+      fecha_inicio: b.fechaInicio,
+      fecha_fin: b.fechaFin,
+      orden: b.orden,
+      duracion_dias:
+        Math.round(
+          (parseISO(b.fechaFin).getTime() - parseISO(b.fechaInicio).getTime()) /
+          (1000 * 60 * 60 * 24),
+        ) + 1,
+    }));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-15
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Valida que una fecha (YYYY-MM-DD) esté dentro del rango del proyecto.
+   * Comparación lexicográfica — funciona porque el formato es fijo ISO 8601.
+   */
+  private esFechaEnRango(fecha: string, fechaInicio: string, fechaFin: string): boolean {
+    return fecha >= fechaInicio && fecha <= fechaFin;
+  }
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaCampo(row: typeof cronogramaDias.$inferSelect): DiaCampoRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: row.tipoDia as TipoDia,
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'campo' de un proyecto, ordenados por fecha.
+   * Reutilizado por registrar y eliminar para devolver la lista actualizada.
+   */
+  private async fetchDiasCampo(proyectoId: string): Promise<DiaCampoRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaCampo(f));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Registrar días de campo (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-campo
+   *
+   * Registra uno o varios días de tipo 'campo'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'campo' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   */
+  async registrarDiasCampo(
+    proyectoId: string,
+    dto: RegistrarDiasCampoDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasCampoResponse> {
+    // 1. Verificar que el proyecto existe y obtener su rango
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 2. Deduplicar dentro del mismo payload
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    // 3. Validar que todas las fechas estén en el rango (CA #3)
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    // 4. Detectar duplicados ya existentes en BD (CA #4)
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas     = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    // 5. Insertar solo las nuevas
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'campo' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    // 6. Devolver lista fresca para que el frontend refresque el calendario (CA #2)
+    const diasActualizados = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Listar días de campo
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-campo
+   *
+   * Lista todos los días registrados como tipo 'campo', ordenados por fecha asc.
+   */
+  async getDiasCampo(proyectoId: string): Promise<ListaDiasCampoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-15: Eliminar un día de campo
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-campo/:diaId
+   *
+   * Elimina un día de campo por su UUID.
+   * Solo elimina días de tipo 'campo' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaCampo(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaCampoResponse> {
+    // 1. Verificar que existe el proyecto
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // 2. Verificar que el día existe, pertenece al proyecto y es tipo 'campo'
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'campo'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de campo con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    // 3. Eliminar
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    // 4. Contar días restantes para el response
+    const diasRestantes = await this.fetchDiasCampo(proyectoId);
+
+    return {
+      message: `Día de campo ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+    };
+  }
+}

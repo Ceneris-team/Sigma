@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1778166274259,
+      "tag": "0000_greedy_cable",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1715450000000,
+      "tag": "0001_backfill_estado_activo",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1778803200000,
+      "tag": "0002_sprint2_hu04_hu15",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1779118803321,
+      "tag": "0003_eminent_the_hunter",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1779126251947,
+      "tag": "0004_hu11_alertas_emo",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1779373200000,
+      "tag": "0005_sync_esquema_equipos_y_alertas",
+      "breakpoints": true
+    }
+  ]
+}

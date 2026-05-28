@@ -1,0 +1,121 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { Public } from './decorators/public.decorator';
+import { CurrentUser } from './decorators/current-user.decorator';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import type { JwtPayload } from './jwt-payload.interface';
+
+export const TOKEN_COOKIE = 'sigma_token';
+const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
+
+function cookieOptions() {
+  const prod = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,                    // JS no puede leerla → XSS-safe
+    secure:   prod,                    // solo HTTPS en prod
+    sameSite: 'lax' as const,          // protege contra CSRF en navegación normal
+    maxAge:   EIGHT_HOURS_MS,
+    path:     '/',
+  };
+}
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  /**
+   * POST /auth/login
+   * Setea cookie HttpOnly con el JWT. Devuelve datos del usuario en el body
+   * (sin el token — el token vive sólo en la cookie).
+   */
+  @Public()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const ip        = req.ip ?? req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+    const result    = await this.authService.login(dto, ip, userAgent);
+
+    res.cookie(TOKEN_COOKIE, result.accessToken, cookieOptions());
+
+    // No exponemos el accessToken al cliente
+    return {
+      tokenType: result.tokenType,
+      expiresIn: result.expiresIn,
+      usuario:   result.usuario,
+    };
+  }
+
+  /**
+   * POST /auth/logout — invalida sesión en BD y limpia cookie
+   */
+  @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const token = extractToken(req);
+    if (token) await this.authService.logout(token);
+    res.clearCookie(TOKEN_COOKIE, { path: '/' });
+    return { message: 'Sesión cerrada correctamente' };
+  }
+
+  /**
+   * GET /auth/me
+   * Verifica la cookie y devuelve datos + permisos.
+   * Bootstrap único del frontend después del login.
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@CurrentUser() user: JwtPayload) {
+    const [perfil, permisos] = await Promise.all([
+      this.authService.getPerfil(user.sub),
+      this.authService.getPermisosDelRol(user.rolId),
+    ]);
+    return { usuario: perfil, permisos };
+  }
+
+  /**
+   * GET /auth/perfil
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('perfil')
+  async getPerfil(@CurrentUser() user: JwtPayload) {
+    return this.authService.getPerfil(user.sub);
+  }
+
+  /**
+   * GET /auth/permisos
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('permisos')
+  async getPermisos(@CurrentUser() user: JwtPayload) {
+    return this.authService.getPermisosDelRol(user.rolId);
+  }
+}
+
+// Lee el token de cookie primero, header después
+function extractToken(req: Request): string | null {
+  const fromCookie = (req as Request & { cookies?: Record<string, string> }).cookies?.[TOKEN_COOKIE];
+  if (fromCookie) return fromCookie;
+  const auth = req.headers.authorization ?? '';
+  return auth.startsWith('Bearer ') ? auth.slice(7) : null;
+}

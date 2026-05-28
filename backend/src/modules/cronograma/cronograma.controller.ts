@@ -1,0 +1,97 @@
+// src/modules/cronograma/cronograma.controller.ts
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { Public } from '../auth/decorators/public.decorator';
+import { CronogramaService } from './cronograma.service';
+import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
+import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
+
+// TODO: descomentar cuando auth esté listo
+// import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+// import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+
+@Public()
+@Controller('cronograma')
+export class CronogramaController {
+  constructor(private readonly cronogramaService: CronogramaService) {}
+
+  // ─── HU-47: Preview bloques ────────────────────────────────────────────────
+
+  @Get('preview-bloques')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  previewBloques(@Query() query: PreviewBloquesQueryDto) {
+    return this.cronogramaService.previewBloques(query);
+  }
+
+  // ─── HU-47: Activar cronograma ─────────────────────────────────────────────
+
+  @Post('proyectos/:proyectoId/activar')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  activarCronograma(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: ActivarCronogramaDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.activarCronograma(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-47: Bloques persistidos ───────────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/bloques')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getBloques(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getBloquesByProyecto(proyectoId);
+  }
+
+  // ─── HU-15: Registrar días de campo ───────────────────────────────────────
+
+  @Post('proyectos/:proyectoId/dias-campo')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasCampo(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasCampoDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasCampo(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-15: Listar días de campo ──────────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-campo')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasCampo(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasCampo(proyectoId);
+  }
+
+  // ─── HU-15: Eliminar un día de campo ──────────────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-campo/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaCampo(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaCampo(proyectoId, diaId);
+  }
+}

@@ -1,2 +1,8 @@
-export * from "./usuarios";
-// aqui los demas export de otras tablas....
+export * from "./enums"
+export * from "./auth"
+export * from "./personal"
+export * from "./emos"
+export * from "./proyectos"
+export * from "./equipos"
+export * from "./monitoreo"
+export * from "./relations"

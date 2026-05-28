@@ -1,0 +1,87 @@
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { authService } from '../services/auth.service';
+import { ApiError } from '@/lib/api';
+import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
+
+// Solo permitimos rutas internas en `next` para evitar open-redirect
+function safeNext(raw: string | null): string {
+  if (!raw) return '/inicio';
+  if (!raw.startsWith('/') || raw.startsWith('//')) return '/inicio';
+  if (raw === '/login') return '/inicio';
+  return raw;
+}
+
+// Lee `?next=` directamente de la URL en el momento del login.
+// Evita useSearchParams (que requiere Suspense boundary en pre-render).
+function readNextFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('next');
+}
+
+export function useAuth() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState<string | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+
+  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const session = await authService.verifySession();
+      if (!active) return;
+      if (session?.usuario) {
+        setUsuario(session.usuario);
+      } else {
+        setUsuario(authService.getUsuario());
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = useCallback(async (dto: LoginDto, opts?: { skipRedirect?: boolean }): Promise<boolean> => {
+    setLoading(true);
+    setError(null);
+    try {
+      await authService.login(dto);
+      if (!opts?.skipRedirect) {
+        const next = safeNext(readNextFromUrl());
+        router.replace(next);
+      }
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) setError('Correo o contraseña incorrectos');
+        else if (err.status === 403) setError(err.message);
+        else setError('Error al conectar con el servidor');
+      } else {
+        setError('Error inesperado. Intenta nuevamente.');
+      }
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  const logout = useCallback(async () => {
+    await authService.logout();
+    setUsuario(null);
+    router.replace('/login');
+  }, [router]);
+
+  return {
+    login,
+    logout,
+    loading,
+    error,
+    isAuthenticated: !!usuario,
+    usuario,
+    tienePermiso:    authService.tienePermiso.bind(authService),
+  };
+}

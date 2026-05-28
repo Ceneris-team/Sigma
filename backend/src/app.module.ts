@@ -1,17 +1,53 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule } from "@nestjs/config";
-import { UsuariosModule } from './modules/usuarios/usuarios.module'; //ejemplo simple de importar modulo
+import { AuthModule } from './modules/auth/auth.module';
+import { UsuariosModule } from './modules/usuarios/usuarios.module';
+import { EmosSyncModule } from './modules/emos-sync/emos-sync.module';
+import { PersonalModule } from './modules/personal/personal.module';
+import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
+import { ProyectosModule } from './modules/proyectos/proyectos.module';
+import { ClientesModule } from './modules/clientes/clientes.module';
+import { DrizzleModule } from './db/drizzle.module';
+import { CronogramaModule } from './modules/cronograma/cronograma.module';
+import { UploadModule } from './modules/upload/upload.module';
+import { EquiposModule } from './modules/equipos/equipos.module';
+import { AusenciasModule } from './modules/ausencias/ausencias.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
+    ConfigModule.forRoot({ isGlobal: true }),
+    DrizzleModule,
+    AuthModule,
     UsuariosModule,
+    EmosSyncModule,
+    PersonalModule,
+    SedesMinérasModule,
+    ProyectosModule,
+    ClientesModule,
+    CronogramaModule,
+    UploadModule,
+    EquiposModule,
+    AusenciasModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
 })
-export class AppModule {}
+export class AppModule { }

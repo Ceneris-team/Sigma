@@ -1,14 +1,28 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // app.enableCors({
-  //   origin: "http://localhost:3000",
-  //   credentials: true,
-  // });
+  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
 
-  await app.listen(process.env.PORT ?? 3000);
+  // Cookies (necesario para leer la cookie HttpOnly del JWT)
+  app.use(cookieParser());
+
+  // CORS — credentials: true exige origen explícito (no '*')
+  const corsOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    ...(process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ??
+      []),
+  ];
+  app.enableCors({ origin: corsOrigins, credentials: true });
+
+  const port = Number(process.env.PORT ?? 3001);
+  await app.listen(port);
+  console.log(`API listening on http://localhost:${port}`);
 }
 bootstrap();
