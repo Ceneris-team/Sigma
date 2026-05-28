@@ -1,14 +1,25 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { eq, desc, and, ilike } from 'drizzle-orm';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import { eq, desc, and, ilike, getTableColumns } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { join } from 'path';
+import { existsSync } from 'fs';
 
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  fichaArchivosEquipo,
+  fichaFirmas,
+  fichaFotos,
+  fichasMonitoreo,
+  informes,
+  informeVersiones,
+} from '../../db/schema/monitoreo';
 import { agentesMonitoreo, proyectos } from '../../db/schema/proyectos';
-import { equipos } from '../../db/schema/equipos';
+import { certificadosCalibracion, equipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { parsearArchivoEquipo } from './equipo-data.parser';
+import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 
 @Injectable()
 export class MonitoreoService {
@@ -126,20 +137,22 @@ export class MonitoreoService {
   }
 
   async listarFichas(proyectoId?: string) {
+    const base = this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id));
+
     if (proyectoId) {
-      return this.db
-        .select()
-        .from(fichasMonitoreo)
+      return base
         .where(eq(fichasMonitoreo.proyectoId, proyectoId))
         .orderBy(desc(fichasMonitoreo.createdAt))
         .limit(100);
     }
 
-    return this.db
-      .select()
-      .from(fichasMonitoreo)
-      .orderBy(desc(fichasMonitoreo.createdAt))
-      .limit(100);
+    return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
   }
 
   async obtenerFicha(id: string) {
@@ -151,6 +164,400 @@ export class MonitoreoService {
 
     if (!rows.length) throw new NotFoundException('Ficha no encontrada');
     return rows[0];
+  }
+
+  /** Tablas del dominio monitoreo + equipos usadas en sustento e informe (referencia de esquema). */
+  obtenerMapaTablasMonitoreo() {
+    return {
+      monitoreoCampo: [
+        { tabla: 'fichas_monitoreo', uso: 'Ficha digital: valores Min/Max/TWA que alimentan gabinete e informe' },
+        { tabla: 'ficha_archivos_equipo', uso: 'Archivo original del equipo + valores extraídos y gráfica' },
+        { tabla: 'ficha_fotos', uso: 'Evidencia fotográfica de campo (incluir_informe)' },
+        { tabla: 'ficha_firmas', uso: 'Firmas de trabajador / supervisor' },
+      ],
+      equipos: [
+        { tabla: 'equipos', uso: 'Equipo asignado a la ficha (número de serie, estado calibración)' },
+        { tabla: 'certificados_calibracion', uso: 'Certificado vigente del equipo (sustento ante cliente)' },
+      ],
+      informeFinal: [
+        { tabla: 'informes', uso: 'Cabecera del informe técnico por proyecto (generación pendiente en app)' },
+        { tabla: 'informe_versiones', uso: 'PDF/DOCX versionado del informe' },
+      ],
+      contexto: [
+        { tabla: 'proyectos', uso: 'Proyecto al que pertenece la ficha' },
+        { tabla: 'agentes_monitoreo', uso: 'Agente de higiene (ruido, polvo, etc.)' },
+      ],
+    };
+  }
+
+  /**
+   * Sustento ante el cliente (Liliana): resultado de medición + archivo del equipo + certificado vigente.
+   * Eficiencia gabinete: los valores en fichas_monitoreo son los que el informe final debe tomar (sin retranscribir).
+   */
+  async obtenerSustentoFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        equipoId: fichasMonitoreo.equipoId,
+        agenteId: fichasMonitoreo.agenteId,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        valorMin: fichasMonitoreo.valorMin,
+        valorMax: fichasMonitoreo.valorMax,
+        valorPico: fichasMonitoreo.valorPico,
+        valorTwa: fichasMonitoreo.valorTwa,
+        unidad: fichasMonitoreo.unidad,
+        limitePermisible: fichasMonitoreo.limitePermisible,
+        superaLimite: fichasMonitoreo.superaLimite,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        estado: fichasMonitoreo.estado,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .leftJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [equipo] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        nombreModelo: equipos.nombreModelo,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+      })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    const [certificadoVigente] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        laboratorio: certificadosCalibracion.laboratorio,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
+        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
+      })
+      .from(certificadosCalibracion)
+      .where(
+        and(
+          eq(certificadosCalibracion.equipoId, ficha.equipoId),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .limit(1);
+
+    const archivosEquipo = await this.listarArchivosEquipo(fichaId);
+
+    const informesProyecto = await this.db
+      .select({
+        id: informes.id,
+        titulo: informes.titulo,
+        tipoInforme: informes.tipoInforme,
+        estado: informes.estado,
+        versionActual: informes.versionActual,
+        createdAt: informes.createdAt,
+      })
+      .from(informes)
+      .where(eq(informes.proyectoId, ficha.proyectoId))
+      .orderBy(desc(informes.createdAt))
+      .limit(5);
+
+    const [ultimaVersionInforme] = informesProyecto.length
+      ? await this.db
+          .select({
+            informeId: informeVersiones.informeId,
+            numeroVersion: informeVersiones.numeroVersion,
+            archivoUrl: informeVersiones.archivoUrl,
+            archivoNombre: informeVersiones.archivoNombre,
+            estado: informeVersiones.estado,
+          })
+          .from(informeVersiones)
+          .where(eq(informeVersiones.informeId, informesProyecto[0].id))
+          .orderBy(desc(informeVersiones.numeroVersion))
+          .limit(1)
+      : [];
+
+    const fotosCount = await this.db
+      .select({ id: fichaFotos.id })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId));
+
+    const firmasCount = await this.db
+      .select({ id: fichaFirmas.id })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const tieneValoresExtraidos =
+      ficha.valorTwa !== null || ficha.valorMax !== null || archivosEquipo.some((a) => a.extraccionOk);
+
+    return {
+      mapaTablas: this.obtenerMapaTablasMonitoreo(),
+      ficha,
+      equipo: equipo ?? null,
+      certificadoVigente: certificadoVigente ?? null,
+      certificadoMensaje: certificadoVigente
+        ? null
+        : 'Sin certificado de calibración vigente registrado para este equipo.',
+      archivosEquipo,
+      resumenCliente: {
+        resultadoPrincipal: ficha.valorTwa ?? ficha.valorMax,
+        unidad: ficha.unidad,
+        superaLimite: ficha.superaLimite,
+        numeroSerieEquipo: equipo?.numeroSerie ?? null,
+        certificadoNumero: certificadoVigente?.numeroCertificado ?? null,
+        certificadoVigenteHasta: certificadoVigente?.fechaVencimiento ?? null,
+      },
+      eficienciaGabinete: {
+        explicacion:
+          'Al subir el archivo del equipo, el sistema copia Min/Max/TWA/pico a la ficha (fichas_monitoreo). ' +
+          'El gabinetista ya no debe teclear esos números a mano. El informe PDF/Word (tablas informes) ' +
+          'aún no se genera solo desde la app: cuando exista ese módulo, leerá estos mismos campos.',
+        valoresAutomatizadosEnFicha: {
+          valorMin: ficha.valorMin,
+          valorMax: ficha.valorMax,
+          valorPico: ficha.valorPico,
+          valorTwa: ficha.valorTwa,
+          limitePermisible: ficha.limitePermisible,
+          superaLimite: ficha.superaLimite,
+          unidad: ficha.unidad,
+        },
+        tieneValoresExtraidos,
+        informesProyecto,
+        ultimaVersionInforme: ultimaVersionInforme ?? null,
+        informeAutomaticoDisponible: false,
+      },
+      conteos: {
+        archivosEquipo: archivosEquipo.length,
+        fotos: fotosCount.length,
+        firmas: firmasCount.length,
+      },
+    };
+  }
+
+  async listarArchivosEquipo(fichaId: string) {
+    return this.db
+      .select({
+        id: fichaArchivosEquipo.id,
+        fichaId: fichaArchivosEquipo.fichaId,
+        equipoId: fichaArchivosEquipo.equipoId,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        archivoNombre: fichaArchivosEquipo.archivoNombre,
+        formato: fichaArchivosEquipo.formato,
+        extraccionOk: fichaArchivosEquipo.extraccionOk,
+        valorMinExtraido: fichaArchivosEquipo.valorMinExtraido,
+        valorMaxExtraido: fichaArchivosEquipo.valorMaxExtraido,
+        valorTwaExtraido: fichaArchivosEquipo.valorTwaExtraido,
+        graficaUrl: fichaArchivosEquipo.graficaUrl,
+        alertaLimite: fichaArchivosEquipo.alertaLimite,
+        errorExtraccion: fichaArchivosEquipo.errorExtraccion,
+        createdAt: fichaArchivosEquipo.createdAt,
+      })
+      .from(fichaArchivosEquipo)
+      .where(eq(fichaArchivosEquipo.fichaId, fichaId))
+      .orderBy(desc(fichaArchivosEquipo.createdAt));
+  }
+
+  async vincularArchivoEquipo(fichaId: string, archivo: Express.Multer.File, usuarioId?: string) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        equipoId: fichasMonitoreo.equipoId,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) {
+      throw new NotFoundException('La ficha indicada no existe');
+    }
+
+    const extension = archivo.originalname.includes('.')
+      ? archivo.originalname.split('.').pop()?.toLowerCase() ?? null
+      : null;
+
+    const [row] = await this.db
+      .insert(fichaArchivosEquipo)
+      .values({
+        fichaId,
+        equipoId: ficha.equipoId,
+        archivoUrl: `/uploads/monitoreo-data/${archivo.filename}`,
+        archivoNombre: archivo.originalname,
+        formato: extension,
+        extraccionOk: false,
+        alertaLimite: false,
+        subidoPor: usuarioId ?? null,
+      })
+      .returning({
+        id: fichaArchivosEquipo.id,
+        fichaId: fichaArchivosEquipo.fichaId,
+        equipoId: fichaArchivosEquipo.equipoId,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        archivoNombre: fichaArchivosEquipo.archivoNombre,
+        formato: fichaArchivosEquipo.formato,
+        createdAt: fichaArchivosEquipo.createdAt,
+      });
+
+    if (extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls') {
+      try {
+        return await this.procesarArchivoEquipo(fichaId, row.id);
+      } catch {
+        return { ...row, extraccionOk: false, mensaje: 'Archivo vinculado. Use Procesar para reintentar extracción.' };
+      }
+    }
+
+    return row;
+  }
+
+  async procesarArchivoEquipo(fichaId: string, archivoId: string) {
+    const [archivoRow] = await this.db
+      .select()
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .limit(1);
+
+    if (!archivoRow) {
+      throw new NotFoundException('Archivo no encontrado para esta ficha');
+    }
+
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [equipo] = await this.db
+      .select({ numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    const rutaRel = archivoRow.archivoUrl.replace(/^\//, '');
+    const rutaAbs = join(process.cwd(), rutaRel);
+    if (!existsSync(rutaAbs)) {
+      throw new NotFoundException('Archivo físico no encontrado en el servidor');
+    }
+
+    try {
+      const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
+
+      let advertenciaSerie: string | null = null;
+      if (datos.deviceSerial && equipo?.numeroSerie) {
+        const serialArchivo = datos.deviceSerial.trim().toLowerCase();
+        const serialFicha = equipo.numeroSerie.trim().toLowerCase();
+        if (serialArchivo !== serialFicha) {
+          advertenciaSerie = `Serie en archivo (${datos.deviceSerial}) no coincide con equipo de la ficha (${equipo.numeroSerie}). Revisar trazabilidad.`;
+        }
+      }
+
+      const limite =
+        datos.limitePermisible ??
+        (ficha.limitePermisible ? Number(ficha.limitePermisible) : null);
+
+      const valorComparar = datos.valorTwa ?? datos.valorMax;
+      const superaLimiteTecnico =
+        limite !== null && valorComparar !== null && valorComparar > limite;
+      const alertaLimite = superaLimiteTecnico;
+
+      const graficaUrl = generarGraficaExposicionSvg(
+        datos.serieTemporal,
+        limite,
+        archivoId,
+      );
+
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: true,
+          valorMinExtraido: datos.valorMin?.toString() ?? null,
+          valorMaxExtraido: datos.valorMax?.toString() ?? null,
+          valorTwaExtraido: datos.valorTwa?.toString() ?? null,
+          graficaUrl,
+          alertaLimite,
+          errorExtraccion: advertenciaSerie,
+        })
+        .where(eq(fichaArchivosEquipo.id, archivoId));
+
+      await this.db
+        .update(fichasMonitoreo)
+        .set({
+          valorMin: datos.valorMin?.toString() ?? ficha.valorMin,
+          valorMax: datos.valorMax?.toString() ?? ficha.valorMax,
+          valorPico: datos.valorPico?.toString() ?? ficha.valorPico,
+          valorTwa: datos.valorTwa?.toString() ?? ficha.valorTwa,
+          unidad: datos.unidad || ficha.unidad,
+          limitePermisible: limite?.toString() ?? ficha.limitePermisible,
+          superaLimite: superaLimiteTecnico,
+        })
+        .where(eq(fichasMonitoreo.id, fichaId));
+
+      const [actualizado] = await this.db
+        .select({
+          id: fichaArchivosEquipo.id,
+          fichaId: fichaArchivosEquipo.fichaId,
+          equipoId: fichaArchivosEquipo.equipoId,
+          archivoUrl: fichaArchivosEquipo.archivoUrl,
+          archivoNombre: fichaArchivosEquipo.archivoNombre,
+          formato: fichaArchivosEquipo.formato,
+          extraccionOk: fichaArchivosEquipo.extraccionOk,
+          valorMinExtraido: fichaArchivosEquipo.valorMinExtraido,
+          valorMaxExtraido: fichaArchivosEquipo.valorMaxExtraido,
+          valorTwaExtraido: fichaArchivosEquipo.valorTwaExtraido,
+          graficaUrl: fichaArchivosEquipo.graficaUrl,
+          alertaLimite: fichaArchivosEquipo.alertaLimite,
+          errorExtraccion: fichaArchivosEquipo.errorExtraccion,
+          createdAt: fichaArchivosEquipo.createdAt,
+        })
+        .from(fichaArchivosEquipo)
+        .where(eq(fichaArchivosEquipo.id, archivoId))
+        .limit(1);
+
+      return {
+        ...actualizado,
+        valoresExtraidos: {
+          min: datos.valorMin,
+          max: datos.valorMax,
+          pico: datos.valorPico,
+          twa: datos.valorTwa,
+          unidad: datos.unidad,
+          limitePermisible: limite,
+          superaLimite: alertaLimite,
+        },
+        mensaje: advertenciaSerie
+          ? `Extracción completada con advertencia: ${advertenciaSerie}`
+          : superaLimiteTecnico
+            ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
+            : 'Extracción completada correctamente.',
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido al procesar';
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: false,
+          errorExtraccion: msg,
+          alertaLimite: false,
+        })
+        .where(eq(fichaArchivosEquipo.id, archivoId));
+
+      if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+      throw new BadRequestException(msg);
+    }
   }
 
   async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {

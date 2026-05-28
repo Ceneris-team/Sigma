@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
 
 interface Agente {
@@ -32,6 +33,19 @@ interface PersonalResult {
   cargo: string | null;
 }
 
+function subscribeOnlineStatus(onStoreChange: () => void) {
+  window.addEventListener('online', onStoreChange);
+  window.addEventListener('offline', onStoreChange);
+  return () => {
+    window.removeEventListener('online', onStoreChange);
+    window.removeEventListener('offline', onStoreChange);
+  };
+}
+
+function getOnlineSnapshot() {
+  return navigator.onLine;
+}
+
 const ESTADO_CALIBRACION_LABEL: Record<string, { label: string; color: string }> = {
   vigente: { label: 'VIGENTE', color: 'text-green-600' },
   por_vencer: { label: 'POR VENCER', color: 'text-yellow-600' },
@@ -43,7 +57,8 @@ export default function CampoPage() {
   const [agentes, setAgentes] = useState<Agente[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
-  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const online = useSyncExternalStore(subscribeOnlineStatus, getOnlineSnapshot, () => true);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
 
@@ -69,17 +84,6 @@ export default function CampoPage() {
   const [unidad] = useState('dB(A)');
   const [puntoMonitoreo, setPuntoMonitoreo] = useState('');
   const [notasCampo, setNotasCampo] = useState('');
-
-  useEffect(() => {
-    const handleOnline = () => setOnline(true);
-    const handleOffline = () => setOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   useEffect(() => {
     apiFetch<Agente[]>('/monitoreo/agentes').then(setAgentes).catch(() => {});
@@ -204,9 +208,23 @@ export default function CampoPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Monitoreo</h1>
-        <span className={`text-xs font-medium px-3 py-1 rounded-full ${online ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
-          ● {online ? 'MODO ONLINE - Sincronizado' : 'MODO OFFLINE - Guardado local'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/campo/carga-data"
+            className="text-xs font-medium px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-blue-100 dark:hover:bg-cyan-900/30"
+          >
+            Cargar data de equipo
+          </Link>
+          {mounted ? (
+            <span className={`text-xs font-medium px-3 py-1 rounded-full ${online ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
+              ● {online ? 'MODO ONLINE - Sincronizado' : 'MODO OFFLINE - Guardado local'}
+            </span>
+          ) : (
+            <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
+              ● Verificando conexión...
+            </span>
+          )}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

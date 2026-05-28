@@ -242,19 +242,19 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                         key={row.id}
                         className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] px-3 py-2.5"
                       >
-                        {row.operatividadAnterior != null && (
+                        {(row.operatividadAnterior != null || row.operatividadNueva != null) && (
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Operatividad</span>
                             <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
-                              {OPERATIVIDAD_LABEL[row.operatividadAnterior] ?? row.operatividadAnterior}
+                              {OPERATIVIDAD_LABEL[row.operatividadAnterior ?? ''] ?? row.operatividadAnterior ?? '—'}
                             </span>
                             <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
                             <span className={`text-[11px] font-medium ${OPERATIVIDAD_COLOR[row.operatividadNueva ?? ''] ?? 'text-gray-700 dark:text-[#7a9ab5]'}`}>
-                              {OPERATIVIDAD_LABEL[row.operatividadNueva ?? ''] ?? row.operatividadNueva}
+                              {OPERATIVIDAD_LABEL[row.operatividadNueva ?? ''] ?? row.operatividadNueva ?? '—'}
                             </span>
                           </div>
                         )}
-                        {row.ubicacionAnterior != null && (
+                        {(row.ubicacionAnterior != null || row.ubicacionNueva != null) && (
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Ubicación</span>
                             <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">

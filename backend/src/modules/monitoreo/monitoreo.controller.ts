@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Post,
@@ -9,7 +10,14 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname, join } from 'path';
+import { mkdirSync } from 'fs';
+import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { Public } from '../auth/decorators/public.decorator';
@@ -54,6 +62,71 @@ export class MonitoreoController {
   @Get('fichas/:id')
   obtenerFicha(@Param('id', ParseUUIDPipe) id: string) {
     return this.monitoreoService.obtenerFicha(id);
+  }
+
+  @Get('esquema-tablas')
+  obtenerMapaTablas() {
+    return this.monitoreoService.obtenerMapaTablasMonitoreo();
+  }
+
+  @Get('fichas/:id/sustento')
+  obtenerSustentoFicha(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerSustentoFicha(id);
+  }
+
+  @Get('fichas/:id/archivos-equipo')
+  listarArchivosEquipo(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.listarArchivosEquipo(id);
+  }
+
+  @Post('fichas/:id/archivos-equipo')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: diskStorage({
+        destination: (_req, _file, callback) => {
+          const dir = join(process.cwd(), 'uploads', 'monitoreo-data');
+          mkdirSync(dir, { recursive: true });
+          callback(null, dir);
+        },
+        filename: (_req, file, callback) => {
+          const unique = `${Date.now()}-${randomBytes(8).toString('hex')}`;
+          callback(null, `${unique}${extname(file.originalname)}`);
+        },
+      }),
+      limits: { fileSize: 25 * 1024 * 1024 },
+      fileFilter: (_req, file, callback) => {
+        const allowedExt = new Set(['.csv', '.txt', '.xls', '.xlsx', '.xml', '.json', '.zip', '.dat']);
+        const ext = extname(file.originalname).toLowerCase();
+        if (!allowedExt.has(ext)) {
+          return callback(
+            new BadRequestException('Formato no permitido. Usa: csv, txt, xls, xlsx, xml, json, zip o dat.'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  subirArchivoEquipo(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @UploadedFile() archivo: Express.Multer.File,
+    @Request() req: any,
+  ) {
+    if (!archivo) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
+    }
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
+  }
+
+  @Post('fichas/:fichaId/archivos-equipo/:archivoId/procesar')
+  @HttpCode(HttpStatus.OK)
+  procesarArchivoEquipo(
+    @Param('fichaId', ParseUUIDPipe) fichaId: string,
+    @Param('archivoId', ParseUUIDPipe) archivoId: string,
+  ) {
+    return this.monitoreoService.procesarArchivoEquipo(fichaId, archivoId);
   }
 
   @Post('fichas/sync')

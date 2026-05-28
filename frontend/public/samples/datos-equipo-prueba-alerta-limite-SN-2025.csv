@@ -1,0 +1,51 @@
+# Prueba: valores por encima del límite permisible (alerta)
+# TWA supera límite 85 → alerta para analista de gabinete
+# Ficha Christopher: Device_Serial SN-2025
+
+Device_Serial,SN-2025
+Device_Model,Cirrus CR:162C
+Agent,Ruido ocupacional
+Measurement_Date,2026-05-28
+Measurement_Start,07:00:00
+Measurement_End,15:00:00
+Unit,dB(A)
+Limit_Permisible,85.0
+
+Parameter,Value,Unit
+Lmin,67.8,dB(A)
+Lmax,97.1,dB(A)
+Lpeak,104.2,dB(A)
+Leq_TWA_8h,88.7,dB(A)
+Lex_8h,88.7,dB(A)
+
+Time_Minutes,Level_dBA
+0,69.5
+1,71.0
+2,74.0
+3,77.5
+4,81.0
+5,85.5
+6,89.0
+7,92.5
+8,95.0
+9,97.0
+10,96.0
+11,94.0
+12,91.0
+13,89.0
+14,87.5
+15,86.5
+16,86.0
+17,85.5
+18,85.0
+19,84.5
+20,84.0
+21,83.5
+22,83.0
+23,82.5
+24,82.0
+25,81.5
+26,81.0
+27,80.5
+28,80.0
+29,79.5

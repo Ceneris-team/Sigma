@@ -909,36 +909,90 @@ export class EquiposService {
       .set({ ...cambios, updatedAt: new Date().toISOString() })
       .where(eq(equipos.id, equipoId));
 
-    await this.db.insert(equiposHistorialEstado).values({
-      equipoId,
-      operatividadAnterior: actual.estadoOperatividad,
-      operatividadNueva: (cambios.estadoOperatividad ??
-        actual.estadoOperatividad) as typeof actual.estadoOperatividad,
-      ubicacionAnterior: actual.ubicacion,
-      ubicacionNueva: (cambios.ubicacion ??
-        actual.ubicacion) as typeof actual.ubicacion,
-      motivo: dto.motivo ?? null,
-      registradoPor: usuarioId,
-    });
+    const motivo = dto.motivo ?? null;
+
+    if (cambios.estadoOperatividad) {
+      await this.db.insert(equiposHistorialEstado).values({
+        equipoId,
+        campoModificado: 'estado_operatividad',
+        valorAnterior: actual.estadoOperatividad,
+        valorNuevo: cambios.estadoOperatividad,
+        motivo,
+        registradoPor: usuarioId,
+      });
+    }
+
+    if (cambios.ubicacion) {
+      await this.db.insert(equiposHistorialEstado).values({
+        equipoId,
+        campoModificado: 'ubicacion',
+        valorAnterior: actual.ubicacion,
+        valorNuevo: cambios.ubicacion,
+        motivo,
+        registradoPor: usuarioId,
+      });
+    }
 
     return this.obtenerPorId(equipoId);
   }
 
   // ─── Historial de cambios de estado ───────────────────────────────────────
 
+  private mapHistorialEstadoRow(row: {
+    id: string;
+    campoModificado: string | null;
+    valorAnterior: string | null;
+    valorNuevo: string | null;
+    motivo: string | null;
+    createdAt: string;
+    registradoPorNombre: string | null;
+  }) {
+    const base = {
+      id: row.id,
+      motivo: row.motivo,
+      createdAt: row.createdAt,
+      registradoPorNombre: row.registradoPorNombre,
+      operatividadAnterior: null as string | null,
+      operatividadNueva: null as string | null,
+      ubicacionAnterior: null as string | null,
+      ubicacionNueva: null as string | null,
+    };
+
+    const campo = row.campoModificado?.toLowerCase() ?? '';
+    if (campo.includes('operatividad') || campo.includes('estado_operat')) {
+      return {
+        ...base,
+        operatividadAnterior: row.valorAnterior,
+        operatividadNueva: row.valorNuevo,
+      };
+    }
+    if (campo.includes('ubicacion')) {
+      return {
+        ...base,
+        ubicacionAnterior: row.valorAnterior,
+        ubicacionNueva: row.valorNuevo,
+      };
+    }
+
+    return {
+      ...base,
+      operatividadAnterior: row.valorAnterior,
+      operatividadNueva: row.valorNuevo,
+    };
+  }
+
   async getHistorialEstado(equipoId: string) {
     await this._assertEquipoExiste(equipoId);
 
     const rows = await this.db
       .select({
-        id:                   equiposHistorialEstado.id,
-        operatividadAnterior: equiposHistorialEstado.operatividadAnterior,
-        operatividadNueva:    equiposHistorialEstado.operatividadNueva,
-        ubicacionAnterior:    equiposHistorialEstado.ubicacionAnterior,
-        ubicacionNueva:       equiposHistorialEstado.ubicacionNueva,
-        motivo:               equiposHistorialEstado.motivo,
-        createdAt:            equiposHistorialEstado.createdAt,
-        registradoPorNombre:  sql<string>`CONCAT(${usuarios.nombres}, ' ', ${usuarios.apellidos})`,
+        id: equiposHistorialEstado.id,
+        campoModificado: equiposHistorialEstado.campoModificado,
+        valorAnterior: equiposHistorialEstado.valorAnterior,
+        valorNuevo: equiposHistorialEstado.valorNuevo,
+        motivo: equiposHistorialEstado.motivo,
+        createdAt: equiposHistorialEstado.createdAt,
+        registradoPorNombre: sql<string | null>`NULLIF(TRIM(CONCAT(COALESCE(${usuarios.nombres}, ''), ' ', COALESCE(${usuarios.apellidos}, ''))), '')`,
       })
       .from(equiposHistorialEstado)
       .leftJoin(usuarios, eq(equiposHistorialEstado.registradoPor, usuarios.id))
@@ -946,7 +1000,7 @@ export class EquiposService {
       .orderBy(desc(equiposHistorialEstado.createdAt))
       .limit(50);
 
-    return { data: rows };
+    return { data: rows.map((row) => this.mapHistorialEstadoRow(row)) };
   }
 
   // ─── Helpers privados ─────────────────────────────────────────────────────
