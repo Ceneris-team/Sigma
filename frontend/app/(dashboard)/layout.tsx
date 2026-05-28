@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
@@ -10,13 +11,44 @@ import { AuthGuard } from '@/modules/auth/components/AuthGuard';
 export type MenuType  = 'static' | 'slim' | 'horizontal';
 export type MenuColor = 'light'  | 'dark';
 
+const routeTitles: Record<string, string> = {
+  '/inicio': 'Inicio',
+  '/personal': 'Personal',
+  '/personal/habilitaciones': 'Habilitaciones',
+  '/personal/emos': 'EMO',
+  '/personal/alertas': 'Alertas de Personal',
+  '/equipos': 'Equipos',
+  '/equipos/alertas': 'Alertas de Equipos',
+  '/cronograma': 'Cronograma',
+  '/emergencias/ausencias': 'Emergencias y Ausencias',
+  '/ausencias/solicitudes': 'Solicitudes',
+  '/metas-monitoreo': 'Metas y Monitoreo',
+};
+
+function getPageTitle(pathname: string): string {
+  // Exact match
+  if (routeTitles[pathname]) return routeTitles[pathname];
+
+  // Dynamic routes: /cronograma/[id]
+  if (/^\/cronograma\/[^/]+$/.test(pathname)) return 'Detalle de Cronograma';
+  if (/^\/cronograma\/[^/]+\/dias-campo$/.test(pathname)) return 'Días de Campo';
+  if (/^\/cronograma\/[^/]+\/activar$/.test(pathname)) return 'Activar Cronograma';
+  if (/^\/personal\/[^/]+$/.test(pathname)) return 'Detalle de Personal';
+
+  // Fallback: remove leading slash and capitalize
+  return pathname.replace(/^\//, '').replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) || 'SIGMA';
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [menuType,   setMenuType]   = useState<MenuType>('static');
   const [menuColor,  setMenuColor]  = useState<MenuColor>('light');
   const [configOpen, setConfigOpen] = useState(false);
 
   const isDark       = menuColor === 'dark';
   const isHorizontal = menuType  === 'horizontal';
+
+  const pageTitle = useMemo(() => getPageTitle(pathname), [pathname]);
 
   // ── Conteo global de alertas para el badge de la campana ─────────────────
   const { noLeidas } = useAlertasCalibracion();
@@ -30,6 +62,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [isDark]);
 
+  useEffect(() => {
+    document.title = `${pageTitle} | SIGMA`;
+  }, [pageTitle]);
+
   return (
     <AuthGuard>
     <div className={`flex min-h-screen ${isDark ? 'sigma-dark' : ''}`}>
@@ -37,7 +73,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex flex-col w-full">
           <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1">
-            <Topbar isDark={isDark} pageTitle="Inicio" alertasCount={alertasCount} />
+            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
@@ -47,7 +83,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <>
           <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1 min-w-0">
-            <Topbar isDark={isDark} pageTitle="Inicio" alertasCount={alertasCount} />
+            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>

@@ -21,6 +21,10 @@ export default function LoginPage() {
   const prevErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
+    document.title = 'Iniciar sesión | SIGMA';
+  }, []);
+
+  useEffect(() => {
     if (authService.isAuthenticated()) {
       router.replace('/inicio');
     }
