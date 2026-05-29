@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IconUserCheck,
   IconAlertTriangle,
@@ -18,6 +18,7 @@ import {
 
 type EstadoEmo = 'vigente' | 'por_vencer' | 'vencido' | 'sin_emo';
 type EstadoAptitud = 'apto' | 'apto_con_restricciones' | 'no_apto' | null;
+type FiltroEmoResumen = 'todas' | 'aptos_campo' | 'por_vencer' | 'vencidos';
 
 interface EmoPersonalItem {
   personalId: string;
@@ -106,6 +107,22 @@ function formatFecha(fecha: string | null): string {
   });
 }
 
+function itemCoincideFiltro(item: EmoPersonalItem, filtro: FiltroEmoResumen): boolean {
+  switch (filtro) {
+    case 'aptos_campo':
+      return (
+        (item.estadoAptitud === 'apto' || item.estadoAptitud === 'apto_con_restricciones') &&
+        item.estadoEmo === 'vigente'
+      );
+    case 'por_vencer':
+      return item.estadoEmo === 'por_vencer';
+    case 'vencidos':
+      return item.estadoEmo === 'vencido' || item.estadoEmo === 'sin_emo';
+    default:
+      return true;
+  }
+}
+
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState<T>(value);
   useEffect(() => {
@@ -123,6 +140,7 @@ export default function EmoPersonalPage() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);
   const [query, setQuery]       = useState('');
+  const [filtroResumen, setFiltroResumen] = useState<FiltroEmoResumen>('todas');
   const debouncedQuery          = useDebounce(query, 300);
 
   const [modalOpen, setModalOpen]     = useState(false);
@@ -180,12 +198,24 @@ export default function EmoPersonalPage() {
     }
   }
 
-  const filtrados = items.filter((item) => {
-    if (!debouncedQuery) return true;
-    const q = debouncedQuery.toLowerCase();
-    const nombre = `${item.nombres} ${item.apellidos}`.toLowerCase();
-    return nombre.includes(q) || item.dni.includes(q);
-  });
+  const filtrados = useMemo(() => {
+    return items.filter((item) => {
+      if (!itemCoincideFiltro(item, filtroResumen)) return false;
+      if (!debouncedQuery) return true;
+      const q = debouncedQuery.toLowerCase();
+      const nombre = `${item.nombres} ${item.apellidos}`.toLowerCase();
+      return nombre.includes(q) || item.dni.includes(q);
+    });
+  }, [items, filtroResumen, debouncedQuery]);
+
+  const etiquetaFiltro =
+    filtroResumen === 'aptos_campo'
+      ? 'aptos para campo'
+      : filtroResumen === 'por_vencer'
+        ? 'por vencer'
+        : filtroResumen === 'vencidos'
+          ? 'vencidos o sin EMO'
+          : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -215,6 +245,8 @@ export default function EmoPersonalPage() {
             icon={<IconUsers size={18} />}
             colorCls="text-[#185FA5] dark:text-[#5ba3d9]"
             bgCls="bg-blue-50 dark:bg-blue-950/40"
+            active={filtroResumen === 'todas'}
+            onClick={() => setFiltroResumen('todas')}
           />
           <ResumenCard
             label="Aptos para campo"
@@ -222,6 +254,8 @@ export default function EmoPersonalPage() {
             icon={<IconUserCheck size={18} />}
             colorCls="text-green-700 dark:text-green-400"
             bgCls="bg-green-50 dark:bg-green-950/40"
+            active={filtroResumen === 'aptos_campo'}
+            onClick={() => setFiltroResumen('aptos_campo')}
           />
           <ResumenCard
             label="Por vencer (≤ 30 días)"
@@ -231,6 +265,8 @@ export default function EmoPersonalPage() {
             bgCls="bg-amber-50 dark:bg-amber-950/40"
             badge={resumen.porVencer > 0 ? resumen.porVencer : undefined}
             badgeColor="amber"
+            active={filtroResumen === 'por_vencer'}
+            onClick={() => setFiltroResumen('por_vencer')}
           />
           <ResumenCard
             label="Vencidos"
@@ -241,6 +277,8 @@ export default function EmoPersonalPage() {
             subtitle={`${resumen.vencidos} vencidos · ${resumen.sinEmo} sin EMO`}
             badge={resumen.vencidos > 0 ? resumen.vencidos : undefined}
             badgeColor="red"
+            active={filtroResumen === 'vencidos'}
+            onClick={() => setFiltroResumen('vencidos')}
           />
         </div>
       ) : null}
@@ -273,7 +311,15 @@ export default function EmoPersonalPage() {
       {loading && <LoadingTable />}
       {!loading && error && <ErrorState mensaje={error} onReintentar={cargarDatos} />}
       {!loading && !error && filtrados.length === 0 && (
-        <EmptyState sinPersonal={items.length === 0} />
+        <EmptyState
+          sinPersonal={items.length === 0}
+          filtroActivo={filtroResumen !== 'todas' ? etiquetaFiltro : null}
+          conBusqueda={!!debouncedQuery}
+          onVerTodos={() => {
+            setFiltroResumen('todas');
+            setQuery('');
+          }}
+        />
       )}
 
       {/* Tabla */}
@@ -283,6 +329,23 @@ export default function EmoPersonalPage() {
           border border-black/[0.07] dark:border-white/[0.07]
           rounded-xl overflow-hidden
         ">
+          {filtroResumen !== 'todas' && (
+            <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.06] bg-gray-50/80 dark:bg-white/[0.02]">
+              <p className="text-[11px] text-gray-500 dark:text-[#5a8ca8]">
+                Mostrando {filtrados.length} trabajador{filtrados.length !== 1 ? 'es' : ''}{' '}
+                {etiquetaFiltro}
+                {' · '}
+                <button
+                  type="button"
+                  onClick={() => setFiltroResumen('todas')}
+                  className="text-[#185FA5] dark:text-[#5ba3d9] hover:underline font-medium"
+                >
+                  Ver todos
+                </button>
+              </p>
+            </div>
+          )}
+
           {/* Cabecera */}
           <div className="grid grid-cols-[1fr_100px_1fr_110px_110px_110px_140px_100px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
             {['Nombre', 'DNI', 'Cargo', 'Último EMO', 'Vencimiento', 'Estado', 'Aptitud', 'Acciones'].map((h) => (
@@ -300,7 +363,7 @@ export default function EmoPersonalPage() {
           </div>
 
           {/* Footer con total filtrado */}
-          {debouncedQuery && (
+          {(debouncedQuery || filtroResumen !== 'todas') && (
             <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.06] text-[11px] text-gray-400 dark:text-[#3d5a72]">
               {filtrados.length} de {items.length} trabajadores
             </div>
@@ -480,9 +543,22 @@ interface ResumenCardProps {
   subtitle?: string;
   badge?: number;
   badgeColor?: 'amber' | 'red';
+  active?: boolean;
+  onClick?: () => void;
 }
 
-function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle, badge, badgeColor }: ResumenCardProps) {
+function ResumenCard({
+  label,
+  value,
+  icon,
+  colorCls,
+  bgCls,
+  subtitle,
+  badge,
+  badgeColor,
+  active = false,
+  onClick,
+}: ResumenCardProps) {
   const badgeCls =
     badgeColor === 'red'
       ? 'bg-red-500 text-white'
@@ -491,7 +567,18 @@ function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle, badge, bad
         : 'bg-gray-500 text-white';
 
   return (
-    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-start gap-3 relative">
+    <button
+      type="button"
+      onClick={onClick}
+      className={`
+        text-left w-full relative rounded-xl p-4 flex items-start gap-3
+        transition-all hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]/50
+        ${active
+          ? 'border border-[#185FA5] dark:border-[#5ba3d9] ring-2 ring-[#185FA5]/20 dark:ring-[#5ba3d9]/20 bg-white dark:bg-[#0e1c2f]'
+          : 'border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-[#185FA5]/30'
+        }
+      `}
+    >
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${bgCls} ${colorCls}`}>
         {icon}
       </div>
@@ -509,7 +596,7 @@ function ResumenCard({ label, value, icon, colorCls, bgCls, subtitle, badge, bad
           {badge}
         </span>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -540,13 +627,40 @@ function LoadingTable() {
   );
 }
 
-function EmptyState({ sinPersonal }: { sinPersonal: boolean }) {
+function EmptyState({
+  sinPersonal,
+  filtroActivo,
+  conBusqueda,
+  onVerTodos,
+}: {
+  sinPersonal: boolean;
+  filtroActivo: string | null;
+  conBusqueda: boolean;
+  onVerTodos: () => void;
+}) {
+  let mensaje = 'No se encontraron resultados.';
+  if (sinPersonal) mensaje = 'No hay personal activo registrado.';
+  else if (filtroActivo && conBusqueda) {
+    mensaje = `No hay trabajadores ${filtroActivo} que coincidan con la búsqueda.`;
+  } else if (filtroActivo) {
+    mensaje = `No hay trabajadores ${filtroActivo} en este momento.`;
+  } else if (conBusqueda) {
+    mensaje = 'No se encontraron resultados para la búsqueda.';
+  }
+
   return (
     <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
       <IconMoodEmpty size={36} className="opacity-30" />
-      <p className="text-[13px]">
-        {sinPersonal ? 'No hay personal activo registrado.' : 'No se encontraron resultados para la búsqueda.'}
-      </p>
+      <p className="text-[13px]">{mensaje}</p>
+      {(filtroActivo || conBusqueda) && !sinPersonal && (
+        <button
+          type="button"
+          onClick={onVerTodos}
+          className="text-[12px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline font-medium"
+        >
+          Ver todo el personal
+        </button>
+      )}
     </div>
   );
 }
