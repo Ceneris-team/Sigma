@@ -11,7 +11,33 @@ import {
   IconChevronDown, IconChevronLeft, IconChevronRight,
   IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList,
   IconHeartRateMonitor, IconX as IconClose, IconExternalLink,
+  IconClipboardList,
 } from '@tabler/icons-react';
+
+function fmtFechaProyecto(d: string | null | undefined) {
+  if (!d) return '—';
+  const iso = d.split('T')[0];
+  const [y, m, day] = iso.split('-');
+  if (!y || !m || !day) return '—';
+  return `${day}/${m}/${y}`;
+}
+
+function ResumenProyecto({ w }: { w: PersonalItem }) {
+  if (!w.proyectoNombre) return null;
+  return (
+    <div className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+      <IconClipboardList size={12} className="shrink-0 mt-0.5 opacity-80" />
+      <div className="min-w-0">
+        <p className="font-medium truncate leading-tight">
+          {w.proyectoCodigo ? `[${w.proyectoCodigo}] ` : ''}{w.proyectoNombre}
+        </p>
+        <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-0.5">
+          Inicio {fmtFechaProyecto(w.proyectoFechaInicio)} · Fin {fmtFechaProyecto(w.proyectoFechaFin)}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 // ─── Configuración de estados ────────────────────────────────────────────────
 
@@ -432,6 +458,8 @@ export default function PersonalContent() {
                     </button>
                   </div>
 
+                  <ResumenProyecto w={w} />
+
                   {/* Sede */}
                   {w.sedeNombre && (
                     <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] mb-1">
@@ -471,7 +499,7 @@ export default function PersonalContent() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-black/[0.07] dark:border-white/[0.07]">
-                {['Trabajador', 'Cargo', 'Estado', 'Sede', 'Retorno Estimado', 'Acciones'].map(h => (
+                {['Trabajador', 'Cargo', 'Proyecto', 'Estado', 'Sede', 'Retorno', 'Acciones'].map(h => (
                   <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
                     {h}
                   </th>
@@ -503,6 +531,20 @@ export default function PersonalContent() {
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-[12px] text-gray-600 dark:text-[#5a7a95]">{w.cargo || '—'}</span>
+                    </td>
+                    <td className="px-4 py-3 max-w-[200px]">
+                      {w.proyectoNombre ? (
+                        <div className="text-[11px]">
+                          <p className="font-medium text-amber-800 dark:text-amber-300 truncate">
+                            {w.proyectoCodigo ? `[${w.proyectoCodigo}] ` : ''}{w.proyectoNombre}
+                          </p>
+                          <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-0.5">
+                            {fmtFechaProyecto(w.proyectoFechaInicio)} — {fmtFechaProyecto(w.proyectoFechaFin)}
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>

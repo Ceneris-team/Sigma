@@ -41,7 +41,7 @@ function formatearFechaKey(anio: number, mes: number, dia: number) {
   return `${anio}-${m}-${d}`;
 }
 
-const PRIORIDAD: Record<CategoriaAusenciaCalendario, number> = {
+export const PRIORIDAD_AUSENCIA: Record<CategoriaAusenciaCalendario, number> = {
   emergencia: 4,
   enfermedad: 3,
   permiso: 2,
@@ -49,7 +49,7 @@ const PRIORIDAD: Record<CategoriaAusenciaCalendario, number> = {
 };
 
 // HU-10 — azul, verde, amarillo, rojo
-const ESTILOS: Record<
+export const ESTILOS_AUSENCIA: Record<
   CategoriaAusenciaCalendario,
   { aprobada: string; pendiente: string; leyenda: string }
 > = {
@@ -79,14 +79,14 @@ const ESTILOS: Record<
   },
 };
 
-const LABEL: Record<CategoriaAusenciaCalendario, string> = {
+export const LABEL_AUSENCIA: Record<CategoriaAusenciaCalendario, string> = {
   permiso: 'Permiso personal',
   vacaciones: 'Vacaciones',
   enfermedad: 'Enfermedad',
   emergencia: 'Emergencia',
 };
 
-function obtenerEventoDia(
+export function obtenerEventoAusenciaDia(
   fechaKey: string,
   eventos: EventoCalendario[],
 ): EventoCalendario | null {
@@ -97,7 +97,7 @@ function obtenerEventoDia(
     const ini = new Date(ev.fechaInicio + 'T00:00:00');
     const fin = new Date(ev.fechaFin + 'T00:00:00');
     if (f < ini || f > fin) continue;
-    const p = PRIORIDAD[ev.categoria];
+    const p = PRIORIDAD_AUSENCIA[ev.categoria];
     if (p >= pMax) {
       pMax = p;
       mejor = ev;
@@ -152,17 +152,17 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
         {dias.map((dia, idx) => {
           if (dia === null) return <div key={`e-${idx}`} />;
           const fechaKey = formatearFechaKey(anio, mes, dia);
-          const ev = obtenerEventoDia(fechaKey, eventos);
+          const ev = obtenerEventoAusenciaDia(fechaKey, eventos);
           const base =
             'relative aspect-square rounded-md flex flex-col items-center justify-center text-[10px] font-medium';
           let cls =
             'text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.02]';
           let title: string | undefined;
           if (ev) {
-            const s = ESTILOS[ev.categoria];
+            const s = ESTILOS_AUSENCIA[ev.categoria];
             cls = ev.aprobada ? s.aprobada : s.pendiente;
             const sync = ev.fuente === 'sync_rrhh' ? ' · RRHH' : ' · manual'; // HU-10
-            title = `${LABEL[ev.categoria]}${ev.aprobada ? '' : ' (pendiente)'}${sync}`;
+            title = `${LABEL_AUSENCIA[ev.categoria]}${ev.aprobada ? '' : ' (pendiente)'}${sync}`;
           }
           const isHoy =
             fechaKey ===
@@ -187,10 +187,10 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
       </div>
 
       <div className="mt-3 pt-2 border-t border-black/[0.05] flex flex-wrap gap-x-3 gap-y-1">
-        {(Object.keys(LABEL) as CategoriaAusenciaCalendario[]).map((cat) => (
+        {(Object.keys(LABEL_AUSENCIA) as CategoriaAusenciaCalendario[]).map((cat) => (
           <div key={cat} className="flex items-center gap-1">
-            <div className={`w-2.5 h-2.5 rounded-sm ${ESTILOS[cat].leyenda}`} />
-            <span className="text-[9px] text-gray-400">{LABEL[cat]}</span>
+            <div className={`w-2.5 h-2.5 rounded-sm ${ESTILOS_AUSENCIA[cat].leyenda}`} />
+            <span className="text-[9px] text-gray-400">{LABEL_AUSENCIA[cat]}</span>
           </div>
         ))}
         <div className="flex items-center gap-1">

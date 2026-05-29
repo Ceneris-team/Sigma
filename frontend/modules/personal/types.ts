@@ -20,6 +20,10 @@ export type PersonalItem = {
   sedeId: string | null;
   sedeNombre: string | null;
   sedeUbicacion: string | null;
+  proyectoNombre: string | null;
+  proyectoCodigo: string | null;
+  proyectoFechaInicio: string | null;
+  proyectoFechaFin: string | null;
 };
 
 export type PersonalResumen = {

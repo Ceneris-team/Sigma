@@ -19,6 +19,8 @@ const MIGRATION_FILES = [
   '0008_seed_tipos_habilitacion.sql',
   '0009_fix_trigger_ubicacion_equipo.sql',
   '0010_jornadas_campo_notas.sql',
+  // Opcional: descomentar para datos demo variados en Ver personal → Calendario
+  // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
 
 function parseStatements(raw: string): string[] {

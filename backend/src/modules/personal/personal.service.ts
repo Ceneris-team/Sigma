@@ -104,9 +104,21 @@ export class PersonalService {
         sedeId: personal.sedeId,
         sedeNombre: sedesMineras.nombre,
         sedeUbicacion: sedesMineras.ubicacion,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoFechaInicio: proyectos.fechaInicio,
+        proyectoFechaFin: proyectos.fechaFin,
       })
       .from(personal)
       .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .where(and(...conditions))
       .orderBy(personal.apellidos, personal.nombres);
   }

@@ -13,6 +13,9 @@ import {
   fetchJornadasPersonal,
   fetchSaldoDescanso,
 } from '@/modules/personal/api';
+import { ausenciasService } from '@/modules/ausencias/ausencias.service';
+import { ausenciasToEventosCalendario } from '@/modules/personal/calendario-ausencias';
+import type { EventoCalendario } from '@/components/personal/CalendarioDisponibilidad';
 import type { PersonalDetalle, JornadaCampo, SaldoDescanso } from '@/modules/personal/types';
 import CalendarioJornadas from '@/components/personal/CalendarioJornadas';
 import SaldoDescansoCard from '@/components/personal/SaldoDescansoCard';
@@ -21,6 +24,12 @@ import RegistrarJornadaForm from '@/components/personal/RegistrarJornadaForm';
 import RegistrarAjusteForm from '@/components/personal/RegistrarAjusteForm';
 
 type Tab = 'jornadas' | 'saldo' | 'ajustes';
+
+function fmtFecha(d: string) {
+  const iso = d.split('T')[0];
+  const [y, m, day] = iso.split('-');
+  return day && m && y ? `${day}/${m}/${y}` : '—';
+}
 
 const STATE_COLORS: Record<string, string> = {
   disponible:  'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400',
@@ -40,6 +49,7 @@ export default function PersonalDetallePage() {
   const [tab,      setTab]      = useState<Tab>('jornadas');
   const [personal, setPersonal] = useState<PersonalDetalle | null>(null);
   const [jornadas, setJornadas] = useState<JornadaCampo[]>([]);
+  const [eventosAusencia, setEventosAusencia] = useState<EventoCalendario[]>([]);
   const [saldo,    setSaldo]    = useState<SaldoDescanso | null>(null);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
@@ -49,10 +59,11 @@ export default function PersonalDetallePage() {
   const cargarDatos = useCallback(async () => {
     if (!authService.isAuthenticated()) { router.push('/login'); return; }
     try {
-      const [detResult, jornResult, salResult] = await Promise.allSettled([
+      const [detResult, jornResult, salResult, ausResult] = await Promise.allSettled([
         fetchPersonalDetalle(id),
         fetchJornadasPersonal(id, null),
         fetchSaldoDescanso(id, null),
+        ausenciasService.getAusenciasPorPersonal(id),
       ]);
 
       if (detResult.status === 'rejected') {
@@ -63,6 +74,9 @@ export default function PersonalDetallePage() {
       setPersonal(detResult.value);
       if (jornResult.status === 'fulfilled') setJornadas(jornResult.value);
       if (salResult.status === 'fulfilled') setSaldo(salResult.value);
+      if (ausResult.status === 'fulfilled') {
+        setEventosAusencia(ausenciasToEventosCalendario(ausResult.value));
+      }
     } catch {
       setError('No se pudo cargar la información del trabajador.');
     } finally {
@@ -134,6 +148,21 @@ export default function PersonalDetallePage() {
               {personal.sedeUbicacion ? ` — ${personal.sedeUbicacion}` : ''}
             </p>
           )}
+          {personal.proyecto && (
+            <div className="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800">
+              <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                {personal.proyecto.proyectoCodigo
+                  ? `[${personal.proyecto.proyectoCodigo}] `
+                  : ''}
+                {personal.proyecto.proyectoNombre}
+              </p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
+                Inicio {fmtFecha(personal.proyecto.proyectoFechaInicio)}
+                {' · '}
+                Fin {fmtFecha(personal.proyecto.proyectoFechaFin)}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Métricas rápidas */}
@@ -197,6 +226,7 @@ export default function PersonalDetallePage() {
             <CalendarioJornadas
               jornadas={jornadas}
               periodoDescanso={saldo?.periodoProyectado ?? null}
+              eventosAusencia={eventosAusencia}
             />
           </div>
           <div className="space-y-4">
