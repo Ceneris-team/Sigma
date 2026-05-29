@@ -23,6 +23,7 @@ import {
 } from './ausencias-solape.logic';
 import {
   calcularImpactoProyecto,
+  diasInclusivosEntreFechas,
   type ImpactoProyectoResult,
 } from './ausencias-impacto.logic';
 import { disponibilidadPorTipoAusencia } from './ausencias-sync.logic'; // HU-10
@@ -309,6 +310,7 @@ export class AusenciasUrgenteService {
       );
 
     const resultados: ImpactoProyectoResult[] = [];
+    const diasAusencia = diasInclusivosEntreFechas(fechaInicio, fechaFin);
 
     for (const asig of asignaciones) {
       const [metaRow] = await this.db
@@ -336,6 +338,7 @@ export class AusenciasUrgenteService {
           puntosTotalesMonitoreo: asig.puntosTotalesMonitoreo,
           puntosAsignadosMetas: Number(metaRow?.puntosAsignados ?? 0),
           monitoristasAsignados: countRow?.total ?? 0,
+          diasAusencia,
         }),
       );
     }

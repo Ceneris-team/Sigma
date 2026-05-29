@@ -148,7 +148,7 @@ export default function SolicitudesAusenciaPage() {
           <p className="text-[12px] text-gray-500 dark:text-[#5b7a8e] mt-0.5">
             {rol === 'lider_proyecto'
               ? 'Bandeja de solicitudes pendientes de tu equipo para validación técnica.'
-              : 'Bandeja RRHH: solicitudes validadas por Líder y permisos/vacaciones urgentes desde Emergencias.'}
+              : 'Bandeja RRHH: permisos y vacaciones pendientes de aprobación administrativa.'}
           </p>
         </div>
       </div>

@@ -61,7 +61,7 @@ export class AusenciasService {
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
         motivo: dto.motivo ?? null,
-        estado: 'pendiente',
+        estado: 'pendiente_rrhh',
         solicitadoPor: usuarioId,
         fuente: 'manual',
       })
@@ -69,7 +69,8 @@ export class AusenciasService {
 
     return {
       id: ausencia.id,
-      mensaje: 'Ausencia registrada correctamente. Queda en estado Pendiente hasta aprobación.',
+      mensaje:
+        'Ausencia registrada correctamente. Queda pendiente de validación en RRHH.',
     };
   }
 
@@ -112,7 +113,7 @@ export class AusenciasService {
         .innerJoin(personal, eq(ausencias.personalId, personal.id))
         .where(
           and(
-            inArray(ausencias.estado, ['aprobado_lider', 'pendiente_rrhh']),
+            inArray(ausencias.estado, ['pendiente', 'aprobado_lider', 'pendiente_rrhh']),
             inArray(ausencias.tipo, ['permiso', 'vacaciones']),
           ),
         )

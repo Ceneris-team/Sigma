@@ -81,6 +81,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Emergencias',
         subItems: [
           { label: 'Ausencias urgentes', href: '/emergencias/ausencias' },
+          { label: 'Registro de interrupción', href: '/emergencias/ausencias/registro' },
         ],
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
@@ -162,6 +163,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     }
     if (href === '/equipos') {
       return pathname === '/equipos';
+    }
+    if (href === '/emergencias/ausencias') {
+      return pathname === '/emergencias/ausencias';
     }
     return pathname.startsWith(href);
   };

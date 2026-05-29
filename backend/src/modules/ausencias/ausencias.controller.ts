@@ -76,7 +76,7 @@ export class AusenciasController {
   /**
    * HU-44: Registrar permiso o vacaciones.
    * Solo Líder de Proyecto puede crear ausencias manualmente.
-   * Estado inicial: pendiente.
+   * Estado inicial: pendiente_rrhh (bandeja RRHH).
    */
   @Post()
   @UseGuards(JwtAuthGuard, LiderProyectoGuard)
@@ -137,7 +137,8 @@ export class AusenciasController {
 
   /**
    * HU-46: Bandeja de solicitudes pendientes según rol.
-   * Líder ve estado 'pendiente'. Administrador (RRHH) ve estado 'aprobado_lider'.
+   * Líder ve estado 'pendiente'. Administrador (RRHH) ve permiso/vacaciones en
+   * pendiente, aprobado_lider o pendiente_rrhh.
    */
   @Get('bandeja')
   @UseGuards(JwtAuthGuard)

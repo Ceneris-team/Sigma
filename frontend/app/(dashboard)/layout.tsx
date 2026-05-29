@@ -21,6 +21,7 @@ const routeTitles: Record<string, string> = {
   '/equipos/alertas': 'Alertas de Equipos',
   '/cronograma': 'Cronograma',
   '/emergencias/ausencias': 'Emergencias y Ausencias',
+  '/emergencias/ausencias/registro': 'Registro de interrupción',
   '/ausencias/solicitudes': 'Solicitudes',
   '/metas-monitoreo': 'Metas y Monitoreo',
 };
