@@ -57,16 +57,28 @@ export default function AsignarPersonalModal({
 
   // ── Cargar personal elegible ────────────────────────────────────────────────
   useEffect(() => {
-    fetch(`${API}/proyectos/${proyectoId}/personal/disponible`, {
-      credentials: 'include',
-    })
-      .then((r) => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const r = await fetch(`${API}/proyectos/${proyectoId}/personal/disponible`, {
+          credentials: 'include',
+        });
+        if (cancelled) return;
         if (!r.ok) throw new Error('Error al cargar personal.');
-        return r.json();
-      })
-      .then((json: { data: PersonalElegibilidadItem[] }) => setPersonal(json.data))
-      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'No se pudo cargar el listado.'))
-      .finally(() => setLoading(false));
+        const json: { data: PersonalElegibilidadItem[] } = await r.json();
+        if (cancelled) return;
+        setPersonal(json.data);
+        setLoadError('');
+      } catch (e) {
+        if (cancelled) return;
+        setLoadError(e instanceof Error ? e.message : 'No se pudo cargar el listado.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
   }, [proyectoId]);
 
   // ── Filtrar por búsqueda ────────────────────────────────────────────────────
@@ -116,7 +128,10 @@ export default function AsignarPersonalModal({
         method:      'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ personalIds: Array.from(seleccionados), rolEnProyecto: 'Monitorista de campo' }),
+        body: JSON.stringify({
+          personalIds: Array.from(seleccionados),
+          rolEnProyecto: 'Monitorista de campo',
+        }),
       });
 
       if (!res.ok) {
@@ -134,6 +149,7 @@ export default function AsignarPersonalModal({
       }
 
       setExito(true);
+      setSeleccionados(new Set());
       setTimeout(() => {
         onAsignado();
         onClose();

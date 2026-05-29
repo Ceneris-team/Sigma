@@ -22,6 +22,8 @@
     "db:seed:hu08": "ts-node scripts/seed-hu08-prueba.ts",
     "db:seed:hu08:completo": "ts-node scripts/seed-hu08-completo.ts",
     "db:seed:hu45": "ts-node scripts/seed-hu45-prueba.ts",
+    "db:seed:ausencias-solicitudes": "node scripts/apply-ausencias-solicitudes-demo.mjs",
+    "db:seed:hu10-reemplazos": "node scripts/apply-hu10-reemplazos-parcial.mjs",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",
     "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts"
   },

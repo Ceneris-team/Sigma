@@ -72,6 +72,13 @@ const mkDuplicado = (result: unknown[]) => ({
   }),
 });
 
+// equipos alertables en sincronizar (from → where)
+const mkEquiposAlertables = (result: unknown[]) => ({
+  from: jest.fn().mockReturnValue({
+    where: jest.fn().mockResolvedValue(result),
+  }),
+});
+
 // listarAlertasActivas (from → innerJoin → innerJoin → leftJoin → where → orderBy)
 const mkListar = (result: unknown[]) => ({
   from: jest.fn().mockReturnValue({
@@ -191,7 +198,11 @@ describe('CalibracionAlertService (HU-05)', () => {
       fechaVencimiento: FECHA_20_DIAS,
     };
 
-    dbMock.select.mockReturnValue(mkListar([alertaFila]));
+    dbMock.update.mockReturnValue(mkUpdate());
+    dbMock.select
+      .mockReturnValueOnce(mkEquiposAlertables([])) // subquery equipos sin alerta
+      .mockReturnValueOnce(mkEquiposAlertables([])) // equipos por_vencer / vencida
+      .mockReturnValueOnce(mkListar([alertaFila]));
 
     const result = await service.listarAlertasActivas();
 

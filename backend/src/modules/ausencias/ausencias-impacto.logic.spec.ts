@@ -1,4 +1,7 @@
-import { calcularImpactoProyecto } from './ausencias-impacto.logic';
+import {
+  calcularImpactoProyecto,
+  diasInclusivosEntreFechas,
+} from './ausencias-impacto.logic';
 
 describe('calcularImpactoProyecto (HU-45)', () => {
   it('calcula retraso cuando hay capacidad restante', () => {
@@ -18,6 +21,23 @@ describe('calcularImpactoProyecto (HU-45)', () => {
     expect(r.fechaFinProyectada).toBe('2026-06-03');
     expect(r.mensajeAlerta).toContain('Proyecto Alpha');
     expect(r.mensajeAlerta).toContain('20 puntos');
+  });
+
+  it('aumenta el retraso cuando la ausencia es más larga', () => {
+    const base = {
+      proyectoId: 'p3',
+      proyectoNombre: 'Gamma',
+      fechaFinActual: '2026-08-19',
+      puntosTotalesMonitoreo: 32,
+      puntosAsignadosMetas: 27,
+      monitoristasAsignados: 3,
+    };
+
+    const corta = calcularImpactoProyecto({ ...base, diasAusencia: 1 });
+    const larga = calcularImpactoProyecto({ ...base, diasAusencia: 83 });
+
+    expect(larga.diasRetrasoEstimados).toBeGreaterThan(corta.diasRetrasoEstimados);
+    expect(diasInclusivosEntreFechas('2026-05-29', '2026-08-19')).toBe(83);
   });
 
   it('advierte cuando no queda capacidad en el mix', () => {

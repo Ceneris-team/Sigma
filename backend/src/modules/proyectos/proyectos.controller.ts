@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Param,
   Body,
   Request,
@@ -12,6 +13,7 @@ import {
 import { ProyectosService } from './proyectos.service';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
+import { DesignarEncargadoDto } from './dto/designar-encargado.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -71,8 +73,22 @@ export class ProyectosController {
    */
   @Get(':id/personal')
   async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
-    const data = await this.proyectosService.obtenerPersonalAsignado(id);
-    return { data };
+    return this.proyectosService.obtenerPersonalAsignado(id);
+  }
+
+  /**
+   * PATCH /proyectos/:id/personal/encargado
+   * Designa un encargado/líder entre el personal ya asignado (solo uno).
+   */
+  @Patch(':id/personal/encargado')
+  @HttpCode(HttpStatus.OK)
+  async designarEncargado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DesignarEncargadoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.designarEncargado(id, dto.personalId ?? null, usuarioId);
   }
 
   /**

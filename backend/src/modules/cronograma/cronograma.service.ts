@@ -12,9 +12,12 @@ import {
   sedesMineras,
   cronogramaBloques,
   cronogramaDias,
+  proyectoSustentos,
+  proyectosHistorial,
 } from '../../db/schema';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, desc } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
+import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import {
@@ -242,6 +245,13 @@ export class CronogramaService {
           orden: b.orden,
         })),
       );
+
+      await tx.insert(proyectoSustentos).values({
+        proyectoId,
+        docUrl: dto.sustento_doc_url,
+        docNombre: dto.sustento_doc_nombre,
+        registradoPor: usuarioId,
+      });
     });
 
     // 7. Releer proyecto actualizado
@@ -266,6 +276,118 @@ export class CronogramaService {
       alerta_facturacion_mensaje: alerta
         ? 'Advertencia: el cierre del proyecto supera la primera semana de diciembre. Riesgo para la facturación anual.'
         : null,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO: Actualizar sustento documental (sin re-activar bloques)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async actualizarSustento(
+    proyectoId: string,
+    dto: ActualizarSustentoDto,
+    usuarioId: string | null,
+  ) {
+    const [proyecto] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const bloquesExistentes = await db
+      .select({ id: cronogramaBloques.id })
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .limit(1);
+
+    if (bloquesExistentes.length === 0) {
+      throw new BadRequestException(
+        'El cronograma aún no está activado. Usa el flujo de activación inicial.',
+      );
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.insert(proyectoSustentos).values({
+        proyectoId,
+        docUrl: dto.sustento_doc_url,
+        docNombre: dto.sustento_doc_nombre,
+        registradoPor: usuarioId,
+      });
+
+      await tx
+        .update(proyectos)
+        .set({
+          sustentoDocUrl: dto.sustento_doc_url,
+          sustentoDocNombre: dto.sustento_doc_nombre,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      if (proyecto.sustentoDocUrl) {
+        await tx.insert(proyectosHistorial).values({
+          proyectoId,
+          tipoCambio: 'edicion_basica',
+          campoModificado: 'sustento_doc',
+          valorAnterior: JSON.stringify({
+            url: proyecto.sustentoDocUrl,
+            nombre: proyecto.sustentoDocNombre,
+          }),
+          valorNuevo: JSON.stringify({
+            url: dto.sustento_doc_url,
+            nombre: dto.sustento_doc_nombre,
+          }),
+          registradoPor: usuarioId,
+        });
+      }
+    });
+
+    return this.listarSustentos(proyectoId);
+  }
+
+  async listarSustentos(proyectoId: string) {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        sustentoDocUrl: proyectos.sustentoDocUrl,
+        sustentoDocNombre: proyectos.sustentoDocNombre,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const filas = await db
+      .select({
+        id: proyectoSustentos.id,
+        docUrl: proyectoSustentos.docUrl,
+        docNombre: proyectoSustentos.docNombre,
+        createdAt: proyectoSustentos.createdAt,
+      })
+      .from(proyectoSustentos)
+      .where(eq(proyectoSustentos.proyectoId, proyectoId))
+      .orderBy(desc(proyectoSustentos.createdAt));
+
+    return {
+      vigente: proyecto.sustentoDocUrl
+        ? {
+            url: proyecto.sustentoDocUrl,
+            nombre: proyecto.sustentoDocNombre ?? '',
+          }
+        : null,
+      historial: filas.map((f) => ({
+        id: f.id,
+        url: f.docUrl,
+        nombre: f.docNombre,
+        created_at: f.createdAt,
+        es_vigente: f.docUrl === proyecto.sustentoDocUrl,
+      })),
     };
   }
 

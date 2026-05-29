@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { and, eq, gte, isNull, lte, sql, sum } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or, sql, sum } from 'drizzle-orm';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as schema from '../../db/schema';
@@ -23,6 +23,7 @@ import {
 } from './ausencias-solape.logic';
 import {
   calcularImpactoProyecto,
+  diasInclusivosEntreFechas,
   type ImpactoProyectoResult,
 } from './ausencias-impacto.logic';
 import { disponibilidadPorTipoAusencia } from './ausencias-sync.logic'; // HU-10
@@ -59,6 +60,8 @@ export interface CrearAusenciaUrgenteResponse {
   proyectosAfectados: ImpactoProyectoResult[];
   reemplazosSugeridos: ReemplazoSugerido[];
   notificacionEnviada: boolean;
+  notificacionDestinatarios?: string | null;
+  notificacionError?: string | null;
 }
 
 @Injectable()
@@ -174,8 +177,11 @@ export class AusenciasUrgenteService {
 
     const nombreTrabajador = `${trabajador.nombres} ${trabajador.apellidos}`;
     let notificacionEnviada = false;
-    // HU-45: correo urgente solo para interrupción inmediata con proyectos afectados
-    if (esInterrupcionInmediata && proyectosAfectados.length > 0) {
+    let notificacionDestinatarios: string | null = null;
+    let notificacionError: string | null = null;
+    // HU-45: al confirmar interrupción inmediata → correo alta prioridad a Líder, Soporte y RRHH
+    if (esInterrupcionInmediata) {
+      notificacionDestinatarios = this.emailService.getDestinatariosAusenciaUrgente();
       try {
         await this.emailService.enviarAlertaAusenciaUrgente({
           trabajadorNombre: nombreTrabajador,
@@ -191,7 +197,9 @@ export class AusenciasUrgenteService {
         });
         notificacionEnviada = true;
       } catch (err) {
-        console.warn('[SIGMA:HU-45] No se pudo enviar email de ausencia urgente:', err);
+        notificacionError =
+          err instanceof Error ? err.message : 'No se pudo enviar el correo de alerta';
+        console.error('[SIGMA:HU-45] Email ausencia urgente:', err);
       }
     }
 
@@ -207,6 +215,8 @@ export class AusenciasUrgenteService {
       proyectosAfectados,
       reemplazosSugeridos,
       notificacionEnviada,
+      notificacionDestinatarios,
+      notificacionError,
     };
   }
 
@@ -300,10 +310,16 @@ export class AusenciasUrgenteService {
           eq(proyectos.estado, 'activo'),
           lte(proyectos.fechaInicio, fechaFin),
           gte(proyectos.fechaFin, fechaInicio),
+          lte(proyectoPersonal.fechaAsignacion, fechaFin),
+          or(
+            isNull(proyectoPersonal.fechaDesasignacion),
+            gte(proyectoPersonal.fechaDesasignacion, fechaInicio),
+          ),
         ),
       );
 
     const resultados: ImpactoProyectoResult[] = [];
+    const diasAusencia = diasInclusivosEntreFechas(fechaInicio, fechaFin);
 
     for (const asig of asignaciones) {
       const [metaRow] = await this.db
@@ -331,6 +347,7 @@ export class AusenciasUrgenteService {
           puntosTotalesMonitoreo: asig.puntosTotalesMonitoreo,
           puntosAsignadosMetas: Number(metaRow?.puntosAsignados ?? 0),
           monitoristasAsignados: countRow?.total ?? 0,
+          diasAusencia,
         }),
       );
     }

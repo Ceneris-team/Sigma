@@ -21,6 +21,7 @@ import { EmailService } from '../emos-sync/services/email.service';
 import { SyncAusenciaRrhhDto } from './dto/sync-ausencia-rrhh.dto';
 import {
   calcularImpactoProyecto,
+  diasInclusivosEntreFechas,
   type ImpactoProyectoResult,
 } from './ausencias-impacto.logic';
 import {
@@ -345,6 +346,7 @@ export class AusenciasSyncService {
       );
 
     const resultados: ImpactoProyectoResult[] = [];
+    const diasAusencia = diasInclusivosEntreFechas(fechaInicio, fechaFin);
 
     for (const asig of asignaciones) {
       const [metaRow] = await this.db
@@ -372,6 +374,7 @@ export class AusenciasSyncService {
           puntosTotalesMonitoreo: asig.puntosTotalesMonitoreo,
           puntosAsignadosMetas: Number(metaRow?.puntosAsignados ?? 0),
           monitoristasAsignados: Number(countRow?.total ?? 0),
+          diasAusencia,
         }),
       );
     }

@@ -12,12 +12,9 @@ import {
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
-import {
-  CalendarioDisponibilidad,
-  type CategoriaAusenciaCalendario,
-  type EventoCalendario,
-} from './CalendarioDisponibilidad'; // HU-10
+import { CalendarioDisponibilidad } from './CalendarioDisponibilidad';
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
+import { ausenciasToEventosCalendario } from '@/modules/personal/calendario-ausencias';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -27,7 +24,9 @@ function getInitials(nombres = '', apellidos = '') {
 
 function formatDate(d: string | null | undefined) {
   if (!d) return '—';
-  const [y, m, day] = d.split('-');
+  const iso = d.split('T')[0];
+  const [y, m, day] = iso.split('-');
+  if (!y || !m || !day) return '—';
   return `${day}/${m}/${y}`;
 }
 
@@ -264,28 +263,10 @@ function DrawerBody({
   const Icon   = cfg.icon;
   const activo = data.activo;
 
-  // HU-10 — eventos del calendario por tipo y fuente
-  const eventosCalendario = useMemo(() => {
-    const cats = new Set<CategoriaAusenciaCalendario>([
-      'permiso',
-      'vacaciones',
-      'enfermedad',
-      'emergencia',
-    ]);
-    const evs: EventoCalendario[] = [];
-    for (const a of ausencias) {
-      if (!cats.has(a.tipo as CategoriaAusenciaCalendario)) continue;
-      evs.push({
-        fechaInicio: a.fechaInicio,
-        fechaFin: a.fechaFin,
-        categoria: a.tipo as CategoriaAusenciaCalendario,
-        aprobada: a.estado === 'aprobada' || a.estado === 'aprobado_lider',
-        fuente: a.fuente,
-        label: a.tipo,
-      });
-    }
-    return evs;
-  }, [ausencias]);
+  const eventosCalendario = useMemo(
+    () => ausenciasToEventosCalendario(ausencias),
+    [ausencias],
+  );
 
   return (
     <div>
@@ -341,6 +322,13 @@ function DrawerBody({
           )}
           <Field label="Registrado" value={formatDate(data.createdAt?.split('T')[0])} />
         </Section>
+
+        {/* Proyecto asignado (si tiene asignación vigente en BD) */}
+        {activo && (
+          <Section title="Proyecto asignado" icon={IconClipboardList}>
+            <ProyectoBlock proyecto={data.proyecto} />
+          </Section>
+        )}
 
         {/* Calendario de disponibilidad */}
         {activo && (
@@ -446,13 +434,6 @@ function DrawerBody({
           </Section>
         )}
 
-        {/* Proyecto actual — solo asignado o gabinete */}
-        {activo && (disp === 'asignado' || disp === 'gabinete') && (
-          <Section title="Proyecto actual" icon={IconClipboardList}>
-            <ProyectoBlock proyecto={data.proyecto} />
-          </Section>
-        )}
-
         {/* Inactivo */}
         {!activo && (
           <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/4 border border-black/6 dark:border-white/6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
@@ -544,8 +525,14 @@ function ProyectoBlock({ proyecto }: { proyecto: PersonalDetalle['proyecto'] }) 
         <Field label="Tipo de servicio" value={proyecto.tipoServicio} />
       )}
       <Field label="Estado" value={PROYECTO_ESTADO_LABEL[proyecto.proyectoEstado] ?? proyecto.proyectoEstado} />
-      <Field label="Inicio" value={formatDate(proyecto.proyectoFechaInicio)} />
-      <Field label="Fin estimado" value={formatDate(proyecto.proyectoFechaFin)} />
+      <Field
+        label="Inicio"
+        value={formatDate(proyecto.proyectoFechaInicio)}
+      />
+      <Field
+        label="Fin"
+        value={formatDate(proyecto.proyectoFechaFin)}
+      />
       {proyecto.rolEnProyecto && (
         <Field label="Rol" value={<span className="flex items-center gap-1"><IconBriefcase size={11} />{proyecto.rolEnProyecto}</span>} />
       )}

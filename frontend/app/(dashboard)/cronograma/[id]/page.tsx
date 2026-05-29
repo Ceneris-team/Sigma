@@ -3,7 +3,7 @@
 // app/(dashboard)/cronograma/[id]/page.tsx
 // Detalle del proyecto — HU-13 (equipos) + navegación a días de campo y bloques
 
-import { useEffect, useState, use, useCallback } from 'react';
+import { useEffect, useState, use, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft,
@@ -24,6 +24,8 @@ import {
   IconUsers,
   IconLock,
   IconHelmet,
+  IconSearch,
+  IconStar,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 
@@ -66,12 +68,15 @@ interface BloqueProyectado {
 }
 
 interface PersonalAsignadoItem {
-  asignacionId: string;
-  nombres:       string;
-  apellidos:     string;
-  cargo?:        string;
-  rolEnProyecto?: string;
+  asignacionId:    string;
+  personalId:      string;
+  nombres:         string;
+  apellidos:       string;
+  dni?:            string;
+  cargo?:          string;
+  rolEnProyecto?:  string;
   fechaAsignacion: string;
+  esEncargado?:    boolean;
 }
 
 interface EquipoAsignadoItem {
@@ -203,9 +208,15 @@ export default function DetalleProyectoPage({
   const [equipos,          setEquipos]          = useState<EquipoAsignadoItem[]>([]);
   const [loadingEquipos,   setLoadingEquipos]   = useState(true);
   const [modalAbierto,     setModalAbierto]     = useState(false);
+  const [modalEquiposKey,  setModalEquiposKey]  = useState(0);
   const [personalAsignado, setPersonalAsignado] = useState<PersonalAsignadoItem[]>([]);
   const [loadingPersonal,  setLoadingPersonal]  = useState(true);
   const [modalPersonal,    setModalPersonal]    = useState(false);
+  const [modalPersonalKey, setModalPersonalKey] = useState(0);
+  const [busquedaPersonal, setBusquedaPersonal] = useState('');
+  const [encargadoPersonalId, setEncargadoPersonalId] = useState<string | null>(null);
+  const [guardandoEncargado, setGuardandoEncargado] = useState(false);
+  const [errorEncargado, setErrorEncargado] = useState('');
   const [activeRecurso,    setActiveRecurso]    = useState<'equipos' | 'personal'>('equipos');
   const [fadingRecurso,    setFadingRecurso]    = useState(false);
 
@@ -254,10 +265,53 @@ export default function DetalleProyectoPage({
   const cargarPersonal = useCallback(() => {
     fetch(`${API}/proyectos/${proyectoId}/personal`, { credentials: 'include' })
       .then((r) => r.json())
-      .then((json: { data: PersonalAsignadoItem[] }) => setPersonalAsignado(json.data ?? []))
+      .then((json: { data: PersonalAsignadoItem[]; encargadoPersonalId?: string | null }) => {
+        setPersonalAsignado(json.data ?? []);
+        setEncargadoPersonalId(json.encargadoPersonalId ?? null);
+      })
       .catch(console.error)
       .finally(() => setLoadingPersonal(false));
   }, [proyectoId]);
+
+  const personalFiltrado = useMemo(() => {
+    const q = busquedaPersonal.toLowerCase().trim();
+    if (!q) return personalAsignado;
+    return personalAsignado.filter(
+      (p) =>
+        p.nombres.toLowerCase().includes(q) ||
+        p.apellidos.toLowerCase().includes(q) ||
+        (p.dni?.toLowerCase().includes(q) ?? false) ||
+        (p.cargo?.toLowerCase().includes(q) ?? false) ||
+        (p.rolEnProyecto?.toLowerCase().includes(q) ?? false),
+    );
+  }, [personalAsignado, busquedaPersonal]);
+
+  const handleDesignarEncargado = async (personalId: string) => {
+    setGuardandoEncargado(true);
+    setErrorEncargado('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/personal/encargado`, {
+        method:  'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personalId: personalId || null }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorEncargado(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'No se pudo designar encargado.',
+        );
+        return;
+      }
+      const json = await res.json() as { data: PersonalAsignadoItem[]; encargadoPersonalId: string | null };
+      setPersonalAsignado(json.data ?? []);
+      setEncargadoPersonalId(json.encargadoPersonalId ?? null);
+    } catch {
+      setErrorEncargado('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoEncargado(false);
+    }
+  };
 
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
@@ -480,7 +534,7 @@ export default function DetalleProyectoPage({
               )}
             </div>
             <button
-              onClick={() => setModalAbierto(true)}
+              onClick={() => { setModalEquiposKey((k) => k + 1); setModalAbierto(true); }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
             >
               <IconPlus size={12} />
@@ -502,7 +556,7 @@ export default function DetalleProyectoPage({
                   No hay equipos asignados a este proyecto.
                 </p>
                 <button
-                  onClick={() => setModalAbierto(true)}
+                  onClick={() => { setModalEquiposKey((k) => k + 1); setModalAbierto(true); }}
                   className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-2 block mx-auto"
                 >
                   Asignar el primer equipo →
@@ -580,7 +634,7 @@ export default function DetalleProyectoPage({
               )}
             </div>
             <button
-              onClick={() => setModalPersonal(true)}
+              onClick={() => { setModalPersonalKey((k) => k + 1); setModalPersonal(true); }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
             >
               <IconPlus size={12} />
@@ -602,20 +656,85 @@ export default function DetalleProyectoPage({
                   No hay personal asignado a este proyecto.
                 </p>
                 <button
-                  onClick={() => setModalPersonal(true)}
+                  onClick={() => { setModalPersonalKey((k) => k + 1); setModalPersonal(true); }}
                   className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-2 block mx-auto"
                 >
                   Asignar el primer trabajador →
                 </button>
               </div>
             ) : (
+              <>
+                <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                  <div className="relative flex-1">
+                    <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por nombre, DNI o cargo..."
+                      value={busquedaPersonal}
+                      onChange={(e) => setBusquedaPersonal(e.target.value)}
+                      className="
+                        w-full pl-8 pr-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
+                        text-gray-700 dark:text-[#7a9ab5]
+                        placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+                        border-black/[0.1] dark:border-white/[0.08]
+                        bg-white dark:bg-[#0a1828]
+                        focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                      "
+                    />
+                  </div>
+                  <div className="sm:w-64">
+                    <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                      Encargado / líder del proyecto
+                    </label>
+                    <select
+                      value={encargadoPersonalId ?? ''}
+                      disabled={guardandoEncargado}
+                      onChange={(e) => void handleDesignarEncargado(e.target.value)}
+                      className="
+                        w-full px-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
+                        text-gray-700 dark:text-[#7a9ab5]
+                        border-black/[0.1] dark:border-white/[0.08]
+                        bg-white dark:bg-[#0a1828]
+                        focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                        disabled:opacity-60
+                      "
+                    >
+                      <option value="">— Sin designar —</option>
+                      {personalAsignado.map((p) => (
+                        <option key={p.personalId} value={p.personalId}>
+                          {p.apellidos}, {p.nombres}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {errorEncargado && (
+                  <div className="mb-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                    {errorEncargado}
+                  </div>
+                )}
+
+                {personalFiltrado.length === 0 ? (
+                  <p className="py-6 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                    No se encontraron trabajadores con esa búsqueda.
+                  </p>
+                ) : (
               <div className="flex flex-col gap-2">
-                {personalAsignado.map((p) => (
+                {personalFiltrado.map((p) => (
                   <div
                     key={p.asignacionId}
-                    className="flex items-center gap-3 p-3 rounded-xl border border-black/6 dark:border-white/6 bg-gray-50/50 dark:bg-white/[0.02]"
+                    className={`flex items-center gap-3 p-3 rounded-xl border bg-gray-50/50 dark:bg-white/[0.02] ${
+                      p.esEncargado
+                        ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/10'
+                        : 'border-black/6 dark:border-white/6'
+                    }`}
                   >
-                    <div className="w-8 h-8 shrink-0 rounded-full bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                    <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold ${
+                      p.esEncargado
+                        ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
+                        : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+                    }`}>
                       {`${p.nombres.charAt(0)}${p.apellidos.charAt(0)}`.toUpperCase()}
                     </div>
 
@@ -624,6 +743,11 @@ export default function DetalleProyectoPage({
                         <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
                           {p.apellidos}, {p.nombres}
                         </span>
+                        {p.esEncargado && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-full font-semibold">
+                            <IconStar size={9} /> Encargado
+                          </span>
+                        )}
                         {p.rolEnProyecto && (
                           <span className="text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full font-medium">
                             {p.rolEnProyecto}
@@ -648,6 +772,8 @@ export default function DetalleProyectoPage({
                   </div>
                 ))}
               </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -659,6 +785,7 @@ export default function DetalleProyectoPage({
 
       {modalAbierto && (
         <AsignarEquiposModal
+          key={`equipos-${modalEquiposKey}`}
           proyectoId={proyectoId}
           proyectoNombre={proyecto.nombre}
           onClose={() => setModalAbierto(false)}
@@ -668,6 +795,7 @@ export default function DetalleProyectoPage({
 
       {modalPersonal && (
         <AsignarPersonalModal
+          key={`personal-${modalPersonalKey}`}
           proyectoId={proyectoId}
           proyectoNombre={proyecto.nombre}
           onClose={() => setModalPersonal(false)}
