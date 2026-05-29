@@ -148,7 +148,7 @@ export default function SolicitudesAusenciaPage() {
           <p className="text-[12px] text-gray-500 dark:text-[#5b7a8e] mt-0.5">
             {rol === 'lider_proyecto'
               ? 'Bandeja de solicitudes pendientes de tu equipo para validación técnica.'
-              : 'Bandeja de solicitudes validadas por Líder para aprobación administrativa final.'}
+              : 'Bandeja RRHH: solicitudes validadas por Líder y permisos/vacaciones urgentes desde Emergencias.'}
           </p>
         </div>
       </div>
@@ -191,7 +191,9 @@ export default function SolicitudesAusenciaPage() {
                   </thead>
                   <tbody>
                     {solicitudes.map((s) => {
-                      const esRrhh = rol === 'administrador' && s.estado === 'aprobado_lider';
+                      const esRrhh =
+                        rol === 'administrador' &&
+                        (s.estado === 'aprobado_lider' || s.estado === 'pendiente_rrhh');
                       const estadoStyle = labelEstado(s.estado);
                       return (
                         <tr key={s.id} className="border-b border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">

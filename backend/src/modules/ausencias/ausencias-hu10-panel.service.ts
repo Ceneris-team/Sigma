@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { format } from 'date-fns';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
@@ -33,7 +33,7 @@ export interface RegistroAusenciaHu10Item {
   createdAt: string;
   /** Total de ausencias no rechazadas del monitorista (faltas acumuladas) */
   faltasAcumuladas: number;
-  /** Proyectos activos del monitorista que solapan con el rango de la ausencia */
+  /** Proyectos activos asignados; prioriza los que solapan con el rango de la ausencia */
   proyectos: Array<{ codigo: string; nombre: string }>;
 }
 
@@ -167,13 +167,17 @@ export class AusenciasHu10PanelService {
     const resultado: RegistroAusenciaHu10Item[] = [];
 
     for (const row of rows) {
-      const proyectosDetalle = await this._proyectosActivosSolapadosDetalle(
+      const proyectosSolapados = await this._proyectosActivosSolapadosDetalle(
         row.personalId,
         row.fechaInicio,
         row.fechaFin,
       );
+      const proyectosDetalle =
+        proyectosSolapados.length > 0
+          ? proyectosSolapados
+          : await this._proyectosAsignacionActivaDetalle(row.personalId);
       const impactoAlto =
-        row.estado === 'aprobada' && proyectosDetalle.length > 0;
+        row.estado === 'aprobada' && proyectosSolapados.length > 0;
 
       resultado.push({
         id: row.id,
@@ -236,11 +240,15 @@ export class AusenciasHu10PanelService {
     const faltas: HistorialFaltaHu10Item[] = [];
 
     for (const row of rows) {
-      const proyectosDetalle = await this._proyectosActivosSolapadosDetalle(
+      const proyectosSolapados = await this._proyectosActivosSolapadosDetalle(
         personalId,
         row.fechaInicio,
         row.fechaFin,
       );
+      const proyectosDetalle =
+        proyectosSolapados.length > 0
+          ? proyectosSolapados
+          : await this._proyectosAsignacionActivaDetalle(personalId);
 
       faltas.push({
         id: row.id,
@@ -277,6 +285,32 @@ export class AusenciasHu10PanelService {
     return rows.map((r) => r.codigo);
   }
 
+  /** Proyectos activos asignados al monitorista (sin filtrar por fechas de ausencia). */
+  private async _proyectosAsignacionActivaDetalle(
+    personalId: string,
+  ): Promise<Array<{ codigo: string; nombre: string }>> {
+    const rows = await this.db
+      .select({
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          eq(proyectos.estado, 'activo'),
+        ),
+      )
+      .orderBy(proyectos.codigo);
+
+    return rows.map((r) => ({
+      codigo: r.codigo ?? 'SIN-CODIGO',
+      nombre: r.nombre,
+    }));
+  }
+
   private async _proyectosActivosSolapadosDetalle(
     personalId: string,
     fechaInicio: string,
@@ -296,6 +330,11 @@ export class AusenciasHu10PanelService {
           eq(proyectos.estado, 'activo'),
           lte(proyectos.fechaInicio, fechaFin),
           gte(proyectos.fechaFin, fechaInicio),
+          lte(proyectoPersonal.fechaAsignacion, fechaFin),
+          or(
+            isNull(proyectoPersonal.fechaDesasignacion),
+            gte(proyectoPersonal.fechaDesasignacion, fechaInicio),
+          ),
         ),
       )
       .orderBy(proyectos.codigo);

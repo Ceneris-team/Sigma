@@ -112,8 +112,8 @@ export class AusenciasService {
         .innerJoin(personal, eq(ausencias.personalId, personal.id))
         .where(
           and(
-            eq(ausencias.estado, 'aprobado_lider'),
-            sql`${ausencias.tipo} IN ('permiso', 'vacaciones')`,
+            inArray(ausencias.estado, ['aprobado_lider', 'pendiente_rrhh']),
+            inArray(ausencias.tipo, ['permiso', 'vacaciones']),
           ),
         )
         .orderBy(desc(ausencias.createdAt));

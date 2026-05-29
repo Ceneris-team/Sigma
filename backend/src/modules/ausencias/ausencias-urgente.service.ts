@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { and, eq, gte, isNull, lte, sql, sum } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or, sql, sum } from 'drizzle-orm';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as schema from '../../db/schema';
@@ -300,6 +300,11 @@ export class AusenciasUrgenteService {
           eq(proyectos.estado, 'activo'),
           lte(proyectos.fechaInicio, fechaFin),
           gte(proyectos.fechaFin, fechaInicio),
+          lte(proyectoPersonal.fechaAsignacion, fechaFin),
+          or(
+            isNull(proyectoPersonal.fechaDesasignacion),
+            gte(proyectoPersonal.fechaDesasignacion, fechaInicio),
+          ),
         ),
       );
 

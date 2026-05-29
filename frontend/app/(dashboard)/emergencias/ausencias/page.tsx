@@ -416,8 +416,6 @@ export default function AusenciasUrgentesPage() {
               disabled={!!resultado}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#8ab4cc]"
             >
-              <option value="permiso">Permiso personal</option>
-              <option value="vacaciones">Vacaciones</option>
               <option value="enfermedad">Enfermedad</option>
               <option value="emergencia">Emergencia personal / accidente</option>
             </select>
