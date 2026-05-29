@@ -24,6 +24,9 @@ const routeTitles: Record<string, string> = {
   '/emergencias/ausencias/registro': 'Registro de interrupción',
   '/ausencias/solicitudes': 'Solicitudes',
   '/metas-monitoreo': 'Metas y Monitoreo',
+  '/campo': 'Fichas de campo',
+  '/campo/carga-data': 'Carga de datos de equipo',
+  '/informes': 'Informes técnicos',
 };
 
 function getPageTitle(pathname: string): string {
