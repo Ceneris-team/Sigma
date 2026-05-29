@@ -150,4 +150,6 @@ export interface CrearAusenciaUrgenteResponse {
   proyectosAfectados: ImpactoProyecto[];
   reemplazosSugeridos: ReemplazoSugerido[];
   notificacionEnviada: boolean;
+  notificacionDestinatarios?: string | null;
+  notificacionError?: string | null;
 }

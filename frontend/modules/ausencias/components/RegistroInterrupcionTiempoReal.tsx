@@ -503,26 +503,41 @@ export function RegistroInterrupcionTiempoReal({
                 <IconMail size={14} /> Líder de Proyecto
               </li>
               <li className="flex items-center gap-2">
-                <IconMail size={14} /> Soporte (recuperación de equipos)
+                <IconMail size={14} /> Soporte Técnico
               </li>
               <li className="flex items-center gap-2">
-                <IconUserHeart size={14} /> RRHH (gestión legal)
+                <IconUserHeart size={14} /> RRHH
               </li>
             </ul>
+            <p className="mt-2 text-[10px] text-red-600/80 dark:text-red-300/70">
+              Al confirmar el registro se envía correo de alta prioridad con trabajador, tipo de
+              ausencia y proyecto(s) afectado(s).
+            </p>
             {resultado && (
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium">
+              <div className="mt-3 space-y-1 text-[11px] font-medium">
                 {resultado.notificacionEnviada ? (
-                  <>
-                    <IconCheck size={14} className="text-emerald-600" />
-                    Correo de alta prioridad enviado
-                  </>
+                  <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                    <IconCheck size={14} />
+                    Correo enviado a {resultado.notificacionDestinatarios ?? 'destinatarios configurados'}
+                  </p>
                 ) : (
                   <>
-                    <IconAlertTriangle size={14} />
-                    Email no enviado (revise SMTP / AUSENCIA_EMAIL_*)
+                    <p className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                      <IconAlertTriangle size={14} />
+                      Correo no enviado
+                    </p>
+                    {resultado.notificacionDestinatarios && (
+                      <p className="text-[10px] font-normal text-slate-600 dark:text-slate-400">
+                        Destino configurado: {resultado.notificacionDestinatarios}
+                      </p>
+                    )}
+                    <p className="text-[10px] font-normal text-red-700 dark:text-red-300">
+                      {resultado.notificacionError ??
+                        'Revise backend/.env (SMTP_* y ALERT_EMAIL_TO). .env.example no se usa en ejecución.'}
+                    </p>
                   </>
                 )}
-              </p>
+              </div>
             )}
           </div>
         </aside>

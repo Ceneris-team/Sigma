@@ -60,6 +60,8 @@ export interface CrearAusenciaUrgenteResponse {
   proyectosAfectados: ImpactoProyectoResult[];
   reemplazosSugeridos: ReemplazoSugerido[];
   notificacionEnviada: boolean;
+  notificacionDestinatarios?: string | null;
+  notificacionError?: string | null;
 }
 
 @Injectable()
@@ -175,8 +177,11 @@ export class AusenciasUrgenteService {
 
     const nombreTrabajador = `${trabajador.nombres} ${trabajador.apellidos}`;
     let notificacionEnviada = false;
-    // HU-45: correo urgente solo para interrupción inmediata con proyectos afectados
-    if (esInterrupcionInmediata && proyectosAfectados.length > 0) {
+    let notificacionDestinatarios: string | null = null;
+    let notificacionError: string | null = null;
+    // HU-45: al confirmar interrupción inmediata → correo alta prioridad a Líder, Soporte y RRHH
+    if (esInterrupcionInmediata) {
+      notificacionDestinatarios = this.emailService.getDestinatariosAusenciaUrgente();
       try {
         await this.emailService.enviarAlertaAusenciaUrgente({
           trabajadorNombre: nombreTrabajador,
@@ -192,7 +197,9 @@ export class AusenciasUrgenteService {
         });
         notificacionEnviada = true;
       } catch (err) {
-        console.warn('[SIGMA:HU-45] No se pudo enviar email de ausencia urgente:', err);
+        notificacionError =
+          err instanceof Error ? err.message : 'No se pudo enviar el correo de alerta';
+        console.error('[SIGMA:HU-45] Email ausencia urgente:', err);
       }
     }
 
@@ -208,6 +215,8 @@ export class AusenciasUrgenteService {
       proyectosAfectados,
       reemplazosSugeridos,
       notificacionEnviada,
+      notificacionDestinatarios,
+      notificacionError,
     };
   }
 

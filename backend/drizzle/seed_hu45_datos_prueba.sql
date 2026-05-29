@@ -146,26 +146,36 @@ WHERE NOT EXISTS (
     AND e.fecha_vencimiento >= CURRENT_DATE
 );
 
--- Candidatos a reemplazo: activos, sin otro proyecto activo en conflicto
+-- Candidatos a reemplazo: priorizar reserva HU10REP05-06; luego otros sin proyecto activo
 CREATE TEMP TABLE tmp_hu45_candidatos AS
-SELECT p.id, p.nombres, p.apellidos
-FROM personal p
-WHERE p.activo = TRUE
-  AND p.id NOT IN (SELECT id FROM tmp_hu45_jocelyn)
-  AND p.disponibilidad IN ('disponible', 'asignado', 'gabinete')
-  AND NOT EXISTS (
-    SELECT 1
-    FROM proyecto_personal pp
-    JOIN proyectos px ON px.id = pp.proyecto_id
-    WHERE pp.personal_id = p.id
-      AND pp.fecha_desasignacion IS NULL
-      AND px.estado = 'activo'
-      AND px.id <> (SELECT id FROM tmp_hu45_proyecto)
-      AND px.fecha_inicio <= (SELECT fecha_fin FROM tmp_hu45_proyecto)
-      AND px.fecha_fin >= (SELECT fecha_inicio FROM tmp_hu45_proyecto)
-  )
-ORDER BY p.apellidos, p.nombres
-LIMIT 3;
+SELECT id, nombres, apellidos
+FROM (
+  SELECT p.id, p.nombres, p.apellidos, 0 AS orden
+  FROM personal p
+  WHERE p.activo = TRUE
+    AND p.dni IN ('HU10REP05', 'HU10REP06')
+    AND p.id NOT IN (SELECT id FROM tmp_hu45_jocelyn)
+  UNION ALL
+  SELECT p.id, p.nombres, p.apellidos, 1 AS orden
+  FROM personal p
+  WHERE p.activo = TRUE
+    AND p.id NOT IN (SELECT id FROM tmp_hu45_jocelyn)
+    AND p.dni NOT LIKE 'HU10REP%'
+    AND p.disponibilidad IN ('disponible', 'asignado', 'gabinete')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM proyecto_personal pp
+      JOIN proyectos px ON px.id = pp.proyecto_id
+      WHERE pp.personal_id = p.id
+        AND pp.fecha_desasignacion IS NULL
+        AND px.estado = 'activo'
+        AND px.id <> (SELECT id FROM tmp_hu45_proyecto)
+        AND px.fecha_inicio <= (SELECT fecha_fin FROM tmp_hu45_proyecto)
+        AND px.fecha_fin >= (SELECT fecha_inicio FROM tmp_hu45_proyecto)
+    )
+) candidatos_union
+ORDER BY orden, apellidos, nombres
+LIMIT 5;
 
 -- EMO + habilitaciones completas para candidatos (misma sede del proyecto)
 INSERT INTO emos (

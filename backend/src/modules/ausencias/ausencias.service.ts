@@ -269,8 +269,13 @@ export class AusenciasService {
   // ─── Reporte mensual exportable (HU-46) ──────────────────────────────────────
 
   async reporteMensual(anio: number, mes: number) {
-    const desde = `${anio}-${String(mes).padStart(2, '0')}-01`;
-    const hasta = `${anio}-${String(mes).padStart(2, '0')}-31`;
+    if (mes < 1 || mes > 12) {
+      throw new BadRequestException('El mes debe estar entre 1 y 12.');
+    }
+
+    const mesStr = String(mes).padStart(2, '0');
+    const desde = `${anio}-${mesStr}-01`;
+    const hasta = this._ultimoDiaMesIso(anio, mes);
 
     const rows = await this.db
       .select({
@@ -295,8 +300,8 @@ export class AusenciasService {
       .leftJoin(usuarios, eq(ausencias.validadoLiderPor, usuarios.id))
       .where(
         and(
-          gte(ausencias.fechaInicio, desde),
           lte(ausencias.fechaInicio, hasta),
+          gte(ausencias.fechaFin, desde),
           inArray(ausencias.estado, ['aprobada', 'aprobado_lider', 'pendiente_rrhh', 'rechazada']),
         ),
       )
@@ -590,5 +595,14 @@ export class AusenciasService {
           });
       }
     }
+  }
+
+  /** Último día del mes en ISO (evita fechas inválidas como 2026-06-31). */
+  private _ultimoDiaMesIso(anio: number, mes: number): string {
+    const ultimo = new Date(anio, mes, 0);
+    const y = ultimo.getFullYear();
+    const m = String(ultimo.getMonth() + 1).padStart(2, '0');
+    const d = String(ultimo.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
 }

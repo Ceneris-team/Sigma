@@ -2,7 +2,8 @@
 -- HU-10 — Datos demo (solo INSERT / ON CONFLICT)
 --
 -- Personal nuevo:
---   HU10REP01-06  → disponible, sin proyecto (reemplazos)
+--   HU10REP01-04  → asignados a proyectos (mix operativo)
+--   HU10REP05-06  → disponible, sin proyecto (reserva imprevistos / reemplazo)
 --   HU10ASG01-09  → asignado en HU10-PROY-001 / 002 / 003
 --
 -- Ejecutar el archivo completo en pgAdmin (una sola vez o re-ejecutar).
@@ -47,7 +48,7 @@ CROSS JOIN (
 WHERE s.activa = TRUE
 ON CONFLICT (sede_minera_id, nombre) DO NOTHING;
 
--- Pool reemplazo (nunca se insertan en proyecto_personal)
+-- Pool reemplazo (parte se asigna más abajo; REP05-06 quedan sin proyecto)
 INSERT INTO personal (dni, nombres, apellidos, cargo, sede_id, disponibilidad, activo)
 SELECT v.dni, v.nombres, v.apellidos, 'Monitorista de campo', s.id, 'disponible', TRUE
 FROM (SELECT id FROM sedes_mineras WHERE activa = TRUE ORDER BY nombre LIMIT 1) s
@@ -115,6 +116,32 @@ AND NOT EXISTS (
     AND pp.fecha_desasignacion IS NULL
 );
 
+-- Reemplazos: asignar 4 al mix; REP05 y REP06 sin proyecto (imprevistos)
+INSERT INTO proyecto_personal (proyecto_id, personal_id, rol_en_proyecto, fecha_asignacion)
+SELECT pr.id, p.id, 'Monitorista de campo', pr.fecha_inicio
+FROM personal p
+JOIN proyectos pr ON pr.codigo = CASE p.dni
+  WHEN 'HU10REP01' THEN 'HU10-PROY-001'
+  WHEN 'HU10REP02' THEN 'HU10-PROY-001'
+  WHEN 'HU10REP03' THEN 'HU10-PROY-002'
+  WHEN 'HU10REP04' THEN 'HU10-PROY-003'
+END
+WHERE p.dni IN ('HU10REP01', 'HU10REP02', 'HU10REP03', 'HU10REP04')
+AND NOT EXISTS (
+  SELECT 1 FROM proyecto_personal pp
+  WHERE pp.proyecto_id = pr.id
+    AND pp.personal_id = p.id
+    AND pp.fecha_desasignacion IS NULL
+);
+
+UPDATE personal
+SET disponibilidad = 'asignado', updated_at = NOW()
+WHERE dni IN ('HU10REP01', 'HU10REP02', 'HU10REP03', 'HU10REP04');
+
+UPDATE personal
+SET disponibilidad = 'disponible', updated_at = NOW()
+WHERE dni IN ('HU10REP05', 'HU10REP06');
+
 -- EMO vigente
 INSERT INTO emos (
   personal_id, fecha_emision, fecha_vencimiento,
@@ -151,8 +178,11 @@ AND NOT EXISTS (
 );
 
 -- Verificación
-SELECT p.dni, p.nombres, p.apellidos, p.disponibilidad, 'sin proyecto' AS nota
+SELECT p.dni, p.nombres, p.apellidos, p.disponibilidad,
+       CASE WHEN pp.id IS NULL THEN 'reserva imprevistos' ELSE pr.codigo END AS nota
 FROM personal p
+LEFT JOIN proyecto_personal pp ON pp.personal_id = p.id AND pp.fecha_desasignacion IS NULL
+LEFT JOIN proyectos pr ON pr.id = pp.proyecto_id
 WHERE p.dni LIKE 'HU10REP%'
 ORDER BY p.dni;
 

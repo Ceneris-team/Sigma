@@ -1,6 +1,31 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+
+function envSinComillas(value: string | undefined): string {
+  if (!value) return '';
+  const t = value.trim();
+  if (
+    (t.startsWith('"') && t.endsWith('"')) ||
+    (t.startsWith("'") && t.endsWith("'"))
+  ) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+
+/** Une correos separados por coma y elimina duplicados. */
+function parseDestinatarios(...partes: (string | undefined)[]): string {
+  const emails = new Set<string>();
+  for (const parte of partes) {
+    if (!parte?.trim()) continue;
+    for (const raw of parte.split(',')) {
+      const e = raw.trim();
+      if (e) emails.add(e);
+    }
+  }
+  return [...emails].join(', ');
+}
 
 export interface AlertaEmoParams {
   nombres: string;
@@ -22,18 +47,37 @@ export interface AlertaCalibracionParams {
 
 @Injectable()
 export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
   private transporter: nodemailer.Transporter;
 
   constructor(private readonly configService: ConfigService) {
+    const port = Number(this.configService.get<string>('SMTP_PORT') ?? 587) || 587;
+    const user = this.configService.get<string>('SMTP_USER') ?? '';
+    const pass = envSinComillas(this.configService.get<string>('SMTP_PASS'));
+
     this.transporter = nodemailer.createTransport({
-      host: this.configService.get<string>('SMTP_HOST')!,
-      port: this.configService.get<number>('SMTP_PORT')!,
+      host: this.configService.get<string>('SMTP_HOST'),
+      port,
       secure: false,
-      auth: {
-        user: this.configService.get<string>('SMTP_USER')!,
-        pass: this.configService.get<string>('SMTP_PASS')!,
-      },
+      requireTLS: true,
+      auth: { user, pass },
     });
+
+    if (!user || !pass) {
+      this.logger.warn(
+        'SMTP_USER / SMTP_PASS no configurados en backend/.env — los correos no se enviarán',
+      );
+    }
+  }
+
+  /** Destinatarios HU-45 (para diagnóstico en API). */
+  getDestinatariosAusenciaUrgente(): string {
+    return parseDestinatarios(
+      this.configService.get<string>('AUSENCIA_EMAIL_LIDER'),
+      this.configService.get<string>('AUSENCIA_EMAIL_SOPORTE'),
+      this.configService.get<string>('AUSENCIA_EMAIL_RRHH'),
+      this.configService.get<string>('ALERT_EMAIL_TO'),
+    );
   }
 
   async enviarAlertaEmo(params: AlertaEmoParams): Promise<void> {
@@ -89,7 +133,7 @@ export class EmailService {
     console.log(`[SIGMA:AlertaCAL] Email enviado para ${params.numeroSerie} — ${diasTexto}`);
   }
 
-  /** HU-45 — notificación de alta prioridad por ausencia inesperada */
+  /** HU-45 — notificación de alta prioridad por ausencia inesperada confirmada */
   async enviarAlertaAusenciaUrgente(params: {
     trabajadorNombre: string;
     tipoAusencia: string;
@@ -102,43 +146,49 @@ export class EmailService {
       horasRetraso: number;
     }>;
   }): Promise<void> {
-    const lider = this.configService.get<string>('AUSENCIA_EMAIL_LIDER') ?? '';
-    const soporte = this.configService.get<string>('AUSENCIA_EMAIL_SOPORTE') ?? '';
-    const rrhh = this.configService.get<string>('AUSENCIA_EMAIL_RRHH') ?? '';
-    const fallback = this.configService.get<string>('ALERT_EMAIL_TO') ?? '';
-
-    const destinatarios = [lider, soporte, rrhh, fallback]
-      .filter(Boolean)
-      .join(', ');
+    const destinatarios = this.getDestinatariosAusenciaUrgente();
 
     if (!destinatarios) {
-      console.warn('[SIGMA:HU-45] Sin destinatarios de email configurados (AUSENCIA_EMAIL_* / ALERT_EMAIL_TO)');
-      return;
+      this.logger.warn(
+        'Sin destinatarios HU-45 (configure ALERT_EMAIL_TO en backend/.env, no .env.example)',
+      );
+      throw new Error(
+        'No hay destinatarios configurados (ALERT_EMAIL_TO o AUSENCIA_EMAIL_* en backend/.env)',
+      );
     }
 
-    const tipoLabel = params.tipoAusencia === 'emergencia' ? 'Emergencia' : 'Enfermedad';
+    const tipoLabels: Record<string, string> = {
+      enfermedad: 'Enfermedad',
+      emergencia: 'Emergencia personal / accidente',
+      permiso: 'Permiso personal',
+      vacaciones: 'Vacaciones',
+    };
+    const tipoLabel = tipoLabels[params.tipoAusencia] ?? params.tipoAusencia;
+
     const from = `"SIGMA - San Martín" <${this.configService.get<string>('SMTP_USER')}>`;
-    const subject = `[SIGMA][URGENTE] Ausencia ${tipoLabel}: ${params.trabajadorNombre}`;
+    const subject = `[SIGMA][ALTA PRIORIDAD] Ausencia inesperada — ${params.trabajadorNombre}`;
 
     const lineasProyectos = params.proyectos.length
       ? params.proyectos.map(
           (p) =>
-            `• ${p.nombre}: ${p.puntosPendientes} pts pendientes. Fin proyectado: ${p.fechaFinProyectada ?? '—'} (+${p.horasRetraso}h est.)`,
+            `• Proyecto: ${p.nombre} (${p.puntosPendientes} pts pendientes; fin proyectado ${p.fechaFinProyectada ?? '—'}; +${p.horasRetraso} h est.)`,
         )
-      : ['• Sin proyectos activos asignados en el rango de fechas.'];
+      : ['• Proyecto afectado: ninguno asignado activo en el rango de fechas de la ausencia.'];
 
     const text = [
-      'ALERTA OPERATIVA — Ausencia inesperada registrada',
+      'NOTIFICACIÓN DE ALTA PRIORIDAD — Ausencia inesperada confirmada en SIGMA',
+      '',
+      'Destinatarios: Líder de Proyecto, Soporte Técnico, RRHH',
       '',
       `Trabajador: ${params.trabajadorNombre}`,
-      `Tipo: ${tipoLabel}`,
-      `Fechas afectadas: ${params.fechaInicio} al ${params.fechaFin}`,
+      `Tipo de ausencia: ${tipoLabel}`,
+      `Período: ${params.fechaInicio} al ${params.fechaFin}`,
       '',
-      'Proyectos afectados:',
+      'Proyecto(s) afectado(s):',
       ...lineasProyectos,
       '',
-      'Acción requerida: evaluar reemplazo y comunicar al cliente si aplica.',
-      '— Sistema SIGMA, Módulo de Emergencias (HU-45)',
+      'Acción requerida: coordinar reemplazo operativo y comunicación al cliente si aplica.',
+      '— Sistema SIGMA · Registro de interrupción en tiempo real (HU-45)',
     ].join('\n');
 
     await this.transporter.sendMail({
@@ -147,9 +197,16 @@ export class EmailService {
       subject,
       text,
       priority: 'high',
+      headers: {
+        'X-Priority': '1',
+        'X-MSMail-Priority': 'High',
+        Importance: 'high',
+      },
     });
 
-    console.log(`[SIGMA:HU-45] Email ausencia urgente enviado para ${params.trabajadorNombre}`);
+    this.logger.log(
+      `Email alta prioridad HU-45 (${params.trabajadorNombre}) → ${destinatarios}`,
+    );
   }
 
   // HU-10 — notificación al Líder cuando RRHH sincroniza ausencia con proyecto activo
