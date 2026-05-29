@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ModalRegistrarEquipo } from '../../../modules/equipos/ModalRegistrarEquipo';
 import { useEquipos, useCargarCertificado, useResumenCalibracion } from '../../../modules/equipos/hooks';
 import { createPortal } from 'react-dom';
@@ -83,20 +84,30 @@ function useIsMounted() {
   );
 }
 
+function equiposPath(params: URLSearchParams) {
+  const qs = params.toString();
+  return qs ? `/equipos?${qs}` : '/equipos';
+}
+
 // ── Página ────────────────────────────────────────────────────────────────────
-export default function EquiposPage() {
+function EquiposPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const equipoIdUrl = searchParams.get('equipoId');
+  const qFromUrl = searchParams.get('q');
   const mounted = useIsMounted();
   const { equipos, loading, refresh } = useEquipos();
   const [tipos, setTipos] = useState<{ id: string; nombre: string }[]>([]);
   const [filtroTipo, setFiltroTipo] = useState('');
-  const [busqueda, setBusqueda]               = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [qUrlAplicado, setQUrlAplicado] = useState('');
   const [filtroCalib, setFiltroCalib]         = useState('');
   const [filtroOper, setFiltroOper]           = useState('');
   const [filtroUbicacion, setFiltroUbicacion] = useState<TipoUbicacion | ''>('');
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
   const [modalRegistrar, setModalRegistrar] = useState(false);
-  const [equipoPanel, setEquipoPanel] = useState<Equipo | null>(null);
+  const [equipoFetchadoUrl, setEquipoFetchadoUrl] = useState<Equipo | null>(null);
 
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
@@ -104,6 +115,27 @@ export default function EquiposPage() {
       .then(data => setTipos(Array.isArray(data) ? data : []))
       .catch(console.error);
   }, []);
+
+  const equipoDesdeLista = useMemo(
+    () => (equipoIdUrl ? equipos.find((e) => e.id === equipoIdUrl) ?? null : null),
+    [equipoIdUrl, equipos],
+  );
+
+  const equipoPanel = useMemo(() => {
+    // Sin equipoId (p. ej. solo ?q= desde alertas): no abrir panel
+    if (!equipoIdUrl) return null;
+    if (equipoDesdeLista) return equipoDesdeLista;
+    if (equipoFetchadoUrl?.id === equipoIdUrl) return equipoFetchadoUrl;
+    return null;
+  }, [equipoIdUrl, equipoDesdeLista, equipoFetchadoUrl]);
+
+  const qUrl = qFromUrl?.trim() ?? '';
+
+  // Rellenar buscador al llegar con ?q=; no borrar si la URL pierde q sin acción del usuario
+  if (qUrl !== qUrlAplicado) {
+    setQUrlAplicado(qUrl);
+    if (qUrl) setBusqueda(qUrl);
+  }
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -118,11 +150,39 @@ export default function EquiposPage() {
     return () => clearTimeout(t);
   }, [busqueda, filtroCalib, filtroOper, filtroTipo, filtroUbicacion, refresh]);
 
+  // Cargar equipo por ID para el panel si no está en la lista filtrada
+  useEffect(() => {
+    if (!equipoIdUrl || equipoDesdeLista || loading) return;
+
+    let cancelled = false;
+    void equiposService
+      .obtenerPorId(equipoIdUrl)
+      .then((det) => {
+        if (!cancelled) setEquipoFetchadoUrl(det);
+      })
+      .catch(() => {
+        if (!cancelled) setEquipoFetchadoUrl(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [equipoIdUrl, equipoDesdeLista, loading]);
+
   const abrirCargar = (e: Equipo) => { setEquipoSelec(e); setModalTipo('cargar'); };
   const abrirHistorial = (e: Equipo) => { setEquipoSelec(e); setModalTipo('historial'); };
   const cerrarModal = () => { setEquipoSelec(null); setModalTipo(null); };
-  const abrirPanel = (e: Equipo) => setEquipoPanel(e);
-  const cerrarPanel = () => setEquipoPanel(null);
+  const abrirPanel = (e: Equipo) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('equipoId', e.id);
+    router.replace(equiposPath(params), { scroll: false });
+  };
+  const cerrarPanel = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('equipoId');
+    router.replace(equiposPath(params), { scroll: false });
+    setEquipoFetchadoUrl(null);
+  };
 
   const handleCertificadoCargado = () => {
     cerrarModal();
@@ -235,6 +295,9 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <button
               onClick={() => {
                 setBusqueda('');
+                const params = new URLSearchParams(searchParams.toString());
+                params.delete('q');
+                router.replace(equiposPath(params), { scroll: false });
                 setFiltroCalib('');
                 setFiltroOper('');
                 setFiltroTipo('');
@@ -329,6 +392,22 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         onClose={cerrarPanel}
       />
     </>
+  );
+}
+
+function EquiposPageFallback() {
+  return (
+    <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+      <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...
+    </div>
+  );
+}
+
+export default function EquiposPage() {
+  return (
+    <Suspense fallback={<EquiposPageFallback />}>
+      <EquiposPageContent />
+    </Suspense>
   );
 }
 
