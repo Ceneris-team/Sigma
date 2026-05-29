@@ -6,12 +6,9 @@ import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
   IconChevronDown,
-  IconClipboardList,
   IconDeviceDesktopAnalytics,
-  IconFileAnalytics,
   IconLayoutDashboard,
   IconLogout,
-  IconSettings,
   IconUsers,
   IconTarget,
   IconAlertTriangle,
@@ -86,13 +83,6 @@ const NAV_SECTIONS: NavSection[] = [
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
-      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
-      { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
-    ],
-  },
-  {
-    items: [
-      { icon: <IconSettings size={17} />, label: 'Configuración', href: '/configuracion' },
     ],
   },
 ];
