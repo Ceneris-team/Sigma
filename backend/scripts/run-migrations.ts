@@ -11,6 +11,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 /** Migraciones manuales idempotentes (fuera del journal de drizzle-kit). */
 const MIGRATION_FILES = [
+  '0004_hu11_alertas_emo.sql',            // tabla alertas_emo (HU-11)
   '0005_migrate_alertas_vencimiento.sql',
   '0005_hu09_trigger_descanso.sql',       // jornadas_campo.notas + trigger descanso
   '0006_puntos_totales_monitoreo.sql',
