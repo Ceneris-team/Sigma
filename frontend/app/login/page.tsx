@@ -70,7 +70,7 @@ export default function LoginPage() {
       setShowSplash(true);
       setTimeout(() => {
         router.replace('/inicio');
-      }, 2500);
+      }, 3000);
     }
   };
 

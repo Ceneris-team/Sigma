@@ -1,0 +1,52 @@
+# Archivo de prueba SIGMA - Ficha PAULA / equipo CA-2025-01 (ficha b4b0b647-...)
+# NO usar SM-DOS-2024-00187: no existe en tabla equipos
+# Para ficha CHRISTOPHER (SN-2025) use: datos-equipo-prueba-SN-2025.csv
+
+Device_Serial,CA-2025-01
+Device_Model,Cirrus CR:162C
+Agent,Ruido ocupacional
+Measurement_Date,2026-05-28
+Measurement_Start,08:15:00
+Measurement_End,16:45:00
+Unit,dB(A)
+Limit_Permisible,85.0
+
+Parameter,Value,Unit
+Lmin,62.4,dB(A)
+Lmax,82.0,dB(A)
+Lpeak,88.0,dB(A)
+Leq_TWA_8h,81.5,dB(A)
+Lex_8h,81.5,dB(A)
+
+# Serie temporal (niveles cada 1 min) - para gráfica futura
+Time_Minutes,Level_dBA
+0,63.1
+1,64.2
+2,65.8
+3,68.4
+4,71.2
+5,74.5
+6,78.1
+7,82.3
+8,85.6
+9,88.2
+10,91.4
+11,93.1
+12,94.2
+13,92.8
+14,89.5
+15,86.2
+16,83.7
+17,80.4
+18,77.9
+19,75.2
+20,72.8
+21,70.1
+22,68.5
+23,66.9
+24,65.2
+25,64.8
+26,63.9
+27,63.2
+28,62.8
+29,62.5

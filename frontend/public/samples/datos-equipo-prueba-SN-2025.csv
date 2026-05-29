@@ -1,0 +1,50 @@
+# Archivo de prueba SIGMA - Ficha con equipo SN-2025 (ej. CHRISTOPHER / ficha 2d5545f9-...)
+# Device_Serial DEBE ser igual a equipos.numero_serie de la ficha seleccionada
+
+Device_Serial,SN-2025
+Device_Model,Cirrus CR:162C
+Agent,Ruido ocupacional
+Measurement_Date,2026-05-28
+Measurement_Start,08:15:00
+Measurement_End,16:45:00
+Unit,dB(A)
+Limit_Permisible,85.0
+
+Parameter,Value,Unit
+Lmin,62.4,dB(A)
+Lmax,82.0,dB(A)
+Lpeak,88.0,dB(A)
+Leq_TWA_8h,81.5,dB(A)
+Lex_8h,81.5,dB(A)
+
+Time_Minutes,Level_dBA
+0,63.1
+1,64.2
+2,65.8
+3,68.4
+4,71.2
+5,74.5
+6,76.0
+7,78.0
+8,79.5
+9,80.0
+10,81.0
+11,81.5
+12,80.5
+13,79.0
+14,77.5
+15,76.0
+16,74.5
+17,73.0
+18,71.5
+19,70.0
+20,69.0
+21,68.0
+22,67.0
+23,66.5
+24,66.0
+25,65.5
+26,65.0
+27,64.5
+28,64.0
+29,63.5

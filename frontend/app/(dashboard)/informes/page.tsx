@@ -11,7 +11,6 @@ import {
   IconAlertCircle,
   IconChevronDown,
   IconRefresh,
-  IconFileTypePdf,
 } from '@tabler/icons-react';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ProyectoResumen } from '@/modules/informes/informes.types';
@@ -76,6 +75,10 @@ function getStatusConfig(item: AgenteConFichas) {
   };
 }
 
+function getErrorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : 'Error inesperado';
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Página principal de Informes Técnicos
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -102,11 +105,10 @@ export default function InformesPage() {
         setProyectos(lista);
         if (lista.length > 0) setProyectoId(lista[0].id);
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoadingProyectos(false));
   }, []);
 
-  /* Cargar agentes cuando cambia el proyecto */
   const cargarAgentes = useCallback(async (pid: string) => {
     if (!pid) return;
     setLoading(true);
@@ -114,16 +116,34 @@ export default function InformesPage() {
     try {
       const data = await informesService.listarAgentesConFichas(pid);
       setAgentes(data.agentes);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (proyectoId) cargarAgentes(proyectoId);
-  }, [proyectoId, cargarAgentes]);
+    if (!proyectoId) return;
+    let cancelled = false;
+
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await informesService.listarAgentesConFichas(proyectoId);
+        if (cancelled) return;
+        setAgentes(data.agentes);
+      } catch (e) {
+        if (cancelled) return;
+        setError(getErrorMessage(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [proyectoId]);
 
   /* ── Handlers ───────────────────────────────────────────────────────── */
 
@@ -132,8 +152,8 @@ export default function InformesPage() {
     try {
       await informesService.generar({ proyectoId, agenteId });
       await cargarAgentes(proyectoId);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setGenerando((p) => ({ ...p, [agenteId]: false }));
     }
@@ -146,8 +166,8 @@ export default function InformesPage() {
       const url = window.URL.createObjectURL(blob);
       window.open(url, '_blank');
       setTimeout(() => window.URL.revokeObjectURL(url), 60000);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setPrevisualizando((p) => ({ ...p, [agenteId]: false }));
     }
@@ -169,8 +189,8 @@ export default function InformesPage() {
     setDescargando((p) => ({ ...p, [agenteId]: true }));
     try {
       await informesService.descargar(ultimaVersion.id, ultimaVersion.archivoNombre);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setDescargando((p) => ({ ...p, [agenteId]: false }));
     }
@@ -192,8 +212,8 @@ export default function InformesPage() {
     try {
       await informesService.aprobar({ versionId: ultimaVersion.id });
       await cargarAgentes(proyectoId);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setAprobando((p) => ({ ...p, [agenteId]: false }));
     }

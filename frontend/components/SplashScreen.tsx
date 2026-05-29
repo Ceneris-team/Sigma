@@ -1,9 +1,18 @@
 'use client';
 
+import { useState, useEffect } from 'react';
+
 export default function SplashScreen() {
+  const [phase, setPhase] = useState<'loading' | 'transition'>('loading');
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase('transition'), 2200);
+    return () => { clearTimeout(t1); };
+  }, []);
+
   return (
-    <div className="splash-root">
-      {/* Animated nebula background (same as login) */}
+    <div className={`splash-root ${phase}`}>
+      {/* Animated nebula background */}
       <div className="nebula-bg">
         <div className="nebula-orb orb-1" />
         <div className="nebula-orb orb-2" />
@@ -83,7 +92,6 @@ export default function SplashScreen() {
           opacity: 0.45;
           animation: drift4 4.5s infinite alternate;
         }
-
         @keyframes drift1 {
           0% { transform: translate(0, 0) scale(1); }
           50% { transform: translate(120px, -60px) scale(1.2); }
@@ -113,11 +121,16 @@ export default function SplashScreen() {
           flex-direction: column;
           align-items: center;
           gap: 20px;
+          transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
         }
+        .transition .splash-content {
+          transform: translate(-48vw, -44vh) scale(0.2);
+        }
+
         .splash-logo {
-          width: 180px;
-          height: 180px;
-          min-height: 180px;
+          width: 220px;
+          height: 220px;
+          min-height: 220px;
           object-fit: contain;
           display: block;
           animation: logoFadeIn 0.8s ease-out both;
@@ -128,7 +141,7 @@ export default function SplashScreen() {
         }
 
         .splash-title {
-          font-size: 32px;
+          font-size: 36px;
           font-weight: 200;
           color: #fff;
           letter-spacing: 0.22em;
@@ -146,7 +159,7 @@ export default function SplashScreen() {
         }
 
         .splash-bar-container {
-          width: 220px;
+          width: 250px;
           height: 20px;
           position: relative;
           display: flex;
@@ -171,7 +184,7 @@ export default function SplashScreen() {
           box-shadow: 0 0 10px rgba(0, 188, 212, 0.5);
           border-radius: 2px;
           box-sizing: border-box;
-          animation: animFw 2.5s linear forwards;
+          animation: animFw 2.2s linear forwards;
         }
         .loader::after,
         .loader::before {
@@ -214,6 +227,13 @@ export default function SplashScreen() {
         @keyframes fadeIn {
           0% { opacity: 0; }
           100% { opacity: 1; }
+        }
+
+        .transition .splash-bar-container,
+        .transition .splash-text,
+        .transition .splash-title {
+          opacity: 0;
+          transition: opacity 0.4s ease;
         }
       `}</style>
     </div>

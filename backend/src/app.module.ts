@@ -18,6 +18,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { EquiposModule } from './modules/equipos/equipos.module';
 import { AusenciasModule } from './modules/ausencias/ausencias.module';
 import { InformesModule } from './modules/informes/informes.module';
+import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { InformesModule } from './modules/informes/informes.module';
     EquiposModule,
     AusenciasModule,
     InformesModule,
+    MonitoreoModule,
   ],
   controllers: [AppController],
   providers: [
