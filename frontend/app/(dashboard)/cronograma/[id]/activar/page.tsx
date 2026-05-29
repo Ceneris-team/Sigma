@@ -33,6 +33,20 @@ interface Proyecto {
   estado: string;
   alertaFacturacion: boolean;
   sustentoDocUrl: string | null;
+  sustentoDocNombre?: string | null;
+}
+
+interface SustentoHistorialItem {
+  id: string;
+  url: string;
+  nombre: string;
+  created_at: string;
+  es_vigente: boolean;
+}
+
+interface SustentosResponse {
+  vigente: { url: string; nombre: string } | null;
+  historial: SustentoHistorialItem[];
 }
 
 interface BloqueProyectado {
@@ -113,7 +127,11 @@ export default function ActivarCronogramaPage({
   const [fechaFin, setFechaFin]         = useState('');
   const [pdfFile, setPdfFile]           = useState<File | null>(null);
   const [pdfUrl, setPdfUrl]             = useState('');
+  const [pdfNombre, setPdfNombre]       = useState('');
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [sustentos, setSustentos]       = useState<SustentosResponse | null>(null);
+  const [loadingSustentos, setLoadingSustentos] = useState(false);
+  const [cronogramaActivado, setCronogramaActivado] = useState(false);
   const [errors, setErrors]             = useState<Record<string, string>>({});
   const [saving, setSaving]             = useState(false);
   const [apiError, setApiError]         = useState('');
@@ -122,15 +140,39 @@ export default function ActivarCronogramaPage({
 
   // ── Cargar proyecto ─────────────────────────────────────────────────────────
   useEffect(() => {
-    fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' })
-      .then(r => { if (!r.ok) throw new Error('Error al cargar el proyecto'); return r.json(); })
-      .then((data: Proyecto) => {
+    const load = async () => {
+      try {
+        const [rProy, rBloques] = await Promise.all([
+          fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' }),
+          fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, { credentials: 'include' }),
+        ]);
+        if (!rProy.ok) throw new Error('Error al cargar el proyecto');
+        const data: Proyecto = await rProy.json();
+        const bloques = await rBloques.json();
+        const activado = Array.isArray(bloques) && bloques.length > 0;
+
         setProyecto(data);
         setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
         setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
-      })
-      .catch(console.error)
-      .finally(() => setLoadingP(false));
+        setCronogramaActivado(activado);
+
+        if (activado || data.sustentoDocUrl) {
+          setLoadingSustentos(true);
+          const rSust = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustentos`, {
+            credentials: 'include',
+          });
+          if (rSust.ok) {
+            setSustentos(await rSust.json());
+          }
+          setLoadingSustentos(false);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoadingP(false);
+      }
+    };
+    void load();
   }, [proyectoId]);
 
   // ── Preview en tiempo real (debounce 400ms) ─────────────────────────────────
@@ -188,6 +230,7 @@ export default function ActivarCronogramaPage({
       if (!res.ok) throw new Error();
       const data = await res.json();
       setPdfUrl(data.url);
+      setPdfNombre(file.name);
     } catch {
       setErrors(e => ({ ...e, pdf: 'Error al subir el archivo. Intenta de nuevo.' }));
       setPdfFile(null);
@@ -199,6 +242,47 @@ export default function ActivarCronogramaPage({
   // ── Validar y guardar ───────────────────────────────────────────────────────
   const handleGuardar = async () => {
     const e: Record<string, string> = {};
+
+    if (cronogramaActivado) {
+      if (!pdfUrl) {
+        e.pdf = 'Selecciona un PDF nuevo para actualizar el sustento documental.';
+      }
+      setErrors(e);
+      if (Object.keys(e).length > 0) return;
+
+      setSaving(true);
+      setApiError('');
+      try {
+        const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustento`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            sustento_doc_url:    pdfUrl,
+            sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          setApiError(
+            Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al actualizar el sustento.',
+          );
+          return;
+        }
+        const data: SustentosResponse = await res.json();
+        setSustentos(data);
+        setPdfFile(null);
+        setPdfUrl('');
+        setPdfNombre('');
+        router.push(`/cronograma/${proyectoId}`);
+      } catch {
+        setApiError('No se pudo conectar con el servidor.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     if (!fechaInicio)          e.fechaInicio = 'La fecha de inicio es obligatoria.';
     if (!fechaFin)             e.fechaFin    = 'La fecha de fin es obligatoria.';
     if (fechaFin < fechaInicio) e.fechaFin   = 'La fecha de fin no puede ser anterior al inicio.';
@@ -217,7 +301,7 @@ export default function ActivarCronogramaPage({
           fecha_inicio:        fechaInicio,
           fecha_fin:           fechaFin,
           sustento_doc_url:    pdfUrl,
-          sustento_doc_nombre: pdfFile?.name ?? 'sustento.pdf',
+          sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
         }),
       });
       if (!res.ok) {
@@ -255,8 +339,13 @@ export default function ActivarCronogramaPage({
     );
   }
 
-  // Si ya tiene cronograma activado (sustento cargado previamente)
-  const yaActivado = !!proyecto.sustentoDocUrl;
+  // Si ya tiene cronograma activado
+  const yaActivado = cronogramaActivado;
+  const sustentoVigente = sustentos?.vigente ?? (
+    proyecto.sustentoDocUrl
+      ? { url: proyecto.sustentoDocUrl, nombre: proyecto.sustentoDocNombre ?? 'Sustento documental' }
+      : null
+  );
   const alerta = calcularAlerta(fechaFin);
 
   return (
@@ -313,10 +402,11 @@ export default function ActivarCronogramaPage({
 
       {/* ── Aviso si ya fue activado ──────────────────────────────────────── */}
       {yaActivado && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 mb-5">
-          <IconAlertTriangle size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
-          <p className="text-[11.5px] text-amber-700 dark:text-amber-400">
-            Este proyecto ya tiene un cronograma activado. Guardar de nuevo reemplazará los bloques existentes.
+        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 mb-5">
+          <IconAlertTriangle size={14} className="text-blue-500 mt-0.5 flex-shrink-0" />
+          <p className="text-[11.5px] text-blue-700 dark:text-blue-400">
+            Este proyecto ya tiene cronograma activado. Puedes adjuntar un nuevo sustento documental;
+            el anterior quedará en el historial y el nuevo será el vigente.
           </p>
         </div>
       )}
@@ -394,8 +484,27 @@ export default function ActivarCronogramaPage({
         {/* ── Sustento documental ───────────────────────────────────────────── */}
         <Section title="Sustento documental" icon={IconUpload}>
           <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
-            Adjunta el acta o requerimiento del cliente en formato PDF (máx. 10 MB).
+            {yaActivado
+              ? 'Adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
+              : 'Adjunta el acta o requerimiento del cliente en formato PDF (máx. 10 MB).'}
           </p>
+
+          {sustentoVigente && (
+            <div className="mb-3 p-3 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-green-700 dark:text-green-400 mb-1.5">
+                Sustento vigente
+              </p>
+              <a
+                href={`${API}${sustentoVigente.url}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-[12px] text-green-700 dark:text-green-400 hover:underline"
+              >
+                <IconFileTypePdf size={14} />
+                <span className="truncate">{sustentoVigente.nombre}</span>
+              </a>
+            </div>
+          )}
 
           {!pdfFile ? (
             <label className={`
@@ -417,7 +526,7 @@ export default function ActivarCronogramaPage({
               </div>
               <div className="text-center">
                 <p className="text-[12px] font-medium text-gray-600 dark:text-[#5a7a95]">
-                  Haz clic para seleccionar un PDF
+                  {yaActivado ? 'Haz clic para adjuntar un nuevo PDF' : 'Haz clic para seleccionar un PDF'}
                 </p>
                 <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
                   Solo PDF · Máximo 10 MB
@@ -446,7 +555,7 @@ export default function ActivarCronogramaPage({
                 </p>
               </div>
               <button
-                onClick={() => { setPdfFile(null); setPdfUrl(''); setErrors(e => ({ ...e, pdf: '' })); }}
+                onClick={() => { setPdfFile(null); setPdfUrl(''); setPdfNombre(''); setErrors(e => ({ ...e, pdf: '' })); }}
                 className="w-6 h-6 rounded-md flex items-center justify-center text-gray-400 hover:bg-gray-200 dark:hover:bg-white/[0.08] transition-colors"
               >
                 <IconX size={13} />
@@ -456,6 +565,46 @@ export default function ActivarCronogramaPage({
 
           {errors.pdf && (
             <p className="text-[11px] text-red-500 dark:text-red-400 mt-1.5">{errors.pdf}</p>
+          )}
+
+          {loadingSustentos ? (
+            <div className="mt-4 flex items-center gap-2 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              <IconLoader2 size={12} className="animate-spin" /> Cargando historial...
+            </div>
+          ) : sustentos && sustentos.historial.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <p className="text-[11px] font-semibold text-gray-500 dark:text-[#5a7a95] uppercase tracking-wide mb-2">
+                Historial de sustentos
+              </p>
+              <div className="flex flex-col gap-2">
+                {sustentos.historial.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-gray-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05]"
+                  >
+                    <a
+                      href={`${API}${item.url}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 min-w-0 text-[11.5px] text-gray-700 dark:text-[#8ab4cc] hover:underline"
+                    >
+                      <IconFileTypePdf size={13} className="text-red-500 flex-shrink-0" />
+                      <span className="truncate">{item.nombre}</span>
+                    </a>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {item.es_vigente && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400">
+                          Vigente
+                        </span>
+                      )}
+                      <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                        {new Date(item.created_at).toLocaleDateString('es-PE')}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </Section>
 
@@ -469,19 +618,21 @@ export default function ActivarCronogramaPage({
         {/* ── Footer ───────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between pb-8">
           <button
-            onClick={() => router.push('/cronograma')}
+            onClick={() => router.push(yaActivado ? `/cronograma/${proyectoId}` : '/cronograma')}
             className="text-[13px] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors flex items-center gap-1.5"
           >
             <IconArrowLeft size={13} />
-            Volver sin activar
+            {yaActivado ? 'Volver al proyecto' : 'Volver sin activar'}
           </button>
           <button
             onClick={handleGuardar}
-            disabled={saving || uploadingPdf}
+            disabled={saving || uploadingPdf || (yaActivado && !pdfUrl)}
             className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
           >
             {saving && <IconLoader2 size={13} className="animate-spin" />}
-            {saving ? 'Activando...' : 'Guardar y activar cronograma'}
+            {saving
+              ? (yaActivado ? 'Actualizando...' : 'Activando...')
+              : (yaActivado ? 'Actualizar sustento documental' : 'Guardar y activar cronograma')}
           </button>
         </div>
 

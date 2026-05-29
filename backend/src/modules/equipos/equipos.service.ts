@@ -492,6 +492,18 @@ export class EquiposService {
       asignacionesConflicto.map((a) => [a.equipoId, a.proyectoNombre]),
     );
 
+    const asignadosEsteProyecto = await this.db
+      .select({ equipoId: proyectoEquipos.equipoId })
+      .from(proyectoEquipos)
+      .where(
+        and(
+          eq(proyectoEquipos.proyectoId, proyectoId),
+          isNull(proyectoEquipos.fechaDevolucion),
+        ),
+      );
+
+    const yaAsignadosSet = new Set(asignadosEsteProyecto.map((a) => a.equipoId));
+
     const resultado: EquipoDisponibleItem[] = todosEquipos.map((e) => {
       let disponible         = true;
       let motivoBloqueo:     string | null = null;
@@ -516,7 +528,13 @@ export class EquiposService {
           : 'Sin certificado de calibración';
       }
 
-      // Regla 3: solapamiento de fechas
+      // Regla 3: ya asignado a este proyecto
+      if (disponible && yaAsignadosSet.has(e.equipoId)) {
+        disponible    = false;
+        motivoBloqueo = 'Ya asignado a este proyecto';
+      }
+
+      // Regla 4: solapamiento de fechas en otro proyecto
       if (disponible && mapaConflictos.has(e.equipoId)) {
         disponible        = false;
         proyectoConflicto = mapaConflictos.get(e.equipoId)!;

@@ -1,6 +1,8 @@
 /**
  * Ejecuta migraciones SQL manuales pendientes.
- * Uso: npm run db:migrate
+ * Uso:
+ *   npm run db:migrate
+ *   npm run db:migrate -- 0011_proyecto_sustentos.sql
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -20,9 +22,13 @@ const MIGRATION_FILES = [
   '0008_seed_tipos_habilitacion.sql',
   '0009_fix_trigger_ubicacion_equipo.sql',
   '0010_jornadas_campo_notas.sql',
+  '0011_proyecto_sustentos.sql',
+  '0012_encargado_proyecto.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
+
+const TRACKING_TABLE = '_manual_migrations';
 
 function parseStatements(raw: string): string[] {
   return raw
@@ -31,18 +37,73 @@ function parseStatements(raw: string): string[] {
     .filter(Boolean);
 }
 
-async function runFile(sql: postgres.Sql, filePath: string) {
-  const name = path.basename(filePath);
+async function ensureMigrationTable(sql: postgres.Sql) {
+  await sql.unsafe(`
+    CREATE TABLE IF NOT EXISTS ${TRACKING_TABLE} (
+      filename text PRIMARY KEY,
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+}
+
+async function isApplied(sql: postgres.Sql, filename: string): Promise<boolean> {
+  const rows = await sql<{ exists: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM ${sql(TRACKING_TABLE)} WHERE filename = ${filename}
+    ) AS exists
+  `;
+  return rows[0]?.exists ?? false;
+}
+
+async function markApplied(sql: postgres.Sql, filename: string) {
+  await sql`
+    INSERT INTO ${sql(TRACKING_TABLE)} (filename)
+    VALUES (${filename})
+    ON CONFLICT (filename) DO NOTHING
+  `;
+}
+
+/** Bases existentes: no re-ejecutar migraciones ya aplicadas manualmente. */
+async function bootstrapExistingDb(sql: postgres.Sql) {
+  const [{ count }] = await sql<{ count: string }[]>`
+    SELECT COUNT(*)::text AS count FROM ${sql(TRACKING_TABLE)}
+  `;
+  if (Number(count) > 0) return;
+
+  const [{ exists }] = await sql<{ exists: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'alertas_emo'
+    ) AS exists
+  `;
+  if (!exists) return;
+
+  const pendingNew = ['0011_proyecto_sustentos.sql', '0012_encargado_proyecto.sql'];
+  const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
+  for (const file of prior) {
+    await markApplied(sql, file);
+  }
+  console.log(`\n◆ Bootstrap: ${prior.length} migraciones previas marcadas como ya aplicadas.`);
+}
+
+async function runFile(sql: postgres.Sql, filePath: string, filename: string) {
   if (!fs.existsSync(filePath)) {
-    console.log(`  Omitido (no existe): ${name}`);
+    console.log(`  Omitido (no existe): ${filename}`);
     return;
   }
+
+  if (await isApplied(sql, filename)) {
+    console.log(`\n○ ${filename} (ya aplicada)`);
+    return;
+  }
+
   const statements = parseStatements(fs.readFileSync(filePath, 'utf8'));
-  console.log(`\n▶ ${name} (${statements.length} bloques)`);
+  console.log(`\n▶ ${filename} (${statements.length} bloques)`);
   for (let i = 0; i < statements.length; i++) {
     await sql.unsafe(statements[i]);
   }
-  console.log(`  ✓ ${name}`);
+  await markApplied(sql, filename);
+  console.log(`  ✓ ${filename}`);
 }
 
 async function main() {
@@ -52,12 +113,28 @@ async function main() {
     process.exit(1);
   }
 
+  const onlyFile = process.argv[2]?.trim();
+  const files = onlyFile
+    ? MIGRATION_FILES.filter((f) => f === onlyFile || f.endsWith(onlyFile))
+    : MIGRATION_FILES;
+
+  if (onlyFile && files.length === 0) {
+    console.error(`Migración no encontrada: ${onlyFile}`);
+    console.error('Disponibles:', MIGRATION_FILES.join(', '));
+    process.exit(1);
+  }
+
   const sql = postgres(url, { max: 1 });
   const drizzleDir = path.join(__dirname, '..', 'drizzle');
 
   try {
-    for (const file of MIGRATION_FILES) {
-      await runFile(sql, path.join(drizzleDir, file));
+    await ensureMigrationTable(sql);
+    if (!onlyFile) {
+      await bootstrapExistingDb(sql);
+    }
+
+    for (const file of files) {
+      await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
   } finally {

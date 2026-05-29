@@ -16,6 +16,7 @@ import type { Request } from 'express';
 import { Public } from '../auth/decorators/public.decorator';
 import { CronogramaService } from './cronograma.service';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
+import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 
@@ -58,6 +59,25 @@ export class CronogramaController {
   @HttpCode(HttpStatus.OK)
   getBloques(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
     return this.cronogramaService.getBloquesByProyecto(proyectoId);
+  }
+
+  // ─── Sustento documental ───────────────────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/sustentos')
+  @HttpCode(HttpStatus.OK)
+  listarSustentos(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.listarSustentos(proyectoId);
+  }
+
+  @Post('proyectos/:proyectoId/sustento')
+  @HttpCode(HttpStatus.OK)
+  actualizarSustento(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: ActualizarSustentoDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.actualizarSustento(proyectoId, dto, usuarioId);
   }
 
   // ─── HU-15: Registrar días de campo ───────────────────────────────────────

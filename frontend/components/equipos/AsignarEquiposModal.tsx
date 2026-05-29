@@ -105,16 +105,28 @@ export default function AsignarEquiposModal({
 
   // ── Cargar equipos disponibles ──────────────────────────────────────────────
   useEffect(() => {
-    fetch(`${API}/proyectos/${proyectoId}/equipos/disponibles`, {
-      credentials: 'include',
-    })
-      .then((r) => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const r = await fetch(`${API}/proyectos/${proyectoId}/equipos/disponibles`, {
+          credentials: 'include',
+        });
+        if (cancelled) return;
         if (!r.ok) throw new Error('Error al cargar equipos.');
-        return r.json();
-      })
-      .then((json: { data: EquipoDisponibleItem[] }) => setEquipos(json.data))
-      .catch((e) => setLoadError(e.message ?? 'No se pudo cargar el listado.'))
-      .finally(() => setLoading(false));
+        const json: { data: EquipoDisponibleItem[] } = await r.json();
+        if (cancelled) return;
+        setEquipos(json.data);
+        setLoadError('');
+      } catch (e) {
+        if (cancelled) return;
+        setLoadError(e instanceof Error ? e.message : 'No se pudo cargar el listado.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
   }, [proyectoId]);
 
   // ── Filtrar por búsqueda ────────────────────────────────────────────────────
@@ -179,6 +191,7 @@ export default function AsignarEquiposModal({
       }
 
       setExito(true);
+      setSeleccionados(new Set());
       setTimeout(() => {
         onAsignado();
         onClose();

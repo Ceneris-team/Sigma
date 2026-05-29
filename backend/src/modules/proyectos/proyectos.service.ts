@@ -43,6 +43,7 @@ export interface PersonalAsignadoItem {
   cargo: string | null;
   rolEnProyecto: string | null;
   fechaAsignacion: string;
+  esEncargado: boolean;
 }
 
 export interface PersonalElegibilidadItem {
@@ -551,6 +552,18 @@ export class ProyectosService {
       conflictoMap.set(a.personalId, a.proyectoNombre);
     }
 
+    const asignadosEsteProyecto = await this.db
+      .select({ personalId: proyectoPersonal.personalId })
+      .from(proyectoPersonal)
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      );
+
+    const yaAsignadosSet = new Set(asignadosEsteProyecto.map((a) => a.personalId));
+
     // Ausencias que BLOQUEAN: aprobada + aprobado_lider (fechas solapadas)
     const ausenciasBloqueo = await this.db
       .select({
@@ -648,7 +661,10 @@ export class ProyectosService {
 
       let advertenciaAusencia: string | null = null;
 
-      if (!emoValido) {
+      if (yaAsignadosSet.has(p.id)) {
+        elegible = false;
+        motivoBloqueo = 'Ya asignado a este proyecto';
+      } else if (!emoValido) {
         elegible = false;
         motivoBloqueo = estadoEmoLabel ?? 'Sin EMO vigente';
       } else if (ausenciaBloqueo) {
@@ -720,6 +736,7 @@ export class ProyectosService {
     const proyecto = await this._obtenerProyectoPorId(proyectoId);
     const fechaAsignacion = dto.fechaAsignacion ?? proyecto.fechaInicio;
     const advertencias: Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }> = [];
+    const rol = dto.rolEnProyecto ?? 'Monitorista de campo';
 
     for (const pid of dto.personalIds) {
       // 1. Verificar que el personal existe y está activo
@@ -872,7 +889,7 @@ export class ProyectosService {
       await this.db.insert(proyectoPersonal).values({
         proyectoId,
         personalId: pid,
-        rolEnProyecto: dto.rolEnProyecto ?? null,
+        rolEnProyecto: rol,
         fechaAsignacion,
         asignadoPor: usuarioId,
       });
@@ -889,8 +906,22 @@ export class ProyectosService {
 
   // ─── HU-14: Listar personal asignado a un proyecto ───────────────────────────
 
-  async obtenerPersonalAsignado(proyectoId: string): Promise<PersonalAsignadoItem[]> {
-    await this._obtenerProyectoPorId(proyectoId);
+  async obtenerPersonalAsignado(proyectoId: string): Promise<{
+    data: PersonalAsignadoItem[];
+    encargadoPersonalId: string | null;
+  }> {
+    const [proy] = await this.db
+      .select({
+        id: proyectos.id,
+        encargadoPersonalId: proyectos.encargadoPersonalId,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
 
     const resultados = await this.db
       .select({
@@ -913,7 +944,84 @@ export class ProyectosService {
       )
       .orderBy(personal.apellidos, personal.nombres);
 
-    return resultados;
+    const data = resultados.map((r) => ({
+      ...r,
+      esEncargado: r.personalId === proy.encargadoPersonalId,
+    }));
+
+    data.sort((a, b) => {
+      if (a.esEncargado === b.esEncargado) return 0;
+      return a.esEncargado ? -1 : 1;
+    });
+
+    return { data, encargadoPersonalId: proy.encargadoPersonalId ?? null };
+  }
+
+  // ─── Designar encargado del proyecto (entre personal ya asignado) ─────────────
+
+  async designarEncargado(
+    proyectoId: string,
+    personalId: string | null | undefined,
+    usuarioId: string | null,
+  ): Promise<{ data: PersonalAsignadoItem[]; encargadoPersonalId: string | null }> {
+    const [proy] = await this.db
+      .select({ id: proyectos.id, encargadoPersonalId: proyectos.encargadoPersonalId })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    if (!personalId) {
+      await this.db
+        .update(proyectos)
+        .set({ encargadoPersonalId: null, updatedAt: new Date().toISOString() })
+        .where(eq(proyectos.id, proyectoId));
+      return this.obtenerPersonalAsignado(proyectoId);
+    }
+
+    const [asignacion] = await this.db
+      .select({
+        personalId: proyectoPersonal.personalId,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .limit(1);
+
+    if (!asignacion) {
+      throw new BadRequestException(
+        'Solo puedes designar encargado a personal que ya esté asignado al proyecto.',
+      );
+    }
+
+    await this.db
+      .update(proyectos)
+      .set({ encargadoPersonalId: personalId, updatedAt: new Date().toISOString() })
+      .where(eq(proyectos.id, proyectoId));
+
+    if (proy.encargadoPersonalId && proy.encargadoPersonalId !== personalId) {
+      await this.db.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'encargado_personal',
+        valorAnterior: proy.encargadoPersonalId,
+        valorNuevo: personalId,
+        registradoPor: usuarioId,
+      });
+    }
+
+    return this.obtenerPersonalAsignado(proyectoId);
   }
 
   // ─── Helper: obtener proyecto o lanzar 404 ────────────────────────────────────

@@ -55,6 +55,7 @@ export const proyectos = pgTable("proyectos", {
 	sustentoDocNombre: varchar("sustento_doc_nombre", { length: 255 }),
 	alertaFacturacion: boolean("alerta_facturacion").default(false).notNull(),
 	puntosTotalesMonitoreo: smallint("puntos_totales_monitoreo"),
+	encargadoPersonalId: uuid("encargado_personal_id"),
 	creadoPor: uuid("creado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -75,6 +76,11 @@ export const proyectos = pgTable("proyectos", {
 		columns: [table.creadoPor],
 		foreignColumns: [usuarios.id],
 		name: "proyectos_creado_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.encargadoPersonalId],
+		foreignColumns: [personal.id],
+		name: "proyectos_encargado_personal_id_fkey"
 	}).onDelete("set null"),
 	unique("proyectos_codigo_key").on(table.codigo),
 	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
@@ -201,4 +207,25 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 		name: "cronograma_dias_registrado_por_fkey"
 	}).onDelete("set null"),
 	unique("cronograma_dias_proyecto_id_fecha_tipo_dia_key").on(table.fecha, table.proyectoId, table.tipoDia),
+]);
+
+export const proyectoSustentos = pgTable("proyecto_sustentos", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	docUrl: varchar("doc_url", { length: 500 }).notNull(),
+	docNombre: varchar("doc_nombre", { length: 255 }).notNull(),
+	registradoPor: uuid("registrado_por"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_proyecto_sustentos_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsLast()),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "proyecto_sustentos_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.registradoPor],
+		foreignColumns: [usuarios.id],
+		name: "proyecto_sustentos_registrado_por_fkey"
+	}).onDelete("set null"),
 ]);
