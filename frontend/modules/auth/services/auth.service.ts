@@ -2,7 +2,7 @@
 // Token: vive en cookie HttpOnly seteada por el backend. JS no la lee ni la guarda.
 // localStorage solo cachea metadata UI (usuario + permisos) — no es fuente de verdad.
 
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ApiError } from '@/lib/api';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
 
 const USER_KEY     = 'sigma_user';
@@ -97,8 +97,16 @@ export const authService = {
         localStorage.setItem(PERMISOS_KEY, JSON.stringify(data.permisos));
       }
       return { usuario, permisos: data.permisos };
-    } catch {
-      clearStorage();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearStorage();
+        return null;
+      }
+      // Sin red o API caída: mantener sesión en caché para modo offline de campo
+      const usuario = this.getUsuario();
+      if (usuario) {
+        return { usuario, permisos: this.getPermisos() };
+      }
       return null;
     }
   },

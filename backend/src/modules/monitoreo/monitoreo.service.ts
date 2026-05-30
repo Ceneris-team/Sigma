@@ -2,7 +2,7 @@ import { Injectable, Inject, NotFoundException, BadRequestException } from '@nes
 import { eq, desc, and, ilike, getTableColumns } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
-import { existsSync } from 'fs';
+import { existsSync, unlinkSync } from 'fs';
 
 import * as schema from '../../db/schema';
 import {
@@ -27,6 +27,31 @@ export class MonitoreoService {
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
+
+  /** Rechaza la carga si Device_Serial no coincide con el equipo de la ficha (trazabilidad estricta). */
+  private assertSerieEquipoCoincide(
+    deviceSerial: string | null,
+    numeroSerieEquipo: string | null | undefined,
+  ): void {
+    if (!numeroSerieEquipo?.trim()) return;
+
+    const esperado = numeroSerieEquipo.trim();
+    if (!deviceSerial?.trim()) {
+      throw new BadRequestException(
+        `El archivo no incluye Device_Serial. Debe ser "${esperado}" (equipo asignado en la ficha).`,
+      );
+    }
+    if (deviceSerial.trim().toLowerCase() !== esperado.toLowerCase()) {
+      throw new BadRequestException(
+        `La serie del archivo (${deviceSerial.trim()}) no coincide con el equipo de la ficha (${esperado}). ` +
+          'Corrija Device_Serial en el CSV o seleccione la ficha correcta.',
+      );
+    }
+  }
+
+  private esFormatoParseable(extension: string | null): boolean {
+    return extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls';
+  }
 
   async listarAgentes() {
     return this.db
@@ -75,7 +100,18 @@ export class MonitoreoService {
     return baseQuery;
   }
 
+  private validarDniTrabajador(dni: string): string {
+    const normalizado = dni.trim();
+    if (!/^\d{1,8}$/.test(normalizado)) {
+      throw new BadRequestException(
+        'El DNI debe ser numérico y tener como máximo 8 dígitos',
+      );
+    }
+    return normalizado;
+  }
+
   async buscarPersonalPorDni(dni: string) {
+    const dniNorm = this.validarDniTrabajador(dni);
     const rows = await this.db
       .select({
         id: personal.id,
@@ -85,7 +121,7 @@ export class MonitoreoService {
         cargo: personal.cargo,
       })
       .from(personal)
-      .where(and(eq(personal.activo, true), eq(personal.dni, dni)))
+      .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
       .limit(1);
 
     if (!rows.length) throw new NotFoundException('Personal no encontrado con ese DNI');
@@ -104,6 +140,12 @@ export class MonitoreoService {
   }
 
   async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
+    if (!dto.personalId) {
+      throw new BadRequestException('El personal evaluado es obligatorio');
+    }
+    if (!dto.nombreEvaluado?.trim()) {
+      throw new BadRequestException('El nombre del trabajador evaluado es obligatorio');
+    }
     const [ficha] = await this.db
       .insert(fichasMonitoreo)
       .values({
@@ -385,9 +427,36 @@ export class MonitoreoService {
       throw new NotFoundException('La ficha indicada no existe');
     }
 
+    const [equipo] = await this.db
+      .select({ numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
     const extension = archivo.originalname.includes('.')
       ? archivo.originalname.split('.').pop()?.toLowerCase() ?? null
       : null;
+
+    const rutaSubida =
+      archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-data', archivo.filename);
+
+    if (this.esFormatoParseable(extension) && equipo?.numeroSerie) {
+      try {
+        const datos = await parsearArchivoEquipo(rutaSubida, extension);
+        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+      } catch (err) {
+        if (existsSync(rutaSubida)) {
+          try {
+            unlinkSync(rutaSubida);
+          } catch {
+            /* ignorar fallo al borrar temporal */
+          }
+        }
+        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+        const msg = err instanceof Error ? err.message : 'No se pudo leer el archivo';
+        throw new BadRequestException(msg);
+      }
+    }
 
     const [row] = await this.db
       .insert(fichaArchivosEquipo)
@@ -411,10 +480,11 @@ export class MonitoreoService {
         createdAt: fichaArchivosEquipo.createdAt,
       });
 
-    if (extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls') {
+    if (this.esFormatoParseable(extension)) {
       try {
         return await this.procesarArchivoEquipo(fichaId, row.id);
-      } catch {
+      } catch (err) {
+        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
         return { ...row, extraccionOk: false, mensaje: 'Archivo vinculado. Use Procesar para reintentar extracción.' };
       }
     }
@@ -456,14 +526,7 @@ export class MonitoreoService {
     try {
       const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
 
-      let advertenciaSerie: string | null = null;
-      if (datos.deviceSerial && equipo?.numeroSerie) {
-        const serialArchivo = datos.deviceSerial.trim().toLowerCase();
-        const serialFicha = equipo.numeroSerie.trim().toLowerCase();
-        if (serialArchivo !== serialFicha) {
-          advertenciaSerie = `Serie en archivo (${datos.deviceSerial}) no coincide con equipo de la ficha (${equipo.numeroSerie}). Revisar trazabilidad.`;
-        }
-      }
+      this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
 
       const limite =
         datos.limitePermisible ??
@@ -489,7 +552,7 @@ export class MonitoreoService {
           valorTwaExtraido: datos.valorTwa?.toString() ?? null,
           graficaUrl,
           alertaLimite,
-          errorExtraccion: advertenciaSerie,
+          errorExtraccion: null,
         })
         .where(eq(fichaArchivosEquipo.id, archivoId));
 
@@ -538,9 +601,7 @@ export class MonitoreoService {
           limitePermisible: limite,
           superaLimite: alertaLimite,
         },
-        mensaje: advertenciaSerie
-          ? `Extracción completada con advertencia: ${advertenciaSerie}`
-          : superaLimiteTecnico
+        mensaje: superaLimiteTecnico
             ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
             : 'Extracción completada correctamente.',
       };
@@ -563,9 +624,48 @@ export class MonitoreoService {
   async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {
     const results: Awaited<ReturnType<typeof this.crearFicha>>[] = [];
     for (const dto of fichas) {
-      const ficha = await this.crearFicha(dto, usuarioId);
+      const resuelta = await this.resolverPersonalParaSync(dto);
+      const ficha = await this.crearFicha(
+        { ...resuelta, pendienteOffline: true },
+        usuarioId,
+      );
       results.push(ficha);
     }
     return { sincronizadas: results.length, fichas: results };
+  }
+
+  private async resolverPersonalParaSync(
+    dto: CrearFichaDto,
+  ): Promise<CrearFichaDto> {
+    const encontrado = await this.buscarPersonalPorDni(dto.dniEvaluado);
+    const nombreEvaluado = `${encontrado.nombres} ${encontrado.apellidos}`.trim();
+    if (!nombreEvaluado) {
+      throw new BadRequestException(
+        `El personal con DNI ${dto.dniEvaluado} no tiene nombre registrado`,
+      );
+    }
+    return {
+      proyectoId: dto.proyectoId,
+      equipoId: dto.equipoId,
+      agenteId: dto.agenteId,
+      fechaCampo: dto.fechaCampo,
+      horaInicio: dto.horaInicio,
+      horaFin: dto.horaFin,
+      dniEvaluado: dto.dniEvaluado,
+      personalId: encontrado.id,
+      nombreEvaluado,
+      puestoEvaluado: encontrado.cargo ?? undefined,
+      areaEvaluado: dto.areaEvaluado,
+      valorMin: dto.valorMin,
+      valorMax: dto.valorMax,
+      valorPico: dto.valorPico,
+      valorTwa: dto.valorTwa,
+      unidad: dto.unidad,
+      limitePermisible: dto.limitePermisible,
+      superaLimite: dto.superaLimite,
+      puntoMonitoreo: dto.puntoMonitoreo,
+      notasCampo: dto.notasCampo,
+      pendienteOffline: true,
+    };
   }
 }

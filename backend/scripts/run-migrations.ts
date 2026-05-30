@@ -24,6 +24,7 @@ const MIGRATION_FILES = [
   '0010_jornadas_campo_notas.sql',
   '0011_proyecto_sustentos.sql',
   '0012_encargado_proyecto.sql',
+  '0013_agentes_dosimetria_sonometria_silice.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -78,7 +79,11 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
   `;
   if (!exists) return;
 
-  const pendingNew = ['0011_proyecto_sustentos.sql', '0012_encargado_proyecto.sql'];
+  const pendingNew = [
+    '0011_proyecto_sustentos.sql',
+    '0012_encargado_proyecto.sql',
+    '0013_agentes_dosimetria_sonometria_silice.sql',
+  ];
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);

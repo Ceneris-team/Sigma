@@ -11,6 +11,7 @@ async function seed() {
   ];
 
   const trabajadores = [
+    { dni: '72521423', nombres: 'Trabajador', apellidos: 'Demo Campo', cargo: 'Operador de campo', sedeId: sedes[0], disponibilidad: 'disponible' },
     { dni: '10000001', nombres: 'Carlos', apellidos: 'Ruiz', cargo: 'Monitorista Senior', sedeId: sedes[0], disponibilidad: 'asignado' },
     { dni: '10000002', nombres: 'Ana', apellidos: 'Pérez', cargo: 'Monitorista Junior', sedeId: sedes[1], disponibilidad: 'gabinete' },
     { dni: '10000003', nombres: 'Luis', apellidos: 'García', cargo: 'Supervisor de Campo', sedeId: sedes[0], disponibilidad: 'descanso' },

@@ -41,6 +41,18 @@ const PLANTILLAS_POR_SERIE: Record<string, PlantillaPrueba[]> = {
       label: 'datos-equipo-prueba-alerta-limite-SN-2025.csv',
     },
   ],
+  'SM-2000-004': [
+    {
+      escenario: 'Extracción OK — JOE ZARATE 2026-05-30 (TWA 81.5)',
+      href: '/samples/datos-equipo-joe-zarate-20260530-ok.csv',
+      label: 'datos-equipo-joe-zarate-20260530-ok.csv',
+    },
+    {
+      escenario: 'Alerta de límite — JOE ZARATE 2026-05-30 (TWA 89.3)',
+      href: '/samples/datos-equipo-joe-zarate-20260530-alerta-limite.csv',
+      label: 'datos-equipo-joe-zarate-20260530-alerta-limite.csv',
+    },
+  ],
 };
 
 interface ValoresExtraidos {
@@ -318,8 +330,8 @@ export default function CargaDataEquipoPage() {
               accept=".csv,.txt,.xls,.xlsx,.xml,.json,.zip,.dat"
             />
             <p className="text-[11px] text-gray-400 mt-1">
-              CSV, TXT o XLSX. La fila <span className="font-mono">Device_Serial</span> debe coincidir con el N°
-              serie de la ficha.
+              CSV, TXT o XLSX. <span className="font-mono">Device_Serial</span> debe coincidir exactamente con el N°
+              serie de la ficha; si no, la carga se rechaza.
             </p>
           </div>
         </div>
@@ -348,6 +360,7 @@ export default function CargaDataEquipoPage() {
             {fichaSeleccionada.numeroSerie && !PLANTILLAS_POR_SERIE[fichaSeleccionada.numeroSerie] && (
               <p className="opacity-90">
                 En el CSV use <span className="font-mono">Device_Serial,{fichaSeleccionada.numeroSerie}</span>
+                . Otro valor bloqueará la carga.
               </p>
             )}
             <p className="opacity-90 pt-1 border-t border-blue-200/60 dark:border-blue-700/40 mt-1">
@@ -460,15 +473,6 @@ export default function CargaDataEquipoPage() {
       {detalle?.extraccionOk && (
         <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Resultados extraídos</h2>
-          {detalle.errorExtraccion && (
-            <div className="text-sm px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-amber-800 dark:text-amber-300">
-              <p className="font-medium">Trazabilidad</p>
-              <p className="mt-0.5">{detalle.errorExtraccion}</p>
-              <p className="mt-1 text-xs opacity-90">
-                Los datos se extrajeron igual. Si el archivo es correcto, ignore esta nota o corrija Device_Serial en el CSV.
-              </p>
-            </div>
-          )}
           {detalle.alertaLimite && (
             <div className="text-sm px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300">
               <p className="font-medium">Límite permisible superado</p>
@@ -535,12 +539,7 @@ export default function CargaDataEquipoPage() {
                     <td className="py-2 pr-3 text-gray-700 dark:text-gray-200">{a.archivoNombre}</td>
                     <td className="py-2 pr-3">
                       {a.extraccionOk ? (
-                        <span
-                          className={a.errorExtraccion ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}
-                          title={a.errorExtraccion ?? undefined}
-                        >
-                          {a.errorExtraccion ? 'OK*' : 'OK'}
-                        </span>
+                        <span className="text-green-600 dark:text-green-400">OK</span>
                       ) : a.errorExtraccion ? (
                         <span className="text-red-600 dark:text-red-400" title={a.errorExtraccion}>
                           Error

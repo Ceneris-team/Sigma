@@ -2,13 +2,13 @@
 export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'ruido-ocupacional',
-    label: 'Ruido Ocupacional',
-    nombresAgente: ['Ruido Ocupacional'],
+    label: 'Ruido / Sonometría',
+    nombresAgente: ['Sonometría', 'Dosimetría', 'Ruido Ocupacional'],
   },
   {
     key: 'polvo-respirable',
-    label: 'Polvo Respirable',
-    nombresAgente: ['Polvo Respirable (Sílice)', 'Polvo Respirable'],
+    label: 'Polvo / Sílice',
+    nombresAgente: ['Sílice', 'Polvo Respirable (Sílice)', 'Polvo Respirable'],
   },
   {
     key: 'iluminacion',

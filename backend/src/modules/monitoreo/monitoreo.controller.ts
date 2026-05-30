@@ -20,6 +20,7 @@ import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { Public } from '../auth/decorators/public.decorator';
 
 @Public()
@@ -131,7 +132,7 @@ export class MonitoreoController {
 
   @Post('fichas/sync')
   @HttpCode(HttpStatus.CREATED)
-  sincronizarOffline(@Body() body: { fichas: CrearFichaDto[] }, @Request() req: any) {
+  sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.sincronizarOffline(body.fichas, usuarioId);
   }

@@ -1,11 +1,15 @@
-import { IsUUID, IsString, IsOptional, IsNumber, IsBoolean, IsDateString, Matches } from 'class-validator';
+import { IsUUID, IsString, IsOptional, IsNumber, IsBoolean, IsDateString, Matches, MaxLength } from 'class-validator';
+
+/** DNI peruano: solo dígitos, máximo 8 caracteres */
+export const DNI_TRABAJADOR_REGEX = /^\d{1,8}$/;
 
 export class CrearFichaDto {
   @IsUUID()
   proyectoId: string;
 
+  @IsOptional()
   @IsUUID()
-  personalId: string;
+  personalId?: string;
 
   @IsUUID()
   equipoId: string;
@@ -23,10 +27,15 @@ export class CrearFichaDto {
   horaFin: string;
 
   @IsString()
+  @MaxLength(8)
+  @Matches(DNI_TRABAJADOR_REGEX, {
+    message: 'El DNI debe ser numérico y tener como máximo 8 dígitos',
+  })
   dniEvaluado: string;
 
+  @IsOptional()
   @IsString()
-  nombreEvaluado: string;
+  nombreEvaluado?: string;
 
   @IsOptional()
   @IsString()

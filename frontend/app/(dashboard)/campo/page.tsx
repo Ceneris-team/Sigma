@@ -1,8 +1,26 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ApiError } from '@/lib/api';
+import {
+  configMedicionPorAgente,
+  DNI_DEMO_CAMPO,
+  TOTAL_AGENTES_MONITOREO,
+} from './campo.constants';
+import {
+  CACHE_KEYS,
+  cachePersonal,
+  getFichasPendientes,
+  getPersonalCached,
+  guardarFichaPendiente,
+  limpiarFichasPendientes,
+  prepararFichasParaSync,
+  pingApi,
+  readCatalogoCache,
+  subscribeConnectivity,
+  writeCatalogoCache,
+} from './campo-offline';
 
 interface Agente {
   id: string;
@@ -33,17 +51,11 @@ interface PersonalResult {
   cargo: string | null;
 }
 
-function subscribeOnlineStatus(onStoreChange: () => void) {
-  window.addEventListener('online', onStoreChange);
-  window.addEventListener('offline', onStoreChange);
-  return () => {
-    window.removeEventListener('online', onStoreChange);
-    window.removeEventListener('offline', onStoreChange);
-  };
-}
+const DNI_MAX_DIGITOS = 8;
+const DNI_REGEX = /^\d{1,8}$/;
 
-function getOnlineSnapshot() {
-  return navigator.onLine;
+function normalizarDniInput(value: string): string {
+  return value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
 }
 
 const ESTADO_CALIBRACION_LABEL: Record<string, { label: string; color: string }> = {
@@ -53,12 +65,34 @@ const ESTADO_CALIBRACION_LABEL: Record<string, { label: string; color: string }>
   sin_certificado: { label: 'SIN CERTIFICADO', color: 'text-gray-500' },
 };
 
+function catalogoOfflineIncompleto(): boolean {
+  const agentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
+  const proyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
+  const equipos = readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos);
+  return !agentes?.length || !proyectos?.length || !equipos?.length;
+}
+
 export default function CampoPage() {
-  const [agentes, setAgentes] = useState<Agente[]>([]);
-  const [equipos, setEquipos] = useState<Equipo[]>([]);
-  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
-  const online = useSyncExternalStore(subscribeOnlineStatus, getOnlineSnapshot, () => true);
+  const [agentes, setAgentes] = useState<Agente[]>(
+    () => readCatalogoCache<Agente[]>(CACHE_KEYS.agentes) ?? [],
+  );
+  const [equipos, setEquipos] = useState<Equipo[]>(
+    () => readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos) ?? [],
+  );
+  const [proyectos, setProyectos] = useState<Proyecto[]>(
+    () => readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos) ?? [],
+  );
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const [apiOnline, setApiOnline] = useState(true);
+  const [pendientesCount, setPendientesCount] = useState(
+    () => getFichasPendientes().length,
+  );
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [errorCatalogo, setErrorCatalogo] = useState<string | null>(() =>
+    catalogoOfflineIncompleto()
+      ? 'Sin catálogo local. Abra esta página con conexión al menos una vez antes de trabajar offline.'
+      : null,
+  );
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
 
@@ -74,6 +108,7 @@ export default function CampoPage() {
   const [areaEvaluado, setAreaEvaluado] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [buscandoPersonal, setBuscandoPersonal] = useState(false);
+  const [errorDni, setErrorDni] = useState<string | null>(null);
 
   const [horaInicio, setHoraInicio] = useState('');
   const [horaFin, setHoraFin] = useState('');
@@ -81,32 +116,88 @@ export default function CampoPage() {
   const [valorMax, setValorMax] = useState('');
   const [valorPico, setValorPico] = useState('');
   const [valorTwa, setValorTwa] = useState('');
-  const [unidad] = useState('dB(A)');
   const [puntoMonitoreo, setPuntoMonitoreo] = useState('');
+
+  const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
+  const configMedicion = useMemo(
+    () => configMedicionPorAgente(agenteSeleccionado?.nombre),
+    [agenteSeleccionado?.nombre],
+  );
   const [notasCampo, setNotasCampo] = useState('');
+  const dniRef = useRef(dniEvaluado);
+  const personalIdRef = useRef(personalId);
 
   useEffect(() => {
-    apiFetch<Agente[]>('/monitoreo/agentes').then(setAgentes).catch(() => {});
-    apiFetch<Equipo[]>('/monitoreo/equipos').then(setEquipos).catch(() => {});
-    apiFetch<Proyecto[]>('/monitoreo/proyectos').then(setProyectos).catch(() => {});
-  }, []);
+    dniRef.current = dniEvaluado;
+    personalIdRef.current = personalId;
+  }, [dniEvaluado, personalId]);
 
-  const buscarPersonal = useCallback(async () => {
-    if (!dniEvaluado || dniEvaluado.length < 6) return;
+  const puedeGuardar =
+    !!agenteId &&
+    !!equipoId &&
+    !!proyectoId &&
+    DNI_REGEX.test(dniEvaluado);
+
+  const buscarPersonal = useCallback(async (dniOverride?: string): Promise<PersonalResult | null> => {
+    const dni = (dniOverride ?? dniEvaluado).trim();
+    if (!dni) {
+      setErrorDni('Ingrese el DNI del trabajador');
+      return null;
+    }
+    if (!DNI_REGEX.test(dni)) {
+      setErrorDni('El DNI debe ser numérico y tener como máximo 8 dígitos');
+      return null;
+    }
+
+    const cached = getPersonalCached(dni);
+    if (cached) {
+      setNombreEvaluado(`${cached.nombres} ${cached.apellidos}`);
+      setPuestoEvaluado(cached.cargo ?? '');
+      setPersonalId(cached.id);
+      setErrorDni(null);
+      return cached;
+    }
+
+    if (!apiOnline) {
+      setPersonalId('');
+      setNombreEvaluado('');
+      setPuestoEvaluado('');
+      setErrorDni(null);
+      return null;
+    }
+
+    setErrorDni(null);
     setBuscandoPersonal(true);
     try {
-      const p = await apiFetch<PersonalResult>(`/monitoreo/personal/${dniEvaluado}`);
+      const p = await apiFetch<PersonalResult>(`/monitoreo/personal/${dni}`);
       setNombreEvaluado(`${p.nombres} ${p.apellidos}`);
       setPuestoEvaluado(p.cargo ?? '');
       setPersonalId(p.id);
+      cachePersonal(p);
+      setErrorDni(null);
+      return p;
     } catch {
       setNombreEvaluado('');
       setPuestoEvaluado('');
       setPersonalId('');
+      setErrorDni('No se encontró personal activo con ese DNI');
+      return null;
     } finally {
       setBuscandoPersonal(false);
     }
-  }, [dniEvaluado]);
+  }, [dniEvaluado, apiOnline]);
+
+  const handleDniChange = (value: string) => {
+    const next = normalizarDniInput(value);
+    setDniEvaluado(next);
+    setErrorDni(null);
+    setNombreEvaluado('');
+    setPuestoEvaluado('');
+    setPersonalId('');
+    if (apiOnline && next.length === DNI_MAX_DIGITOS && DNI_REGEX.test(next)) {
+      void buscarPersonal(next);
+    }
+  };
 
   const handleEquipoChange = (id: string) => {
     setEquipoId(id);
@@ -114,60 +205,142 @@ export default function CampoPage() {
     setEquipoSeleccionado(eq);
   };
 
-  const guardarLocal = (ficha: Record<string, unknown>) => {
-    const pendientes = JSON.parse(localStorage.getItem('fichas_pendientes') ?? '[]');
-    pendientes.push(ficha);
-    localStorage.setItem('fichas_pendientes', JSON.stringify(pendientes));
-  };
-
-  const sincronizarPendientes = async () => {
-    const pendientes = JSON.parse(localStorage.getItem('fichas_pendientes') ?? '[]');
-    if (!pendientes.length) return;
+  const sincronizarPendientes = useCallback(async () => {
+    const pendientes = getFichasPendientes();
+    if (!pendientes.length) {
+      setPendientesCount(0);
+      return;
+    }
+    const ok = await pingApi();
+    if (!ok) return;
     try {
+      const payload = prepararFichasParaSync(pendientes);
       await apiFetch('/monitoreo/fichas/sync', {
         method: 'POST',
-        body: { fichas: pendientes },
+        body: { fichas: payload },
       });
-      localStorage.removeItem('fichas_pendientes');
-    } catch { /* retry later */ }
-  };
+      limpiarFichasPendientes();
+      setPendientesCount(0);
+      setSyncMsg(`${pendientes.length} ficha(s) sincronizada(s) correctamente.`);
+      setTimeout(() => setSyncMsg(null), 6000);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error && err.message
+            ? err.message
+            : 'Hay fichas pendientes; se reintentará al recuperar conexión.';
+      setSyncMsg(msg);
+    }
+  }, []);
+
+  const refrescarCatalogoOnline = useCallback(async () => {
+    const ok = await pingApi();
+    setApiOnline(ok);
+    if (!ok) return false;
+    setErrorCatalogo(null);
+    try {
+      const [a, e, p] = await Promise.all([
+        apiFetch<Agente[]>('/monitoreo/agentes'),
+        apiFetch<Equipo[]>('/monitoreo/equipos'),
+        apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+      ]);
+      setAgentes(a);
+      setEquipos(e);
+      setProyectos(p);
+      writeCatalogoCache(CACHE_KEYS.agentes, a);
+      writeCatalogoCache(CACHE_KEYS.proyectos, p);
+      writeCatalogoCache(CACHE_KEYS.equipos, e);
+      try {
+        const demo = await apiFetch<PersonalResult>(`/monitoreo/personal/${DNI_DEMO_CAMPO}`);
+        cachePersonal(demo);
+      } catch {
+        /* demo opcional */
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   useEffect(() => {
-    if (online) {
-      sincronizarPendientes();
-    }
-     
-  }, [online]);
+    let wasOnline = false;
+    return subscribeConnectivity((ok) => {
+      setApiOnline(ok);
+      if (ok && !wasOnline) {
+        queueMicrotask(() => {
+          void refrescarCatalogoOnline().then((loaded) => {
+            if (loaded) void sincronizarPendientes();
+          });
+          const dni = dniRef.current;
+          if (DNI_REGEX.test(dni) && !personalIdRef.current) {
+            void buscarPersonal(dni);
+          }
+        });
+      }
+      wasOnline = ok;
+    });
+  }, [buscarPersonal, refrescarCatalogoOnline, sincronizarPendientes]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!DNI_REGEX.test(dniEvaluado)) {
+      setErrorDni('El DNI debe ser numérico y tener como máximo 8 dígitos');
+      return;
+    }
+    if (!agenteId || !proyectoId || !equipoId) {
+      setErrorCatalogo('Seleccione agente, proyecto y equipo (requiere catálogo cargado previamente con conexión).');
+      return;
+    }
     setGuardando(true);
     setExito(false);
+    setErrorDni(null);
 
-    const ficha = {
+    let trabajadorId = personalId;
+    let trabajadorNombre = nombreEvaluado;
+    let trabajadorPuesto = puestoEvaluado;
+
+    if (apiOnline && !trabajadorId) {
+      const p = await buscarPersonal(dniEvaluado);
+      if (!p) {
+        setGuardando(false);
+        return;
+      }
+      trabajadorId = p.id;
+      trabajadorNombre = `${p.nombres} ${p.apellidos}`.trim();
+      trabajadorPuesto = p.cargo ?? '';
+    }
+
+    const ficha: Record<string, unknown> = {
       proyectoId,
-      personalId,
       equipoId,
       agenteId,
       fechaCampo: new Date().toISOString().split('T')[0],
       horaInicio,
       horaFin,
       dniEvaluado,
-      nombreEvaluado,
-      puestoEvaluado: puestoEvaluado || undefined,
-      areaEvaluado: areaEvaluado || undefined,
       valorMin: valorMin ? Number(valorMin) : undefined,
       valorMax: valorMax ? Number(valorMax) : undefined,
       valorPico: valorPico ? Number(valorPico) : undefined,
       valorTwa: valorTwa ? Number(valorTwa) : undefined,
-      unidad,
+      unidad: configMedicion.unidad,
       puntoMonitoreo: puntoMonitoreo || undefined,
       notasCampo: notasCampo || undefined,
-      pendienteOffline: !online,
+      pendienteOffline: !apiOnline,
     };
 
-    if (!online) {
-      guardarLocal(ficha);
+    if (apiOnline) {
+      ficha.nombreEvaluado = trabajadorNombre;
+      ficha.puestoEvaluado = trabajadorPuesto || undefined;
+      ficha.areaEvaluado = areaEvaluado || undefined;
+      ficha.personalId = trabajadorId;
+    } else {
+      ficha.areaEvaluado = areaEvaluado || undefined;
+    }
+
+    if (!apiOnline) {
+      guardarFichaPendiente(ficha);
+      setPendientesCount(getFichasPendientes().length);
       setExito(true);
       setGuardando(false);
       resetForm();
@@ -175,7 +348,10 @@ export default function CampoPage() {
     }
 
     try {
-      await apiFetch('/monitoreo/fichas', { method: 'POST', body: ficha });
+      await apiFetch('/monitoreo/fichas', {
+        method: 'POST',
+        body: { ...ficha, personalId: trabajadorId, pendienteOffline: false },
+      });
       setExito(true);
       resetForm();
     } catch { /* error */ }
@@ -187,6 +363,7 @@ export default function CampoPage() {
     setNombreEvaluado('');
     setPuestoEvaluado('');
     setAreaEvaluado('');
+    setErrorDni(null);
     setPersonalId('');
     setHoraInicio('');
     setHoraFin('');
@@ -216,8 +393,9 @@ export default function CampoPage() {
             Cargar data de equipo
           </Link>
           {mounted ? (
-            <span className={`text-xs font-medium px-3 py-1 rounded-full ${online ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
-              ● {online ? 'MODO ONLINE - Sincronizado' : 'MODO OFFLINE - Guardado local'}
+            <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
+              ● {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
+              {pendientesCount > 0 && ` · ${pendientesCount} pendiente(s)`}
             </span>
           ) : (
             <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
@@ -227,6 +405,29 @@ export default function CampoPage() {
         </div>
       </div>
 
+      {!apiOnline && (
+        <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700/40 dark:bg-yellow-900/20 dark:text-yellow-300">
+          <p className="font-semibold">Modo offline activo</p>
+          <p className="text-xs mt-1">
+            Solo ingrese el DNI del trabajador; nombre y puesto se completarán al sincronizar.
+            No recargue la página sin conexión.
+            {pendientesCount > 0 && ` ${pendientesCount} ficha(s) pendiente(s) de sincronizar.`}
+          </p>
+        </div>
+      )}
+
+      {errorCatalogo && !apiOnline && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
+          {errorCatalogo}
+        </div>
+      )}
+
+      {syncMsg && (
+        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-700/40 dark:bg-blue-900/20 dark:text-blue-300">
+          {syncMsg}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Card principal */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
@@ -235,7 +436,7 @@ export default function CampoPage() {
           <div>
             <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Seleccionar Agente de Higiene ({agentes.length} de 17)
+              Seleccionar Agente de Higiene ({agentes.length} de {TOTAL_AGENTES_MONITOREO})
             </label>
             <select
               value={agenteId}
@@ -277,35 +478,62 @@ export default function CampoPage() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">DNI o Código de Trabajador</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  DNI del trabajador <span className="text-gray-400">(máx. 8 dígitos)</span>
+                </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
                     value={dniEvaluado}
-                    onChange={e => setDniEvaluado(e.target.value)}
-                    placeholder="45670001"
+                    onChange={e => handleDniChange(e.target.value)}
+                    onBlur={() => {
+                      if (apiOnline && DNI_REGEX.test(dniEvaluado) && !personalId) {
+                        void buscarPersonal(dniEvaluado);
+                      }
+                    }}
+                    placeholder={DNI_DEMO_CAMPO}
+                    maxLength={DNI_MAX_DIGITOS}
+                    pattern="\d{1,8}"
+                    title="DNI numérico de hasta 8 dígitos"
                     required
                     className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                     type="button"
-                    onClick={buscarPersonal}
-                    disabled={buscandoPersonal}
-                    className="px-3 py-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700/50 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                    onClick={() => void buscarPersonal()}
+                    disabled={buscandoPersonal || !apiOnline}
+                    title={apiOnline ? 'Buscar trabajador' : 'Disponible con conexión'}
+                    className="px-3 py-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700/50 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                   </button>
                 </div>
+                {errorDni && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errorDni}</p>
+                )}
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {apiOnline ? (
+                    <>
+                      Al ingresar el DNI se valida automáticamente (ej.{' '}
+                      <span className="font-mono">{DNI_DEMO_CAMPO}</span>).
+                    </>
+                  ) : (
+                    <>Offline: ingrese solo el DNI. Nombre y puesto se cargarán al sincronizar.</>
+                  )}
+                </p>
               </div>
+              {apiOnline && (
+              <>
               <div>
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Nombre Completo</label>
                 <input
                   type="text"
                   value={nombreEvaluado}
-                  onChange={e => setNombreEvaluado(e.target.value)}
+                  readOnly
                   placeholder="Se autocompleta al buscar"
                   required
-                  readOnly
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-slate-900/30 text-gray-800 dark:text-white outline-none"
                 />
               </div>
@@ -314,12 +542,13 @@ export default function CampoPage() {
                 <input
                   type="text"
                   value={puestoEvaluado}
-                  onChange={e => setPuestoEvaluado(e.target.value)}
-                  placeholder="Operador de Volquete"
                   readOnly
+                  placeholder="Se autocompleta al buscar"
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-slate-900/30 text-gray-800 dark:text-white outline-none"
                 />
               </div>
+              </>
+              )}
               <div>
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Área / Sede</label>
                 <input
@@ -401,46 +630,54 @@ export default function CampoPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Valor Mínimo (Lmin)</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  Valor Mínimo (Lmin) <span className="text-gray-400">({configMedicion.unidad})</span>
+                </label>
                 <input
                   type="number"
-                  step="0.0001"
+                  step={configMedicion.step}
                   value={valorMin}
                   onChange={e => setValorMin(e.target.value)}
-                  placeholder="dB"
+                  placeholder={configMedicion.placeholder}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Valor Máximo (Lmax)</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  Valor Máximo (Lmax) <span className="text-gray-400">({configMedicion.unidad})</span>
+                </label>
                 <input
                   type="number"
-                  step="0.0001"
+                  step={configMedicion.step}
                   value={valorMax}
                   onChange={e => setValorMax(e.target.value)}
-                  placeholder="dB"
+                  placeholder={configMedicion.placeholder}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Valor Pico (Lpeak)</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  Valor Pico (Lpeak) <span className="text-gray-400">({configMedicion.unidad})</span>
+                </label>
                 <input
                   type="number"
-                  step="0.0001"
+                  step={configMedicion.step}
                   value={valorPico}
                   onChange={e => setValorPico(e.target.value)}
-                  placeholder="dB"
+                  placeholder={configMedicion.placeholder}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">TWA (8 horas)</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  TWA (8 horas) <span className="text-gray-400">({configMedicion.unidad})</span>
+                </label>
                 <input
                   type="number"
-                  step="0.0001"
+                  step={configMedicion.step}
                   value={valorTwa}
                   onChange={e => setValorTwa(e.target.value)}
-                  placeholder="dB"
+                  placeholder={configMedicion.placeholder}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -475,7 +712,7 @@ export default function CampoPage() {
         {/* Éxito */}
         {exito && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
-            <p className="font-bold mb-1">✓ Ficha guardada {online ? 'y sincronizada correctamente' : 'localmente (se sincronizará al recuperar conexión)'}</p>
+            <p className="font-bold mb-1">✓ Ficha guardada {apiOnline ? 'y sincronizada correctamente' : 'localmente (nombre y puesto se completarán al sincronizar)'}</p>
             <p className="text-xs text-green-600 dark:text-green-500">
               Para registrar otra ficha, completa: <span className="font-semibold">Datos del Trabajador</span>, <span className="font-semibold">Parámetros de la Medición</span> (Hora inicio/fin, valores). El agente, proyecto y equipo se mantienen.
             </p>
@@ -485,8 +722,8 @@ export default function CampoPage() {
         {/* Submit */}
         <button
           type="submit"
-          disabled={guardando || !agenteId || !equipoId || !proyectoId || !personalId}
-          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold text-sm shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-blue-500/40 transition-all flex items-center justify-center gap-2"
+          disabled={guardando || !puedeGuardar}
+          className="w-full py-3.5 rounded-xl bg-linear-to-r from-blue-600 to-cyan-500 text-white font-bold text-sm shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-blue-500/40 transition-all flex items-center justify-center gap-2"
         >
           {guardando ? (
             <>
