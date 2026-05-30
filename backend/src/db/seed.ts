@@ -134,11 +134,11 @@ async function seed() {
 
   // ── 4. Agentes de monitoreo (17 agentes) ───────────────────────────────────
   await db.insert(agentesMonitoreo).values([
-    { nombre: 'Ruido Ocupacional',              metaPuntosPorDia: '5' },
-    { nombre: 'Ruido de Impacto',               metaPuntosPorDia: '5' },
+    { nombre: 'Dosimetría',                     metaPuntosPorDia: '5' },
+    { nombre: 'Sonometría',                     metaPuntosPorDia: '5' },
     { nombre: 'Vibración Cuerpo Completo',      metaPuntosPorDia: '4' },
     { nombre: 'Vibración Mano-Brazo',           metaPuntosPorDia: '4' },
-    { nombre: 'Polvo Respirable (Sílice)',      metaPuntosPorDia: '5' },
+    { nombre: 'Sílice',                         metaPuntosPorDia: '5' },
     { nombre: 'Polvo Inhalable Total',          metaPuntosPorDia: '5' },
     { nombre: 'Humos Metálicos',                metaPuntosPorDia: '4' },
     { nombre: 'Gases y Vapores',                metaPuntosPorDia: '4' },

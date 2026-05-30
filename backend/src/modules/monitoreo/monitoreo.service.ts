@@ -75,7 +75,18 @@ export class MonitoreoService {
     return baseQuery;
   }
 
+  private validarDniTrabajador(dni: string): string {
+    const normalizado = dni.trim();
+    if (!/^\d{1,8}$/.test(normalizado)) {
+      throw new BadRequestException(
+        'El DNI debe ser numérico y tener como máximo 8 dígitos',
+      );
+    }
+    return normalizado;
+  }
+
   async buscarPersonalPorDni(dni: string) {
+    const dniNorm = this.validarDniTrabajador(dni);
     const rows = await this.db
       .select({
         id: personal.id,
@@ -85,7 +96,7 @@ export class MonitoreoService {
         cargo: personal.cargo,
       })
       .from(personal)
-      .where(and(eq(personal.activo, true), eq(personal.dni, dni)))
+      .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
       .limit(1);
 
     if (!rows.length) throw new NotFoundException('Personal no encontrado con ese DNI');
@@ -104,6 +115,12 @@ export class MonitoreoService {
   }
 
   async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
+    if (!dto.personalId) {
+      throw new BadRequestException('El personal evaluado es obligatorio');
+    }
+    if (!dto.nombreEvaluado?.trim()) {
+      throw new BadRequestException('El nombre del trabajador evaluado es obligatorio');
+    }
     const [ficha] = await this.db
       .insert(fichasMonitoreo)
       .values({
@@ -563,9 +580,48 @@ export class MonitoreoService {
   async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {
     const results: Awaited<ReturnType<typeof this.crearFicha>>[] = [];
     for (const dto of fichas) {
-      const ficha = await this.crearFicha(dto, usuarioId);
+      const resuelta = await this.resolverPersonalParaSync(dto);
+      const ficha = await this.crearFicha(
+        { ...resuelta, pendienteOffline: true },
+        usuarioId,
+      );
       results.push(ficha);
     }
     return { sincronizadas: results.length, fichas: results };
+  }
+
+  private async resolverPersonalParaSync(
+    dto: CrearFichaDto,
+  ): Promise<CrearFichaDto> {
+    const encontrado = await this.buscarPersonalPorDni(dto.dniEvaluado);
+    const nombreEvaluado = `${encontrado.nombres} ${encontrado.apellidos}`.trim();
+    if (!nombreEvaluado) {
+      throw new BadRequestException(
+        `El personal con DNI ${dto.dniEvaluado} no tiene nombre registrado`,
+      );
+    }
+    return {
+      proyectoId: dto.proyectoId,
+      equipoId: dto.equipoId,
+      agenteId: dto.agenteId,
+      fechaCampo: dto.fechaCampo,
+      horaInicio: dto.horaInicio,
+      horaFin: dto.horaFin,
+      dniEvaluado: dto.dniEvaluado,
+      personalId: encontrado.id,
+      nombreEvaluado,
+      puestoEvaluado: encontrado.cargo ?? undefined,
+      areaEvaluado: dto.areaEvaluado,
+      valorMin: dto.valorMin,
+      valorMax: dto.valorMax,
+      valorPico: dto.valorPico,
+      valorTwa: dto.valorTwa,
+      unidad: dto.unidad,
+      limitePermisible: dto.limitePermisible,
+      superaLimite: dto.superaLimite,
+      puntoMonitoreo: dto.puntoMonitoreo,
+      notasCampo: dto.notasCampo,
+      pendienteOffline: true,
+    };
   }
 }
