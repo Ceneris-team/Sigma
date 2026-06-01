@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, desc, and, ilike, getTableColumns } from 'drizzle-orm';
+import { eq, desc, and, ilike, getTableColumns, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
 import { existsSync, unlinkSync } from 'fs';
@@ -18,6 +18,8 @@ import { certificadosCalibracion, equipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
+import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 
@@ -619,6 +621,292 @@ export class MonitoreoService {
       if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
       throw new BadRequestException(msg);
     }
+  }
+
+  private calcularEstadoCaptura(firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>) {
+    const trabajador = firmas.trabajador_evaluado;
+    const soma = firmas.soma;
+    const capT =
+      trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
+    const capS = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
+    if (capT && capS) return 'capturada' as const;
+    if (capT || capS) return 'parcial' as const;
+    return 'pendiente' as const;
+  }
+
+  async listarFirmasFicha(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    return this.db
+      .select({
+        id: fichaFirmas.id,
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        dniFirmante: fichaFirmas.dniFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmadoEn: fichaFirmas.firmadoEn,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+  }
+
+  async listarFichasFirmasPendientes() {
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        estadoFicha: fichasMonitoreo.estado,
+        fichaCreada: fichasMonitoreo.createdAt,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
+
+    const ids = fichas.map((f) => f.fichaId);
+    const firmasRows = ids.length
+      ? await this.db
+          .select({
+            fichaId: fichaFirmas.fichaId,
+            rolFirmante: fichaFirmas.rolFirmante,
+            estadoFirma: fichaFirmas.estadoFirma,
+            nombreFirmante: fichaFirmas.nombreFirmante,
+            firmadoEn: fichaFirmas.firmadoEn,
+            firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+          })
+          .from(fichaFirmas)
+          .where(inArray(fichaFirmas.fichaId, ids))
+      : [];
+
+    const firmasPorFicha = new Map<
+      string,
+      Record<
+        string,
+        {
+          estadoFirma: string;
+          nombreFirmante: string | null;
+          firmadoEn: string | null;
+          firmaImagenUrl: string | null;
+        }
+      >
+    >();
+
+    for (const ff of firmasRows) {
+      const map = firmasPorFicha.get(ff.fichaId) ?? {};
+      map[ff.rolFirmante] = {
+        estadoFirma: ff.estadoFirma,
+        nombreFirmante: ff.nombreFirmante,
+        firmadoEn: ff.firmadoEn,
+        firmaImagenUrl: ff.firmaImagenUrl,
+      };
+      firmasPorFicha.set(ff.fichaId, map);
+    }
+
+    const items = fichas.map((f) => {
+      const firmas = firmasPorFicha.get(f.fichaId) ?? {};
+      return {
+        fichaId: f.fichaId,
+        fechaCampo: String(f.fechaCampo),
+        horaInicio: String(f.horaInicio),
+        horaFin: String(f.horaFin),
+        dniEvaluado: f.dniEvaluado,
+        nombreEvaluado: f.nombreEvaluado,
+        estadoFicha: f.estadoFicha,
+        fichaCreada: f.fichaCreada,
+        proyectoCodigo: f.proyectoCodigo,
+        proyectoNombre: f.proyectoNombre,
+        agenteNombre: f.agenteNombre,
+        firmas,
+        estadoCaptura: this.calcularEstadoCaptura(firmas),
+      };
+    });
+
+    return {
+      pendientes: items.filter((i) => i.estadoCaptura !== 'capturada'),
+      capturadas: items.filter((i) => i.estadoCaptura === 'capturada'),
+    };
+  }
+
+  async obtenerContextoFirmas(fichaId: string) {
+    const rows = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
+    const firmas = await this.listarFirmasFicha(fichaId);
+    return { ficha: rows[0], firmas };
+  }
+
+  async guardarFirmas(fichaId: string, dto: GuardarFirmasDto) {
+    const [ficha] = await this.assertFichaExiste(fichaId);
+    const ahora = new Date().toISOString();
+    const roles = new Set<string>();
+
+    for (const entrada of dto.firmas) {
+      if (roles.has(entrada.rolFirmante)) {
+        throw new BadRequestException(`Firma duplicada para el rol ${entrada.rolFirmante}`);
+      }
+      roles.add(entrada.rolFirmante);
+
+      const url = guardarImagenFirmaPng(entrada.imagenBase64, fichaId, entrada.rolFirmante);
+      const nombreFirmante =
+        entrada.nombreFirmante?.trim() ||
+        (entrada.rolFirmante === 'trabajador_evaluado' ? ficha.nombreEvaluado : undefined) ||
+        null;
+      const dniFirmante =
+        entrada.dniFirmante?.trim() ||
+        (entrada.rolFirmante === 'trabajador_evaluado' ? ficha.dniEvaluado : null);
+
+      await this.db
+        .insert(fichaFirmas)
+        .values({
+          fichaId,
+          rolFirmante: entrada.rolFirmante,
+          nombreFirmante,
+          dniFirmante,
+          firmaImagenUrl: url,
+          estadoFirma: 'capturada',
+          firmadoEn: ahora,
+        })
+        .onConflictDoUpdate({
+          target: [fichaFirmas.fichaId, fichaFirmas.rolFirmante],
+          set: {
+            nombreFirmante,
+            dniFirmante,
+            firmaImagenUrl: url,
+            estadoFirma: 'capturada',
+            firmadoEn: ahora,
+          },
+        });
+    }
+
+    const capturadas = await this.db
+      .select({ rol: fichaFirmas.rolFirmante })
+      .from(fichaFirmas)
+      .where(
+        and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
+      );
+
+    if (
+      capturadas.some((f) => f.rol === 'trabajador_evaluado') &&
+      capturadas.some((f) => f.rol === 'soma')
+    ) {
+      await this.db
+        .update(fichasMonitoreo)
+        .set({ estado: 'completa' })
+        .where(eq(fichasMonitoreo.id, fichaId));
+    }
+
+    return this.listarFirmasFicha(fichaId);
+  }
+
+  async marcarFirmasPendiente(fichaId: string, dto: FirmasPendienteDto) {
+    const [ficha] = await this.assertFichaExiste(fichaId);
+    const pendientes = [
+      {
+        rolFirmante: 'trabajador_evaluado' as const,
+        nombreFirmante: ficha.nombreEvaluado,
+        dniFirmante: ficha.dniEvaluado,
+      },
+      {
+        rolFirmante: 'soma' as const,
+        nombreFirmante: dto.nombreSoma?.trim() || null,
+        dniFirmante: null,
+      },
+    ];
+
+    for (const p of pendientes) {
+      await this.db
+        .insert(fichaFirmas)
+        .values({
+          fichaId,
+          rolFirmante: p.rolFirmante,
+          nombreFirmante: p.nombreFirmante,
+          dniFirmante: p.dniFirmante,
+          firmaImagenUrl: null,
+          estadoFirma: 'pendiente',
+          firmadoEn: null,
+        })
+        .onConflictDoUpdate({
+          target: [fichaFirmas.fichaId, fichaFirmas.rolFirmante],
+          set: {
+            nombreFirmante: p.nombreFirmante,
+            dniFirmante: p.dniFirmante,
+            firmaImagenUrl: null,
+            estadoFirma: 'pendiente',
+            firmadoEn: null,
+          },
+        });
+    }
+
+    return this.listarFirmasFicha(fichaId);
+  }
+
+  async listarFirmasInforme(proyectoId: string, agenteId: string) {
+    const fichas = await this.db
+      .select({ id: fichasMonitoreo.id })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+        ),
+      );
+
+    if (!fichas.length) return [];
+
+    const ids = fichas.map((f) => f.id);
+    return this.db
+      .select({
+        fichaId: fichaFirmas.fichaId,
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        dniFirmante: fichaFirmas.dniFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmadoEn: fichaFirmas.firmadoEn,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+      })
+      .from(fichaFirmas)
+      .innerJoin(fichasMonitoreo, eq(fichaFirmas.fichaId, fichasMonitoreo.id))
+      .where(
+        and(inArray(fichaFirmas.fichaId, ids), eq(fichaFirmas.estadoFirma, 'capturada')),
+      )
+      .orderBy(desc(fichasMonitoreo.fechaCampo), fichaFirmas.rolFirmante);
+  }
+
+  private async assertFichaExiste(fichaId: string) {
+    const rows = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
+    return rows;
   }
 
   async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {

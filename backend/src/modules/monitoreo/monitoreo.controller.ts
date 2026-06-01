@@ -20,6 +20,7 @@ import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { Public } from '../auth/decorators/public.decorator';
 
@@ -58,6 +59,11 @@ export class MonitoreoController {
   @Get('fichas')
   listarFichas(@Query('proyecto_id') proyectoId?: string) {
     return this.monitoreoService.listarFichas(proyectoId);
+  }
+
+  @Get('fichas/firmas-pendientes')
+  listarFichasFirmasPendientes() {
+    return this.monitoreoService.listarFichasFirmasPendientes();
   }
 
   @Get('fichas/:id')
@@ -128,6 +134,31 @@ export class MonitoreoController {
     @Param('archivoId', ParseUUIDPipe) archivoId: string,
   ) {
     return this.monitoreoService.procesarArchivoEquipo(fichaId, archivoId);
+  }
+
+  @Get('fichas/:id/firmas/contexto')
+  contextoFirmas(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerContextoFirmas(id);
+  }
+
+  @Get('fichas/:id/firmas')
+  listarFirmas(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.listarFirmasFicha(id);
+  }
+
+  @Post('fichas/:id/firmas')
+  @HttpCode(HttpStatus.OK)
+  guardarFirmas(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarFirmasDto) {
+    return this.monitoreoService.guardarFirmas(id, dto);
+  }
+
+  @Post('fichas/:id/firmas/pendiente')
+  @HttpCode(HttpStatus.OK)
+  marcarFirmasPendiente(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FirmasPendienteDto,
+  ) {
+    return this.monitoreoService.marcarFirmasPendiente(id, dto);
   }
 
   @Post('fichas/sync')

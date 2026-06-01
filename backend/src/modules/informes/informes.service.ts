@@ -7,6 +7,7 @@ import * as path from 'path';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { PdfGeneratorService } from './services/pdf-generator.service';
+import { MonitoreoService } from '../monitoreo/monitoreo.service';
 import { GenerarInformeDto, PrevisualizarInformeDto } from './dto/generar-informe.dto';
 import { AprobarInformeDto } from './dto/aprobar-informe.dto';
 
@@ -32,7 +33,25 @@ export class InformesService {
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfGenerator: PdfGeneratorService,
+    private readonly monitoreoService: MonitoreoService,
   ) {}
+
+  private async firmasParaInforme(proyectoId: string, agenteId: string) {
+    const rows = await this.monitoreoService.listarFirmasInforme(proyectoId, agenteId);
+    return rows
+      .filter((r) => r.firmaImagenUrl)
+      .map((r) => ({
+        fichaId: r.fichaId,
+        rolFirmante: r.rolFirmante,
+        nombreFirmante: r.nombreFirmante,
+        dniFirmante: r.dniFirmante,
+        firmaImagenUrl: r.firmaImagenUrl!,
+        firmadoEn: r.firmadoEn ? String(r.firmadoEn) : null,
+        fechaCampo: String(r.fechaCampo),
+        nombreEvaluado: r.nombreEvaluado,
+        dniEvaluado: r.dniEvaluado,
+      }));
+  }
 
   /* ═══════════════════════════════════════════════════════════════════════
      LISTAR informes por proyecto
@@ -214,6 +233,7 @@ export class InformesService {
         valorTwa: f.valorTwa ? String(f.valorTwa) : null,
         limitePermisible: f.limitePermisible ? String(f.limitePermisible) : null,
       })),
+      firmas: await this.firmasParaInforme(proyectoId, agenteId),
       generadoPor: usuarioNombre,
       generadoEn: new Date().toISOString(),
     };
@@ -382,6 +402,7 @@ export class InformesService {
         valorTwa: f.valorTwa ? String(f.valorTwa) : null,
         limitePermisible: f.limitePermisible ? String(f.limitePermisible) : null,
       })),
+      firmas: await this.firmasParaInforme(proyectoId, agenteId),
       generadoPor: usuarioNombre,
       generadoEn: new Date().toISOString(),
       esPrevisualizacion: true,

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
 import {
   configMedicionPorAgente,
@@ -72,27 +73,20 @@ function catalogoOfflineIncompleto(): boolean {
   return !agentes?.length || !proyectos?.length || !equipos?.length;
 }
 
+interface FichaCreada {
+  id: string;
+}
+
 export default function CampoPage() {
-  const [agentes, setAgentes] = useState<Agente[]>(
-    () => readCatalogoCache<Agente[]>(CACHE_KEYS.agentes) ?? [],
-  );
-  const [equipos, setEquipos] = useState<Equipo[]>(
-    () => readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos) ?? [],
-  );
-  const [proyectos, setProyectos] = useState<Proyecto[]>(
-    () => readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos) ?? [],
-  );
+  const router = useRouter();
+  const [agentes, setAgentes] = useState<Agente[]>([]);
+  const [equipos, setEquipos] = useState<Equipo[]>([]);
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [apiOnline, setApiOnline] = useState(true);
-  const [pendientesCount, setPendientesCount] = useState(
-    () => getFichasPendientes().length,
-  );
+  const [pendientesCount, setPendientesCount] = useState(0);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
-  const [errorCatalogo, setErrorCatalogo] = useState<string | null>(() =>
-    catalogoOfflineIncompleto()
-      ? 'Sin catálogo local. Abra esta página con conexión al menos una vez antes de trabajar offline.'
-      : null,
-  );
+  const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
 
@@ -264,6 +258,28 @@ export default function CampoPage() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const cachedAgentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
+      const cachedEquipos = readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos);
+      const cachedProyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
+      if (cachedAgentes?.length) setAgentes(cachedAgentes);
+      if (cachedEquipos?.length) setEquipos(cachedEquipos);
+      if (cachedProyectos?.length) setProyectos(cachedProyectos);
+      setPendientesCount(getFichasPendientes().length);
+      if (catalogoOfflineIncompleto()) {
+        setErrorCatalogo(
+          'Sin catálogo local. Abra esta página con conexión al menos una vez antes de trabajar offline.',
+        );
+      }
+      void pingApi().then((ok) => {
+        setApiOnline(ok);
+        if (ok) void refrescarCatalogoOnline();
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refrescarCatalogoOnline]);
+
+  useEffect(() => {
     let wasOnline = false;
     return subscribeConnectivity((ok) => {
       setApiOnline(ok);
@@ -348,13 +364,15 @@ export default function CampoPage() {
     }
 
     try {
-      await apiFetch('/monitoreo/fichas', {
+      const creada = await apiFetch<FichaCreada>('/monitoreo/fichas', {
         method: 'POST',
         body: { ...ficha, personalId: trabajadorId, pendienteOffline: false },
       });
-      setExito(true);
       resetForm();
-    } catch { /* error */ }
+      router.push(`/campo/firmas/${creada.id}`);
+    } catch {
+      /* error */
+    }
     setGuardando(false);
   };
 
@@ -387,6 +405,12 @@ export default function CampoPage() {
         <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Monitoreo</h1>
         <div className="flex items-center gap-2">
           <Link
+            href="/campo/firmas-pendientes"
+            className="text-xs font-medium px-3 py-1 rounded-full border border-amber-200 text-amber-800 bg-amber-50 dark:border-amber-700/50 dark:text-amber-300 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30"
+          >
+            Firmas pendientes
+          </Link>
+          <Link
             href="/campo/carga-data"
             className="text-xs font-medium px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-blue-100 dark:hover:bg-cyan-900/30"
           >
@@ -405,7 +429,7 @@ export default function CampoPage() {
         </div>
       </div>
 
-      {!apiOnline && (
+      {mounted && !apiOnline && (
         <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700/40 dark:bg-yellow-900/20 dark:text-yellow-300">
           <p className="font-semibold">Modo offline activo</p>
           <p className="text-xs mt-1">
@@ -416,7 +440,7 @@ export default function CampoPage() {
         </div>
       )}
 
-      {errorCatalogo && !apiOnline && (
+      {mounted && errorCatalogo && !apiOnline && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
           {errorCatalogo}
         </div>
@@ -710,11 +734,15 @@ export default function CampoPage() {
         </div>
 
         {/* Éxito */}
-        {exito && (
+        {exito && !apiOnline && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
-            <p className="font-bold mb-1">✓ Ficha guardada {apiOnline ? 'y sincronizada correctamente' : 'localmente (nombre y puesto se completarán al sincronizar)'}</p>
+            <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
             <p className="text-xs text-green-600 dark:text-green-500">
-              Para registrar otra ficha, completa: <span className="font-semibold">Datos del Trabajador</span>, <span className="font-semibold">Parámetros de la Medición</span> (Hora inicio/fin, valores). El agente, proyecto y equipo se mantienen.
+              Sincronice con conexión y complete firmas en{' '}
+              <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+                Firmas pendientes
+              </Link>
+              .
             </p>
           </div>
         )}

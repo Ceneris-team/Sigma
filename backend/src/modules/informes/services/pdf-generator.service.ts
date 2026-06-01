@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import PDFDocument from 'pdfkit';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -38,10 +40,23 @@ export interface AgenteData {
   descripcion: string | null;
 }
 
+export interface FirmaInformeData {
+  fichaId: string;
+  rolFirmante: string;
+  nombreFirmante: string | null;
+  dniFirmante: string | null;
+  firmaImagenUrl: string;
+  firmadoEn: string | null;
+  fechaCampo: string;
+  nombreEvaluado: string;
+  dniEvaluado: string;
+}
+
 export interface InformePayload {
   proyecto: ProyectoData;
   agente: AgenteData;
   fichas: FichaData[];
+  firmas?: FirmaInformeData[];
   generadoPor: string;
   generadoEn: string;
   esPrevisualizacion?: boolean;
@@ -106,6 +121,10 @@ export class PdfGeneratorService {
 
     if (p.fichas.length === 0) {
       y = this._drawNoDataMessage(doc, y);
+    }
+
+    if (p.firmas && p.firmas.length > 0) {
+      y = this._drawFirmasSection(doc, y, p);
     }
 
     this._drawFooter(doc, p);
@@ -281,6 +300,96 @@ export class PdfGeneratorService {
     });
 
     return y + 12;
+  }
+
+  /* ── FIRMAS DIGITALES ────────────────────────────────────────────────── */
+
+  private _drawFirmasSection(doc: PDFKit.PDFDocument, y: number, p: InformePayload): number {
+    const firmas = p.firmas ?? [];
+    if (firmas.length === 0) return y;
+
+    if (y > PAGE.h - 280) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+
+    doc.fillColor(COLORS.navy).fontSize(11).font('Helvetica-Bold');
+    doc.text('VALIDACIÓN DE CAMPO — FIRMAS DIGITALES', PAGE.margin, y);
+    y += 20;
+
+    const porFicha = new Map<string, FirmaInformeData[]>();
+    for (const f of firmas) {
+      const list = porFicha.get(f.fichaId) ?? [];
+      list.push(f);
+      porFicha.set(f.fichaId, list);
+    }
+
+    for (const [, grupo] of porFicha) {
+      const ref = grupo[0];
+      const trabajador = grupo.find((g) => g.rolFirmante === 'trabajador_evaluado');
+      const soma = grupo.find((g) => g.rolFirmante === 'soma');
+      const blockH = 130;
+
+      if (y + blockH > PAGE.h - PAGE.margin - 40) {
+        doc.addPage();
+        y = PAGE.margin;
+      }
+
+      doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica-Bold');
+      doc.text(
+        `Ficha ${this._fmtDateShort(ref.fechaCampo)} — ${ref.nombreEvaluado} (DNI ${ref.dniEvaluado})`,
+        PAGE.margin,
+        y,
+      );
+      y += 14;
+
+      const colW = (USABLE_W - 12) / 2;
+      const roles = [
+        { label: 'Trabajador evaluado', data: trabajador },
+        { label: 'Responsable SOMA', data: soma },
+      ];
+
+      roles.forEach((rol, i) => {
+        const x = PAGE.margin + i * (colW + 12);
+        doc.roundedRect(x, y, colW, blockH - 18, 3).stroke(COLORS.grayLight);
+        doc.fillColor(COLORS.navy).fontSize(8).font('Helvetica-Bold');
+        doc.text(rol.label, x + 8, y + 8, { width: colW - 16 });
+
+        if (rol.data?.firmaImagenUrl) {
+          const filePath = this._resolveUploadPath(rol.data.firmaImagenUrl);
+          if (existsSync(filePath)) {
+            try {
+              doc.image(filePath, x + 8, y + 22, {
+                width: colW - 16,
+                height: 58,
+                fit: [colW - 16, 58],
+              });
+            } catch {
+              doc.fillColor(COLORS.grayMedium).fontSize(7).font('Helvetica');
+              doc.text('Imagen no disponible', x + 8, y + 40, { width: colW - 16 });
+            }
+          }
+          doc.fillColor(COLORS.grayDark).fontSize(7).font('Helvetica');
+          doc.text(rol.data.nombreFirmante || ref.nombreEvaluado, x + 8, y + 86, {
+            width: colW - 16,
+          });
+          if (rol.data.firmadoEn) {
+            doc.fillColor(COLORS.grayMedium).fontSize(6.5);
+            doc.text(this._fmtDateTime(rol.data.firmadoEn), x + 8, y + 98, {
+              width: colW - 16,
+            });
+          }
+        }
+      });
+
+      y += blockH + 10;
+    }
+
+    return y + 8;
+  }
+
+  private _resolveUploadPath(url: string): string {
+    return join(process.cwd(), url.replace(/^\//, ''));
   }
 
   /* ── NO DATA ─────────────────────────────────────────────────────────── */
