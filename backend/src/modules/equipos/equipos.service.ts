@@ -386,6 +386,43 @@ export class EquiposService {
     return this.getTiposEquipo();
   }
 
+  // ─── Buscar equipo por número de serie (para autocompletar ficha) ───────────
+
+  async buscarPorSerial(numeroSerie: string) {
+    const [equipo] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        tipoEquipo: tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(eq(equipos.numeroSerie, numeroSerie))
+      .limit(1);
+
+    if (!equipo) return null;
+
+    // Traer última calibración si existe
+    const [certificado] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        fechaCalibracion: certificadosCalibracion.fechaCalibracion,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+      })
+      .from(certificadosCalibracion)
+      .where(eq(certificadosCalibracion.equipoId, equipo.id))
+      .orderBy(desc(certificadosCalibracion.fechaCalibracion))
+      .limit(1);
+
+    return { ...equipo, certificado: certificado ?? null };
+  }
+
   // ─── Crear equipo ─────────────────────────────────────────────────────────
 
   async crearEquipo(dto: CrearEquipoDto, usuarioId: string | null) {

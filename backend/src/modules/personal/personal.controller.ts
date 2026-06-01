@@ -79,6 +79,26 @@ export class PersonalController {
     return this.cenerisDbService.getTrabajadores(soloActivos);
   }
 
+  // ── Búsqueda para autocompletado de fichas ─────────────────────────────────
+
+  /**
+   * GET /personal/buscar?query=xxx
+   * Búsqueda libre por nombre, apellido o DNI (para autocompletar ficha).
+   */
+  @Get('personal/buscar')
+  buscar(@Query('query') query: string) {
+    return this.personalService.buscar(query);
+  }
+
+  /**
+   * GET /personal/buscar/:dni
+   * Busca un trabajador exacto por DNI para autocompletar.
+   */
+  @Get('personal/buscar/:dni')
+  buscarPorDni(@Param('dni') dni: string) {
+    return this.personalService.buscarPorDni(dni);
+  }
+
   // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
 
   /** GET /personal/:id/habilitaciones */

@@ -185,6 +185,62 @@ export class CenerisDbService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Trae todas las áreas de recursoshumanos_area */
+  async getAreas(): Promise<Map<string, string>> {
+    try {
+      const result = await this.pool.query<{ id: string; nombre: string }>(
+        `SELECT id::text AS id, nombre
+         FROM recursoshumanos_area
+         ORDER BY nombre`,
+      );
+      const map = new Map<string, string>();
+      for (const row of result.rows) {
+        map.set(row.id, row.nombre);
+      }
+      return map;
+    } catch (error) {
+      console.log('[SIGMA:CenerisDb] Error en getAreas:', error);
+      return new Map();
+    }
+  }
+
+  /** Trae todos los trabajadores activos con nombre de área (JOIN con recursoshumanos_area) */
+  async getTrabajadoresConAreas(): Promise<CenerisTrabajador[]> {
+    try {
+      const result = await this.pool.query<CenerisTrabajadorRaw>(
+        `SELECT
+          t.id::text,
+          t.dni,
+          t.nombres,
+          t.apellido_paterno,
+          t.apellido_materno,
+          t.cargo,
+          t.area_id::text,
+          t.fecha_ingreso,
+          t.fecha_cese,
+          t.fecha_nacimiento,
+          t.sexo,
+          t.email,
+          t.telefono,
+          t.aptitud_actual,
+          t.activo,
+          t.centro_costo_id::text,
+          t.empresa_id::text,
+          t.user_id::text,
+          t.sede_id::text,
+          t.es_jefe,
+          t.es_gerente
+        FROM recursoshumanos_trabajador t
+        WHERE t.activo = true
+        ORDER BY t.apellido_paterno, t.apellido_materno, t.nombres`,
+      );
+      return result.rows.map((row) => this.mapTrabajador(row));
+    } catch (error) {
+      console.log('[SIGMA:CenerisDb] Error en getTrabajadoresConAreas:', error);
+      return [];
+    }
+  }
+
   async getTrabajadores(soloActivos = true): Promise<CenerisTrabajador[]> {
     try {
       const whereClause = soloActivos ? 'WHERE t.activo = true' : '';

@@ -13,6 +13,7 @@ export type PersonalItem = {
   nombres: string;
   apellidos: string;
   cargo: string | null;
+  areaNombre: string | null;
   disponibilidad: DisponibilidadPersonal;
   diasDescansoAcumulados: string;
   fechaRetornoEstimada: string | null;
@@ -24,6 +25,12 @@ export type PersonalItem = {
   proyectoCodigo: string | null;
   proyectoFechaInicio: string | null;
   proyectoFechaFin: string | null;
+};
+
+export type PersonalItemConProyecto = PersonalItem & {
+  proyectoId?: string | null;
+  proyectoNombre?: string | null;
+  rolEnProyecto?: string | null;
 };
 
 export type PersonalResumen = {
@@ -152,4 +159,21 @@ export type CreateAjusteDescansoPayload = {
   personalId: string;
   delta: number;
   motivo: string;
+};
+
+/** Resultado del autocompletado por DNI (para fichas de campo) */
+export type PersonalAutocomplete = {
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  cargo: string | null;
+  areaNombre: string | null;
+  disponibilidad: DisponibilidadPersonal;
+  activo: boolean;
+  sedeId: string | null;
+  sedeNombre: string | null;
+  proyectoId?: string | null;
+  proyectoNombre?: string | null;
+  rolEnProyecto?: string | null;
 };

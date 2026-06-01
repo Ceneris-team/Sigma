@@ -96,6 +96,7 @@ export class PersonalService {
         nombres: personal.nombres,
         apellidos: personal.apellidos,
         cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
         disponibilidad: personal.disponibilidad,
         diasDescansoAcumulados: personal.diasDescansoAcumulados,
         fechaRetornoEstimada: personal.fechaRetornoEstimada,
@@ -146,6 +147,83 @@ export class PersonalService {
       porEstado: conteo,
       inactivo: inactivosRow?.count ?? 0,
     };
+  }
+
+  // ── Búsqueda para autocompletado en fichas ─────────────────────────────────
+
+  /**
+   * Busca un trabajador exacto por DNI para autocompletar la ficha.
+   */
+  async buscarPorDni(dni: string) {
+    const [row] = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        disponibilidad: personal.disponibilidad,
+        activo: personal.activo,
+        // Sede
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .where(eq(personal.dni, dni))
+      .limit(1);
+
+    if (!row) return null;
+
+    const [asignacion] = await this.db
+      .select({
+        proyectoId: proyectos.id,
+        proyectoNombre: proyectos.nombre,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
+      })
+      .from(proyectoPersonal)
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, row.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .limit(1);
+
+    return { ...row, ...asignacion };
+  }
+
+  /**
+   * Búsqueda libre por nombre, apellido o DNI.
+   * Devuelve hasta 20 resultados para el autocomplete del frontend.
+   */
+  async buscar(query: string) {
+    const term = `%${query}%`;
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        disponibilidad: personal.disponibilidad,
+        activo: personal.activo,
+        // Sede
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .where(
+        sql`(${personal.dni} ILIKE ${term} OR ${personal.nombres} ILIKE ${term} OR ${personal.apellidos} ILIKE ${term}) AND ${personal.activo} = true`,
+      )
+      .orderBy(personal.apellidos, personal.nombres)
+      .limit(20);
+
+    return rows;
   }
 
   // ── EMOs ──────────────────────────────────────────────────────────────────
