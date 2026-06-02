@@ -15,6 +15,13 @@ export type PersonalCache = {
   nombres: string;
   apellidos: string;
   cargo: string | null;
+  nombreCompleto?: string;
+  puestoReal?: string | null;
+  area?: string | null;
+  subArea?: string | null;
+  proyecto?: string | null;
+  proyectoId?: string | null;
+  codigoEquipo?: string | null;
 };
 
 function readJson<T>(key: string): T | null {
