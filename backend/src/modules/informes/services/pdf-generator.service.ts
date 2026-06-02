@@ -11,8 +11,8 @@ export interface FichaData {
   fechaCampo: string;
   horaInicio: string;
   horaFin: string;
-  nombreEvaluado: string;
-  dniEvaluado: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
   puestoEvaluado: string | null;
   areaEvaluado: string | null;
   puntoMonitoreo: string | null;
@@ -48,8 +48,8 @@ export interface FirmaInformeData {
   firmaImagenUrl: string;
   firmadoEn: string | null;
   fechaCampo: string;
-  nombreEvaluado: string;
-  dniEvaluado: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
 }
 
 export interface InformePayload {
@@ -267,7 +267,7 @@ export class PdfGeneratorService {
 
       const cells = [
         this._fmtDateShort(f.fechaCampo),
-        f.nombreEvaluado,
+        this._etiquetaEvaluado(f),
         `${f.puestoEvaluado || '-'} / ${f.areaEvaluado || '-'}`,
         f.puntoMonitoreo || '-',
         f.valorMin || '-',
@@ -337,7 +337,7 @@ export class PdfGeneratorService {
 
       doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica-Bold');
       doc.text(
-        `Ficha ${this._fmtDateShort(ref.fechaCampo)} — ${ref.nombreEvaluado} (DNI ${ref.dniEvaluado})`,
+        `Ficha ${this._fmtDateShort(ref.fechaCampo)} — ${this._etiquetaEvaluado(ref)} (DNI ${this._etiquetaDni(ref.dniEvaluado)})`,
         PAGE.margin,
         y,
       );
@@ -370,7 +370,7 @@ export class PdfGeneratorService {
             }
           }
           doc.fillColor(COLORS.grayDark).fontSize(7).font('Helvetica');
-          doc.text(rol.data.nombreFirmante || ref.nombreEvaluado, x + 8, y + 86, {
+          doc.text(rol.data.nombreFirmante || this._etiquetaEvaluado(ref), x + 8, y + 86, {
             width: colW - 16,
           });
           if (rol.data.firmadoEn) {
@@ -430,6 +430,17 @@ export class PdfGeneratorService {
   }
 
   /* ── UTILS ───────────────────────────────────────────────────────────── */
+
+  private _etiquetaEvaluado(f: {
+    nombreEvaluado: string | null;
+    puntoMonitoreo?: string | null;
+  }): string {
+    return f.nombreEvaluado?.trim() || f.puntoMonitoreo?.trim() || 'Punto físico';
+  }
+
+  private _etiquetaDni(dni: string | null): string {
+    return dni?.trim() || 'N/A';
+  }
 
   private _fmtDate(d: string): string {
     if (!d) return 'N/A';

@@ -3,6 +3,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 export const CACHE_KEYS = {
   agentes: 'campo_cache_v1_agentes',
   proyectos: 'campo_cache_v1_proyectos',
+  tiposEquipo: 'campo_cache_v1_tipos_equipo',
   equipos: 'campo_cache_v1_equipos',
   personal: 'campo_cache_v1_personal',
   pendientes: 'fichas_pendientes',

@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, gte, lte, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, gte, lte, inArray, isNull } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { ausencias } from '../../db/schema/personal';
@@ -435,6 +435,7 @@ export class AusenciasService {
         id: proyectoPersonal.id,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
         fechaInicio: proyectos.fechaInicio,
         fechaFin: proyectos.fechaFin,
         estado: proyectos.estado,
@@ -444,7 +445,8 @@ export class AusenciasService {
       .where(
         and(
           eq(proyectoPersonal.personalId, personalId),
-          eq(proyectos.estado, 'activo'),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          inArray(proyectos.estado, ['activo', 'en_planificacion', 'reprogramado']),
         ),
       )
       .orderBy(desc(proyectos.fechaInicio));

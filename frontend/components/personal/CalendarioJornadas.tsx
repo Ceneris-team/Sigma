@@ -6,8 +6,8 @@ import type { JornadaCampo } from '@/modules/personal/types';
 import type { EventoCalendario } from '@/components/personal/CalendarioDisponibilidad';
 import {
   ESTILOS_AUSENCIA,
-  LABEL_AUSENCIA,
-  obtenerEventoAusenciaDia,
+  obtenerEventoCalendarioDia,
+  tituloEventoCalendario,
 } from '@/components/personal/CalendarioDisponibilidad';
 
 interface CalendarioJornadasProps {
@@ -109,7 +109,7 @@ export default function CalendarioJornadas({
             return <div key={idx} className="aspect-square" />;
           }
           const isoFecha = fechaKeyLocal(anio, mes, dia);
-          const evAusencia = obtenerEventoAusenciaDia(isoFecha, eventosAusencia);
+          const evAusencia = obtenerEventoCalendarioDia(isoFecha, eventosAusencia);
           const esJornada = !evAusencia && jornadasMap.has(isoFecha);
           const esDescanso = !evAusencia && !esJornada && enDescanso(isoFecha);
           const esHoy = isoFecha === hoyKey;
@@ -118,9 +118,11 @@ export default function CalendarioJornadas({
           let ausenciaTitle: string | undefined;
           if (evAusencia) {
             const s = ESTILOS_AUSENCIA[evAusencia.categoria];
-            ausenciaCls = evAusencia.aprobada ? s.aprobada : s.pendiente;
-            const sync = evAusencia.fuente === 'sync_rrhh' ? ' · RRHH' : '';
-            ausenciaTitle = `${LABEL_AUSENCIA[evAusencia.categoria]}${evAusencia.aprobada ? '' : ' (pendiente)'}${sync}`;
+            ausenciaCls =
+              evAusencia.categoria === 'asignacion' || evAusencia.aprobada
+                ? s.aprobada
+                : s.pendiente;
+            ausenciaTitle = tituloEventoCalendario(evAusencia);
           }
 
           return (
@@ -179,12 +181,24 @@ export default function CalendarioJornadas({
           <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Período de descanso</span>
         </div>
         <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-green-600" />
+          <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Enfermedad</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-red-500" />
+          <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Emergencia</span>
+        </div>
+        <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-emerald-500" />
           <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Vacaciones</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-blue-500" />
           <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Permiso</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-violet-500" />
+          <span className="text-[10px] text-gray-500 dark:text-[#5a8ca8]">Asignación a proyecto</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm border border-dashed border-gray-400" />

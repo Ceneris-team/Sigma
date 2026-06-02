@@ -2,7 +2,7 @@
 // Auth: el navegador manda automáticamente la cookie HttpOnly `sigma_token`
 // gracias a `credentials: 'include'`. No leemos ni almacenamos el token en JS.
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { getApiUrl } from './api-url';
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -42,12 +42,22 @@ export async function apiFetch<T>(
   if (!isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    credentials: 'include',                                       // ← envía cookies cross-origin
-    body: isFormData ? (body as BodyInit) : body ? JSON.stringify(body) : undefined,
-  });
+  const url = `${getApiUrl()}${path}`;
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      credentials: 'include',
+      body: isFormData ? (body as BodyInit) : body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      `No se pudo conectar con el API (${url}). Verifique que el backend esté en ejecución (puerto 3001) y reinicie el frontend si cambió .env.local.`,
+    );
+  }
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
