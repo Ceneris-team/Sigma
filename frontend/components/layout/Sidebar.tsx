@@ -57,6 +57,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Personal',
         subItems: [
           { label: 'Ver personal',  href: '/personal' },
+          { label: 'Disponibilidad por periodo', href: '/personal/disponibilidad' },
           { label: 'Habilitaciones', href: '/personal/habilitaciones' },
           { label: 'Ver EMOs',      href: '/personal/emos' },
           { label: 'Alertas EMO',   href: '/personal/alertas' },
@@ -154,6 +155,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const isSubActive = (href: string) => {
     if (href === '/personal') {
       return pathname === '/personal';
+    }
+    if (href === '/personal/disponibilidad') {
+      return pathname === '/personal/disponibilidad';
     }
     if (href === '/equipos') {
       return pathname === '/equipos';

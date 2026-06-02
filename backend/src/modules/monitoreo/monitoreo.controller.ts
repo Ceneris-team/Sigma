@@ -7,12 +7,14 @@ import {
   Query,
   Body,
   Request,
+  Res,
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
@@ -35,12 +37,26 @@ export class MonitoreoController {
   }
 
   @Get('equipos')
-  buscarEquipos(@Query('q') query?: string) {
-    return this.monitoreoService.buscarEquipos(query);
+  buscarEquipos(
+    @Query('q') query?: string,
+    @Query('tipo_equipo_id') tipoEquipoId?: string,
+  ) {
+    return this.monitoreoService.buscarEquipos(query, tipoEquipoId);
+  }
+
+  @Get('personal/buscar')
+  buscarPersonalPorPrefijo(@Query('q') q?: string) {
+    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '');
   }
 
   @Get('personal/:dni')
   buscarPersonalPorDni(@Param('dni') dni: string) {
+    return this.monitoreoService.buscarPersonalPorDni(dni);
+  }
+
+  /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
+  @Get('headcount/:dni')
+  buscarHeadcountPorDni(@Param('dni') dni: string) {
     return this.monitoreoService.buscarPersonalPorDni(dni);
   }
 
@@ -59,6 +75,21 @@ export class MonitoreoController {
   @Get('fichas')
   listarFichas(@Query('proyecto_id') proyectoId?: string) {
     return this.monitoreoService.listarFichas(proyectoId);
+  }
+
+  @Get('fichas/export')
+  async exportarFichas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } =
+      await this.monitoreoService.exportarFichasExcel(proyectoId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   @Get('fichas/firmas-pendientes')

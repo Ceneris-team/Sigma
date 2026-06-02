@@ -1,16 +1,45 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { and, desc, eq, isNotNull, isNull, max, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes } from '../../db/schema/proyectos';
-import { jornadasCampo, ajustesDescanso } from '../../db/schema/personal';
+import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import type { QueryPersonalDto } from './dto/query-personal.dto';
 import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
+import type { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
+import {
+  calcularPeriodoDescansoProyectado,
+  etiquetaTipoAusencia,
+  fechasSolapan,
+} from './personal-disponibilidad.util';
+
+export type CategoriaDisponibilidadPeriodo = 'disponible' | 'advertencia' | 'no_disponible';
+
+export interface PersonalDisponibilidadPeriodoItem {
+  personalId: string;
+  nombres: string;
+  apellidos: string;
+  dni: string;
+  cargo: string | null;
+  sedeNombre: string | null;
+  disponibilidadActual: string;
+  categoria: CategoriaDisponibilidadPeriodo;
+  disponibleEnPeriodo: boolean;
+  motivos: string[];
+  ausenciasEnPeriodo: Array<{
+    tipo: string;
+    estado: string;
+    fechaInicio: string;
+    fechaFin: string;
+  }>;
+  descansoProyectado: { fechaInicio: string; fechaFin: string } | null;
+  proyectosSolapados: Array<{ proyectoId: string; nombre: string; fechaInicio: string; fechaFin: string }>;
+}
 
 // ── Tipos exportados ──────────────────────────────────────────────────────────
 
@@ -89,7 +118,7 @@ export class PersonalService {
       conditions.push(eq(personal.sedeId, query.sedeId));
     }
 
-    return this.db
+    const rows = await this.db
       .select({
         id: personal.id,
         dni: personal.dni,
@@ -121,6 +150,14 @@ export class PersonalService {
       .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .where(and(...conditions))
       .orderBy(personal.apellidos, personal.nombres);
+
+    // Un trabajador con varias asignaciones activas generaba filas duplicadas (mismo id).
+    const vistos = new Set<string>();
+    return rows.filter((row) => {
+      if (vistos.has(row.id)) return false;
+      vistos.add(row.id);
+      return true;
+    });
   }
 
   /** Retorna un resumen con conteo por estado de disponibilidad e inactivos */
@@ -146,6 +183,238 @@ export class PersonalService {
       porEstado: conteo,
       inactivo: inactivosRow?.count ?? 0,
     };
+  }
+
+  /**
+   * Planificación: disponibilidad del personal en un rango de fechas
+   * (ausencias, descanso proyectado, asignaciones a proyectos).
+   */
+  async consultarDisponibilidadPeriodo(dto: QueryDisponibilidadPeriodoDto) {
+    const { desde, hasta, sedeId, soloDisponibles } = dto;
+
+    if (hasta < desde) {
+      throw new BadRequestException(
+        'La fecha hasta no puede ser anterior a la fecha desde.',
+      );
+    }
+
+    const condiciones = [eq(personal.activo, true)];
+    if (sedeId) condiciones.push(eq(personal.sedeId, sedeId));
+
+    const trabajadores = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        disponibilidad: personal.disponibilidad,
+        diasDescansoAcumulados: personal.diasDescansoAcumulados,
+        fechaRetornoEstimada: personal.fechaRetornoEstimada,
+        sedeNombre: sedesMineras.nombre,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .where(and(...condiciones))
+      .orderBy(personal.apellidos, personal.nombres);
+
+    if (trabajadores.length === 0) {
+      return {
+        periodo: { desde, hasta },
+        resumen: { total: 0, disponibles: 0, conAdvertencia: 0, noDisponibles: 0 },
+        data: [] as PersonalDisponibilidadPeriodoItem[],
+      };
+    }
+
+    const ids = trabajadores.map((t) => t.id);
+
+    const ausenciasPeriodo = await this.db
+      .select({
+        personalId: ausencias.personalId,
+        tipo: ausencias.tipo,
+        estado: ausencias.estado,
+        fechaInicio: ausencias.fechaInicio,
+        fechaFin: ausencias.fechaFin,
+        motivo: ausencias.motivo,
+      })
+      .from(ausencias)
+      .where(
+        and(
+          inArray(ausencias.personalId, ids),
+          ne(ausencias.estado, 'rechazada'),
+          lte(ausencias.fechaInicio, hasta),
+          gte(ausencias.fechaFin, desde),
+        ),
+      );
+
+    const ausenciasPorPersonal = new Map<string, typeof ausenciasPeriodo>();
+    for (const a of ausenciasPeriodo) {
+      const lista = ausenciasPorPersonal.get(a.personalId) ?? [];
+      lista.push(a);
+      ausenciasPorPersonal.set(a.personalId, lista);
+    }
+
+    const asignacionesPeriodo = await this.db
+      .select({
+        personalId: proyectoPersonal.personalId,
+        proyectoId: proyectos.id,
+        proyectoNombre: proyectos.nombre,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(
+        and(
+          inArray(proyectoPersonal.personalId, ids),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          inArray(proyectos.estado, ['activo', 'en_planificacion', 'reprogramado']),
+          lte(proyectos.fechaInicio, hasta),
+          gte(proyectos.fechaFin, desde),
+        ),
+      );
+
+    const proyectosPorPersonal = new Map<
+      string,
+      Array<{
+        proyectoId: string;
+        nombre: string;
+        fechaInicio: string;
+        fechaFin: string;
+      }>
+    >();
+    for (const a of asignacionesPeriodo) {
+      const lista = proyectosPorPersonal.get(a.personalId) ?? [];
+      lista.push({
+        proyectoId: a.proyectoId,
+        nombre: a.proyectoNombre,
+        fechaInicio: a.fechaInicio,
+        fechaFin: a.fechaFin,
+      });
+      proyectosPorPersonal.set(a.personalId, lista);
+    }
+
+    const ultimasJornadas = await this.db
+      .select({
+        personalId: jornadasCampo.personalId,
+        maxFecha: max(jornadasCampo.fecha),
+      })
+      .from(jornadasCampo)
+      .where(inArray(jornadasCampo.personalId, ids))
+      .groupBy(jornadasCampo.personalId);
+
+    const ultimaJornadaMap = new Map(
+      ultimasJornadas.map((r) => [r.personalId, r.maxFecha as string | null]),
+    );
+
+    const data: PersonalDisponibilidadPeriodoItem[] = [];
+
+    for (const t of trabajadores) {
+      const motivos: string[] = [];
+      let categoria: CategoriaDisponibilidadPeriodo = 'disponible';
+
+      const ausenciasDel = (ausenciasPorPersonal.get(t.id) ?? []).map((a) => ({
+        tipo: a.tipo,
+        estado: a.estado,
+        fechaInicio: a.fechaInicio,
+        fechaFin: a.fechaFin,
+      }));
+
+      for (const a of ausenciasDel) {
+        const label = etiquetaTipoAusencia(a.tipo);
+        const rango = `${a.fechaInicio} – ${a.fechaFin}`;
+        if (a.estado === 'aprobada' || a.estado === 'aprobado_lider') {
+          categoria = 'no_disponible';
+          motivos.push(`${label} aprobada (${rango})`);
+        } else if (categoria !== 'no_disponible') {
+          categoria = 'advertencia';
+          const est =
+            a.estado === 'pendiente_rrhh' ? 'pendiente RRHH' : 'pendiente';
+          motivos.push(`${label} ${est} (${rango})`);
+        }
+      }
+
+      const diasAcum = parseFloat(t.diasDescansoAcumulados ?? '0');
+      const descansoProyectado = calcularPeriodoDescansoProyectado(
+        ultimaJornadaMap.get(t.id) ?? null,
+        diasAcum,
+      );
+
+      if (
+        descansoProyectado &&
+        fechasSolapan(
+          descansoProyectado.fechaInicio,
+          descansoProyectado.fechaFin,
+          desde,
+          hasta,
+        )
+      ) {
+        if (categoria === 'disponible') categoria = 'advertencia';
+        motivos.push(
+          `Descanso proyectado (${descansoProyectado.fechaInicio} – ${descansoProyectado.fechaFin})`,
+        );
+      }
+
+      if (
+        t.disponibilidad === 'descanso' &&
+        categoria === 'disponible' &&
+        !descansoProyectado
+      ) {
+        categoria = 'advertencia';
+        motivos.push('Estado actual: en descanso (régimen)');
+      }
+
+      if (
+        t.disponibilidad === 'vacaciones' &&
+        t.fechaRetornoEstimada &&
+        fechasSolapan(desde, hasta, desde, t.fechaRetornoEstimada)
+      ) {
+        if (categoria === 'disponible') categoria = 'advertencia';
+        motivos.push(`Vacaciones vigentes (retorno estimado ${t.fechaRetornoEstimada})`);
+      }
+
+      if (t.disponibilidad === 'ausente' && categoria === 'disponible') {
+        categoria = 'advertencia';
+        motivos.push('Estado actual: ausente');
+      }
+
+      const proyectosSolapados = proyectosPorPersonal.get(t.id) ?? [];
+      for (const p of proyectosSolapados) {
+        if (categoria === 'disponible') categoria = 'advertencia';
+        motivos.push(
+          `Asignado a ${p.nombre} (${p.fechaInicio} – ${p.fechaFin})`,
+        );
+      }
+
+      const disponibleEnPeriodo = categoria === 'disponible';
+
+      if (soloDisponibles === 'true' && !disponibleEnPeriodo) continue;
+
+      data.push({
+        personalId: t.id,
+        nombres: t.nombres,
+        apellidos: t.apellidos,
+        dni: t.dni,
+        cargo: t.cargo,
+        sedeNombre: t.sedeNombre,
+        disponibilidadActual: t.disponibilidad,
+        categoria,
+        disponibleEnPeriodo,
+        motivos,
+        ausenciasEnPeriodo: ausenciasDel,
+        descansoProyectado,
+        proyectosSolapados,
+      });
+    }
+
+    const resumen = {
+      total: data.length,
+      disponibles: data.filter((d) => d.categoria === 'disponible').length,
+      conAdvertencia: data.filter((d) => d.categoria === 'advertencia').length,
+      noDisponibles: data.filter((d) => d.categoria === 'no_disponible').length,
+    };
+
+    return { periodo: { desde, hasta }, resumen, data };
   }
 
   // ── EMOs ──────────────────────────────────────────────────────────────────

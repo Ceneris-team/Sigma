@@ -95,10 +95,14 @@ export function RegistroInterrupcionTiempoReal({
     };
   }, []);
 
-  const monitoristasCampo = useMemo(
-    () => trabajadores.filter((t) => t.disponibilidad !== 'inactivo'),
-    [trabajadores],
-  );
+  const monitoristasCampo = useMemo(() => {
+    const vistos = new Set<string>();
+    return trabajadores.filter((t) => {
+      if (t.disponibilidad === 'inactivo' || vistos.has(t.id)) return false;
+      vistos.add(t.id);
+      return true;
+    });
+  }, [trabajadores]);
 
   const personalNombre = useMemo(() => {
     if (preview?.trabajador.nombre) return preview.trabajador.nombre;

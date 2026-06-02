@@ -1,14 +1,22 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
 import {
   configMedicionPorAgente,
   DNI_DEMO_CAMPO,
   TOTAL_AGENTES_MONITOREO,
+  horaFinEsPosteriorAInicio,
+  MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
+import {
+  AGENTES_FICHA_TOP,
+  configFichaPorAgente,
+  SLUG_A_NOMBRE,
+} from './ficha-campo.config';
 import {
   CACHE_KEYS,
   cachePersonal,
@@ -29,11 +37,18 @@ interface Agente {
   descripcion: string | null;
 }
 
+interface TipoEquipo {
+  id: string;
+  nombre: string;
+}
+
 interface Equipo {
   id: string;
   numeroSerie: string;
   marca: string;
   modelo: string;
+  tipoEquipoId: string;
+  tipoNombre?: string;
   estadoCalibracion: string;
   fechaProximaCalibracion: string | null;
 }
@@ -50,6 +65,25 @@ interface PersonalResult {
   nombres: string;
   apellidos: string;
   cargo: string | null;
+  nombreCompleto?: string;
+  puestoReal?: string | null;
+  area?: string | null;
+  subArea?: string | null;
+  proyecto?: string | null;
+  proyectoId?: string | null;
+  codigoEquipo?: string | null;
+}
+
+interface EquipoPorSerie {
+  id: string;
+  numeroSerie: string;
+  marca: string | null;
+  modelo: string | null;
+  tipo: string;
+  categoria: string;
+  estadoCalibracion: string;
+  fechaProximaCalibracion: string | null;
+  certificadoVigente: { numeroCertificado: string; fechaVencimiento: string } | null;
 }
 
 const DNI_MAX_DIGITOS = 8;
@@ -77,10 +111,13 @@ interface FichaCreada {
   id: string;
 }
 
-export default function CampoPage() {
+function CampoPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [agentes, setAgentes] = useState<Agente[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
+  const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
+  const [tipoEquipoId, setTipoEquipoId] = useState('');
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [apiOnline, setApiOnline] = useState(true);
@@ -102,6 +139,9 @@ export default function CampoPage() {
   const [areaEvaluado, setAreaEvaluado] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [buscandoPersonal, setBuscandoPersonal] = useState(false);
+  const [dniListaAbierta, setDniListaAbierta] = useState(false);
+  const [sugerenciasDni, setSugerenciasDni] = useState<PersonalResult[]>([]);
+  const [cargandoSugerenciasDni, setCargandoSugerenciasDni] = useState(false);
   const [errorDni, setErrorDni] = useState<string | null>(null);
 
   const [horaInicio, setHoraInicio] = useState('');
@@ -111,8 +151,26 @@ export default function CampoPage() {
   const [valorPico, setValorPico] = useState('');
   const [valorTwa, setValorTwa] = useState('');
   const [puntoMonitoreo, setPuntoMonitoreo] = useState('');
+  const [serieEquipo, setSerieEquipo] = useState('');
+  const [serieListaAbierta, setSerieListaAbierta] = useState(false);
+  const [buscandoSerie, setBuscandoSerie] = useState(false);
+  const [errorSerie, setErrorSerie] = useState<string | null>(null);
+  const [errorHoras, setErrorHoras] = useState<string | null>(null);
+  const [lmp, setLmp] = useState('');
+  const [descripcionTarea, setDescripcionTarea] = useState('');
+  const [ubicacion, setUbicacion] = useState('');
+  const [fuenteRuido, setFuenteRuido] = useState('');
+  const [fuenteMaquina, setFuenteMaquina] = useState('');
+  const [precalibracion, setPrecalibracion] = useState('');
+  const [subAreaEvaluado, setSubAreaEvaluado] = useState('');
+  const [proyectoHeadcount, setProyectoHeadcount] = useState('');
 
   const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
+  const configFicha = useMemo(
+    () => configFichaPorAgente(agenteSeleccionado?.nombre),
+    [agenteSeleccionado?.nombre],
+  );
+  const esPuntoFisico = configFicha.vinculacion === 'punto_fisico';
   const configMedicion = useMemo(
     () => configMedicionPorAgente(agenteSeleccionado?.nombre),
     [agenteSeleccionado?.nombre],
@@ -126,11 +184,31 @@ export default function CampoPage() {
     personalIdRef.current = personalId;
   }, [dniEvaluado, personalId]);
 
+  const equiposSugeridos = useMemo(() => {
+    const q = serieEquipo.trim().toLowerCase();
+    const list = q
+      ? equipos.filter((e) => e.numeroSerie.toLowerCase().includes(q))
+      : equipos;
+    return list.slice(0, 40);
+  }, [equipos, serieEquipo]);
+
+  const tipoEquipoLabel = useMemo(() => {
+    if (equipoSeleccionado?.tipoNombre) return equipoSeleccionado.tipoNombre;
+    return tiposEquipo.find((t) => t.id === tipoEquipoId)?.nombre ?? '';
+  }, [tipoEquipoId, tiposEquipo, equipoSeleccionado]);
+
+  const sugerenciasDniVisibles = useMemo(() => {
+    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return [];
+    return sugerenciasDni;
+  }, [apiOnline, dniListaAbierta, esPuntoFisico, sugerenciasDni]);
+
   const puedeGuardar =
     !!agenteId &&
     !!equipoId &&
+    !!tipoEquipoId &&
     !!proyectoId &&
-    DNI_REGEX.test(dniEvaluado);
+    (esPuntoFisico ? !!puntoMonitoreo.trim() : DNI_REGEX.test(dniEvaluado)) &&
+    (!horaInicio || !horaFin || horaFinEsPosteriorAInicio(horaInicio, horaFin));
 
   const buscarPersonal = useCallback(async (dniOverride?: string): Promise<PersonalResult | null> => {
     const dni = (dniOverride ?? dniEvaluado).trim();
@@ -145,10 +223,15 @@ export default function CampoPage() {
 
     const cached = getPersonalCached(dni);
     if (cached) {
-      setNombreEvaluado(`${cached.nombres} ${cached.apellidos}`);
-      setPuestoEvaluado(cached.cargo ?? '');
+      setNombreEvaluado(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`);
+      setPuestoEvaluado(cached.puestoReal ?? cached.cargo ?? '');
+      setAreaEvaluado(cached.area ?? '');
+      setSubAreaEvaluado(cached.subArea ?? '');
+      setProyectoHeadcount(cached.proyecto ?? '');
+      if (cached.proyectoId && !proyectoId) setProyectoId(cached.proyectoId);
       setPersonalId(cached.id);
       setErrorDni(null);
+      setDniListaAbierta(false);
       return cached;
     }
 
@@ -163,12 +246,17 @@ export default function CampoPage() {
     setErrorDni(null);
     setBuscandoPersonal(true);
     try {
-      const p = await apiFetch<PersonalResult>(`/monitoreo/personal/${dni}`);
-      setNombreEvaluado(`${p.nombres} ${p.apellidos}`);
-      setPuestoEvaluado(p.cargo ?? '');
+      const p = await apiFetch<PersonalResult>(`/monitoreo/headcount/${dni}`);
+      setNombreEvaluado(p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`);
+      setPuestoEvaluado(p.puestoReal ?? p.cargo ?? '');
+      setAreaEvaluado(p.area ?? '');
+      setSubAreaEvaluado(p.subArea ?? '');
+      setProyectoHeadcount(p.proyecto ?? '');
+      if (p.proyectoId && !proyectoId) setProyectoId(p.proyectoId);
       setPersonalId(p.id);
       cachePersonal(p);
       setErrorDni(null);
+      setDniListaAbierta(false);
       return p;
     } catch {
       setNombreEvaluado('');
@@ -179,7 +267,135 @@ export default function CampoPage() {
     } finally {
       setBuscandoPersonal(false);
     }
-  }, [dniEvaluado, apiOnline]);
+  }, [dniEvaluado, apiOnline, proyectoId]);
+
+  const limpiarEquipoAlCambiarAgente = useCallback(() => {
+    setEquipoId('');
+    setSerieEquipo('');
+    setTipoEquipoId('');
+    setEquipoSeleccionado(null);
+    setErrorSerie(null);
+    setSerieListaAbierta(false);
+  }, []);
+
+  const handleAgenteChange = useCallback(
+    (nextId: string) => {
+      setAgenteId(nextId);
+      limpiarEquipoAlCambiarAgente();
+    },
+    [limpiarEquipoAlCambiarAgente],
+  );
+
+  const slugAgenteUrl = searchParams.get('agente');
+  const slugAgenteAplicadoRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!slugAgenteUrl || !agentes.length) return;
+    if (slugAgenteAplicadoRef.current === slugAgenteUrl) return;
+    const nombre = SLUG_A_NOMBRE[slugAgenteUrl];
+    if (!nombre) return;
+    const ag = agentes.find((a) => a.nombre === nombre);
+    if (!ag) return;
+    slugAgenteAplicadoRef.current = slugAgenteUrl;
+    queueMicrotask(() => setAgenteId(ag.id));
+  }, [slugAgenteUrl, agentes]);
+
+  useEffect(() => {
+    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return;
+    const q = dniEvaluado.trim();
+    if (!q) return;
+
+    const timer = window.setTimeout(() => {
+      setCargandoSugerenciasDni(true);
+      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?q=${encodeURIComponent(q)}`)
+        .then(setSugerenciasDni)
+        .catch(() => setSugerenciasDni([]))
+        .finally(() => setCargandoSugerenciasDni(false));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [dniEvaluado, apiOnline, dniListaAbierta, esPuntoFisico]);
+
+  const seleccionarPersonalDni = useCallback(
+    (dni: string) => {
+      setDniEvaluado(dni);
+      setDniListaAbierta(false);
+      void buscarPersonal(dni);
+    },
+    [buscarPersonal],
+  );
+
+  const seleccionarEquipo = useCallback((eq: Equipo) => {
+    setEquipoId(eq.id);
+    setSerieEquipo(eq.numeroSerie);
+    setEquipoSeleccionado(eq);
+    if (eq.tipoEquipoId) setTipoEquipoId(eq.tipoEquipoId);
+    setErrorSerie(null);
+    setSerieListaAbierta(false);
+  }, []);
+
+  const limpiarEquipoPorSerie = () => {
+    setEquipoId('');
+    setTipoEquipoId('');
+    setEquipoSeleccionado(null);
+  };
+
+  const buscarEquipoPorSerie = useCallback(async (serie?: string) => {
+    const s = (serie ?? serieEquipo).trim();
+    if (!s) {
+      setErrorSerie('Ingrese el número de serie');
+      return;
+    }
+    if (!apiOnline) {
+      setErrorSerie('Búsqueda por serie requiere conexión');
+      return;
+    }
+    setBuscandoSerie(true);
+    setErrorSerie(null);
+    try {
+      const eq = await apiFetch<EquipoPorSerie>(`/equipos/serie/${encodeURIComponent(s)}`);
+      const tipoMatch = tiposEquipo.find((t) => t.nombre === eq.tipo);
+      if (tipoMatch) setTipoEquipoId(tipoMatch.id);
+      seleccionarEquipo({
+        id: eq.id,
+        numeroSerie: eq.numeroSerie,
+        marca: eq.marca ?? '',
+        modelo: eq.modelo ?? '',
+        tipoEquipoId: tipoMatch?.id ?? '',
+        tipoNombre: eq.tipo,
+        estadoCalibracion: eq.estadoCalibracion,
+        fechaProximaCalibracion: eq.fechaProximaCalibracion,
+      });
+      const enLista = equipos.some((e) => e.id === eq.id);
+      if (!enLista) {
+        const tipoId = tipoMatch?.id ?? '';
+        setEquipos((prev) => [
+          ...prev,
+          {
+            id: eq.id,
+            numeroSerie: eq.numeroSerie,
+            marca: eq.marca ?? '',
+            modelo: eq.modelo ?? '',
+            tipoEquipoId: tipoId,
+            tipoNombre: eq.tipo,
+            estadoCalibracion: eq.estadoCalibracion,
+            fechaProximaCalibracion: eq.fechaProximaCalibracion,
+          },
+        ]);
+      }
+    } catch {
+      setEquipoId('');
+      setTipoEquipoId('');
+      setEquipoSeleccionado(null);
+      setErrorSerie('Equipo no encontrado con esa serie');
+    } finally {
+      setBuscandoSerie(false);
+    }
+  }, [serieEquipo, apiOnline, equipos, tiposEquipo, seleccionarEquipo]);
+
+  const exportarExcel = () => {
+    const q = proyectoId ? `?proyecto_id=${encodeURIComponent(proyectoId)}` : '';
+    window.open(`${getApiUrl()}/monitoreo/fichas/export${q}`, '_blank');
+  };
 
   const handleDniChange = (value: string) => {
     const next = normalizarDniInput(value);
@@ -188,15 +404,10 @@ export default function CampoPage() {
     setNombreEvaluado('');
     setPuestoEvaluado('');
     setPersonalId('');
-    if (apiOnline && next.length === DNI_MAX_DIGITOS && DNI_REGEX.test(next)) {
-      void buscarPersonal(next);
-    }
-  };
-
-  const handleEquipoChange = (id: string) => {
-    setEquipoId(id);
-    const eq = equipos.find(e => e.id === id) ?? null;
-    setEquipoSeleccionado(eq);
+    setSubAreaEvaluado('');
+    setProyectoHeadcount('');
+    setSugerenciasDni([]);
+    if (apiOnline && next.length > 0) setDniListaAbierta(true);
   };
 
   const sincronizarPendientes = useCallback(async () => {
@@ -234,17 +445,20 @@ export default function CampoPage() {
     if (!ok) return false;
     setErrorCatalogo(null);
     try {
-      const [a, e, p] = await Promise.all([
+      const [a, e, p, tipos] = await Promise.all([
         apiFetch<Agente[]>('/monitoreo/agentes'),
         apiFetch<Equipo[]>('/monitoreo/equipos'),
         apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+        apiFetch<TipoEquipo[]>('/equipos/tipos'),
       ]);
       setAgentes(a);
       setEquipos(e);
       setProyectos(p);
+      setTiposEquipo(tipos);
       writeCatalogoCache(CACHE_KEYS.agentes, a);
       writeCatalogoCache(CACHE_KEYS.proyectos, p);
       writeCatalogoCache(CACHE_KEYS.equipos, e);
+      writeCatalogoCache(CACHE_KEYS.tiposEquipo, tipos);
       try {
         const demo = await apiFetch<PersonalResult>(`/monitoreo/personal/${DNI_DEMO_CAMPO}`);
         cachePersonal(demo);
@@ -262,9 +476,11 @@ export default function CampoPage() {
       const cachedAgentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
       const cachedEquipos = readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos);
       const cachedProyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
+      const cachedTipos = readCatalogoCache<TipoEquipo[]>(CACHE_KEYS.tiposEquipo);
       if (cachedAgentes?.length) setAgentes(cachedAgentes);
       if (cachedEquipos?.length) setEquipos(cachedEquipos);
       if (cachedProyectos?.length) setProyectos(cachedProyectos);
+      if (cachedTipos?.length) setTiposEquipo(cachedTipos);
       setPendientesCount(getFichasPendientes().length);
       if (catalogoOfflineIncompleto()) {
         setErrorCatalogo(
@@ -300,58 +516,83 @@ export default function CampoPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!DNI_REGEX.test(dniEvaluado)) {
+    if (!esPuntoFisico && !DNI_REGEX.test(dniEvaluado)) {
       setErrorDni('El DNI debe ser numérico y tener como máximo 8 dígitos');
+      return;
+    }
+    if (esPuntoFisico && !puntoMonitoreo.trim()) {
+      setErrorCatalogo('Indique el punto físico / fuente de monitoreo');
       return;
     }
     if (!agenteId || !proyectoId || !equipoId) {
       setErrorCatalogo('Seleccione agente, proyecto y equipo (requiere catálogo cargado previamente con conexión).');
       return;
     }
+    if (!horaInicio || !horaFin || !horaFinEsPosteriorAInicio(horaInicio, horaFin)) {
+      setErrorHoras(MSJ_HORAS_CAMPO_INVALIDAS);
+      return;
+    }
     setGuardando(true);
     setExito(false);
     setErrorDni(null);
+    setErrorHoras(null);
 
     let trabajadorId = personalId;
     let trabajadorNombre = nombreEvaluado;
     let trabajadorPuesto = puestoEvaluado;
 
-    if (apiOnline && !trabajadorId) {
+    if (!esPuntoFisico && apiOnline && !trabajadorId) {
       const p = await buscarPersonal(dniEvaluado);
       if (!p) {
         setGuardando(false);
         return;
       }
       trabajadorId = p.id;
-      trabajadorNombre = `${p.nombres} ${p.apellidos}`.trim();
-      trabajadorPuesto = p.cargo ?? '';
+      trabajadorNombre = p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`.trim();
+      trabajadorPuesto = p.puestoReal ?? p.cargo ?? '';
     }
+
+    const datosAgente: Record<string, unknown> = {};
+    if (descripcionTarea.trim()) datosAgente.descripcionTarea = descripcionTarea.trim();
+    if (ubicacion.trim()) datosAgente.ubicacion = ubicacion.trim();
+    if (fuenteRuido.trim()) datosAgente.fuenteRuido = fuenteRuido.trim();
+    if (fuenteMaquina.trim()) datosAgente.fuenteMaquina = fuenteMaquina.trim();
+    if (precalibracion.trim()) datosAgente.precalibracion = precalibracion.trim();
+    if (lmp.trim()) datosAgente.lmp = Number(lmp);
 
     const ficha: Record<string, unknown> = {
       proyectoId,
       equipoId,
       agenteId,
+      vinculacionTipo: configFicha.vinculacion,
+      datosAgente,
       fechaCampo: new Date().toISOString().split('T')[0],
       horaInicio,
       horaFin,
-      dniEvaluado,
       valorMin: valorMin ? Number(valorMin) : undefined,
       valorMax: valorMax ? Number(valorMax) : undefined,
       valorPico: valorPico ? Number(valorPico) : undefined,
       valorTwa: valorTwa ? Number(valorTwa) : undefined,
       unidad: configMedicion.unidad,
-      puntoMonitoreo: puntoMonitoreo || undefined,
+      limitePermisible: lmp ? Number(lmp) : undefined,
+      puntoMonitoreo: puntoMonitoreo || fuenteMaquina || undefined,
       notasCampo: notasCampo || undefined,
       pendienteOffline: !apiOnline,
     };
 
-    if (apiOnline) {
-      ficha.nombreEvaluado = trabajadorNombre;
-      ficha.puestoEvaluado = trabajadorPuesto || undefined;
-      ficha.areaEvaluado = areaEvaluado || undefined;
-      ficha.personalId = trabajadorId;
+    if (!esPuntoFisico) {
+      ficha.dniEvaluado = dniEvaluado;
+      if (apiOnline) {
+        ficha.nombreEvaluado = trabajadorNombre;
+        ficha.puestoEvaluado = trabajadorPuesto || undefined;
+        ficha.areaEvaluado = areaEvaluado || undefined;
+        ficha.personalId = trabajadorId;
+      } else {
+        ficha.areaEvaluado = areaEvaluado || undefined;
+      }
     } else {
-      ficha.areaEvaluado = areaEvaluado || undefined;
+      ficha.nombreEvaluado = puntoMonitoreo.trim();
+      ficha.areaEvaluado = ubicacion.trim() || areaEvaluado || undefined;
     }
 
     if (!apiOnline) {
@@ -370,8 +611,12 @@ export default function CampoPage() {
       });
       resetForm();
       router.push(`/campo/firmas/${creada.id}`);
-    } catch {
-      /* error */
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'No se pudo guardar la ficha. Verifique los datos e intente de nuevo.';
+      setErrorCatalogo(msg);
     }
     setGuardando(false);
   };
@@ -383,13 +628,27 @@ export default function CampoPage() {
     setAreaEvaluado('');
     setErrorDni(null);
     setPersonalId('');
+    setDniListaAbierta(false);
+    setSugerenciasDni([]);
     setHoraInicio('');
     setHoraFin('');
+    setErrorHoras(null);
     setValorMin('');
     setValorMax('');
     setValorPico('');
     setValorTwa('');
     setPuntoMonitoreo('');
+    setSerieEquipo('');
+    setSerieListaAbierta(false);
+    setTipoEquipoId('');
+    setLmp('');
+    setDescripcionTarea('');
+    setUbicacion('');
+    setFuenteRuido('');
+    setFuenteMaquina('');
+    setPrecalibracion('');
+    setSubAreaEvaluado('');
+    setProyectoHeadcount('');
     setNotasCampo('');
     setTimeout(() => setExito(false), 5000);
   };
@@ -416,6 +675,14 @@ export default function CampoPage() {
           >
             Cargar data de equipo
           </Link>
+          <button
+            type="button"
+            onClick={exportarExcel}
+            disabled={!apiOnline}
+            className="text-xs font-medium px-3 py-1 rounded-full border border-emerald-200 text-emerald-800 bg-emerald-50 dark:border-emerald-700/50 dark:text-emerald-300 dark:bg-emerald-900/20 hover:bg-emerald-100 disabled:opacity-40"
+          >
+            Exportar Excel
+          </button>
           {mounted ? (
             <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
               ● {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
@@ -452,6 +719,27 @@ export default function CampoPage() {
         </div>
       )}
 
+      <div className="mb-4 flex flex-wrap gap-2">
+        {AGENTES_FICHA_TOP.map((nombre) => {
+          const slug = Object.entries(SLUG_A_NOMBRE).find(([, n]) => n === nombre)?.[0];
+          return (
+            <Link
+              key={nombre}
+              href={slug ? `/campo?agente=${slug}` : '/campo'}
+              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-600/50"
+            >
+              ⭐ {nombre}
+            </Link>
+          );
+        })}
+        <Link
+          href="/campo?agente=sonometria"
+          className="text-xs px-3 py-1.5 rounded-full border border-gray-300 text-gray-700 dark:border-white/20 dark:text-gray-300"
+        >
+          Sonometría (punto físico)
+        </Link>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Card principal */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
@@ -464,7 +752,7 @@ export default function CampoPage() {
             </label>
             <select
               value={agenteId}
-              onChange={e => setAgenteId(e.target.value)}
+              onChange={(e) => handleAgenteChange(e.target.value)}
               required
               className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             >
@@ -494,7 +782,48 @@ export default function CampoPage() {
             </select>
           </div>
 
-          {/* Datos del Trabajador */}
+          {esPuntoFisico ? (
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 mb-3">
+              Punto físico / fuente (sin trabajador)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de monitoreo / máquina / área *</label>
+                <input
+                  type="text"
+                  value={puntoMonitoreo}
+                  onChange={e => setPuntoMonitoreo(e.target.value)}
+                  required
+                  placeholder="Ej: Chancadora primaria — Nivel 1"
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              {configFicha.camposExtra.includes('fuenteMaquina') && (
+                <div>
+                  <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Fuente / máquina</label>
+                  <input
+                    type="text"
+                    value={fuenteMaquina}
+                    onChange={e => setFuenteMaquina(e.target.value)}
+                    className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
+              {configFicha.camposExtra.includes('ubicacion') && (
+                <div>
+                  <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Ubicación</label>
+                  <input
+                    type="text"
+                    value={ubicacion}
+                    onChange={e => setUbicacion(e.target.value)}
+                    className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          ) : (
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 mb-3">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -511,8 +840,15 @@ export default function CampoPage() {
                     inputMode="numeric"
                     autoComplete="off"
                     value={dniEvaluado}
-                    onChange={e => handleDniChange(e.target.value)}
+                    onChange={(e) => handleDniChange(e.target.value)}
+                    onFocus={() => {
+                      if (apiOnline) setDniListaAbierta(true);
+                    }}
+                    onClick={() => {
+                      if (apiOnline) setDniListaAbierta(true);
+                    }}
                     onBlur={() => {
+                      window.setTimeout(() => setDniListaAbierta(false), 200);
                       if (apiOnline && DNI_REGEX.test(dniEvaluado) && !personalId) {
                         void buscarPersonal(dniEvaluado);
                       }
@@ -521,7 +857,7 @@ export default function CampoPage() {
                     maxLength={DNI_MAX_DIGITOS}
                     pattern="\d{1,8}"
                     title="DNI numérico de hasta 8 dígitos"
-                    required
+                    required={!esPuntoFisico}
                     className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -537,10 +873,46 @@ export default function CampoPage() {
                 {errorDni && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errorDni}</p>
                 )}
+                {apiOnline && dniListaAbierta && !personalId && (
+                  <div className="mt-2 rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden">
+                    <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-900/40">
+                      DNIs encontrados ({sugerenciasDniVisibles.length})
+                    </p>
+                    <ul className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
+                      {cargandoSugerenciasDni ? (
+                        <li className="px-3 py-2 text-xs text-gray-500">Buscando…</li>
+                      ) : sugerenciasDniVisibles.length === 0 ? (
+                        <li className="px-3 py-2 text-xs text-gray-500">
+                          {dniEvaluado.trim() ? 'Sin coincidencias' : 'Escriba para filtrar'}
+                        </li>
+                      ) : (
+                        sugerenciasDniVisibles.map((p) => (
+                          <li key={p.id}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                seleccionarPersonalDni(p.dni);
+                              }}
+                              className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-800 dark:text-gray-200"
+                            >
+                              <span className="font-mono font-semibold text-blue-800 dark:text-blue-300">
+                                {p.dni}
+                              </span>
+                              <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">
+                                {p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`}
+                              </span>
+                            </button>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  </div>
+                )}
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   {apiOnline ? (
                     <>
-                      Al ingresar el DNI se valida automáticamente (ej.{' '}
+                      Escriba el DNI y elija de la lista, o complete los 8 dígitos (ej.{' '}
                       <span className="font-mono">{DNI_DEMO_CAMPO}</span>).
                     </>
                   ) : (
@@ -583,8 +955,20 @@ export default function CampoPage() {
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+              {apiOnline && subAreaEvaluado && (
+                <div>
+                  <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Subárea / Proyecto</label>
+                  <input
+                    type="text"
+                    value={proyectoHeadcount || subAreaEvaluado}
+                    readOnly
+                    className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-slate-900/30 text-gray-800 dark:text-white outline-none"
+                  />
+                </div>
+              )}
             </div>
           </div>
+          )}
 
           {/* Equipo Utilizado */}
           <div>
@@ -594,26 +978,85 @@ export default function CampoPage() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Número de Serie (Solo equipos aptos)</label>
-                <select
-                  value={equipoId}
-                  onChange={e => handleEquipoChange(e.target.value)}
-                  required
-                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">— Seleccionar equipo —</option>
-                  {equipos.map(eq => (
-                    <option key={eq.id} value={eq.id}>{eq.numeroSerie}</option>
-                  ))}
-                </select>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">N° de serie *</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={serieEquipo}
+                    onFocus={() => setSerieListaAbierta(true)}
+                    onClick={() => setSerieListaAbierta(true)}
+                    onChange={(e) => {
+                      setSerieEquipo(e.target.value);
+                      setErrorSerie(null);
+                      limpiarEquipoPorSerie();
+                      setSerieListaAbierta(true);
+                    }}
+                    onBlur={() => {
+                      window.setTimeout(() => setSerieListaAbierta(false), 200);
+                      if (apiOnline && serieEquipo.trim()) {
+                        void buscarEquipoPorSerie();
+                      }
+                    }}
+                    placeholder="Escanear o escribir serie"
+                    className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={buscandoSerie || !apiOnline}
+                    onClick={() => void buscarEquipoPorSerie()}
+                    className="px-3 py-2 text-xs font-medium rounded-xl border border-blue-200 text-blue-700 dark:border-blue-700/50 dark:text-blue-300 disabled:opacity-40"
+                  >
+                    {buscandoSerie ? '…' : 'Buscar'}
+                  </button>
+                </div>
+                {errorSerie && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errorSerie}</p>}
+                {serieListaAbierta && (
+                  <div className="mt-2 rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden">
+                    <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-900/40">
+                      Series disponibles ({equiposSugeridos.length})
+                    </p>
+                    <ul className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
+                      {equiposSugeridos.length === 0 ? (
+                        <li className="px-3 py-2 text-xs text-gray-500">Sin coincidencias</li>
+                      ) : (
+                        equiposSugeridos.map((eq) => (
+                          <li key={eq.id}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                seleccionarEquipo(eq);
+                              }}
+                              className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 ${
+                                equipoId === eq.id ? 'bg-blue-50 dark:bg-blue-900/30 font-semibold text-blue-800 dark:text-blue-300' : 'text-gray-800 dark:text-gray-200'
+                              }`}
+                            >
+                              <span className="font-mono">{eq.numeroSerie}</span>
+                            </button>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  </div>
+                )}
               </div>
               <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Tipo de equipo</label>
+                <input
+                  type="text"
+                  value={tipoEquipoLabel}
+                  readOnly
+                  placeholder="Se detecta al ingresar la serie"
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-slate-900/30 text-gray-800 dark:text-white outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Marca / Modelo</label>
                 <input
                   type="text"
-                  value={equipoSeleccionado ? `${equipoSeleccionado.marca} / ${equipoSeleccionado.modelo}` : ''}
+                  value={equipoSeleccionado ? `${equipoSeleccionado.marca || '—'} / ${equipoSeleccionado.modelo || '—'}` : ''}
                   readOnly
-                  placeholder="Se autocompleta"
+                  placeholder="Se autocompleta al elegir la serie"
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-slate-900/30 text-gray-800 dark:text-white outline-none"
                 />
               </div>
@@ -625,6 +1068,74 @@ export default function CampoPage() {
               </p>
             )}
           </div>
+
+          {!esPuntoFisico && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {configFicha.camposExtra.includes('lmp') && (
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">LMP ({configMedicion.unidad})</label>
+                <input
+                  type="number"
+                  step={configMedicion.step}
+                  value={lmp}
+                  onChange={e => setLmp(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+            {configFicha.camposExtra.includes('descripcionTarea') && (
+              <div className="sm:col-span-2">
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Descripción de tarea</label>
+                <input
+                  type="text"
+                  value={descripcionTarea}
+                  onChange={e => setDescripcionTarea(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+            {configFicha.camposExtra.includes('ubicacion') && (
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Ubicación</label>
+                <input
+                  type="text"
+                  value={ubicacion}
+                  onChange={e => setUbicacion(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+            {configFicha.camposExtra.includes('fuenteRuido') && (
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Fuente de ruido</label>
+                <input
+                  type="text"
+                  value={fuenteRuido}
+                  onChange={e => setFuenteRuido(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+            {configFicha.camposExtra.includes('precalibracion') && (
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Precalibración</label>
+                <input
+                  type="text"
+                  value={precalibracion}
+                  onChange={e => setPrecalibracion(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+          </div>
+          )}
+
+          {configFicha.importarDataEquipo && (
+            <p className="text-xs text-blue-600 dark:text-cyan-400">
+              Tras guardar, puede importar Min/Máx/TWA desde{' '}
+              <Link href="/campo/carga-data" className="underline font-semibold">Cargar data de equipo</Link>.
+            </p>
+          )}
 
           {/* Parámetros de la Medición */}
           <div>
@@ -638,7 +1149,10 @@ export default function CampoPage() {
                 <input
                   type="time"
                   value={horaInicio}
-                  onChange={e => setHoraInicio(e.target.value)}
+                  onChange={(e) => {
+                    setHoraInicio(e.target.value);
+                    setErrorHoras(null);
+                  }}
                   required
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -648,11 +1162,17 @@ export default function CampoPage() {
                 <input
                   type="time"
                   value={horaFin}
-                  onChange={e => setHoraFin(e.target.value)}
+                  onChange={(e) => {
+                    setHoraFin(e.target.value);
+                    setErrorHoras(null);
+                  }}
                   required
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+              {errorHoras && (
+                <p className="col-span-2 text-xs text-red-600 dark:text-red-400">{errorHoras}</p>
+              )}
               <div>
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
                   Valor Mínimo (Lmin) <span className="text-gray-400">({configMedicion.unidad})</span>
@@ -710,6 +1230,7 @@ export default function CampoPage() {
 
           {/* Punto de monitoreo y notas */}
           <div className="grid grid-cols-1 gap-4">
+            {!esPuntoFisico && (
             <div>
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de Monitoreo</label>
               <input
@@ -720,6 +1241,7 @@ export default function CampoPage() {
                 className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
+            )}
             <div>
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Notas de Campo</label>
               <textarea
@@ -767,5 +1289,17 @@ export default function CampoPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+export default function CampoPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-3xl mx-auto p-6 text-sm text-gray-500">Cargando ficha de campo…</div>
+      }
+    >
+      <CampoPageContent />
+    </Suspense>
   );
 }

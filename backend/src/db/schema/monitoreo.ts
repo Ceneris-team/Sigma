@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, time, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, time, timestamp, foreignKey, index, unique, check, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -8,14 +8,16 @@ import { equipos } from "./equipos"
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	proyectoId: uuid("proyecto_id").notNull(),
-	personalId: uuid("personal_id").notNull(),
+	personalId: uuid("personal_id"),
+	vinculacionTipo: varchar("vinculacion_tipo", { length: 20 }).default('trabajador').notNull(),
+	datosAgente: jsonb("datos_agente").default({}).notNull(),
 	equipoId: uuid("equipo_id").notNull(),
 	agenteId: uuid("agente_id").notNull(),
 	fechaCampo: date("fecha_campo").notNull(),
 	horaInicio: time("hora_inicio").notNull(),
 	horaFin: time("hora_fin").notNull(),
-	dniEvaluado: varchar("dni_evaluado", { length: 15 }).notNull(),
-	nombreEvaluado: varchar("nombre_evaluado", { length: 200 }).notNull(),
+	dniEvaluado: varchar("dni_evaluado", { length: 15 }),
+	nombreEvaluado: varchar("nombre_evaluado", { length: 200 }),
 	puestoEvaluado: varchar("puesto_evaluado", { length: 150 }),
 	areaEvaluado: varchar("area_evaluado", { length: 150 }),
 	valorMin: numeric("valor_min", { precision: 10, scale: 4 }),

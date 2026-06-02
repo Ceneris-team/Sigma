@@ -7,19 +7,30 @@ export type ConfigMedicionAgente = {
   placeholder: string;
 };
 
-const CONFIG_MEDICION: Record<string, ConfigMedicionAgente> = {
-  Dosimetría: { step: 0.1, unidad: 'dB(A)', placeholder: '68.5' },
-  Sonometría: { step: 0.1, unidad: 'dB(A)', placeholder: '72.0' },
-  Sílice: { step: 0.01, unidad: 'mg/m³', placeholder: '0.05' },
-};
-
-const DEFAULT_MEDICION: ConfigMedicionAgente = {
-  step: 0.1,
-  unidad: 'dB(A)',
-  placeholder: '—',
-};
+import { configFichaPorAgente } from './ficha-campo.config';
 
 export function configMedicionPorAgente(nombre: string | undefined): ConfigMedicionAgente {
-  if (!nombre) return DEFAULT_MEDICION;
-  return CONFIG_MEDICION[nombre] ?? DEFAULT_MEDICION;
+  const cfg = configFichaPorAgente(nombre);
+  return {
+    step: cfg.step,
+    unidad: cfg.unidad,
+    placeholder: cfg.placeholder,
+  };
 }
+
+function horaAMinutos(hhmm: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+/** hora_fin > hora_inicio (mismo día), alineado con fichas_monitoreo_check en BD. */
+export function horaFinEsPosteriorAInicio(horaInicio: string, horaFin: string): boolean {
+  const ini = horaAMinutos(horaInicio);
+  const fin = horaAMinutos(horaFin);
+  if (ini == null || fin == null) return false;
+  return fin > ini;
+}
+
+export const MSJ_HORAS_CAMPO_INVALIDAS =
+  'La hora de fin debe ser posterior a la hora de inicio (mismo día). Revise que no estén invertidas.';

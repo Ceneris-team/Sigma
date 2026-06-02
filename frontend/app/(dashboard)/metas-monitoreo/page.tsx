@@ -135,22 +135,49 @@ export default function MetasMonitoreoPage() {
   );
 
   useEffect(() => {
-    Promise.all([
-      metasMonitoreoService.listarProyectos(),
-      metasMonitoreoService.listarAgentes(),
-    ])
-      .then(([proys, ags]) => {
-        const activos = proys.filter(
-          (p) => p.estado === 'activo' || p.estado === 'en_planificacion' || p.estado === 'reprogramado',
-        );
-        setProyectos(activos.length > 0 ? activos : proys);
-        setAgentes(ags);
-        initMatriz(ags);
-        const lista = activos.length > 0 ? activos : proys;
-        if (lista.length > 0) setProyectoId(lista[0].id);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Error al cargar datos'))
-      .finally(() => setLoadingInit(false));
+    void (async () => {
+      try {
+        const [proysResult, agsResult] = await Promise.allSettled([
+          metasMonitoreoService.listarProyectos(),
+          metasMonitoreoService.listarAgentes(),
+        ]);
+
+        if (proysResult.status === 'fulfilled') {
+          const proys = proysResult.value;
+          const activos = proys.filter(
+            (p) =>
+              p.estado === 'activo' ||
+              p.estado === 'en_planificacion' ||
+              p.estado === 'reprogramado',
+          );
+          const lista = activos.length > 0 ? activos : proys;
+          setProyectos(lista);
+          if (lista.length > 0) setProyectoId(lista[0].id);
+        } else {
+          setError(
+            proysResult.reason instanceof Error
+              ? proysResult.reason.message
+              : 'Error al cargar proyectos',
+          );
+        }
+
+        if (agsResult.status === 'fulfilled') {
+          setAgentes(agsResult.value);
+          initMatriz(agsResult.value);
+        } else if (proysResult.status === 'fulfilled') {
+          setError((prev) =>
+            prev
+              ? `${prev} · No se pudieron cargar los agentes de monitoreo.`
+              : agsResult.reason instanceof Error
+                ? agsResult.reason.message
+                : 'Error al cargar agentes',
+          );
+          initMatriz([]);
+        }
+      } finally {
+        setLoadingInit(false);
+      }
+    })();
   }, [initMatriz]);
 
   useEffect(() => {

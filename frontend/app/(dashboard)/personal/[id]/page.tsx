@@ -14,7 +14,7 @@ import {
   fetchSaldoDescanso,
 } from '@/modules/personal/api';
 import { ausenciasService } from '@/modules/ausencias/ausencias.service';
-import { ausenciasToEventosCalendario } from '@/modules/personal/calendario-ausencias';
+import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
 import type { EventoCalendario } from '@/components/personal/CalendarioDisponibilidad';
 import type { PersonalDetalle, JornadaCampo, SaldoDescanso } from '@/modules/personal/types';
 import CalendarioJornadas from '@/components/personal/CalendarioJornadas';
@@ -50,6 +50,7 @@ export default function PersonalDetallePage() {
   const [personal, setPersonal] = useState<PersonalDetalle | null>(null);
   const [jornadas, setJornadas] = useState<JornadaCampo[]>([]);
   const [eventosAusencia, setEventosAusencia] = useState<EventoCalendario[]>([]);
+  const [novedadesLineas, setNovedadesLineas] = useState<string[]>([]);
   const [saldo,    setSaldo]    = useState<SaldoDescanso | null>(null);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
@@ -59,11 +60,12 @@ export default function PersonalDetallePage() {
   const cargarDatos = useCallback(async () => {
     if (!authService.isAuthenticated()) { router.push('/login'); return; }
     try {
-      const [detResult, jornResult, salResult, ausResult] = await Promise.allSettled([
+      const [detResult, jornResult, salResult, ausResult, asigResult] = await Promise.allSettled([
         fetchPersonalDetalle(id),
         fetchJornadasPersonal(id, null),
         fetchSaldoDescanso(id, null),
         ausenciasService.getAusenciasPorPersonal(id),
+        ausenciasService.getAsignacionesPorPersonal(id),
       ]);
 
       if (detResult.status === 'rejected') {
@@ -75,7 +77,10 @@ export default function PersonalDetallePage() {
       if (jornResult.status === 'fulfilled') setJornadas(jornResult.value);
       if (salResult.status === 'fulfilled') setSaldo(salResult.value);
       if (ausResult.status === 'fulfilled') {
-        setEventosAusencia(ausenciasToEventosCalendario(ausResult.value));
+        const asignaciones =
+          asigResult.status === 'fulfilled' ? asigResult.value : [];
+        setEventosAusencia(mergeEventosCalendario(ausResult.value, asignaciones));
+        setNovedadesLineas(lineasNovedadesPersonal(ausResult.value, asignaciones));
       }
     } catch {
       setError('No se pudo cargar la información del trabajador.');
@@ -142,6 +147,19 @@ export default function PersonalDetallePage() {
           <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
             DNI {personal.dni}{personal.cargo ? ` · ${personal.cargo}` : ''}
           </p>
+          {novedadesLineas.length > 0 && (
+            <ul className="mt-2.5 space-y-1">
+              {novedadesLineas.map((linea, i) => (
+                <li
+                  key={`${i}-${linea}`}
+                  className="text-[11px] text-gray-600 dark:text-[#7a9ab5] flex gap-1.5"
+                >
+                  <span className="text-gray-400 shrink-0">•</span>
+                  <span>{linea}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {personal.sedeNombre && (
             <p className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1">
               <IconMapPin size={11} /> {personal.sedeNombre}

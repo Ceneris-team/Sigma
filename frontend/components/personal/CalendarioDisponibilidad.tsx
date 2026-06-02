@@ -1,6 +1,6 @@
 'use client';
 
-// HU-10 — Calendario con 4 colores por tipo y icono sync RRHH
+// HU-10 — Calendario con colores por tipo y asignaciones a proyecto
 import { useState, useMemo } from 'react';
 import { IconChevronLeft, IconChevronRight, IconCloudUpload } from '@tabler/icons-react';
 
@@ -8,7 +8,8 @@ export type CategoriaAusenciaCalendario =
   | 'permiso'
   | 'vacaciones'
   | 'enfermedad'
-  | 'emergencia';
+  | 'emergencia'
+  | 'asignacion';
 
 export interface EventoCalendario {
   fechaInicio: string;
@@ -41,14 +42,15 @@ function formatearFechaKey(anio: number, mes: number, dia: number) {
   return `${anio}-${m}-${d}`;
 }
 
+/** Mayor número = mayor prioridad visual en el día. Enfermedad gana sobre emergencia en solapes. */
 export const PRIORIDAD_AUSENCIA: Record<CategoriaAusenciaCalendario, number> = {
+  enfermedad: 5,
   emergencia: 4,
-  enfermedad: 3,
-  permiso: 2,
-  vacaciones: 1,
+  permiso: 3,
+  vacaciones: 2,
+  asignacion: 1,
 };
 
-// HU-10 — azul, verde, amarillo, rojo
 export const ESTILOS_AUSENCIA: Record<
   CategoriaAusenciaCalendario,
   { aprobada: string; pendiente: string; leyenda: string }
@@ -66,16 +68,21 @@ export const ESTILOS_AUSENCIA: Record<
     leyenda: 'bg-emerald-500',
   },
   enfermedad: {
-    aprobada: 'bg-amber-500 text-white',
+    aprobada: 'bg-green-600 text-white',
     pendiente:
-      'bg-amber-50 text-amber-800 border border-dashed border-amber-300 dark:bg-amber-950/30 dark:text-amber-300',
-    leyenda: 'bg-amber-500',
+      'bg-green-50 text-green-800 border border-dashed border-green-400 dark:bg-green-950/30 dark:text-green-300',
+    leyenda: 'bg-green-600',
   },
   emergencia: {
     aprobada: 'bg-red-500 text-white',
     pendiente:
       'bg-red-50 text-red-700 border border-dashed border-red-300 dark:bg-red-950/30 dark:text-red-300',
     leyenda: 'bg-red-500',
+  },
+  asignacion: {
+    aprobada: 'bg-violet-500 text-white',
+    pendiente: 'bg-violet-500 text-white',
+    leyenda: 'bg-violet-500',
   },
 };
 
@@ -84,9 +91,19 @@ export const LABEL_AUSENCIA: Record<CategoriaAusenciaCalendario, string> = {
   vacaciones: 'Vacaciones',
   enfermedad: 'Enfermedad',
   emergencia: 'Emergencia',
+  asignacion: 'Asignación a proyecto',
 };
 
-export function obtenerEventoAusenciaDia(
+export function tituloEventoCalendario(ev: EventoCalendario): string {
+  if (ev.categoria === 'asignacion') {
+    return ev.label ? `Asignado: ${ev.label}` : LABEL_AUSENCIA.asignacion;
+  }
+  const sync = ev.fuente === 'sync_rrhh' ? ' · RRHH' : ev.fuente === 'manual' ? ' · manual' : '';
+  const estado = ev.aprobada ? '' : ' (pendiente)';
+  return `${LABEL_AUSENCIA[ev.categoria]}${estado}${sync}`;
+}
+
+export function obtenerEventoCalendarioDia(
   fechaKey: string,
   eventos: EventoCalendario[],
 ): EventoCalendario | null {
@@ -105,6 +122,9 @@ export function obtenerEventoAusenciaDia(
   }
   return mejor;
 }
+
+/** @deprecated Usar obtenerEventoCalendarioDia */
+export const obtenerEventoAusenciaDia = obtenerEventoCalendarioDia;
 
 const NOMBRES_MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -152,7 +172,7 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
         {dias.map((dia, idx) => {
           if (dia === null) return <div key={`e-${idx}`} />;
           const fechaKey = formatearFechaKey(anio, mes, dia);
-          const ev = obtenerEventoAusenciaDia(fechaKey, eventos);
+          const ev = obtenerEventoCalendarioDia(fechaKey, eventos);
           const base =
             'relative aspect-square rounded-md flex flex-col items-center justify-center text-[10px] font-medium';
           let cls =
@@ -160,9 +180,9 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
           let title: string | undefined;
           if (ev) {
             const s = ESTILOS_AUSENCIA[ev.categoria];
-            cls = ev.aprobada ? s.aprobada : s.pendiente;
-            const sync = ev.fuente === 'sync_rrhh' ? ' · RRHH' : ' · manual'; // HU-10
-            title = `${LABEL_AUSENCIA[ev.categoria]}${ev.aprobada ? '' : ' (pendiente)'}${sync}`;
+            cls =
+              ev.categoria === 'asignacion' || ev.aprobada ? s.aprobada : s.pendiente;
+            title = tituloEventoCalendario(ev);
           }
           const isHoy =
             fechaKey ===

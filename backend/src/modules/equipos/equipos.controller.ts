@@ -76,6 +76,12 @@ export class EquiposController {
     return { data: TIPOS_UBICACION };
   }
 
+  // GET /equipos/serie/:serie — auto-poblado ficha de campo (antes de :id)
+  @Get('serie/:serie')
+  buscarPorSerie(@Param('serie') serie: string) {
+    return this.equiposService.buscarPorNumeroSerie(serie);
+  }
+
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
   @Get()
