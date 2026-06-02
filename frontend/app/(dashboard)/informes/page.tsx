@@ -12,6 +12,7 @@ import {
   IconChevronDown,
   IconRefresh,
 } from '@tabler/icons-react';
+import { getApiUrl } from '@/lib/api-url';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ProyectoResumen } from '@/modules/informes/informes.types';
 
@@ -219,6 +220,12 @@ export default function InformesPage() {
     }
   };
 
+  const exportarFichasExcel = () => {
+    if (!proyectoId) return;
+    const q = `?proyecto_id=${encodeURIComponent(proyectoId)}`;
+    window.open(`${getApiUrl()}/monitoreo/fichas/export${q}`, '_blank');
+  };
+
   /* ═══════════════════════════════════════════════════════════════════════
      RENDER
      ═══════════════════════════════════════════════════════════════════════ */
@@ -277,6 +284,17 @@ export default function InformesPage() {
         >
           <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
           Actualizar
+        </button>
+
+        <button
+          type="button"
+          onClick={exportarFichasExcel}
+          disabled={!proyectoId || loadingProyectos}
+          className="flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-[12px] text-emerald-800 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors disabled:opacity-50"
+          title="Descargar fichas de campo del proyecto en Excel"
+        >
+          <IconDownload size={14} />
+          Exportar fichas Excel
         </button>
       </div>
 
