@@ -1,4 +1,5 @@
 import { apiFetch, ApiError } from '@/lib/api';
+import { getApiUrl } from '@/lib/api-url';
 import type {
   AgentesResponse,
   GenerarInformeResponse,
@@ -53,17 +54,19 @@ export const informesService = {
   /* ── Previsualizar informe PDF (devuelve blob) ────────────────────── */
   previsualizar: async (data: { proyectoId: string; agenteId: string }): Promise<Blob> => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/informes/previsualizar`, {
+      const res = await fetch(`${getApiUrl()}/informes/previsualizar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(data),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new ApiError(res.status, data?.message ?? 'Error del servidor');
+        const errBody = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, errBody?.message ?? 'Error del servidor');
       }
-      return res.blob();
+      const raw = await res.blob();
+      if (raw.type === 'application/pdf') return raw;
+      return new Blob([await raw.arrayBuffer()], { type: 'application/pdf' });
     } catch (e) {
       throw toError(e);
     }

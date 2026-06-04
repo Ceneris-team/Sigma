@@ -47,6 +47,7 @@ interface ArchivoEquipo {
   createdAt: string;
   valoresExtraidos?: ValoresExtraidos;
   mensaje?: string;
+  informePdfActualizado?: boolean;
 }
 
 interface SustentoFicha {

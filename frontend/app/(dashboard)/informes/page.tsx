@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   IconFileAnalytics,
   IconEye,
@@ -11,6 +11,7 @@ import {
   IconAlertCircle,
   IconChevronDown,
   IconRefresh,
+  IconX,
 } from '@tabler/icons-react';
 import { getApiUrl } from '@/lib/api-url';
 import { informesService } from '@/modules/informes/informes.service';
@@ -97,6 +98,8 @@ export default function InformesPage() {
   const [previsualizando, setPrevisualizando] = useState<Record<string, boolean>>({});
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
+  const previewEnCurso = useRef(false);
+  const [pdfPreview, setPdfPreview] = useState<{ url: string; titulo: string } | null>(null);
 
   /* Cargar proyectos al montar */
   useEffect(() => {
@@ -146,6 +149,31 @@ export default function InformesPage() {
     return () => { cancelled = true; };
   }, [proyectoId]);
 
+  const cerrarPreview = useCallback(() => {
+    setPdfPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      setPdfPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return null;
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pdfPreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cerrarPreview();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pdfPreview, cerrarPreview]);
+
   /* ── Handlers ───────────────────────────────────────────────────────── */
 
   const handleGenerar = async (agenteId: string) => {
@@ -161,15 +189,26 @@ export default function InformesPage() {
   };
 
   const handlePrevisualizar = async (agenteId: string) => {
+    if (previewEnCurso.current || previsualizando[agenteId]) return;
+    previewEnCurso.current = true;
     setPrevisualizando((p) => ({ ...p, [agenteId]: true }));
     try {
       const blob = await informesService.previsualizar({ proyectoId, agenteId });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+      const item = agentes.find((a) => a.agente.id === agenteId);
+      const titulo = item?.agente.nombre ?? 'Informe técnico';
+      const pdfBlob =
+        blob.type === 'application/pdf'
+          ? blob
+          : new Blob([await blob.arrayBuffer()], { type: 'application/pdf' });
+      const url = URL.createObjectURL(pdfBlob);
+      setPdfPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return { url, titulo };
+      });
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
+      previewEnCurso.current = false;
       setPrevisualizando((p) => ({ ...p, [agenteId]: false }));
     }
   };
@@ -232,6 +271,34 @@ export default function InformesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {pdfPreview && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col bg-black/75"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vista previa del informe"
+        >
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0e1c2f] border-b border-white/10 shrink-0">
+            <span className="text-[13px] font-medium text-[#8ab4cc] truncate">
+              Vista previa — {pdfPreview.titulo}
+            </span>
+            <button
+              type="button"
+              onClick={cerrarPreview}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] text-gray-300 hover:bg-white/10 transition-colors"
+            >
+              <IconX size={14} />
+              Cerrar
+            </button>
+          </div>
+          <iframe
+            src={pdfPreview.url}
+            title={`Vista previa — ${pdfPreview.titulo}`}
+            className="flex-1 w-full min-h-0 bg-white"
+          />
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
@@ -361,7 +428,8 @@ export default function InformesPage() {
                 <div className="flex flex-wrap gap-2">
                   {cfg.canPreview && (
                     <button
-                      onClick={() => handlePrevisualizar(item.agente.id)}
+                      type="button"
+                      onClick={() => void handlePrevisualizar(item.agente.id)}
                       disabled={isBusy}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
                     >
@@ -372,6 +440,11 @@ export default function InformesPage() {
                       )}
                       Previsualizar
                     </button>
+                  )}
+                  {item.informe && item.informe.estado !== 'aprobado' && (
+                    <span className="text-[10px] text-gray-400 dark:text-[#5b7a8e] w-full">
+                      Descargar y previsualizar usan datos actuales (gráficas tras carga de data).
+                    </span>
                   )}
 
                   {cfg.canGenerate && (
