@@ -132,7 +132,7 @@ async function seed() {
   await db.insert(rolesPermisos).values(asignaciones);
   console.log(`  ✅ ${asignaciones.length} asignaciones rol-permiso`);
 
-  // ── 4. Agentes de monitoreo (22 agentes — catálogo SIGMA) ─────────────────
+  // ── 4. Agentes de monitoreo (25 agentes — catálogo SIGMA) ─────────────────
   await db.insert(agentesMonitoreo).values([
     { id: '0c7ad889-7351-4b5a-9ae1-2909252900c6', nombre: 'Ergonomía - Carga Física', metaPuntosPorDia: '3' },
     { id: '0ccf5fa3-2c4b-48ca-9745-7e1874972dd0', nombre: 'Vibración Mano-Brazo', metaPuntosPorDia: '4' },
@@ -156,8 +156,11 @@ async function seed() {
     { id: 'f301a001-0003-4a5b-9c01-000000000003', nombre: 'Neblina ácida', metaPuntosPorDia: '4' },
     { id: 'f301a001-0004-4a5b-9c01-000000000004', nombre: 'Gases VOC Blackline', metaPuntosPorDia: '4' },
     { id: 'f301a001-0005-4a5b-9c01-000000000005', nombre: 'Borradores ocupacionales', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0006-4a5b-9c01-000000000006', nombre: 'Partículas Respirables', metaPuntosPorDia: '5' },
+    { id: 'f301a001-0007-4a5b-9c01-000000000007', nombre: 'Compuestos Mecánicos Volátiles', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0008-4a5b-9c01-000000000008', nombre: 'Partículas Inhalables', metaPuntosPorDia: '5' },
   ]);
-  console.log('  ✅ 22 agentes de monitoreo creados');
+  console.log('  ✅ 25 agentes de monitoreo creados');
 
   // ── 5. Tipos de Equipo ───────────────────────────────────────────────────
   const tiposEquipoData = [

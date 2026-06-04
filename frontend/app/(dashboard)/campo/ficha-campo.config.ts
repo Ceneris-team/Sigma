@@ -64,6 +64,8 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     placeholder: '85',
   },
   'Polvo Inhalable Total': { ...PARTICULAS, slug: 'polvo-inhalable' },
+  'Partículas Respirables': { ...PARTICULAS, slug: 'particulas-respirables' },
+  'Partículas Inhalables': { ...PARTICULAS, slug: 'particulas-inhalables' },
   Sílice: { ...PARTICULAS, slug: 'silice', prioridad: 'secundario', placeholder: '0.05' },
   Sonometría: {
     slug: 'sonometria',
@@ -131,6 +133,12 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
   Plomo: { ...QUIMICO, slug: 'plomo' },
   'Neblina ácida': { ...QUIMICO, slug: 'neblina-acida' },
   'Gases VOC Blackline': { ...QUIMICO, slug: 'gases-voc-blackline', unidad: 'ppm', placeholder: '10' },
+  'Compuestos Mecánicos Volátiles': {
+    ...QUIMICO,
+    slug: 'compuestos-mecanicos-volatiles',
+    unidad: 'ppm',
+    placeholder: '10',
+  },
   'Borradores ocupacionales': { ...QUIMICO, slug: 'borradores-ocupacionales' },
   'Agentes Biológicos': {
     slug: 'agentes-biologicos',

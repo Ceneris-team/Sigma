@@ -24,7 +24,10 @@ VALUES
   ('f301a001-0002-4a5b-9c01-000000000002', 'Plomo', 4.00, TRUE),
   ('f301a001-0003-4a5b-9c01-000000000003', 'Neblina ácida', 4.00, TRUE),
   ('f301a001-0004-4a5b-9c01-000000000004', 'Gases VOC Blackline', 4.00, TRUE),
-  ('f301a001-0005-4a5b-9c01-000000000005', 'Borradores ocupacionales', 4.00, TRUE)
+  ('f301a001-0005-4a5b-9c01-000000000005', 'Borradores ocupacionales', 4.00, TRUE),
+  ('f301a001-0006-4a5b-9c01-000000000006', 'Partículas Respirables', 5.00, TRUE),
+  ('f301a001-0007-4a5b-9c01-000000000007', 'Compuestos Mecánicos Volátiles', 4.00, TRUE),
+  ('f301a001-0008-4a5b-9c01-000000000008', 'Partículas Inhalables', 5.00, TRUE)
 ON CONFLICT (nombre) DO UPDATE SET
   meta_puntos_por_dia = EXCLUDED.meta_puntos_por_dia,
   activo = EXCLUDED.activo;
@@ -54,5 +57,8 @@ WHERE nombre NOT IN (
   'Plomo',
   'Neblina ácida',
   'Gases VOC Blackline',
-  'Borradores ocupacionales'
+  'Borradores ocupacionales',
+  'Partículas Respirables',
+  'Compuestos Mecánicos Volátiles',
+  'Partículas Inhalables'
 );

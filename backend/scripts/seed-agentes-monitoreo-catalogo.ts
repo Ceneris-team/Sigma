@@ -24,7 +24,7 @@ async function main() {
   try {
     console.log('▶ Catálogo agentes_monitoreo en', url.replace(/:[^:@]+@/, ':****@'));
     await sql.unsafe(body);
-    console.log('✓ 22 agentes activos (17 base + 5 nuevos).');
+    console.log('✓ 25 agentes activos en catálogo SIGMA.');
   } catch (err) {
     console.error('Error:', err);
     process.exit(1);
