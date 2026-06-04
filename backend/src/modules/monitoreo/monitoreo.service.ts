@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, desc, and, ilike, getTableColumns, inArray, isNull } from 'drizzle-orm';
+import { eq, desc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -427,6 +427,58 @@ export class MonitoreoService {
     }
 
     return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
+  }
+
+  /** Clave para unificar fichas repetidas en el selector de carga de data. */
+  private claveFichaCargaData(f: {
+    fechaCampo: string;
+    dniEvaluado: string | null;
+    equipoId: string | null;
+    puntoMonitoreo: string | null;
+    notasCampo: string | null;
+  }): string {
+    const fecha = String(f.fechaCampo).slice(0, 10);
+    const escenario = f.notasCampo?.includes('valores esperados')
+      ? 'ok'
+      : f.notasCampo?.includes('alerta límite')
+        ? 'alerta'
+        : (f.puntoMonitoreo ?? '').trim().slice(0, 60);
+    return `${fecha}|${f.dniEvaluado ?? ''}|${f.equipoId ?? ''}|${escenario}`;
+  }
+
+  /** Lista fichas con equipo vinculado, sin duplicados visuales (conserva la más reciente). */
+  async listarFichasCargaData(proyectoId?: string) {
+    const condiciones = [
+      isNotNull(fichasMonitoreo.equipoId),
+      or(isNull(fichasMonitoreo.notasCampo), notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%')),
+    ];
+    if (proyectoId) {
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    }
+
+    const rows = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
+
+    const unicas = new Map<string, (typeof rows)[number]>();
+    for (const f of rows) {
+      const key = this.claveFichaCargaData(f);
+      const prev = unicas.get(key);
+      if (!prev || String(f.createdAt) > String(prev.createdAt)) {
+        unicas.set(key, f);
+      }
+    }
+
+    return Array.from(unicas.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   async obtenerFicha(id: string) {

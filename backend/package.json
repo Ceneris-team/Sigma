@@ -25,6 +25,8 @@
     "db:seed:hu45-candidatos": "ts-node scripts/seed-hu45-candidatos.ts",
     "db:seed:hu45-ausencias": "ts-node scripts/seed-hu45-ausencias.ts",
     "db:seed:zuniga-proyecto": "ts-node scripts/seed-zuniga-proyecto.ts",
+    "db:seed:cristina-legon-fichas": "ts-node scripts/seed-cristina-legon-fichas.ts",
+    "db:fixtures:cristina-xlsx": "ts-node scripts/generar-xlsx-cristina-fixtures.ts",
     "db:seed:ausencias-solicitudes": "node scripts/apply-ausencias-solicitudes-demo.mjs",
     "db:seed:hu10-reemplazos": "node scripts/apply-hu10-reemplazos-parcial.mjs",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",

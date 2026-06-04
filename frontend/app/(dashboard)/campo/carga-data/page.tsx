@@ -12,48 +12,15 @@ interface FichaResumen {
   equipoId: string;
   numeroSerie?: string | null;
   agenteId: string;
+  puntoMonitoreo?: string | null;
+  notasCampo?: string | null;
 }
 
-type PlantillaPrueba = { href: string; label: string; escenario: string };
-
-const PLANTILLAS_POR_SERIE: Record<string, PlantillaPrueba[]> = {
-  'CA-2025-01': [
-    {
-      escenario: 'Extracción OK (bajo límite)',
-      href: '/samples/datos-equipo-prueba.csv',
-      label: 'datos-equipo-prueba.csv',
-    },
-    {
-      escenario: 'Prueba con alerta de límite (TWA 89.3)',
-      href: '/samples/datos-equipo-prueba-alerta-limite.csv',
-      label: 'datos-equipo-prueba-alerta-limite.csv',
-    },
-  ],
-  'SN-2025': [
-    {
-      escenario: 'Extracción OK (bajo límite)',
-      href: '/samples/datos-equipo-prueba-SN-2025.csv',
-      label: 'datos-equipo-prueba-SN-2025.csv',
-    },
-    {
-      escenario: 'Prueba con alerta de límite (TWA 88.7)',
-      href: '/samples/datos-equipo-prueba-alerta-limite-SN-2025.csv',
-      label: 'datos-equipo-prueba-alerta-limite-SN-2025.csv',
-    },
-  ],
-  'SM-2000-004': [
-    {
-      escenario: 'Extracción OK — JOE ZARATE 2026-05-30 (TWA 81.5)',
-      href: '/samples/datos-equipo-joe-zarate-20260530-ok.csv',
-      label: 'datos-equipo-joe-zarate-20260530-ok.csv',
-    },
-    {
-      escenario: 'Alerta de límite — JOE ZARATE 2026-05-30 (TWA 89.3)',
-      href: '/samples/datos-equipo-joe-zarate-20260530-alerta-limite.csv',
-      label: 'datos-equipo-joe-zarate-20260530-alerta-limite.csv',
-    },
-  ],
-};
+function etiquetaFichaCargaData(f: FichaResumen): string {
+  const serie = f.numeroSerie ?? '—';
+  const punto = f.puntoMonitoreo?.trim() || '—';
+  return `${f.nombreEvaluado} (${f.dniEvaluado}) · ${serie} · ${punto}`;
+}
 
 interface ValoresExtraidos {
   min: number | null;
@@ -162,7 +129,7 @@ export default function CargaDataEquipoPage() {
 
   useEffect(() => {
     let mounted = true;
-    apiFetch<FichaResumen[]>('/monitoreo/fichas')
+    apiFetch<FichaResumen[]>('/monitoreo/fichas/carga-data/lista')
       .then((rows) => {
         if (!mounted) return;
         setFichas(rows);
@@ -314,7 +281,7 @@ export default function CargaDataEquipoPage() {
               <option value="">— Seleccionar ficha —</option>
               {fichas.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.fechaCampo} · {f.nombreEvaluado} ({f.dniEvaluado})
+                  {etiquetaFichaCargaData(f)}
                 </option>
               ))}
             </select>
@@ -337,35 +304,17 @@ export default function CargaDataEquipoPage() {
         </div>
 
         {fichaSeleccionada && (
-          <div className="text-xs px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 text-blue-700 dark:text-blue-300 space-y-1">
+          <div className="text-xs px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 text-blue-700 dark:text-blue-300">
             <p>
-              Ficha: <span className="font-semibold">{fichaSeleccionada.nombreEvaluado}</span> · N° serie esperado
-              en archivo:{' '}
-              <span className="font-mono font-semibold">
-                {fichaSeleccionada.numeroSerie ?? '— sin equipo vinculado —'}
-              </span>
-            </p>
-            {fichaSeleccionada.numeroSerie && PLANTILLAS_POR_SERIE[fichaSeleccionada.numeroSerie] && (
-              <ul className="list-disc list-inside space-y-0.5">
-                {PLANTILLAS_POR_SERIE[fichaSeleccionada.numeroSerie].map((p) => (
-                  <li key={p.href}>
-                    <span className="opacity-90">{p.escenario}:</span>{' '}
-                    <a href={p.href} download className="underline font-medium">
-                      {p.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {fichaSeleccionada.numeroSerie && !PLANTILLAS_POR_SERIE[fichaSeleccionada.numeroSerie] && (
-              <p className="opacity-90">
-                En el CSV use <span className="font-mono">Device_Serial,{fichaSeleccionada.numeroSerie}</span>
-                . Otro valor bloqueará la carga.
-              </p>
-            )}
-            <p className="opacity-90 pt-1 border-t border-blue-200/60 dark:border-blue-700/40 mt-1">
-              Tras subir, use <span className="font-semibold">Descargar original</span> en la tabla para obtener el
-              archivo del equipo como evidencia.
+              Archivo esperado del equipo: exportación con{' '}
+              <span className="font-mono font-semibold">Device_Serial={fichaSeleccionada.numeroSerie ?? '—'}</span>
+              {fichaSeleccionada.puntoMonitoreo?.trim() ? (
+                <>
+                  {' '}
+                  · punto <span className="font-semibold">{fichaSeleccionada.puntoMonitoreo.trim()}</span>
+                </>
+              ) : null}
+              . Formatos admitidos: CSV, TXT o XLSX.
             </p>
           </div>
         )}

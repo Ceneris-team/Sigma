@@ -77,6 +77,12 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichas(proyectoId);
   }
 
+  /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
+  @Get('fichas/carga-data/lista')
+  listarFichasCargaData(@Query('proyecto_id') proyectoId?: string) {
+    return this.monitoreoService.listarFichasCargaData(proyectoId);
+  }
+
   @Get('fichas/export')
   async exportarFichas(
     @Query('proyecto_id') proyectoId: string | undefined,
