@@ -26,6 +26,11 @@ export class ProyectoResponseDto {
   alertaFacturacion: boolean;
   sustentoDocUrl: string | null;
   sustentoDocNombre: string | null;
+  encargadoPersonalId: string | null;
+  puntajeLider: number | null;
+  puntajeLiderRegistradoEn: string | null;
+  puntajeLiderComentario: string | null;
+  puntajeLiderRegistradoPor: string | null;
   creadoPor: string | null;
   createdAt: string;
   updatedAt: string;

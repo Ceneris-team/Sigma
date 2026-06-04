@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, smallint, numeric, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, smallint, numeric, timestamp, foreignKey, index, unique, check, pgEnum } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -30,11 +30,14 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	unique("sedes_mineras_nombre_key").on(table.nombre),
 ]);
 
+export const tipoReferenciaAgente = pgEnum("tipo_referencia_agente", ['puesto', 'area', 'fuente']);
+
 export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	nombre: varchar({ length: 150 }).notNull(),
 	descripcion: text(),
 	metaPuntosPorDia: numeric("meta_puntos_por_dia", { precision: 5, scale: 2 }).default('5').notNull(),
+	tipoReferencia: tipoReferenciaAgente("tipo_referencia").default('puesto').notNull(),
 	activo: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -56,6 +59,10 @@ export const proyectos = pgTable("proyectos", {
 	alertaFacturacion: boolean("alerta_facturacion").default(false).notNull(),
 	puntosTotalesMonitoreo: smallint("puntos_totales_monitoreo"),
 	encargadoPersonalId: uuid("encargado_personal_id"),
+	puntajeLider: smallint("puntaje_lider"),
+	puntajeLiderRegistradoEn: timestamp("puntaje_lider_registrado_en", { withTimezone: true, mode: 'string' }),
+	puntajeLiderComentario: text("puntaje_lider_comentario"),
+	puntajeLiderRegistradoPor: uuid("puntaje_lider_registrado_por"),
 	creadoPor: uuid("creado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -82,8 +89,15 @@ export const proyectos = pgTable("proyectos", {
 		foreignColumns: [personal.id],
 		name: "proyectos_encargado_personal_id_fkey"
 	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.puntajeLiderRegistradoPor],
+		foreignColumns: [usuarios.id],
+		name: "proyectos_puntaje_lider_registrado_por_fkey"
+	}).onDelete("set null"),
 	unique("proyectos_codigo_key").on(table.codigo),
 	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
+	check("proyectos_puntaje_lider_check", sql`puntaje_lider IS NULL OR puntaje_lider BETWEEN 0 AND 5`),
+	check("proyectos_codigo_sm_format_check", sql`codigo IS NULL OR codigo ~ '^SM-[0-9]{4}$'`),
 ]);
 
 export const proyectoPersonal = pgTable("proyecto_personal", {
