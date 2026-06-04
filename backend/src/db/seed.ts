@@ -132,27 +132,35 @@ async function seed() {
   await db.insert(rolesPermisos).values(asignaciones);
   console.log(`  ✅ ${asignaciones.length} asignaciones rol-permiso`);
 
-  // ── 4. Agentes de monitoreo (17 agentes) ───────────────────────────────────
+  // ── 4. Agentes de monitoreo (25 agentes — catálogo SIGMA) ─────────────────
   await db.insert(agentesMonitoreo).values([
-    { nombre: 'Dosimetría',                     metaPuntosPorDia: '5' },
-    { nombre: 'Sonometría',                     metaPuntosPorDia: '5' },
-    { nombre: 'Vibración Cuerpo Completo',      metaPuntosPorDia: '4' },
-    { nombre: 'Vibración Mano-Brazo',           metaPuntosPorDia: '4' },
-    { nombre: 'Sílice',                         metaPuntosPorDia: '5' },
-    { nombre: 'Polvo Inhalable Total',          metaPuntosPorDia: '5' },
-    { nombre: 'Humos Metálicos',                metaPuntosPorDia: '4' },
-    { nombre: 'Gases y Vapores',                metaPuntosPorDia: '4' },
-    { nombre: 'Iluminación',                    metaPuntosPorDia: '6' },
-    { nombre: 'Temperatura (WBGT)',             metaPuntosPorDia: '5' },
-    { nombre: 'Radiación UV Natural',           metaPuntosPorDia: '5' },
-    { nombre: 'Radiación UV Artificial',        metaPuntosPorDia: '5' },
-    { nombre: 'Radiación Infrarroja',           metaPuntosPorDia: '4' },
-    { nombre: 'Campos Electromagnéticos',       metaPuntosPorDia: '4' },
-    { nombre: 'Agentes Biológicos',             metaPuntosPorDia: '3' },
-    { nombre: 'Ergonomía - Carga Física',       metaPuntosPorDia: '3' },
-    { nombre: 'Estrés Térmico por Calor',       metaPuntosPorDia: '4' },
+    { id: '0c7ad889-7351-4b5a-9ae1-2909252900c6', nombre: 'Ergonomía - Carga Física', metaPuntosPorDia: '3' },
+    { id: '0ccf5fa3-2c4b-48ca-9745-7e1874972dd0', nombre: 'Vibración Mano-Brazo', metaPuntosPorDia: '4' },
+    { id: '14b7aab0-3507-4a18-ae53-99757189d3bf', nombre: 'Temperatura (WBGT)', metaPuntosPorDia: '5' },
+    { id: '1867ca86-d8f5-4807-930a-148b68305746', nombre: 'Campos Electromagnéticos', metaPuntosPorDia: '4' },
+    { id: '44837c30-dee5-4069-8c5b-ca040f56bec4', nombre: 'Agentes Biológicos', metaPuntosPorDia: '3' },
+    { id: '4a959c96-3acc-4761-875c-991a5eef88e3', nombre: 'Gases y Vapores', metaPuntosPorDia: '4' },
+    { id: '59b1e7fb-f5aa-49f9-8783-2a3c82420d5b', nombre: 'Iluminación', metaPuntosPorDia: '6' },
+    { id: '5a247dcc-e588-4736-b608-4586bd6426e8', nombre: 'Radiación Infrarroja', metaPuntosPorDia: '4' },
+    { id: '616dc18e-ea55-44a3-b8b1-8b4575c61d5d', nombre: 'Polvo Inhalable Total', metaPuntosPorDia: '5' },
+    { id: '6d266f93-0d43-477b-9088-e1dc6f605f97', nombre: 'Sílice', metaPuntosPorDia: '5' },
+    { id: '787bd1c5-df42-477a-a7b3-fd62f81db62a', nombre: 'Sonometría', metaPuntosPorDia: '5' },
+    { id: '7add373e-5ad1-4567-9f64-5c5ba926c632', nombre: 'Vibración Cuerpo Completo', metaPuntosPorDia: '4' },
+    { id: '8ce7f1cd-6cc2-470b-8bf5-b61a36840618', nombre: 'Radiación UV Natural', metaPuntosPorDia: '5' },
+    { id: '8d760e39-b2a3-4e6f-866d-6b8ccd4d267c', nombre: 'Radiación UV Artificial', metaPuntosPorDia: '5' },
+    { id: '97c0cc0d-51ee-498d-bab4-55dda9bebdeb', nombre: 'Estrés Térmico por Calor', metaPuntosPorDia: '4' },
+    { id: '9fd0fc94-4583-477a-b9d9-8f3f3c4158d1', nombre: 'Dosimetría', metaPuntosPorDia: '5' },
+    { id: 'eb0fe41a-dc02-4cb4-83ab-1bd3f83daaa2', nombre: 'Humos Metálicos', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0001-4a5b-9c01-000000000001', nombre: 'Arsenio', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0002-4a5b-9c01-000000000002', nombre: 'Plomo', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0003-4a5b-9c01-000000000003', nombre: 'Neblina ácida', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0004-4a5b-9c01-000000000004', nombre: 'Gases VOC Blackline', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0005-4a5b-9c01-000000000005', nombre: 'Borradores ocupacionales', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0006-4a5b-9c01-000000000006', nombre: 'Partículas Respirables', metaPuntosPorDia: '5' },
+    { id: 'f301a001-0007-4a5b-9c01-000000000007', nombre: 'Compuestos Mecánicos Volátiles', metaPuntosPorDia: '4' },
+    { id: 'f301a001-0008-4a5b-9c01-000000000008', nombre: 'Partículas Inhalables', metaPuntosPorDia: '5' },
   ]);
-  console.log('  ✅ 17 agentes de monitoreo creados');
+  console.log('  ✅ 25 agentes de monitoreo creados');
 
   // ── 5. Tipos de Equipo ───────────────────────────────────────────────────
   const tiposEquipoData = [

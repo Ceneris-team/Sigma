@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import PDFDocument from 'pdfkit';
 
@@ -8,6 +8,7 @@ import PDFDocument from 'pdfkit';
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export interface FichaData {
+  id: string;
   fechaCampo: string;
   horaInicio: string;
   horaFin: string;
@@ -24,6 +25,14 @@ export interface FichaData {
   limitePermisible: string | null;
   superaLimite: boolean;
   notasCampo: string | null;
+  equipoNumeroSerie: string | null;
+  equipoMarca: string | null;
+  equipoModelo: string | null;
+  certificadoNumero: string | null;
+  certificadoLaboratorio: string | null;
+  certificadoVigenteHasta: string | null;
+  archivoEquipoNombre: string | null;
+  graficaUrl: string | null;
 }
 
 export interface ProyectoData {
@@ -86,6 +95,11 @@ const COLORS = {
 
 const PAGE = { w: 595.28, h: 841.89, margin: 50 };
 const USABLE_W = PAGE.w - PAGE.margin * 2;
+/** Zona inferior reservada para el pie de página fijo en cada hoja. */
+const FOOTER_ZONE_H = 46;
+const GAP_TABLA_SUSTENTO = 36;
+const SUSTENTO_LINE_GAP = 10;
+const TABLA_ROW_MIN_H = 30;
 
 @Injectable()
 export class PdfGeneratorService {
@@ -121,13 +135,27 @@ export class PdfGeneratorService {
 
     if (p.fichas.length === 0) {
       y = this._drawNoDataMessage(doc, y);
+    } else {
+      y = this._drawFichasSustento(doc, y, p);
     }
 
     if (p.firmas && p.firmas.length > 0) {
       y = this._drawFirmasSection(doc, y, p);
     }
 
-    this._drawFooter(doc, p);
+    this._drawDocumentFooter(doc, y, p);
+  }
+
+  private _pageBottomLimit(): number {
+    return PAGE.h - PAGE.margin - FOOTER_ZONE_H;
+  }
+
+  private _ensureSpace(doc: PDFKit.PDFDocument, y: number, needed: number, p: InformePayload): number {
+    if (y + needed <= this._pageBottomLimit()) return y;
+    doc.addPage();
+    doc.fillColor(COLORS.navy).fontSize(9).font('Helvetica-Bold');
+    doc.text(`Informe Técnico - ${p.agente.nombre}  |  ${p.proyecto.nombre}`, PAGE.margin, PAGE.margin - 2);
+    return PAGE.margin + 14;
   }
 
   /* ── HEADER ──────────────────────────────────────────────────────────── */
@@ -238,36 +266,47 @@ export class PdfGeneratorService {
     const fichas = p.fichas;
     if (fichas.length === 0) return y;
 
-    const headers = ['Fecha', 'Evaluado', 'Puesto/Área', 'Punto', 'Min', 'Máx', 'Pico', 'TWA', 'Unid.', 'Lím.', '¿Sup.?'];
-    const colWidths = [55, 90, 80, 70, 38, 38, 38, 38, 30, 35, 32];
+    const headers = [
+      'Fecha',
+      'Horario',
+      'Evaluado',
+      'DNI',
+      'Puesto/Área',
+      'Punto',
+      'Min',
+      'Máx',
+      'Pico',
+      'TWA',
+      'Un.',
+      'Lím.',
+      'Supera lím.',
+    ];
+    const colWidths = this._anchosTablaMediciones();
 
-    // Table title
-    doc.fillColor(COLORS.navy).fontSize(11).font('Helvetica-Bold');
+    doc.fillColor(COLORS.navy).fontSize(13).font('Helvetica-Bold');
     doc.text('REGISTRO DE MEDICIONES EN CAMPO', PAGE.margin, y);
-    y += 18;
+    y += 24;
 
-    // Header row
-    const rowH = 22;
-    doc.rect(PAGE.margin, y, USABLE_W, rowH).fill(COLORS.navy);
+    const headerH = 28;
+    doc.rect(PAGE.margin, y, USABLE_W, headerH).fill(COLORS.navy);
 
     let x = PAGE.margin;
     headers.forEach((h, i) => {
       doc.fillColor(COLORS.white).fontSize(8).font('Helvetica-Bold');
-      doc.text(h, x + 3, y + 7, { width: colWidths[i] - 6, align: 'center' });
+      doc.text(h, x + 3, y + 8, { width: colWidths[i] - 6, align: 'center', lineGap: 0 });
       x += colWidths[i];
     });
-    y += rowH;
+    y += headerH;
 
-    // Data rows
     fichas.forEach((f, idx) => {
       const isAlt = idx % 2 === 1;
       const fillColor = f.superaLimite ? '#FEF2F2' : isAlt ? COLORS.bgLight : COLORS.white;
 
-      doc.rect(PAGE.margin, y, USABLE_W, rowH).fill(fillColor).stroke(COLORS.grayLight);
-
       const cells = [
         this._fmtDateShort(f.fechaCampo),
+        this._fmtHorario(f.horaInicio, f.horaFin),
         this._etiquetaEvaluado(f),
+        this._etiquetaDni(f.dniEvaluado),
         `${f.puestoEvaluado || '-'} / ${f.areaEvaluado || '-'}`,
         f.puntoMonitoreo || '-',
         f.valorMin || '-',
@@ -279,27 +318,185 @@ export class PdfGeneratorService {
         f.superaLimite ? 'SÍ' : 'NO',
       ];
 
+      const centerCols = new Set([0, 1, 6, 7, 8, 9, 10, 11, 12]);
+      doc.fontSize(8).font('Helvetica');
+      let rowH = TABLA_ROW_MIN_H;
+      cells.forEach((cell, i) => {
+        const h = doc.heightOfString(String(cell), { width: colWidths[i] - 6, lineGap: 1 });
+        rowH = Math.max(rowH, h + 14);
+      });
+
+      y = this._ensureSpace(doc, y, rowH, p);
+
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).fill(fillColor).stroke(COLORS.grayLight);
+
       x = PAGE.margin;
       cells.forEach((cell, i) => {
-        const textColor = f.superaLimite && i === 10 ? COLORS.danger : COLORS.grayDark;
-        doc.fillColor(textColor).fontSize(7.5).font('Helvetica');
-        doc.text(String(cell), x + 2, y + 6, { width: colWidths[i] - 4, align: i === 0 || i >= 4 ? 'center' : 'left' });
+        const textColor = f.superaLimite && i === 12 ? COLORS.danger : COLORS.grayDark;
+        doc.fillColor(textColor).fontSize(8).font('Helvetica');
+        const cellH = doc.heightOfString(String(cell), { width: colWidths[i] - 6, lineGap: 1 });
+        const textY = y + (rowH - cellH) / 2;
+        doc.text(String(cell), x + 3, textY, {
+          width: colWidths[i] - 6,
+          align: centerCols.has(i) ? 'center' : 'left',
+          lineGap: 1,
+        });
         x += colWidths[i];
       });
 
       y += rowH;
-
-      // Page break if needed
-      if (y > PAGE.h - PAGE.margin - 40) {
-        doc.addPage();
-        y = PAGE.margin;
-        // Re-draw mini header on new page
-        doc.fillColor(COLORS.navy).fontSize(9).font('Helvetica-Bold');
-        doc.text(`Informe Técnico - ${p.agente.nombre}  |  ${p.proyecto.nombre}`, PAGE.margin, y - 20);
-      }
     });
 
-    return y + 12;
+    return y + GAP_TABLA_SUSTENTO;
+  }
+
+  /* ── SUSTENTO POR FICHA (equipo, certificado, archivo, gráfica) ─────── */
+
+  private _drawFichasSustento(doc: PDFKit.PDFDocument, y: number, p: InformePayload): number {
+    y = this._ensureSpace(doc, y, 24, p);
+    doc.fillColor(COLORS.navy).fontSize(11).font('Helvetica-Bold');
+    doc.text('SUSTENTO TÉCNICO Y TRAZABILIDAD POR MEDICIÓN', PAGE.margin, y);
+    y += 22;
+
+    for (const f of p.fichas) {
+      const blockMinH = 220;
+      y = this._ensureSpace(doc, y, blockMinH, p);
+
+      doc.fillColor(COLORS.navy).fontSize(9).font('Helvetica-Bold');
+      const tituloFicha = `${this._fmtDateShort(f.fechaCampo)} — ${this._etiquetaEvaluado(f)} (DNI ${this._etiquetaDni(f.dniEvaluado)}) · ${f.puntoMonitoreo || '—'}`;
+      const tituloH = doc.heightOfString(tituloFicha, { width: USABLE_W });
+      doc.text(tituloFicha, PAGE.margin, y, { width: USABLE_W });
+      y += tituloH + 12;
+
+      const lines: string[] = [];
+      if (f.equipoNumeroSerie) {
+        const modelo = [f.equipoMarca, f.equipoModelo].filter(Boolean).join(' ');
+        lines.push(`Equipo: ${f.equipoNumeroSerie}${modelo ? ` · ${modelo}` : ''}`);
+      } else {
+        lines.push('Equipo: no vinculado en ficha');
+      }
+
+      if (f.certificadoNumero) {
+        lines.push(
+          `Calibración vigente: cert. ${f.certificadoNumero} — ${f.certificadoLaboratorio || 'Laboratorio N/D'} — vigente hasta ${this._fmtDate(f.certificadoVigenteHasta || '')}`,
+        );
+      } else if (f.equipoNumeroSerie) {
+        lines.push('Calibración vigente: sin certificado registrado en SIGMA');
+      }
+
+      if (f.archivoEquipoNombre) {
+        lines.push(
+          `Archivo original del equipo: ${f.archivoEquipoNombre} (disponible en SIGMA / ficha ${f.id})`,
+        );
+      } else {
+        lines.push(`Archivo original del equipo: pendiente de carga (ficha ${f.id})`);
+      }
+
+      doc.fillColor(COLORS.grayDark).fontSize(8.5).font('Helvetica');
+      for (const line of lines) {
+        const lineH = doc.heightOfString(line, { width: USABLE_W - 12, lineGap: 2 });
+        y = this._ensureSpace(doc, y, lineH + SUSTENTO_LINE_GAP, p);
+        doc.text(line, PAGE.margin + 6, y, { width: USABLE_W - 12, lineGap: 2 });
+        y += lineH + SUSTENTO_LINE_GAP;
+      }
+
+      if (f.graficaUrl) {
+        y += 6;
+        y = this._ensureSpace(doc, y, 150, p);
+        doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica-Bold');
+        const capGraf = 'Gráfica de exposición (extraída del archivo del equipo)';
+        const capH = doc.heightOfString(capGraf, { width: USABLE_W - 12 });
+        doc.text(capGraf, PAGE.margin + 6, y, { width: USABLE_W - 12 });
+        y += capH + 10;
+        y = this._drawGraficaExposicion(doc, f.graficaUrl, PAGE.margin, y, USABLE_W, 130);
+      }
+
+      y += 20;
+    }
+
+    return y;
+  }
+
+  private _drawGraficaExposicion(
+    doc: PDFKit.PDFDocument,
+    graficaUrl: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): number {
+    const filePath = this._resolveUploadPath(graficaUrl);
+    if (!existsSync(filePath)) {
+      doc.fillColor(COLORS.grayMedium).fontSize(7).font('Helvetica');
+      doc.text('Gráfica no disponible en el servidor.', x + 6, y);
+      return y + 14;
+    }
+
+    try {
+      const svg = readFileSync(filePath, 'utf-8');
+      const pointsMatch = svg.match(/<polyline[^>]*points="([^"]+)"/);
+      if (!pointsMatch) {
+        doc.text('Gráfica: formato no reconocido.', x + 6, y);
+        return y + 14;
+      }
+
+      const pts = pointsMatch[1]
+        .trim()
+        .split(/\s+/)
+        .map((pair) => pair.split(',').map(Number) as [number, number])
+        .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+
+      if (pts.length < 2) return y + 14;
+
+      const pad = 8;
+      const plotX = x + pad;
+      const plotY = y + pad;
+      const plotW = width - pad * 2;
+      const plotH = height - pad * 2;
+
+      doc.roundedRect(x, y, width, height, 3).fillAndStroke('#0e1c2f', COLORS.grayLight);
+
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const xMin = Math.min(...xs);
+      const xMax = Math.max(...xs);
+      let yMin = Math.min(...ys);
+      let yMax = Math.max(...ys);
+
+      const limiteMatch = svg.match(/Límite\s+([\d.]+)/);
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          yMin = Math.min(yMin, lim - 2);
+          yMax = Math.max(yMax, lim + 2);
+        }
+      }
+      if (yMax <= yMin) yMax = yMin + 10;
+
+      const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+      const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          const yL = toY(lim);
+          doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).dash(4, { space: 3 }).stroke('#ef4444');
+          doc.undash();
+        }
+      }
+
+      doc.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) {
+        doc.lineTo(toX(pts[i][0]), toY(pts[i][1]));
+      }
+      doc.lineWidth(1.5).stroke('#22d3ee');
+
+      return y + height + 6;
+    } catch {
+      doc.fillColor(COLORS.grayMedium).fontSize(7).font('Helvetica');
+      doc.text('No se pudo renderizar la gráfica.', x + 6, y);
+      return y + 14;
+    }
   }
 
   /* ── FIRMAS DIGITALES ────────────────────────────────────────────────── */
@@ -308,14 +505,11 @@ export class PdfGeneratorService {
     const firmas = p.firmas ?? [];
     if (firmas.length === 0) return y;
 
-    if (y > PAGE.h - 280) {
-      doc.addPage();
-      y = PAGE.margin;
-    }
+    y = this._ensureSpace(doc, y, 160, p);
 
     doc.fillColor(COLORS.navy).fontSize(11).font('Helvetica-Bold');
     doc.text('VALIDACIÓN DE CAMPO — FIRMAS DIGITALES', PAGE.margin, y);
-    y += 20;
+    y += 22;
 
     const porFicha = new Map<string, FirmaInformeData[]>();
     for (const f of firmas) {
@@ -330,10 +524,7 @@ export class PdfGeneratorService {
       const soma = grupo.find((g) => g.rolFirmante === 'soma');
       const blockH = 130;
 
-      if (y + blockH > PAGE.h - PAGE.margin - 40) {
-        doc.addPage();
-        y = PAGE.margin;
-      }
+      y = this._ensureSpace(doc, y, blockH, p);
 
       doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica-Bold');
       doc.text(
@@ -403,30 +594,43 @@ export class PdfGeneratorService {
     return y + 30;
   }
 
-  /* ── FOOTER ──────────────────────────────────────────────────────────── */
+  /* ── PIE DE PÁGINA fijo al fondo de la última hoja (sin hoja extra) ─── */
 
-  private _drawFooter(doc: PDFKit.PDFDocument, p: InformePayload) {
-    const totalPages = (doc as any)._pageBuffer?.length || 1;
+  private _drawDocumentFooter(doc: PDFKit.PDFDocument, _contentEndY: number, p: InformePayload) {
+    const nota = 'Valores extraídos automáticamente del archivo del equipo.';
+    const sigma = `SIGMA - Plataforma de Gestión Operativa  |  Generado por: ${p.generadoPor}  |  ${this._fmtDateTime(p.generadoEn)}`;
 
-    doc.on('pageAdded', () => {
-      // This runs for each page
-    });
+    doc.font('Helvetica-Oblique').fontSize(7.5);
+    const notaH = doc.heightOfString(nota, { width: USABLE_W, lineGap: 2 });
+    doc.font('Helvetica').fontSize(7.5);
+    const sigmaH = doc.heightOfString(sigma, { width: USABLE_W, lineGap: 2 });
 
-    // Simple footer on each page using a loop after all content
-    const pages = (doc as any)._pageBuffer || [doc];
-    // Note: PDFKit doesn't easily support per-page footers after the fact.
-    // We use a simpler approach: add footer text on the current page before adding new pages.
+    const sigmaY = PAGE.h - PAGE.margin - sigmaH - 4;
+    const notaY = sigmaY - notaH - 6;
+    const lineY = notaY - 10;
 
-    // Actually, the simplest reliable way in PDFKit is to draw the footer
-    // at the bottom of each page as we go. We'll handle this by tracking page additions.
+    doc.moveTo(PAGE.margin, lineY).lineTo(PAGE.w - PAGE.margin, lineY).stroke(COLORS.grayLight);
 
-    // For simplicity, we'll just draw a footer line on the last page.
-    // A more robust approach would require page-by-page post-processing.
+    doc.fillColor(COLORS.grayMedium).font('Helvetica-Oblique').fontSize(7.5);
+    doc.text(nota, PAGE.margin, notaY, { width: USABLE_W, align: 'center', lineGap: 2 });
 
-    const footerY = PAGE.h - PAGE.margin + 10;
-    doc.moveTo(PAGE.margin, footerY - 8).lineTo(PAGE.w - PAGE.margin, footerY - 8).stroke(COLORS.grayLight);
-    doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica');
-    doc.text(`SIGMA - Plataforma de Gestión Operativa  |  Generado por: ${p.generadoPor}  |  ${this._fmtDateTime(p.generadoEn)}`, PAGE.margin, footerY, { width: USABLE_W });
+    doc.font('Helvetica').fontSize(7.5);
+    doc.text(sigma, PAGE.margin, sigmaY, { width: USABLE_W, align: 'center', lineGap: 2 });
+  }
+
+  /** Anchos de columna que suman exactamente el ancho útil (sin hueco a la derecha). */
+  private _anchosTablaMediciones(): number[] {
+    const pesos = [7, 8, 15, 9, 12, 11, 6, 6, 6, 6, 5, 6, 7];
+    const sumaPesos = pesos.reduce((a, b) => a + b, 0);
+    const anchos = pesos.map((p) => Math.floor((p / sumaPesos) * USABLE_W));
+    let faltante = USABLE_W - anchos.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (faltante > 0) {
+      anchos[i % anchos.length] += 1;
+      faltante -= 1;
+      i += 1;
+    }
+    return anchos;
   }
 
   /* ── UTILS ───────────────────────────────────────────────────────────── */
@@ -452,6 +656,12 @@ export class PdfGeneratorService {
     if (!d) return '-';
     const dt = new Date(d);
     return dt.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
+  }
+
+  private _fmtHorario(inicio: string, fin: string): string {
+    const a = inicio?.slice(0, 5) || '—';
+    const b = fin?.slice(0, 5) || '—';
+    return `${a}–${b}`;
   }
 
   private _fmtDateTime(d: string): string {

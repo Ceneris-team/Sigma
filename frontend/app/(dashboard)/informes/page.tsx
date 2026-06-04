@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   IconFileAnalytics,
   IconEye,
@@ -80,6 +80,17 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
 
+function nombrePdfPrevisualizacion(nombreAgente: string): string {
+  const slug = nombreAgente
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+    .slice(0, 80);
+  return `previsualizacion-${slug || 'informe'}.pdf`;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Página principal de Informes Técnicos
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -97,6 +108,7 @@ export default function InformesPage() {
   const [previsualizando, setPrevisualizando] = useState<Record<string, boolean>>({});
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
+  const previewEnCurso = useRef(false);
 
   /* Cargar proyectos al montar */
   useEffect(() => {
@@ -161,15 +173,20 @@ export default function InformesPage() {
   };
 
   const handlePrevisualizar = async (agenteId: string) => {
+    if (previewEnCurso.current || previsualizando[agenteId]) return;
+    previewEnCurso.current = true;
     setPrevisualizando((p) => ({ ...p, [agenteId]: true }));
     try {
-      const blob = await informesService.previsualizar({ proyectoId, agenteId });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+      const item = agentes.find((a) => a.agente.id === agenteId);
+      const nombre = item?.agente.nombre ?? 'informe';
+      await informesService.previsualizarDescarga(
+        { proyectoId, agenteId },
+        nombrePdfPrevisualizacion(nombre),
+      );
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
+      previewEnCurso.current = false;
       setPrevisualizando((p) => ({ ...p, [agenteId]: false }));
     }
   };
@@ -361,7 +378,8 @@ export default function InformesPage() {
                 <div className="flex flex-wrap gap-2">
                   {cfg.canPreview && (
                     <button
-                      onClick={() => handlePrevisualizar(item.agente.id)}
+                      type="button"
+                      onClick={() => void handlePrevisualizar(item.agente.id)}
                       disabled={isBusy}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
                     >
@@ -372,6 +390,11 @@ export default function InformesPage() {
                       )}
                       Previsualizar
                     </button>
+                  )}
+                  {item.informe && item.informe.estado !== 'aprobado' && (
+                    <span className="text-[10px] text-gray-400 dark:text-[#5b7a8e] w-full">
+                      Descargar y previsualizar usan datos actuales (gráficas tras carga de data).
+                    </span>
                   )}
 
                   {cfg.canGenerate && (

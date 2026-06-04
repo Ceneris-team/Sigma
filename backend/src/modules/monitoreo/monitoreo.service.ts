@@ -1,5 +1,11 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, desc, and, ilike, getTableColumns, inArray, isNull } from 'drizzle-orm';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  forwardRef,
+} from '@nestjs/common';
+import { eq, desc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -23,13 +29,24 @@ import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
+import { InformesService } from '../informes/informes.service';
 
 @Injectable()
 export class MonitoreoService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    @Inject(forwardRef(() => InformesService))
+    private readonly informesService: InformesService,
   ) {}
+
+  private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
+    try {
+      return await this.informesService.sincronizarInformePendientePorFicha(fichaId);
+    } catch {
+      return { actualizado: false, motivo: 'error_sincronizacion' };
+    }
+  }
 
   /** Rechaza la carga si Device_Serial no coincide con el equipo de la ficha (trazabilidad estricta). */
   private assertSerieEquipoCoincide(
@@ -429,6 +446,58 @@ export class MonitoreoService {
     return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
   }
 
+  /** Clave para unificar fichas repetidas en el selector de carga de data. */
+  private claveFichaCargaData(f: {
+    fechaCampo: string;
+    dniEvaluado: string | null;
+    equipoId: string | null;
+    puntoMonitoreo: string | null;
+    notasCampo: string | null;
+  }): string {
+    const fecha = String(f.fechaCampo).slice(0, 10);
+    const escenario = f.notasCampo?.includes('valores esperados')
+      ? 'ok'
+      : f.notasCampo?.includes('alerta límite')
+        ? 'alerta'
+        : (f.puntoMonitoreo ?? '').trim().slice(0, 60);
+    return `${fecha}|${f.dniEvaluado ?? ''}|${f.equipoId ?? ''}|${escenario}`;
+  }
+
+  /** Lista fichas con equipo vinculado, sin duplicados visuales (conserva la más reciente). */
+  async listarFichasCargaData(proyectoId?: string) {
+    const condiciones = [
+      isNotNull(fichasMonitoreo.equipoId),
+      or(isNull(fichasMonitoreo.notasCampo), notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%')),
+    ];
+    if (proyectoId) {
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    }
+
+    const rows = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
+
+    const unicas = new Map<string, (typeof rows)[number]>();
+    for (const f of rows) {
+      const key = this.claveFichaCargaData(f);
+      const prev = unicas.get(key);
+      if (!prev || String(f.createdAt) > String(prev.createdAt)) {
+        unicas.set(key, f);
+      }
+    }
+
+    return Array.from(unicas.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }
+
   async obtenerFicha(id: string) {
     const rows = await this.db
       .select()
@@ -597,9 +666,8 @@ export class MonitoreoService {
       },
       eficienciaGabinete: {
         explicacion:
-          'Al subir el archivo del equipo, el sistema copia Min/Max/TWA/pico a la ficha (fichas_monitoreo). ' +
-          'El gabinetista ya no debe teclear esos números a mano. El informe PDF/Word (tablas informes) ' +
-          'aún no se genera solo desde la app: cuando exista ese módulo, leerá estos mismos campos.',
+          'Al subir y procesar el archivo del equipo, el sistema copia Min/Max/TWA/pico a la ficha y regenera ' +
+          'el PDF del informe técnico pendiente (con gráfica de exposición) para revisión antes de aprobar.',
         valoresAutomatizadosEnFicha: {
           valorMin: ficha.valorMin,
           valorMax: ficha.valorMax,
@@ -612,7 +680,7 @@ export class MonitoreoService {
         tieneValoresExtraidos,
         informesProyecto,
         ultimaVersionInforme: ultimaVersionInforme ?? null,
-        informeAutomaticoDisponible: false,
+        informeAutomaticoDisponible: informesProyecto.length > 0,
       },
       conteos: {
         archivosEquipo: archivosEquipo.length,
@@ -822,6 +890,20 @@ export class MonitoreoService {
         .where(eq(fichaArchivosEquipo.id, archivoId))
         .limit(1);
 
+      const syncInforme = await this.sincronizarInformePdfTrasExtraccion(fichaId);
+
+      let mensaje = superaLimiteTecnico
+        ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
+        : 'Extracción completada correctamente.';
+
+      if (syncInforme.actualizado) {
+        mensaje += ' El informe técnico PDF se actualizó con la gráfica y sustento (revise en Informes).';
+      } else if (syncInforme.motivo === 'sin_informe_generado') {
+        mensaje += ' Genere el informe en Informes para incluir estos datos en el PDF.';
+      } else if (syncInforme.motivo === 'informe_aprobado') {
+        mensaje += ' El informe ya está aprobado; no se modificó el PDF archivado.';
+      }
+
       return {
         ...actualizado,
         valoresExtraidos: {
@@ -833,9 +915,8 @@ export class MonitoreoService {
           limitePermisible: limite,
           superaLimite: alertaLimite,
         },
-        mensaje: superaLimiteTecnico
-            ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
-            : 'Extracción completada correctamente.',
+        informePdfActualizado: syncInforme.actualizado,
+        mensaje,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido al procesar';
