@@ -76,10 +76,11 @@ export class EquiposController {
     return { data: TIPOS_UBICACION };
   }
 
-  // GET /equipos/serie/:serie — auto-poblado ficha de campo (antes de :id)
-  @Get('serie/:serie')
-  buscarPorSerie(@Param('serie') serie: string) {
-    return this.equiposService.buscarPorNumeroSerie(serie);
+// GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
+  // IMPORTANTE: debe ir ANTES de :id para no colisionar
+  @Get('buscar-serial/:numeroSerie')
+  buscarPorSerial(@Param('numeroSerie') numeroSerie: string) {
+    return this.equiposService.buscarPorSerial(numeroSerie);
   }
 
   // GET /equipos

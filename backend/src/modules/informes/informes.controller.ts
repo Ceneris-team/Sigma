@@ -93,4 +93,16 @@ export class InformesController {
   async obtenerVersion(@Param('versionId', ParseUUIDPipe) versionId: string) {
     return this.informesService.obtenerVersion(versionId);
   }
+
+  /* ── RESULTADOS consolidados por proyecto + agente ────────────────── */
+  // GET /informes/proyecto/:proyectoId/agente/:agenteId/resultados
+
+  @Get('proyecto/:proyectoId/agente/:agenteId/resultados')
+  @UseGuards(JwtAuthGuard)
+  async obtenerResultadosAgente(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('agenteId', ParseUUIDPipe) agenteId: string,
+  ) {
+    return this.informesService.obtenerResultadosAgente(proyectoId, agenteId);
+  }
 }

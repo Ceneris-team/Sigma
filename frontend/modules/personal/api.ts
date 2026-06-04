@@ -4,6 +4,7 @@ import type {
   DisponibilidadPersonal,
   PersonalItem,
   PersonalResumen,
+  PersonalItemConProyecto,
   SedeMinera,
   PersonalAsignadoItem,
   PersonalElegibilidadItem,

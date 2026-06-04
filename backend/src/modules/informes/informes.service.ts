@@ -513,4 +513,100 @@ export class InformesService {
 
     return { ...version, informe };
   }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     RESULTADOS consolidados por proyecto + agente (HU-05)
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  async obtenerResultadosAgente(proyectoId: string, agenteId: string) {
+    const [proy] = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    const [agente] = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre, descripcion: agentesMonitoreo.descripcion })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+
+    if (!agente) throw new NotFoundException('Agente no encontrado');
+
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        valorMin: fichasMonitoreo.valorMin,
+        valorMax: fichasMonitoreo.valorMax,
+        valorPico: fichasMonitoreo.valorPico,
+        valorTwa: fichasMonitoreo.valorTwa,
+        unidad: fichasMonitoreo.unidad,
+        limitePermisible: fichasMonitoreo.limitePermisible,
+        superaLimite: fichasMonitoreo.superaLimite,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        estado: fichasMonitoreo.estado,
+        notasCampo: fichasMonitoreo.notasCampo,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(and(
+        eq(fichasMonitoreo.proyectoId, proyectoId),
+        eq(fichasMonitoreo.agenteId, agenteId),
+      ))
+      .orderBy(fichasMonitoreo.fechaCampo);
+
+    const total = fichas.length;
+    const superaLimiteCount = fichas.filter((f) => f.superaLimite).length;
+
+    const resumenValores = {
+      valorMin: null as string | null,
+      valorMax: null as string | null,
+      valorPico: null as string | null,
+      valorTwa: null as string | null,
+    };
+
+    for (const f of fichas) {
+      if (f.valorMin !== null && (resumenValores.valorMin === null || f.valorMin < resumenValores.valorMin)) {
+        resumenValores.valorMin = f.valorMin;
+      }
+      if (f.valorMax !== null && (resumenValores.valorMax === null || f.valorMax > resumenValores.valorMax)) {
+        resumenValores.valorMax = f.valorMax;
+      }
+      if (f.valorPico !== null && (resumenValores.valorPico === null || f.valorPico > resumenValores.valorPico)) {
+        resumenValores.valorPico = f.valorPico;
+      }
+      if (f.valorTwa !== null && (resumenValores.valorTwa === null || f.valorTwa > resumenValores.valorTwa)) {
+        resumenValores.valorTwa = f.valorTwa;
+      }
+    }
+
+    const agentesConFichas = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(fichasMonitoreo.proyectoId, proyectoId))
+      .groupBy(agentesMonitoreo.id, agentesMonitoreo.nombre);
+
+    return {
+      proyecto: proy,
+      agente,
+      totalFichas: total,
+      fichasSuperaLimite: superaLimiteCount,
+      resumenValores,
+      agentesConFichas,
+      fichas,
+    };
+  }
 }

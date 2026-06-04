@@ -50,6 +50,7 @@ export const personal = pgTable("personal", {
 	nombres: varchar({ length: 100 }).notNull(),
 	apellidos: varchar({ length: 100 }).notNull(),
 	cargo: varchar({ length: 100 }),
+	areaNombre: varchar("area_nombre", { length: 150 }),
 	sedeId: uuid("sede_id"),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),

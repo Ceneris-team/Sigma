@@ -125,6 +125,7 @@ export class PersonalService {
         nombres: personal.nombres,
         apellidos: personal.apellidos,
         cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
         disponibilidad: personal.disponibilidad,
         diasDescansoAcumulados: personal.diasDescansoAcumulados,
         fechaRetornoEstimada: personal.fechaRetornoEstimada,
@@ -184,6 +185,8 @@ export class PersonalService {
       inactivo: inactivosRow?.count ?? 0,
     };
   }
+
+// ── Planificación de disponibilidad en rango de fechas ──────────────────────
 
   /**
    * Planificación: disponibilidad del personal en un rango de fechas
