@@ -11,7 +11,6 @@ import {
   IconAlertCircle,
   IconChevronDown,
   IconRefresh,
-  IconX,
 } from '@tabler/icons-react';
 import { getApiUrl } from '@/lib/api-url';
 import { informesService } from '@/modules/informes/informes.service';
@@ -81,6 +80,17 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
 
+function nombrePdfPrevisualizacion(nombreAgente: string): string {
+  const slug = nombreAgente
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+    .slice(0, 80);
+  return `previsualizacion-${slug || 'informe'}.pdf`;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Página principal de Informes Técnicos
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -99,7 +109,6 @@ export default function InformesPage() {
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
   const previewEnCurso = useRef(false);
-  const [pdfPreview, setPdfPreview] = useState<{ url: string; titulo: string } | null>(null);
 
   /* Cargar proyectos al montar */
   useEffect(() => {
@@ -149,31 +158,6 @@ export default function InformesPage() {
     return () => { cancelled = true; };
   }, [proyectoId]);
 
-  const cerrarPreview = useCallback(() => {
-    setPdfPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev.url);
-      return null;
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      setPdfPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev.url);
-        return null;
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!pdfPreview) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cerrarPreview();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pdfPreview, cerrarPreview]);
-
   /* ── Handlers ───────────────────────────────────────────────────────── */
 
   const handleGenerar = async (agenteId: string) => {
@@ -193,18 +177,12 @@ export default function InformesPage() {
     previewEnCurso.current = true;
     setPrevisualizando((p) => ({ ...p, [agenteId]: true }));
     try {
-      const blob = await informesService.previsualizar({ proyectoId, agenteId });
       const item = agentes.find((a) => a.agente.id === agenteId);
-      const titulo = item?.agente.nombre ?? 'Informe técnico';
-      const pdfBlob =
-        blob.type === 'application/pdf'
-          ? blob
-          : new Blob([await blob.arrayBuffer()], { type: 'application/pdf' });
-      const url = URL.createObjectURL(pdfBlob);
-      setPdfPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev.url);
-        return { url, titulo };
-      });
+      const nombre = item?.agente.nombre ?? 'informe';
+      await informesService.previsualizarDescarga(
+        { proyectoId, agenteId },
+        nombrePdfPrevisualizacion(nombre),
+      );
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
@@ -271,34 +249,6 @@ export default function InformesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {pdfPreview && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-black/75"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Vista previa del informe"
-        >
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0e1c2f] border-b border-white/10 shrink-0">
-            <span className="text-[13px] font-medium text-[#8ab4cc] truncate">
-              Vista previa — {pdfPreview.titulo}
-            </span>
-            <button
-              type="button"
-              onClick={cerrarPreview}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] text-gray-300 hover:bg-white/10 transition-colors"
-            >
-              <IconX size={14} />
-              Cerrar
-            </button>
-          </div>
-          <iframe
-            src={pdfPreview.url}
-            title={`Vista previa — ${pdfPreview.titulo}`}
-            className="flex-1 w-full min-h-0 bg-white"
-          />
-        </div>
-      )}
-
       {/* Header */}
       <div>
         <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">

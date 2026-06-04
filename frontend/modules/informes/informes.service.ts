@@ -14,6 +14,17 @@ function toError(err: unknown): Error {
   return new Error('Error de conexión con el servidor');
 }
 
+function descargarBlob(blob: Blob, fileName: string): void {
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export const informesService = {
   /* ── Listar proyectos ─────────────────────────────────────────────── */
   listarProyectos: async (): Promise<{ id: string; nombre: string; codigo: string | null }[]> => {
@@ -72,6 +83,15 @@ export const informesService = {
     }
   },
 
+  /** Genera el borrador y lo descarga (sin abrir visor ni pestaña nueva). */
+  previsualizarDescarga: async (
+    data: { proyectoId: string; agenteId: string },
+    fileName: string,
+  ): Promise<void> => {
+    const blob = await informesService.previsualizar(data);
+    descargarBlob(blob, fileName);
+  },
+
   /* ── Aprobar informe ──────────────────────────────────────────────── */
   aprobar: async (data: { versionId: string; notasRevision?: string }): Promise<AprobarInformeResponse> => {
     try {
@@ -93,14 +113,7 @@ export const informesService = {
         throw new ApiError(res.status, data?.message ?? 'Error del servidor');
       }
       const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      descargarBlob(blob, fileName);
     } catch (e) {
       throw toError(e);
     }
