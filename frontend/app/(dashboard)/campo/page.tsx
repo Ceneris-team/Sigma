@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
-import { getApiUrl } from '@/lib/api-url';
 import {
   configMedicionPorAgente,
   DNI_DEMO_CAMPO,
@@ -12,11 +11,7 @@ import {
   horaFinEsPosteriorAInicio,
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
-import {
-  AGENTES_FICHA_TOP,
-  configFichaPorAgente,
-  SLUG_A_NOMBRE,
-} from './ficha-campo.config';
+import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
 import {
   CACHE_KEYS,
   cachePersonal,
@@ -392,11 +387,6 @@ function CampoPageContent() {
     }
   }, [serieEquipo, apiOnline, equipos, tiposEquipo, seleccionarEquipo]);
 
-  const exportarExcel = () => {
-    const q = proyectoId ? `?proyecto_id=${encodeURIComponent(proyectoId)}` : '';
-    window.open(`${getApiUrl()}/monitoreo/fichas/export${q}`, '_blank');
-  };
-
   const handleDniChange = (value: string) => {
     const next = normalizarDniInput(value);
     setDniEvaluado(next);
@@ -675,14 +665,6 @@ function CampoPageContent() {
           >
             Cargar data de equipo
           </Link>
-          <button
-            type="button"
-            onClick={exportarExcel}
-            disabled={!apiOnline}
-            className="text-xs font-medium px-3 py-1 rounded-full border border-emerald-200 text-emerald-800 bg-emerald-50 dark:border-emerald-700/50 dark:text-emerald-300 dark:bg-emerald-900/20 hover:bg-emerald-100 disabled:opacity-40"
-          >
-            Exportar Excel
-          </button>
           {mounted ? (
             <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
               ● {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
@@ -718,27 +700,6 @@ function CampoPageContent() {
           {syncMsg}
         </div>
       )}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {AGENTES_FICHA_TOP.map((nombre) => {
-          const slug = Object.entries(SLUG_A_NOMBRE).find(([, n]) => n === nombre)?.[0];
-          return (
-            <Link
-              key={nombre}
-              href={slug ? `/campo?agente=${slug}` : '/campo'}
-              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-600/50"
-            >
-              ⭐ {nombre}
-            </Link>
-          );
-        })}
-        <Link
-          href="/campo?agente=sonometria"
-          className="text-xs px-3 py-1.5 rounded-full border border-gray-300 text-gray-700 dark:border-white/20 dark:text-gray-300"
-        >
-          Sonometría (punto físico)
-        </Link>
-      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Card principal */}

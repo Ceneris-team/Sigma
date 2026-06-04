@@ -8,7 +8,7 @@ export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'polvo-respirable',
     label: 'Polvo / Sílice',
-    nombresAgente: ['Sílice', 'Polvo Respirable (Sílice)', 'Polvo Respirable'],
+    nombresAgente: ['Sílice', 'Polvo Inhalable Total', 'Borradores ocupacionales'],
   },
   {
     key: 'iluminacion',
@@ -28,7 +28,14 @@ export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'agentes-quimicos',
     label: 'Agentes Químicos',
-    nombresAgente: ['Gases y Vapores', 'Humos Metálicos', 'Agentes Químicos'],
+    nombresAgente: [
+      'Gases y Vapores',
+      'Humos Metálicos',
+      'Arsenio',
+      'Plomo',
+      'Neblina ácida',
+      'Gases VOC Blackline',
+    ],
   },
   {
     key: 'agentes-biologicos',
