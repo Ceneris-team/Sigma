@@ -4,7 +4,6 @@ import type {
   DisponibilidadPersonal,
   PersonalItem,
   PersonalResumen,
-  PersonalAutocomplete,
   PersonalItemConProyecto,
   SedeMinera,
   PersonalAsignadoItem,
@@ -83,16 +82,6 @@ export async function fetchPersonalDetalle(
   id: string,
 ): Promise<PersonalDetalle> {
   return apiFetch<PersonalDetalle>(`/personal/${id}`);
-}
-
-/** Busca trabajadores por query (nombre, apellido o DNI) — para autocompletar fichas */
-export async function buscarPersonal(query: string): Promise<PersonalAutocomplete[]> {
-  return apiFetch<PersonalAutocomplete[]>(`/personal/buscar?query=${encodeURIComponent(query)}`);
-}
-
-/** Busca un trabajador exacto por DNI — para autocompletar ficha al escribir el DNI */
-export async function buscarPersonalPorDni(dni: string): Promise<PersonalAutocomplete | null> {
-  return apiFetch<PersonalAutocomplete | null>(`/personal/buscar/${encodeURIComponent(dni)}`);
 }
 
 export async function asignarPersonalAProyecto(

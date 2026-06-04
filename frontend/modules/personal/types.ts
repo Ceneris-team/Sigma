@@ -160,20 +160,3 @@ export type CreateAjusteDescansoPayload = {
   delta: number;
   motivo: string;
 };
-
-/** Resultado del autocompletado por DNI (para fichas de campo) */
-export type PersonalAutocomplete = {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  areaNombre: string | null;
-  disponibilidad: DisponibilidadPersonal;
-  activo: boolean;
-  sedeId: string | null;
-  sedeNombre: string | null;
-  proyectoId?: string | null;
-  proyectoNombre?: string | null;
-  rolEnProyecto?: string | null;
-};

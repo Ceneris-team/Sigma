@@ -27,8 +27,6 @@ const routeTitles: Record<string, string> = {
   '/metas-monitoreo': 'Metas y Monitoreo',
   '/campo': 'Fichas de campo',
   '/campo/carga-data': 'Carga de datos de equipo',
-  '/fichas': 'Fichas',
-  '/fichas/nueva': 'Nueva ficha',
   '/informes': 'Informes técnicos',
 };
 
@@ -41,7 +39,6 @@ function getPageTitle(pathname: string): string {
   if (/^\/cronograma\/[^/]+\/dias-campo$/.test(pathname)) return 'Días de Campo';
   if (/^\/cronograma\/[^/]+\/activar$/.test(pathname)) return 'Activar Cronograma';
   if (/^\/personal\/[^/]+$/.test(pathname)) return 'Detalle de Personal';
-  if (/^\/fichas\/[^/]+$/.test(pathname)) return 'Detalle de Ficha';
 
   // Fallback: remove leading slash and capitalize
   return pathname.replace(/^\//, '').replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) || 'SIGMA';
