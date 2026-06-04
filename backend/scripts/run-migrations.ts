@@ -26,6 +26,11 @@ const MIGRATION_FILES = [
   '0012_encargado_proyecto.sql',
   '0013_agentes_dosimetria_sonometria_silice.sql',
   '0016_ficha_campo_digital.sql',
+  '0017_tipo_referencia_y_puntaje_lider.sql',
+  '0018_cadenas_custodia.sql',
+  '0019_horas_extra.sql',
+  '0020_push_ausencias_tempranas.sql',
+  '0021_personal_area_nombre.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -50,6 +50,28 @@ ALTER TABLE proyectos
 
 -- #12: Forzar formato SM-XXXX (4 dígitos correlativo) en proyectos.codigo
 -- (se implementa también en código; este constraint es defensivo)
+-- Primero: reasignar códigos legacy (PROJ-YYYY-XXXX o NULL) a SM-XXXX correlativo
+DO $$
+DECLARE
+  rec RECORD;
+  nuevo_codigo text;
+  contador int := 1;
+BEGIN
+  FOR rec IN
+    SELECT id FROM proyectos
+    WHERE codigo IS NULL OR codigo !~ '^SM-[0-9]{4}$'
+    ORDER BY created_at NULLS LAST, id
+  LOOP
+    nuevo_codigo := 'SM-' || lpad(contador::text, 4, '0');
+    WHILE EXISTS (SELECT 1 FROM proyectos WHERE codigo = nuevo_codigo AND id <> rec.id) LOOP
+      contador := contador + 1;
+      nuevo_codigo := 'SM-' || lpad(contador::text, 4, '0');
+    END LOOP;
+    UPDATE proyectos SET codigo = nuevo_codigo WHERE id = rec.id;
+    contador := contador + 1;
+  END LOOP;
+END$$;
+
 ALTER TABLE proyectos
   DROP CONSTRAINT IF EXISTS proyectos_codigo_sm_format_check;
 ALTER TABLE proyectos
