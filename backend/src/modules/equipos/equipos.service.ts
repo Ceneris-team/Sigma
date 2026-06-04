@@ -478,12 +478,12 @@ export class EquiposService {
       .select({
         id: certificadosCalibracion.id,
         numeroCertificado: certificadosCalibracion.numeroCertificado,
-        fechaCalibracion: certificadosCalibracion.fechaCalibracion,
+        fechaEmision: certificadosCalibracion.fechaEmision,
         fechaVencimiento: certificadosCalibracion.fechaVencimiento,
       })
       .from(certificadosCalibracion)
       .where(eq(certificadosCalibracion.equipoId, equipo.id))
-      .orderBy(desc(certificadosCalibracion.fechaCalibracion))
+      .orderBy(desc(certificadosCalibracion.fechaEmision))
       .limit(1);
 
     return { ...equipo, certificado: certificado ?? null };
