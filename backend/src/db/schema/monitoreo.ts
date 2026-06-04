@@ -1,8 +1,8 @@
-import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, time, timestamp, foreignKey, index, unique, check, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, numeric, smallint, integer, time, timestamp, foreignKey, index, unique, check, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoFicha, estadoInforme, rolFirmante, tipoInforme } from "./enums"
 import { personal, usuarios } from "./auth"
-import { proyectos, agentesMonitoreo } from "./proyectos"
+import { proyectos, agentesMonitoreo, sedesMineras } from "./proyectos"
 import { equipos } from "./equipos"
 
 export const fichasMonitoreo = pgTable("fichas_monitoreo", {
@@ -214,4 +214,88 @@ export const informeVersiones = pgTable("informe_versiones", {
 	unique("informe_versiones_informe_id_numero_version_key").on(table.informeId, table.numeroVersion),
 	check("informe_versiones_formato_check", sql`(formato)::text = ANY ((ARRAY['pdf'::character varying, 'docx'::character varying])::text[])`),
 	check("informe_versiones_estado_check", sql`(estado)::text = ANY ((ARRAY['borrador'::character varying, 'aprobado'::character varying])::text[])`),
+]);
+
+// ── CADENAS DE CUSTODIA (Requerimiento #11) ───────────────────────────────────
+
+export const cadenasCustodia = pgTable("cadenas_custodia", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	agenteId: uuid("agente_id").notNull(),
+	sedeId: uuid("sede_id").notNull(),
+	periodoInicio: date("periodo_inicio").notNull(),
+	periodoFin: date("periodo_fin").notNull(),
+	codigo: varchar({ length: 20 }).notNull(),
+	totalFichas: integer("total_fichas").notNull().default(0),
+	totalMuestras: integer("total_muestras").notNull().default(0),
+	estado: varchar({ length: 20 }).notNull().default('emitida'),
+	archivoPdfUrl: varchar("archivo_pdf_url", { length: 500 }),
+	archivoPdfNombre: varchar("archivo_pdf_nombre", { length: 255 }),
+	generadoEn: timestamp("generado_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	generadoPor: uuid("generado_por"),
+	firmadoEn: timestamp("firmado_en", { withTimezone: true, mode: 'string' }),
+	firmadoPor: uuid("firmado_por"),
+	hashDocumento: varchar("hash_documento", { length: 128 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("cadenas_custodia_codigo_key").on(table.codigo),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "cadenas_custodia_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.agenteId],
+		foreignColumns: [agentesMonitoreo.id],
+		name: "cadenas_custodia_agente_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.sedeId],
+		foreignColumns: [sedesMineras.id],
+		name: "cadenas_custodia_sede_id_fkey"
+	}),
+	foreignKey({
+		columns: [table.generadoPor],
+		foreignColumns: [usuarios.id],
+		name: "cadenas_custodia_generado_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.firmadoPor],
+		foreignColumns: [usuarios.id],
+		name: "cadenas_custodia_firmado_por_fkey"
+	}).onDelete("set null"),
+	check("cadenas_custodia_estado_check", sql`(estado)::text = ANY ((ARRAY['borrador'::character varying, 'emitida'::character varying, 'firmada'::character varying, 'anulada'::character varying])::text[])`),
+]);
+
+export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	cadenaCustodiaId: uuid("cadena_custodia_id").notNull(),
+	fichaId: uuid("ficha_id").notNull(),
+	numeroMuestra: integer("numero_muestra").notNull(),
+	fechaMuestra: date("fecha_muestra").notNull(),
+	horaMuestra: time("hora_muestra"),
+	dniTrabajador: varchar("dni_trabajador", { length: 15 }),
+	nombreTrabajador: varchar("nombre_trabajador", { length: 200 }),
+	puestoTrabajador: varchar("puesto_trabajador", { length: 150 }),
+	areaTrabajador: varchar("area_trabajador", { length: 150 }),
+	puntoMonitoreo: varchar("punto_monitoreo", { length: 200 }),
+	valorMedido: numeric("valor_medido", { precision: 10, scale: 4 }),
+	valorTwa: numeric("valor_twa", { precision: 10, scale: 4 }),
+	unidad: varchar({ length: 30 }).notNull(),
+	limitePermisible: numeric("limite_permisible", { precision: 10, scale: 4 }),
+	superaLimite: boolean("supera_limite").notNull().default(false),
+	numeroSerieEquipo: varchar("numero_serie_equipo", { length: 100 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.cadenaCustodiaId],
+		foreignColumns: [cadenasCustodia.id],
+		name: "cadena_custodia_items_cadena_custodia_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.fichaId],
+		foreignColumns: [fichasMonitoreo.id],
+		name: "cadena_custodia_items_ficha_id_fkey"
+	}).onDelete("cascade"),
 ]);

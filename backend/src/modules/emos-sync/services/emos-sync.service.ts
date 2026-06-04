@@ -70,6 +70,54 @@ export class EmosSyncService {
       };
     }
 
+    // ── 1. SYNC COMPLETO DE TRABAJADORES (HEADCOUNT) ───────────────────────────
+    console.log('[SIGMA:EmoSync] Sincronizando headcount completo de Ceneris...');
+    const areasMap = await this.cenerisDbService.getAreas();
+    console.log(`[SIGMA:EmoSync] ${areasMap.size} áreas obtenidas de Ceneris`);
+
+    const trabajadoresCeneris = await this.cenerisDbService.getTrabajadoresConAreas();
+    console.log(`[SIGMA:EmoSync] ${trabajadoresCeneris.length} trabajadores activos obtenidos`);
+
+    let headcountNuevos = 0;
+    let headcountActualizados = 0;
+    for (const tra of trabajadoresCeneris) {
+      const apellidos = `${tra.apellidoPaterno} ${tra.apellidoMaterno}`.trim();
+      const areaNombre = tra.areaId ? (areasMap.get(tra.areaId) ?? null) : null;
+
+      const [existing] = await db
+        .select({ id: personal.id })
+        .from(personal)
+        .where(eq(personal.dni, tra.dni))
+        .limit(1);
+
+      if (!existing) {
+        await db.insert(personal).values({
+          dni: tra.dni,
+          nombres: tra.nombres,
+          apellidos,
+          cargo: tra.cargo,
+          areaNombre,
+          activo: true,
+        });
+        headcountNuevos++;
+      } else {
+        await db
+          .update(personal)
+          .set({
+            nombres: tra.nombres,
+            apellidos,
+            cargo: tra.cargo,
+            areaNombre,
+            activo: true,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(personal.dni, tra.dni));
+        headcountActualizados++;
+      }
+    }
+    console.log(`[SIGMA:EmoSync] Headcount: ${headcountNuevos} nuevos, ${headcountActualizados} actualizados`);
+
+    // ── 2. SYNC DE EMOs (comportamiento existente) ──────────────────────────────
     const registrosCeneris = await this.cenerisDbService.getAllEmosVigentes();
 
     // Insertar/actualizar personal (solo una vez por DNI)
@@ -252,11 +300,12 @@ export class EmosSyncService {
         totalProcesados: totales.procesados,
         totalErrores: 0,
         totalDescartados: totales.descartados,
+        observaciones: `Headcount sync: ${headcountNuevos} nuevos, ${headcountActualizados} actualizados de ${trabajadoresCeneris.length} trabajadores`,
       })
       .where(eq(emosSyncLog.id, logRecord.id));
 
     console.log(
-      `[SIGMA:EmoSync] Sync completado — nuevos: ${totales.nuevos}, actualizados: ${totales.actualizados}, descartados: ${totales.descartados}, trabajadores: ${emosPorPersonal.size}`,
+      `[SIGMA:EmoSync] Sync completado — headcount: ${headcountNuevos} nuevos, ${headcountActualizados} actualizados | EMOs: nuevos: ${totales.nuevos}, actualizados: ${totales.actualizados}, descartados: ${totales.descartados}, trabajadores con EMO: ${emosPorPersonal.size}`,
     );
 
     return {

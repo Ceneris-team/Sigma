@@ -1,0 +1,1 @@
+ALTER TABLE "personal" ADD COLUMN "area_nombre" varchar(150);

@@ -1,8 +1,78 @@
-import { pgTable, uuid, varchar, text, boolean, smallint, numeric, date, timestamp, foreignKey, index, unique, check } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, smallint, numeric, date, timestamp, foreignKey, index, unique, check, pgEnum } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal, tipoAusencia, estadoAusencia, estadoHabilitacion, fuenteAusencia } from "./enums"
 import { personal, usuarios } from "./auth"
 import { sedesMineras, proyectos } from "./proyectos"
+
+export const estadoHorasExtra = pgEnum("estado_horas_extra", [
+  'solicitada',
+  'aprobada_jefe',
+  'aprobada_gerencia',
+  'rechazada',
+  'ejecutada',
+  'cancelada',
+]);
+
+export const horasExtraSolicitudes = pgTable("horas_extra_solicitudes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	personalId: uuid("personal_id").notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	fechaTrabajo: date("fecha_trabajo").notNull(),
+	horasSolicitadas: numeric("horas_solicitadas", { precision: 4, scale: 2 }).notNull(),
+	costoEstimado: numeric("costo_estimado", { precision: 10, scale: 2 }),
+	justificacion: text().notNull(),
+	estado: estadoHorasExtra().default('solicitada').notNull(),
+	solicitadoPor: uuid("solicitado_por").notNull(),
+	solicitadoEn: timestamp("solicitado_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	aprobadoJefePor: uuid("aprobado_jefe_por"),
+	aprobadoJefeEn: timestamp("aprobado_jefe_en", { withTimezone: true, mode: 'string' }),
+	aprobadoJefeComentario: text("aprobado_jefe_comentario"),
+	aprobadoGerenciaPor: uuid("aprobado_gerencia_por"),
+	aprobadoGerenciaEn: timestamp("aprobado_gerencia_en", { withTimezone: true, mode: 'string' }),
+	aprobadoGerenciaComentario: text("aprobado_gerencia_comentario"),
+	rechazadoPor: uuid("rechazado_por"),
+	rechazadoEn: timestamp("rechazado_en", { withTimezone: true, mode: 'string' }),
+	rechazoMotivo: text("rechazo_motivo"),
+	notificadoComercialEn: timestamp("notificado_comercial_en", { withTimezone: true, mode: 'string' }),
+	refExternaRrhh: varchar("ref_externa_rrhh", { length: 100 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_horas_extra_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaTrabajo.desc().nullsFirst().op("date_ops")),
+	index("idx_horas_extra_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("enum_ops"), table.estado.asc().nullsLast().op("uuid_ops"), table.fechaTrabajo.asc().nullsLast().op("date_ops")),
+	index("idx_horas_extra_estado").using("btree", table.estado.asc().nullsLast().op("date_ops"), table.solicitadoEn.desc().nullsFirst().op("uuid_ops")),
+	foreignKey({
+		columns: [table.personalId],
+		foreignColumns: [personal.id],
+		name: "horas_extra_solicitudes_personal_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "horas_extra_solicitudes_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.solicitadoPor],
+		foreignColumns: [usuarios.id],
+		name: "horas_extra_solicitudes_solicitado_por_fkey"
+	}),
+	foreignKey({
+		columns: [table.aprobadoJefePor],
+		foreignColumns: [usuarios.id],
+		name: "horas_extra_solicitudes_aprobado_jefe_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.aprobadoGerenciaPor],
+		foreignColumns: [usuarios.id],
+		name: "horas_extra_solicitudes_aprobado_gerencia_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.rechazadoPor],
+		foreignColumns: [usuarios.id],
+		name: "horas_extra_solicitudes_rechazado_por_fkey"
+	}).onDelete("set null"),
+	check("horas_extra_check", sql`horas_solicitadas > 0 AND horas_solicitadas <= 12`),
+]);
 
 export const personalHistorialDisponibilidad = pgTable("personal_historial_disponibilidad", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -44,6 +114,8 @@ export const ausencias = pgTable("ausencias", {
 	documentoRespaldoNombre: varchar("documento_respaldo_nombre", { length: 255 }),
 	fuente: fuenteAusencia().default('manual').notNull(),
 	refExternaRrhh: varchar("ref_externa_rrhh", { length: 100 }), // HU-10
+	notificacionPushEn: timestamp("notificacion_push_en", { withTimezone: true, mode: 'string' }), // HU-16
+	notificacionPushError: text("notificacion_push_error"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

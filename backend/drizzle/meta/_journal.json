@@ -43,6 +43,20 @@
       "when": 1779373200000,
       "tag": "0005_sync_esquema_equipos_y_alertas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1780350012376,
+      "tag": "0006_overconfident_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1780353332708,
+      "tag": "0007_shocking_chat",
+      "breakpoints": true
     }
   ]
 }

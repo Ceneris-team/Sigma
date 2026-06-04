@@ -50,6 +50,7 @@ export const personal = pgTable("personal", {
 	nombres: varchar({ length: 100 }).notNull(),
 	apellidos: varchar({ length: 100 }).notNull(),
 	cargo: varchar({ length: 100 }),
+	areaNombre: varchar("area_nombre", { length: 150 }),
 	sedeId: uuid("sede_id"),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),
@@ -67,6 +68,24 @@ export const personal = pgTable("personal", {
 		foreignColumns: [sedesMineras.id],
 		name: "personal_sede_id_fkey"
 	}).onDelete("set null"),
+]);
+
+export const pushTokens = pgTable("push_tokens", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	usuarioId: uuid("usuario_id").notNull(),
+	token: varchar({ length: 500 }).notNull(),
+	plataforma: varchar({ length: 20 }).notNull().default('fcm'),
+	dispositivo: varchar({ length: 200 }),
+	activo: boolean().notNull().default(true),
+	ultimoEnvioEn: timestamp("ultimo_envio_en", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.usuarioId],
+		foreignColumns: [usuarios.id],
+		name: "push_tokens_usuario_id_fkey"
+	}).onDelete("cascade"),
 ]);
 
 export const usuarios = pgTable("usuarios", {

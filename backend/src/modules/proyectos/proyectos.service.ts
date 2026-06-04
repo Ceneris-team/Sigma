@@ -476,8 +476,8 @@ export class ProyectosService {
   }
 
   private async _generarCodigo(): Promise<string> {
-    const anio = new Date().getFullYear();
-    const prefijo = `PROJ-${anio}-`;
+    // Requerimiento #12: Formato SM-XXXX (4 dígitos correlativo) — SM = San Martín
+    const prefijo = 'SM-';
 
     const existentes = await this.db
       .select({ codigo: proyectos.codigo })
@@ -1024,6 +1024,44 @@ export class ProyectosService {
     return this.obtenerPersonalAsignado(proyectoId);
   }
 
+  // ─── HU-12 + Req #15: Puntaje de liderazgo al cierre del proyecto ─────────────
+
+  async registrarPuntajeLider(
+    proyectoId: string,
+    puntaje: number,
+    comentario: string | null,
+    usuarioId: string,
+  ) {
+    if (puntaje < 0 || puntaje > 5) {
+      throw new BadRequestException('El puntaje debe estar entre 0 y 5.');
+    }
+    const [proy] = await this.db
+      .select({ id: proyectos.id, estado: proyectos.estado, encargadoPersonalId: proyectos.encargadoPersonalId })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado.');
+
+    await this.db
+      .update(proyectos)
+      .set({
+        puntajeLider: puntaje,
+        puntajeLiderComentario: comentario ?? null,
+        puntajeLiderRegistradoEn: new Date().toISOString(),
+        puntajeLiderRegistradoPor: usuarioId,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(proyectos.id, proyectoId));
+
+    return {
+      proyectoId,
+      puntajeLider: puntaje,
+      puntajeLiderComentario: comentario ?? null,
+      puntajeLiderRegistradoEn: new Date().toISOString(),
+      encargadoPersonalId: proy.encargadoPersonalId,
+    };
+  }
+
   // ─── Helper: obtener proyecto o lanzar 404 ────────────────────────────────────
 
   private async _obtenerProyectoPorId(id: string) {
@@ -1065,6 +1103,11 @@ export class ProyectosService {
       alertaFacturacion: proyecto.alertaFacturacion,
       sustentoDocUrl: proyecto.sustentoDocUrl,
       sustentoDocNombre: proyecto.sustentoDocNombre,
+      encargadoPersonalId: proyecto.encargadoPersonalId,
+      puntajeLider: proyecto.puntajeLider,
+      puntajeLiderRegistradoEn: proyecto.puntajeLiderRegistradoEn,
+      puntajeLiderComentario: proyecto.puntajeLiderComentario,
+      puntajeLiderRegistradoPor: proyecto.puntajeLiderRegistradoPor,
       creadoPor: proyecto.creadoPor,
       createdAt: proyecto.createdAt,
       updatedAt: proyecto.updatedAt,
