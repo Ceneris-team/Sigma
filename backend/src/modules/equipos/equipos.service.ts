@@ -234,6 +234,72 @@ export class EquiposService {
     return { data, total: totalNum, page, limit, totalPages };
   }
 
+  // ─── Búsqueda exacta por número de serie (ficha de campo) ─────────────────
+
+  async buscarPorNumeroSerie(serie: string) {
+    const normalizado = serie?.trim();
+    if (!normalizado) {
+      throw new BadRequestException('Número de serie requerido');
+    }
+
+    const [row] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        modelo: equipos.nombreModelo,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        tipoNombre: tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(and(eq(equipos.activo, true), eq(equipos.numeroSerie, normalizado)))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException(`No hay equipo activo con serie "${normalizado}"`);
+    }
+
+    const [cert] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        laboratorio: certificadosCalibracion.laboratorio,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        vigente: certificadosCalibracion.vigente,
+      })
+      .from(certificadosCalibracion)
+      .where(
+        and(
+          eq(certificadosCalibracion.equipoId, row.id),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .limit(1);
+
+    const tipoLower = row.tipoNombre.toLowerCase();
+    let categoria: 'dosimetro' | 'sonometro' | 'calibrador' | 'otro' = 'otro';
+    if (tipoLower.includes('dosim')) categoria = 'dosimetro';
+    else if (tipoLower.includes('sonom') || tipoLower.includes('sonó')) categoria = 'sonometro';
+    else if (tipoLower.includes('calibr')) categoria = 'calibrador';
+
+    return {
+      id: row.id,
+      numeroSerie: row.numeroSerie,
+      marca: row.marca,
+      modelo: row.modelo,
+      tipo: row.tipoNombre,
+      categoria,
+      estadoCalibracion: row.estadoCalibracion,
+      fechaProximaCalibracion: row.fechaProximaCalibracion,
+      estadoOperatividad: row.estadoOperatividad,
+      certificadoVigente: cert ?? null,
+    };
+  }
+
   // ─── Detalle de un equipo ─────────────────────────────────────────────────
 
   async obtenerPorId(id: string) {

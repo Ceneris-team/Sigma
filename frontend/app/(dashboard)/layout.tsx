@@ -14,6 +14,7 @@ export type MenuColor = 'light'  | 'dark';
 const routeTitles: Record<string, string> = {
   '/inicio': 'Inicio',
   '/personal': 'Personal',
+  '/personal/disponibilidad': 'Disponibilidad por periodo',
   '/personal/habilitaciones': 'Habilitaciones',
   '/personal/emos': 'EMO',
   '/personal/alertas': 'Alertas de Personal',

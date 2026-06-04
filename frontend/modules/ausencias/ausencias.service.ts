@@ -94,6 +94,26 @@ export const ausenciasService = {
     }
   },
 
+  getAsignacionesPorPersonal: async (
+    personalId: string,
+  ): Promise<
+    Array<{
+      id: string;
+      proyectoId: string;
+      proyectoNombre: string;
+      proyectoCodigo?: string | null;
+      fechaInicio: string;
+      fechaFin: string;
+      estado: string;
+    }>
+  > => {
+    try {
+      return await apiFetch(`/ausencias/personal/${personalId}/asignaciones`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
   // HU-10
   getControlPanelHu10: async (): Promise<ControlAusenciasHu10> => {
     try {

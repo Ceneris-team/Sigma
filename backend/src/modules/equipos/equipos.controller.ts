@@ -76,7 +76,7 @@ export class EquiposController {
     return { data: TIPOS_UBICACION };
   }
 
-  // GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
+// GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
   // IMPORTANTE: debe ir ANTES de :id para no colisionar
   @Get('buscar-serial/:numeroSerie')
   buscarPorSerial(@Param('numeroSerie') numeroSerie: string) {

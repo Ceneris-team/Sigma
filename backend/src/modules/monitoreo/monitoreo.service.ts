@@ -1,5 +1,6 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, desc, and, ilike, getTableColumns, inArray } from 'drizzle-orm';
+import { eq, desc, and, ilike, getTableColumns, inArray, isNull } from 'drizzle-orm';
+import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
 import { existsSync, unlinkSync } from 'fs';
@@ -13,8 +14,8 @@ import {
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, proyectos } from '../../db/schema/proyectos';
-import { certificadosCalibracion, equipos } from '../../db/schema/equipos';
+import { agentesMonitoreo, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -68,38 +69,31 @@ export class MonitoreoService {
       .orderBy(agentesMonitoreo.nombre);
   }
 
-  async buscarEquipos(query?: string) {
-    const baseQuery = this.db
+  async buscarEquipos(query?: string, tipoEquipoId?: string) {
+    const conditions = [eq(equipos.activo, true)];
+    if (tipoEquipoId) {
+      conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
+    }
+    if (query?.trim()) {
+      conditions.push(ilike(equipos.numeroSerie, `%${query.trim()}%`));
+    }
+
+    return this.db
       .select({
         id: equipos.id,
         numeroSerie: equipos.numeroSerie,
         marca: equipos.marca,
         modelo: equipos.nombreModelo,
+        tipoEquipoId: equipos.tipoEquipoId,
+        tipoNombre: tiposEquipo.nombre,
         estadoCalibracion: equipos.estadoCalibracion,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
       })
       .from(equipos)
-      .where(eq(equipos.activo, true))
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(and(...conditions))
       .orderBy(equipos.numeroSerie)
-      .limit(50);
-
-    if (query) {
-      return this.db
-        .select({
-          id: equipos.id,
-          numeroSerie: equipos.numeroSerie,
-          marca: equipos.marca,
-          modelo: equipos.nombreModelo,
-          estadoCalibracion: equipos.estadoCalibracion,
-          fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-        })
-        .from(equipos)
-        .where(and(eq(equipos.activo, true), ilike(equipos.numeroSerie, `%${query}%`)))
-        .orderBy(equipos.numeroSerie)
-        .limit(50);
-    }
-
-    return baseQuery;
+      .limit(100);
   }
 
   private validarDniTrabajador(dni: string): string {
@@ -112,8 +106,37 @@ export class MonitoreoService {
     return normalizado;
   }
 
-  async buscarPersonalPorDni(dni: string) {
-    const dniNorm = this.validarDniTrabajador(dni);
+  /** Misma regla que fichas_monitoreo_check: hora_fin > hora_inicio (mismo día). */
+  private validarHorasCampo(horaInicio: string, horaFin: string): void {
+    const aMinutos = (hhmm: string): number | null => {
+      const m = /^(\d{2}):(\d{2})$/.exec(hhmm?.trim() ?? '');
+      if (!m) return null;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    };
+    const ini = aMinutos(horaInicio);
+    const fin = aMinutos(horaFin);
+    if (ini == null || fin == null) {
+      throw new BadRequestException(
+        'La hora de inicio y la hora de fin deben tener formato HH:MM',
+      );
+    }
+    if (fin <= ini) {
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la hora de inicio. ' +
+          'Revise que no estén invertidas (ej. inicio 18:50 y fin 23:50).',
+      );
+    }
+  }
+
+  async buscarPersonalPorPrefijo(q: string) {
+    const prefix = q.trim().replace(/\D/g, '');
+    if (!prefix) {
+      throw new BadRequestException('Ingrese al menos un dígito del DNI');
+    }
+    if (prefix.length > 8) {
+      throw new BadRequestException('El DNI debe tener como máximo 8 dígitos');
+    }
+
     const rows = await this.db
       .select({
         id: personal.id,
@@ -123,11 +146,66 @@ export class MonitoreoService {
         cargo: personal.cargo,
       })
       .from(personal)
+      .where(and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`)))
+      .orderBy(personal.dni)
+      .limit(25);
+
+    return rows.map((r) => ({
+      ...r,
+      nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+    }));
+  }
+
+  async buscarPersonalPorDni(dni: string) {
+    const dniNorm = this.validarDniTrabajador(dni);
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        sedeNombre: sedesMineras.nombre,
+        proyectoId: proyectos.id,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
+      .orderBy(desc(proyectoPersonal.fechaAsignacion))
       .limit(1);
 
     if (!rows.length) throw new NotFoundException('Personal no encontrado con ese DNI');
-    return rows[0];
+    const r = rows[0];
+    const nombreCompleto = `${r.nombres} ${r.apellidos}`.trim();
+    const proyectoLabel = r.proyectoCodigo
+      ? `${r.proyectoCodigo} — ${r.proyectoNombre ?? ''}`.trim()
+      : (r.proyectoNombre ?? null);
+
+    return {
+      id: r.id,
+      dni: r.dni,
+      nombres: r.nombres,
+      apellidos: r.apellidos,
+      cargo: r.cargo,
+      nombreCompleto,
+      puestoReal: r.cargo ?? r.rolEnProyecto ?? null,
+      area: r.sedeNombre ?? null,
+      subArea: r.proyectoNombre ?? null,
+      proyecto: proyectoLabel,
+      proyectoId: r.proyectoId ?? null,
+      codigoEquipo: r.proyectoCodigo ?? null,
+    };
   }
 
   async listarProyectos() {
@@ -142,24 +220,59 @@ export class MonitoreoService {
   }
 
   async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
-    if (!dto.personalId) {
-      throw new BadRequestException('El personal evaluado es obligatorio');
+    const vinculacion = dto.vinculacionTipo ?? 'trabajador';
+    const datosAgente = dto.datosAgente ?? {};
+
+    this.validarHorasCampo(dto.horaInicio, dto.horaFin);
+
+    if (vinculacion === 'trabajador') {
+      if (!dto.personalId) {
+        throw new BadRequestException('El personal evaluado es obligatorio');
+      }
+      if (!dto.dniEvaluado) {
+        throw new BadRequestException('El DNI del trabajador es obligatorio');
+      }
+      this.validarDniTrabajador(dto.dniEvaluado);
+      if (!dto.nombreEvaluado?.trim()) {
+        throw new BadRequestException('El nombre del trabajador evaluado es obligatorio');
+      }
+    } else {
+      if (!dto.puntoMonitoreo?.trim()) {
+        throw new BadRequestException(
+          'El punto físico / fuente de monitoreo es obligatorio para sonometría',
+        );
+      }
     }
-    if (!dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('El nombre del trabajador evaluado es obligatorio');
+
+    const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
+    const limiteNum =
+      dto.limitePermisible ??
+      (typeof lmpFromDatos === 'number'
+        ? lmpFromDatos
+        : typeof lmpFromDatos === 'string'
+          ? Number(lmpFromDatos)
+          : undefined);
+
+    let superaLimite = dto.superaLimite ?? false;
+    const valorRef = dto.valorTwa ?? dto.valorMax;
+    if (limiteNum != null && !Number.isNaN(limiteNum) && valorRef != null && valorRef > limiteNum) {
+      superaLimite = true;
     }
+
     const [ficha] = await this.db
       .insert(fichasMonitoreo)
       .values({
         proyectoId: dto.proyectoId,
-        personalId: dto.personalId,
+        personalId: dto.personalId ?? null,
+        vinculacionTipo: vinculacion,
+        datosAgente,
         equipoId: dto.equipoId,
         agenteId: dto.agenteId,
         fechaCampo: dto.fechaCampo,
         horaInicio: dto.horaInicio,
         horaFin: dto.horaFin,
-        dniEvaluado: dto.dniEvaluado,
-        nombreEvaluado: dto.nombreEvaluado,
+        dniEvaluado: dto.dniEvaluado ?? null,
+        nombreEvaluado: dto.nombreEvaluado?.trim() || dto.puntoMonitoreo?.trim() || null,
         puestoEvaluado: dto.puestoEvaluado ?? null,
         areaEvaluado: dto.areaEvaluado ?? null,
         valorMin: dto.valorMin?.toString() ?? null,
@@ -167,8 +280,8 @@ export class MonitoreoService {
         valorPico: dto.valorPico?.toString() ?? null,
         valorTwa: dto.valorTwa?.toString() ?? null,
         unidad: dto.unidad,
-        limitePermisible: dto.limitePermisible?.toString() ?? null,
-        superaLimite: dto.superaLimite ?? false,
+        limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
+        superaLimite,
         puntoMonitoreo: dto.puntoMonitoreo ?? null,
         pendienteOffline: dto.pendienteOffline ?? false,
         notasCampo: dto.notasCampo ?? null,
@@ -178,6 +291,123 @@ export class MonitoreoService {
       .returning();
 
     return ficha;
+  }
+
+  async exportarFichasExcel(proyectoId?: string) {
+    const conditions = proyectoId ? [eq(fichasMonitoreo.proyectoId, proyectoId)] : [];
+
+    const rows = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        vinculacionTipo: fichasMonitoreo.vinculacionTipo,
+        datosAgente: fichasMonitoreo.datosAgente,
+        valorMin: fichasMonitoreo.valorMin,
+        valorMax: fichasMonitoreo.valorMax,
+        valorPico: fichasMonitoreo.valorPico,
+        valorTwa: fichasMonitoreo.valorTwa,
+        unidad: fichasMonitoreo.unidad,
+        limitePermisible: fichasMonitoreo.limitePermisible,
+        superaLimite: fichasMonitoreo.superaLimite,
+        estado: fichasMonitoreo.estado,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        numeroSerie: equipos.numeroSerie,
+        equipoMarca: equipos.marca,
+        equipoModelo: equipos.nombreModelo,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(desc(fichasMonitoreo.fechaCampo), desc(fichasMonitoreo.createdAt))
+      .limit(5000);
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Fichas de campo');
+
+    sheet.columns = [
+      { header: 'Fecha', key: 'fechaCampo', width: 12 },
+      { header: 'Agente', key: 'agente', width: 22 },
+      { header: 'Proyecto', key: 'proyecto', width: 28 },
+      { header: 'Serie equipo', key: 'serie', width: 16 },
+      { header: 'DNI', key: 'dni', width: 10 },
+      { header: 'Evaluado / Punto', key: 'evaluado', width: 28 },
+      { header: 'Puesto', key: 'puesto', width: 18 },
+      { header: 'Área', key: 'area', width: 18 },
+      { header: 'Punto monitoreo', key: 'punto', width: 22 },
+      { header: 'Hora inicio', key: 'horaInicio', width: 10 },
+      { header: 'Hora fin', key: 'horaFin', width: 10 },
+      { header: 'LMP', key: 'lmp', width: 10 },
+      { header: 'Mín', key: 'min', width: 10 },
+      { header: 'Máx', key: 'max', width: 10 },
+      { header: 'Pico', key: 'pico', width: 10 },
+      { header: 'TWA', key: 'twa', width: 10 },
+      { header: 'Unidad', key: 'unidad', width: 10 },
+      { header: 'Supera LMP', key: 'supera', width: 12 },
+      { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
+      { header: 'Estado', key: 'estado', width: 12 },
+    ];
+
+    for (const r of rows) {
+      const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
+      const extraParts = [
+        datos['descripcionTarea'],
+        datos['ubicacion'],
+        datos['fuenteRuido'],
+        datos['fuenteMaquina'],
+      ]
+        .filter(Boolean)
+        .map(String);
+      sheet.addRow({
+        fechaCampo: r.fechaCampo,
+        agente: r.agenteNombre,
+        proyecto: r.proyectoCodigo
+          ? `${r.proyectoCodigo} — ${r.proyectoNombre}`
+          : r.proyectoNombre,
+        serie: r.numeroSerie,
+        dni: r.dniEvaluado ?? '—',
+        evaluado: r.nombreEvaluado ?? '—',
+        puesto: r.puestoEvaluado ?? '—',
+        area: r.areaEvaluado ?? '—',
+        punto: r.puntoMonitoreo ?? '—',
+        horaInicio: r.horaInicio,
+        horaFin: r.horaFin,
+        lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
+        min: r.valorMin ?? '—',
+        max: r.valorMax ?? '—',
+        pico: r.valorPico ?? '—',
+        twa: r.valorTwa ?? '—',
+        unidad: r.unidad,
+        supera: r.superaLimite ? 'Sí' : 'No',
+        extra: extraParts.length ? extraParts.join(' | ') : '—',
+        estado: r.estado,
+      });
+    }
+
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    sheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF185FA5' },
+    };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const suffix = proyectoId ? proyectoId.slice(0, 8) : 'consolidado';
+    return {
+      buffer,
+      filename: `fichas-campo-${suffix}-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      count: rows.length,
+    };
   }
 
   async listarFichas(proyectoId?: string) {
@@ -925,34 +1155,25 @@ export class MonitoreoService {
   private async resolverPersonalParaSync(
     dto: CrearFichaDto,
   ): Promise<CrearFichaDto> {
+    if ((dto.vinculacionTipo ?? 'trabajador') === 'punto_fisico') {
+      return { ...dto, pendienteOffline: true };
+    }
+    if (!dto.dniEvaluado) {
+      throw new BadRequestException('DNI requerido para sincronizar ficha de trabajador');
+    }
     const encontrado = await this.buscarPersonalPorDni(dto.dniEvaluado);
-    const nombreEvaluado = `${encontrado.nombres} ${encontrado.apellidos}`.trim();
+    const nombreEvaluado = encontrado.nombreCompleto;
     if (!nombreEvaluado) {
       throw new BadRequestException(
         `El personal con DNI ${dto.dniEvaluado} no tiene nombre registrado`,
       );
     }
     return {
-      proyectoId: dto.proyectoId,
-      equipoId: dto.equipoId,
-      agenteId: dto.agenteId,
-      fechaCampo: dto.fechaCampo,
-      horaInicio: dto.horaInicio,
-      horaFin: dto.horaFin,
-      dniEvaluado: dto.dniEvaluado,
+      ...dto,
       personalId: encontrado.id,
       nombreEvaluado,
-      puestoEvaluado: encontrado.cargo ?? undefined,
-      areaEvaluado: dto.areaEvaluado,
-      valorMin: dto.valorMin,
-      valorMax: dto.valorMax,
-      valorPico: dto.valorPico,
-      valorTwa: dto.valorTwa,
-      unidad: dto.unidad,
-      limitePermisible: dto.limitePermisible,
-      superaLimite: dto.superaLimite,
-      puntoMonitoreo: dto.puntoMonitoreo,
-      notasCampo: dto.notasCampo,
+      puestoEvaluado: encontrado.puestoReal ?? undefined,
+      areaEvaluado: dto.areaEvaluado ?? encontrado.area ?? undefined,
       pendienteOffline: true,
     };
   }
