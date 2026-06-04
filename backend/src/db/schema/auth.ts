@@ -70,6 +70,24 @@ export const personal = pgTable("personal", {
 	}).onDelete("set null"),
 ]);
 
+export const pushTokens = pgTable("push_tokens", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	usuarioId: uuid("usuario_id").notNull(),
+	token: varchar({ length: 500 }).notNull(),
+	plataforma: varchar({ length: 20 }).notNull().default('fcm'),
+	dispositivo: varchar({ length: 200 }),
+	activo: boolean().notNull().default(true),
+	ultimoEnvioEn: timestamp("ultimo_envio_en", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.usuarioId],
+		foreignColumns: [usuarios.id],
+		name: "push_tokens_usuario_id_fkey"
+	}).onDelete("cascade"),
+]);
+
 export const usuarios = pgTable("usuarios", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	rolId: uuid("rol_id").notNull(),

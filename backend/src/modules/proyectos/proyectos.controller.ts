@@ -106,4 +106,24 @@ export class ProyectosController {
     const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.asignarPersonal(id, dto, usuarioId);
   }
+
+  /**
+   * POST /proyectos/:id/puntaje-lider — Requerimiento #15.
+   * Registra el puntaje (0-5) del líder al cierre del proyecto.
+   */
+  @Post(':id/puntaje-lider')
+  @HttpCode(HttpStatus.OK)
+  async registrarPuntajeLider(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { puntaje: number; comentario?: string | null },
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.registrarPuntajeLider(
+      id,
+      body.puntaje,
+      body.comentario ?? null,
+      usuarioId,
+    );
+  }
 }
