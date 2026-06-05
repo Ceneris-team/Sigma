@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
   IconDeviceFloppy,
-  IconFileTypePdf,
   IconLoader2,
   IconX,
 } from '@tabler/icons-react';
@@ -196,7 +195,6 @@ function DosimetriaForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
-  const [pdfUrl, setPdfUrl] = useState('');
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('08:00');
@@ -250,8 +248,19 @@ function DosimetriaForm() {
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
   const [lpAeqT, setLpAeqT] = useState('');
+  const [ubicacion, setUbicacion] = useState('');
   const [actividades, setActividades] = useState('');
   const [fuentesRuido, setFuentesRuido] = useState('');
+  const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
+  const [puestosLaboresConjuntas, setPuestosLaboresConjuntas] = useState('');
+  const [informacionAdicional, setInformacionAdicional] = useState('');
+  const [protDescripcion, setProtDescripcion] = useState('');
+  const [protOrejeras, setProtOrejeras] = useState(false);
+  const [protTapones, setProtTapones] = useState(false);
+  const [protMarca, setProtMarca] = useState('');
+  const [protModelo, setProtModelo] = useState('');
+  const [protNrr, setProtNrr] = useState('');
+  const [protUsoConstante, setProtUsoConstante] = useState(false);
 
   const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
     if (!pid) return;
@@ -527,7 +536,7 @@ function DosimetriaForm() {
     valorPico: valorPico ? Number(valorPico) : undefined,
     valorTwa: valorTwa ? Number(valorTwa) : undefined,
     limitePermisible: lmp ? Number(lmp) : undefined,
-    notasCampo: undefined,
+    notasCampo: descripcionAmbiente || undefined,
     datosAgente: {
       respuesta,
       tasaCambio: Number(tasaCambio) || 1,
@@ -542,7 +551,19 @@ function DosimetriaForm() {
       lpAeqT: lpAeqT ? Number(lpAeqT) : undefined,
       actividadesMedicion: actividades,
       fuentesRuido,
-      ubicacion: undefined,
+      ubicacion: ubicacion || undefined,
+      descripcionAmbiente: descripcionAmbiente || undefined,
+      puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
+      informacionAdicional: informacionAdicional || undefined,
+      proteccionAuditiva: {
+        descripcionUso: protDescripcion || undefined,
+        orejeras: protOrejeras,
+        tapones: protTapones,
+        marca: protMarca || undefined,
+        modelo: protModelo || undefined,
+        nrr: protNrr ? Number(protNrr) : undefined,
+        usoConstante: protUsoConstante,
+      },
       monitorista: monitoristaNombre,
       serieDosimetro,
       serieCalibrador,
@@ -564,9 +585,6 @@ function DosimetriaForm() {
       });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
-      if (res.cadena?.archivoPdfUrl) {
-        setPdfUrl(`${API}${res.cadena.archivoPdfUrl}`);
-      }
       if (accion === 'generar') {
         router.push(`/campo/firmas/${res.fichaId}`);
       }
@@ -757,6 +775,12 @@ function DosimetriaForm() {
               className={inputReadonly}
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
+            <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)}
+              placeholder="Ej. Tajo Atocongo"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio</label>
@@ -913,19 +937,83 @@ function DosimetriaForm() {
           ))}
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Actividades durante la medición</label>
-          <textarea value={actividades} onChange={(e) => setActividades(e.target.value)} rows={2}
+          <label className="text-[10.5px] text-gray-500 block mb-1">Tareas monitoreadas (tabla PDF)</label>
+          <textarea value={actividades} onChange={(e) => setActividades(e.target.value)} rows={3}
+            placeholder="Una tarea por línea. Formato: HORA | Descripción | Ubicación | Fuente de ruido"
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Fuentes de ruido</label>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Fuentes de ruido (alternativo)</label>
           <textarea value={fuentesRuido} onChange={(e) => setFuentesRuido(e.target.value)} rows={2}
+            placeholder="Opcional si no usa el formato con | en tareas"
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Protección auditiva</h2>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+          <input value={protDescripcion} onChange={(e) => setProtDescripcion(e.target.value)}
+            placeholder="Ej. Uso de orejeras, cambio 2-3 años aprox."
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+        </div>
+        <div className="flex flex-wrap gap-4 text-[12px]">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={protOrejeras} onChange={(e) => setProtOrejeras(e.target.checked)} />
+            Orejeras
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={protTapones} onChange={(e) => setProtTapones(e.target.checked)} />
+            Tapones
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={protUsoConstante} onChange={(e) => setProtUsoConstante(e.target.checked)} />
+            Uso constante
+          </label>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+            <input value={protMarca} onChange={(e) => setProtMarca(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+            <input value={protModelo} onChange={(e) => setProtModelo(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+            <input type="number" step="0.1" value={protNrr} onChange={(e) => setProtNrr(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Página 2 — Observaciones</h2>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción del ambiente / observaciones</label>
+          <textarea value={descripcionAmbiente} onChange={(e) => setDescripcionAmbiente(e.target.value)} rows={3}
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Puestos de labores conjuntas</label>
+          <textarea value={puestosLaboresConjuntas} onChange={(e) => setPuestosLaboresConjuntas(e.target.value)} rows={2}
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Información adicional</label>
+          <textarea value={informacionAdicional} onChange={(e) => setInformacionAdicional(e.target.value)} rows={2}
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
         <p className="text-[10px] text-gray-400">
-          Tras guardar, carga el archivo del dosímetro en{' '}
-          <Link href="/campo/carga-data" className="text-[#185FA5] hover:underline">Carga de data</Link>
-          {' '}y adjunta fotos en firmas si aplica.
+          Tras generar el reporte, completa las firmas del trabajador y SOMA. Carga el archivo del dosímetro en{' '}
+          <Link href="/campo/carga-data" className="text-[#185FA5] hover:underline">Carga de data</Link>.
+          La <strong>FICHA DE CAMPO (PDF)</strong> se descarga en{' '}
+          <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → botón{' '}
+          <strong>Fichas de campo PDF</strong> en la tarjeta Dosimetría.
         </p>
       </section>
 
@@ -935,12 +1023,6 @@ function DosimetriaForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          {pdfUrl && (
-            <a href={pdfUrl} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border border-[#185FA5]/30 text-[#185FA5]">
-              <IconFileTypePdf size={14} /> Ver PDF cadena
-            </a>
-          )}
           <button type="button" disabled={guardando || !proyectoId || !equipoId}
             onClick={() => void guardar('borrador')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border border-black/[0.08] disabled:opacity-50">

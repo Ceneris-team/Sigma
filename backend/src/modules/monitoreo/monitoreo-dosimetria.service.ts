@@ -336,13 +336,18 @@ export class MonitoreoDosimetriaService {
     };
 
     let fichaId = dto.fichaId;
+    let cadenaCustodiaIdExistente: string | null = null;
     if (fichaId) {
       const [existente] = await this.db
-        .select({ id: fichasMonitoreo.id })
+        .select({
+          id: fichasMonitoreo.id,
+          cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+        })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
+      cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
       await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
@@ -357,7 +362,10 @@ export class MonitoreoDosimetriaService {
     }
 
     let cadena: Awaited<ReturnType<CadenasCustodiaService['generarDesdeFicha']>> | null = null;
-    if (estricto && fichaId) {
+    if (fichaId && cadenaCustodiaIdExistente) {
+      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+    } else if (estricto && fichaId) {
       cadena = await this.cadenasService.generarDesdeFicha(fichaId, usuarioId ?? '');
       await this.db
         .update(fichasMonitoreo)

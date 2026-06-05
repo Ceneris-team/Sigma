@@ -1,3 +1,11 @@
+export interface FichaCampoResumen {
+  id: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
+  fechaCampo: string;
+  codigoCadena: string | null;
+}
+
 export interface AgenteConFichas {
   agente: {
     id: string;
@@ -10,6 +18,9 @@ export interface AgenteConFichas {
     estado: 'borrador' | 'en_revision' | 'aprobado';
     versionActual: number;
   } | null;
+  /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría). */
+  soportaFichaCampo?: boolean;
+  fichasCampo?: FichaCampoResumen[];
 }
 
 export interface ProyectoResumen {

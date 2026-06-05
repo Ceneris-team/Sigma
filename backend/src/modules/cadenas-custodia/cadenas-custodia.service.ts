@@ -8,12 +8,18 @@ import * as schema from '../../db/schema';
 import {
   cadenasCustodia,
   cadenaCustodiaItems,
+  fichaArchivosEquipo,
+  fichaFirmas,
   fichasMonitoreo,
 } from '../../db/schema/monitoreo';
-import { proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
+import { clientes, proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
 import { equipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
-import { CadenasCustodiaPdfService } from './cadenas-custodia-pdf.service';
+import {
+  CadenasCustodiaPdfService,
+  type DosimetriaFichaPdfData,
+  type TareaMonitoreoPdf,
+} from './cadenas-custodia-pdf.service';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -89,6 +95,7 @@ export class CadenasCustodiaService {
         generadoEn: cadenasCustodia.generadoEn,
         firmadoEn: cadenasCustodia.firmadoEn,
         hashDocumento: cadenasCustodia.hashDocumento,
+        updatedAt: cadenasCustodia.updatedAt,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         sedeNombre: sedesMineras.nombre,
@@ -342,34 +349,66 @@ export class CadenasCustodiaService {
       numeroSerieEquipo: eqRow?.numeroSerie ?? null,
     });
 
-    const cadenaCompleta = await this.obtener(cadena.id);
-    const pdfData = {
-      ...cadenaCompleta,
-      proyectoNombre: cadenaCompleta.proyectoNombre ?? '(sin nombre)',
-      sedeNombre: cadenaCompleta.sedeNombre ?? null,
-      agenteNombre: cadenaCompleta.agenteNombre ?? agente?.nombre ?? 'Dosimetría',
-      datosAgente: ficha.datosAgente as Record<string, unknown>,
-      ficha: {
-        valorMin: ficha.valorMin,
-        valorMax: ficha.valorMax,
-        valorPico: ficha.valorPico,
-        valorTwa: ficha.valorTwa,
-        dniEvaluado: ficha.dniEvaluado,
-        nombreEvaluado: ficha.nombreEvaluado,
-      },
+    const esDosimetria =
+      (agente?.nombre ?? '').toLowerCase().includes('dosimet') ||
+      (ficha.codigoCadena ?? '').toUpperCase().startsWith('DO-');
+    if (esDosimetria) {
+      const pdfPayload = await this._armarPdfDosimetria(fichaId);
+      await this._escribirPdfCadena(cadena.id, codigo, pdfPayload);
+    } else {
+      const cadenaCompleta = await this.obtener(cadena.id);
+      const pdfBuffer = await this.pdfService.generar(cadenaCompleta as any);
+      await this._guardarPdfBuffer(cadena.id, codigo, pdfBuffer);
+    }
+
+    return this.obtener(cadena.id);
+  }
+
+  /** Regenera el PDF de ficha dosimetría (p. ej. tras capturar firmas). */
+  async regenerarPdfDesdeFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha?.cadenaCustodiaId) return { actualizado: false };
+
+    const [cadena] = await this.db
+      .select({ codigo: cadenasCustodia.codigo })
+      .from(cadenasCustodia)
+      .where(eq(cadenasCustodia.id, ficha.cadenaCustodiaId))
+      .limit(1);
+    if (!cadena) return { actualizado: false };
+
+    const pdfPayload = await this._armarPdfDosimetria(fichaId);
+    await this._escribirPdfCadena(ficha.cadenaCustodiaId, cadena.codigo, pdfPayload);
+    const [actualizada] = await this.db
+      .select({ updatedAt: cadenasCustodia.updatedAt, archivoPdfUrl: cadenasCustodia.archivoPdfUrl })
+      .from(cadenasCustodia)
+      .where(eq(cadenasCustodia.id, ficha.cadenaCustodiaId))
+      .limit(1);
+    return {
+      actualizado: true,
+      archivoPdfUrl:
+        actualizada?.archivoPdfUrl ?? `/uploads/cadenas-custodia/${cadena.codigo}.pdf`,
+      updatedAt: actualizada?.updatedAt ?? new Date().toISOString(),
     };
+  }
 
-    const esDosimetria = (agente?.nombre ?? '').toLowerCase().includes('dosimet');
-    const pdfBuffer = esDosimetria
-      ? await this.pdfService.generarDosimetria(pdfData as any)
-      : await this.pdfService.generar(pdfData as any);
+  private async _escribirPdfCadena(cadenaId: string, codigo: string, payload: DosimetriaFichaPdfData) {
+    const pdfBuffer = await this.pdfService.generarDosimetria(payload);
+    await this._guardarPdfBuffer(cadenaId, codigo, pdfBuffer);
+  }
 
+  private async _guardarPdfBuffer(cadenaId: string, codigo: string, pdfBuffer: Buffer) {
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
     const fileName = `${codigo}.pdf`;
     const filePath = path.join(UPLOAD_DIR, fileName);
     await fs.writeFile(filePath, pdfBuffer);
     const hash = createHash('sha256').update(pdfBuffer).digest('hex');
-
     await this.db
       .update(cadenasCustodia)
       .set({
@@ -378,13 +417,250 @@ export class CadenasCustodiaService {
         hashDocumento: hash,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(cadenasCustodia.id, cadena.id));
+      .where(eq(cadenasCustodia.id, cadenaId));
+  }
+
+  private async _armarPdfDosimetria(fichaId: string): Promise<DosimetriaFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoNombre: proyectos.nombre,
+        cliente: clientes.razonSocial,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const [dosimetro] = ficha.equipoId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
+
+    const calibradorId = (datos['calibradorEquipoId'] as string | undefined) ?? null;
+    const [calibrador] = calibradorId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, calibradorId))
+          .limit(1)
+      : [];
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horaIni = fmtHora(String(ficha.horaInicio));
+    const horaFin = fmtHora(String(ficha.horaFin));
+
+    const tasa = datos['tasaCambio'] ?? '—';
+    const pond = datos['ponderacion'] ?? '—';
+    const resp = datos['respuesta'] ?? '—';
+    const zona =
+      (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
+    const horario = `${horaIni} – ${horaFin}`;
+
+    const prot = (datos['proteccionAuditiva'] ?? {}) as Record<string, unknown>;
 
     return {
-      ...(await this.obtener(cadena.id)),
-      hashDocumento: hash,
-      archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
+      codigoDocumento: 'SIGMA-PY-PR-01-F-01',
+      versionDocumento: '02',
+      fechaDocumento: '2025-01-15',
+      codigoEvaluacion: ficha.codigoCadena ?? '—',
+      empresa: ctx?.cliente ?? ctx?.proyectoNombre ?? '—',
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      area: ficha.areaEvaluado,
+      horarioTrabajo: horario,
+      zonaLabora: zona,
+      horasExposicion:
+        (datos['periodoEvaluacion'] as string | undefined) ??
+        this._calcHorasExposicion(horaIni, horaFin),
+      tiempoEvaluacion: (datos['estrategiaMuestreo'] as string | undefined) ?? '—',
+      horaInicio: horaIni,
+      horaFin,
+      lmp: ficha.limitePermisible ?? (datos['lmp'] != null ? String(datos['lmp']) : null),
+      tasaPonderacionRespuesta: `${tasa} dB / ${pond} / ${resp}`,
+      dosimetroMarcaModelo: [dosimetro?.marca, dosimetro?.modelo].filter(Boolean).join(' / ') || '—',
+      dosimetroSerie: dosimetro?.serie ?? String(datos['serieDosimetro'] ?? '—'),
+      calibradorMarcaModelo: [calibrador?.marca, calibrador?.modelo].filter(Boolean).join(' / ') || '—',
+      calibradorSerie: calibrador?.serie ?? String(datos['serieCalibrador'] ?? '—'),
+      tareas: this._armarTareasMonitoreo(datos, horario, zona),
+      precalibracion: datos['precalibracionDb'] != null ? String(datos['precalibracionDb']) : '—',
+      postcalibracion: datos['postcalibracionDb'] != null ? String(datos['postcalibracionDb']) : '—',
+      valorMax: ficha.valorMax ? `${ficha.valorMax} dB(A)` : '—',
+      valorMin: ficha.valorMin ? `${ficha.valorMin} dB(A)` : '—',
+      valorPico: ficha.valorPico ? `${ficha.valorPico} dB(C)` : '—',
+      dosis: datos['dosisPorcentaje'] != null ? `${datos['dosisPorcentaje']} %` : '—',
+      leq: datos['lpAeqT'] != null ? `${datos['lpAeqT']} dB(A)` : '—',
+      valorTwa: ficha.valorTwa ? `${ficha.valorTwa} dB(A)` : '—',
+      twa12: datos['twa12DbA'] != null ? `${datos['twa12DbA']} dB(A)` : '—',
+      proteccionAuditiva: {
+        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
+        orejeras: Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
+        tapones: Boolean(prot['tapones'] ?? datos['proteccionTapones']),
+        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
+        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
+        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
+        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+      },
+      descripcionAmbiente:
+        ficha.notasCampo ??
+        String(datos['descripcionAmbiente'] ?? datos['observaciones'] ?? '—'),
+      puestosLaboresConjuntas: String(datos['puestosLaboresConjuntas'] ?? '—'),
+      informacionAdicional: String(
+        datos['informacionAdicional'] ?? datos['actividadesMedicion'] ?? ficha.notasCampo ?? '—',
+      ),
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado' ? 'Colaborador' : 'Responsable SOMA',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
     };
+  }
+
+  private _calcHorasExposicion(inicio: string, fin: string): string {
+    if (!inicio || !fin || inicio === '—' || fin === '—') return '—';
+    const [hi, mi] = inicio.split(':').map((n) => parseInt(n, 10));
+    const [hf, mf] = fin.split(':').map((n) => parseInt(n, 10));
+    if ([hi, mi, hf, mf].some((n) => Number.isNaN(n))) return '—';
+    let mins = hf * 60 + mf - (hi * 60 + mi);
+    if (mins < 0) mins += 24 * 60;
+    if (mins <= 0) return '—';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+
+  private _armarTareasMonitoreo(
+    datos: Record<string, unknown>,
+    horarioDefault: string,
+    zonaDefault: string,
+  ): TareaMonitoreoPdf[] {
+    const raw = datos['tareasMonitoreo'];
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map((t, i) => {
+        const row = t as Record<string, unknown>;
+        return {
+          numero: Number(row['numero'] ?? i + 1),
+          hora: String(row['hora'] ?? horarioDefault),
+          descripcion: String(row['descripcion'] ?? '—'),
+          ubicacion: String(row['ubicacion'] ?? zonaDefault),
+          fuente: String(row['fuente'] ?? '—'),
+        };
+      });
+    }
+
+    const actividades = String(datos['actividadesMedicion'] ?? '').trim();
+    const fuentes = String(datos['fuentesRuido'] ?? '').trim();
+    const actLines = actividades ? actividades.split(/\n+/).map((s) => s.trim()).filter(Boolean) : [];
+    const fuenteLines = fuentes ? fuentes.split(/\n+/).map((s) => s.trim()).filter(Boolean) : [];
+
+    const parsed = actLines.map((line, i) => this._parseLineaTarea(line, horarioDefault, zonaDefault, fuenteLines[i]));
+    if (parsed.length > 0) return parsed.map((t, i) => ({ ...t, numero: i + 1 }));
+
+    if (fuentes) {
+      return fuenteLines.map((f, i) => ({
+        numero: i + 1,
+        hora: horarioDefault,
+        descripcion: '—',
+        ubicacion: zonaDefault,
+        fuente: f,
+      }));
+    }
+
+    return [
+      {
+        numero: 1,
+        hora: horarioDefault,
+        descripcion: '—',
+        ubicacion: zonaDefault,
+        fuente: '—',
+      },
+    ];
+  }
+
+  private _parseLineaTarea(
+    line: string,
+    horarioDefault: string,
+    zonaDefault: string,
+    fuenteFallback?: string,
+  ): TareaMonitoreoPdf {
+    const parts = line.split('|').map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 4) {
+      return {
+        numero: 0,
+        hora: parts[0],
+        descripcion: parts[1],
+        ubicacion: parts[2],
+        fuente: parts[3],
+      };
+    }
+    if (parts.length === 3) {
+      return {
+        numero: 0,
+        hora: parts[0],
+        descripcion: parts[1],
+        ubicacion: parts[2],
+        fuente: fuenteFallback ?? '—',
+      };
+    }
+    return {
+      numero: 0,
+      hora: horarioDefault,
+      descripcion: line,
+      ubicacion: zonaDefault,
+      fuente: fuenteFallback ?? '—',
+    };
+  }
+
+  /** Regenera y devuelve el PDF FICHA DE CAMPO vinculado a una ficha dosimetría. */
+  async descargarPdfPorFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({ cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId, codigoCadena: fichasMonitoreo.codigoCadena })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha?.cadenaCustodiaId) {
+      throw new NotFoundException(
+        'Esta ficha aún no tiene FICHA DE CAMPO. Genérela desde Dosimetría → Guardar y generar reporte.',
+      );
+    }
+    await this.regenerarPdfDesdeFicha(fichaId);
+    return this.descargarPdf(ficha.cadenaCustodiaId);
   }
 
   async descargarPdf(id: string) {

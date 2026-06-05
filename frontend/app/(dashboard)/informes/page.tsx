@@ -11,8 +11,11 @@ import {
   IconAlertCircle,
   IconChevronDown,
   IconRefresh,
+  IconClipboardText,
+  IconExternalLink,
 } from '@tabler/icons-react';
 import { getApiUrl } from '@/lib/api-url';
+import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ProyectoResumen } from '@/modules/informes/informes.types';
 
@@ -108,6 +111,7 @@ export default function InformesPage() {
   const [previsualizando, setPrevisualizando] = useState<Record<string, boolean>>({});
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
+  const [fichasCampoAbierto, setFichasCampoAbierto] = useState<Record<string, boolean>>({});
   const previewEnCurso = useRef(false);
 
   /* Cargar proyectos al montar */
@@ -258,6 +262,17 @@ export default function InformesPage() {
           Generación y gestión de informes por agente de higiene ocupacional
         </p>
       </div>
+
+      {agentes.some((a) => a.soportaFichaCampo) && (
+        <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-[12px] text-amber-900 dark:text-amber-200/90">
+          <p className="font-semibold mb-1">Dosimetría: dos tipos de PDF</p>
+          <p>
+            <strong>Informe técnico</strong> (botones Previsualizar / Generar / Descargar): resumen del proyecto.
+            <strong> Ficha de campo</strong> (botón con borde oscuro <strong>Fichas de campo PDF</strong>): plantilla
+            por trabajador, 2 páginas con firmas.
+          </p>
+        </div>
+      )}
 
       {/* Error */}
       {error && (
@@ -441,7 +456,64 @@ export default function InformesPage() {
                       Aprobar
                     </button>
                   )}
+
+                  {item.soportaFichaCampo && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFichasCampoAbierto((prev) => ({
+                          ...prev,
+                          [item.agente.id]: !prev[item.agente.id],
+                        }))
+                      }
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border-2 border-[#0B2341] dark:border-[#5a8ab0] bg-[#f4f6f8] dark:bg-[#0a1828] text-[11px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] hover:bg-[#0B2341] hover:text-white dark:hover:bg-[#1a3a5c] dark:hover:text-white transition-colors w-full justify-center mt-1"
+                      title="Plantilla FICHA DE CAMPO por trabajador (distinto del informe técnico)"
+                    >
+                      <IconClipboardText size={13} stroke={2} />
+                      Fichas de campo PDF
+                      <IconChevronDown
+                        size={12}
+                        className={`transition-transform ${fichasCampoAbierto[item.agente.id] ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                  )}
                 </div>
+
+                {item.soportaFichaCampo && fichasCampoAbierto[item.agente.id] && (
+                  <div className="mt-3 pt-3 border-t border-[#0B2341]/15 dark:border-white/10 space-y-1.5">
+                    {(item.fichasCampo?.length ?? 0) === 0 ? (
+                      <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e] px-1">
+                        Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.
+                      </p>
+                    ) : (
+                      item.fichasCampo!.map((f) => (
+                        <a
+                          key={f.id}
+                          href={urlFichaCampoPdf(f.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] hover:border-[#0B2341] hover:bg-[#0B2341]/5 dark:hover:bg-[#1a3a5c]/40 transition-colors group"
+                        >
+                          <span className="min-w-0 truncate">
+                            <span className="font-semibold text-[#0B2341] dark:text-white">
+                              {f.nombreEvaluado ?? 'Sin nombre'}
+                            </span>
+                            {f.dniEvaluado ? (
+                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
+                            ) : null}
+                            {f.codigoCadena ? (
+                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
+                            ) : null}
+                          </span>
+                          <span className="flex items-center gap-0.5 shrink-0 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline">
+                            Abrir PDF
+                            <IconExternalLink size={11} />
+                          </span>
+                        </a>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

@@ -13,6 +13,7 @@ import { existsSync, unlinkSync } from 'fs';
 
 import * as schema from '../../db/schema';
 import {
+  cadenasCustodia,
   fichaArchivosEquipo,
   fichaFirmas,
   fichaFotos,
@@ -30,6 +31,7 @@ import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 
 @Injectable()
 export class MonitoreoService {
@@ -38,6 +40,8 @@ export class MonitoreoService {
     private readonly db: PostgresJsDatabase<typeof schema>,
     @Inject(forwardRef(() => InformesService))
     private readonly informesService: InformesService,
+    @Inject(forwardRef(() => CadenasCustodiaService))
+    private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
   private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
@@ -634,10 +638,7 @@ export class MonitoreoService {
           .limit(1)
       : [];
 
-    const fotosCount = await this.db
-      .select({ id: fichaFotos.id })
-      .from(fichaFotos)
-      .where(eq(fichaFotos.fichaId, fichaId));
+    const fotos = await this.listarFotosFicha(fichaId);
 
     const firmasCount = await this.db
       .select({ id: fichaFirmas.id })
@@ -682,9 +683,10 @@ export class MonitoreoService {
         ultimaVersionInforme: ultimaVersionInforme ?? null,
         informeAutomaticoDisponible: informesProyecto.length > 0,
       },
+      fotos,
       conteos: {
         archivosEquipo: archivosEquipo.length,
-        fotos: fotosCount.length,
+        fotos: fotos.length,
         firmas: firmasCount.length,
       },
     };
@@ -891,6 +893,11 @@ export class MonitoreoService {
         .limit(1);
 
       const syncInforme = await this.sincronizarInformePdfTrasExtraccion(fichaId);
+      try {
+        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      } catch {
+        /* sin cadena de dosimetría */
+      }
 
       let mensaje = superaLimiteTecnico
         ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
@@ -1055,13 +1062,17 @@ export class MonitoreoService {
         horaFin: fichasMonitoreo.horaFin,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
         agenteNombre: agentesMonitoreo.nombre,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
+        cadenaPdfUrl: cadenasCustodia.archivoPdfUrl,
+        cadenaPdfUpdatedAt: cadenasCustodia.updatedAt,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
 
@@ -1128,6 +1139,11 @@ export class MonitoreoService {
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
         .where(eq(fichasMonitoreo.id, fichaId));
+      try {
+        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      } catch {
+        /* PDF opcional si no hay cadena */
+      }
     }
 
     return this.listarFirmasFicha(fichaId);
@@ -1208,6 +1224,138 @@ export class MonitoreoService {
         and(inArray(fichaFirmas.fichaId, ids), eq(fichaFirmas.estadoFirma, 'capturada')),
       )
       .orderBy(desc(fichasMonitoreo.fechaCampo), fichaFirmas.rolFirmante);
+  }
+
+  private static readonly MAX_FOTOS_POR_FICHA = 10;
+
+  async listarFotosFicha(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    return this.db
+      .select({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+  }
+
+  async adjuntarFotoFicha(
+    fichaId: string,
+    archivo: Express.Multer.File,
+    usuarioId?: string,
+    fotoNombre?: string,
+  ) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const existentes = await this.db
+      .select({ id: fichaFotos.id })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId));
+
+    if (existentes.length >= MonitoreoService.MAX_FOTOS_POR_FICHA) {
+      const rutaRechazada =
+        archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-fotos', archivo.filename);
+      if (existsSync(rutaRechazada)) unlinkSync(rutaRechazada);
+      throw new BadRequestException('Máximo 10 fotografías por ficha.');
+    }
+
+    const orden = existentes.length + 1;
+    const fotoUrl = `/uploads/monitoreo-fotos/${archivo.filename}`;
+
+    const [insertada] = await this.db
+      .insert(fichaFotos)
+      .values({
+        fichaId,
+        proyectoId: ficha.proyectoId,
+        fechaCampo: ficha.fechaCampo,
+        fotoUrl,
+        fotoNombre: fotoNombre?.trim() || archivo.originalname || null,
+        orden,
+        incluirInforme: true,
+        subidoPor: usuarioId ?? null,
+      })
+      .returning({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      });
+
+    return insertada;
+  }
+
+  async actualizarFotoFicha(
+    fichaId: string,
+    fotoId: string,
+    data: { fotoNombre?: string; incluirInforme?: boolean },
+  ) {
+    const [foto] = await this.db
+      .select({ id: fichaFotos.id })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.id, fotoId), eq(fichaFotos.fichaId, fichaId)))
+      .limit(1);
+
+    if (!foto) throw new NotFoundException('Fotografía no encontrada');
+
+    const patch: Partial<typeof fichaFotos.$inferInsert> = {};
+    if (data.fotoNombre !== undefined) {
+      patch.fotoNombre = data.fotoNombre.trim() || null;
+    }
+    if (data.incluirInforme !== undefined) {
+      patch.incluirInforme = data.incluirInforme;
+    }
+
+    const [actualizada] = await this.db
+      .update(fichaFotos)
+      .set(patch)
+      .where(eq(fichaFotos.id, fotoId))
+      .returning({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      });
+
+    return actualizada;
+  }
+
+  async eliminarFotoFicha(fichaId: string, fotoId: string) {
+    const [foto] = await this.db
+      .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.id, fotoId), eq(fichaFotos.fichaId, fichaId)))
+      .limit(1);
+
+    if (!foto) throw new NotFoundException('Fotografía no encontrada');
+
+    const filePath = join(process.cwd(), foto.fotoUrl.replace(/^\//, ''));
+    if (existsSync(filePath)) unlinkSync(filePath);
+
+    await this.db.delete(fichaFotos).where(eq(fichaFotos.id, fotoId));
+
+    return { eliminada: true, id: fotoId };
   }
 
   private async assertFichaExiste(fichaId: string) {

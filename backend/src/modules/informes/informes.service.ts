@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, isNotNull } from 'drizzle-orm';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as schema from '../../db/schema';
@@ -18,6 +18,7 @@ const {
   fichasMonitoreo,
   fichaArchivosEquipo,
   certificadosCalibracion,
+  cadenasCustodia,
   proyectos,
   agentesMonitoreo,
   clientes,
@@ -306,10 +307,43 @@ export class InformesService {
           )
           .limit(1);
 
+        const esDosimetria = ag.nombre.toLowerCase().includes('dosimet');
+        let fichasCampo: {
+          id: string;
+          nombreEvaluado: string | null;
+          dniEvaluado: string | null;
+          fechaCampo: string;
+          codigoCadena: string | null;
+        }[] = [];
+
+        if (esDosimetria) {
+          fichasCampo = await this.db
+            .select({
+              id: fichasMonitoreo.id,
+              nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+              dniEvaluado: fichasMonitoreo.dniEvaluado,
+              fechaCampo: fichasMonitoreo.fechaCampo,
+              codigoCadena: fichasMonitoreo.codigoCadena,
+            })
+            .from(fichasMonitoreo)
+            .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
+            .where(
+              and(
+                eq(fichasMonitoreo.proyectoId, proyectoId),
+                eq(fichasMonitoreo.agenteId, ag.id),
+                isNotNull(fichasMonitoreo.cadenaCustodiaId),
+                isNotNull(cadenasCustodia.archivoPdfUrl),
+              ),
+            )
+            .orderBy(desc(fichasMonitoreo.fechaCampo));
+        }
+
         return {
           agente: ag,
           fichasCount: Number(fichasCount[0]?.count || 0),
           informe: informeExistente || null,
+          soportaFichaCampo: esDosimetria,
+          fichasCampo,
         };
       }),
     );
