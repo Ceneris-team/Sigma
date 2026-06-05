@@ -55,6 +55,7 @@ interface Proyecto {
   sustentoDocUrl:    string | null;
   cliente?:          { id: string; razonSocial: string };
   clienteRazonSocial?: string;
+  sedeMineraId?:     string;
   sede?:             { id: string; nombre: string; diasTraslado: number; diasInduccion: number };
   sedeNombre?:       string;
 }
@@ -174,7 +175,7 @@ function TarjetaBloque({
           <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
             {bloqueado ? motivoBloqueo : descripcion}
           </p>
-          {rango && !bloqueado && (
+          {rango && (
             <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-1 flex items-center gap-1">
               <IconCalendar size={9} />
               {rango}
@@ -219,6 +220,18 @@ export default function DetalleProyectoPage({
   const [errorEncargado, setErrorEncargado] = useState('');
   const [activeRecurso,    setActiveRecurso]    = useState<'equipos' | 'personal'>('equipos');
   const [fadingRecurso,    setFadingRecurso]    = useState(false);
+
+  const [editandoBloques,  setEditandoBloques]  = useState(false);
+  const [fechaInicioEdit,  setFechaInicioEdit]  = useState('');
+  const [fechaFinEdit,     setFechaFinEdit]     = useState('');
+  const [diasTrasladoEdit, setDiasTrasladoEdit] = useState(0);
+  const [diasInduccionEdit,setDiasInduccionEdit]= useState(0);
+  const [bloquesPreview,   setBloquesPreview]   = useState<BloqueProyectado[]>([]);
+  const [loadingPreview,   setLoadingPreview]   = useState(false);
+  const [previewError,     setPreviewError]     = useState('');
+  const [guardandoBloques, setGuardandoBloques] = useState(false);
+  const [errorBloques,     setErrorBloques]     = useState('');
+  const [exitoBloques,     setExitoBloques]     = useState('');
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -315,6 +328,155 @@ export default function DetalleProyectoPage({
 
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
+  const iniciarEdicionBloques = useCallback(() => {
+    if (!proyecto) return;
+    setFechaInicioEdit(proyecto.fechaInicio?.substring(0, 10) ?? '');
+    setFechaFinEdit(proyecto.fechaFin?.substring(0, 10) ?? '');
+    setDiasTrasladoEdit(proyecto.sede?.diasTraslado ?? 0);
+    setDiasInduccionEdit(proyecto.sede?.diasInduccion ?? 0);
+    setBloquesPreview(bloques);
+    setPreviewError('');
+    setErrorBloques('');
+    setExitoBloques('');
+    setEditandoBloques(true);
+  }, [proyecto, bloques]);
+
+  const cancelarEdicionBloques = useCallback(() => {
+    setEditandoBloques(false);
+    setPreviewError('');
+    setErrorBloques('');
+    setExitoBloques('');
+  }, []);
+
+  const fetchPreviewBloques = useCallback(async (
+    sedeId: string,
+    inicio: string,
+    fin: string,
+    diasTraslado: number,
+    diasInduccion: number,
+  ) => {
+    if (!sedeId || !inicio || !fin || fin < inicio) return;
+    setLoadingPreview(true);
+    setPreviewError('');
+    try {
+      const params = new URLSearchParams({
+        sede_id: sedeId,
+        fecha_inicio: inicio,
+        fecha_fin: fin,
+        dias_traslado: String(diasTraslado),
+        dias_induccion: String(diasInduccion),
+      });
+      const res = await fetch(`${API}/cronograma/preview-bloques?${params}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setPreviewError(err.message ?? 'Error al calcular bloques.');
+        setBloquesPreview([]);
+        return;
+      }
+      const data = await res.json() as { bloques: BloqueProyectado[] };
+      setBloquesPreview(data.bloques ?? []);
+    } catch {
+      setPreviewError('No se pudo calcular la proyección.');
+    } finally {
+      setLoadingPreview(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!editandoBloques || !proyecto) return;
+    const sedeId = proyecto.sede?.id ?? proyecto.sedeMineraId;
+    if (!sedeId || !fechaInicioEdit || !fechaFinEdit) return;
+    const timeout = setTimeout(() => {
+      void fetchPreviewBloques(
+        sedeId,
+        fechaInicioEdit,
+        fechaFinEdit,
+        diasTrasladoEdit,
+        diasInduccionEdit,
+      );
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [
+    editandoBloques,
+    proyecto,
+    fechaInicioEdit,
+    fechaFinEdit,
+    diasTrasladoEdit,
+    diasInduccionEdit,
+    fetchPreviewBloques,
+  ]);
+
+  const handleGuardarBloques = async () => {
+    setErrorBloques('');
+    setExitoBloques('');
+
+    if (!fechaInicioEdit) {
+      setErrorBloques('La fecha de inicio es obligatoria.');
+      return;
+    }
+    if (!fechaFinEdit) {
+      setErrorBloques('La fecha de fin es obligatoria.');
+      return;
+    }
+    if (fechaFinEdit < fechaInicioEdit) {
+      setErrorBloques('La fecha de fin no puede ser anterior al inicio.');
+      return;
+    }
+
+    setGuardandoBloques(true);
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fecha_inicio: fechaInicioEdit,
+          fecha_fin: fechaFinEdit,
+          dias_traslado: diasTrasladoEdit,
+          dias_induccion: diasInduccionEdit,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorBloques(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        proyecto: {
+          estado: string;
+          fecha_inicio: string;
+          fecha_fin: string;
+          alerta_facturacion: boolean;
+        };
+        bloques: BloqueProyectado[];
+      };
+
+      setProyecto((prev) => prev ? {
+        ...prev,
+        estado: data.proyecto.estado,
+        fechaInicio: data.proyecto.fecha_inicio,
+        fechaFin: data.proyecto.fecha_fin,
+        alertaFacturacion: data.proyecto.alerta_facturacion,
+        sede: prev.sede ? {
+          ...prev.sede,
+          diasTraslado: diasTrasladoEdit,
+          diasInduccion: diasInduccionEdit,
+        } : prev.sede,
+      } : prev);
+      setBloques(data.bloques ?? []);
+      setEditandoBloques(false);
+      setExitoBloques('Bloques de ejecución actualizados correctamente.');
+    } catch {
+      setErrorBloques('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoBloques(false);
+    }
+  };
+
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (loadingP) {
     return (
@@ -342,9 +504,12 @@ export default function DetalleProyectoPage({
   const estadoCfg          = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
   const cronogramaActivado = bloques.length > 0;
 
-  const bloqueCampo    = bloques.find(b => b.tipo_bloque === 'campo');
-  const bloqueTraslado = bloques.find(b => b.tipo_bloque === 'traslado');
-  const bloqueInduccion = bloques.find(b => b.tipo_bloque === 'induccion');
+  const bloquesMostrar = editandoBloques && bloquesPreview.length > 0 ? bloquesPreview : bloques;
+  const bloqueCampo    = bloquesMostrar.find(b => b.tipo_bloque === 'campo');
+  const bloqueTraslado = bloquesMostrar.find(b => b.tipo_bloque === 'traslado');
+  const bloqueInduccion = bloquesMostrar.find(b => b.tipo_bloque === 'induccion');
+  const diasTrasladoMostrar = editandoBloques ? diasTrasladoEdit : diasTraslado;
+  const diasInduccionMostrar = editandoBloques ? diasInduccionEdit : diasInduccion;
 
   return (
     <>
@@ -431,19 +596,143 @@ export default function DetalleProyectoPage({
             <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
               Bloques de ejecución
             </p>
-            <button
-              onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
-              className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
-            >
-              {cronogramaActivado ? 'Editar cronograma →' : 'Activar cronograma →'}
-            </button>
+            {cronogramaActivado ? (
+              editandoBloques ? (
+                <button
+                  onClick={cancelarEdicionBloques}
+                  className="text-[11px] text-gray-500 dark:text-[#5a7a95] hover:underline"
+                >
+                  Cancelar edición
+                </button>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+                    className="text-[11px] text-gray-400 dark:text-[#3d5a72] hover:underline"
+                  >
+                    Sustento documental →
+                  </button>
+                  <button
+                    onClick={iniciarEdicionBloques}
+                    className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                  >
+                    Editar bloques →
+                  </button>
+                </div>
+              )
+            ) : (
+              <button
+                onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+                className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+              >
+                Activar cronograma →
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {exitoBloques && !editandoBloques && (
+            <div className="mb-2 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoBloques}
+            </div>
+          )}
+
+          {editandoBloques && (
+            <div className="mb-3 p-4 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07]">
+              <p className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-3">
+                Ajusta fechas y días de traslado/inducción. Los bloques se recalculan automáticamente.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Fecha de inicio
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaInicioEdit}
+                    onChange={(e) => setFechaInicioEdit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Fecha de fin
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaFinEdit}
+                    onChange={(e) => setFechaFinEdit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Días de traslado
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={diasTrasladoEdit}
+                    onChange={(e) => setDiasTrasladoEdit(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Días de inducción
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={diasInduccionEdit}
+                    onChange={(e) => setDiasInduccionEdit(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+              </div>
+
+              {loadingPreview && (
+                <div className="flex items-center gap-2 text-[11px] text-gray-400 dark:text-[#3d5a72] mb-2">
+                  <IconLoader2 size={12} className="animate-spin" /> Recalculando bloques...
+                </div>
+              )}
+              {previewError && (
+                <div className="mb-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {previewError}
+                </div>
+              )}
+              {errorBloques && (
+                <div className="mb-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorBloques}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={cancelarEdicionBloques}
+                  disabled={guardandoBloques}
+                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleGuardarBloques()}
+                  disabled={guardandoBloques || !!previewError || loadingPreview}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50 transition-colors"
+                >
+                  {guardandoBloques && <IconLoader2 size={12} className="animate-spin" />}
+                  Guardar cambios
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2 ${editandoBloques ? 'opacity-90' : ''}`}>
             <TarjetaBloque
               icon={IconTruck}
               titulo="Traslado"
-              descripcion={`${diasTraslado} día(s) configurados para esta sede`}
+              descripcion={`${diasTrasladoMostrar} día(s) configurados para esta sede`}
               rango={bloqueTraslado ? `${fmt(bloqueTraslado.fecha_inicio)} — ${fmt(bloqueTraslado.fecha_fin)}` : undefined}
               dias={bloqueTraslado?.duracion_dias}
               bloqueado={!cronogramaActivado}
@@ -455,7 +744,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconSchool}
               titulo="Inducción"
-              descripcion={`${diasInduccion} día(s) configurados para esta sede`}
+              descripcion={`${diasInduccionMostrar} día(s) configurados para esta sede`}
               rango={bloqueInduccion ? `${fmt(bloqueInduccion.fecha_inicio)} — ${fmt(bloqueInduccion.fecha_fin)}` : undefined}
               dias={bloqueInduccion?.duracion_dias}
               bloqueado={!cronogramaActivado}
@@ -470,11 +759,11 @@ export default function DetalleProyectoPage({
               descripcion="Días de ejecución del monitoreo"
               rango={bloqueCampo ? `${fmt(bloqueCampo.fecha_inicio)} — ${fmt(bloqueCampo.fecha_fin)}` : undefined}
               dias={bloqueCampo?.duracion_dias}
-              bloqueado={!cronogramaActivado}
-              motivoBloqueo="Activa el cronograma primero"
+              bloqueado={!cronogramaActivado || editandoBloques}
+              motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
               colorIcon="text-amber-500"
               colorBg="bg-amber-50 dark:bg-amber-950/20"
-              onClick={() => router.push(`/cronograma/${proyectoId}/dias-campo`)}
+              onClick={editandoBloques ? undefined : () => router.push(`/cronograma/${proyectoId}/dias-campo`)}
             />
           </div>
         </div>

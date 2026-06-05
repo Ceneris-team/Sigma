@@ -17,6 +17,7 @@ import {
 } from '../../db/schema';
 import { and, eq, inArray, desc } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
+import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
@@ -134,11 +135,14 @@ export class CronogramaService {
       );
     }
 
+    const diasTraslado = query.dias_traslado ?? sede.diasTraslado;
+    const diasInduccion = query.dias_induccion ?? sede.diasInduccion;
+
     const bloques = this.calcularBloques(
       query.fecha_inicio,
       query.fecha_fin,
-      sede.diasTraslado,
-      sede.diasInduccion,
+      diasTraslado,
+      diasInduccion,
     );
 
     const alerta = this.calcularAlertaFacturacion(query.fecha_fin);
@@ -147,8 +151,8 @@ export class CronogramaService {
       sede: {
         id: sede.id,
         nombre: sede.nombre,
-        dias_traslado: sede.diasTraslado,
-        dias_induccion: sede.diasInduccion,
+        dias_traslado: diasTraslado,
+        dias_induccion: diasInduccion,
       },
       bloques,
       fecha_fin_calculada: query.fecha_fin,
@@ -255,6 +259,140 @@ export class CronogramaService {
     });
 
     // 7. Releer proyecto actualizado
+    const [proyectoActualizado] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    return {
+      proyecto: {
+        id: proyectoActualizado.id,
+        nombre: proyectoActualizado.nombre,
+        estado: proyectoActualizado.estado,
+        fecha_inicio: proyectoActualizado.fechaInicio,
+        fecha_fin: proyectoActualizado.fechaFin,
+        alerta_facturacion: proyectoActualizado.alertaFacturacion ?? false,
+        sustento_doc_url: proyectoActualizado.sustentoDocUrl ?? '',
+        sustento_doc_nombre: proyectoActualizado.sustentoDocNombre ?? '',
+      },
+      bloques,
+      alerta_facturacion_mensaje: alerta
+        ? 'Advertencia: el cierre del proyecto supera la primera semana de diciembre. Riesgo para la facturación anual.'
+        : null,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO: Actualizar bloques de ejecución (reprogramación)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async actualizarCronograma(
+    proyectoId: string,
+    dto: ActualizarCronogramaDto,
+    usuarioId: string | null,
+  ): Promise<CronogramaActivadoResponse> {
+    const [proyecto] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const bloquesExistentes = await db
+      .select({ id: cronogramaBloques.id })
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .limit(1);
+
+    if (bloquesExistentes.length === 0) {
+      throw new BadRequestException(
+        'El cronograma aún no está activado. Usa el flujo de activación inicial.',
+      );
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede reprogramar un proyecto completado o cerrado.',
+      );
+    }
+
+    const [sede] = await db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, proyecto.sedeMineraId))
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+    }
+
+    if (isBefore(parseISO(dto.fecha_fin), parseISO(dto.fecha_inicio))) {
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      );
+    }
+
+    const diasTraslado = dto.dias_traslado ?? sede.diasTraslado;
+    const diasInduccion = dto.dias_induccion ?? sede.diasInduccion;
+
+    const bloques = this.calcularBloques(
+      dto.fecha_inicio,
+      dto.fecha_fin,
+      diasTraslado,
+      diasInduccion,
+    );
+
+    const alerta = this.calcularAlertaFacturacion(dto.fecha_fin);
+    const nuevoEstado = proyecto.estado === 'activo' ? 'reprogramado' : proyecto.estado;
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          fechaInicio: dto.fecha_inicio,
+          fechaFin: dto.fecha_fin,
+          estado: nuevoEstado,
+          alertaFacturacion: alerta,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx
+        .delete(cronogramaBloques)
+        .where(eq(cronogramaBloques.proyectoId, proyectoId));
+
+      await tx.insert(cronogramaBloques).values(
+        bloques.map((b) => ({
+          proyectoId,
+          tipoBloque: b.tipo_bloque,
+          fechaInicio: b.fecha_inicio,
+          fechaFin: b.fecha_fin,
+          orden: b.orden,
+        })),
+      );
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'reprogramacion',
+        campoModificado: 'cronograma_bloques',
+        valorAnterior: JSON.stringify({
+          fecha_inicio: proyecto.fechaInicio,
+          fecha_fin: proyecto.fechaFin,
+        }),
+        valorNuevo: JSON.stringify({
+          fecha_inicio: dto.fecha_inicio,
+          fecha_fin: dto.fecha_fin,
+          dias_traslado: diasTraslado,
+          dias_induccion: diasInduccion,
+        }),
+        registradoPor: usuarioId,
+      });
+    });
+
     const [proyectoActualizado] = await db
       .select()
       .from(proyectos)

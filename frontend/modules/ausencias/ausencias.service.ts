@@ -114,6 +114,25 @@ export const ausenciasService = {
     }
   },
 
+  getBloquesCronogramaPorPersonal: async (
+    personalId: string,
+  ): Promise<
+    Array<{
+      tipo: 'traslado' | 'induccion';
+      fechaInicio: string;
+      fechaFin: string;
+      proyectoId: string;
+      proyectoNombre: string;
+      proyectoCodigo?: string | null;
+    }>
+  > => {
+    try {
+      return await apiFetch(`/ausencias/personal/${personalId}/bloques-cronograma`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
   // HU-10
   getControlPanelHu10: async (): Promise<ControlAusenciasHu10> => {
     try {

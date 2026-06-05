@@ -17,7 +17,7 @@ import { ausenciasService } from '@/modules/ausencias/ausencias.service';
 import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
 import type { EventoCalendario } from '@/components/personal/CalendarioDisponibilidad';
 import type { PersonalDetalle, JornadaCampo, SaldoDescanso } from '@/modules/personal/types';
-import CalendarioJornadas from '@/components/personal/CalendarioJornadas';
+import CalendarioJornadas, { type BloqueCronogramaCalendario } from '@/components/personal/CalendarioJornadas';
 import SaldoDescansoCard from '@/components/personal/SaldoDescansoCard';
 import HistorialAjustes from '@/components/personal/HistorialAjustes';
 import RegistrarJornadaForm from '@/components/personal/RegistrarJornadaForm';
@@ -50,6 +50,7 @@ export default function PersonalDetallePage() {
   const [personal, setPersonal] = useState<PersonalDetalle | null>(null);
   const [jornadas, setJornadas] = useState<JornadaCampo[]>([]);
   const [eventosAusencia, setEventosAusencia] = useState<EventoCalendario[]>([]);
+  const [bloquesCronograma, setBloquesCronograma] = useState<BloqueCronogramaCalendario[]>([]);
   const [novedadesLineas, setNovedadesLineas] = useState<string[]>([]);
   const [saldo,    setSaldo]    = useState<SaldoDescanso | null>(null);
   const [loading,  setLoading]  = useState(true);
@@ -60,12 +61,13 @@ export default function PersonalDetallePage() {
   const cargarDatos = useCallback(async () => {
     if (!authService.isAuthenticated()) { router.push('/login'); return; }
     try {
-      const [detResult, jornResult, salResult, ausResult, asigResult] = await Promise.allSettled([
+      const [detResult, jornResult, salResult, ausResult, asigResult, bloquesResult] = await Promise.allSettled([
         fetchPersonalDetalle(id),
         fetchJornadasPersonal(id, null),
         fetchSaldoDescanso(id, null),
         ausenciasService.getAusenciasPorPersonal(id),
         ausenciasService.getAsignacionesPorPersonal(id),
+        ausenciasService.getBloquesCronogramaPorPersonal(id),
       ]);
 
       if (detResult.status === 'rejected') {
@@ -81,6 +83,9 @@ export default function PersonalDetallePage() {
           asigResult.status === 'fulfilled' ? asigResult.value : [];
         setEventosAusencia(mergeEventosCalendario(ausResult.value, asignaciones));
         setNovedadesLineas(lineasNovedadesPersonal(ausResult.value, asignaciones));
+      }
+      if (bloquesResult.status === 'fulfilled') {
+        setBloquesCronograma(bloquesResult.value);
       }
     } catch {
       setError('No se pudo cargar la información del trabajador.');
@@ -245,6 +250,7 @@ export default function PersonalDetallePage() {
               jornadas={jornadas}
               periodoDescanso={saldo?.periodoProyectado ?? null}
               eventosAusencia={eventosAusencia}
+              bloquesCronograma={bloquesCronograma}
             />
           </div>
           <div className="space-y-4">
