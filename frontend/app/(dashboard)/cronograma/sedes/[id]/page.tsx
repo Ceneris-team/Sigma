@@ -2,6 +2,8 @@
 
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { SedeCatalogoHeaderSelect } from '@/components/cronograma/SedeCatalogoHeaderSelect';
 import {
   IconArrowLeft,
   IconCheck,
@@ -13,6 +15,7 @@ import {
 import {
   fetchHistorialMensualSede,
   fetchSedePorId,
+  fetchSedesCatalogo,
   guardarConfigSedeMes,
   importarExcelSede,
   urlPlantillaExcelSede,
@@ -31,7 +34,9 @@ export default function SedeDetallePage({
   params: Promise<{ id: string }>;
 }) {
   const { id: sedeId } = use(params);
+  const router = useRouter();
   const [sede, setSede] = useState<SedeMineraAdmin | null>(null);
+  const [sedesCatalogo, setSedesCatalogo] = useState<SedeMineraAdmin[]>([]);
   const [historial, setHistorial] = useState<HistorialMesItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -89,6 +94,10 @@ export default function SedeDetallePage({
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void cargar(); }, [cargar]);
+
+  useEffect(() => {
+    void fetchSedesCatalogo().then(setSedesCatalogo).catch(() => setSedesCatalogo([]));
+  }, []);
 
   const handleGuardar = async () => {
     setGuardando(true);
@@ -151,14 +160,25 @@ export default function SedeDetallePage({
         </Link>
       </div>
 
+      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 mb-2">
+        <SedeCatalogoHeaderSelect
+          sedeId={sedeId}
+          sedes={sedesCatalogo}
+          onChange={(id) => {
+            if (id && id !== sedeId) router.push(`/cronograma/sedes/${id}`);
+          }}
+          label="Ficha de sede"
+        />
+        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95] mt-3">
+          Configura headcount y días por mes. Importa Excel solo para esta sede.
+        </p>
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
             {sede.nombre}
           </h1>
-          <p className="text-[12px] text-gray-500 dark:text-[#5a7a95] mt-1">
-            Configura headcount y días por mes. Importa Excel solo para esta sede.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a

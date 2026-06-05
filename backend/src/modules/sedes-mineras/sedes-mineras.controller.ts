@@ -48,6 +48,17 @@ export class SedesMinérasController {
     return this.sedesService.listarHistorialMensualSede(id);
   }
 
+  @Get(':id/config-mes')
+  async configMes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('anio_mes') anioMes: string,
+  ) {
+    if (!anioMes?.trim()) {
+      throw new BadRequestException('Query anio_mes es obligatorio (YYYY-MM).');
+    }
+    return this.sedesService.resolverConfigParaMes(id, anioMes.trim());
+  }
+
   @Get(':id/plantilla-excel')
   async plantillaSede(
     @Param('id', ParseUUIDPipe) id: string,

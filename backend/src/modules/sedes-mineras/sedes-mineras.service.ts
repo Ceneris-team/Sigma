@@ -70,6 +70,44 @@ export class SedesMinérasService {
     return rows.map((r) => this.mapSede(r));
   }
 
+  /** Config efectiva para un mes: mensual si existe, si no valores base de la sede. */
+  async resolverConfigParaMes(sedeId: string, anioMes: string) {
+    if (!/^\d{4}-\d{2}$/.test(anioMes)) {
+      throw new BadRequestException('anio_mes debe tener formato YYYY-MM.');
+    }
+    const sede = await this.obtenerPorId(sedeId);
+    const [cfg] = await db
+      .select()
+      .from(sedesConfigMensual)
+      .where(
+        and(
+          eq(sedesConfigMensual.sedeMineraId, sedeId),
+          eq(sedesConfigMensual.anioMes, anioMes),
+        ),
+      )
+      .limit(1);
+
+    if (cfg) {
+      return {
+        anio_mes: anioMes,
+        headcount: cfg.headcount,
+        dias_traslado: cfg.diasTraslado,
+        dias_induccion: cfg.diasInduccion,
+        fuente: 'mensual' as const,
+        sede_nombre: sede.nombre,
+      };
+    }
+
+    return {
+      anio_mes: anioMes,
+      headcount: sede.headcount,
+      dias_traslado: sede.diasTraslado,
+      dias_induccion: sede.diasInduccion,
+      fuente: 'base' as const,
+      sede_nombre: sede.nombre,
+    };
+  }
+
   async obtenerPorId(id: string) {
     const [row] = await db
       .select()

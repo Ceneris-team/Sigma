@@ -21,4 +21,9 @@ export class ActualizarCronogramaDto {
   @IsInt({ message: 'dias_induccion debe ser un número entero.' })
   @Min(0, { message: 'dias_induccion no puede ser negativo.' })
   dias_induccion?: number;
+
+  @IsOptional()
+  @IsInt({ message: 'headcount debe ser un número entero.' })
+  @Min(0, { message: 'headcount no puede ser negativo.' })
+  headcount?: number;
 }

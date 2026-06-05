@@ -362,6 +362,7 @@ export class CronogramaService {
           fechaFin: dto.fecha_fin,
           diasTraslado,
           diasInduccion,
+          ...(dto.headcount !== undefined && { headcount: dto.headcount }),
           estado: nuevoEstado,
           alertaFacturacion: alerta,
           updatedAt: new Date().toISOString(),

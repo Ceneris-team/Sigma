@@ -80,6 +80,7 @@ export const proyectos = pgTable("proyectos", {
 	fechaFin: date("fecha_fin").notNull(),
 	diasTraslado: smallint("dias_traslado"),
 	diasInduccion: smallint("dias_induccion"),
+	headcount: integer(),
 	estado: estadoProyecto().default('en_planificacion').notNull(),
 	sustentoDocUrl: varchar("sustento_doc_url", { length: 500 }),
 	sustentoDocNombre: varchar("sustento_doc_nombre", { length: 255 }),
@@ -125,6 +126,7 @@ export const proyectos = pgTable("proyectos", {
 	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
 	check("proyectos_puntaje_lider_check", sql`puntaje_lider IS NULL OR puntaje_lider BETWEEN 0 AND 5`),
 	check("proyectos_codigo_sm_format_check", sql`codigo IS NULL OR codigo ~ '^SM-[0-9]{4}$'`),
+	check("proyectos_headcount_check", sql`headcount IS NULL OR headcount >= 0`),
 ]);
 
 export const proyectoPersonal = pgTable("proyecto_personal", {

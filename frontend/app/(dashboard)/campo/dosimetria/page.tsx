@@ -11,8 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -184,7 +183,6 @@ function DosimetriaForm() {
   const [agenteId, setAgenteId] = useState('');
   const [proyectoId, setProyectoId] = useState(proyectoIdParam);
   const [codigoCadena, setCodigoCadena] = useState('');
-  const [sedeNombre, setSedeNombre] = useState('');
   const [monitoristaPrefill, setMonitoristaPrefill] = useState('');
   const monitoristaNombre = useMemo(() => {
     if (monitoristaPrefill) return monitoristaPrefill;
@@ -283,7 +281,6 @@ function DosimetriaForm() {
     }>(`/monitoreo/dosimetria/prefill?${qs}`);
     setAgenteId(data.agente.id);
     setCodigoCadena(data.codigoCadena);
-    setSedeNombre(data.sede.nombre);
     setFechaCampo(data.fechaCampo);
     if (data.monitorista?.nombre) {
       setMonitoristaPrefill(data.monitorista.nombre);
@@ -615,31 +612,27 @@ function DosimetriaForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div>
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-          Dosimetría de Ruido
-        </h1>
-        <p className="text-[12px] text-gray-500 mt-1">
-          Cadena de custodia: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-        </p>
-      </div>
-
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
-
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Proyecto y trabajador</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+        <div>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Dosimetría de Ruido
+          </h1>
+          <p className="text-[12px] text-gray-500 mt-1">
+            Cadena de custodia:{' '}
+            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+          </p>
+        </div>
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Proyecto</label>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 block mb-1">
+              Proyecto
+            </label>
             <select
               value={proyectoId}
               onChange={(e) => {
                 const nextId = e.target.value;
                 setProyectoId(nextId);
                 if (!nextId) {
-                  setSedeNombre('');
                   setCodigoCadena('');
                 } else {
                   void cargarPrefill(nextId, dni);
@@ -653,22 +646,29 @@ function DosimetriaForm() {
               }}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
             >
-              <option value="">Seleccionar...</option>
+              <option value="">Seleccionar proyecto...</option>
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>{p.codigo} — {p.nombre}</option>
               ))}
             </select>
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Sede</label>
-            <input
-              type="text"
-              readOnly
-              value={sedeNombre}
-              placeholder="Se autocompleta al elegir el proyecto"
-              className={inputReadonly}
-            />
-          </div>
+          {proyectoId ? (
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" />
+          ) : (
+            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              Seleccione un proyecto para ver y cambiar la sede (8 sedes San Martín).
+            </p>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
+      )}
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Trabajador</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Fecha de campo</label>
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)}

@@ -94,3 +94,21 @@ export async function importarExcelSede(sedeId: string, archivo: File, anioMes?:
 export function urlPlantillaExcelSede(sedeId: string): string {
   return `${API}/sedes-mineras/${sedeId}/plantilla-excel`;
 }
+
+export interface ConfigSedeMes {
+  anio_mes: string;
+  headcount: number;
+  dias_traslado: number;
+  dias_induccion: number;
+  fuente: 'mensual' | 'base';
+  sede_nombre: string;
+}
+
+export async function fetchConfigSedeMes(sedeId: string, anioMes: string): Promise<ConfigSedeMes> {
+  const qs = new URLSearchParams({ anio_mes: anioMes });
+  const res = await fetch(`${API}/sedes-mineras/${sedeId}/config-mes?${qs}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}

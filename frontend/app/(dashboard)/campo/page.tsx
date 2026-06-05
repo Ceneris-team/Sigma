@@ -12,6 +12,7 @@ import {
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
+import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import {
   CACHE_KEYS,
   cachePersonal,
@@ -713,7 +714,56 @@ function CampoPageContent() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Cabecera ficha: proyecto + sede (todos los agentes de higiene) */}
+      <div className="mb-6 bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-xl p-4 space-y-3 shadow-sm">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Ficha de campo
+            {agenteSeleccionado ? (
+              <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
+                {' '}— {agenteSeleccionado.nombre}
+              </span>
+            ) : null}
+          </h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
+          </p>
+        </div>
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+          <div>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] block mb-1">
+              Proyecto
+            </label>
+            <select
+              value={proyectoId}
+              onChange={(e) => setProyectoId(e.target.value)}
+              required
+              form="ficha-campo-form"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">— Seleccionar proyecto —</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          {proyectoId && apiOnline ? (
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" />
+          ) : proyectoId && !apiOnline ? (
+            <p className="text-[10px] text-amber-700 dark:text-amber-400">
+              Modo offline: la sede del proyecto no se puede cambiar sin conexión.
+            </p>
+          ) : (
+            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              Seleccione un proyecto para ver y cambiar la sede (8 sedes San Martín).
+            </p>
+          )}
+        </div>
+      </div>
+
+      <form id="ficha-campo-form" onSubmit={handleSubmit} className="space-y-6">
         {/* Card principal */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
 
@@ -732,25 +782,6 @@ function CampoPageContent() {
               <option value="">— Seleccionar agente —</option>
               {agentes.map(a => (
                 <option key={a.id} value={a.id}>{a.nombre}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Proyecto */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              Proyecto
-            </label>
-            <select
-              value={proyectoId}
-              onChange={e => setProyectoId(e.target.value)}
-              required
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-            >
-              <option value="">— Seleccionar proyecto —</option>
-              {proyectos.map(p => (
-                <option key={p.id} value={p.id}>{p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre}</option>
               ))}
             </select>
           </div>

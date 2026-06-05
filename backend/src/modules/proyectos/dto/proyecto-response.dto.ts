@@ -8,6 +8,7 @@ export class SedeResumenDto {
   id: string;
   nombre: string;
   ubicacion: string | null;
+  headcount: number;
   diasTraslado: number;
   diasInduccion: number;
 }
@@ -17,6 +18,7 @@ export class ProyectoResponseDto {
   codigo: string | null;
   nombre: string;
   sedeMineraId: string;
+  headcount: number;
   cliente: ClienteResumenDto;
   sede: SedeResumenDto;
   tipoServicio: string | null;

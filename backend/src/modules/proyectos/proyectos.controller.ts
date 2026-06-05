@@ -15,6 +15,7 @@ import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { DesignarEncargadoDto } from './dto/designar-encargado.dto';
 import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
+import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -81,6 +82,17 @@ export class ProyectosController {
    * PATCH /proyectos/:id/sede
    * Cambia la sede minera asociada al proyecto (catálogo activo).
    */
+  @Patch(':id/headcount')
+  @HttpCode(HttpStatus.OK)
+  async actualizarHeadcount(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHeadcountProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.actualizarHeadcount(id, dto, usuarioId);
+  }
+
   @Patch(':id/sede')
   @HttpCode(HttpStatus.OK)
   async actualizarSede(

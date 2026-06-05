@@ -28,6 +28,8 @@ import {
   IconStar,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
+import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
+import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -56,7 +58,8 @@ interface Proyecto {
   cliente?:          { id: string; razonSocial: string };
   clienteRazonSocial?: string;
   sedeMineraId?:     string;
-  sede?:             { id: string; nombre: string; diasTraslado: number; diasInduccion: number };
+  headcount?:        number;
+  sede?:             { id: string; nombre: string; headcount: number; diasTraslado: number; diasInduccion: number };
   sedeNombre?:       string;
 }
 
@@ -233,12 +236,14 @@ export default function DetalleProyectoPage({
   const [errorBloques,     setErrorBloques]     = useState('');
   const [exitoBloques,     setExitoBloques]     = useState('');
 
-  const [sedesCatalogo,    setSedesCatalogo]    = useState<{ id: string; nombre: string }[]>([]);
-  const [editandoSede,     setEditandoSede]     = useState(false);
-  const [sedeSeleccionada, setSedeSeleccionada] = useState('');
+  const [sedesCatalogo,    setSedesCatalogo]    = useState<SedeMineraAdmin[]>([]);
   const [guardandoSede,    setGuardandoSede]    = useState(false);
   const [errorSede,        setErrorSede]        = useState('');
   const [exitoSede,        setExitoSede]        = useState('');
+  const [headcountEdit,    setHeadcountEdit]    = useState(0);
+  const [guardandoHc,      setGuardandoHc]      = useState(false);
+  const [errorHc,          setErrorHc]          = useState('');
+  const [exitoHc,          setExitoHc]          = useState('');
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -260,6 +265,7 @@ export default function DetalleProyectoPage({
         const proy    = await rProy.json();
         const bloques = await rBloques.json();
         setProyecto(proy);
+        setHeadcountEdit(proy.headcount ?? proy.sede?.headcount ?? 0);
         setBloques(Array.isArray(bloques) ? bloques : []);
       } catch (e) {
         console.error(e);
@@ -268,6 +274,7 @@ export default function DetalleProyectoPage({
       }
     };
     void init();
+    void fetchSedesCatalogo().then(setSedesCatalogo).catch(() => setSedesCatalogo([]));
   }, [proyectoId]);
 
   // ── Cargar equipos asignados ────────────────────────────────────────────────
@@ -335,38 +342,11 @@ export default function DetalleProyectoPage({
 
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
-  const cargarSedesCatalogo = useCallback(async () => {
-    try {
-      const res = await fetch(`${API}/sedes-mineras`, { credentials: 'include' });
-      const data = await res.json();
-      setSedesCatalogo(Array.isArray(data) ? data.map((s: { id: string; nombre: string }) => ({
-        id: s.id,
-        nombre: s.nombre,
-      })) : []);
-    } catch {
-      setSedesCatalogo([]);
-    }
-  }, []);
+  const sedeEditable = proyecto && !['completado', 'cerrado'].includes(proyecto.estado);
 
-  const iniciarEdicionSede = useCallback(() => {
-    if (!proyecto) return;
-    void cargarSedesCatalogo();
-    setSedeSeleccionada(proyecto.sede?.id ?? proyecto.sedeMineraId ?? '');
-    setErrorSede('');
-    setExitoSede('');
-    setEditandoSede(true);
-  }, [proyecto, cargarSedesCatalogo]);
-
-  const cancelarEdicionSede = useCallback(() => {
-    setEditandoSede(false);
-    setErrorSede('');
-  }, []);
-
-  const handleGuardarSede = async () => {
-    if (!sedeSeleccionada) {
-      setErrorSede('Selecciona una sede del catálogo.');
-      return;
-    }
+  const handleCambioSedeHeader = async (nuevaSedeId: string) => {
+    const actual = proyecto?.sede?.id ?? proyecto?.sedeMineraId ?? '';
+    if (!nuevaSedeId || nuevaSedeId === actual) return;
     setGuardandoSede(true);
     setErrorSede('');
     setExitoSede('');
@@ -375,33 +355,66 @@ export default function DetalleProyectoPage({
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sedeMineraId: sedeSeleccionada }),
+        body: JSON.stringify({ sedeMineraId: nuevaSedeId }),
       });
       if (!res.ok) {
         const err = await res.json() as { message?: string | string[] };
         setErrorSede(
-          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar la sede.',
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al cambiar la sede.',
         );
         return;
       }
       const data = await res.json() as Proyecto;
       setProyecto(data);
-      setEditandoSede(false);
-      setExitoSede('Sede del proyecto actualizada.');
+      setHeadcountEdit(data.headcount ?? data.sede?.headcount ?? 0);
+      setDiasTrasladoEdit(data.sede?.diasTraslado ?? 0);
+      setDiasInduccionEdit(data.sede?.diasInduccion ?? 0);
+      setExitoSede(
+        `Sede actualizada. Se aplicaron headcount y días de la sede (macro Excel).`,
+      );
       if (editandoBloques) {
         setPreviewError('');
         void fetchPreviewBloques(
-          data.sede?.id ?? sedeSeleccionada,
+          data.sede?.id ?? nuevaSedeId,
           fechaInicioEdit,
           fechaFinEdit,
-          diasTrasladoEdit,
-          diasInduccionEdit,
+          data.sede?.diasTraslado ?? 0,
+          data.sede?.diasInduccion ?? 0,
         );
       }
     } catch {
       setErrorSede('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoSede(false);
+    }
+  };
+
+  const handleGuardarHeadcount = async () => {
+    setGuardandoHc(true);
+    setErrorHc('');
+    setExitoHc('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/headcount`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ headcount: headcountEdit }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorHc(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar headcount.',
+        );
+        return;
+      }
+      const data = await res.json() as Proyecto;
+      setProyecto(data);
+      setHeadcountEdit(data.headcount ?? 0);
+      setExitoHc('Headcount del proyecto guardado.');
+    } catch {
+      setErrorHc('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoHc(false);
     }
   };
 
@@ -642,16 +655,38 @@ export default function DetalleProyectoPage({
                 <span className="flex items-center gap-1">
                   <IconBuilding size={11} /> {clienteNombre}
                 </span>
-                <span className="opacity-40">·</span>
-                <span className="flex items-center gap-1">
-                  <IconMapPin size={11} /> {sedeNombre}
-                </span>
                 {proyecto.tipoServicio && (
                   <>
                     <span className="opacity-40">·</span>
                     <span>{proyecto.tipoServicio}</span>
                   </>
                 )}
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+                {sedeEditable ? (
+                  <SedeCatalogoHeaderSelect
+                    sedeId={proyecto.sede?.id ?? proyecto.sedeMineraId ?? ''}
+                    sedes={sedesCatalogo}
+                    onChange={(id) => void handleCambioSedeHeader(id)}
+                    disabled={!sedeEditable}
+                    loading={guardandoSede}
+                    label="Sede del proyecto"
+                  />
+                ) : (
+                  <p className="text-[12px] text-gray-600 dark:text-[#7a9ab5] flex items-center gap-1.5">
+                    <IconMapPin size={12} /> {sedeNombre}
+                  </p>
+                )}
+                {exitoSede && (
+                  <p className="text-[10px] text-green-600 dark:text-green-400 mt-2">{exitoSede}</p>
+                )}
+                {errorSede && (
+                  <p className="text-[10px] text-red-600 dark:text-red-400 mt-2">{errorSede}</p>
+                )}
+                <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1.5">
+                  Al cambiar sede se cargan headcount, traslado e inducción preconfigurados (tipo macro Excel).
+                </p>
               </div>
 
               <div className="flex items-center gap-1.5 mt-2 text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
@@ -674,83 +709,54 @@ export default function DetalleProyectoPage({
           </div>
         </div>
 
-        {/* ── Sede del proyecto ─────────────────────────────────────────── */}
+        {/* ── Headcount del proyecto ─────────────────────────────────────── */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2">
-              <IconMapPin size={14} className="text-gray-400 dark:text-[#3d5a72]" />
-              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
-                Sede del proyecto
-              </p>
+          <div className="flex items-center gap-2 mb-3">
+            <IconUsers size={14} className="text-gray-400 dark:text-[#3d5a72]" />
+            <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+              Headcount del proyecto
+            </p>
+          </div>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mb-3">
+            Referencia sede ({sedeNombre}): <strong>{proyecto.sede?.headcount ?? '—'}</strong> personas.
+            Los días de traslado e inducción se editan en bloques de ejecución.
+          </p>
+          {exitoHc && (
+            <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoHc}
             </div>
-            {!editandoSede && proyecto.estado !== 'completado' && proyecto.estado !== 'cerrado' && (
+          )}
+          {errorHc && (
+            <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+              {errorHc}
+            </div>
+          )}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-40">
+              <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                Headcount planificado
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={headcountEdit}
+                onChange={(e) => setHeadcountEdit(Math.max(0, Number(e.target.value) || 0))}
+                disabled={!sedeEditable || guardandoHc}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50"
+              />
+            </div>
+            {sedeEditable && (
               <button
                 type="button"
-                onClick={iniciarEdicionSede}
-                className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                onClick={() => void handleGuardarHeadcount()}
+                disabled={guardandoHc}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50"
               >
-                Cambiar sede →
+                {guardandoHc && <IconLoader2 size={12} className="animate-spin" />}
+                Guardar headcount
               </button>
             )}
           </div>
-
-          {exitoSede && !editandoSede && (
-            <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
-              {exitoSede}
-            </div>
-          )}
-
-          {editandoSede ? (
-            <div className="space-y-3">
-              <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
-                Selecciona una de las 8 sedes del catálogo San Martín. Si el cronograma ya está activo,
-                revisa los bloques de ejecución después del cambio.
-              </p>
-              <div>
-                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
-                  Sede minera
-                </label>
-                <select
-                  value={sedeSeleccionada}
-                  onChange={(e) => setSedeSeleccionada(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
-                >
-                  <option value="">Seleccionar sede...</option>
-                  {sedesCatalogo.map((s) => (
-                    <option key={s.id} value={s.id}>{s.nombre}</option>
-                  ))}
-                </select>
-              </div>
-              {errorSede && (
-                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
-                  {errorSede}
-                </div>
-              )}
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={cancelarEdicionSede}
-                  disabled={guardandoSede}
-                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleGuardarSede()}
-                  disabled={guardandoSede || !sedeSeleccionada}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50 transition-colors"
-                >
-                  {guardandoSede && <IconLoader2 size={12} className="animate-spin" />}
-                  Guardar sede
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-[13px] font-medium text-gray-800 dark:text-[#8ab4cc]">
-              {sedeNombre}
-            </p>
-          )}
         </div>
 
         {/* ── Bloques de ejecución ────────────────────────────────────────── */}

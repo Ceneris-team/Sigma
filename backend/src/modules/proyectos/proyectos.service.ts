@@ -11,6 +11,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
+import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
 import {
   ProyectoResponseDto,
   ProyectoListItemDto,
@@ -21,6 +22,7 @@ import {
   proyectos,
   clientes,
   sedesMineras,
+  sedesConfigMensual,
   proyectosHistorial,
   proyectoPersonal,
   agentesMonitoreo,
@@ -148,6 +150,8 @@ export class ProyectosService {
     const alertaFacturacion = fechaFin > corteFacturacion;
 
     const creadorId = await this._resolverUsuarioId(usuarioId);
+    const anioMes = dto.fechaInicio.substring(0, 7);
+    const configSede = await this._resolverConfigSedeMes(sede.id, anioMes);
 
     // 6. Insertar proyecto
     const [nuevoProyecto] = await this.db
@@ -160,6 +164,9 @@ export class ProyectosService {
         tipoServicio: dto.tipoServicio ?? null,
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
+        headcount: configSede.headcount,
+        diasTraslado: configSede.dias_traslado,
+        diasInduccion: configSede.dias_induccion,
         estado: 'en_planificacion',
         alertaFacturacion,
         creadoPor: creadorId,
@@ -297,12 +304,17 @@ export class ProyectosService {
       .limit(1);
 
     const registradoPor = await this._resolverUsuarioId(usuarioId);
+    const anioMes = proyecto.fechaInicio.substring(0, 7);
+    const configSede = await this._resolverConfigSedeMes(sedeNueva.id, anioMes);
 
     await this.db.transaction(async (tx) => {
       await tx
         .update(proyectos)
         .set({
           sedeMineraId: dto.sedeMineraId,
+          headcount: configSede.headcount,
+          diasTraslado: configSede.dias_traslado,
+          diasInduccion: configSede.dias_induccion,
           updatedAt: new Date().toISOString(),
         })
         .where(eq(proyectos.id, proyectoId));
@@ -334,6 +346,51 @@ export class ProyectosService {
       cliente,
       sedeNueva,
     );
+  }
+
+  async actualizarHeadcount(
+    proyectoId: string,
+    dto: UpdateHeadcountProyectoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede editar el headcount de un proyecto completado o cerrado.',
+      );
+    }
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          headcount: dto.headcount,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'headcount',
+        valorAnterior: proyecto.headcount != null ? String(proyecto.headcount) : null,
+        valorNuevo: String(dto.headcount),
+        registradoPor,
+      });
+    });
+
+    return this.obtenerPorId(proyectoId);
   }
 
   // ─── HU-48: Catálogo de agentes de monitoreo ─────────────────────────────
@@ -1165,6 +1222,45 @@ export class ProyectosService {
     return proy;
   }
 
+  private async _resolverConfigSedeMes(sedeId: string, anioMes: string) {
+    const [sede] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, sedeId))
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException(`Sede con id ${sedeId} no encontrada.`);
+    }
+
+    const [cfg] = await this.db
+      .select()
+      .from(sedesConfigMensual)
+      .where(
+        and(
+          eq(sedesConfigMensual.sedeMineraId, sedeId),
+          eq(sedesConfigMensual.anioMes, anioMes),
+        ),
+      )
+      .limit(1);
+
+    if (cfg) {
+      return {
+        headcount: cfg.headcount,
+        dias_traslado: cfg.diasTraslado,
+        dias_induccion: cfg.diasInduccion,
+        fuente: 'mensual' as const,
+      };
+    }
+
+    return {
+      headcount: sede.headcount,
+      dias_traslado: sede.diasTraslado,
+      dias_induccion: sede.diasInduccion,
+      fuente: 'base' as const,
+    };
+  }
+
   private _mapearProyectoCompleto(
     proyecto: typeof proyectos.$inferSelect,
     cliente: typeof clientes.$inferSelect,
@@ -1180,10 +1276,12 @@ export class ProyectosService {
         razonSocial: cliente.razonSocial,
         ruc: cliente.ruc,
       },
+      headcount: proyecto.headcount ?? sede.headcount,
       sede: {
         id: sede.id,
         nombre: sede.nombre,
         ubicacion: sede.ubicacion,
+        headcount: sede.headcount,
         diasTraslado: proyecto.diasTraslado ?? sede.diasTraslado,
         diasInduccion: proyecto.diasInduccion ?? sede.diasInduccion,
       },
