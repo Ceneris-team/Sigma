@@ -108,9 +108,14 @@ export class MonitoreoController {
   @Get('fichas/:id/ficha-campo/pdf')
   async descargarFichaCampoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
+    @Request() req: { user?: { email?: string } },
     @Res() res: Response,
   ) {
-    const { buffer, fileName } = await this.cadenasCustodiaService.descargarPdfPorFicha(fichaId);
+    const generadoPor = req.user?.email?.trim() || 'SIGMA';
+    const { buffer, fileName } = await this.cadenasCustodiaService.descargarPdfPorFicha(
+      fichaId,
+      generadoPor,
+    );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');

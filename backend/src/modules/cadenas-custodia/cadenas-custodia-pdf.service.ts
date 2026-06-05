@@ -5,7 +5,14 @@ import PDFDocument = require('pdfkit');
 
 const PAGE = { w: 595.28, h: 841.89, margin: 32 };
 const USABLE_W = PAGE.w - PAGE.margin * 2;
-const FOOTER_H = 28;
+/** Altura reservada al pie de la página 2 (nota + línea SIGMA). */
+const PIE_PAGINA2_H = 42;
+/** Límite vertical de contenido en página 2 (antes del pie fijo). */
+const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+/** Límite vertical de contenido en página 1. */
+const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
+const TAREAS_FILAS = 6;
+const TAREA_ROW_H = 18;
 
 const COLORS = {
   navy: '#0B2341',
@@ -83,6 +90,7 @@ export interface DosimetriaFichaPdfData {
   firmas: FirmaPdfData[];
   valoresDesdeArchivo: boolean;
   generadoEn: string;
+  generadoPor?: string;
 }
 
 @Injectable()
@@ -97,9 +105,11 @@ export class CadenasCustodiaPdfService {
         doc.on('error', reject);
 
         this._renderPagina1(doc, data);
+        if (doc.bufferedPageRange().count > 1) {
+          doc.switchToPage(0);
+        }
         doc.addPage();
         this._renderPagina2(doc, data);
-        this._drawFooters(doc, data.generadoEn);
 
         doc.end();
       } catch (e) {
@@ -164,8 +174,9 @@ export class CadenasCustodiaPdfService {
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
 
     y = this._drawTareasTable(doc, y, d.tareas);
-    y = this._drawResultadosEvaluacion(doc, y, d);
-    this._drawProteccionAuditiva(doc, y, d.proteccionAuditiva);
+    if (y + 46 <= PAGE1_CONTENT_BOTTOM) {
+      this._drawResultadosEvaluacion(doc, y, d);
+    }
   }
 
   /* ── PÁGINA 2: observaciones, firmas ────────────────────────────────── */
@@ -174,6 +185,8 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
     y += 4;
+    y = this._drawProteccionAuditiva(doc, y, d.proteccionAuditiva);
+    y += 6;
     y = this._drawRow2(
       doc,
       y,
@@ -181,21 +194,13 @@ export class CadenasCustodiaPdfService {
       d.descripcionAmbiente,
       'PUESTOS DE LABORES CONJUNTAS',
       d.puestosLaboresConjuntas || '—',
-      72,
+      40,
+      52,
     );
-    y = this._drawRow1(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 56);
+    y = this._drawRow1(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 36, 48);
 
-    y = this._drawFirmasDos(doc, y, d);
-
-    doc.fillColor(COLORS.muted).font('Helvetica').fontSize(7.5);
-    doc.text(
-      d.valoresDesdeArchivo
-        ? 'Valores extraídos automáticamente del archivo del equipo.'
-        : 'Valores registrados en campo (carga de data del equipo pendiente o manual).',
-      PAGE.margin,
-      y + 10,
-      { width: USABLE_W, align: 'center' },
-    );
+    y = this._drawFirmasDos(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
   }
 
   private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string): number {
@@ -256,27 +261,38 @@ export class CadenasCustodiaPdfService {
     v2: string,
     l3: string,
     v3: string,
+    maxH = 34,
   ): number {
     const colW = USABLE_W / 3;
-    const h = Math.max(
-      this._cellHeight(doc, v1, colW - 8),
-      this._cellHeight(doc, v2, colW - 8),
-      this._cellHeight(doc, v3, colW - 8),
-    ) + 16;
+    const h = Math.min(
+      Math.max(
+        this._cellHeight(doc, v1, colW - 8),
+        this._cellHeight(doc, v2, colW - 8),
+        this._cellHeight(doc, v3, colW - 8),
+      ) + 16,
+      maxH,
+    );
     for (let i = 0; i < 3; i++) {
       const x = PAGE.margin + i * colW;
       doc.rect(x, y, colW, h).stroke(COLORS.border);
       const labels = [l1, l2, l3];
       const vals = [v1, v2, v3];
-      this._labelValue(doc, x, y, colW, labels[i], vals[i]);
+      this._labelValue(doc, x, y, colW, labels[i], vals[i], h);
     }
     return y + h;
   }
 
-  private _drawRow1(doc: PDFKit.PDFDocument, y: number, label: string, value: string, minH = 28): number {
-    const h = Math.max(this._cellHeight(doc, value, USABLE_W - 8) + 16, minH);
+  private _drawRow1(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    minH = 28,
+    maxH = 34,
+  ): number {
+    const h = Math.min(Math.max(this._cellHeight(doc, value, USABLE_W - 8) + 16, minH), maxH);
     doc.rect(PAGE.margin, y, USABLE_W, h).stroke(COLORS.border);
-    this._labelValue(doc, PAGE.margin, y, USABLE_W, label, value);
+    this._labelValue(doc, PAGE.margin, y, USABLE_W, label, value, h);
     return y + h;
   }
 
@@ -288,27 +304,41 @@ export class CadenasCustodiaPdfService {
     l2: string,
     v2: string,
     minH = 28,
+    maxH = 34,
   ): number {
     const colW = USABLE_W / 2;
-    const h = Math.max(
-      this._cellHeight(doc, v1, colW - 8) + 16,
-      this._cellHeight(doc, v2, colW - 8) + 16,
-      minH,
+    const h = Math.min(
+      Math.max(
+        this._cellHeight(doc, v1, colW - 8) + 16,
+        this._cellHeight(doc, v2, colW - 8) + 16,
+        minH,
+      ),
+      maxH,
     );
     doc.rect(PAGE.margin, y, colW, h).stroke(COLORS.border);
     doc.rect(PAGE.margin + colW, y, colW, h).stroke(COLORS.border);
-    this._labelValue(doc, PAGE.margin, y, colW, l1, v1);
-    this._labelValue(doc, PAGE.margin + colW, y, colW, l2, v2);
+    this._labelValue(doc, PAGE.margin, y, colW, l1, v1, h);
+    this._labelValue(doc, PAGE.margin + colW, y, colW, l2, v2, h);
     return y + h;
   }
 
-  private _labelValue(doc: PDFKit.PDFDocument, x: number, y: number, w: number, label: string, value: string) {
-    doc.fillColor(COLORS.headerBg).rect(x, y, w, 14).fill();
-    doc.strokeColor(COLORS.border).rect(x, y, w, 14).stroke();
+  private _labelValue(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ) {
+    const labelH = 14;
+    const valueH = Math.max(10, cellH - labelH - 2);
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, cellH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text(label, x + 3, y + 3, { width: w - 6 });
+    doc.text(label, x + 3, y + 3, { width: w - 6, height: labelH - 4, ellipsis: true });
     doc.font('Helvetica').fontSize(7.5);
-    doc.text(value || '—', x + 3, y + 15, { width: w - 6 });
+    doc.text(value || '—', x + 3, y + labelH + 1, { width: w - 6, height: valueH, ellipsis: true });
   }
 
   private _drawEquipoRow(
@@ -349,9 +379,9 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const rows = tareas.length >= 8 ? tareas.slice(0, 8) : [
+    const rows = tareas.length >= TAREAS_FILAS ? tareas.slice(0, TAREAS_FILAS) : [
       ...tareas,
-      ...Array.from({ length: 8 - tareas.length }, (_, i) => ({
+      ...Array.from({ length: TAREAS_FILAS - tareas.length }, (_, i) => ({
         numero: tareas.length + i + 1,
         hora: '',
         descripcion: '',
@@ -360,21 +390,23 @@ export class CadenasCustodiaPdfService {
       })),
     ];
 
+    const maxChars = [4, 8, 48, 22, 22];
     for (const row of rows) {
+      if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
       const cells = [
         String(row.numero),
-        row.hora || '',
-        row.descripcion || '',
-        row.ubicacion || '',
-        row.fuente || '',
+        this._truncate(row.hora || '', maxChars[1]),
+        this._truncate(row.descripcion || '', maxChars[2]),
+        this._truncate(row.ubicacion || '', maxChars[3]),
+        this._truncate(row.fuente || '', maxChars[4]),
       ];
-      const rowH = Math.max(...cells.map((c, i) => this._cellHeight(doc, c, widths[i] - 4)), 12) + 8;
+      const rowH = TAREA_ROW_H;
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(c || '', x + 2, y + 3, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left' });
+        doc.text(c || '', x + 2, y + 4, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left', lineBreak: false });
         x += widths[i];
       });
       y += rowH;
@@ -423,7 +455,11 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     doc.text('DESCRIPCIÓN DE USO DEL PROTECTOR AUDITIVO (frecuencia de cambio)', PAGE.margin + 3, y + 2);
     doc.font('Helvetica').fontSize(7);
-    doc.text(p.descripcionUso || '—', PAGE.margin + 3, y + 13, { width: USABLE_W - 6 });
+    doc.text(p.descripcionUso || '—', PAGE.margin + 3, y + 13, {
+      width: USABLE_W - 6,
+      height: 8,
+      ellipsis: true,
+    });
     y += descH;
 
     const headers = ['PROTECTOR AUDITIVO', 'MARCA', 'MODELO', 'NRR', 'USO CONSTANTE'];
@@ -432,7 +468,7 @@ export class CadenasCustodiaPdfService {
     let x = PAGE.margin;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
-    doc.font('Helvetica-Bold').fontSize(6);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     headers.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH).stroke(COLORS.border);
       doc.text(h, x + 2, y + 3, { width: widths[i] - 4, align: 'center' });
@@ -449,7 +485,7 @@ export class CadenasCustodiaPdfService {
       const rowH = 16;
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
-      doc.font('Helvetica').fontSize(7);
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       fila.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
         doc.text(v, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
@@ -460,10 +496,15 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
-  private _drawFirmasDos(doc: PDFKit.PDFDocument, y: number, d: DosimetriaFichaPdfData): number {
-    y += 16;
+  private _drawFirmasDos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: DosimetriaFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
     const colW = USABLE_W / 2;
-    const blockH = 110;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const soma = d.firmas.find((f) => f.rol === 'soma');
@@ -504,19 +545,36 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawFooters(doc: PDFKit.PDFDocument, generadoEn: string) {
-    const range = doc.bufferedPageRange();
-    const fechaHora = this._fmtDateTime(generadoEn);
-    for (let i = range.start; i < range.start + range.count; i++) {
-      doc.switchToPage(i);
-      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(6);
-      doc.text(
-        `SIGMA - Plataforma de Gestión Operativa  |  Generado por: SIGMA — descarga con datos actualizados  |  ${fechaHora}`,
-        PAGE.margin,
-        PAGE.h - FOOTER_H,
-        { width: USABLE_W, align: 'center' },
-      );
-    }
+  private _drawPiePagina2(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
+    const lineY = PAGE.h - PAGE.margin - PIE_PAGINA2_H + 4;
+    const notaY = lineY + 10;
+    const metaY = notaY + 14;
+
+    doc.strokeColor('#CCCCCC').lineWidth(0.5);
+    doc.moveTo(PAGE.margin + 24, lineY).lineTo(PAGE.margin + USABLE_W - 24, lineY).stroke();
+
+    const nota = d.valoresDesdeArchivo
+      ? 'Valores extraídos automáticamente del archivo del equipo.'
+      : 'Valores registrados en campo (carga de data del equipo pendiente o manual).';
+
+    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(7.5);
+    doc.text(nota, PAGE.margin, notaY, { width: USABLE_W, align: 'center', lineBreak: false });
+
+    const generadoPor = d.generadoPor?.trim() || 'SIGMA';
+    const fechaHora = this._fmtDateTime(d.generadoEn);
+    doc.font('Helvetica').fontSize(6);
+    doc.text(
+      `SIGMA - Plataforma de Gestión Operativa  |  Generado por: ${generadoPor}  |  ${fechaHora}`,
+      PAGE.margin,
+      metaY,
+      { width: USABLE_W, align: 'center', lineBreak: false },
+    );
+  }
+
+  private _truncate(text: string, maxLen: number): string {
+    const t = (text || '').trim();
+    if (t.length <= maxLen) return t;
+    return `${t.slice(0, Math.max(0, maxLen - 1))}…`;
   }
 
   private _cellHeight(doc: PDFKit.PDFDocument, text: string, width: number): number {
@@ -549,12 +607,16 @@ export class CadenasCustodiaPdfService {
   private _fmtDateTime(iso: string): string {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString('es-PE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return d
+      .toLocaleString('es-PE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+      .replace(/\s*a\.?\s*m\.?/i, ' a. m.')
+      .replace(/\s*p\.?\s*m\.?/i, ' p. m.');
   }
 }

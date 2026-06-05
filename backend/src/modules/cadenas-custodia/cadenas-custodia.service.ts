@@ -365,7 +365,7 @@ export class CadenasCustodiaService {
   }
 
   /** Regenera el PDF de ficha dosimetría (p. ej. tras capturar firmas). */
-  async regenerarPdfDesdeFicha(fichaId: string) {
+  async regenerarPdfDesdeFicha(fichaId: string, generadoPor?: string) {
     const [ficha] = await this.db
       .select({
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
@@ -383,7 +383,7 @@ export class CadenasCustodiaService {
       .limit(1);
     if (!cadena) return { actualizado: false };
 
-    const pdfPayload = await this._armarPdfDosimetria(fichaId);
+    const pdfPayload = await this._armarPdfDosimetria(fichaId, generadoPor);
     await this._escribirPdfCadena(ficha.cadenaCustodiaId, cadena.codigo, pdfPayload);
     const [actualizada] = await this.db
       .select({ updatedAt: cadenasCustodia.updatedAt, archivoPdfUrl: cadenasCustodia.archivoPdfUrl })
@@ -420,7 +420,10 @@ export class CadenasCustodiaService {
       .where(eq(cadenasCustodia.id, cadenaId));
   }
 
-  private async _armarPdfDosimetria(fichaId: string): Promise<DosimetriaFichaPdfData> {
+  private async _armarPdfDosimetria(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<DosimetriaFichaPdfData> {
     const [ficha] = await this.db
       .select()
       .from(fichasMonitoreo)
@@ -549,6 +552,7 @@ export class CadenasCustodiaService {
       })),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
     };
   }
 
@@ -648,7 +652,7 @@ export class CadenasCustodiaService {
   }
 
   /** Regenera y devuelve el PDF FICHA DE CAMPO vinculado a una ficha dosimetría. */
-  async descargarPdfPorFicha(fichaId: string) {
+  async descargarPdfPorFicha(fichaId: string, generadoPor?: string) {
     const [ficha] = await this.db
       .select({ cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId, codigoCadena: fichasMonitoreo.codigoCadena })
       .from(fichasMonitoreo)
@@ -659,7 +663,7 @@ export class CadenasCustodiaService {
         'Esta ficha aún no tiene FICHA DE CAMPO. Genérela desde Dosimetría → Guardar y generar reporte.',
       );
     }
-    await this.regenerarPdfDesdeFicha(fichaId);
+    await this.regenerarPdfDesdeFicha(fichaId, generadoPor);
     return this.descargarPdf(ficha.cadenaCustodiaId);
   }
 
