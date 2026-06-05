@@ -10,6 +10,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
+import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
 import {
   ProyectoResponseDto,
   ProyectoListItemDto,
@@ -242,6 +243,96 @@ export class ProyectosService {
       resultado.proyectos,
       resultado.clientes,
       resultado.sedes_mineras,
+    );
+  }
+
+  // ─── Actualizar sede del proyecto ─────────────────────────────────────────
+
+  async actualizarSede(
+    proyectoId: string,
+    dto: UpdateSedeProyectoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede cambiar la sede de un proyecto completado o cerrado.',
+      );
+    }
+
+    if (proyecto.sedeMineraId === dto.sedeMineraId) {
+      return this.obtenerPorId(proyectoId);
+    }
+
+    const [sedeNueva] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(
+        and(
+          eq(sedesMineras.id, dto.sedeMineraId),
+          eq(sedesMineras.activa, true),
+        ),
+      )
+      .limit(1);
+
+    if (!sedeNueva) {
+      throw new NotFoundException(
+        `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+      );
+    }
+
+    const [sedeAnterior] = await this.db
+      .select({ nombre: sedesMineras.nombre })
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, proyecto.sedeMineraId))
+      .limit(1);
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          sedeMineraId: dto.sedeMineraId,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'sede_minera',
+        valorAnterior: sedeAnterior?.nombre ?? proyecto.sedeMineraId,
+        valorNuevo: sedeNueva.nombre,
+        registradoPor,
+      });
+    });
+
+    const [cliente] = await this.db
+      .select()
+      .from(clientes)
+      .where(eq(clientes.id, proyecto.clienteId))
+      .limit(1);
+
+    const [proyectoActualizado] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    return this._mapearProyectoCompleto(
+      proyectoActualizado,
+      cliente,
+      sedeNueva,
     );
   }
 
@@ -1093,8 +1184,8 @@ export class ProyectosService {
         id: sede.id,
         nombre: sede.nombre,
         ubicacion: sede.ubicacion,
-        diasTraslado: sede.diasTraslado,
-        diasInduccion: sede.diasInduccion,
+        diasTraslado: proyecto.diasTraslado ?? sede.diasTraslado,
+        diasInduccion: proyecto.diasInduccion ?? sede.diasInduccion,
       },
       tipoServicio: proyecto.tipoServicio,
       fechaInicio: proyecto.fechaInicio,

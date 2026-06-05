@@ -46,7 +46,13 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Principal',
     items: [
       { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/inicio' },
-      { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
+      {
+        icon: <IconCalendar size={17} />,
+        label: 'Cronograma',
+        subItems: [
+          { label: 'Proyectos', href: '/cronograma' },
+        ],
+      },
     ],
   },
   {
@@ -148,11 +154,26 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const isActive = (href?: string) => {
     if (!href) return false;
     if (href === '/') return pathname === '/';
-    return pathname.startsWith(href);
+    if (href === '/cronograma') {
+      return (
+        pathname === '/cronograma' ||
+        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  // For sub-items: /personal is active only when NOT on /personal/asignar
+  // For sub-items: rutas hermanas no deben activarse con startsWith del prefijo padre
   const isSubActive = (href: string) => {
+    if (href === '/cronograma') {
+      return (
+        pathname === '/cronograma' ||
+        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+      );
+    }
+    if (href === '/cronograma/sedes') {
+      return pathname === '/cronograma/sedes' || pathname.startsWith('/cronograma/sedes/');
+    }
     if (href === '/personal') {
       return pathname === '/personal';
     }
@@ -165,7 +186,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/emergencias/ausencias') {
       return pathname === '/emergencias/ausencias';
     }
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const isParentActive = (item: NavItem) => {

@@ -233,6 +233,13 @@ export default function DetalleProyectoPage({
   const [errorBloques,     setErrorBloques]     = useState('');
   const [exitoBloques,     setExitoBloques]     = useState('');
 
+  const [sedesCatalogo,    setSedesCatalogo]    = useState<{ id: string; nombre: string }[]>([]);
+  const [editandoSede,     setEditandoSede]     = useState(false);
+  const [sedeSeleccionada, setSedeSeleccionada] = useState('');
+  const [guardandoSede,    setGuardandoSede]    = useState(false);
+  const [errorSede,        setErrorSede]        = useState('');
+  const [exitoSede,        setExitoSede]        = useState('');
+
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
     setFadingRecurso(true);
@@ -328,12 +335,84 @@ export default function DetalleProyectoPage({
 
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
+  const cargarSedesCatalogo = useCallback(async () => {
+    try {
+      const res = await fetch(`${API}/sedes-mineras`, { credentials: 'include' });
+      const data = await res.json();
+      setSedesCatalogo(Array.isArray(data) ? data.map((s: { id: string; nombre: string }) => ({
+        id: s.id,
+        nombre: s.nombre,
+      })) : []);
+    } catch {
+      setSedesCatalogo([]);
+    }
+  }, []);
+
+  const iniciarEdicionSede = useCallback(() => {
+    if (!proyecto) return;
+    void cargarSedesCatalogo();
+    setSedeSeleccionada(proyecto.sede?.id ?? proyecto.sedeMineraId ?? '');
+    setErrorSede('');
+    setExitoSede('');
+    setEditandoSede(true);
+  }, [proyecto, cargarSedesCatalogo]);
+
+  const cancelarEdicionSede = useCallback(() => {
+    setEditandoSede(false);
+    setErrorSede('');
+  }, []);
+
+  const handleGuardarSede = async () => {
+    if (!sedeSeleccionada) {
+      setErrorSede('Selecciona una sede del catálogo.');
+      return;
+    }
+    setGuardandoSede(true);
+    setErrorSede('');
+    setExitoSede('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/sede`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sedeMineraId: sedeSeleccionada }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorSede(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar la sede.',
+        );
+        return;
+      }
+      const data = await res.json() as Proyecto;
+      setProyecto(data);
+      setEditandoSede(false);
+      setExitoSede('Sede del proyecto actualizada.');
+      if (editandoBloques) {
+        setPreviewError('');
+        void fetchPreviewBloques(
+          data.sede?.id ?? sedeSeleccionada,
+          fechaInicioEdit,
+          fechaFinEdit,
+          diasTrasladoEdit,
+          diasInduccionEdit,
+        );
+      }
+    } catch {
+      setErrorSede('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoSede(false);
+    }
+  };
+
   const iniciarEdicionBloques = useCallback(() => {
     if (!proyecto) return;
+    const trasladoGuardado = bloques.find(b => b.tipo_bloque === 'traslado')?.duracion_dias;
+    const induccionGuardada = bloques.find(b => b.tipo_bloque === 'induccion')?.duracion_dias;
     setFechaInicioEdit(proyecto.fechaInicio?.substring(0, 10) ?? '');
     setFechaFinEdit(proyecto.fechaFin?.substring(0, 10) ?? '');
-    setDiasTrasladoEdit(proyecto.sede?.diasTraslado ?? 0);
-    setDiasInduccionEdit(proyecto.sede?.diasInduccion ?? 0);
+    setDiasTrasladoEdit(trasladoGuardado ?? proyecto.sede?.diasTraslado ?? 0);
+    setDiasInduccionEdit(induccionGuardada ?? proyecto.sede?.diasInduccion ?? 0);
     setBloquesPreview(bloques);
     setPreviewError('');
     setErrorBloques('');
@@ -455,18 +534,23 @@ export default function DetalleProyectoPage({
         bloques: BloqueProyectado[];
       };
 
-      setProyecto((prev) => prev ? {
-        ...prev,
-        estado: data.proyecto.estado,
-        fechaInicio: data.proyecto.fecha_inicio,
-        fechaFin: data.proyecto.fecha_fin,
-        alertaFacturacion: data.proyecto.alerta_facturacion,
-        sede: prev.sede ? {
-          ...prev.sede,
-          diasTraslado: diasTrasladoEdit,
-          diasInduccion: diasInduccionEdit,
-        } : prev.sede,
-      } : prev);
+      const rProy = await fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' });
+      if (rProy.ok) {
+        setProyecto(await rProy.json());
+      } else {
+        setProyecto((prev) => prev ? {
+          ...prev,
+          estado: data.proyecto.estado,
+          fechaInicio: data.proyecto.fecha_inicio,
+          fechaFin: data.proyecto.fecha_fin,
+          alertaFacturacion: data.proyecto.alerta_facturacion,
+          sede: prev.sede ? {
+            ...prev.sede,
+            diasTraslado: diasTrasladoEdit,
+            diasInduccion: diasInduccionEdit,
+          } : prev.sede,
+        } : prev);
+      }
       setBloques(data.bloques ?? []);
       setEditandoBloques(false);
       setExitoBloques('Bloques de ejecución actualizados correctamente.');
@@ -499,8 +583,6 @@ export default function DetalleProyectoPage({
 
   const clienteNombre      = proyecto.cliente?.razonSocial ?? proyecto.clienteRazonSocial ?? '—';
   const sedeNombre         = proyecto.sede?.nombre ?? proyecto.sedeNombre ?? '—';
-  const diasTraslado       = proyecto.sede?.diasTraslado ?? 0;
-  const diasInduccion      = proyecto.sede?.diasInduccion ?? 0;
   const estadoCfg          = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
   const cronogramaActivado = bloques.length > 0;
 
@@ -508,6 +590,8 @@ export default function DetalleProyectoPage({
   const bloqueCampo    = bloquesMostrar.find(b => b.tipo_bloque === 'campo');
   const bloqueTraslado = bloquesMostrar.find(b => b.tipo_bloque === 'traslado');
   const bloqueInduccion = bloquesMostrar.find(b => b.tipo_bloque === 'induccion');
+  const diasTraslado = bloqueTraslado?.duracion_dias ?? proyecto.sede?.diasTraslado ?? 0;
+  const diasInduccion = bloqueInduccion?.duracion_dias ?? proyecto.sede?.diasInduccion ?? 0;
   const diasTrasladoMostrar = editandoBloques ? diasTrasladoEdit : diasTraslado;
   const diasInduccionMostrar = editandoBloques ? diasInduccionEdit : diasInduccion;
 
@@ -588,6 +672,85 @@ export default function DetalleProyectoPage({
               </button>
             )}
           </div>
+        </div>
+
+        {/* ── Sede del proyecto ─────────────────────────────────────────── */}
+        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2">
+              <IconMapPin size={14} className="text-gray-400 dark:text-[#3d5a72]" />
+              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+                Sede del proyecto
+              </p>
+            </div>
+            {!editandoSede && proyecto.estado !== 'completado' && proyecto.estado !== 'cerrado' && (
+              <button
+                type="button"
+                onClick={iniciarEdicionSede}
+                className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+              >
+                Cambiar sede →
+              </button>
+            )}
+          </div>
+
+          {exitoSede && !editandoSede && (
+            <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoSede}
+            </div>
+          )}
+
+          {editandoSede ? (
+            <div className="space-y-3">
+              <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
+                Selecciona una de las 8 sedes del catálogo San Martín. Si el cronograma ya está activo,
+                revisa los bloques de ejecución después del cambio.
+              </p>
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  Sede minera
+                </label>
+                <select
+                  value={sedeSeleccionada}
+                  onChange={(e) => setSedeSeleccionada(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                >
+                  <option value="">Seleccionar sede...</option>
+                  {sedesCatalogo.map((s) => (
+                    <option key={s.id} value={s.id}>{s.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              {errorSede && (
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorSede}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={cancelarEdicionSede}
+                  disabled={guardandoSede}
+                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleGuardarSede()}
+                  disabled={guardandoSede || !sedeSeleccionada}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50 transition-colors"
+                >
+                  {guardandoSede && <IconLoader2 size={12} className="animate-spin" />}
+                  Guardar sede
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[13px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+              {sedeNombre}
+            </p>
+          )}
         </div>
 
         {/* ── Bloques de ejecución ────────────────────────────────────────── */}
@@ -732,7 +895,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconTruck}
               titulo="Traslado"
-              descripcion={`${diasTrasladoMostrar} día(s) configurados para esta sede`}
+              descripcion={`${diasTrasladoMostrar} día(s) configurados para este proyecto`}
               rango={bloqueTraslado ? `${fmt(bloqueTraslado.fecha_inicio)} — ${fmt(bloqueTraslado.fecha_fin)}` : undefined}
               dias={bloqueTraslado?.duracion_dias}
               bloqueado={!cronogramaActivado}
@@ -744,7 +907,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconSchool}
               titulo="Inducción"
-              descripcion={`${diasInduccionMostrar} día(s) configurados para esta sede`}
+              descripcion={`${diasInduccionMostrar} día(s) configurados para este proyecto`}
               rango={bloqueInduccion ? `${fmt(bloqueInduccion.fecha_inicio)} — ${fmt(bloqueInduccion.fecha_fin)}` : undefined}
               dias={bloqueInduccion?.duracion_dias}
               bloqueado={!cronogramaActivado}

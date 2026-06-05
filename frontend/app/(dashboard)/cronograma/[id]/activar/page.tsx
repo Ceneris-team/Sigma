@@ -125,6 +125,8 @@ export default function ActivarCronogramaPage({
   // Form state
   const [fechaInicio, setFechaInicio]   = useState('');
   const [fechaFin, setFechaFin]         = useState('');
+  const [diasTraslado, setDiasTraslado] = useState(0);
+  const [diasInduccion, setDiasInduccion] = useState(0);
   const [pdfFile, setPdfFile]           = useState<File | null>(null);
   const [pdfUrl, setPdfUrl]             = useState('');
   const [pdfNombre, setPdfNombre]       = useState('');
@@ -154,6 +156,8 @@ export default function ActivarCronogramaPage({
         setProyecto(data);
         setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
         setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
+        setDiasTraslado(data.sede?.diasTraslado ?? 0);
+        setDiasInduccion(data.sede?.diasInduccion ?? 0);
         setCronogramaActivado(activado);
 
         if (activado || data.sustentoDocUrl) {
@@ -176,12 +180,25 @@ export default function ActivarCronogramaPage({
   }, [proyectoId]);
 
   // ── Preview en tiempo real (debounce 400ms) ─────────────────────────────────
-  const fetchPreview = useCallback(async (sedeId: string, inicio: string, fin: string) => {
+  const fetchPreview = useCallback(async (
+    sedeId: string,
+    inicio: string,
+    fin: string,
+    traslado: number,
+    induccion: number,
+  ) => {
     if (!sedeId || !inicio || !fin || fin < inicio) return;
     setLoadingPv(true);
     setPreviewError('');
     try {
-      const url = `${API}/cronograma/preview-bloques?sede_id=${sedeId}&fecha_inicio=${inicio}&fecha_fin=${fin}`;
+      const qs = new URLSearchParams({
+        sede_id: sedeId,
+        fecha_inicio: inicio,
+        fecha_fin: fin,
+        dias_traslado: String(traslado),
+        dias_induccion: String(induccion),
+      });
+      const url = `${API}/cronograma/preview-bloques?${qs}`;
       const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
         const err = await res.json();
@@ -201,10 +218,10 @@ export default function ActivarCronogramaPage({
   useEffect(() => {
     if (!proyecto || !fechaInicio || !fechaFin) return;
     const timeout = setTimeout(() => {
-      fetchPreview(proyecto.sedeMineraId, fechaInicio, fechaFin);
+      fetchPreview(proyecto.sedeMineraId, fechaInicio, fechaFin, diasTraslado, diasInduccion);
     }, 400);
     return () => clearTimeout(timeout);
-  }, [fechaInicio, fechaFin, proyecto, fetchPreview]);
+  }, [fechaInicio, fechaFin, diasTraslado, diasInduccion, proyecto, fetchPreview]);
 
   // ── Subir PDF ───────────────────────────────────────────────────────────────
   const handlePdfChange = async (file: File) => {
@@ -302,6 +319,8 @@ export default function ActivarCronogramaPage({
           fecha_fin:           fechaFin,
           sustento_doc_url:    pdfUrl,
           sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
+          dias_traslado:       diasTraslado,
+          dias_induccion:      diasInduccion,
         }),
       });
       if (!res.ok) {
@@ -443,6 +462,35 @@ export default function ActivarCronogramaPage({
               </p>
             </div>
           )}
+        </Section>
+
+        {/* ── Días de traslado e inducción ───────────────────────────────────── */}
+        <Section title="Días de traslado e inducción" icon={IconTruck}>
+          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
+            Define los días de traslado e inducción para este proyecto en{' '}
+            <span className="font-medium text-gray-500 dark:text-[#5a7a95]">{proyecto.sede.nombre}</span>.
+            Los valores por defecto provienen de la configuración de la sede.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Días de traslado">
+              <input
+                type="number"
+                min={0}
+                value={diasTraslado}
+                onChange={e => setDiasTraslado(Math.max(0, Number(e.target.value) || 0))}
+                className={inputCls(false)}
+              />
+            </Field>
+            <Field label="Días de inducción">
+              <input
+                type="number"
+                min={0}
+                value={diasInduccion}
+                onChange={e => setDiasInduccion(Math.max(0, Number(e.target.value) || 0))}
+                className={inputCls(false)}
+              />
+            </Field>
+          </div>
         </Section>
 
         {/* ── Calendario visual de bloques ──────────────────────────────────── */}

@@ -147,13 +147,15 @@ export default function CronogramaPage() {
               Proyectos de monitoreo activos y en planificación
             </p>
           </div>
-          <button
-            onClick={handleAbrirModal}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors"
-          >
-            <IconPlus size={15} />
-            Crear nuevo proyecto
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleAbrirModal}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors"
+            >
+              <IconPlus size={15} />
+              Crear nuevo proyecto
+            </button>
+          </div>
         </div>
 
         {/* Lista */}

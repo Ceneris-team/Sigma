@@ -14,6 +14,7 @@ import { ProyectosService } from './proyectos.service';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { DesignarEncargadoDto } from './dto/designar-encargado.dto';
+import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -74,6 +75,21 @@ export class ProyectosController {
   @Get(':id/personal')
   async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
     return this.proyectosService.obtenerPersonalAsignado(id);
+  }
+
+  /**
+   * PATCH /proyectos/:id/sede
+   * Cambia la sede minera asociada al proyecto (catálogo activo).
+   */
+  @Patch(':id/sede')
+  @HttpCode(HttpStatus.OK)
+  async actualizarSede(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSedeProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.actualizarSede(id, dto, usuarioId);
   }
 
   /**

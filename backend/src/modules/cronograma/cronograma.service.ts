@@ -215,12 +215,15 @@ export class CronogramaService {
       );
     }
 
+    const diasTraslado = dto.dias_traslado ?? sede.diasTraslado;
+    const diasInduccion = dto.dias_induccion ?? sede.diasInduccion;
+
     // 5. Calcular bloques
     const bloques = this.calcularBloques(
       dto.fecha_inicio,
       dto.fecha_fin,
-      sede.diasTraslado,
-      sede.diasInduccion,
+      diasTraslado,
+      diasInduccion,
     );
 
     const alerta = this.calcularAlertaFacturacion(dto.fecha_fin);
@@ -232,6 +235,8 @@ export class CronogramaService {
         .set({
           fechaInicio: dto.fecha_inicio,
           fechaFin: dto.fecha_fin,
+          diasTraslado,
+          diasInduccion,
           estado: 'activo',
           sustentoDocUrl: dto.sustento_doc_url,
           sustentoDocNombre: dto.sustento_doc_nombre,
@@ -355,6 +360,8 @@ export class CronogramaService {
         .set({
           fechaInicio: dto.fecha_inicio,
           fechaFin: dto.fecha_fin,
+          diasTraslado,
+          diasInduccion,
           estado: nuevoEstado,
           alertaFacturacion: alerta,
           updatedAt: new Date().toISOString(),

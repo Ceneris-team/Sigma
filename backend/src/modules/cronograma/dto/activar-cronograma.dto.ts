@@ -1,10 +1,10 @@
 import {
   IsDateString,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
-  Matches,
+  Min,
 } from 'class-validator';
 
 /**
@@ -43,4 +43,16 @@ export class ActivarCronogramaDto {
   @IsNotEmpty({ message: 'El nombre del documento es obligatorio.' })
   @IsString()
   sustento_doc_nombre: string;
+
+  /** Días de traslado para este proyecto (opcional; si no se envía, usa la sede). */
+  @IsOptional()
+  @IsInt({ message: 'dias_traslado debe ser un número entero.' })
+  @Min(0, { message: 'dias_traslado no puede ser negativo.' })
+  dias_traslado?: number;
+
+  /** Días de inducción para este proyecto (opcional; si no se envía, usa la sede). */
+  @IsOptional()
+  @IsInt({ message: 'dias_induccion debe ser un número entero.' })
+  @Min(0, { message: 'dias_induccion no puede ser negativo.' })
+  dias_induccion?: number;
 }
