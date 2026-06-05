@@ -275,10 +275,16 @@ function CampoPageContent() {
 
   const handleAgenteChange = useCallback(
     (nextId: string) => {
+      const ag = agentes.find((a) => a.id === nextId);
+      if (ag?.nombre === 'Dosimetría') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/dosimetria${qs}`);
+        return;
+      }
       setAgenteId(nextId);
       limpiarEquipoAlCambiarAgente();
     },
-    [limpiarEquipoAlCambiarAgente],
+    [limpiarEquipoAlCambiarAgente, agentes, proyectoId, router],
   );
 
   const slugAgenteUrl = searchParams.get('agente');
@@ -287,13 +293,19 @@ function CampoPageContent() {
   useEffect(() => {
     if (!slugAgenteUrl || !agentes.length) return;
     if (slugAgenteAplicadoRef.current === slugAgenteUrl) return;
+    if (slugAgenteUrl === 'dosimetria') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/dosimetria${qs}`);
+      return;
+    }
     const nombre = SLUG_A_NOMBRE[slugAgenteUrl];
     if (!nombre) return;
     const ag = agentes.find((a) => a.nombre === nombre);
     if (!ag) return;
     slugAgenteAplicadoRef.current = slugAgenteUrl;
     queueMicrotask(() => setAgenteId(ag.id));
-  }, [slugAgenteUrl, agentes]);
+  }, [slugAgenteUrl, agentes, proyectoId, router]);
 
   useEffect(() => {
     if (!apiOnline || !dniListaAbierta || esPuntoFisico) return;

@@ -35,8 +35,77 @@ interface CadenaCustodiaPdfData {
   items: CadenaCustodiaItemPdf[];
 }
 
+interface DosimetriaPdfExtras {
+  datosAgente?: Record<string, unknown>;
+  ficha?: {
+    valorMin: string | null;
+    valorMax: string | null;
+    valorPico: string | null;
+    valorTwa: string | null;
+    dniEvaluado: string | null;
+    nombreEvaluado: string | null;
+  };
+}
+
 @Injectable()
 export class CadenasCustodiaPdfService {
+  async generarDosimetria(cadena: CadenaCustodiaPdfData & DosimetriaPdfExtras): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: 40 });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        doc.fontSize(16).font('Helvetica-Bold').text('CADENA DE CUSTODIA — DOSIMETRÍA DE RUIDO', { align: 'center' });
+        doc.fontSize(10).font('Helvetica').text('CENERIS — Servicios de Higiene Ocupacional', { align: 'center' });
+        doc.fontSize(9).fillColor('gray').text(`Documento ${cadena.codigo}`, { align: 'center' });
+        doc.fillColor('black').moveDown(0.5);
+
+        this._infoGeneral(doc, cadena);
+        this._dosimetriaTecnico(doc, cadena.datosAgente ?? {}, cadena.ficha);
+        this._items(doc, cadena.items);
+        this._firma(doc, cadena);
+
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  private _dosimetriaTecnico(
+    doc: PDFKit.PDFDocument,
+    datos: Record<string, unknown>,
+    ficha?: DosimetriaPdfExtras['ficha'],
+  ) {
+    doc.moveDown(0.3);
+    doc.fontSize(10).font('Helvetica-Bold').text('Parámetros técnicos — Dosimetría');
+    doc.font('Helvetica').fontSize(8);
+    const filas: [string, string][] = [
+      ['Respuesta', String(datos['respuesta'] ?? '-')],
+      ['Tasa de cambio', String(datos['tasaCambio'] ?? '-')],
+      ['Ponderación', String(datos['ponderacion'] ?? '-')],
+      ['Pre-calibración dB(A)', String(datos['precalibracionDb'] ?? datos['precalibracion'] ?? '-')],
+      ['Post-calibración dB(A)', String(datos['postcalibracionDb'] ?? '-')],
+      ['Período evaluación', String(datos['periodoEvaluacion'] ?? '-')],
+      ['Estrategia muestreo', String(datos['estrategiaMuestreo'] ?? '-')],
+      ['L máx', ficha?.valorMax ?? '-'],
+      ['L mín', ficha?.valorMin ?? '-'],
+      ['L pico', ficha?.valorPico ?? '-'],
+      ['LpAeqT / TWA', ficha?.valorTwa ?? String(datos['lpAeqT'] ?? '-')],
+      ['DOSIS (%)', String(datos['dosisPorcentaje'] ?? '-')],
+      ['TWA(12) dB(A)', String(datos['twa12DbA'] ?? '-')],
+      ['Actividades', String(datos['actividadesMedicion'] ?? '-')],
+      ['Fuentes de ruido', String(datos['fuentesRuido'] ?? datos['fuenteRuido'] ?? '-')],
+    ];
+    for (const [k, v] of filas) {
+      doc.text(`${k}: ${v}`);
+    }
+    doc.moveDown(0.5);
+  }
+
   async generar(cadena: CadenaCustodiaPdfData): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       try {

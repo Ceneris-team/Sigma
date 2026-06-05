@@ -21,6 +21,8 @@ import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
+import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
@@ -29,7 +31,10 @@ import { Public } from '../auth/decorators/public.decorator';
 @Public()
 @Controller('monitoreo')
 export class MonitoreoController {
-  constructor(private readonly monitoreoService: MonitoreoService) {}
+  constructor(
+    private readonly monitoreoService: MonitoreoService,
+    private readonly dosimetriaService: MonitoreoDosimetriaService,
+  ) {}
 
   @Get('agentes')
   listarAgentes() {
@@ -63,6 +68,27 @@ export class MonitoreoController {
   @Get('proyectos')
   listarProyectos() {
     return this.monitoreoService.listarProyectos();
+  }
+
+  @Get('dosimetria/codigo-cadena')
+  codigoCadenaDosimetria(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
+    return this.dosimetriaService.generarCodigoCadena(proyectoId);
+  }
+
+  @Get('dosimetria/prefill')
+  prefillDosimetria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/dosimetria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.dosimetriaService.guardar(dto, usuarioId);
   }
 
   @Post('fichas')

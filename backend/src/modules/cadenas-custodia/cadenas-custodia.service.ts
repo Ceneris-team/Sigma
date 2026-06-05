@@ -270,6 +270,123 @@ export class CadenasCustodiaService {
     return { id, estado: 'firmada' };
   }
 
+  /** Cadena de custodia individual desde una ficha Dosimetría (HU específica). */
+  async generarDesdeFicha(fichaId: string, usuarioId: string) {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [proy] = await this.db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        sedeMineraId: proyectos.sedeMineraId,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    const [agente] = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
+
+    const codigo =
+      ficha.codigoCadena ??
+      (await this._generarCodigo(proy.codigo, ficha.agenteId));
+
+    const [cadena] = await this.db
+      .insert(cadenasCustodia)
+      .values({
+        proyectoId: ficha.proyectoId,
+        agenteId: ficha.agenteId,
+        sedeId: proy.sedeMineraId,
+        periodoInicio: ficha.fechaCampo,
+        periodoFin: ficha.fechaCampo,
+        codigo,
+        totalFichas: 1,
+        totalMuestras: 1,
+        estado: 'emitida',
+        generadoPor: usuarioId || null,
+      })
+      .returning();
+
+    const [eqRow] = await this.db
+      .select({ numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    await this.db.insert(cadenaCustodiaItems).values({
+      cadenaCustodiaId: cadena.id,
+      fichaId: ficha.id,
+      numeroMuestra: 1,
+      fechaMuestra: ficha.fechaCampo,
+      horaMuestra: ficha.horaInicio,
+      dniTrabajador: ficha.dniEvaluado,
+      nombreTrabajador: ficha.nombreEvaluado,
+      puestoTrabajador: ficha.puestoEvaluado,
+      areaTrabajador: ficha.areaEvaluado,
+      puntoMonitoreo: ficha.puntoMonitoreo,
+      valorMedido: ficha.valorMax,
+      valorTwa: ficha.valorTwa,
+      unidad: ficha.unidad,
+      limitePermisible: ficha.limitePermisible,
+      superaLimite: ficha.superaLimite,
+      numeroSerieEquipo: eqRow?.numeroSerie ?? null,
+    });
+
+    const cadenaCompleta = await this.obtener(cadena.id);
+    const pdfData = {
+      ...cadenaCompleta,
+      proyectoNombre: cadenaCompleta.proyectoNombre ?? '(sin nombre)',
+      sedeNombre: cadenaCompleta.sedeNombre ?? null,
+      agenteNombre: cadenaCompleta.agenteNombre ?? agente?.nombre ?? 'Dosimetría',
+      datosAgente: ficha.datosAgente as Record<string, unknown>,
+      ficha: {
+        valorMin: ficha.valorMin,
+        valorMax: ficha.valorMax,
+        valorPico: ficha.valorPico,
+        valorTwa: ficha.valorTwa,
+        dniEvaluado: ficha.dniEvaluado,
+        nombreEvaluado: ficha.nombreEvaluado,
+      },
+    };
+
+    const esDosimetria = (agente?.nombre ?? '').toLowerCase().includes('dosimet');
+    const pdfBuffer = esDosimetria
+      ? await this.pdfService.generarDosimetria(pdfData as any)
+      : await this.pdfService.generar(pdfData as any);
+
+    await fs.mkdir(UPLOAD_DIR, { recursive: true });
+    const fileName = `${codigo}.pdf`;
+    const filePath = path.join(UPLOAD_DIR, fileName);
+    await fs.writeFile(filePath, pdfBuffer);
+    const hash = createHash('sha256').update(pdfBuffer).digest('hex');
+
+    await this.db
+      .update(cadenasCustodia)
+      .set({
+        archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
+        archivoPdfNombre: fileName,
+        hashDocumento: hash,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(cadenasCustodia.id, cadena.id));
+
+    return {
+      ...(await this.obtener(cadena.id)),
+      hashDocumento: hash,
+      archivoPdfUrl: `/uploads/cadenas-custodia/${fileName}`,
+    };
+  }
+
   async descargarPdf(id: string) {
     const [cadena] = await this.db
       .select({

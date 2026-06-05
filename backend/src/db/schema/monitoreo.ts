@@ -29,6 +29,8 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	superaLimite: boolean("supera_limite").default(false).notNull(),
 	puntoMonitoreo: varchar("punto_monitoreo", { length: 200 }),
 	estado: estadoFicha().default('borrador').notNull(),
+	codigoCadena: varchar("codigo_cadena", { length: 30 }),
+	cadenaCustodiaId: uuid("cadena_custodia_id"),
 	pendienteOffline: boolean("pendiente_offline").default(false).notNull(),
 	notasCampo: text("notas_campo"),
 	creadoPor: uuid("creado_por"),

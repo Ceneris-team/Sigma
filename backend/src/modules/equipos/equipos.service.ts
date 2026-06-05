@@ -236,7 +236,7 @@ export class EquiposService {
 
   // ─── Búsqueda exacta por número de serie (ficha de campo) ─────────────────
 
-  async buscarPorNumeroSerie(serie: string) {
+  async buscarPorNumeroSerie(serie: string, proyectoId?: string) {
     const normalizado = serie?.trim();
     if (!normalizado) {
       throw new BadRequestException('Número de serie requerido');
@@ -280,11 +280,30 @@ export class EquiposService {
       )
       .limit(1);
 
-    const tipoLower = row.tipoNombre.toLowerCase();
+    const tipoNorm = row.tipoNombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
     let categoria: 'dosimetro' | 'sonometro' | 'calibrador' | 'otro' = 'otro';
-    if (tipoLower.includes('dosim')) categoria = 'dosimetro';
-    else if (tipoLower.includes('sonom') || tipoLower.includes('sonó')) categoria = 'sonometro';
-    else if (tipoLower.includes('calibr')) categoria = 'calibrador';
+    if (tipoNorm.includes('dosimet')) categoria = 'dosimetro';
+    else if (tipoNorm.includes('sonomet')) categoria = 'sonometro';
+    else if (tipoNorm.includes('calibr')) categoria = 'calibrador';
+
+    let asignadoAlProyecto = true;
+    if (proyectoId) {
+      const [asig] = await this.db
+        .select({ id: proyectoEquipos.id })
+        .from(proyectoEquipos)
+        .where(
+          and(
+            eq(proyectoEquipos.proyectoId, proyectoId),
+            eq(proyectoEquipos.equipoId, row.id),
+            isNull(proyectoEquipos.fechaDevolucion),
+          ),
+        )
+        .limit(1);
+      asignadoAlProyecto = !!asig;
+    }
 
     return {
       id: row.id,
@@ -297,6 +316,7 @@ export class EquiposService {
       fechaProximaCalibracion: row.fechaProximaCalibracion,
       estadoOperatividad: row.estadoOperatividad,
       certificadoVigente: cert ?? null,
+      asignadoAlProyecto,
     };
   }
 
