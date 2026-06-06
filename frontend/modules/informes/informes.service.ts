@@ -6,6 +6,7 @@ import type {
   AprobarInformeResponse,
   InformeItem,
   InformeVersion,
+  ResultadosResponse,
 } from './informes.types';
 
 function toError(err: unknown): Error {
@@ -126,5 +127,19 @@ export const informesService = {
     } catch (e) {
       throw toError(e);
     }
+  },
+
+  /* ── Resultados consolidados (HU-13) ──────────────────────────────── */
+  obtenerResultados: async (proyectoId: string, agenteId: string): Promise<ResultadosResponse> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}/agente/${agenteId}/resultados`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  exportarResultadosWord: (proyectoId: string, agenteId: string): void => {
+    const url = `${getApiUrl()}/informes/proyecto/${proyectoId}/agente/${agenteId}/resultados/export/word`;
+    window.open(url, '_blank');
   },
 };

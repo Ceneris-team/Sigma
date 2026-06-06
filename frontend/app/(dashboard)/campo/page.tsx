@@ -12,6 +12,7 @@ import {
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
+import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import {
   CACHE_KEYS,
   cachePersonal,
@@ -30,6 +31,7 @@ interface Agente {
   id: string;
   nombre: string;
   descripcion: string | null;
+  tipoReferencia?: 'puesto' | 'area' | 'fuente';
 }
 
 interface TipoEquipo {
@@ -162,10 +164,13 @@ function CampoPageContent() {
 
   const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
   const configFicha = useMemo(
-    () => configFichaPorAgente(agenteSeleccionado?.nombre),
-    [agenteSeleccionado?.nombre],
+    () => configFichaPorAgente(agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia),
+    [agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia],
   );
-  const esPuntoFisico = configFicha.vinculacion === 'punto_fisico';
+  const esPuesto = configFicha.vinculacion === 'trabajador';
+  const esArea = configFicha.vinculacion === 'area';
+  const esFuente = configFicha.vinculacion === 'punto_fisico';
+  const esSinHeadcount = !esPuesto;
   const configMedicion = useMemo(
     () => configMedicionPorAgente(agenteSeleccionado?.nombre),
     [agenteSeleccionado?.nombre],
@@ -193,16 +198,20 @@ function CampoPageContent() {
   }, [tipoEquipoId, tiposEquipo, equipoSeleccionado]);
 
   const sugerenciasDniVisibles = useMemo(() => {
-    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return [];
+    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return [];
     return sugerenciasDni;
-  }, [apiOnline, dniListaAbierta, esPuntoFisico, sugerenciasDni]);
+  }, [apiOnline, dniListaAbierta, esSinHeadcount, sugerenciasDni]);
 
   const puedeGuardar =
     !!agenteId &&
     !!equipoId &&
     !!tipoEquipoId &&
     !!proyectoId &&
-    (esPuntoFisico ? !!puntoMonitoreo.trim() : DNI_REGEX.test(dniEvaluado)) &&
+    (esPuesto
+      ? DNI_REGEX.test(dniEvaluado)
+      : esArea
+        ? !!(puntoMonitoreo.trim() || ubicacion.trim() || areaEvaluado.trim())
+        : !!puntoMonitoreo.trim()) &&
     (!horaInicio || !horaFin || horaFinEsPosteriorAInicio(horaInicio, horaFin));
 
   const buscarPersonal = useCallback(async (dniOverride?: string): Promise<PersonalResult | null> => {
@@ -275,10 +284,16 @@ function CampoPageContent() {
 
   const handleAgenteChange = useCallback(
     (nextId: string) => {
+      const ag = agentes.find((a) => a.id === nextId);
+      if (ag?.nombre === 'Dosimetría') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/dosimetria${qs}`);
+        return;
+      }
       setAgenteId(nextId);
       limpiarEquipoAlCambiarAgente();
     },
-    [limpiarEquipoAlCambiarAgente],
+    [limpiarEquipoAlCambiarAgente, agentes, proyectoId, router],
   );
 
   const slugAgenteUrl = searchParams.get('agente');
@@ -287,16 +302,22 @@ function CampoPageContent() {
   useEffect(() => {
     if (!slugAgenteUrl || !agentes.length) return;
     if (slugAgenteAplicadoRef.current === slugAgenteUrl) return;
+    if (slugAgenteUrl === 'dosimetria') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/dosimetria${qs}`);
+      return;
+    }
     const nombre = SLUG_A_NOMBRE[slugAgenteUrl];
     if (!nombre) return;
     const ag = agentes.find((a) => a.nombre === nombre);
     if (!ag) return;
     slugAgenteAplicadoRef.current = slugAgenteUrl;
     queueMicrotask(() => setAgenteId(ag.id));
-  }, [slugAgenteUrl, agentes]);
+  }, [slugAgenteUrl, agentes, proyectoId, router]);
 
   useEffect(() => {
-    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return;
+    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return;
     const q = dniEvaluado.trim();
     if (!q) return;
 
@@ -308,7 +329,7 @@ function CampoPageContent() {
         .finally(() => setCargandoSugerenciasDni(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dniEvaluado, apiOnline, dniListaAbierta, esPuntoFisico]);
+  }, [dniEvaluado, apiOnline, dniListaAbierta, esSinHeadcount]);
 
   const seleccionarPersonalDni = useCallback(
     (dni: string) => {
@@ -506,11 +527,15 @@ function CampoPageContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!esPuntoFisico && !DNI_REGEX.test(dniEvaluado)) {
+    if (esPuesto && !DNI_REGEX.test(dniEvaluado)) {
       setErrorDni('El DNI debe ser numérico y tener como máximo 8 dígitos');
       return;
     }
-    if (esPuntoFisico && !puntoMonitoreo.trim()) {
+    if (esArea && !puntoMonitoreo.trim() && !ubicacion.trim() && !areaEvaluado.trim()) {
+      setErrorCatalogo('Indique el área o ubicación evaluada');
+      return;
+    }
+    if (esFuente && !puntoMonitoreo.trim()) {
       setErrorCatalogo('Indique el punto físico / fuente de monitoreo');
       return;
     }
@@ -531,7 +556,7 @@ function CampoPageContent() {
     let trabajadorNombre = nombreEvaluado;
     let trabajadorPuesto = puestoEvaluado;
 
-    if (!esPuntoFisico && apiOnline && !trabajadorId) {
+    if (esPuesto && apiOnline && !trabajadorId) {
       const p = await buscarPersonal(dniEvaluado);
       if (!p) {
         setGuardando(false);
@@ -570,7 +595,7 @@ function CampoPageContent() {
       pendienteOffline: !apiOnline,
     };
 
-    if (!esPuntoFisico) {
+    if (esPuesto) {
       ficha.dniEvaluado = dniEvaluado;
       if (apiOnline) {
         ficha.nombreEvaluado = trabajadorNombre;
@@ -580,6 +605,11 @@ function CampoPageContent() {
       } else {
         ficha.areaEvaluado = areaEvaluado || undefined;
       }
+    } else if (esArea) {
+      const area = puntoMonitoreo.trim() || ubicacion.trim() || areaEvaluado.trim();
+      ficha.nombreEvaluado = area;
+      ficha.areaEvaluado = area;
+      ficha.puntoMonitoreo = area;
     } else {
       ficha.nombreEvaluado = puntoMonitoreo.trim();
       ficha.areaEvaluado = ubicacion.trim() || areaEvaluado || undefined;
@@ -701,7 +731,56 @@ function CampoPageContent() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Cabecera ficha: proyecto + sede (todos los agentes de higiene) */}
+      <div className="mb-6 bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-xl p-4 space-y-3 shadow-sm">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Ficha de campo
+            {agenteSeleccionado ? (
+              <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
+                {' '}— {agenteSeleccionado.nombre}
+              </span>
+            ) : null}
+          </h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
+          </p>
+        </div>
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+          <div>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] block mb-1">
+              Proyecto
+            </label>
+            <select
+              value={proyectoId}
+              onChange={(e) => setProyectoId(e.target.value)}
+              required
+              form="ficha-campo-form"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">— Seleccionar proyecto —</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          {proyectoId && apiOnline ? (
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" />
+          ) : proyectoId && !apiOnline ? (
+            <p className="text-[10px] text-amber-700 dark:text-amber-400">
+              Modo offline: la sede del proyecto no se puede cambiar sin conexión.
+            </p>
+          ) : (
+            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              Seleccione un proyecto para ver y cambiar la sede (8 sedes San Martín).
+            </p>
+          )}
+        </div>
+      </div>
+
+      <form id="ficha-campo-form" onSubmit={handleSubmit} className="space-y-6">
         {/* Card principal */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
 
@@ -724,39 +803,22 @@ function CampoPageContent() {
             </select>
           </div>
 
-          {/* Proyecto */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              Proyecto
-            </label>
-            <select
-              value={proyectoId}
-              onChange={e => setProyectoId(e.target.value)}
-              required
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-            >
-              <option value="">— Seleccionar proyecto —</option>
-              {proyectos.map(p => (
-                <option key={p.id} value={p.id}>{p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre}</option>
-              ))}
-            </select>
-          </div>
-
-          {esPuntoFisico ? (
+          {esSinHeadcount ? (
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 mb-3">
-              Punto físico / fuente (sin trabajador)
+              {esArea ? 'Área evaluada (sin trabajador)' : 'Fuente / punto físico (sin trabajador)'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de monitoreo / máquina / área *</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  {esArea ? 'Área o ubicación evaluada *' : 'Punto de monitoreo / máquina / fuente *'}
+                </label>
                 <input
                   type="text"
                   value={puntoMonitoreo}
                   onChange={e => setPuntoMonitoreo(e.target.value)}
                   required
-                  placeholder="Ej: Chancadora primaria — Nivel 1"
+                  placeholder={esArea ? 'Ej: Planta concentradora — Nivel 2' : 'Ej: Chancadora primaria — Nivel 1'}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -818,7 +880,7 @@ function CampoPageContent() {
                     maxLength={DNI_MAX_DIGITOS}
                     pattern="\d{1,8}"
                     title="DNI numérico de hasta 8 dígitos"
-                    required={!esPuntoFisico}
+                    required={esPuesto}
                     className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -1030,7 +1092,6 @@ function CampoPageContent() {
             )}
           </div>
 
-          {!esPuntoFisico && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {configFicha.camposExtra.includes('lmp') && (
               <div>
@@ -1089,7 +1150,6 @@ function CampoPageContent() {
               </div>
             )}
           </div>
-          )}
 
           {configFicha.importarDataEquipo && (
             <p className="text-xs text-blue-600 dark:text-cyan-400">
@@ -1191,7 +1251,7 @@ function CampoPageContent() {
 
           {/* Punto de monitoreo y notas */}
           <div className="grid grid-cols-1 gap-4">
-            {!esPuntoFisico && (
+            {esPuesto && (
             <div>
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de Monitoreo</label>
               <input

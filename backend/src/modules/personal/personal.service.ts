@@ -161,6 +161,53 @@ export class PersonalService {
     });
   }
 
+  /** Perfil de trabajador por DNI (cargo, área, sede asignada al personal). */
+  async findByDni(dni: string) {
+    const norm = dni.trim().toUpperCase();
+    if (!norm) {
+      throw new BadRequestException('El DNI es obligatorio.');
+    }
+
+    const [row] = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        disponibilidad: personal.disponibilidad,
+        diasDescansoAcumulados: personal.diasDescansoAcumulados,
+        fechaRetornoEstimada: personal.fechaRetornoEstimada,
+        activo: personal.activo,
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+        sedeUbicacion: sedesMineras.ubicacion,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoFechaInicio: proyectos.fechaInicio,
+        proyectoFechaFin: proyectos.fechaFin,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(sql`upper(trim(${personal.dni})) = ${norm}`)
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException(`No se encontró trabajador con DNI ${dni.trim()}.`);
+    }
+
+    return row;
+  }
+
   /** Retorna un resumen con conteo por estado de disponibilidad e inactivos */
   async getResumen() {
     const [activos, [inactivosRow]] = await Promise.all([

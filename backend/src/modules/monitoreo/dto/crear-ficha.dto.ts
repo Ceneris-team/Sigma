@@ -24,8 +24,8 @@ export class CrearFichaDto {
   personalId?: string;
 
   @IsOptional()
-  @IsIn(['trabajador', 'punto_fisico'])
-  vinculacionTipo?: 'trabajador' | 'punto_fisico';
+  @IsIn(['trabajador', 'punto_fisico', 'area'])
+  vinculacionTipo?: 'trabajador' | 'punto_fisico' | 'area';
 
   @IsOptional()
   @IsObject()

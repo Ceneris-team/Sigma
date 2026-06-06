@@ -4,7 +4,6 @@ import type {
   DisponibilidadPersonal,
   PersonalItem,
   PersonalResumen,
-  PersonalItemConProyecto,
   SedeMinera,
   PersonalAsignadoItem,
   PersonalElegibilidadItem,
@@ -82,6 +81,11 @@ export async function fetchPersonalDetalle(
   id: string,
 ): Promise<PersonalDetalle> {
   return apiFetch<PersonalDetalle>(`/personal/${id}`);
+}
+
+export async function fetchPersonalByDni(dni: string): Promise<PersonalItem> {
+  const encoded = encodeURIComponent(dni.trim());
+  return apiFetch<PersonalItem>(`/personal/dni/${encoded}`);
 }
 
 export async function asignarPersonalAProyecto(

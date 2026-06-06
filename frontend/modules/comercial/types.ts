@@ -15,6 +15,7 @@ export interface AgenteMonitoreo {
   id: string;
   nombre: string;
   descripcion: string | null;
+  tipoReferencia?: 'puesto' | 'area' | 'fuente';
 }
 
 export interface AlcanceServicio {

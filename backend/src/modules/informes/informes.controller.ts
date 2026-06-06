@@ -105,4 +105,17 @@ export class InformesController {
   ) {
     return this.informesService.obtenerResultadosAgente(proyectoId, agenteId);
   }
+
+  @Get('proyecto/:proyectoId/agente/:agenteId/resultados/export/word')
+  @UseGuards(JwtAuthGuard)
+  async exportarResultadosWord(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('agenteId', ParseUUIDPipe) agenteId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.informesService.exportarResultadosWord(proyectoId, agenteId);
+    res.setHeader('Content-Type', 'application/msword');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
 }

@@ -147,6 +147,12 @@ export class PersonalController {
     );
   }
 
+  /** GET /personal/dni/:dni — Perfil por DNI (cargo, área, sede del trabajador) */
+  @Get('personal/dni/:dni')
+  findByDni(@Param('dni') dni: string) {
+    return this.personalService.findByDni(dni);
+  }
+
   /** GET /personal/:id — Detalle completo de un trabajador */
   @Get('personal/:id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {

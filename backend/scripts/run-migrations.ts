@@ -31,6 +31,12 @@ const MIGRATION_FILES = [
   '0019_horas_extra.sql',
   '0020_push_ausencias_tempranas.sql',
   '0021_personal_area_nombre.sql',
+  '0022_sedes_headcount_mensual.sql',
+  '0023_desactivar_sedes_extra.sql',
+  '0024_proyecto_dias_traslado_induccion.sql',
+  '0025_reasignar_sedes_proyectos_activos.sql',
+  '0026_ficha_codigo_cadena.sql',
+  '0027_proyecto_headcount.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -1,9 +1,9 @@
-/** Tipos de higiene según Figma — se resuelven contra agentes_monitoreo por nombre */
+/** Tipos de higiene — catálogo #17 (agentes_monitoreo) */
 export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'ruido-ocupacional',
     label: 'Ruido / Sonometría',
-    nombresAgente: ['Sonometría', 'Dosimetría', 'Ruido Ocupacional'],
+    nombresAgente: ['Sonometría', 'Dosimetría', 'Ruido Ambiental'],
   },
   {
     key: 'polvo-respirable',
@@ -13,7 +13,6 @@ export const TIPOS_HIGIENE_MATRIZ = [
       'Polvo Inhalable Total',
       'Partículas Respirables',
       'Partículas Inhalables',
-      'Borradores ocupacionales',
     ],
   },
   {
@@ -23,13 +22,13 @@ export const TIPOS_HIGIENE_MATRIZ = [
   },
   {
     key: 'estres-termico',
-    label: 'Estrés Térmico',
-    nombresAgente: ['Estrés Térmico por Calor', 'Temperatura (WBGT)'],
+    label: 'Condiciones ambientales',
+    nombresAgente: ['Condiciones Termo-higrométricas'],
   },
   {
     key: 'vibracion-cuerpo',
-    label: 'Vibración Cuerpo Entero',
-    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Cuerpo Entero'],
+    label: 'Vibración',
+    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Mano-Brazo'],
   },
   {
     key: 'agentes-quimicos',
@@ -37,11 +36,8 @@ export const TIPOS_HIGIENE_MATRIZ = [
     nombresAgente: [
       'Gases y Vapores',
       'Humos Metálicos',
-      'Arsenio',
-      'Plomo',
-      'Neblina ácida',
+      'COVs',
       'Gases VOC Blackline',
-      'Compuestos Mecánicos Volátiles',
     ],
   },
   {
@@ -50,14 +46,9 @@ export const TIPOS_HIGIENE_MATRIZ = [
     nombresAgente: ['Agentes Biológicos'],
   },
   {
-    key: 'radiacion-no-ionizante',
-    label: 'Radiación No Ionizante',
-    nombresAgente: [
-      'Radiación UV Natural',
-      'Radiación UV Artificial',
-      'Radiación Infrarroja',
-      'Campos Electromagnéticos',
-    ],
+    key: 'ergonomia',
+    label: 'Ergonomía',
+    nombresAgente: ['Ergonomía'],
   },
 ] as const;
 

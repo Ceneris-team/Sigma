@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
@@ -76,6 +76,9 @@ export class HorasExtraService {
     justificacion: string;
     solicitadoPor: string;
   }) {
+    if (!data.solicitadoPor) {
+      throw new UnauthorizedException('Usuario no autenticado.');
+    }
     if (!data.justificacion || data.justificacion.trim().length < 10) {
       throw new BadRequestException('La justificación es obligatoria y debe tener al menos 10 caracteres.');
     }
@@ -120,9 +123,19 @@ export class HorasExtraService {
 
   // ── Aprobar por jefe inmediato (primer nivel) ──────────────────────────────
 
+  private _requiereGerencia(costoEstimado: string | null): boolean {
+    if (!costoEstimado) return false;
+    const costo = parseFloat(costoEstimado);
+    return !Number.isNaN(costo) && costo >= UMBRAL_COSTO_GERENCIA;
+  }
+
   async aprobarJefe(id: string, usuarioId: string, comentario: string | null) {
     const [sol] = await this.db
-      .select({ id: horasExtraSolicitudes.id, estado: horasExtraSolicitudes.estado })
+      .select({
+        id: horasExtraSolicitudes.id,
+        estado: horasExtraSolicitudes.estado,
+        costoEstimado: horasExtraSolicitudes.costoEstimado,
+      })
       .from(horasExtraSolicitudes)
       .where(eq(horasExtraSolicitudes.id, id))
       .limit(1);
@@ -131,14 +144,35 @@ export class HorasExtraService {
       throw new BadRequestException(`La solicitud está en estado ${sol.estado}, no se puede aprobar por jefe.`);
     }
 
+    const ahora = new Date().toISOString();
+    const baseJefe = {
+      aprobadoJefePor: usuarioId,
+      aprobadoJefeEn: ahora,
+      aprobadoJefeComentario: comentario ?? null,
+      updatedAt: ahora,
+    };
+
+    if (!this._requiereGerencia(sol.costoEstimado)) {
+      const [updated] = await this.db
+        .update(horasExtraSolicitudes)
+        .set({
+          ...baseJefe,
+          estado: 'aprobada_gerencia',
+          aprobadoGerenciaPor: usuarioId,
+          aprobadoGerenciaEn: ahora,
+          aprobadoGerenciaComentario: 'Auto-aprobada (costo menor a S/500).',
+          notificadoComercialEn: ahora,
+        })
+        .where(eq(horasExtraSolicitudes.id, id))
+        .returning();
+      return updated;
+    }
+
     const [updated] = await this.db
       .update(horasExtraSolicitudes)
       .set({
+        ...baseJefe,
         estado: 'aprobada_jefe',
-        aprobadoJefePor: usuarioId,
-        aprobadoJefeEn: new Date().toISOString(),
-        aprobadoJefeComentario: comentario ?? null,
-        updatedAt: new Date().toISOString(),
       })
       .where(eq(horasExtraSolicitudes.id, id))
       .returning();
@@ -159,23 +193,10 @@ export class HorasExtraService {
       throw new BadRequestException(`La solicitud debe estar aprobada por jefe. Estado actual: ${sol.estado}.`);
     }
 
-    const requiereGerencia = sol.costoEstimado && parseFloat(sol.costoEstimado) >= UMBRAL_COSTO_GERENCIA;
-
-    if (!requiereGerencia) {
-      // Si no hay costo, saltamos directamente a notificar comercial
-      const [updated] = await this.db
-        .update(horasExtraSolicitudes)
-        .set({
-          estado: 'aprobada_gerencia',
-          aprobadoGerenciaPor: usuarioId,
-          aprobadoGerenciaEn: new Date().toISOString(),
-          aprobadoGerenciaComentario: comentario ?? 'Auto-aprobada (sin costo relevante).',
-          notificadoComercialEn: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(horasExtraSolicitudes.id, id))
-        .returning();
-      return updated;
+    if (!this._requiereGerencia(sol.costoEstimado)) {
+      throw new BadRequestException(
+        `Esta solicitud no requiere aprobación de gerencia (costo menor a S/${UMBRAL_COSTO_GERENCIA}).`,
+      );
     }
 
     const [updated] = await this.db

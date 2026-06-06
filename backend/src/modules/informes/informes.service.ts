@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, isNotNull } from 'drizzle-orm';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as schema from '../../db/schema';
@@ -18,6 +18,7 @@ const {
   fichasMonitoreo,
   fichaArchivosEquipo,
   certificadosCalibracion,
+  cadenasCustodia,
   proyectos,
   agentesMonitoreo,
   clientes,
@@ -37,6 +38,28 @@ export class InformesService {
     private readonly pdfGenerator: PdfGeneratorService,
     private readonly monitoreoService: MonitoreoService,
   ) {}
+
+  private _resolverFuenteExposicion(
+    datosAgente: Record<string, unknown> | null | undefined,
+    puntoMonitoreo: string | null,
+  ): string {
+    const datos = (datosAgente ?? {}) as Record<string, unknown>;
+    const partes = [datos['fuenteRuido'], datos['fuenteMaquina'], datos['descripcionTarea'], datos['ubicacion']]
+      .filter(Boolean)
+      .map(String);
+    if (partes.length > 0) return partes.join(' · ');
+    return puntoMonitoreo?.trim() || '—';
+  }
+
+  private _compararPorAreaYFecha(
+    a: { areaEvaluado: string | null; fechaCampo: string | Date },
+    b: { areaEvaluado: string | null; fechaCampo: string | Date },
+  ): number {
+    const areaA = (a.areaEvaluado ?? '').toLowerCase();
+    const areaB = (b.areaEvaluado ?? '').toLowerCase();
+    if (areaA !== areaB) return areaA.localeCompare(areaB, 'es');
+    return String(a.fechaCampo).localeCompare(String(b.fechaCampo));
+  }
 
   private async firmasParaInforme(proyectoId: string, agenteId: string) {
     const rows = await this.monitoreoService.listarFirmasInforme(proyectoId, agenteId);
@@ -68,6 +91,7 @@ export class InformesService {
         puestoEvaluado: fichasMonitoreo.puestoEvaluado,
         areaEvaluado: fichasMonitoreo.areaEvaluado,
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        datosAgente: fichasMonitoreo.datosAgente,
         valorMin: fichasMonitoreo.valorMin,
         valorMax: fichasMonitoreo.valorMax,
         valorPico: fichasMonitoreo.valorPico,
@@ -83,10 +107,11 @@ export class InformesService {
       })
       .from(fichasMonitoreo)
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
-      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)))
-      .orderBy(fichasMonitoreo.fechaCampo);
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)));
 
     if (rows.length === 0) return [];
+
+    rows.sort((a, b) => this._compararPorAreaYFecha(a, b));
 
     const fichaIds = rows.map((r) => r.id);
     const equipoIds = [
@@ -140,11 +165,13 @@ export class InformesService {
       if (!certPorEquipo.has(c.equipoId)) certPorEquipo.set(c.equipoId, c);
     }
 
-    return rows.map((f) => {
+    return rows.map((f, idx) => {
       const archivo = archivoPorFicha.get(f.id);
       const cert = f.equipoId ? certPorEquipo.get(f.equipoId) : undefined;
+      const datos = (f.datosAgente ?? {}) as Record<string, unknown>;
       return {
         id: f.id,
+        numero: idx + 1,
         fechaCampo: String(f.fechaCampo),
         horaInicio: String(f.horaInicio),
         horaFin: String(f.horaFin),
@@ -153,6 +180,7 @@ export class InformesService {
         puestoEvaluado: f.puestoEvaluado,
         areaEvaluado: f.areaEvaluado,
         puntoMonitoreo: f.puntoMonitoreo,
+        fuenteExposicion: this._resolverFuenteExposicion(datos, f.puntoMonitoreo),
         valorMin: f.valorMin ? String(f.valorMin) : null,
         valorMax: f.valorMax ? String(f.valorMax) : null,
         valorPico: f.valorPico ? String(f.valorPico) : null,
@@ -306,10 +334,43 @@ export class InformesService {
           )
           .limit(1);
 
+        const esDosimetria = ag.nombre.toLowerCase().includes('dosimet');
+        let fichasCampo: {
+          id: string;
+          nombreEvaluado: string | null;
+          dniEvaluado: string | null;
+          fechaCampo: string;
+          codigoCadena: string | null;
+        }[] = [];
+
+        if (esDosimetria) {
+          fichasCampo = await this.db
+            .select({
+              id: fichasMonitoreo.id,
+              nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+              dniEvaluado: fichasMonitoreo.dniEvaluado,
+              fechaCampo: fichasMonitoreo.fechaCampo,
+              codigoCadena: fichasMonitoreo.codigoCadena,
+            })
+            .from(fichasMonitoreo)
+            .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
+            .where(
+              and(
+                eq(fichasMonitoreo.proyectoId, proyectoId),
+                eq(fichasMonitoreo.agenteId, ag.id),
+                isNotNull(fichasMonitoreo.cadenaCustodiaId),
+                isNotNull(cadenasCustodia.archivoPdfUrl),
+              ),
+            )
+            .orderBy(desc(fichasMonitoreo.fechaCampo));
+        }
+
         return {
           agente: ag,
           fichasCount: Number(fichasCount[0]?.count || 0),
           informe: informeExistente || null,
+          soportaFichaCampo: esDosimetria,
+          fichasCampo,
         };
       }),
     );
@@ -674,10 +735,10 @@ export class InformesService {
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
-     RESULTADOS consolidados por proyecto + agente (HU-05)
+     RESULTADOS consolidados por proyecto + agente (HU-13)
      ═══════════════════════════════════════════════════════════════════════ */
 
-  async obtenerResultadosAgente(proyectoId: string, agenteId: string) {
+  private async _cargarFilasResultados(proyectoId: string, agenteId: string) {
     const [proy] = await this.db
       .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
       .from(proyectos)
@@ -712,6 +773,7 @@ export class InformesService {
         limitePermisible: fichasMonitoreo.limitePermisible,
         superaLimite: fichasMonitoreo.superaLimite,
         puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        datosAgente: fichasMonitoreo.datosAgente,
         estado: fichasMonitoreo.estado,
         notasCampo: fichasMonitoreo.notasCampo,
         numeroSerie: equipos.numeroSerie,
@@ -720,15 +782,45 @@ export class InformesService {
       })
       .from(fichasMonitoreo)
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
-      .where(and(
-        eq(fichasMonitoreo.proyectoId, proyectoId),
-        eq(fichasMonitoreo.agenteId, agenteId),
-      ))
-      .orderBy(fichasMonitoreo.fechaCampo);
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)));
 
-    const total = fichas.length;
-    const superaLimiteCount = fichas.filter((f) => f.superaLimite).length;
+    fichas.sort((a, b) => this._compararPorAreaYFecha(a, b));
 
+    const filas = fichas.map((f, idx) => {
+      const datos = (f.datosAgente ?? {}) as Record<string, unknown>;
+      return {
+        numero: idx + 1,
+        id: f.id,
+        fechaCampo: String(f.fechaCampo),
+        horaInicio: String(f.horaInicio),
+        horaFin: String(f.horaFin),
+        areaEvaluado: f.areaEvaluado,
+        puestoEvaluado: f.puestoEvaluado,
+        fuenteExposicion: this._resolverFuenteExposicion(datos, f.puntoMonitoreo),
+        nombreEvaluado: f.nombreEvaluado,
+        dniEvaluado: f.dniEvaluado,
+        puntoMonitoreo: f.puntoMonitoreo,
+        valorMin: f.valorMin != null ? String(f.valorMin) : null,
+        valorMax: f.valorMax != null ? String(f.valorMax) : null,
+        valorPico: f.valorPico != null ? String(f.valorPico) : null,
+        valorTwa: f.valorTwa != null ? String(f.valorTwa) : null,
+        unidad: f.unidad,
+        limitePermisible: f.limitePermisible != null ? String(f.limitePermisible) : null,
+        superaLimite: f.superaLimite,
+        estado: f.estado,
+        notasCampo: f.notasCampo,
+        equipoNumeroSerie: f.numeroSerie ?? null,
+        equipoModelo: [f.marca, f.nombreModelo].filter(Boolean).join(' ') || null,
+      };
+    });
+
+    return { proyecto: proy, agente, filas };
+  }
+
+  async obtenerResultadosAgente(proyectoId: string, agenteId: string) {
+    const { proyecto, agente, filas } = await this._cargarFilasResultados(proyectoId, agenteId);
+
+    const superaLimiteCount = filas.filter((f) => f.superaLimite).length;
     const resumenValores = {
       valorMin: null as string | null,
       valorMax: null as string | null,
@@ -736,7 +828,7 @@ export class InformesService {
       valorTwa: null as string | null,
     };
 
-    for (const f of fichas) {
+    for (const f of filas) {
       if (f.valorMin !== null && (resumenValores.valorMin === null || f.valorMin < resumenValores.valorMin)) {
         resumenValores.valorMin = f.valorMin;
       }
@@ -751,21 +843,166 @@ export class InformesService {
       }
     }
 
-    const agentesConFichas = await this.db
-      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
-      .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId))
-      .groupBy(agentesMonitoreo.id, agentesMonitoreo.nombre);
-
     return {
-      proyecto: proy,
+      proyecto,
       agente,
-      totalFichas: total,
+      totalFichas: filas.length,
       fichasSuperaLimite: superaLimiteCount,
       resumenValores,
-      agentesConFichas,
-      fichas,
+      filas,
     };
+  }
+
+  private _slugArchivo(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .toLowerCase()
+      .slice(0, 60);
+  }
+
+  async exportarResultadosWord(proyectoId: string, agenteId: string) {
+    const { proyecto, agente, filas } = await this._cargarFilasResultados(proyectoId, agenteId);
+
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const titulo = `RESULTADOS — ${proyecto.codigo ? `${proyecto.codigo} · ` : ''}${proyecto.nombre} — ${agente.nombre}`;
+    const headers = [
+      'N°',
+      'Fecha',
+      'Área',
+      'Puesto',
+      'Fuente de exposición',
+      'Evaluado',
+      'Mín',
+      'Máx',
+      'Pico',
+      'TWA',
+      'Unidad',
+      'Límite',
+      'Supera',
+    ];
+
+    const colWidths = ['3%', '7%', '9%', '9%', '13%', '11%', '6%', '6%', '6%', '6%', '5%', '6%', '5%'];
+    const colgroup = colWidths.map((w) => `<col style="width:${w};" />`).join('');
+
+    const headerRow = headers
+      .map((h) => `<th>${esc(h)}</th>`)
+      .join('');
+
+    const bodyRows = filas
+      .map((f, idx) => {
+        const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        const cells = [
+          String(f.numero),
+          f.fechaCampo,
+          f.areaEvaluado ?? '—',
+          f.puestoEvaluado ?? '—',
+          f.fuenteExposicion,
+          f.nombreEvaluado ?? '—',
+          f.valorMin ?? '—',
+          f.valorMax ?? '—',
+          f.valorPico ?? '—',
+          f.valorTwa ?? '—',
+          f.unidad,
+          f.limitePermisible ?? '—',
+          f.superaLimite ? 'Sí' : 'No',
+        ];
+        const tds = cells
+          .map((c, i) => {
+            const align = i === 0 || i >= 6 ? 'center' : 'left';
+            return `<td style="background:${bg};text-align:${align};">${esc(String(c))}</td>`;
+          })
+          .join('');
+        return `<tr>${tds}</tr>`;
+      })
+      .join('');
+
+    const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<meta name="ProgId" content="Word.Document">
+<meta name="Generator" content="SIGMA">
+<title>${esc(titulo)}</title>
+<!--[if gte mso 9]>
+<xml>
+<w:WordDocument>
+  <w:View>Print</w:View>
+  <w:Zoom>100</w:Zoom>
+</w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+@page Section1 {
+  size: 29.7cm 21cm;
+  margin: 1.5cm 1.2cm 1.5cm 1.2cm;
+  mso-page-orientation: landscape;
+}
+div.Section1 { page: Section1; }
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+h2 {
+  color: #0B2341;
+  font-size: 12pt;
+  margin: 0 0 6pt 0;
+  text-align: left;
+}
+p.desc {
+  font-size: 9pt;
+  color: #475569;
+  margin: 0 0 10pt 0;
+  text-align: left;
+}
+table.resultados {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 7.5pt;
+  margin: 0;
+}
+table.resultados th,
+table.resultados td {
+  border: 1px solid #94a3b8;
+  padding: 3pt 4pt;
+  vertical-align: top;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+table.resultados th {
+  background: #0B2341;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="Section1">
+<h2>${esc(titulo)}</h2>
+<p class="desc">Tabla consolidada de mediciones ordenada por área y fecha. Copiar al informe técnico Word.</p>
+<table class="resultados" cellspacing="0" cellpadding="0" align="left">
+<colgroup>${colgroup}</colgroup>
+<thead><tr>${headerRow}</tr></thead>
+<tbody>${bodyRows}</tbody>
+</table>
+</div>
+</body>
+</html>`;
+
+    const codigo = proyecto.codigo ?? 'proyecto';
+    const slugAgente = this._slugArchivo(agente.nombre);
+    const filename = `resultados-${codigo}-${slugAgente}.doc`;
+
+    return { buffer: Buffer.from(html, 'utf-8'), filename };
   }
 }

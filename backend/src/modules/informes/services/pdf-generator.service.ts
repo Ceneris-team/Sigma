@@ -9,6 +9,7 @@ import PDFDocument from 'pdfkit';
 
 export interface FichaData {
   id: string;
+  numero?: number;
   fechaCampo: string;
   horaInicio: string;
   horaFin: string;
@@ -16,6 +17,7 @@ export interface FichaData {
   dniEvaluado: string | null;
   puestoEvaluado: string | null;
   areaEvaluado: string | null;
+  fuenteExposicion?: string | null;
   puntoMonitoreo: string | null;
   valorMin: string | null;
   valorMax: string | null;
@@ -267,24 +269,24 @@ export class PdfGeneratorService {
     if (fichas.length === 0) return y;
 
     const headers = [
+      'N°',
       'Fecha',
-      'Horario',
+      'Área',
+      'Puesto',
+      'Fuente exp.',
       'Evaluado',
-      'DNI',
-      'Puesto/Área',
-      'Punto',
       'Min',
       'Máx',
       'Pico',
       'TWA',
       'Un.',
       'Lím.',
-      'Supera lím.',
+      'Supera',
     ];
     const colWidths = this._anchosTablaMediciones();
 
     doc.fillColor(COLORS.navy).fontSize(13).font('Helvetica-Bold');
-    doc.text('REGISTRO DE MEDICIONES EN CAMPO', PAGE.margin, y);
+    doc.text('RESULTADOS', PAGE.margin, y);
     y += 24;
 
     const headerH = 28;
@@ -303,12 +305,12 @@ export class PdfGeneratorService {
       const fillColor = f.superaLimite ? '#FEF2F2' : isAlt ? COLORS.bgLight : COLORS.white;
 
       const cells = [
+        String(f.numero ?? idx + 1),
         this._fmtDateShort(f.fechaCampo),
-        this._fmtHorario(f.horaInicio, f.horaFin),
+        f.areaEvaluado || '-',
+        f.puestoEvaluado || '-',
+        f.fuenteExposicion || f.puntoMonitoreo || '-',
         this._etiquetaEvaluado(f),
-        this._etiquetaDni(f.dniEvaluado),
-        `${f.puestoEvaluado || '-'} / ${f.areaEvaluado || '-'}`,
-        f.puntoMonitoreo || '-',
         f.valorMin || '-',
         f.valorMax || '-',
         f.valorPico || '-',
@@ -620,7 +622,7 @@ export class PdfGeneratorService {
 
   /** Anchos de columna que suman exactamente el ancho útil (sin hueco a la derecha). */
   private _anchosTablaMediciones(): number[] {
-    const pesos = [7, 8, 15, 9, 12, 11, 6, 6, 6, 6, 5, 6, 7];
+    const pesos = [4, 7, 9, 9, 14, 12, 6, 6, 6, 6, 5, 6, 6];
     const sumaPesos = pesos.reduce((a, b) => a + b, 0);
     const anchos = pesos.map((p) => Math.floor((p / sumaPesos) * USABLE_W));
     let faltante = USABLE_W - anchos.reduce((a, b) => a + b, 0);

@@ -23,9 +23,12 @@ export interface ContextoFirmas {
     horaFin: string;
     dniEvaluado: string;
     nombreEvaluado: string;
+    codigoCadena?: string | null;
     agenteNombre: string;
     proyectoCodigo: string | null;
     proyectoNombre: string;
+    cadenaPdfUrl?: string | null;
+    cadenaPdfUpdatedAt?: string | null;
   };
   firmas: FirmaRolContexto[];
 }
@@ -175,7 +178,6 @@ export function CapturaFirmasPanel({
   }
 
   const ahora = fmtFechaHora(new Date().toISOString());
-
   return (
     <div className={compact ? 'pt-2' : ''}>
       {error && (

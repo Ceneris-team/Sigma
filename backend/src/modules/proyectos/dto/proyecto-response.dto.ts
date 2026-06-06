@@ -8,6 +8,7 @@ export class SedeResumenDto {
   id: string;
   nombre: string;
   ubicacion: string | null;
+  headcount: number;
   diasTraslado: number;
   diasInduccion: number;
 }
@@ -17,6 +18,7 @@ export class ProyectoResponseDto {
   codigo: string | null;
   nombre: string;
   sedeMineraId: string;
+  headcount: number;
   cliente: ClienteResumenDto;
   sede: SedeResumenDto;
   tipoServicio: string | null;
@@ -46,4 +48,24 @@ export class ProyectoListItemDto {
   fechaFin: string;
   estado: string;
   alertaFacturacion: boolean;
+}
+
+export class ProyectoCompletadoListItemDto {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+  clienteRazonSocial: string;
+  sedeNombre: string;
+  sedeUbicacion: string | null;
+  tipoServicio: string | null;
+  fechaInicio: string;
+  fechaFin: string;
+  estado: string;
+  alertaFacturacion: boolean;
+  encargadoPersonalId: string | null;
+  liderNombres: string | null;
+  liderApellidos: string | null;
+  puntajeLider: number | null;
+  puntajeLiderComentario: string | null;
+  puntajeLiderRegistradoEn: string | null;
 }

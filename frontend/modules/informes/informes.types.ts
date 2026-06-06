@@ -1,3 +1,11 @@
+export interface FichaCampoResumen {
+  id: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
+  fechaCampo: string;
+  codigoCadena: string | null;
+}
+
 export interface AgenteConFichas {
   agente: {
     id: string;
@@ -10,6 +18,9 @@ export interface AgenteConFichas {
     estado: 'borrador' | 'en_revision' | 'aprobado';
     versionActual: number;
   } | null;
+  /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría). */
+  soportaFichaCampo?: boolean;
+  fichasCampo?: FichaCampoResumen[];
 }
 
 export interface ProyectoResumen {
@@ -64,4 +75,36 @@ export interface InformeVersion {
   aprobadoPor: string | null;
   aprobadoEn: string | null;
   createdAt: string;
+}
+
+export interface FilaResultado {
+  numero: number;
+  id: string;
+  fechaCampo: string;
+  areaEvaluado: string | null;
+  puestoEvaluado: string | null;
+  fuenteExposicion: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
+  valorMin: string | null;
+  valorMax: string | null;
+  valorPico: string | null;
+  valorTwa: string | null;
+  unidad: string;
+  limitePermisible: string | null;
+  superaLimite: boolean;
+}
+
+export interface ResultadosResponse {
+  proyecto: { id: string; nombre: string; codigo: string | null };
+  agente: { id: string; nombre: string; descripcion: string | null };
+  totalFichas: number;
+  fichasSuperaLimite: number;
+  resumenValores: {
+    valorMin: string | null;
+    valorMax: string | null;
+    valorPico: string | null;
+    valorTwa: string | null;
+  };
+  filas: FilaResultado[];
 }

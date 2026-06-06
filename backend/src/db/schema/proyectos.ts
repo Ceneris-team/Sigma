@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, smallint, numeric, timestamp, foreignKey, index, unique, check, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -21,6 +21,7 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	nombre: varchar({ length: 200 }).notNull(),
 	ubicacion: varchar({ length: 300 }),
+	headcount: integer().default(0).notNull(),
 	diasTraslado: smallint("dias_traslado").default(0).notNull(),
 	diasInduccion: smallint("dias_induccion").default(0).notNull(),
 	activa: boolean().default(true).notNull(),
@@ -28,6 +29,30 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("sedes_mineras_nombre_key").on(table.nombre),
+	check("sedes_mineras_headcount_check", sql`headcount >= 0`),
+]);
+
+export const sedesConfigMensual = pgTable("sedes_config_mensual", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sedeMineraId: uuid("sede_minera_id").notNull(),
+	anioMes: char("anio_mes", { length: 7 }).notNull(),
+	headcount: integer().default(0).notNull(),
+	diasTraslado: smallint("dias_traslado").default(0).notNull(),
+	diasInduccion: smallint("dias_induccion").default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.sedeMineraId],
+		foreignColumns: [sedesMineras.id],
+		name: "sedes_config_mensual_sede_minera_id_fkey"
+	}).onDelete("cascade"),
+	unique("sedes_config_mensual_sede_mes_key").on(table.sedeMineraId, table.anioMes),
+	index("idx_sedes_config_mensual_mes").using("btree", table.anioMes.asc().nullsLast().op("bpchar_ops")),
+	check("sedes_config_mensual_anio_mes_check", sql`anio_mes ~ '^[0-9]{4}-[0-9]{2}$'`),
+	check("sedes_config_mensual_headcount_check", sql`headcount >= 0`),
+	check("sedes_config_mensual_dias_traslado_check", sql`dias_traslado >= 0`),
+	check("sedes_config_mensual_dias_induccion_check", sql`dias_induccion >= 0`),
 ]);
 
 export const tipoReferenciaAgente = pgEnum("tipo_referencia_agente", ['puesto', 'area', 'fuente']);
@@ -53,6 +78,9 @@ export const proyectos = pgTable("proyectos", {
 	tipoServicio: varchar("tipo_servicio", { length: 150 }),
 	fechaInicio: date("fecha_inicio").notNull(),
 	fechaFin: date("fecha_fin").notNull(),
+	diasTraslado: smallint("dias_traslado"),
+	diasInduccion: smallint("dias_induccion"),
+	headcount: integer(),
 	estado: estadoProyecto().default('en_planificacion').notNull(),
 	sustentoDocUrl: varchar("sustento_doc_url", { length: 500 }),
 	sustentoDocNombre: varchar("sustento_doc_nombre", { length: 255 }),
@@ -98,6 +126,7 @@ export const proyectos = pgTable("proyectos", {
 	check("proyectos_check", sql`fecha_fin >= fecha_inicio`),
 	check("proyectos_puntaje_lider_check", sql`puntaje_lider IS NULL OR puntaje_lider BETWEEN 0 AND 5`),
 	check("proyectos_codigo_sm_format_check", sql`codigo IS NULL OR codigo ~ '^SM-[0-9]{4}$'`),
+	check("proyectos_headcount_check", sql`headcount IS NULL OR headcount >= 0`),
 ]);
 
 export const proyectoPersonal = pgTable("proyecto_personal", {

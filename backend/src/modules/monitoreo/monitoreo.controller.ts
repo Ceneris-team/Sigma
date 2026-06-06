@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
+  Delete,
   Param,
   Query,
   Body,
@@ -21,15 +23,24 @@ import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
+import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { Public } from '../auth/decorators/public.decorator';
+import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
+import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 
 @Public()
 @Controller('monitoreo')
 export class MonitoreoController {
-  constructor(private readonly monitoreoService: MonitoreoService) {}
+  constructor(
+    private readonly monitoreoService: MonitoreoService,
+    private readonly dosimetriaService: MonitoreoDosimetriaService,
+    private readonly cadenasCustodiaService: CadenasCustodiaService,
+  ) {}
 
   @Get('agentes')
   listarAgentes() {
@@ -63,6 +74,53 @@ export class MonitoreoController {
   @Get('proyectos')
   listarProyectos() {
     return this.monitoreoService.listarProyectos();
+  }
+
+  @Get('dosimetria/codigo-cadena')
+  codigoCadenaDosimetria(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
+    return this.dosimetriaService.generarCodigoCadena(proyectoId);
+  }
+
+  @Get('dosimetria/prefill')
+  prefillDosimetria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/dosimetria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.dosimetriaService.guardar(dto, usuarioId);
+  }
+
+  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */
+  @Post('fichas/:id/cadena/regenerar-pdf')
+  @HttpCode(HttpStatus.OK)
+  regenerarPdfCadenaDosimetria(@Param('id') fichaId: string) {
+    return this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+  }
+
+  /** Descarga la FICHA DE CAMPO (plantilla 2 páginas). Siempre regenera antes de enviar. */
+  @Get('fichas/:id/ficha-campo/pdf')
+  async descargarFichaCampoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Request() req: { user?: { email?: string } },
+    @Res() res: Response,
+  ) {
+    const generadoPor = req.user?.email?.trim() || 'SIGMA';
+    const { buffer, fileName } = await this.cadenasCustodiaService.descargarPdfPorFicha(
+      fichaId,
+      generadoPor,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    res.send(buffer);
   }
 
   @Post('fichas')
@@ -162,6 +220,68 @@ export class MonitoreoController {
     }
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
+  }
+
+  @Get('fichas/:id/fotos')
+  listarFotosFicha(@Param('id', ParseUUIDPipe) fichaId: string) {
+    return this.monitoreoService.listarFotosFicha(fichaId);
+  }
+
+  @Post('fichas/:id/fotos')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('foto', {
+      storage: diskStorage({
+        destination: (_req, _file, callback) => {
+          const dir = join(process.cwd(), 'uploads', 'monitoreo-fotos');
+          mkdirSync(dir, { recursive: true });
+          callback(null, dir);
+        },
+        filename: (_req, file, callback) => {
+          const unique = `${Date.now()}-${randomBytes(8).toString('hex')}`;
+          callback(null, `${unique}${extname(file.originalname).toLowerCase()}`);
+        },
+      }),
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, callback) => {
+        const allowedExt = new Set(['.jpg', '.jpeg', '.png']);
+        const ext = extname(file.originalname).toLowerCase();
+        if (!allowedExt.has(ext)) {
+          return callback(
+            new BadRequestException('Formato no permitido. Usa JPG o PNG.'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  subirFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @UploadedFile(new FotoCampoFilePipe()) foto: Express.Multer.File,
+    @Body('fotoNombre') fotoNombre: string | undefined,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.adjuntarFotoFicha(fichaId, foto, usuarioId, fotoNombre);
+  }
+
+  @Patch('fichas/:id/fotos/:fotoId')
+  actualizarFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Param('fotoId', ParseUUIDPipe) fotoId: string,
+    @Body() dto: ActualizarFotoFichaDto,
+  ) {
+    return this.monitoreoService.actualizarFotoFicha(fichaId, fotoId, dto);
+  }
+
+  @Delete('fichas/:id/fotos/:fotoId')
+  @HttpCode(HttpStatus.OK)
+  eliminarFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Param('fotoId', ParseUUIDPipe) fotoId: string,
+  ) {
+    return this.monitoreoService.eliminarFotoFicha(fichaId, fotoId);
   }
 
   @Post('fichas/:fichaId/archivos-equipo/:archivoId/procesar')
