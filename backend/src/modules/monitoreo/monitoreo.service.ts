@@ -32,6 +32,8 @@ import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
+import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
 @Injectable()
 export class MonitoreoService {
@@ -84,10 +86,21 @@ export class MonitoreoService {
         nombre: agentesMonitoreo.nombre,
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+        tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.activo, true))
       .orderBy(agentesMonitoreo.nombre);
+  }
+
+  private async obtenerTipoReferenciaAgente(agenteId: string): Promise<TipoReferenciaAgente> {
+    const [agente] = await this.db
+      .select({ tipoReferencia: agentesMonitoreo.tipoReferencia })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+    if (!agente) throw new NotFoundException('Agente de monitoreo no encontrado');
+    return agente.tipoReferencia as TipoReferenciaAgente;
   }
 
   async buscarEquipos(query?: string, tipoEquipoId?: string) {
@@ -241,28 +254,14 @@ export class MonitoreoService {
   }
 
   async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
-    const vinculacion = dto.vinculacionTipo ?? 'trabajador';
     const datosAgente = dto.datosAgente ?? {};
+    const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
 
     this.validarHorasCampo(dto.horaInicio, dto.horaFin);
 
-    if (vinculacion === 'trabajador') {
-      if (!dto.personalId) {
-        throw new BadRequestException('El personal evaluado es obligatorio');
-      }
-      if (!dto.dniEvaluado) {
-        throw new BadRequestException('El DNI del trabajador es obligatorio');
-      }
+    const vinculacion = validarFichaSegunTipoReferencia(dto, tipoReferencia);
+    if (vinculacion === 'trabajador' && dto.dniEvaluado) {
       this.validarDniTrabajador(dto.dniEvaluado);
-      if (!dto.nombreEvaluado?.trim()) {
-        throw new BadRequestException('El nombre del trabajador evaluado es obligatorio');
-      }
-    } else {
-      if (!dto.puntoMonitoreo?.trim()) {
-        throw new BadRequestException(
-          'El punto físico / fuente de monitoreo es obligatorio para sonometría',
-        );
-      }
     }
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
@@ -1397,7 +1396,8 @@ export class MonitoreoService {
   private async resolverPersonalParaSync(
     dto: CrearFichaDto,
   ): Promise<CrearFichaDto> {
-    if ((dto.vinculacionTipo ?? 'trabajador') === 'punto_fisico') {
+    const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
+    if (tipoReferencia !== 'puesto') {
       return { ...dto, pendienteOffline: true };
     }
     if (!dto.dniEvaluado) {

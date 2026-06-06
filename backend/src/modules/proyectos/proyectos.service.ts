@@ -69,6 +69,7 @@ export interface AgenteMonitoreoItem {
   nombre: string;
   descripcion: string | null;
   metaPuntosPorDia: string;
+  tipoReferencia: 'puesto' | 'area' | 'fuente';
 }
 
 export interface MetaMonitoreoItem {
@@ -452,6 +453,7 @@ export class ProyectosService {
         nombre: agentesMonitoreo.nombre,
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+        tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.activo, true))
@@ -462,6 +464,7 @@ export class ProyectosService {
       nombre: a.nombre,
       descripcion: a.descripcion,
       metaPuntosPorDia: String(a.metaPuntosPorDia ?? '5'),
+      tipoReferencia: a.tipoReferencia as 'puesto' | 'area' | 'fuente',
     }));
   }
 

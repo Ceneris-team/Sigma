@@ -1,4 +1,5 @@
-export type VinculacionFicha = 'trabajador' | 'punto_fisico';
+export type TipoReferenciaAgente = 'puesto' | 'area' | 'fuente';
+export type VinculacionFicha = 'trabajador' | 'punto_fisico' | 'area';
 
 export type CampoFichaExtra =
   | 'lmp'
@@ -17,6 +18,12 @@ export interface ConfigFichaAgente {
   unidad: string;
   step: number;
   placeholder: string;
+}
+
+export function vinculacionDesdeTipoReferencia(tipo: TipoReferenciaAgente): VinculacionFicha {
+  if (tipo === 'puesto') return 'trabajador';
+  if (tipo === 'area') return 'area';
+  return 'punto_fisico';
 }
 
 const DEFAULT: ConfigFichaAgente = {
@@ -52,6 +59,7 @@ const QUIMICO: ConfigFichaAgente = {
   placeholder: '0.1',
 };
 
+/** Catálogo #17 — configuración UI por nombre de agente */
 const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
   Dosimetría: {
     slug: 'dosimetria',
@@ -63,19 +71,23 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     step: 0.1,
     placeholder: '85',
   },
-  'Polvo Inhalable Total': { ...PARTICULAS, slug: 'polvo-inhalable' },
   'Partículas Respirables': { ...PARTICULAS, slug: 'particulas-respirables' },
   'Partículas Inhalables': { ...PARTICULAS, slug: 'particulas-inhalables' },
+  'Polvo Inhalable Total': { ...PARTICULAS, slug: 'polvo-inhalable-total' },
   Sílice: { ...PARTICULAS, slug: 'silice', prioridad: 'secundario', placeholder: '0.05' },
-  Sonometría: {
-    slug: 'sonometria',
-    prioridad: 'normal',
-    vinculacion: 'punto_fisico',
-    camposExtra: ['lmp', 'fuenteMaquina', 'ubicacion'],
-    importarDataEquipo: true,
-    unidad: 'dB(A)',
+  'Humos Metálicos': { ...QUIMICO, slug: 'humos-metalicos' },
+  'Gases y Vapores': { ...QUIMICO, slug: 'gases-vapores', unidad: 'ppm', placeholder: '10' },
+  COVs: { ...QUIMICO, slug: 'covs', unidad: 'ppm', placeholder: '10' },
+  'Gases VOC Blackline': { ...QUIMICO, slug: 'gases-voc-blackline', unidad: 'ppm', placeholder: '10' },
+  Ergonomía: {
+    slug: 'ergonomia',
+    prioridad: 'secundario',
+    vinculacion: 'trabajador',
+    camposExtra: ['descripcionTarea', 'ubicacion'],
+    importarDataEquipo: false,
+    unidad: '—',
     step: 0.1,
-    placeholder: '72',
+    placeholder: '—',
   },
   'Vibración Mano-Brazo': {
     slug: 'vibracion-mano-brazo',
@@ -100,104 +112,51 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
   Iluminación: {
     slug: 'iluminacion',
     prioridad: 'normal',
-    vinculacion: 'punto_fisico',
+    vinculacion: 'area',
     camposExtra: ['ubicacion'],
     importarDataEquipo: false,
     unidad: 'lux',
     step: 1,
     placeholder: '500',
   },
-  'Temperatura (WBGT)': {
-    slug: 'wbgt',
+  'Condiciones Termo-higrométricas': {
+    slug: 'termo-higrometricas',
     prioridad: 'normal',
-    vinculacion: 'trabajador',
-    camposExtra: ['descripcionTarea', 'ubicacion'],
+    vinculacion: 'area',
+    camposExtra: ['ubicacion'],
     importarDataEquipo: false,
     unidad: '°C',
     step: 0.1,
     placeholder: '28',
   },
-  'Estrés Térmico por Calor': {
-    slug: 'estres-termico',
+  'Ruido Ambiental': {
+    slug: 'ruido-ambiental',
     prioridad: 'normal',
-    vinculacion: 'trabajador',
-    camposExtra: ['descripcionTarea', 'ubicacion'],
-    importarDataEquipo: false,
-    unidad: '°C',
+    vinculacion: 'area',
+    camposExtra: ['lmp', 'ubicacion'],
+    importarDataEquipo: true,
+    unidad: 'dB(A)',
     step: 0.1,
-    placeholder: '28',
+    placeholder: '65',
   },
-  'Humos Metálicos': { ...QUIMICO, slug: 'humos-metalicos' },
-  'Gases y Vapores': { ...QUIMICO, slug: 'gases-vapores', unidad: 'ppm', placeholder: '10' },
-  Arsenio: { ...QUIMICO, slug: 'arsenio' },
-  Plomo: { ...QUIMICO, slug: 'plomo' },
-  'Neblina ácida': { ...QUIMICO, slug: 'neblina-acida' },
-  'Gases VOC Blackline': { ...QUIMICO, slug: 'gases-voc-blackline', unidad: 'ppm', placeholder: '10' },
-  'Compuestos Mecánicos Volátiles': {
-    ...QUIMICO,
-    slug: 'compuestos-mecanicos-volatiles',
-    unidad: 'ppm',
-    placeholder: '10',
+  Sonometría: {
+    slug: 'sonometria',
+    prioridad: 'normal',
+    vinculacion: 'punto_fisico',
+    camposExtra: ['lmp', 'fuenteMaquina', 'ubicacion'],
+    importarDataEquipo: true,
+    unidad: 'dB(A)',
+    step: 0.1,
+    placeholder: '72',
   },
-  'Borradores ocupacionales': { ...QUIMICO, slug: 'borradores-ocupacionales' },
   'Agentes Biológicos': {
     slug: 'agentes-biologicos',
     prioridad: 'secundario',
-    vinculacion: 'trabajador',
+    vinculacion: 'punto_fisico',
     camposExtra: ['descripcionTarea', 'ubicacion'],
     importarDataEquipo: false,
     unidad: 'UFC/m³',
     step: 1,
-    placeholder: '—',
-  },
-  'Ergonomía - Carga Física': {
-    slug: 'ergonomia',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['descripcionTarea', 'ubicacion'],
-    importarDataEquipo: false,
-    unidad: '—',
-    step: 0.1,
-    placeholder: '—',
-  },
-  'Radiación UV Natural': {
-    slug: 'uv-natural',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['ubicacion'],
-    importarDataEquipo: false,
-    unidad: 'mW/cm²',
-    step: 0.01,
-    placeholder: '—',
-  },
-  'Radiación UV Artificial': {
-    slug: 'uv-artificial',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['ubicacion'],
-    importarDataEquipo: false,
-    unidad: 'mW/cm²',
-    step: 0.01,
-    placeholder: '—',
-  },
-  'Radiación Infrarroja': {
-    slug: 'infrarroja',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['ubicacion'],
-    importarDataEquipo: false,
-    unidad: 'W/m²',
-    step: 0.1,
-    placeholder: '—',
-  },
-  'Campos Electromagnéticos': {
-    slug: 'emf',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['ubicacion'],
-    importarDataEquipo: false,
-    unidad: 'V/m',
-    step: 0.1,
     placeholder: '—',
   },
 };
@@ -206,9 +165,16 @@ export const SLUG_A_NOMBRE: Record<string, string> = Object.fromEntries(
   Object.entries(POR_NOMBRE).map(([nombre, cfg]) => [cfg.slug, nombre]),
 );
 
-export function configFichaPorAgente(nombre: string | undefined): ConfigFichaAgente {
+export function configFichaPorAgente(
+  nombre: string | undefined,
+  tipoReferencia?: TipoReferenciaAgente,
+): ConfigFichaAgente {
   if (!nombre) return DEFAULT;
-  return POR_NOMBRE[nombre] ?? { ...DEFAULT, unidad: '—' };
+  const base = POR_NOMBRE[nombre] ?? { ...DEFAULT, unidad: '—' };
+  if (tipoReferencia) {
+    return { ...base, vinculacion: vinculacionDesdeTipoReferencia(tipoReferencia) };
+  }
+  return base;
 }
 
 export function configFichaPorSlug(slug: string | null): ConfigFichaAgente | null {
@@ -228,21 +194,19 @@ export function sugerirTipoEquipoIdPorAgente(
     tipos.find((t) => keywords.some((k) => t.nombre.toLowerCase().includes(k)))?.id ?? '';
 
   if (a.includes('dosimet')) return pick(['dosim', 'ruido']);
-  if (a.includes('sonomet')) return pick(['sonom']);
+  if (a.includes('sonomet') || a.includes('ruido ambiental')) return pick(['sonom']);
   if (a.includes('vibr')) return pick(['vibr', 'aceler']);
   if (a.includes('ilumin') || a.includes('lux')) return pick(['lux', 'ilumin']);
+  if (a.includes('termo') || a.includes('higrom')) return pick(['term', 'higrom', 'wbgt']);
   if (
     a.includes('polvo') ||
     a.includes('sílice') ||
     a.includes('silic') ||
     a.includes('inhal') ||
-    a.includes('arsen') ||
-    a.includes('plomo') ||
-    a.includes('neblina') ||
-    a.includes('voc') ||
-    a.includes('borrador') ||
     a.includes('humo') ||
-    a.includes('gas')
+    a.includes('gas') ||
+    a.includes('cov') ||
+    a.includes('voc')
   ) {
     return pick(['bomba', 'muestreo', 'partic', 'ciclo', 'quím', 'quim']);
   }

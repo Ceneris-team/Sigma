@@ -14,6 +14,7 @@ export interface AgenteMonitoreo {
   nombre: string;
   descripcion: string | null;
   metaPuntosPorDia: string;
+  tipoReferencia: 'puesto' | 'area' | 'fuente';
 }
 
 export interface MetaMonitoreo {

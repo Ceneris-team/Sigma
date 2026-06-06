@@ -31,6 +31,7 @@ interface Agente {
   id: string;
   nombre: string;
   descripcion: string | null;
+  tipoReferencia?: 'puesto' | 'area' | 'fuente';
 }
 
 interface TipoEquipo {
@@ -163,10 +164,13 @@ function CampoPageContent() {
 
   const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
   const configFicha = useMemo(
-    () => configFichaPorAgente(agenteSeleccionado?.nombre),
-    [agenteSeleccionado?.nombre],
+    () => configFichaPorAgente(agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia),
+    [agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia],
   );
-  const esPuntoFisico = configFicha.vinculacion === 'punto_fisico';
+  const esPuesto = configFicha.vinculacion === 'trabajador';
+  const esArea = configFicha.vinculacion === 'area';
+  const esFuente = configFicha.vinculacion === 'punto_fisico';
+  const esSinHeadcount = !esPuesto;
   const configMedicion = useMemo(
     () => configMedicionPorAgente(agenteSeleccionado?.nombre),
     [agenteSeleccionado?.nombre],
@@ -194,16 +198,20 @@ function CampoPageContent() {
   }, [tipoEquipoId, tiposEquipo, equipoSeleccionado]);
 
   const sugerenciasDniVisibles = useMemo(() => {
-    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return [];
+    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return [];
     return sugerenciasDni;
-  }, [apiOnline, dniListaAbierta, esPuntoFisico, sugerenciasDni]);
+  }, [apiOnline, dniListaAbierta, esSinHeadcount, sugerenciasDni]);
 
   const puedeGuardar =
     !!agenteId &&
     !!equipoId &&
     !!tipoEquipoId &&
     !!proyectoId &&
-    (esPuntoFisico ? !!puntoMonitoreo.trim() : DNI_REGEX.test(dniEvaluado)) &&
+    (esPuesto
+      ? DNI_REGEX.test(dniEvaluado)
+      : esArea
+        ? !!(puntoMonitoreo.trim() || ubicacion.trim() || areaEvaluado.trim())
+        : !!puntoMonitoreo.trim()) &&
     (!horaInicio || !horaFin || horaFinEsPosteriorAInicio(horaInicio, horaFin));
 
   const buscarPersonal = useCallback(async (dniOverride?: string): Promise<PersonalResult | null> => {
@@ -309,7 +317,7 @@ function CampoPageContent() {
   }, [slugAgenteUrl, agentes, proyectoId, router]);
 
   useEffect(() => {
-    if (!apiOnline || !dniListaAbierta || esPuntoFisico) return;
+    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return;
     const q = dniEvaluado.trim();
     if (!q) return;
 
@@ -321,7 +329,7 @@ function CampoPageContent() {
         .finally(() => setCargandoSugerenciasDni(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dniEvaluado, apiOnline, dniListaAbierta, esPuntoFisico]);
+  }, [dniEvaluado, apiOnline, dniListaAbierta, esSinHeadcount]);
 
   const seleccionarPersonalDni = useCallback(
     (dni: string) => {
@@ -519,11 +527,15 @@ function CampoPageContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!esPuntoFisico && !DNI_REGEX.test(dniEvaluado)) {
+    if (esPuesto && !DNI_REGEX.test(dniEvaluado)) {
       setErrorDni('El DNI debe ser numérico y tener como máximo 8 dígitos');
       return;
     }
-    if (esPuntoFisico && !puntoMonitoreo.trim()) {
+    if (esArea && !puntoMonitoreo.trim() && !ubicacion.trim() && !areaEvaluado.trim()) {
+      setErrorCatalogo('Indique el área o ubicación evaluada');
+      return;
+    }
+    if (esFuente && !puntoMonitoreo.trim()) {
       setErrorCatalogo('Indique el punto físico / fuente de monitoreo');
       return;
     }
@@ -544,7 +556,7 @@ function CampoPageContent() {
     let trabajadorNombre = nombreEvaluado;
     let trabajadorPuesto = puestoEvaluado;
 
-    if (!esPuntoFisico && apiOnline && !trabajadorId) {
+    if (esPuesto && apiOnline && !trabajadorId) {
       const p = await buscarPersonal(dniEvaluado);
       if (!p) {
         setGuardando(false);
@@ -583,7 +595,7 @@ function CampoPageContent() {
       pendienteOffline: !apiOnline,
     };
 
-    if (!esPuntoFisico) {
+    if (esPuesto) {
       ficha.dniEvaluado = dniEvaluado;
       if (apiOnline) {
         ficha.nombreEvaluado = trabajadorNombre;
@@ -593,6 +605,11 @@ function CampoPageContent() {
       } else {
         ficha.areaEvaluado = areaEvaluado || undefined;
       }
+    } else if (esArea) {
+      const area = puntoMonitoreo.trim() || ubicacion.trim() || areaEvaluado.trim();
+      ficha.nombreEvaluado = area;
+      ficha.areaEvaluado = area;
+      ficha.puntoMonitoreo = area;
     } else {
       ficha.nombreEvaluado = puntoMonitoreo.trim();
       ficha.areaEvaluado = ubicacion.trim() || areaEvaluado || undefined;
@@ -786,20 +803,22 @@ function CampoPageContent() {
             </select>
           </div>
 
-          {esPuntoFisico ? (
+          {esSinHeadcount ? (
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 mb-3">
-              Punto físico / fuente (sin trabajador)
+              {esArea ? 'Área evaluada (sin trabajador)' : 'Fuente / punto físico (sin trabajador)'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de monitoreo / máquina / área *</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
+                  {esArea ? 'Área o ubicación evaluada *' : 'Punto de monitoreo / máquina / fuente *'}
+                </label>
                 <input
                   type="text"
                   value={puntoMonitoreo}
                   onChange={e => setPuntoMonitoreo(e.target.value)}
                   required
-                  placeholder="Ej: Chancadora primaria — Nivel 1"
+                  placeholder={esArea ? 'Ej: Planta concentradora — Nivel 2' : 'Ej: Chancadora primaria — Nivel 1'}
                   className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -861,7 +880,7 @@ function CampoPageContent() {
                     maxLength={DNI_MAX_DIGITOS}
                     pattern="\d{1,8}"
                     title="DNI numérico de hasta 8 dígitos"
-                    required={!esPuntoFisico}
+                    required={esPuesto}
                     className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -1073,7 +1092,6 @@ function CampoPageContent() {
             )}
           </div>
 
-          {!esPuntoFisico && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {configFicha.camposExtra.includes('lmp') && (
               <div>
@@ -1132,7 +1150,6 @@ function CampoPageContent() {
               </div>
             )}
           </div>
-          )}
 
           {configFicha.importarDataEquipo && (
             <p className="text-xs text-blue-600 dark:text-cyan-400">
@@ -1234,7 +1251,7 @@ function CampoPageContent() {
 
           {/* Punto de monitoreo y notas */}
           <div className="grid grid-cols-1 gap-4">
-            {!esPuntoFisico && (
+            {esPuesto && (
             <div>
               <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Punto de Monitoreo</label>
               <input
