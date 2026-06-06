@@ -15,6 +15,7 @@ import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto'
 import {
   ProyectoResponseDto,
   ProyectoListItemDto,
+  ProyectoCompletadoListItemDto,
 } from './dto/proyecto-response.dto';
 
 import * as schema from '../../db/schema';
@@ -228,6 +229,55 @@ export class ProyectosService {
       fechaFin: r.fechaFin,
       estado: r.estado,
       alertaFacturacion: r.alertaFacturacion,
+    }));
+  }
+
+  async listarCompletados(): Promise<ProyectoCompletadoListItemDto[]> {
+    const resultados = await this.db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        tipoServicio: proyectos.tipoServicio,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        estado: proyectos.estado,
+        alertaFacturacion: proyectos.alertaFacturacion,
+        encargadoPersonalId: proyectos.encargadoPersonalId,
+        puntajeLider: proyectos.puntajeLider,
+        puntajeLiderComentario: proyectos.puntajeLiderComentario,
+        puntajeLiderRegistradoEn: proyectos.puntajeLiderRegistradoEn,
+        clienteRazonSocial: clientes.razonSocial,
+        sedeNombre: sedesMineras.nombre,
+        sedeUbicacion: sedesMineras.ubicacion,
+        liderNombres: personal.nombres,
+        liderApellidos: personal.apellidos,
+      })
+      .from(proyectos)
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .leftJoin(personal, eq(proyectos.encargadoPersonalId, personal.id))
+      .where(inArray(proyectos.estado, ['completado', 'cerrado']))
+      .orderBy(desc(proyectos.puntajeLiderRegistradoEn), desc(proyectos.fechaFin));
+
+    return resultados.map((r) => ({
+      id: r.id,
+      codigo: r.codigo,
+      nombre: r.nombre,
+      clienteRazonSocial: r.clienteRazonSocial,
+      sedeNombre: r.sedeNombre,
+      sedeUbicacion: r.sedeUbicacion,
+      tipoServicio: r.tipoServicio,
+      fechaInicio: r.fechaInicio,
+      fechaFin: r.fechaFin,
+      estado: r.estado,
+      alertaFacturacion: r.alertaFacturacion,
+      encargadoPersonalId: r.encargadoPersonalId,
+      liderNombres: r.liderNombres,
+      liderApellidos: r.liderApellidos,
+      puntajeLider: r.puntajeLider,
+      puntajeLiderComentario: r.puntajeLiderComentario,
+      puntajeLiderRegistradoEn: r.puntajeLiderRegistradoEn,
     }));
   }
 
@@ -1172,7 +1222,62 @@ export class ProyectosService {
     return this.obtenerPersonalAsignado(proyectoId);
   }
 
-  // ─── HU-12 + Req #15: Puntaje de liderazgo al cierre del proyecto ─────────────
+  // ─── HU-12 + Req #15: Cierre del proyecto y puntaje de liderazgo ────────────
+
+  private async _validarPuntajeLiderPrecondiciones(proyectoId: string) {
+    const [proy] = await this.db
+      .select({
+        id: proyectos.id,
+        estado: proyectos.estado,
+        encargadoPersonalId: proyectos.encargadoPersonalId,
+        puntajeLider: proyectos.puntajeLider,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) throw new NotFoundException('Proyecto no encontrado.');
+    return proy;
+  }
+
+  async cerrarProyecto(
+    proyectoId: string,
+    puntaje: number,
+    comentario: string | null,
+    usuarioId: string,
+  ) {
+    if (puntaje < 0 || puntaje > 5) {
+      throw new BadRequestException('El puntaje debe estar entre 0 y 5.');
+    }
+
+    const proy = await this._validarPuntajeLiderPrecondiciones(proyectoId);
+
+    if (['completado', 'cerrado'].includes(proy.estado)) {
+      throw new BadRequestException('El proyecto ya está cerrado.');
+    }
+
+    if (!proy.encargadoPersonalId) {
+      throw new BadRequestException(
+        'Designe un encargado/líder del proyecto antes de cerrarlo.',
+      );
+    }
+
+    const ahora = new Date().toISOString();
+
+    await this.db
+      .update(proyectos)
+      .set({
+        estado: 'completado',
+        puntajeLider: puntaje,
+        puntajeLiderComentario: comentario ?? null,
+        puntajeLiderRegistradoEn: ahora,
+        puntajeLiderRegistradoPor: usuarioId,
+        updatedAt: ahora,
+      })
+      .where(eq(proyectos.id, proyectoId));
+
+    return this.obtenerPorId(proyectoId);
+  }
 
   async registrarPuntajeLider(
     proyectoId: string,
@@ -1183,31 +1288,37 @@ export class ProyectosService {
     if (puntaje < 0 || puntaje > 5) {
       throw new BadRequestException('El puntaje debe estar entre 0 y 5.');
     }
-    const [proy] = await this.db
-      .select({ id: proyectos.id, estado: proyectos.estado, encargadoPersonalId: proyectos.encargadoPersonalId })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado.');
+
+    const proy = await this._validarPuntajeLiderPrecondiciones(proyectoId);
+
+    if (!['completado', 'cerrado'].includes(proy.estado)) {
+      throw new BadRequestException(
+        'Solo se puede registrar el puntaje cuando el proyecto está completado o cerrado.',
+      );
+    }
+
+    if (!proy.encargadoPersonalId) {
+      throw new BadRequestException('El proyecto no tiene líder designado.');
+    }
+
+    if (proy.puntajeLider !== null) {
+      throw new BadRequestException('El puntaje de liderazgo ya fue registrado.');
+    }
+
+    const ahora = new Date().toISOString();
 
     await this.db
       .update(proyectos)
       .set({
         puntajeLider: puntaje,
         puntajeLiderComentario: comentario ?? null,
-        puntajeLiderRegistradoEn: new Date().toISOString(),
+        puntajeLiderRegistradoEn: ahora,
         puntajeLiderRegistradoPor: usuarioId,
-        updatedAt: new Date().toISOString(),
+        updatedAt: ahora,
       })
       .where(eq(proyectos.id, proyectoId));
 
-    return {
-      proyectoId,
-      puntajeLider: puntaje,
-      puntajeLiderComentario: comentario ?? null,
-      puntajeLiderRegistradoEn: new Date().toISOString(),
-      encargadoPersonalId: proy.encargadoPersonalId,
-    };
+    return this.obtenerPorId(proyectoId);
   }
 
   // ─── Helper: obtener proyecto o lanzar 404 ────────────────────────────────────

@@ -13,6 +13,8 @@ import {
   IconLoader2,
   IconChevronRight,
   IconPick,
+  IconStar,
+  IconUser,
 } from '@tabler/icons-react';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -31,6 +33,16 @@ interface Proyecto {
   estado: string;
   alertaFacturacion: boolean;
   sustentoDocUrl?: string | null;
+}
+
+interface ProyectoCompletado extends Proyecto {
+  sedeUbicacion: string | null;
+  encargadoPersonalId: string | null;
+  liderNombres: string | null;
+  liderApellidos: string | null;
+  puntajeLider: number | null;
+  puntajeLiderComentario: string | null;
+  puntajeLiderRegistradoEn: string | null;
 }
 
 const ESTADO_LABEL: Record<string, string> = {
@@ -96,8 +108,25 @@ export default function CronogramaPage() {
   const [clientes, setClientes]   = useState<Cliente[]>([]);
   const [sedes, setSedes]         = useState<Sede[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [completados, setCompletados] = useState<ProyectoCompletado[]>([]);
+  const [loadingCompletados, setLoadingCompletados] = useState(true);
 
-  useEffect(() => { void proyectoStore.refresh(); }, []);
+  useEffect(() => {
+    void proyectoStore.refresh();
+    void (async () => {
+      setLoadingCompletados(true);
+      try {
+        const res = await fetch(`${API}/proyectos/completados`);
+        const data = await res.json();
+        setCompletados(Array.isArray(data) ? data : []);
+      } catch (e) {
+        console.error(e);
+        setCompletados([]);
+      } finally {
+        setLoadingCompletados(false);
+      }
+    })();
+  }, []);
 
   const cargarDropdowns = async () => {
     try {
@@ -144,7 +173,7 @@ export default function CronogramaPage() {
               Cronograma
             </h1>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Proyectos de monitoreo activos y en planificación
+              Proyectos activos, en planificación y historial de completados
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -158,7 +187,10 @@ export default function CronogramaPage() {
           </div>
         </div>
 
-        {/* Lista */}
+        {/* Proyectos activos */}
+        <h2 className="text-[13px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide mb-3">
+          En curso
+        </h2>
         {loading ? (
           <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
             <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
@@ -180,6 +212,36 @@ export default function CronogramaPage() {
             ))}
           </div>
         )}
+
+        {/* Proyectos completados */}
+        <div className="mt-10 pt-8 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <h2 className="text-[13px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide mb-1">
+            Proyectos completados
+          </h2>
+          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-4">
+            Historial con evaluación de liderazgo al cierre (Req. #15)
+          </p>
+
+          {loadingCompletados ? (
+            <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
+              <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando completados...
+            </div>
+          ) : completados.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-32 gap-1 text-gray-400 dark:text-[#3d5a72] rounded-xl border border-dashed border-black/[0.08] dark:border-white/[0.08]">
+              <p className="text-[12px]">Aún no hay proyectos completados.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3">
+              {completados.map((p) => (
+                <ProyectoCompletadoCard
+                  key={p.id}
+                  proyecto={p}
+                  onClick={() => router.push(`/cronograma/${p.id}`)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Portal: overlay + modal */}
@@ -298,6 +360,142 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
 
         <IconChevronRight size={14} className="text-gray-300 dark:text-white/20 flex-shrink-0" />
       </div>
+    </div>
+  );
+}
+
+function nombreLider(p: ProyectoCompletado): string {
+  const n = [p.liderNombres, p.liderApellidos].filter(Boolean).join(' ').trim();
+  return n || '—';
+}
+
+function fmtFechaHora(iso: string | null) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-PE', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function ProyectoCompletadoCard({
+  proyecto: p,
+  onClick,
+}: {
+  proyecto: ProyectoCompletado;
+  onClick: () => void;
+}) {
+  const estadoLabel = ESTADO_LABEL[p.estado] ?? p.estado;
+  const estadoColor = ESTADO_COLOR[p.estado] ?? 'bg-gray-100 text-gray-500';
+
+  return (
+    <div
+      onClick={onClick}
+      className="
+        bg-white dark:bg-[#0e1c2f]
+        border border-black/[0.07] dark:border-white/[0.07]
+        rounded-xl p-4 cursor-pointer
+        transition-all hover:shadow-sm dark:hover:shadow-none
+        dark:hover:border-white/[0.12] hover:border-black/[0.12]
+      "
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            {p.codigo && (
+              <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+                {p.codigo}
+              </span>
+            )}
+            <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${estadoColor}`}>
+              {estadoLabel}
+            </span>
+            {p.alertaFacturacion && (
+              <span className="flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950 px-2 py-[2px] rounded-full">
+                <IconAlertTriangle size={10} /> Alerta facturación
+              </span>
+            )}
+          </div>
+
+          <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+            {p.nombre}
+          </h3>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
+            <span className="flex items-center gap-1">
+              <IconBuilding size={12} /> {p.clienteRazonSocial}
+            </span>
+            <span className="flex items-center gap-1">
+              <IconMapPin size={12} />
+              {p.sedeNombre}
+              {p.sedeUbicacion ? ` (${p.sedeUbicacion})` : ''}
+            </span>
+            {p.tipoServicio && <span>{p.tipoServicio}</span>}
+          </div>
+
+          <div className="flex items-center gap-1 mt-2 text-[11px] text-gray-500 dark:text-[#5a7a95]">
+            <IconCalendar size={11} />
+            <span>{formatFecha(p.fechaInicio)}</span>
+            <span className="opacity-40">→</span>
+            <span>{formatFecha(p.fechaFin)}</span>
+          </div>
+        </div>
+
+        {p.puntajeLider != null && (
+          <div className="shrink-0 text-center px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50">
+            <div className="flex items-center justify-center gap-0.5 text-amber-600 dark:text-amber-400">
+              <IconStar size={14} className="fill-amber-400 text-amber-400" />
+              <span className="text-[22px] font-bold leading-none">{p.puntajeLider}</span>
+            </div>
+            <span className="text-[9px] text-gray-500 dark:text-[#5a7a95]">/ 5</span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 pt-3 border-t border-black/[0.05] dark:border-white/[0.05] grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+            Líder encargado
+          </p>
+          <p className="text-[12px] text-gray-700 dark:text-[#8ab4cc] flex items-center gap-1.5">
+            <IconUser size={13} className="text-gray-400 shrink-0" />
+            {nombreLider(p)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+            Evaluación registrada
+          </p>
+          <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+            {p.puntajeLiderRegistradoEn ? fmtFechaHora(p.puntajeLiderRegistradoEn) : 'Sin fecha'}
+          </p>
+        </div>
+        {p.puntajeLiderComentario && (
+          <div className="sm:col-span-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+              Comentarios
+            </p>
+            <p className="text-[12px] text-gray-600 dark:text-[#8ab4cc] whitespace-pre-wrap leading-snug">
+              {p.puntajeLiderComentario}
+            </p>
+          </div>
+        )}
+        {p.puntajeLider == null && (
+          <div className="sm:col-span-2">
+            <p className="text-[11px] text-amber-700 dark:text-amber-400 italic">
+              Sin evaluación de liderazgo registrada.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <p className="text-[10.5px] text-[#185FA5] dark:text-[#5ba3d9] font-medium mt-3 text-right">
+        Ver detalle del proyecto →
+      </p>
     </div>
   );
 }

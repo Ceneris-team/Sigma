@@ -61,6 +61,10 @@ interface Proyecto {
   headcount?:        number;
   sede?:             { id: string; nombre: string; headcount: number; diasTraslado: number; diasInduccion: number };
   sedeNombre?:       string;
+  encargadoPersonalId?:       string | null;
+  puntajeLider?:              number | null;
+  puntajeLiderComentario?:  string | null;
+  puntajeLiderRegistradoEn?: string | null;
 }
 
 interface BloqueProyectado {
@@ -101,6 +105,48 @@ interface EquipoAsignadoItem {
 function fmt(fecha: string) {
   return new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {
     day: '2-digit', month: 'short', year: 'numeric',
+  });
+}
+
+function SelectorPuntajeLider({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number | null;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {[0, 1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(n)}
+          className={`min-w-[36px] h-9 px-2 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${
+            value === n
+              ? 'bg-amber-100 dark:bg-amber-950/50 border-amber-400 dark:border-amber-600 text-amber-800 dark:text-amber-300'
+              : 'bg-gray-50 dark:bg-white/[0.03] border-black/[0.08] dark:border-white/[0.08] text-gray-600 dark:text-[#7a9ab5] hover:border-amber-300'
+          }`}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function fmtFechaHora(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-PE', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -245,6 +291,13 @@ export default function DetalleProyectoPage({
   const [errorHc,          setErrorHc]          = useState('');
   const [exitoHc,          setExitoHc]          = useState('');
 
+  const [modalCerrarAbierto, setModalCerrarAbierto] = useState(false);
+  const [puntajeForm, setPuntajeForm] = useState<number | null>(null);
+  const [comentarioPuntaje, setComentarioPuntaje] = useState('');
+  const [guardandoCierre, setGuardandoCierre] = useState(false);
+  const [errorCierre, setErrorCierre] = useState('');
+  const [exitoCierre, setExitoCierre] = useState('');
+
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
     setFadingRecurso(true);
@@ -265,6 +318,7 @@ export default function DetalleProyectoPage({
         const proy    = await rProy.json();
         const bloques = await rBloques.json();
         setProyecto(proy);
+        setEncargadoPersonalId(proy.encargadoPersonalId ?? null);
         setHeadcountEdit(proy.headcount ?? proy.sede?.headcount ?? 0);
         setBloques(Array.isArray(bloques) ? bloques : []);
       } catch (e) {
@@ -343,6 +397,54 @@ export default function DetalleProyectoPage({
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
   const sedeEditable = proyecto && !['completado', 'cerrado'].includes(proyecto.estado);
+
+  const encargadoLider = useMemo(() => {
+    if (!encargadoPersonalId) return null;
+    const p = personalAsignado.find((x) => x.personalId === encargadoPersonalId);
+    return p ? `${p.apellidos}, ${p.nombres}` : null;
+  }, [encargadoPersonalId, personalAsignado]);
+
+  const enviarPuntajeLider = async (endpoint: 'cerrar' | 'puntaje-lider') => {
+    if (puntajeForm === null) {
+      setErrorCierre('Seleccione un puntaje entre 0 y 5.');
+      return;
+    }
+    setGuardandoCierre(true);
+    setErrorCierre('');
+    setExitoCierre('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/${endpoint}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          puntaje: puntajeForm,
+          comentario: comentarioPuntaje.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as { message?: string | string[] };
+        setErrorCierre(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'No se pudo registrar la evaluación.',
+        );
+        return;
+      }
+      const data = (await res.json()) as Proyecto;
+      setProyecto(data);
+      setModalCerrarAbierto(false);
+      setPuntajeForm(null);
+      setComentarioPuntaje('');
+      setExitoCierre(
+        endpoint === 'cerrar'
+          ? 'Proyecto cerrado y evaluación de liderazgo registrada.'
+          : 'Evaluación de liderazgo registrada.',
+      );
+    } catch {
+      setErrorCierre('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoCierre(false);
+    }
+  };
 
   const handleCambioSedeHeader = async (nuevaSedeId: string) => {
     const actual = proyecto?.sede?.id ?? proyecto?.sedeMineraId ?? '';
@@ -598,6 +700,9 @@ export default function DetalleProyectoPage({
   const sedeNombre         = proyecto.sede?.nombre ?? proyecto.sedeNombre ?? '—';
   const estadoCfg          = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
   const cronogramaActivado = bloques.length > 0;
+  const proyectoCerrado    = ['completado', 'cerrado'].includes(proyecto.estado);
+  const proyectoPuedeCerrar = ['activo', 'reprogramado'].includes(proyecto.estado);
+  const tienePuntajeLider  = proyecto.puntajeLider != null;
 
   const bloquesMostrar = editandoBloques && bloquesPreview.length > 0 ? bloquesPreview : bloques;
   const bloqueCampo    = bloquesMostrar.find(b => b.tipo_bloque === 'campo');
@@ -708,6 +813,124 @@ export default function DetalleProyectoPage({
             )}
           </div>
         </div>
+
+        {/* ── Req #15: Evaluación de liderazgo al cierre ─────────────────── */}
+        {(proyectoPuedeCerrar || (proyectoCerrado && !tienePuntajeLider) || tienePuntajeLider) && (
+          <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+            <div className="flex items-center gap-2 mb-2">
+              <IconStar size={14} className="text-amber-500" />
+              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+                Puntaje de liderazgo al cierre
+              </p>
+            </div>
+
+            {exitoCierre && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                {exitoCierre}
+              </div>
+            )}
+            {errorCierre && !modalCerrarAbierto && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                {errorCierre}
+              </div>
+            )}
+
+            {tienePuntajeLider ? (
+              <div className="rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/15 px-4 py-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[28px] font-bold text-amber-600 dark:text-amber-400 leading-none">
+                    {proyecto.puntajeLider}
+                  </span>
+                  <span className="text-[12px] text-gray-500 dark:text-[#5a7a95]">/ 5</span>
+                  {encargadoLider && (
+                    <span className="text-[11px] text-gray-500 dark:text-[#5a7a95] ml-1">
+                      — Líder: <strong className="text-gray-700 dark:text-[#8ab4cc]">{encargadoLider}</strong>
+                    </span>
+                  )}
+                </div>
+                {proyecto.puntajeLiderComentario && (
+                  <p className="text-[12px] text-gray-600 dark:text-[#8ab4cc] mt-2 whitespace-pre-wrap">
+                    {proyecto.puntajeLiderComentario}
+                  </p>
+                )}
+                {proyecto.puntajeLiderRegistradoEn && (
+                  <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-2">
+                    Registrado el {fmtFechaHora(proyecto.puntajeLiderRegistradoEn)}
+                  </p>
+                )}
+              </div>
+            ) : proyectoPuedeCerrar ? (
+              <div className="space-y-3">
+                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                  Al cerrar el proyecto registre la evaluación del liderazgo en campo (escala 0 a 5).
+                  {encargadoLider ? (
+                    <> Líder designado: <strong>{encargadoLider}</strong>.</>
+                  ) : (
+                    <> Designe primero un encargado en la sección de personal asignado.</>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorCierre('');
+                    setPuntajeForm(null);
+                    setComentarioPuntaje('');
+                    setModalCerrarAbierto(true);
+                  }}
+                  disabled={!encargadoPersonalId}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[11.5px] font-medium hover:opacity-90 disabled:opacity-50"
+                >
+                  <IconLock size={13} />
+                  Cerrar proyecto y evaluar liderazgo
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                  Proyecto cerrado sin evaluación registrada.
+                  {encargadoLider ? ` Líder: ${encargadoLider}.` : ' Sin líder designado.'}
+                </p>
+                {encargadoPersonalId && (
+                  <>
+                    <div>
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                        Puntaje (0 = muy deficiente, 5 = excelente)
+                      </label>
+                      <SelectorPuntajeLider
+                        value={puntajeForm}
+                        onChange={setPuntajeForm}
+                        disabled={guardandoCierre}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                        Comentario (opcional)
+                      </label>
+                      <textarea
+                        value={comentarioPuntaje}
+                        onChange={(e) => setComentarioPuntaje(e.target.value)}
+                        rows={2}
+                        maxLength={500}
+                        disabled={guardandoCierre}
+                        placeholder="Observaciones del cliente o del responsable de cierre..."
+                        className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void enviarPuntajeLider('puntaje-lider')}
+                      disabled={guardandoCierre || puntajeForm === null}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 text-white text-[11.5px] font-medium hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      {guardandoCierre && <IconLoader2 size={12} className="animate-spin" />}
+                      Registrar evaluación
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── Headcount del proyecto ─────────────────────────────────────── */}
         <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
@@ -1146,7 +1369,7 @@ export default function DetalleProyectoPage({
                     </label>
                     <select
                       value={encargadoPersonalId ?? ''}
-                      disabled={guardandoEncargado}
+                      disabled={guardandoEncargado || proyectoCerrado}
                       onChange={(e) => void handleDesignarEncargado(e.target.value)}
                       className="
                         w-full px-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
@@ -1259,6 +1482,79 @@ export default function DetalleProyectoPage({
           onClose={() => setModalPersonal(false)}
           onAsignado={() => { cargarPersonal(); setModalPersonal(false); }}
         />
+      )}
+
+      {modalCerrarAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-gray-200 dark:border-white/10 p-5 w-full max-w-md shadow-xl">
+            <h3 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] mb-1">
+              Cerrar proyecto y evaluar liderazgo
+            </h3>
+            <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] mb-4">
+              El proyecto pasará a estado <strong>Completado</strong>.
+              {encargadoLider ? (
+                <> Evalúe al líder <strong>{encargadoLider}</strong> (0 a 5).</>
+              ) : null}
+            </p>
+
+            {errorCierre && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                {errorCierre}
+              </div>
+            )}
+
+            <div className="space-y-3 mb-4">
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                  Puntaje de liderazgo (obligatorio)
+                </label>
+                <SelectorPuntajeLider
+                  value={puntajeForm}
+                  onChange={setPuntajeForm}
+                  disabled={guardandoCierre}
+                />
+              </div>
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  Comentario (opcional)
+                </label>
+                <textarea
+                  value={comentarioPuntaje}
+                  onChange={(e) => setComentarioPuntaje(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  disabled={guardandoCierre}
+                  placeholder="Observaciones del cliente sobre el liderazgo en campo..."
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={guardandoCierre}
+                onClick={() => {
+                  setModalCerrarAbierto(false);
+                  setErrorCierre('');
+                }}
+                className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardandoCierre || puntajeForm === null}
+                onClick={() => void enviarPuntajeLider('cerrar')}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+              >
+                {guardandoCierre && <IconLoader2 size={13} className="animate-spin" />}
+                <IconLock size={13} />
+                Confirmar cierre
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
