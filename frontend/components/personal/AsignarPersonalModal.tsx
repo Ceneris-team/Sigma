@@ -3,7 +3,7 @@
 // components/personal/AsignarPersonalModal.tsx
 // HU-14 / SM120: Modal para asignar personal disponible a un proyecto.
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   IconX,
   IconLoader2,
@@ -37,6 +37,110 @@ function getInitials(nombres = '', apellidos = '') {
   return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
 }
 
+function FilaTrabajador({
+  trabajador,
+  seleccionado,
+  onToggle,
+}: {
+  trabajador: PersonalElegibilidadItem;
+  seleccionado: boolean;
+  onToggle: (id: string, elegible: boolean) => void;
+}) {
+  const enDescanso = trabajador.enDescansoRegimen;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(trabajador.personalId, trabajador.elegible)}
+      disabled={!trabajador.elegible}
+      className={`
+        w-full text-left flex items-start gap-3 px-4 py-3 transition-colors border-b
+        border-black/[0.04] dark:border-white/[0.04] last:border-0
+        ${trabajador.elegible
+          ? seleccionado
+            ? 'bg-blue-50 dark:bg-[#0d2238] hover:bg-blue-50/80'
+            : enDescanso
+              ? 'bg-amber-50/30 dark:bg-amber-950/10 hover:bg-amber-50/50 cursor-pointer'
+              : 'hover:bg-gray-50 dark:hover:bg-white/[0.02] cursor-pointer'
+          : 'opacity-50 cursor-not-allowed bg-gray-50/50 dark:bg-white/[0.01]'
+        }
+      `}
+    >
+      <div className={`
+        w-4 h-4 mt-1 flex-shrink-0 rounded border transition-colors
+        ${trabajador.elegible
+          ? seleccionado
+            ? 'bg-[#185FA5] border-[#185FA5] flex items-center justify-center'
+            : 'border-gray-300 dark:border-white/[0.15]'
+          : 'border-gray-200 dark:border-white/[0.08] flex items-center justify-center'
+        }
+      `}>
+        {trabajador.elegible && seleccionado && <IconCheck size={10} className="text-white" />}
+        {!trabajador.elegible && <IconLock size={9} className="text-gray-400 dark:text-[#3d5a72]" />}
+      </div>
+
+      <div className={`
+        w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-[12px] font-semibold
+        ${trabajador.elegible
+          ? enDescanso
+            ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400'
+            : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+          : 'bg-gray-100 dark:bg-white/[0.05] text-gray-400 dark:text-[#3d5a72]'
+        }
+      `}>
+        {getInitials(trabajador.nombres, trabajador.apellidos)}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+            {trabajador.apellidos}, {trabajador.nombres}
+          </span>
+          {trabajador.cargo && (
+            <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              · {trabajador.cargo}
+            </span>
+          )}
+        </div>
+
+        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          DNI {trabajador.dni}
+        </p>
+
+        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+          {trabajador.estadoEmo && (
+            <span className={`
+              inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full
+              ${trabajador.elegible
+                ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400'
+                : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400'
+              }
+            `}>
+              {trabajador.elegible ? <IconShieldCheck size={9} /> : <IconShieldOff size={9} />}
+              {trabajador.estadoEmo}
+            </span>
+          )}
+
+          {enDescanso && trabajador.elegible && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full">
+              <IconAlertTriangle size={9} /> En descanso
+            </span>
+          )}
+        </div>
+
+        {!trabajador.elegible && trabajador.motivoBloqueo && (
+          <div className="flex items-center gap-1 mt-1.5">
+            <IconAlertTriangle size={10} className="text-amber-500 flex-shrink-0" />
+            <span className="text-[10.5px] text-amber-600 dark:text-amber-400 font-medium">
+              {trabajador.motivoBloqueo}
+            </span>
+          </div>
+        )}
+      </div>
+    </button>
+  );
+}
+
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function AsignarPersonalModal({
@@ -54,6 +158,7 @@ export default function AsignarPersonalModal({
   const [apiError, setApiError]             = useState('');
   const [advertencias, setAdvertencias]     = useState<Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }>>([]);
   const [exito, setExito]                   = useState(false);
+  const listaRef = useRef<HTMLDivElement>(null);
 
   // ── Cargar personal elegible ────────────────────────────────────────────────
   useEffect(() => {
@@ -98,15 +203,19 @@ export default function AsignarPersonalModal({
   const bloqueados = filtrados.filter((p) => !p.elegible);
 
   // ── Selección ───────────────────────────────────────────────────────────────
-  const togglePersonal = (id: string, elegible: boolean) => {
+  const togglePersonal = useCallback((id: string, elegible: boolean) => {
     if (!elegible) return;
+    const scrollTop = listaRef.current?.scrollTop ?? 0;
     setSeleccionados((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+    requestAnimationFrame(() => {
+      if (listaRef.current) listaRef.current.scrollTop = scrollTop;
+    });
+  }, []);
 
   const toggleTodos = () => {
     if (seleccionados.size === elegibles.length && elegibles.length > 0) {
@@ -161,110 +270,6 @@ export default function AsignarPersonalModal({
     }
   };
 
-  // ── Fila de trabajador ──────────────────────────────────────────────────────
-  const FilaTrabajador = ({ trabajador }: { trabajador: PersonalElegibilidadItem }) => {
-    const seleccionado = seleccionados.has(trabajador.personalId);
-    const enDescanso   = trabajador.enDescansoRegimen;
-
-    return (
-      <button
-        type="button"
-        onClick={() => togglePersonal(trabajador.personalId, trabajador.elegible)}
-        disabled={!trabajador.elegible}
-        className={`
-          w-full text-left flex items-start gap-3 px-4 py-3 transition-colors border-b
-          border-black/[0.04] dark:border-white/[0.04] last:border-0
-          ${trabajador.elegible
-            ? seleccionado
-              ? 'bg-blue-50 dark:bg-[#0d2238] hover:bg-blue-50/80'
-              : enDescanso
-                ? 'bg-amber-50/30 dark:bg-amber-950/10 hover:bg-amber-50/50 cursor-pointer'
-                : 'hover:bg-gray-50 dark:hover:bg-white/[0.02] cursor-pointer'
-            : 'opacity-50 cursor-not-allowed bg-gray-50/50 dark:bg-white/[0.01]'
-          }
-        `}
-      >
-        {/* Checkbox / candado */}
-        <div className={`
-          w-4 h-4 mt-1 flex-shrink-0 rounded border transition-colors
-          ${trabajador.elegible
-            ? seleccionado
-              ? 'bg-[#185FA5] border-[#185FA5] flex items-center justify-center'
-              : 'border-gray-300 dark:border-white/[0.15]'
-            : 'border-gray-200 dark:border-white/[0.08] flex items-center justify-center'
-          }
-        `}>
-          {trabajador.elegible && seleccionado && <IconCheck size={10} className="text-white" />}
-          {!trabajador.elegible && <IconLock size={9} className="text-gray-400 dark:text-[#3d5a72]" />}
-        </div>
-
-        {/* Avatar */}
-        <div className={`
-          w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-[12px] font-semibold
-          ${trabajador.elegible
-            ? enDescanso
-              ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400'
-              : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
-            : 'bg-gray-100 dark:bg-white/[0.05] text-gray-400 dark:text-[#3d5a72]'
-          }
-        `}>
-          {getInitials(trabajador.nombres, trabajador.apellidos)}
-        </div>
-
-        {/* Info principal */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
-              {trabajador.apellidos}, {trabajador.nombres}
-            </span>
-            {trabajador.cargo && (
-              <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                · {trabajador.cargo}
-              </span>
-            )}
-          </div>
-
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-            DNI {trabajador.dni}
-          </p>
-
-          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-            {/* Estado EMO */}
-            {trabajador.estadoEmo && (
-              <span className={`
-                inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full
-                ${trabajador.elegible
-                  ? 'bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-400'
-                  : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400'
-                }
-              `}>
-                {trabajador.elegible ? <IconShieldCheck size={9} /> : <IconShieldOff size={9} />}
-                {trabajador.estadoEmo}
-              </span>
-            )}
-
-            {/* Advertencia descanso */}
-            {enDescanso && trabajador.elegible && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full">
-                <IconAlertTriangle size={9} /> En descanso
-              </span>
-            )}
-          </div>
-
-          {/* Motivo de bloqueo */}
-          {!trabajador.elegible && trabajador.motivoBloqueo && (
-            <div className="flex items-center gap-1 mt-1.5">
-              <IconAlertTriangle size={10} className="text-amber-500 flex-shrink-0" />
-              <span className="text-[10.5px] text-amber-600 dark:text-amber-400 font-medium">
-                {trabajador.motivoBloqueo}
-              </span>
-            </div>
-          )}
-        </div>
-      </button>
-    );
-  };
-
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <div
@@ -317,7 +322,7 @@ export default function AsignarPersonalModal({
         </div>
 
         {/* Cuerpo — lista */}
-        <div className="flex-1 overflow-y-auto">
+        <div ref={listaRef} className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-[#3d5a72] text-[12px]">
               <IconLoader2 size={14} className="animate-spin" /> Cargando personal...
@@ -368,7 +373,14 @@ export default function AsignarPersonalModal({
                       </span>
                     )}
                   </button>
-                  {elegibles.map((p) => <FilaTrabajador key={p.personalId} trabajador={p} />)}
+                  {elegibles.map((p) => (
+                    <FilaTrabajador
+                      key={p.personalId}
+                      trabajador={p}
+                      seleccionado={seleccionados.has(p.personalId)}
+                      onToggle={togglePersonal}
+                    />
+                  ))}
                 </div>
               )}
 
@@ -380,7 +392,14 @@ export default function AsignarPersonalModal({
                       No elegibles ({bloqueados.length})
                     </span>
                   </div>
-                  {bloqueados.map((p) => <FilaTrabajador key={p.personalId} trabajador={p} />)}
+                  {bloqueados.map((p) => (
+                    <FilaTrabajador
+                      key={p.personalId}
+                      trabajador={p}
+                      seleccionado={seleccionados.has(p.personalId)}
+                      onToggle={togglePersonal}
+                    />
+                  ))}
                 </div>
               )}
             </>
