@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
@@ -15,6 +15,8 @@ import {
   IconPick,
   IconStar,
   IconUser,
+  IconSearch,
+  IconFilterOff,
 } from '@tabler/icons-react';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -63,6 +65,29 @@ const ESTADO_COLOR: Record<string, string> = {
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+type TabId = 'en_curso' | 'en_planificacion' | 'completados';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'en_curso', label: 'En curso' },
+  { id: 'en_planificacion', label: 'En planificación' },
+  { id: 'completados', label: 'Completados' },
+];
+
+function proyectoMatchesFilters(
+  p: { nombre: string; codigo: string | null; sedeNombre: string },
+  busqueda: string,
+  sede: string,
+): boolean {
+  const q = busqueda.trim().toLowerCase();
+  if (q) {
+    const nombre = p.nombre.toLowerCase();
+    const codigo = (p.codigo ?? '').toLowerCase();
+    if (!nombre.includes(q) && !codigo.includes(q)) return false;
+  }
+  if (sede && p.sedeNombre !== sede) return false;
+  return true;
+}
+
 type ProyectosState = { proyectos: Proyecto[]; loading: boolean; };
 
 const proyectoStore = (() => {
@@ -110,15 +135,23 @@ export default function CronogramaPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [completados, setCompletados] = useState<ProyectoCompletado[]>([]);
   const [loadingCompletados, setLoadingCompletados] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabId>('en_curso');
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroSede, setFiltroSede] = useState('');
 
   useEffect(() => {
     void proyectoStore.refresh();
     void (async () => {
       setLoadingCompletados(true);
       try {
-        const res = await fetch(`${API}/proyectos/completados`);
-        const data = await res.json();
+        const [resCompletados, resSedes] = await Promise.all([
+          fetch(`${API}/proyectos/completados`),
+          fetch(`${API}/sedes-mineras`),
+        ]);
+        const data = await resCompletados.json();
+        const dataSedes = await resSedes.json();
         setCompletados(Array.isArray(data) ? data : []);
+        setSedes(Array.isArray(dataSedes) ? dataSedes : []);
       } catch (e) {
         console.error(e);
         setCompletados([]);
@@ -162,6 +195,56 @@ export default function CronogramaPage() {
     }
   };
 
+  const proyectosEnCurso = useMemo(
+    () => proyectos.filter((p) => p.estado === 'activo' || p.estado === 'reprogramado'),
+    [proyectos],
+  );
+
+  const proyectosPlanificacion = useMemo(
+    () => proyectos.filter((p) => p.estado === 'en_planificacion'),
+    [proyectos],
+  );
+
+  const sedesFiltro = useMemo(
+    () => [...sedes].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    [sedes],
+  );
+
+  const filteredEnCurso = useMemo(
+    () => proyectosEnCurso.filter((p) => proyectoMatchesFilters(p, busqueda, filtroSede)),
+    [proyectosEnCurso, busqueda, filtroSede],
+  );
+
+  const filteredPlanificacion = useMemo(
+    () => proyectosPlanificacion.filter((p) => proyectoMatchesFilters(p, busqueda, filtroSede)),
+    [proyectosPlanificacion, busqueda, filtroSede],
+  );
+
+  const filteredCompletados = useMemo(
+    () => completados.filter((p) => proyectoMatchesFilters(p, busqueda, filtroSede)),
+    [completados, busqueda, filtroSede],
+  );
+
+  const hayFiltrosActivos = Boolean(busqueda.trim() || filtroSede);
+
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroSede('');
+  };
+
+  const tabCounts: Record<TabId, number> = {
+    en_curso: proyectosEnCurso.length,
+    en_planificacion: proyectosPlanificacion.length,
+    completados: completados.length,
+  };
+
+  const resultCount =
+    activeTab === 'en_curso'
+      ? filteredEnCurso.length
+      : activeTab === 'en_planificacion'
+        ? filteredPlanificacion.length
+        : filteredCompletados.length;
+
   return (
     <>
       <div className={`transition-all duration-200 ${modalOpen ? 'blur-sm pointer-events-none select-none' : ''}`}>
@@ -173,7 +256,7 @@ export default function CronogramaPage() {
               Cronograma
             </h1>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Proyectos activos, en planificación y historial de completados
+              Gestión de cronogramas por etapa del proyecto
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -187,61 +270,199 @@ export default function CronogramaPage() {
           </div>
         </div>
 
-        {/* Proyectos activos */}
-        <h2 className="text-[13px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide mb-3">
-          En curso
-        </h2>
-        {loading ? (
-          <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
-            <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
-          </div>
-        ) : proyectos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
-            <IconCalendar size={36} className="opacity-30" />
-            <p className="text-[13px]">No hay proyectos registrados aún.</p>
-            <p className="text-[12px] opacity-70">Crea el primero con el botón de arriba.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3">
-            {proyectos.map(p => (
-              <ProyectoCard
-                key={p.id}
-                proyecto={p}
-                onClick={() => handleCardClick(p)}
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-1 p-1 mb-4 rounded-xl bg-gray-100/80 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06]">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`
+                  flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all
+                  ${isActive
+                    ? 'bg-white dark:bg-[#0e1c2f] text-[#185FA5] dark:text-[#5ba3d9] shadow-sm border border-black/[0.06] dark:border-white/[0.08]'
+                    : 'text-gray-500 dark:text-[#5a7a95] hover:text-gray-700 dark:hover:text-[#8ab4cc]'
+                  }
+                `}
+              >
+                {tab.label}
+                <span
+                  className={`
+                    text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums
+                    ${isActive
+                      ? 'bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9]'
+                      : 'bg-black/[0.05] dark:bg-white/[0.06] text-gray-400 dark:text-[#3d5a72]'
+                    }
+                  `}
+                >
+                  {tabCounts[tab.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Filtros */}
+        <div className="mb-4 p-3 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07]">
+          <div className="flex flex-col lg:flex-row gap-2">
+            <div className="relative flex-1 min-w-0">
+              <IconSearch
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72] pointer-events-none"
               />
-            ))}
+              <input
+                type="text"
+                placeholder="Buscar por nombre o código SM-XXXX..."
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className={`
+                  w-full pl-9 pr-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
+                  text-gray-700 dark:text-[#7a9ab5]
+                  placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+                  border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]
+                  focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                `}
+              />
+            </div>
+
+            <select
+              value={filtroSede}
+              onChange={(e) => setFiltroSede(e.target.value)}
+              className={filterSelectCls()}
+            >
+              <option value="">Todas las sedes</option>
+              {sedesFiltro.map((sede) => (
+                <option key={sede.id} value={sede.nombre}>{sede.nombre}</option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={limpiarFiltros}
+              disabled={!hayFiltrosActivos}
+              className="
+                flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[12.5px] font-medium
+                border border-black/[0.08] dark:border-white/[0.08]
+                text-gray-500 dark:text-[#5a7a95]
+                hover:bg-gray-50 dark:hover:bg-white/[0.04]
+                disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent
+                transition-colors whitespace-nowrap
+              "
+            >
+              <IconFilterOff size={14} />
+              Limpiar filtros
+            </button>
           </div>
+
+          <p className="mt-2 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            {hayFiltrosActivos
+              ? `${resultCount} resultado${resultCount !== 1 ? 's' : ''} en esta sección`
+              : `${resultCount} proyecto${resultCount !== 1 ? 's' : ''} en esta sección`}
+          </p>
+        </div>
+
+        {/* Contenido por tab */}
+        {activeTab === 'en_curso' && (
+          <>
+            {loading ? (
+              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+                <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
+              </div>
+            ) : proyectosEnCurso.length === 0 ? (
+              <EmptyState
+                icon={<IconCalendar size={36} className="opacity-30" />}
+                title="No hay proyectos en curso."
+                subtitle="Los proyectos activos o reprogramados aparecerán aquí."
+              />
+            ) : filteredEnCurso.length === 0 ? (
+              <EmptyState
+                icon={<IconSearch size={32} className="opacity-30" />}
+                title="Ningún proyecto coincide con los filtros."
+                subtitle='Prueba otro criterio o pulsa "Limpiar filtros".'
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3">
+                {filteredEnCurso.map((p) => (
+                  <ProyectoCard
+                    key={p.id}
+                    proyecto={p}
+                    onClick={() => handleCardClick(p)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
 
-        {/* Proyectos completados */}
-        <div className="mt-10 pt-8 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <h2 className="text-[13px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide mb-1">
-            Proyectos completados
-          </h2>
-          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-4">
-            Historial con evaluación de liderazgo al cierre (Req. #15)
-          </p>
+        {activeTab === 'en_planificacion' && (
+          <>
+            {loading ? (
+              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+                <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
+              </div>
+            ) : proyectosPlanificacion.length === 0 ? (
+              <EmptyState
+                icon={<IconCalendar size={36} className="opacity-30" />}
+                title="No hay proyectos en planificación."
+                subtitle="Crea uno nuevo y actívalo desde esta sección."
+              />
+            ) : filteredPlanificacion.length === 0 ? (
+              <EmptyState
+                icon={<IconSearch size={32} className="opacity-30" />}
+                title="Ningún proyecto coincide con los filtros."
+                subtitle='Prueba otro criterio o pulsa "Limpiar filtros".'
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3">
+                {filteredPlanificacion.map((p) => (
+                  <ProyectoCard
+                    key={p.id}
+                    proyecto={p}
+                    onClick={() => handleCardClick(p)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
 
-          {loadingCompletados ? (
-            <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
-              <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando completados...
-            </div>
-          ) : completados.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-32 gap-1 text-gray-400 dark:text-[#3d5a72] rounded-xl border border-dashed border-black/[0.08] dark:border-white/[0.08]">
-              <p className="text-[12px]">Aún no hay proyectos completados.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3">
-              {completados.map((p) => (
-                <ProyectoCompletadoCard
-                  key={p.id}
-                  proyecto={p}
-                  onClick={() => router.push(`/cronograma/${p.id}`)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+        {activeTab === 'completados' && (
+          <>
+            <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
+              Historial con evaluación de liderazgo al cierre (Req. #15)
+            </p>
+
+            {loadingCompletados ? (
+              <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
+                <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando completados...
+              </div>
+            ) : completados.length === 0 ? (
+              <EmptyState
+                dashed
+                title="Aún no hay proyectos completados."
+              />
+            ) : filteredCompletados.length === 0 ? (
+              <EmptyState
+                dashed
+                icon={<IconSearch size={32} className="opacity-30" />}
+                title="Ningún proyecto coincide con los filtros."
+                subtitle='Prueba otro criterio o pulsa "Limpiar filtros".'
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3">
+                {filteredCompletados.map((p) => (
+                  <ProyectoCompletadoCard
+                    key={p.id}
+                    proyecto={p}
+                    onClick={() => router.push(`/cronograma/${p.id}`)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Portal: overlay + modal */}
@@ -264,6 +485,40 @@ export default function CronogramaPage() {
       )}
     </>
   );
+}
+
+function EmptyState({
+  title,
+  subtitle,
+  icon,
+  dashed = false,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: React.ReactNode;
+  dashed?: boolean;
+}) {
+  return (
+    <div
+      className={`
+        flex flex-col items-center justify-center h-40 gap-2 text-gray-400 dark:text-[#3d5a72]
+        ${dashed ? 'rounded-xl border border-dashed border-black/[0.08] dark:border-white/[0.08]' : ''}
+      `}
+    >
+      {icon}
+      <p className="text-[13px]">{title}</p>
+      {subtitle && <p className="text-[12px] opacity-70 text-center max-w-sm px-4">{subtitle}</p>}
+    </div>
+  );
+}
+
+function filterSelectCls() {
+  return `
+    w-full lg:w-44 px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
+    text-gray-700 dark:text-[#7a9ab5]
+    border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]
+    focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+  `;
 }
 
 // ── Tarjeta de proyecto ───────────────────────────────────────────────────────
