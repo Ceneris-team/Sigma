@@ -76,3 +76,35 @@ export interface InformeVersion {
   aprobadoEn: string | null;
   createdAt: string;
 }
+
+export interface FilaResultado {
+  numero: number;
+  id: string;
+  fechaCampo: string;
+  areaEvaluado: string | null;
+  puestoEvaluado: string | null;
+  fuenteExposicion: string;
+  nombreEvaluado: string | null;
+  dniEvaluado: string | null;
+  valorMin: string | null;
+  valorMax: string | null;
+  valorPico: string | null;
+  valorTwa: string | null;
+  unidad: string;
+  limitePermisible: string | null;
+  superaLimite: boolean;
+}
+
+export interface ResultadosResponse {
+  proyecto: { id: string; nombre: string; codigo: string | null };
+  agente: { id: string; nombre: string; descripcion: string | null };
+  totalFichas: number;
+  fichasSuperaLimite: number;
+  resumenValores: {
+    valorMin: string | null;
+    valorMax: string | null;
+    valorPico: string | null;
+    valorTwa: string | null;
+  };
+  filas: FilaResultado[];
+}
