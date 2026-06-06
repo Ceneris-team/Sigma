@@ -61,6 +61,7 @@ export function RegistroInterrupcionTiempoReal({
   const [asignandoId, setAsignandoId] = useState<string | null>(null);
   const [asignadosOk, setAsignadosOk] = useState<Set<string>>(() => new Set());
   const [mensajeAsignacion, setMensajeAsignacion] = useState<string | null>(null);
+  const [toastNotificacion, setToastNotificacion] = useState<'ok' | 'error' | null>(null);
 
   const puedeRegistrar =
     usuario?.rol?.nombre === 'lider_proyecto' ||
@@ -260,6 +261,20 @@ export function RegistroInterrupcionTiempoReal({
     }
   }, []);
 
+  useEffect(() => {
+    if (!resultado) {
+      queueMicrotask(() => {
+        setToastNotificacion(null);
+      });
+      return;
+    }
+    queueMicrotask(() => {
+      setToastNotificacion(resultado.notificacionEnviada ? 'ok' : 'error');
+    });
+    const timer = window.setTimeout(() => setToastNotificacion(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [resultado]);
+
   const resetFormulario = () => {
     setResultado(null);
     setPreview(null);
@@ -269,10 +284,39 @@ export function RegistroInterrupcionTiempoReal({
     setPreviewIntentado(false);
     setAsignadosOk(new Set());
     setMensajeAsignacion(null);
+    setToastNotificacion(null);
   };
 
   return (
     <>
+      {toastNotificacion && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`
+            fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2
+            rounded-xl border px-4 py-2.5 text-[13px] font-medium shadow-lg
+            pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-200
+            ${toastNotificacion === 'ok'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/90 dark:text-emerald-300'
+              : 'border-red-200 bg-red-50 text-red-800 dark:border-red-800/50 dark:bg-red-950/90 dark:text-red-300'
+            }
+          `}
+        >
+          {toastNotificacion === 'ok' ? (
+            <>
+              <IconCheck size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+              Notificación enviada
+            </>
+          ) : (
+            <>
+              <IconAlertTriangle size={16} className="shrink-0 text-red-600 dark:text-red-400" />
+              Fallo al enviar notificación
+            </>
+          )}
+        </div>
+      )}
+
       {mounted && !puedeRegistrar && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
           Su rol ({usuario?.rol?.etiqueta ?? 'sin rol'}) no puede registrar ausencias urgentes.
@@ -449,13 +493,34 @@ export function RegistroInterrupcionTiempoReal({
             )}
 
             {resultado && (
-              <button
-                type="button"
-                onClick={resetFormulario}
-                className="w-full rounded-xl border border-slate-200 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#8ab4cc]"
-              >
-                Registrar otra ausencia
-              </button>
+              <div className="space-y-3">
+                <p
+                  className={`flex items-center gap-1.5 text-[12px] font-medium ${
+                    resultado.notificacionEnviada
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-red-700 dark:text-red-400'
+                  }`}
+                >
+                  {resultado.notificacionEnviada ? (
+                    <>
+                      <IconCheck size={14} className="shrink-0" />
+                      Notificación enviada
+                    </>
+                  ) : (
+                    <>
+                      <IconAlertTriangle size={14} className="shrink-0" />
+                      Fallo al enviar notificación
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFormulario}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#8ab4cc]"
+                >
+                  Registrar otra ausencia
+                </button>
+              </div>
             )}
           </form>
         </div>
@@ -518,30 +583,25 @@ export function RegistroInterrupcionTiempoReal({
               ausencia y proyecto(s) afectado(s).
             </p>
             {resultado && (
-              <div className="mt-3 space-y-1 text-[11px] font-medium">
+              <p
+                className={`mt-3 flex items-center gap-1.5 text-[11px] font-medium ${
+                  resultado.notificacionEnviada
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-red-700 dark:text-red-400'
+                }`}
+              >
                 {resultado.notificacionEnviada ? (
-                  <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                    <IconCheck size={14} />
-                    Correo enviado a {resultado.notificacionDestinatarios ?? 'destinatarios configurados'}
-                  </p>
+                  <>
+                    <IconCheck size={14} className="shrink-0" />
+                    Notificación enviada
+                  </>
                 ) : (
                   <>
-                    <p className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
-                      <IconAlertTriangle size={14} />
-                      Correo no enviado
-                    </p>
-                    {resultado.notificacionDestinatarios && (
-                      <p className="text-[10px] font-normal text-slate-600 dark:text-slate-400">
-                        Destino configurado: {resultado.notificacionDestinatarios}
-                      </p>
-                    )}
-                    <p className="text-[10px] font-normal text-red-700 dark:text-red-300">
-                      {resultado.notificacionError ??
-                        'Revise backend/.env (SMTP_* y ALERT_EMAIL_TO). .env.example no se usa en ejecución.'}
-                    </p>
+                    <IconAlertTriangle size={14} className="shrink-0" />
+                    Fallo al enviar notificación
                   </>
                 )}
-              </div>
+              </p>
             )}
           </div>
         </aside>
