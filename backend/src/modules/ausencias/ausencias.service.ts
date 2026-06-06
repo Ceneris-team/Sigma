@@ -6,7 +6,14 @@ import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { ausencias } from '../../db/schema/personal';
 import { usuarios, personal } from '../../db/schema/auth';
-import { proyectos, proyectoPersonal, cronogramaDias, cronogramaBloques } from '../../db/schema/proyectos';
+import {
+  clientes,
+  sedesMineras,
+  proyectos,
+  proyectoPersonal,
+  cronogramaDias,
+  cronogramaBloques,
+} from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { CrearAusenciaDto } from './dto/crear-ausencia.dto';
 import {
@@ -436,12 +443,17 @@ export class AusenciasService {
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
         fechaInicio: proyectos.fechaInicio,
         fechaFin: proyectos.fechaFin,
         estado: proyectos.estado,
+        clienteNombre: clientes.razonSocial,
+        proyectoSedeNombre: sedesMineras.nombre,
       })
       .from(proyectoPersonal)
       .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .where(
         and(
           eq(proyectoPersonal.personalId, personalId),

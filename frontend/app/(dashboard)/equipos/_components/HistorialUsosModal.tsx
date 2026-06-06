@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   IconX,
   IconLoader2,
@@ -34,7 +34,7 @@ export function HistorialUsosModal({ equipoId, onClose }: HistorialUsosModalProp
   const [proyecto, setProyecto] = useState('');
   const [observacionActiva, setObservacionActiva] = useState<HistorialUsoRow | null>(null);
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     setLoading(true);
     try {
       const res = await equiposService.getHistorialUsos(equipoId, {
@@ -50,11 +50,11 @@ export function HistorialUsosModal({ equipoId, onClose }: HistorialUsosModalProp
     } finally {
       setLoading(false);
     }
-  };
+  }, [equipoId, page, limit, desde, hasta, proyecto]);
 
   useEffect(() => {
     void Promise.resolve().then(() => cargar());
-  }, [equipoId, page]);
+  }, [cargar]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

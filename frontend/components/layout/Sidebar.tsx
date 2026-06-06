@@ -15,6 +15,7 @@ import {
   IconTarget,
   IconAlertTriangle,
   IconMail,
+  IconClock,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -92,6 +93,7 @@ const NAV_SECTIONS: NavSection[] = [
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
+      { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
