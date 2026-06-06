@@ -241,10 +241,13 @@ export default function InformesPage() {
     }
   };
 
-  const exportarFichasExcel = () => {
-    if (!proyectoId) return;
-    const q = `?proyecto_id=${encodeURIComponent(proyectoId)}`;
-    window.open(`${getApiUrl()}/monitoreo/fichas/export${q}`, '_blank');
+  const exportarFichasExcel = (scope: 'proyecto' | 'todos') => {
+    const base = `${getApiUrl()}/monitoreo/fichas/export`;
+    const url =
+      scope === 'proyecto' && proyectoId
+        ? `${base}?proyecto_id=${encodeURIComponent(proyectoId)}`
+        : base;
+    window.open(url, '_blank');
   };
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -318,16 +321,42 @@ export default function InformesPage() {
           Actualizar
         </button>
 
-        <button
-          type="button"
-          onClick={exportarFichasExcel}
-          disabled={!proyectoId || loadingProyectos}
-          className="flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-[12px] text-emerald-800 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors disabled:opacity-50"
-          title="Descargar fichas de campo del proyecto en Excel"
-        >
-          <IconDownload size={14} />
-          Exportar fichas Excel
-        </button>
+      </div>
+
+      {/* Exportación consolidada (HU-10) */}
+      <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50/40 dark:bg-emerald-950/15 px-4 py-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-[12.5px] font-semibold text-emerald-900 dark:text-emerald-300">
+              Exportación consolidada a Excel
+            </p>
+            <p className="text-[11px] text-emerald-800/80 dark:text-emerald-400/80 mt-0.5 max-w-xl">
+              Fichas ordenadas por área y fecha, con código secuencial. Alimenta la sección Resultados del informe técnico.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => exportarFichasExcel('proyecto')}
+              disabled={!proyectoId || loadingProyectos}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-500/40 bg-white dark:bg-[#0e1c2f] text-[11.5px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
+              title="Excel con todas las fichas del proyecto seleccionado"
+            >
+              <IconDownload size={14} />
+              Proyecto actual
+            </button>
+            <button
+              type="button"
+              onClick={() => exportarFichasExcel('todos')}
+              disabled={loadingProyectos}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 dark:bg-emerald-700 text-[11.5px] font-medium text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 transition-colors disabled:opacity-50"
+              title="Excel con fichas de todos los proyectos"
+            >
+              <IconDownload size={14} />
+              Todos los proyectos
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Loading */}

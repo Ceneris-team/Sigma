@@ -5,7 +5,7 @@ import {
   BadRequestException,
   forwardRef,
 } from '@nestjs/common';
-import { eq, desc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike } from 'drizzle-orm';
+import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -350,13 +350,20 @@ export class MonitoreoService {
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(desc(fichasMonitoreo.fechaCampo), desc(fichasMonitoreo.createdAt))
+      .orderBy(
+        asc(proyectos.nombre),
+        asc(sql`COALESCE(${fichasMonitoreo.areaEvaluado}, '')`),
+        desc(fichasMonitoreo.fechaCampo),
+        asc(agentesMonitoreo.nombre),
+        asc(fichasMonitoreo.createdAt),
+      )
       .limit(5000);
 
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Fichas de campo');
 
     sheet.columns = [
+      { header: 'N°', key: 'seq', width: 6 },
       { header: 'Fecha', key: 'fechaCampo', width: 12 },
       { header: 'Agente', key: 'agente', width: 22 },
       { header: 'Proyecto', key: 'proyecto', width: 28 },
@@ -379,7 +386,9 @@ export class MonitoreoService {
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
+    let seq = 0;
     for (const r of rows) {
+      seq += 1;
       const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
       const extraParts = [
         datos['descripcionTarea'],
@@ -390,6 +399,7 @@ export class MonitoreoService {
         .filter(Boolean)
         .map(String);
       sheet.addRow({
+        seq,
         fechaCampo: r.fechaCampo,
         agente: r.agenteNombre,
         proyecto: r.proyectoCodigo
@@ -423,10 +433,13 @@ export class MonitoreoService {
     };
 
     const buffer = await workbook.xlsx.writeBuffer();
-    const suffix = proyectoId ? proyectoId.slice(0, 8) : 'consolidado';
+    const fecha = new Date().toISOString().slice(0, 10);
+    const filename = proyectoId
+      ? `fichas-campo-proyecto-${fecha}.xlsx`
+      : `fichas-campo-todos-proyectos-${fecha}.xlsx`;
     return {
       buffer,
-      filename: `fichas-campo-${suffix}-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      filename,
       count: rows.length,
     };
   }
