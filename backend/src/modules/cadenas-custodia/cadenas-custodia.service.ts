@@ -17,9 +17,13 @@ import { equipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
 import {
   CadenasCustodiaPdfService,
+  type AgentesQuimicosFichaPdfData,
   type DosimetriaFichaPdfData,
+  type FlujoCalibracionPdf,
   type TareaMonitoreoPdf,
+  type TareaQuimicoPdf,
 } from './cadenas-custodia-pdf.service';
+import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -651,20 +655,309 @@ export class CadenasCustodiaService {
     };
   }
 
-  /** Regenera y devuelve el PDF FICHA DE CAMPO vinculado a una ficha dosimetría. */
+  /** Regenera y devuelve el PDF FICHA DE CAMPO (2 páginas) de una ficha de monitoreo. */
   async descargarPdfPorFicha(fichaId: string, generadoPor?: string) {
-    const [ficha] = await this.db
-      .select({ cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId, codigoCadena: fichasMonitoreo.codigoCadena })
+    const [row] = await this.db
+      .select({
+        cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
       .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
-    if (!ficha?.cadenaCustodiaId) {
+
+    if (!row) throw new NotFoundException('Ficha no encontrada');
+
+    const plantilla = plantillaFichaCampoPorAgente(row.agenteNombre ?? '');
+    if (!plantilla) {
+      throw new NotFoundException('Este agente no tiene plantilla de FICHA DE CAMPO.');
+    }
+
+    if (plantilla === 'agentes_quimicos') {
+      const payload = await this._armarPdfAgentesQuimicos(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarAgentesQuimicos(payload);
+      const slug = (payload.nombreColaborador ?? 'campo')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
+      };
+    }
+
+    if (!row.cadenaCustodiaId) {
       throw new NotFoundException(
         'Esta ficha aún no tiene FICHA DE CAMPO. Genérela desde Dosimetría → Guardar y generar reporte.',
       );
     }
     await this.regenerarPdfDesdeFicha(fichaId, generadoPor);
-    return this.descargarPdf(ficha.cadenaCustodiaId);
+    return this.descargarPdf(row.cadenaCustodiaId);
+  }
+
+  private async _armarPdfAgentesQuimicos(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<AgentesQuimicosFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
+
+    const [ctx] = await this.db
+      .select({
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        cliente: clientes.razonSocial,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const [bomba] = ficha.equipoId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
+
+    const calibradorId = (datos['calibradorEquipoId'] as string | undefined) ?? null;
+    const [calibrador] = calibradorId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, calibradorId))
+          .limit(1)
+      : [];
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horaIni = fmtHora(String(ficha.horaInicio));
+    const horaFin = fmtHora(String(ficha.horaFin));
+    const horario = `${horaIni} / ${horaFin}`;
+    const zona =
+      (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `AQ-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const epp = (datos['proteccionRespiratoria'] ?? {}) as Record<string, unknown>;
+    const cassettesRaw = datos['cassettes'];
+    const cassettes: Array<{ codigo: string; horaInicio: string; horaFin: string }> = Array.isArray(cassettesRaw)
+      ? cassettesRaw
+          .map((c) => {
+            const row = c as Record<string, unknown>;
+            return {
+              codigo: String(row['codigo'] ?? '').trim(),
+              horaInicio: fmtHora(String(row['horaInicio'] ?? '')),
+              horaFin: fmtHora(String(row['horaFin'] ?? '')),
+            };
+          })
+          .filter((c) => c.codigo || (c.horaInicio !== '—' && c.horaInicio) || (c.horaFin !== '—' && c.horaFin))
+      : [];
+    const cassetteLegacy = String(datos['codigoCassette'] ?? datos['cassette'] ?? '').trim();
+    if (!cassettes.length && cassetteLegacy) {
+      cassettes.push({ codigo: cassetteLegacy, horaInicio: horaIni, horaFin });
+    }
+    if (!cassettes.length) {
+      cassettes.push({ codigo: '—', horaInicio: horaIni, horaFin });
+    }
+
+    return {
+      codigoDocumento: 'SIGMA-PY-PR-01-F-09',
+      versionDocumento: '01',
+      fechaDocumento: '2025-01-15',
+      codigoEvaluacion,
+      agenteEvaluado: agente?.nombre ?? 'Sílice',
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      area: ficha.areaEvaluado,
+      zonaLabora: zona,
+      horarioTrabajo: horario,
+      bombaMarcaModelo: [bomba?.marca, bomba?.modelo].filter(Boolean).join(' / ') || '—',
+      bombaSerie: bomba?.serie ?? '—',
+      calibradorMarcaModelo: [calibrador?.marca, calibrador?.modelo].filter(Boolean).join(' / ') || '—',
+      calibradorSerie: calibrador?.serie ?? String(datos['serieCalibrador'] ?? '—'),
+      lmp: ficha.limitePermisible ?? (datos['lmp'] != null ? String(datos['lmp']) : null),
+      flujoEvaluacion:
+        (datos['flujoEvaluacion'] as string | undefined) ??
+        (datos['flujoMuestreo'] != null ? `${datos['flujoMuestreo']} l/min` : '2.5 l/min'),
+      tiempoExposicion:
+        (datos['tiempoExposicion'] as string | undefined) ??
+        this._calcHorasExposicion(horaIni, horaFin),
+      cassettes,
+      codigoCassette: cassettes[0]?.codigo ?? '—',
+      horaInicio: cassettes[0]?.horaInicio ?? horaIni,
+      horaFin: cassettes[0]?.horaFin ?? horaFin,
+      flujoPre: this._armarFlujoCalibracion(datos, 'pre'),
+      flujoPost: this._armarFlujoCalibracion(datos, 'post'),
+      flujoPromedio: this._calcFlujoPromedio(datos),
+      tareas: this._armarTareasQuimico(datos, horario, zona),
+      proteccionRespiratoria: {
+        cuentaRespirador: Boolean(epp['cuentaRespirador'] ?? datos['cuentaRespirador'] ?? false),
+        marcaModeloSerie: String(
+          epp['marcaModeloSerie'] ?? datos['respiradorMarca'] ?? datos['respiradorModelo'] ?? '—',
+        ),
+        frecuenciaCambio: String(epp['frecuenciaCambio'] ?? datos['respiradorFrecuencia'] ?? '—'),
+        filtroTipo: String(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
+        filtroCodigo: String(epp['filtroCodigo'] ?? datos['filtroCodigo'] ?? '—'),
+        filtroFrecuencia: String(epp['filtroFrecuencia'] ?? datos['filtroFrecuencia'] ?? '—'),
+        cuentaMascarilla: Boolean(epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false),
+      },
+      fuenteExposicion: String(
+        datos['fuenteExposicion'] ??
+          datos['fuenteRuido'] ??
+          datos['fuenteMaquina'] ??
+          ficha.puntoMonitoreo ??
+          '—',
+      ),
+      medidasControl: String(
+        datos['medidasControl'] ?? datos['observaciones'] ?? ficha.notasCampo ?? '—',
+      ),
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Responsable SOMA',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
+  private _armarFlujoCalibracion(
+    datos: Record<string, unknown>,
+    tipo: 'pre' | 'post',
+  ): FlujoCalibracionPdf {
+    const key = tipo === 'pre' ? 'flujoPre' : 'flujoPost';
+    const raw = datos[key];
+    if (raw && typeof raw === 'object') {
+      const o = raw as Record<string, unknown>;
+      return {
+        f1: String(o['f1'] ?? '—'),
+        f2: String(o['f2'] ?? '—'),
+        f3: String(o['f3'] ?? '—'),
+        promedio: String(o['promedio'] ?? '—'),
+      };
+    }
+
+    const base =
+      tipo === 'pre'
+        ? datos['precalibracion'] ?? datos['precalibracionFlujo']
+        : datos['postcalibracion'] ?? datos['postcalibracionFlujo'];
+    const val = base != null ? String(base) : '—';
+    return { f1: val, f2: '—', f3: '—', promedio: val };
+  }
+
+  private _calcFlujoPromedio(datos: Record<string, unknown>): string {
+    if (datos['flujoPromedio'] != null) return String(datos['flujoPromedio']);
+    const pre = this._armarFlujoCalibracion(datos, 'pre').promedio;
+    const post = this._armarFlujoCalibracion(datos, 'post').promedio;
+    const nPre = Number(pre.replace(',', '.'));
+    const nPost = Number(post.replace(',', '.'));
+    if (!Number.isNaN(nPre) && !Number.isNaN(nPost)) {
+      return ((nPre + nPost) / 2).toFixed(3);
+    }
+    if (!Number.isNaN(nPre)) return pre;
+    if (!Number.isNaN(nPost)) return post;
+    return '—';
+  }
+
+  private _armarTareasQuimico(
+    datos: Record<string, unknown>,
+    horarioDefault: string,
+    zonaDefault: string,
+  ): TareaQuimicoPdf[] {
+    const mayorIdx = Number(datos['mayorGeneracionIdx'] ?? 0) || null;
+    const raw = datos['tareasMonitoreo'];
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map((t, i) => {
+        const row = t as Record<string, unknown>;
+        const numero = Number(row['numero'] ?? i + 1);
+        const esMayor =
+          row['esMayorGeneracion'] === true ||
+          (mayorIdx != null && mayorIdx === numero) ||
+          row['mayorGeneracion'] === '✓' ||
+          row['mayorGeneracion'] === true;
+        return {
+          numero,
+          hora: String(row['hora'] ?? horarioDefault),
+          descripcion: String(row['descripcion'] ?? '—'),
+          mayorGeneracion: esMayor ? '✓' : '',
+          esMayorGeneracion: esMayor,
+          ubicacion: String(row['ubicacion'] ?? zonaDefault),
+        };
+      });
+    }
+
+    const descripcion = String(datos['descripcionTarea'] ?? '').trim();
+    const fuente = String(datos['fuenteExposicion'] ?? datos['fuenteRuido'] ?? datos['fuenteMaquina'] ?? '—');
+    if (descripcion) {
+      return [
+        {
+          numero: 1,
+          hora: horarioDefault,
+          descripcion,
+          mayorGeneracion: fuente,
+          esMayorGeneracion: false,
+          ubicacion: zonaDefault,
+        },
+      ];
+    }
+
+    return [
+      {
+        numero: 1,
+        hora: horarioDefault,
+        descripcion: '—',
+        mayorGeneracion: '—',
+        esMayorGeneracion: false,
+        ubicacion: zonaDefault,
+      },
+    ];
   }
 
   async descargarPdf(id: string) {

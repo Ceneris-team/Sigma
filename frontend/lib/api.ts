@@ -22,14 +22,35 @@ interface FetchOptions {
   isFormData?: boolean;
 }
 
+function formatApiMessage(message: unknown): string {
+  if (Array.isArray(message)) {
+    return message.map(String).filter(Boolean).join('. ');
+  }
+  if (typeof message === 'string' && message.trim()) {
+    return message;
+  }
+  return 'Error del servidor';
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
-    message: string,
+    message: unknown,
   ) {
-    super(message);
+    super(formatApiMessage(message));
     this.name = 'ApiError';
   }
+}
+
+/** Mensaje legible para errores de API u otras excepciones en formularios. */
+export function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    return err.message || fallback;
+  }
+  if (err instanceof Error && err.message.trim()) {
+    return err.message;
+  }
+  return fallback;
 }
 
 export async function apiFetch<T>(

@@ -68,7 +68,12 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
 }
 
 function RolBadge({ rol, firma }: { rol: string; firma?: FirmaRolResumen }) {
-  const label = rol === 'trabajador_evaluado' ? 'Trabajador' : 'SOMA';
+  const label =
+    rol === 'trabajador_evaluado'
+      ? 'Trabajador'
+      : rol === 'monitorista'
+        ? 'Monitorista'
+        : 'SOMA';
   const ok = firma?.estadoFirma === 'capturada' && !!firma.firmaImagenUrl;
   return (
     <span
@@ -129,6 +134,11 @@ function FichaCard({
           <p className="text-[10px] text-gray-400">Registrada: {fmtFecha(item.fichaCreada)}</p>
           <div className="flex flex-wrap gap-1.5 pt-1">
             <RolBadge rol="trabajador_evaluado" firma={item.firmas.trabajador_evaluado} />
+            {(item.firmas.monitorista ||
+              item.agenteNombre.toLowerCase().includes('sílice') ||
+              item.agenteNombre.toLowerCase().includes('silice')) && (
+              <RolBadge rol="monitorista" firma={item.firmas.monitorista} />
+            )}
             <RolBadge rol="soma" firma={item.firmas.soma} />
           </div>
         </div>

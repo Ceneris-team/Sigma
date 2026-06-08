@@ -374,11 +374,11 @@ export default function InformesPage() {
 
       {agentes.some((a) => a.soportaFichaCampo) && (
         <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-[12px] text-amber-900 dark:text-amber-200/90">
-          <p className="font-semibold mb-1">Dosimetría: dos tipos de PDF</p>
+          <p className="font-semibold mb-1">Dosimetría y Sílice: dos tipos de PDF</p>
           <p>
-            <strong>Informe técnico</strong> (botones Previsualizar / Generar / Descargar): resumen del proyecto.
-            <strong> Ficha de campo</strong> (botón con borde oscuro <strong>Fichas de campo PDF</strong>): plantilla
-            por trabajador, 2 páginas con firmas.
+            <strong>Informe técnico</strong> (Previsualizar / Generar / Descargar): resumen del proyecto.
+            <strong> Ficha de campo</strong> (<strong>Fichas de campo PDF</strong>): plantilla por trabajador de 2
+            páginas (dosimetría o agentes químicos según el agente).
           </p>
         </div>
       )}
@@ -740,7 +740,9 @@ export default function InformesPage() {
                   <div className="mt-3 pt-3 border-t border-[#0B2341]/15 dark:border-white/10 space-y-1.5">
                     {(item.fichasCampo?.length ?? 0) === 0 ? (
                       <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e] px-1">
-                        Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.
+                        {item.plantillaFichaCampo === 'agentes_quimicos'
+                          ? 'Sin fichas de campo. Registre evaluaciones en Campo → Sílice y vuelva aquí para abrir el PDF.'
+                          : 'Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.'}
                       </p>
                     ) : (
                       item.fichasCampo!.map((f) => (

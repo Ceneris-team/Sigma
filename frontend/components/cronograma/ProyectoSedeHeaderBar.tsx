@@ -21,6 +21,8 @@ interface ProyectoSedeApi {
 interface ProyectoSedeHeaderBarProps {
   proyectoId: string;
   label?: string;
+  /** En fichas de campo la sede es la del proyecto y no se puede cambiar. */
+  soloLectura?: boolean;
   onActualizado?: (sede: ProyectoSedeApi['sede']) => void;
 }
 
@@ -32,10 +34,12 @@ function aplicarProyectoSede(data: ProyectoSedeApi) {
 export function ProyectoSedeHeaderBar({
   proyectoId,
   label = 'Sede San Martín',
+  soloLectura = false,
   onActualizado,
 }: ProyectoSedeHeaderBarProps) {
   const [sedesCatalogo, setSedesCatalogo] = useState<SedeMineraAdmin[]>([]);
   const [sedeId, setSedeId] = useState('');
+  const [sedeNombre, setSedeNombre] = useState('');
   const [proyectoEstado, setProyectoEstado] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -58,6 +62,7 @@ export function ProyectoSedeHeaderBar({
         if (cancelled) return;
         const next = aplicarProyectoSede(data);
         setSedeId(next.sedeId);
+        setSedeNombre(next.sede?.nombre ?? '');
         setProyectoEstado(next.estado);
         setError('');
         onActualizado?.(next.sede);
@@ -105,6 +110,22 @@ export function ProyectoSedeHeaderBar({
       setGuardando(false);
     }
   };
+
+  if (soloLectura) {
+    return (
+      <div className="space-y-1">
+        <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 block">
+          {label}
+        </label>
+        <p className="px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300">
+          {sedeNombre || '—'}
+        </p>
+        <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+          Sede asignada al proyecto (no editable en ficha de campo).
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">

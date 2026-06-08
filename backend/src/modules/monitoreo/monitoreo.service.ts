@@ -32,6 +32,7 @@ import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { plantillaFichaCampoPorAgente } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -953,15 +954,33 @@ export class MonitoreoService {
     }
   }
 
-  private calcularEstadoCaptura(firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>) {
+  private calcularEstadoCaptura(
+    firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    agenteNombre?: string,
+  ) {
+    const requiereMonitorista = plantillaFichaCampoPorAgente(agenteNombre ?? '') === 'agentes_quimicos';
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
+    const monitorista = firmas.monitorista;
     const capT =
       trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
     const capS = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
-    if (capT && capS) return 'capturada' as const;
-    if (capT || capS) return 'parcial' as const;
+    const capM =
+      monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
+    const completo = requiereMonitorista ? capT && capS && capM : capT && capS;
+    if (completo) return 'capturada' as const;
+    if (capT || capS || (requiereMonitorista && capM)) return 'parcial' as const;
     return 'pendiente' as const;
+  }
+
+  private firmasCompletasParaAgente(
+    capturadas: { rol: string }[],
+    agenteNombre?: string,
+  ): boolean {
+    const requiereMonitorista = plantillaFichaCampoPorAgente(agenteNombre ?? '') === 'agentes_quimicos';
+    const roles = new Set(capturadas.map((f) => f.rol));
+    const base = roles.has('trabajador_evaluado') && roles.has('soma');
+    return requiereMonitorista ? base && roles.has('monitorista') : base;
   }
 
   async listarFirmasFicha(fichaId: string) {
@@ -1055,7 +1074,7 @@ export class MonitoreoService {
         proyectoNombre: f.proyectoNombre,
         agenteNombre: f.agenteNombre,
         firmas,
-        estadoCaptura: this.calcularEstadoCaptura(firmas),
+        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre),
       };
     });
 
@@ -1075,6 +1094,7 @@ export class MonitoreoService {
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         codigoCadena: fichasMonitoreo.codigoCadena,
+        datosAgente: fichasMonitoreo.datosAgente,
         agenteNombre: agentesMonitoreo.nombre,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
@@ -1090,11 +1110,48 @@ export class MonitoreoService {
 
     if (!rows.length) throw new NotFoundException('Ficha no encontrada');
     const firmas = await this.listarFirmasFicha(fichaId);
-    return { ficha: rows[0], firmas };
+    const ficha = rows[0];
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
+    return {
+      ficha: {
+        id: ficha.id,
+        fechaCampo: ficha.fechaCampo,
+        horaInicio: ficha.horaInicio,
+        horaFin: ficha.horaFin,
+        dniEvaluado: ficha.dniEvaluado,
+        nombreEvaluado: ficha.nombreEvaluado,
+        codigoCadena: ficha.codigoCadena,
+        agenteNombre: ficha.agenteNombre,
+        proyectoCodigo: ficha.proyectoCodigo,
+        proyectoNombre: ficha.proyectoNombre,
+        cadenaPdfUrl: ficha.cadenaPdfUrl,
+        cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
+        plantillaFichaCampo: plantilla,
+        requiereFirmaMonitorista: plantilla === 'agentes_quimicos',
+        monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
+      },
+      firmas,
+    };
   }
 
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto) {
-    const [ficha] = await this.assertFichaExiste(fichaId);
+    const [fichaRow] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (fichaRow.datosAgente ?? {}) as Record<string, unknown>;
+    const monitoristaDefault = (datosAgente['monitorista'] as string | undefined) ?? null;
     const ahora = new Date().toISOString();
     const roles = new Set<string>();
 
@@ -1107,11 +1164,12 @@ export class MonitoreoService {
       const url = guardarImagenFirmaPng(entrada.imagenBase64, fichaId, entrada.rolFirmante);
       const nombreFirmante =
         entrada.nombreFirmante?.trim() ||
-        (entrada.rolFirmante === 'trabajador_evaluado' ? ficha.nombreEvaluado : undefined) ||
+        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.nombreEvaluado : undefined) ||
+        (entrada.rolFirmante === 'monitorista' ? monitoristaDefault : undefined) ||
         null;
       const dniFirmante =
         entrada.dniFirmante?.trim() ||
-        (entrada.rolFirmante === 'trabajador_evaluado' ? ficha.dniEvaluado : null);
+        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.dniEvaluado : null);
 
       await this.db
         .insert(fichaFirmas)
@@ -1143,10 +1201,7 @@ export class MonitoreoService {
         and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
       );
 
-    if (
-      capturadas.some((f) => f.rol === 'trabajador_evaluado') &&
-      capturadas.some((f) => f.rol === 'soma')
-    ) {
+    if (this.firmasCompletasParaAgente(capturadas, fichaRow.agenteNombre ?? undefined)) {
       await this.db
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
@@ -1154,7 +1209,7 @@ export class MonitoreoService {
       try {
         await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
       } catch {
-        /* PDF opcional si no hay cadena */
+        /* PDF opcional si no hay cadena (p. ej. sílice) */
       }
     }
 
@@ -1162,19 +1217,50 @@ export class MonitoreoService {
   }
 
   async marcarFirmasPendiente(fichaId: string, dto: FirmasPendienteDto) {
-    const [ficha] = await this.assertFichaExiste(fichaId);
-    const pendientes = [
+    const [fichaRow] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (fichaRow.datosAgente ?? {}) as Record<string, unknown>;
+    const monitoristaNombre =
+      dto.nombreMonitorista?.trim() ||
+      (datosAgente['monitorista'] as string | undefined)?.trim() ||
+      null;
+
+    const pendientes: Array<{
+      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista';
+      nombreFirmante: string | null;
+      dniFirmante: string | null;
+    }> = [
       {
-        rolFirmante: 'trabajador_evaluado' as const,
-        nombreFirmante: ficha.nombreEvaluado,
-        dniFirmante: ficha.dniEvaluado,
+        rolFirmante: 'trabajador_evaluado',
+        nombreFirmante: fichaRow.nombreEvaluado,
+        dniFirmante: fichaRow.dniEvaluado,
       },
       {
-        rolFirmante: 'soma' as const,
+        rolFirmante: 'soma',
         nombreFirmante: dto.nombreSoma?.trim() || null,
         dniFirmante: null,
       },
     ];
+
+    if (plantillaFichaCampoPorAgente(fichaRow.agenteNombre ?? '') === 'agentes_quimicos') {
+      pendientes.push({
+        rolFirmante: 'monitorista',
+        nombreFirmante: monitoristaNombre,
+        dniFirmante: null,
+      });
+    }
 
     for (const p of pendientes) {
       await this.db
