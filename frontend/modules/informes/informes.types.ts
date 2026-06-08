@@ -18,8 +18,9 @@ export interface AgenteConFichas {
     estado: 'borrador' | 'en_revision' | 'aprobado';
     versionActual: number;
   } | null;
-  /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría). */
+  /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría, sílice). */
   soportaFichaCampo?: boolean;
+  plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | null;
   fichasCampo?: FichaCampoResumen[];
 }
 

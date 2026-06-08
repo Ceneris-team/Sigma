@@ -47,6 +47,76 @@ export interface ProteccionAuditivaPdf {
   usoConstante: boolean;
 }
 
+export interface FlujoCalibracionPdf {
+  f1: string;
+  f2: string;
+  f3: string;
+  promedio: string;
+}
+
+export interface TareaQuimicoPdf {
+  numero: number;
+  hora: string;
+  descripcion: string;
+  mayorGeneracion: string;
+  ubicacion: string;
+}
+
+export interface ProteccionRespiratoriaPdf {
+  cuentaRespirador: boolean;
+  marcaModeloSerie: string;
+  frecuenciaCambio: string;
+  filtroTipo: string;
+  filtroCodigo: string;
+  filtroFrecuencia: string;
+  cuentaMascarilla: boolean;
+}
+
+export interface AgentesQuimicosFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  agenteEvaluado: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  bombaMarcaModelo: string;
+  bombaSerie: string;
+  calibradorMarcaModelo: string;
+  calibradorSerie: string;
+  lmp: string | null;
+  flujoEvaluacion: string;
+  tiempoExposicion: string;
+  codigoCassette: string;
+  horaInicio: string;
+  horaFin: string;
+  flujoPre: FlujoCalibracionPdf;
+  flujoPost: FlujoCalibracionPdf;
+  flujoPromedio: string;
+  tareas: TareaQuimicoPdf[];
+  proteccionRespiratoria: ProteccionRespiratoriaPdf;
+  fuenteExposicion: string;
+  medidasControl: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+interface PieFichaPdfData {
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
 export interface DosimetriaFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -110,6 +180,26 @@ export class CadenasCustodiaPdfService {
         }
         doc.addPage();
         this._renderPagina2(doc, data);
+
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarAgentesQuimicos(data: AgentesQuimicosFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderQuimicoPagina1(doc, data);
+        doc.addPage();
+        this._renderQuimicoPagina2(doc, data);
 
         doc.end();
       } catch (e) {
@@ -201,6 +291,290 @@ export class CadenasCustodiaPdfService {
 
     y = this._drawFirmasDos(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
+  }
+
+  /* ── AGENTES QUÍMICOS (Sílice y similares) — 2 páginas ──────────────── */
+
+  private _renderQuimicoPagina1(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(doc, y, 'AGENTES QUÍMICOS', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
+    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
+    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawEquipoRow(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
+    y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
+    y = this._drawMuestreoQuimico(doc, y, d);
+    y = this._drawFlujoCalibracion(doc, y, d);
+    this._drawTareasQuimico(doc, y, d.tareas);
+  }
+
+  private _renderQuimicoPagina2(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
+    y += 6;
+    y = this._drawRow2(
+      doc,
+      y,
+      'FUENTE DE EXPOSICIÓN',
+      d.fuenteExposicion,
+      'MEDIDAS DE CONTROL / OBSERVACIONES',
+      d.medidasControl,
+      36,
+      56,
+    );
+    y = this._drawFirmasTres(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+  }
+
+  private _drawMuestreoQuimico(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
+    const headers = [
+      'AGENTE EVALUADO',
+      'L.M.P. (mg/m³)',
+      'FLUJO DE EVALUACIÓN',
+      'TIEMPO DE EXPOSICIÓN',
+      'CÓDIGO DE CASSETTE',
+      'HORA DE INICIO',
+      'HORA DE FINALIZACIÓN',
+    ];
+    const vals = [
+      d.agenteEvaluado,
+      d.lmp ? `${d.lmp}` : '—',
+      d.flujoEvaluacion,
+      d.tiempoExposicion,
+      d.codigoCassette,
+      d.horaInicio,
+      d.horaFin,
+    ];
+    const colW = USABLE_W / headers.length;
+    const headerH = 22;
+    const rowH = 24;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 3, { width: colW - 4, align: 'center' });
+      x += colW;
+    });
+    y += headerH;
+    x = PAGE.margin;
+    doc.font('Helvetica').fontSize(6.5);
+    vals.forEach((v, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+      doc.text(v || '—', x + 2, y + 6, { width: colW - 4, align: 'center', lineBreak: false });
+      x += colW;
+    });
+    return y + rowH;
+  }
+
+  private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
+    const cols = [
+      { title: 'TASA DE FLUJO DE PRE - CALIBRACIÓN (L/min)', data: d.flujoPre },
+      { title: 'TASA DE FLUJO DE POST - CALIBRACIÓN (L/min)', data: d.flujoPost },
+      { title: 'TASA DE FLUJO PROMEDIO (L/min)', data: null as FlujoCalibracionPdf | null, promedio: d.flujoPromedio },
+    ];
+    const colW = USABLE_W / 3;
+    const blockH = 62;
+    const titleH = 16;
+
+    cols.forEach((col, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, titleH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, colW, blockH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(col.title, x + 3, y + 3, { width: colW - 6, align: 'center' });
+
+      if (col.data) {
+        const rows: [string, string][] = [
+          ['F1', col.data.f1],
+          ['F2', col.data.f2],
+          ['F3', col.data.f3],
+          ['Promedio', col.data.promedio],
+        ];
+        let ry = y + titleH + 2;
+        doc.font('Helvetica').fontSize(6.5);
+        for (const [label, val] of rows) {
+          doc.font('Helvetica-Bold').fontSize(6);
+          doc.text(label, x + 4, ry, { width: 36 });
+          doc.font('Helvetica').fontSize(6.5);
+          doc.text(val || '—', x + 40, ry, { width: colW - 44 });
+          ry += 10;
+        }
+      } else {
+        doc.font('Helvetica-Bold').fontSize(14);
+        doc.text(col.promedio ?? '—', x + 4, y + titleH + 16, { width: colW - 8, align: 'center' });
+      }
+    });
+    return y + blockH;
+  }
+
+  private _drawTareasQuimico(doc: PDFKit.PDFDocument, y: number, tareas: TareaQuimicoPdf[]): number {
+    const headers = [
+      'N°',
+      'HORA',
+      'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO',
+      'MAYOR GENERACIÓN',
+      'ZONA / UBICACIÓN',
+    ];
+    const widths = [22, 52, USABLE_W - 22 - 52 - 88 - 88, 88, 88];
+    const headerH = 22;
+    const filas = 4;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    const rows = tareas.length >= filas
+      ? tareas.slice(0, filas)
+      : [
+          ...tareas,
+          ...Array.from({ length: filas - tareas.length }, (_, i) => ({
+            numero: tareas.length + i + 1,
+            hora: '',
+            descripcion: '',
+            mayorGeneracion: '',
+            ubicacion: '',
+          })),
+        ];
+
+    for (const row of rows) {
+      if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
+      const cells = [
+        String(row.numero),
+        row.hora || '',
+        row.descripcion || '',
+        row.mayorGeneracion || '',
+        row.ubicacion || '',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + TAREA_ROW_H).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 4, {
+          width: widths[i] - 4,
+          align: i === 0 ? 'center' : 'left',
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += TAREA_ROW_H;
+    }
+    return y;
+  }
+
+  private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
+    const checkSiNo = (si: boolean) => (si ? '☑ SI    ☐ NO' : '☐ SI    ☑ NO');
+
+    y = this._drawRow1(
+      doc,
+      y,
+      'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE',
+      checkSiNo(p.cuentaRespirador),
+      22,
+      24,
+    );
+    y = this._drawRow3(
+      doc,
+      y,
+      'MARCA/MODELO / N° SERIE',
+      p.marcaModeloSerie,
+      'FRECUENCIA DE CAMBIO',
+      p.frecuenciaCambio,
+      'FILTRO(S) O CARTUCHO(S) — TIPO',
+      p.filtroTipo,
+      30,
+    );
+    y = this._drawRow2(
+      doc,
+      y,
+      'CÓDIGO DE FILTRO / CARTUCHO',
+      p.filtroCodigo,
+      'FRECUENCIA DE CAMBIO DE FILTRO',
+      p.filtroFrecuencia,
+      24,
+      28,
+    );
+    y = this._drawRow1(doc, y, 'CUENTA Y USA MASCARILLA', checkSiNo(p.cuentaMascarilla), 22, 24);
+    return y;
+  }
+
+  private _drawFirmasTres(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center' });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, { width: colW - 8 });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8 });
+    });
+
+    return y + blockH;
   }
 
   private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string): number {
@@ -545,7 +919,7 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawPiePagina2(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
+  private _drawPiePagina2(doc: PDFKit.PDFDocument, d: PieFichaPdfData) {
     const lineY = PAGE.h - PAGE.margin - PIE_PAGINA2_H + 4;
     const notaY = lineY + 10;
     const metaY = notaY + 14;

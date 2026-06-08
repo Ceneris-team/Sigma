@@ -10,6 +10,10 @@ import { PdfGeneratorService, type InformePayload } from './services/pdf-generat
 import { MonitoreoService } from '../monitoreo/monitoreo.service';
 import { GenerarInformeDto, PrevisualizarInformeDto } from './dto/generar-informe.dto';
 import { AprobarInformeDto } from './dto/aprobar-informe.dto';
+import {
+  agenteSoportaFichaCampo,
+  plantillaFichaCampoPorAgente,
+} from '../cadenas-custodia/ficha-campo-agentes.constants';
 
 /* ── tablas de interés ─────────────────────────────────────────────────── */
 const {
@@ -334,7 +338,7 @@ export class InformesService {
           )
           .limit(1);
 
-        const esDosimetria = ag.nombre.toLowerCase().includes('dosimet');
+        const plantillaFicha = plantillaFichaCampoPorAgente(ag.nombre);
         let fichasCampo: {
           id: string;
           nombreEvaluado: string | null;
@@ -343,7 +347,7 @@ export class InformesService {
           codigoCadena: string | null;
         }[] = [];
 
-        if (esDosimetria) {
+        if (plantillaFicha === 'dosimetria') {
           fichasCampo = await this.db
             .select({
               id: fichasMonitoreo.id,
@@ -363,13 +367,28 @@ export class InformesService {
               ),
             )
             .orderBy(desc(fichasMonitoreo.fechaCampo));
+        } else if (plantillaFicha === 'agentes_quimicos') {
+          fichasCampo = await this.db
+            .select({
+              id: fichasMonitoreo.id,
+              nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+              dniEvaluado: fichasMonitoreo.dniEvaluado,
+              fechaCampo: fichasMonitoreo.fechaCampo,
+              codigoCadena: fichasMonitoreo.codigoCadena,
+            })
+            .from(fichasMonitoreo)
+            .where(
+              and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, ag.id)),
+            )
+            .orderBy(desc(fichasMonitoreo.fechaCampo));
         }
 
         return {
           agente: ag,
           fichasCount: Number(fichasCount[0]?.count || 0),
           informe: informeExistente || null,
-          soportaFichaCampo: esDosimetria,
+          soportaFichaCampo: agenteSoportaFichaCampo(ag.nombre),
+          plantillaFichaCampo: plantillaFicha,
           fichasCampo,
         };
       }),
