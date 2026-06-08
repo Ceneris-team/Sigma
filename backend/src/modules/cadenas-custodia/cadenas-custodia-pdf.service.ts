@@ -60,6 +60,13 @@ export interface TareaQuimicoPdf {
   descripcion: string;
   mayorGeneracion: string;
   ubicacion: string;
+  esMayorGeneracion?: boolean;
+}
+
+export interface CassetteMuestreoPdf {
+  codigo: string;
+  horaInicio: string;
+  horaFin: string;
 }
 
 export interface ProteccionRespiratoriaPdf {
@@ -94,6 +101,7 @@ export interface AgentesQuimicosFichaPdfData {
   lmp: string | null;
   flujoEvaluacion: string;
   tiempoExposicion: string;
+  cassettes: CassetteMuestreoPdf[];
   codigoCassette: string;
   horaInicio: string;
   horaFin: string;
@@ -325,7 +333,6 @@ export class CadenasCustodiaPdfService {
       'MEDIDAS DE CONTROL / OBSERVACIONES',
       d.medidasControl,
       36,
-      56,
     );
     y = this._drawFirmasTres(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
@@ -341,37 +348,53 @@ export class CadenasCustodiaPdfService {
       'HORA DE INICIO',
       'HORA DE FINALIZACIÓN',
     ];
-    const vals = [
-      d.agenteEvaluado,
-      d.lmp ? `${d.lmp}` : '—',
-      d.flujoEvaluacion,
-      d.tiempoExposicion,
-      d.codigoCassette,
-      d.horaInicio,
-      d.horaFin,
-    ];
+    const cassettes =
+      d.cassettes?.length
+        ? d.cassettes
+        : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
     const colW = USABLE_W / headers.length;
     const headerH = 22;
-    const rowH = 24;
+    const rowH = 22;
+    const totalH = headerH + rowH * cassettes.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
     let x = PAGE.margin;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH).stroke(COLORS.border);
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
       doc.text(h, x + 2, y + 3, { width: colW - 4, align: 'center' });
       x += colW;
     });
     y += headerH;
-    x = PAGE.margin;
-    doc.font('Helvetica').fontSize(6.5);
-    vals.forEach((v, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-      doc.text(v || '—', x + 2, y + 6, { width: colW - 4, align: 'center', lineBreak: false });
-      x += colW;
+
+    cassettes.forEach((cassette, rowIdx) => {
+      const vals =
+        rowIdx === 0
+          ? [
+              d.agenteEvaluado,
+              d.lmp ? `${d.lmp}` : '—',
+              d.flujoEvaluacion,
+              d.tiempoExposicion,
+              cassette.codigo || '—',
+              cassette.horaInicio || '—',
+              cassette.horaFin || '—',
+            ]
+          : ['', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
+
+      x = PAGE.margin;
+      doc.font('Helvetica').fontSize(6.5);
+      if (rowIdx > 0) {
+        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + USABLE_W, y).stroke(COLORS.border);
+      }
+      vals.forEach((v, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(v || '—', x + 2, y + 6, { width: colW - 4, align: 'center', lineBreak: false });
+        x += colW;
+      });
+      y += rowH;
     });
-    return y + rowH;
+    return y;
   }
 
   private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
@@ -448,6 +471,7 @@ export class CadenasCustodiaPdfService {
             hora: '',
             descripcion: '',
             mayorGeneracion: '',
+            esMayorGeneracion: false,
             ubicacion: '',
           })),
         ];
@@ -458,7 +482,7 @@ export class CadenasCustodiaPdfService {
         String(row.numero),
         row.hora || '',
         row.descripcion || '',
-        row.mayorGeneracion || '',
+        row.esMayorGeneracion || row.mayorGeneracion === '✓' ? '☑' : '☐',
         row.ubicacion || '',
       ];
       x = PAGE.margin;
@@ -678,17 +702,15 @@ export class CadenasCustodiaPdfService {
     l2: string,
     v2: string,
     minH = 28,
-    maxH = 34,
+    maxH?: number,
   ): number {
     const colW = USABLE_W / 2;
-    const h = Math.min(
-      Math.max(
-        this._cellHeight(doc, v1, colW - 8) + 16,
-        this._cellHeight(doc, v2, colW - 8) + 16,
-        minH,
-      ),
-      maxH,
+    const contentH = Math.max(
+      this._cellHeight(doc, v1, colW - 8) + 16,
+      this._cellHeight(doc, v2, colW - 8) + 16,
+      minH,
     );
+    const h = maxH != null ? Math.min(contentH, maxH) : contentH;
     doc.rect(PAGE.margin, y, colW, h).stroke(COLORS.border);
     doc.rect(PAGE.margin + colW, y, colW, h).stroke(COLORS.border);
     this._labelValue(doc, PAGE.margin, y, colW, l1, v1, h);
@@ -712,7 +734,11 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
     doc.text(label, x + 3, y + 3, { width: w - 6, height: labelH - 4, ellipsis: true });
     doc.font('Helvetica').fontSize(7.5);
-    doc.text(value || '—', x + 3, y + labelH + 1, { width: w - 6, height: valueH, ellipsis: true });
+    doc.text(value || '—', x + 3, y + labelH + 1, {
+      width: w - 6,
+      height: Math.max(valueH, cellH - labelH - 2),
+      lineBreak: true,
+    });
   }
 
   private _drawEquipoRow(
@@ -722,19 +748,14 @@ export class CadenasCustodiaPdfService {
     marcaModelo: string,
     serie: string,
   ): number {
-    const h = 28;
-    doc.rect(PAGE.margin, y, USABLE_W, h).stroke(COLORS.border);
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W * 0.38, h).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text(label, PAGE.margin + 3, y + 4, { width: USABLE_W * 0.36 });
-    doc.font('Helvetica').fontSize(7.5);
-    doc.text(marcaModelo || '—', PAGE.margin + USABLE_W * 0.38 + 4, y + 4, { width: USABLE_W * 0.38 });
-    doc.font('Helvetica-Bold').fontSize(6.5);
-    doc.text('N° DE SERIE', PAGE.margin + USABLE_W * 0.76 + 2, y + 4);
-    doc.font('Helvetica').fontSize(7.5);
-    doc.text(serie || '—', PAGE.margin + USABLE_W * 0.76 + 2, y + 14);
-    return y + h;
+    return this._drawRow2(
+      doc,
+      y,
+      label,
+      marcaModelo ?? '—',
+      'N° DE SERIE',
+      serie ?? '—',
+    );
   }
 
   private _drawTareasTable(doc: PDFKit.PDFDocument, y: number, tareas: TareaMonitoreoPdf[]): number {

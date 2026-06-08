@@ -119,7 +119,7 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
       >
         <canvas
           ref={canvasRef}
-          className="w-full h-44 touch-none cursor-crosshair block"
+          className="w-full h-52 touch-none cursor-crosshair block"
           onPointerDown={startDraw}
           onPointerMove={draw}
           onPointerUp={endDraw}

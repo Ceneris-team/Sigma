@@ -290,6 +290,11 @@ function CampoPageContent() {
         router.push(`/campo/dosimetria${qs}`);
         return;
       }
+      if (ag?.nombre === 'Sílice') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/silice${qs}`);
+        return;
+      }
       setAgenteId(nextId);
       limpiarEquipoAlCambiarAgente();
     },
@@ -306,6 +311,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/dosimetria${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'silice') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/silice${qs}`);
       return;
     }
     const nombre = SLUG_A_NOMBRE[slugAgenteUrl];
@@ -767,14 +778,14 @@ function CampoPageContent() {
             </select>
           </div>
           {proyectoId && apiOnline ? (
-            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" />
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
           ) : proyectoId && !apiOnline ? (
             <p className="text-[10px] text-amber-700 dark:text-amber-400">
               Modo offline: la sede del proyecto no se puede cambiar sin conexión.
             </p>
           ) : (
             <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-              Seleccione un proyecto para ver y cambiar la sede (8 sedes San Martín).
+              Seleccione un proyecto para ver la sede asignada al proyecto.
             </p>
           )}
         </div>

@@ -24,6 +24,8 @@ import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { MonitoreoSiliceService } from './monitoreo-silice.service';
+import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -39,6 +41,7 @@ export class MonitoreoController {
   constructor(
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
+    private readonly siliceService: MonitoreoSiliceService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -95,6 +98,22 @@ export class MonitoreoController {
   guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.dosimetriaService.guardar(dto, usuarioId);
+  }
+
+  @Get('silice/prefill')
+  prefillSilice(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/silice')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
   }
 
   /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */

@@ -774,6 +774,26 @@ export class CadenasCustodiaService {
       `AQ-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
 
     const epp = (datos['proteccionRespiratoria'] ?? {}) as Record<string, unknown>;
+    const cassettesRaw = datos['cassettes'];
+    const cassettes: Array<{ codigo: string; horaInicio: string; horaFin: string }> = Array.isArray(cassettesRaw)
+      ? cassettesRaw
+          .map((c) => {
+            const row = c as Record<string, unknown>;
+            return {
+              codigo: String(row['codigo'] ?? '').trim(),
+              horaInicio: fmtHora(String(row['horaInicio'] ?? '')),
+              horaFin: fmtHora(String(row['horaFin'] ?? '')),
+            };
+          })
+          .filter((c) => c.codigo || (c.horaInicio !== '—' && c.horaInicio) || (c.horaFin !== '—' && c.horaFin))
+      : [];
+    const cassetteLegacy = String(datos['codigoCassette'] ?? datos['cassette'] ?? '').trim();
+    if (!cassettes.length && cassetteLegacy) {
+      cassettes.push({ codigo: cassetteLegacy, horaInicio: horaIni, horaFin });
+    }
+    if (!cassettes.length) {
+      cassettes.push({ codigo: '—', horaInicio: horaIni, horaFin });
+    }
 
     return {
       codigoDocumento: 'SIGMA-PY-PR-01-F-09',
@@ -781,7 +801,7 @@ export class CadenasCustodiaService {
       fechaDocumento: '2025-01-15',
       codigoEvaluacion,
       agenteEvaluado: agente?.nombre ?? 'Sílice',
-      empresa: ctx?.cliente ?? ctx?.proyectoNombre ?? '—',
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -801,15 +821,16 @@ export class CadenasCustodiaService {
       tiempoExposicion:
         (datos['tiempoExposicion'] as string | undefined) ??
         this._calcHorasExposicion(horaIni, horaFin),
-      codigoCassette: String(datos['codigoCassette'] ?? datos['cassette'] ?? '—'),
-      horaInicio: horaIni,
-      horaFin,
+      cassettes,
+      codigoCassette: cassettes[0]?.codigo ?? '—',
+      horaInicio: cassettes[0]?.horaInicio ?? horaIni,
+      horaFin: cassettes[0]?.horaFin ?? horaFin,
       flujoPre: this._armarFlujoCalibracion(datos, 'pre'),
       flujoPost: this._armarFlujoCalibracion(datos, 'post'),
       flujoPromedio: this._calcFlujoPromedio(datos),
       tareas: this._armarTareasQuimico(datos, horario, zona),
       proteccionRespiratoria: {
-        cuentaRespirador: Boolean(epp['cuentaRespirador'] ?? datos['cuentaRespirador'] ?? true),
+        cuentaRespirador: Boolean(epp['cuentaRespirador'] ?? datos['cuentaRespirador'] ?? false),
         marcaModeloSerie: String(
           epp['marcaModeloSerie'] ?? datos['respiradorMarca'] ?? datos['respiradorModelo'] ?? '—',
         ),
@@ -890,15 +911,23 @@ export class CadenasCustodiaService {
     horarioDefault: string,
     zonaDefault: string,
   ): TareaQuimicoPdf[] {
+    const mayorIdx = Number(datos['mayorGeneracionIdx'] ?? 0) || null;
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
         const row = t as Record<string, unknown>;
+        const numero = Number(row['numero'] ?? i + 1);
+        const esMayor =
+          row['esMayorGeneracion'] === true ||
+          (mayorIdx != null && mayorIdx === numero) ||
+          row['mayorGeneracion'] === '✓' ||
+          row['mayorGeneracion'] === true;
         return {
-          numero: Number(row['numero'] ?? i + 1),
+          numero,
           hora: String(row['hora'] ?? horarioDefault),
           descripcion: String(row['descripcion'] ?? '—'),
-          mayorGeneracion: String(row['mayorGeneracion'] ?? row['fuente'] ?? '—'),
+          mayorGeneracion: esMayor ? '✓' : '',
+          esMayorGeneracion: esMayor,
           ubicacion: String(row['ubicacion'] ?? zonaDefault),
         };
       });
@@ -913,6 +942,7 @@ export class CadenasCustodiaService {
           hora: horarioDefault,
           descripcion,
           mayorGeneracion: fuente,
+          esMayorGeneracion: false,
           ubicacion: zonaDefault,
         },
       ];
@@ -924,6 +954,7 @@ export class CadenasCustodiaService {
         hora: horarioDefault,
         descripcion: '—',
         mayorGeneracion: '—',
+        esMayorGeneracion: false,
         ubicacion: zonaDefault,
       },
     ];

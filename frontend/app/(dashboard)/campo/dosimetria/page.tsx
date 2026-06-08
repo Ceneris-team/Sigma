@@ -653,10 +653,10 @@ function DosimetriaForm() {
             </select>
           </div>
           {proyectoId ? (
-            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" />
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
           ) : (
             <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
-              Seleccione un proyecto para ver y cambiar la sede (8 sedes San Martín).
+              Seleccione un proyecto para ver la sede asignada al proyecto.
             </p>
           )}
         </div>
