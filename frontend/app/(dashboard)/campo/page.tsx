@@ -315,6 +315,26 @@ function CampoPageContent() {
         router.push(`/campo/particulas-respirables${qs}`);
         return;
       }
+      if (ag?.nombre === 'Humos Metálicos') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/humos-metalicos${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Gases') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/gases${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Vibración Mano Brazo') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/vibracion-mano-brazo${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Vibración Cuerpo Completo') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/vibracion-cuerpo-completo${qs}`);
+        return;
+      }
       setAgenteId(nextId);
       limpiarEquipoAlCambiarAgente();
     },
@@ -349,6 +369,30 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/particulas-respirables${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'humos-metalicos') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/humos-metalicos${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'gases') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/gases${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'vibracion-mano-brazo') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/vibracion-mano-brazo${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'vibracion-cuerpo-completo') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/vibracion-cuerpo-completo${qs}`);
       return;
     }
     const nombre = SLUG_A_NOMBRE[slugAgenteUrl];

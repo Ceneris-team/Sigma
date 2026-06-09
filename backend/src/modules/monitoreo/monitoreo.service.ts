@@ -32,7 +32,10 @@ import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
-import { plantillaFichaCampoPorAgente } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import {
+  plantillaFichaCampoPorAgente,
+  requiereFirmaMonitoristaPlantilla,
+} from '../cadenas-custodia/ficha-campo-agentes.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -171,42 +174,32 @@ export class MonitoreoService {
     if (prefix.length > 8) {
       throw new BadRequestException('El DNI debe tener como máximo 8 dígitos');
     }
+    if (!proyectoId?.trim()) {
+      throw new BadRequestException('Seleccione un proyecto para buscar trabajadores.');
+    }
 
     const baseWhere = and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`));
 
-    const rows = proyectoId
-      ? await this.db
-          .select({
-            id: personal.id,
-            dni: personal.dni,
-            nombres: personal.nombres,
-            apellidos: personal.apellidos,
-            cargo: personal.cargo,
-          })
-          .from(personal)
-          .innerJoin(
-            proyectoPersonal,
-            and(
-              eq(proyectoPersonal.personalId, personal.id),
-              eq(proyectoPersonal.proyectoId, proyectoId),
-              isNull(proyectoPersonal.fechaDesasignacion),
-            ),
-          )
-          .where(baseWhere)
-          .orderBy(personal.dni)
-          .limit(25)
-      : await this.db
-          .select({
-            id: personal.id,
-            dni: personal.dni,
-            nombres: personal.nombres,
-            apellidos: personal.apellidos,
-            cargo: personal.cargo,
-          })
-          .from(personal)
-          .where(baseWhere)
-          .orderBy(personal.dni)
-          .limit(25);
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+      })
+      .from(personal)
+      .innerJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .where(baseWhere)
+      .orderBy(personal.dni)
+      .limit(25);
 
     return rows.map((r) => ({
       ...r,
@@ -1034,7 +1027,7 @@ export class MonitoreoService {
     agenteNombre?: string,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
-    const requiereMonitorista = plantilla === 'agentes_quimicos' || plantilla === 'sonometria';
+    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
@@ -1057,7 +1050,7 @@ export class MonitoreoService {
     agenteNombre?: string,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
-    const requiereMonitorista = plantilla === 'agentes_quimicos' || plantilla === 'sonometria';
+    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
     const roles = new Set(capturadas.map((f) => f.rol));
     if (plantilla === 'sonometria') {
       return roles.has('soma') && roles.has('monitorista');
@@ -1211,7 +1204,7 @@ export class MonitoreoService {
         cadenaPdfUrl: ficha.cadenaPdfUrl,
         cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
         plantillaFichaCampo: plantilla,
-        requiereFirmaMonitorista: plantilla === 'agentes_quimicos' || plantilla === 'sonometria',
+        requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
       },
       firmas,
@@ -1348,7 +1341,7 @@ export class MonitoreoService {
       dniFirmante: null,
     });
 
-    if (plantillaPend === 'agentes_quimicos' || plantillaPend === 'sonometria') {
+    if (requiereFirmaMonitoristaPlantilla(plantillaPend)) {
       pendientes.push({
         rolFirmante: 'monitorista',
         nombreFirmante: monitoristaNombre,

@@ -13,7 +13,7 @@ import {
 
 export class GuardarFichaSonometriaDto {
   @IsIn(['borrador', 'firmas'])
-  accion?: 'borrador' | 'firmas';
+  accion: 'borrador' | 'firmas';
 
   @IsOptional()
   @IsUUID()
@@ -25,8 +25,9 @@ export class GuardarFichaSonometriaDto {
   codigoCadena?: string;
 
   @IsUUID()
-  proyectoId?: string;
+  proyectoId: string;
 
+  @IsOptional()
   @IsUUID()
   equipoId?: string;
 
@@ -35,16 +36,16 @@ export class GuardarFichaSonometriaDto {
   calibradorEquipoId?: string;
 
   @IsUUID()
-  agenteId?: string;
+  agenteId: string;
 
   @IsDateString()
-  fechaCampo?: string;
+  fechaCampo: string;
 
   @Matches(/^\d{2}:\d{2}$/)
-  horaInicio?: string;
+  horaInicio: string;
 
   @Matches(/^\d{2}:\d{2}$/)
-  horaFin?: string;
+  horaFin: string;
 
   @IsOptional()
   @IsString()
@@ -79,5 +80,5 @@ export class GuardarFichaSonometriaDto {
   notasCampo?: string;
 
   @IsObject()
-  datosAgente?: Record<string, unknown>;
+  datosAgente: Record<string, unknown>;
 }

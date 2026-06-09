@@ -369,7 +369,14 @@ export class InformesService {
               ),
             )
             .orderBy(desc(fichasMonitoreo.fechaCampo));
-        } else if (plantillaFicha === 'agentes_quimicos' || plantillaFicha === 'sonometria') {
+        } else if (
+          plantillaFicha === 'agentes_quimicos' ||
+          plantillaFicha === 'humos_metalicos' ||
+          plantillaFicha === 'gases' ||
+          plantillaFicha === 'sonometria' ||
+          plantillaFicha === 'vibracion_mano_brazo' ||
+          plantillaFicha === 'vibracion_cuerpo_completo'
+        ) {
           fichasCampo = await this.db
             .select({
               id: fichasMonitoreo.id,

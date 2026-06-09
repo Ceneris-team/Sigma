@@ -64,6 +64,8 @@ interface CassetteRow {
 
 interface TareaRow {
   hora: string;
+  horaInicio: string;
+  horaFin: string;
   descripcion: string;
   mayorGeneracion: string;
   ubicacion: string;
@@ -80,6 +82,8 @@ function filasCassetteVacias(cantidad = 1): CassetteRow[] {
 function filasTareaVacias(): TareaRow[] {
   return Array.from({ length: MAX_TAREAS }, () => ({
     hora: '',
+    horaInicio: '',
+    horaFin: '',
     descripcion: '',
     mayorGeneracion: '',
     ubicacion: '',
@@ -151,6 +155,9 @@ function promedioFlujo(...vals: string[]): string | undefined {
 const DNI_MAX_DIGITOS = 8;
 
 export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCampoConfig }) {
+  const esHumos = config.variant === 'humos_metalicos';
+  const requiereLmp = config.requiereLmp !== false;
+  const muestraTwa = config.muestraTwa !== false;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
@@ -221,6 +228,10 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [flujoPost3, setFlujoPost3] = useState('');
   const [tareas, setTareas] = useState<TareaRow[]>(() => filasTareaVacias());
 
+  const [materialAporte, setMaterialAporte] = useState('');
+  const [metalBase, setMetalBase] = useState('');
+  const [tareaMonitoreo, setTareaMonitoreo] = useState('');
+
   const [cuentaRespirador, setCuentaRespirador] = useState<boolean | null>(null);
   const [respiradorMarcaModelo, setRespiradorMarcaModelo] = useState('');
   const [respiradorFrecuencia, setRespiradorFrecuencia] = useState('');
@@ -231,6 +242,8 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [cuentaMascarilla, setCuentaMascarilla] = useState<boolean | null>(null);
   const [mascarillaModelo, setMascarillaModelo] = useState('');
   const [mascarillaFrecuencia, setMascarillaFrecuencia] = useState('');
+  const [cuentaCaretaSoldar, setCuentaCaretaSoldar] = useState<boolean | null>(null);
+  const [caretaMarcaModelo, setCaretaMarcaModelo] = useState('');
 
   const [fuenteExposicion, setFuenteExposicion] = useState('');
   const [medidasControl, setMedidasControl] = useState('');
@@ -260,13 +273,21 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   };
 
   const armarTareasPayload = () =>
-    tareas.map((t, i) => ({
-      numero: i + 1,
-      hora: t.hora || horario,
-      descripcion: t.descripcion || '—',
-      mayorGeneracion: t.mayorGeneracion.trim() || '—',
-      ubicacion: t.ubicacion || ubicacion || '—',
-    }));
+    tareas.map((t, i) => {
+      const horaRango =
+        t.horaInicio.trim() && t.horaFin.trim()
+          ? `${t.horaInicio} - ${t.horaFin}`
+          : t.hora || horario;
+      return {
+        numero: i + 1,
+        hora: esHumos ? horaRango : t.hora || horario,
+        horaInicio: t.horaInicio || undefined,
+        horaFin: t.horaFin || undefined,
+        descripcion: t.descripcion || '—',
+        mayorGeneracion: esHumos ? undefined : t.mayorGeneracion.trim() || '—',
+        ubicacion: t.ubicacion || ubicacion || '—',
+      };
+    });
 
   const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
     if (!pid) return;
@@ -526,7 +547,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         empresa: EMPRESA_DEFAULT,
         monitorista: monitoristaNombre,
         ubicacion: ubicacion || undefined,
-        lmp: lmp ? Number(lmp) : undefined,
+        variant: config.variant ?? 'standard',
+        ...(requiereLmp && lmp ? { lmp: Number(lmp) } : {}),
+        ...(esHumos
+          ? {
+              materialAporte: materialAporte || undefined,
+              metalBase: metalBase || undefined,
+              tareaMonitoreo: tareaMonitoreo || undefined,
+            }
+          : {}),
         flujoEvaluacion: `${flujoEvaluacion} l/min`,
         flujoMuestreo: flujoEvaluacion,
         tiempoExposicion,
@@ -561,6 +590,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           cuentaMascarilla: cuentaMascarilla === true,
           mascarillaModelo: cuentaMascarilla === true ? mascarillaModelo || undefined : undefined,
           mascarillaFrecuencia: cuentaMascarilla === true ? mascarillaFrecuencia || undefined : undefined,
+          cuentaCaretaSoldar: cuentaCaretaSoldar === true,
+          caretaMarcaModeloSerie:
+            cuentaCaretaSoldar === true ? caretaMarcaModelo || undefined : undefined,
         },
         fuenteExposicion: fuenteExposicion || undefined,
         medidasControl: medidasControl || undefined,
@@ -578,7 +610,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     if (accion === 'firmas') {
       if (!dni.trim()) return 'Ingrese el DNI del trabajador.';
       if (!nombre.trim()) return 'Busque y seleccione un trabajador válido por DNI.';
-      if (!lmp.trim()) return 'L.M.P. (mg/m³) es obligatorio.';
+      if (requiereLmp && !lmp.trim()) return 'L.M.P. (mg/m³) es obligatorio.';
     }
     return null;
   };
@@ -844,22 +876,50 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Muestreo — {config.agenteNombre}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">L.M.P. (mg/m³) *</label>
-            <input type="number" step="0.001" value={lmp} onChange={(e) => setLmp(e.target.value)} className={inputCls} />
-          </div>
+          {esHumos && (
+            <>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Agente evaluado</label>
+                <input readOnly value="Humos metálicos" className={inputReadonly} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Material de aporte</label>
+                <input value={materialAporte} onChange={(e) => setMaterialAporte(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Metal base</label>
+                <input value={metalBase} onChange={(e) => setMetalBase(e.target.value)} className={inputCls} />
+              </div>
+            </>
+          )}
+          {requiereLmp && (
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">L.M.P. (mg/m³) *</label>
+              <input type="number" step="0.001" value={lmp} onChange={(e) => setLmp(e.target.value)} className={inputCls} />
+            </div>
+          )}
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Flujo evaluación (l/min)</label>
             <input type="number" step="0.1" value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de exposición</label>
+            <label className="text-[10.5px] text-gray-500 block mb-1">
+              {esHumos ? 'Tiempo de exposición/día' : 'Tiempo de exposición'}
+            </label>
             <input value={tiempoExposicion} onChange={(e) => setTiempoExposicion(e.target.value)} className={inputCls} />
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">TWA / resultado (mg/m³)</label>
-            <input type="number" step="0.001" value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} className={inputCls} />
-          </div>
+          {esHumos && (
+            <div className="sm:col-span-2">
+              <label className="text-[10.5px] text-gray-500 block mb-1">Tarea</label>
+              <input value={tareaMonitoreo} onChange={(e) => setTareaMonitoreo(e.target.value)} className={inputCls} />
+            </div>
+          )}
+          {muestraTwa && (
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">TWA / resultado (mg/m³)</label>
+              <input type="number" step="0.001" value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} className={inputCls} />
+            </div>
+          )}
         </div>
         <div className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex items-center justify-between gap-2">
@@ -947,15 +1007,26 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       {/* Tareas */}
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas del puesto monitoreado</h2>
-        <p className="text-[10px] text-gray-400">Complete las 4 tareas. Indique mayor generación como texto (ej. 7-12, 13-18).</p>
+        <p className="text-[10px] text-gray-400">
+          {esHumos
+            ? 'Complete las 4 tareas con hora de inicio y fin.'
+            : 'Complete las 4 tareas. Indique mayor generación como texto (ej. 7-12, 13-18).'}
+        </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-[11px] border-collapse">
             <thead>
               <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
-                <th className="p-2 border border-black/[0.08] w-24">Hora</th>
+                {esHumos ? (
+                  <>
+                    <th className="p-2 border border-black/[0.08] w-24">Inicio</th>
+                    <th className="p-2 border border-black/[0.08] w-24">Fin</th>
+                  </>
+                ) : (
+                  <th className="p-2 border border-black/[0.08] w-24">Hora</th>
+                )}
                 <th className="p-2 border border-black/[0.08]">Descripción</th>
-                <th className="p-2 border border-black/[0.08] w-32">Mayor generación</th>
+                {!esHumos && <th className="p-2 border border-black/[0.08] w-32">Mayor generación</th>}
                 <th className="p-2 border border-black/[0.08] w-36">Zona / ubicación</th>
               </tr>
             </thead>
@@ -965,14 +1036,35 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                 return (
                   <tr key={numero}>
                     <td className="p-2 border border-black/[0.08] text-center font-semibold">{String(numero).padStart(2, '0')}</td>
-                    <td className="p-1 border border-black/[0.08]">
-                      <input
-                        type="time"
-                        value={tarea.hora}
-                        onChange={(e) => actualizarTarea(idx, 'hora', e.target.value)}
-                        className={inputCls}
-                      />
-                    </td>
+                    {esHumos ? (
+                      <>
+                        <td className="p-1 border border-black/[0.08]">
+                          <input
+                            type="time"
+                            value={tarea.horaInicio}
+                            onChange={(e) => actualizarTarea(idx, 'horaInicio', e.target.value)}
+                            className={inputCls}
+                          />
+                        </td>
+                        <td className="p-1 border border-black/[0.08]">
+                          <input
+                            type="time"
+                            value={tarea.horaFin}
+                            onChange={(e) => actualizarTarea(idx, 'horaFin', e.target.value)}
+                            className={inputCls}
+                          />
+                        </td>
+                      </>
+                    ) : (
+                      <td className="p-1 border border-black/[0.08]">
+                        <input
+                          type="time"
+                          value={tarea.hora}
+                          onChange={(e) => actualizarTarea(idx, 'hora', e.target.value)}
+                          className={inputCls}
+                        />
+                      </td>
+                    )}
                     <td className="p-1 border border-black/[0.08]">
                       <input
                         value={tarea.descripcion}
@@ -981,14 +1073,16 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                         className={inputCls}
                       />
                     </td>
-                    <td className="p-1 border border-black/[0.08]">
-                      <input
-                        value={tarea.mayorGeneracion}
-                        onChange={(e) => actualizarTarea(idx, 'mayorGeneracion', e.target.value)}
-                        placeholder="Ej. 7-12"
-                        className={inputCls}
-                      />
-                    </td>
+                    {!esHumos && (
+                      <td className="p-1 border border-black/[0.08]">
+                        <input
+                          value={tarea.mayorGeneracion}
+                          onChange={(e) => actualizarTarea(idx, 'mayorGeneracion', e.target.value)}
+                          placeholder="Ej. 7-12"
+                          className={inputCls}
+                        />
+                      </td>
+                    )}
                     <td className="p-1 border border-black/[0.08]">
                       <input
                         value={tarea.ubicacion}
@@ -1065,6 +1159,19 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             </div>
           )}
         </div>
+
+        {esHumos && (
+          <div className="space-y-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+            <p className="text-[11px] text-gray-600 dark:text-gray-300">Careta para soldar</p>
+            <SiNoOpciones groupName="careta" valor={cuentaCaretaSoldar} onChange={setCuentaCaretaSoldar} />
+            {cuentaCaretaSoldar === true && (
+              <div className="pl-1 border-l-2 border-[#185FA5]/30">
+                <label className="text-[10.5px] text-gray-500 block mb-1">Marca / modelo / N° serie</label>
+                <input value={caretaMarcaModelo} onChange={(e) => setCaretaMarcaModelo(e.target.value)} className={inputCls} />
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Exposición */}

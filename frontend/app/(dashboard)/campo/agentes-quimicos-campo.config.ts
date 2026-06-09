@@ -5,6 +5,9 @@ export interface AgentesQuimicosCampoConfig {
   prefillEndpoint: string;
   saveEndpoint: string;
   informesAgenteLabel: string;
+  variant?: 'standard' | 'humos_metalicos';
+  requiereLmp?: boolean;
+  muestraTwa?: boolean;
 }
 
 export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
@@ -14,6 +17,9 @@ export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
   prefillEndpoint: '/monitoreo/silice/prefill',
   saveEndpoint: '/monitoreo/fichas/silice',
   informesAgenteLabel: 'Sílice',
+  variant: 'standard',
+  requiereLmp: true,
+  muestraTwa: true,
 };
 
 export const CONFIG_PARTICULAS_RESPIRABLES: AgentesQuimicosCampoConfig = {
@@ -23,4 +29,19 @@ export const CONFIG_PARTICULAS_RESPIRABLES: AgentesQuimicosCampoConfig = {
   prefillEndpoint: '/monitoreo/particulas-respirables/prefill',
   saveEndpoint: '/monitoreo/fichas/particulas-respirables',
   informesAgenteLabel: 'Partículas Respirables',
+  variant: 'standard',
+  requiereLmp: true,
+  muestraTwa: true,
+};
+
+export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {
+  agenteNombre: 'Humos Metálicos',
+  titulo: 'Agentes Químicos — Humos Metálicos',
+  defaultLmp: '',
+  prefillEndpoint: '/monitoreo/humos-metalicos/prefill',
+  saveEndpoint: '/monitoreo/fichas/humos-metalicos',
+  informesAgenteLabel: 'Humos Metálicos',
+  variant: 'humos_metalicos',
+  requiereLmp: false,
+  muestraTwa: false,
 };

@@ -251,10 +251,14 @@ export class MonitoreoSonometriaService {
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
     } else {
+      if (!dto.equipoId) {
+        throw new BadRequestException('Debe registrar el sonómetro para crear la ficha.');
+      }
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
         .values({
           ...valores,
+          equipoId: dto.equipoId,
           creadoPor: usuarioId ?? null,
           pendienteOffline: false,
         })
