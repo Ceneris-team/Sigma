@@ -32,8 +32,9 @@ export class GuardarFichaSiliceDto {
   @IsUUID()
   personalId?: string;
 
+  @IsOptional()
   @IsUUID()
-  equipoId: string;
+  equipoId?: string;
 
   @IsOptional()
   @IsUUID()

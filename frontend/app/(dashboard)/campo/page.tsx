@@ -300,6 +300,11 @@ function CampoPageContent() {
         router.push(`/campo/dosimetria${qs}`);
         return;
       }
+      if (ag?.nombre === 'Sonometría') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/sonometria${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Sílice') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/silice${qs}`);
@@ -326,6 +331,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/dosimetria${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'sonometria') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/sonometria${qs}`);
       return;
     }
     if (slugAgenteUrl === 'silice') {

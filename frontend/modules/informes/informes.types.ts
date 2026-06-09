@@ -2,6 +2,7 @@ export interface FichaCampoResumen {
   id: string;
   nombreEvaluado: string | null;
   dniEvaluado: string | null;
+  puntoMonitoreo?: string | null;
   fechaCampo: string;
   codigoCadena: string | null;
 }
@@ -20,7 +21,7 @@ export interface AgenteConFichas {
   } | null;
   /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría, sílice). */
   soportaFichaCampo?: boolean;
-  plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | null;
+  plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'sonometria' | null;
   fichasCampo?: FichaCampoResumen[];
 }
 

@@ -1,5 +1,5 @@
 /** Plantillas FICHA DE CAMPO disponibles por agente de monitoreo. */
-export type PlantillaFichaCampo = 'dosimetria' | 'agentes_quimicos';
+export type PlantillaFichaCampo = 'dosimetria' | 'agentes_quimicos' | 'sonometria';
 
 function normalizarNombreAgente(nombre: string): string {
   return nombre
@@ -11,6 +11,7 @@ function normalizarNombreAgente(nombre: string): string {
 export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCampo | null {
   const n = normalizarNombreAgente(nombre);
   if (n.includes('dosimet')) return 'dosimetria';
+  if (n.includes('sonomet')) return 'sonometria';
   if (
     n.includes('silice') ||
     n.includes('particulas respirables') ||

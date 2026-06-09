@@ -25,7 +25,9 @@ import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
+import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
+import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -42,6 +44,7 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly siliceService: MonitoreoSiliceService,
+    private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -146,6 +149,21 @@ export class MonitoreoController {
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Get('sonometria/prefill')
+  prefillSonometria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.sonometriaService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/sonometria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.sonometriaService.guardar(dto, usuarioId);
   }
 
   /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */

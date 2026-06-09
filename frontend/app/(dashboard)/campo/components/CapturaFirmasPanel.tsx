@@ -29,7 +29,7 @@ export interface ContextoFirmas {
     proyectoNombre: string;
     cadenaPdfUrl?: string | null;
     cadenaPdfUpdatedAt?: string | null;
-    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | null;
+    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'sonometria' | null;
     requiereFirmaMonitorista?: boolean;
     monitoristaNombre?: string | null;
   };
@@ -95,6 +95,7 @@ export function CapturaFirmasPanel({
   }, [cargar]);
 
   const requiereMonitorista = contexto?.ficha.requiereFirmaMonitorista ?? false;
+  const esSonometria = contexto?.ficha.plantillaFichaCampo === 'sonometria';
 
   const trabajador = contexto?.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado');
   const monitorista = contexto?.firmas.find((f) => f.rolFirmante === 'monitorista');
@@ -106,7 +107,7 @@ export function CapturaFirmasPanel({
     monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
   const somaCapturada = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
 
-  const necesitaTrabajador = !trabajadorCapturada;
+  const necesitaTrabajador = !esSonometria && !trabajadorCapturada;
   const necesitaMonitorista = requiereMonitorista && !monitoristaCapturada;
   const necesitaSoma = !somaCapturada;
 
@@ -127,6 +128,7 @@ export function CapturaFirmasPanel({
       ? true
       : data.firmas.find((f) => f.rolFirmante === 'monitorista')?.estadoFirma === 'capturada' &&
         !!data.firmas.find((f) => f.rolFirmante === 'monitorista')?.firmaImagenUrl;
+    if (data.ficha.plantillaFichaCampo === 'sonometria') return sOk && mOk;
     return tOk && sOk && mOk;
   };
 
@@ -227,7 +229,16 @@ export function CapturaFirmasPanel({
       )}
       <div className={`grid grid-cols-1 ${gridCols} gap-5 mb-6 items-stretch`}>
         <div className="flex flex-col h-full">
-          {trabajadorCapturada && trabajador?.firmaImagenUrl ? (
+          {esSonometria ? (
+            <div className="flex flex-col flex-1 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-slate-900/30 p-4 min-h-[320px] justify-center">
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 text-center">
+                Colaborador — NO APLICA
+              </p>
+              <p className="text-[10px] text-gray-500 text-center mt-2">
+                Sonometría de ruido (evaluación por punto / área)
+              </p>
+            </div>
+          ) : trabajadorCapturada && trabajador?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
                 ✓ Colaborador — Capturada

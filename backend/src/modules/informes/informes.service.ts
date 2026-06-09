@@ -343,6 +343,7 @@ export class InformesService {
           id: string;
           nombreEvaluado: string | null;
           dniEvaluado: string | null;
+          puntoMonitoreo: string | null;
           fechaCampo: string;
           codigoCadena: string | null;
         }[] = [];
@@ -353,6 +354,7 @@ export class InformesService {
               id: fichasMonitoreo.id,
               nombreEvaluado: fichasMonitoreo.nombreEvaluado,
               dniEvaluado: fichasMonitoreo.dniEvaluado,
+              puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
             })
@@ -367,12 +369,13 @@ export class InformesService {
               ),
             )
             .orderBy(desc(fichasMonitoreo.fechaCampo));
-        } else if (plantillaFicha === 'agentes_quimicos') {
+        } else if (plantillaFicha === 'agentes_quimicos' || plantillaFicha === 'sonometria') {
           fichasCampo = await this.db
             .select({
               id: fichasMonitoreo.id,
               nombreEvaluado: fichasMonitoreo.nombreEvaluado,
               dniEvaluado: fichasMonitoreo.dniEvaluado,
+              puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
             })
