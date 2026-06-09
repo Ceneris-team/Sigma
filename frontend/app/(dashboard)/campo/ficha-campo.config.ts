@@ -59,7 +59,7 @@ const QUIMICO: ConfigFichaAgente = {
   placeholder: '0.1',
 };
 
-/** Catálogo #17 — configuración UI por nombre de agente */
+/** Catálogo agentes de higiene — configuración UI por nombre de agente */
 const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
   Dosimetría: {
     slug: 'dosimetria',
@@ -71,25 +71,17 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     step: 0.1,
     placeholder: '85',
   },
-  'Partículas Respirables': { ...PARTICULAS, slug: 'particulas-respirables' },
-  'Partículas Inhalables': { ...PARTICULAS, slug: 'particulas-inhalables' },
-  'Polvo Inhalable Total': { ...PARTICULAS, slug: 'polvo-inhalable-total' },
-  Sílice: { ...PARTICULAS, slug: 'silice', prioridad: 'secundario', placeholder: '0.05' },
-  'Humos Metálicos': { ...QUIMICO, slug: 'humos-metalicos' },
-  'Gases y Vapores': { ...QUIMICO, slug: 'gases-vapores', unidad: 'ppm', placeholder: '10' },
-  COVs: { ...QUIMICO, slug: 'covs', unidad: 'ppm', placeholder: '10' },
-  'Gases VOC Blackline': { ...QUIMICO, slug: 'gases-voc-blackline', unidad: 'ppm', placeholder: '10' },
-  Ergonomía: {
-    slug: 'ergonomia',
-    prioridad: 'secundario',
-    vinculacion: 'trabajador',
-    camposExtra: ['descripcionTarea', 'ubicacion'],
-    importarDataEquipo: false,
-    unidad: '—',
+  Sonometría: {
+    slug: 'sonometria',
+    prioridad: 'normal',
+    vinculacion: 'punto_fisico',
+    camposExtra: ['lmp', 'fuenteMaquina', 'ubicacion'],
+    importarDataEquipo: true,
+    unidad: 'dB(A)',
     step: 0.1,
-    placeholder: '—',
+    placeholder: '72',
   },
-  'Vibración Mano-Brazo': {
+  'Vibración Mano Brazo': {
     slug: 'vibracion-mano-brazo',
     prioridad: 'normal',
     vinculacion: 'trabajador',
@@ -109,6 +101,36 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     step: 0.01,
     placeholder: '0.5',
   },
+  'Estrés Térmico por Frío': {
+    slug: 'estres-termico-frio',
+    prioridad: 'normal',
+    vinculacion: 'area',
+    camposExtra: ['ubicacion'],
+    importarDataEquipo: false,
+    unidad: '°C',
+    step: 0.1,
+    placeholder: '—',
+  },
+  'Estrés Térmico por Calor': {
+    slug: 'estres-termico-calor',
+    prioridad: 'normal',
+    vinculacion: 'area',
+    camposExtra: ['ubicacion'],
+    importarDataEquipo: false,
+    unidad: '°C',
+    step: 0.1,
+    placeholder: '—',
+  },
+  'Radiación UV': {
+    slug: 'radiacion-uv',
+    prioridad: 'normal',
+    vinculacion: 'area',
+    camposExtra: ['ubicacion'],
+    importarDataEquipo: false,
+    unidad: 'mW/cm²',
+    step: 0.01,
+    placeholder: '—',
+  },
   Iluminación: {
     slug: 'iluminacion',
     prioridad: 'normal',
@@ -119,38 +141,14 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     step: 1,
     placeholder: '500',
   },
-  'Condiciones Termo-higrométricas': {
-    slug: 'termo-higrometricas',
-    prioridad: 'normal',
-    vinculacion: 'area',
-    camposExtra: ['ubicacion'],
-    importarDataEquipo: false,
-    unidad: '°C',
-    step: 0.1,
-    placeholder: '28',
-  },
-  'Ruido Ambiental': {
-    slug: 'ruido-ambiental',
-    prioridad: 'normal',
-    vinculacion: 'area',
-    camposExtra: ['lmp', 'ubicacion'],
-    importarDataEquipo: true,
-    unidad: 'dB(A)',
-    step: 0.1,
-    placeholder: '65',
-  },
-  Sonometría: {
-    slug: 'sonometria',
-    prioridad: 'normal',
-    vinculacion: 'punto_fisico',
-    camposExtra: ['lmp', 'fuenteMaquina', 'ubicacion'],
-    importarDataEquipo: true,
-    unidad: 'dB(A)',
-    step: 0.1,
-    placeholder: '72',
-  },
-  'Agentes Biológicos': {
-    slug: 'agentes-biologicos',
+  'Partículas Inhalables': { ...PARTICULAS, slug: 'particulas-inhalables' },
+  'Partículas Respirables': { ...PARTICULAS, slug: 'particulas-respirables' },
+  Sílice: { ...PARTICULAS, slug: 'silice', prioridad: 'secundario', placeholder: '0.05' },
+  Gases: { ...QUIMICO, slug: 'gases', unidad: 'ppm', placeholder: '10' },
+  COV: { ...QUIMICO, slug: 'cov', unidad: 'ppm', placeholder: '10' },
+  'Humos Metálicos': { ...QUIMICO, slug: 'humos-metalicos' },
+  Biológicos: {
+    slug: 'biologicos',
     prioridad: 'secundario',
     vinculacion: 'punto_fisico',
     camposExtra: ['descripcionTarea', 'ubicacion'],
@@ -159,7 +157,45 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     step: 1,
     placeholder: '—',
   },
+  'F. Disergonómicos': {
+    slug: 'factores-disergonomicos',
+    prioridad: 'secundario',
+    vinculacion: 'trabajador',
+    camposExtra: ['descripcionTarea', 'ubicacion'],
+    importarDataEquipo: false,
+    unidad: '—',
+    step: 0.1,
+    placeholder: '—',
+  },
+  'F. Psicosociales': {
+    slug: 'factores-psicosociales',
+    prioridad: 'secundario',
+    vinculacion: 'trabajador',
+    camposExtra: ['descripcionTarea', 'ubicacion'],
+    importarDataEquipo: false,
+    unidad: '—',
+    step: 0.1,
+    placeholder: '—',
+  },
+  Ergonomía: {
+    slug: 'ergonomia',
+    prioridad: 'secundario',
+    vinculacion: 'trabajador',
+    camposExtra: ['descripcionTarea', 'ubicacion'],
+    importarDataEquipo: false,
+    unidad: '—',
+    step: 0.1,
+    placeholder: '—',
+  },
+  'Compuestos Mecánicos Volátiles': {
+    ...QUIMICO,
+    slug: 'compuestos-mecanicos-volatiles',
+    unidad: 'mg/m³',
+    placeholder: '0.1',
+  },
 };
+
+export const TOTAL_AGENTES_MONITOREO = Object.keys(POR_NOMBRE).length;
 
 export const SLUG_A_NOMBRE: Record<string, string> = Object.fromEntries(
   Object.entries(POR_NOMBRE).map(([nombre, cfg]) => [cfg.slug, nombre]),
@@ -194,10 +230,13 @@ export function sugerirTipoEquipoIdPorAgente(
     tipos.find((t) => keywords.some((k) => t.nombre.toLowerCase().includes(k)))?.id ?? '';
 
   if (a.includes('dosimet')) return pick(['dosim', 'ruido']);
-  if (a.includes('sonomet') || a.includes('ruido ambiental')) return pick(['sonom']);
+  if (a.includes('sonomet')) return pick(['sonom']);
   if (a.includes('vibr')) return pick(['vibr', 'aceler']);
   if (a.includes('ilumin') || a.includes('lux')) return pick(['lux', 'ilumin']);
-  if (a.includes('termo') || a.includes('higrom')) return pick(['term', 'higrom', 'wbgt']);
+  if (a.includes('térm') || a.includes('termic') || a.includes('calor') || a.includes('frío') || a.includes('frio')) {
+    return pick(['term', 'higrom', 'wbgt']);
+  }
+  if (a.includes('radiación') || a.includes('radiacion') || a.includes('uv')) return pick(['uv', 'radi']);
   if (
     a.includes('polvo') ||
     a.includes('sílice') ||

@@ -1,21 +1,80 @@
 /**
- * Catálogo oficial agentes_monitoreo (17 agentes, Req. #17).
+ * Catálogo oficial agentes_monitoreo.
  * Uso: npm run db:seed:agentes
  */
-import * as fs from 'fs';
-import * as path from 'path';
 import * as dotenv from 'dotenv';
+import * as path from 'path';
 import postgres from 'postgres';
+import {
+  CATALOGO_AGENTES_HIGIENE,
+  NOMBRES_CATALOGO_AGENTES,
+} from '../src/modules/agentes/agentes-catalogo.constants';
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
-const CATALOGO_17 = [
-  'Dosimetría', 'Partículas Respirables', 'Partículas Inhalables', 'Sílice',
-  'Humos Metálicos', 'Gases y Vapores', 'COVs', 'Ergonomía',
-  'Vibración Mano-Brazo', 'Vibración Cuerpo Completo', 'Polvo Inhalable Total',
-  'Gases VOC Blackline', 'Iluminación', 'Condiciones Termo-higrométricas',
-  'Ruido Ambiental', 'Sonometría', 'Agentes Biológicos',
+/** Legado → nombre canónico del catálogo nuevo */
+const FUSIONES_NOMBRE: Array<[string, string]> = [
+  ['Gases y Vapores', 'Gases'],
+  ['COVs', 'COV'],
+  ['Agentes Biológicos', 'Biológicos'],
+  ['Vibración Mano-Brazo', 'Vibración Mano Brazo'],
 ];
+
+type Sql = ReturnType<typeof postgres>;
+
+async function fusionarAgente(sql: Sql, legadoNombre: string, canonicoNombre: string) {
+  const [legado] = await sql<{ id: string }[]>`
+    SELECT id FROM agentes_monitoreo WHERE nombre = ${legadoNombre} LIMIT 1
+  `;
+  if (!legado) return;
+
+  const [canonico] = await sql<{ id: string }[]>`
+    SELECT id FROM agentes_monitoreo WHERE nombre = ${canonicoNombre} LIMIT 1
+  `;
+
+  if (!canonico) {
+    await sql`
+      UPDATE agentes_monitoreo SET nombre = ${canonicoNombre} WHERE id = ${legado.id}
+    `;
+    console.log(`  ↪ Renombrado: ${legadoNombre} → ${canonicoNombre}`);
+    return;
+  }
+
+  if (legado.id === canonico.id) return;
+
+  const legadoId = legado.id;
+  const canonicoId = canonico.id;
+
+  await sql`UPDATE fichas_monitoreo SET agente_id = ${canonicoId} WHERE agente_id = ${legadoId}`;
+  await sql`UPDATE cadenas_custodia SET agente_id = ${canonicoId} WHERE agente_id = ${legadoId}`;
+
+  await sql`
+    DELETE FROM proyecto_metas_monitoreo pm
+    WHERE pm.agente_id = ${legadoId}
+      AND EXISTS (
+        SELECT 1 FROM proyecto_metas_monitoreo x
+        WHERE x.proyecto_id = pm.proyecto_id AND x.agente_id = ${canonicoId}
+      )
+  `;
+  await sql`
+    UPDATE proyecto_metas_monitoreo SET agente_id = ${canonicoId} WHERE agente_id = ${legadoId}
+  `;
+
+  await sql`
+    DELETE FROM proyecto_alcance_agentes pa
+    WHERE pa.agente_id = ${legadoId}
+      AND EXISTS (
+        SELECT 1 FROM proyecto_alcance_agentes x
+        WHERE x.proyecto_id = pa.proyecto_id AND x.agente_id = ${canonicoId}
+      )
+  `;
+  await sql`
+    UPDATE proyecto_alcance_agentes SET agente_id = ${canonicoId} WHERE agente_id = ${legadoId}
+  `;
+
+  await sql`UPDATE agentes_monitoreo SET activo = FALSE WHERE id = ${legadoId}`;
+  console.log(`  ↪ Fusionado: ${legadoNombre} → ${canonicoNombre}`);
+}
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -24,21 +83,40 @@ async function main() {
     process.exit(1);
   }
 
-  const file = path.join(__dirname, '..', 'drizzle', 'seed_agentes_monitoreo_catalogo.sql');
   const sql = postgres(url, { max: 1 });
-  const raw = fs.readFileSync(file, 'utf8');
-  const statements = raw
-    .replace(/--.*$/gm, '')
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
 
   try {
     console.log('▶ Catálogo agentes_monitoreo en', url.replace(/:[^:@]+@/, ':****@'));
 
-    for (const stmt of statements) {
-      await sql.unsafe(stmt);
+    console.log('Fusionando legados…');
+    for (const [legado, canonico] of FUSIONES_NOMBRE) {
+      await fusionarAgente(sql, legado, canonico);
     }
+
+    console.log('Actualizando catálogo…');
+    for (const agente of CATALOGO_AGENTES_HIGIENE) {
+      await sql`
+        INSERT INTO agentes_monitoreo (nombre, descripcion, meta_puntos_por_dia, tipo_referencia, activo)
+        VALUES (
+          ${agente.nombre},
+          ${agente.descripcion ?? null},
+          ${agente.metaPuntosPorDia},
+          ${agente.tipoReferencia},
+          TRUE
+        )
+        ON CONFLICT (nombre) DO UPDATE SET
+          descripcion = EXCLUDED.descripcion,
+          meta_puntos_por_dia = EXCLUDED.meta_puntos_por_dia,
+          tipo_referencia = EXCLUDED.tipo_referencia,
+          activo = TRUE
+      `;
+    }
+
+    await sql`
+      UPDATE agentes_monitoreo
+      SET activo = FALSE
+      WHERE nombre NOT IN ${sql(NOMBRES_CATALOGO_AGENTES)}
+    `;
 
     const activos = await sql<{ nombre: string; tipo_referencia: string }[]>`
       SELECT nombre, tipo_referencia::text
@@ -47,12 +125,12 @@ async function main() {
       ORDER BY nombre
     `;
 
-    console.log(`✓ ${activos.length} agentes activos en catálogo SIGMA (Req. #17).`);
+    console.log(`✓ ${activos.length} agentes activos en catálogo SIGMA.`);
     for (const a of activos) {
       console.log(`  · ${a.nombre} [${a.tipo_referencia}]`);
     }
 
-    const faltantes = CATALOGO_17.filter((n) => !activos.some((a) => a.nombre === n));
+    const faltantes = NOMBRES_CATALOGO_AGENTES.filter((n) => !activos.some((a) => a.nombre === n));
     if (faltantes.length) {
       console.warn('⚠ Faltan en catálogo activo:', faltantes.join(', '));
     }

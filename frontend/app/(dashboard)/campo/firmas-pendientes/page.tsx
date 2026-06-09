@@ -136,7 +136,12 @@ function FichaCard({
             <RolBadge rol="trabajador_evaluado" firma={item.firmas.trabajador_evaluado} />
             {(item.firmas.monitorista ||
               item.agenteNombre.toLowerCase().includes('sílice') ||
-              item.agenteNombre.toLowerCase().includes('silice')) && (
+              item.agenteNombre.toLowerCase().includes('silice') ||
+              item.agenteNombre.toLowerCase().includes('partículas respirables') ||
+              item.agenteNombre.toLowerCase().includes('particulas respirables') ||
+              item.agenteNombre.toLowerCase().includes('humos') ||
+              item.agenteNombre.toLowerCase().includes('gases') ||
+              item.agenteNombre.toLowerCase().includes('sonomet')) && (
               <RolBadge rol="monitorista" firma={item.firmas.monitorista} />
             )}
             <RolBadge rol="soma" firma={item.firmas.soma} />

@@ -25,7 +25,15 @@ import { randomBytes } from 'crypto';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
+import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
+import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
+import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
+import { MonitoreoGasesService } from './monitoreo-gases.service';
+import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
+import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
+import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion-mano-brazo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -42,6 +50,10 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly siliceService: MonitoreoSiliceService,
+    private readonly sonometriaService: MonitoreoSonometriaService,
+    private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
+    private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
+    private readonly gasesService: MonitoreoGasesService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -59,8 +71,11 @@ export class MonitoreoController {
   }
 
   @Get('personal/buscar')
-  buscarPersonalPorPrefijo(@Query('q') q?: string) {
-    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '');
+  buscarPersonalPorPrefijo(
+    @Query('q') q?: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId);
   }
 
   @Get('personal/:dni')
@@ -70,8 +85,11 @@ export class MonitoreoController {
 
   /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
   @Get('headcount/:dni')
-  buscarHeadcountPorDni(@Param('dni') dni: string) {
-    return this.monitoreoService.buscarPersonalPorDni(dni);
+  buscarHeadcountPorDni(
+    @Param('dni') dni: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId);
   }
 
   @Get('proyectos')
@@ -106,7 +124,26 @@ export class MonitoreoController {
     @Query('dni') dni: string | undefined,
     @Request() req: any,
   ) {
-    return this.siliceService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Sílice',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Get('particulas-respirables/prefill')
+  prefillParticulasRespirables(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Partículas Respirables',
+      dni,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('fichas/silice')
@@ -114,6 +151,111 @@ export class MonitoreoController {
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Post('fichas/particulas-respirables')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Get('humos-metalicos/prefill')
+  prefillHumosMetalicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Humos Metálicos',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/humos-metalicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Get('gases/prefill')
+  prefillGases(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.gasesService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/gases')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.gasesService.guardar(dto, usuarioId);
+  }
+
+  @Get('sonometria/prefill')
+  prefillSonometria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.sonometriaService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/sonometria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.sonometriaService.guardar(dto, usuarioId);
+  }
+
+  @Get('vibracion-mano-brazo/prefill')
+  prefillVibracionManoBrazo(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.vibracionManoBrazoService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/vibracion-mano-brazo')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaVibracionManoBrazo(
+    @Body() dto: GuardarFichaVibracionManoBrazoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.vibracionManoBrazoService.guardar(dto, usuarioId);
+  }
+
+  @Get('vibracion-cuerpo-completo/prefill')
+  prefillVibracionCuerpoCompleto(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.vibracionCuerpoCompletoService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/vibracion-cuerpo-completo')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaVibracionCuerpoCompleto(
+    @Body() dto: GuardarFichaVibracionCuerpoCompletoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.vibracionCuerpoCompletoService.guardar(dto, usuarioId);
   }
 
   /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */

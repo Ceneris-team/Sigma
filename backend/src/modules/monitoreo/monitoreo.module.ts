@@ -6,11 +6,31 @@ import { InformesModule } from '../informes/informes.module';
 import { CadenasCustodiaModule } from '../cadenas-custodia/cadenas-custodia.module';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
+import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
+import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
+import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
+import { MonitoreoGasesService } from './monitoreo-gases.service';
 
 @Module({
   imports: [DrizzleModule, forwardRef(() => InformesModule), forwardRef(() => CadenasCustodiaModule)],
   controllers: [MonitoreoController],
-  providers: [MonitoreoService, MonitoreoDosimetriaService, MonitoreoSiliceService],
-  exports: [MonitoreoService, MonitoreoDosimetriaService, MonitoreoSiliceService],
+  providers: [
+    MonitoreoService,
+    MonitoreoDosimetriaService,
+    MonitoreoSiliceService,
+    MonitoreoSonometriaService,
+    MonitoreoVibracionManoBrazoService,
+    MonitoreoVibracionCuerpoCompletoService,
+    MonitoreoGasesService,
+  ],
+  exports: [
+    MonitoreoService,
+    MonitoreoDosimetriaService,
+    MonitoreoSiliceService,
+    MonitoreoSonometriaService,
+    MonitoreoVibracionManoBrazoService,
+    MonitoreoVibracionCuerpoCompletoService,
+    MonitoreoGasesService,
+  ],
 })
 export class MonitoreoModule {}

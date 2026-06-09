@@ -19,15 +19,24 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 
-const AGENTE_SILICE = 'Sílice';
-
-const EMPRESA_SILICE = 'San Martin Contratistas Generales';
+const EMPRESA_AGENTES_QUIMICOS = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoSiliceService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
+  private prefijoCodigoPorAgente(agenteNombre: string): 'AQ' | 'HM' {
+    const n = agenteNombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return n.includes('humos metalicos') || n.includes('humos met') ? 'HM' : 'AQ';
+  }
+
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    prefijoCodigo: 'AQ' | 'HM' = 'AQ',
+  ): Promise<{ codigoCadena: string }> {
     const [proy] = await this.db
       .select({ codigo: proyectos.codigo })
       .from(proyectos)
@@ -36,7 +45,7 @@ export class MonitoreoSiliceService {
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
     const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `AQ-${codigoProy}-`;
+    const prefijo = `${prefijoCodigo}-${codigoProy}-`;
     const existentes = await this.db
       .select({ codigo: fichasMonitoreo.codigoCadena })
       .from(fichasMonitoreo)
@@ -52,7 +61,12 @@ export class MonitoreoSiliceService {
     return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
   }
 
-  async obtenerPrefill(proyectoId: string, dni?: string, usuarioId?: string | null) {
+  async obtenerPrefill(
+    proyectoId: string,
+    agenteNombre: string,
+    dni?: string,
+    usuarioId?: string | null,
+  ) {
     const [row] = await this.db
       .select({
         proyectoId: proyectos.id,
@@ -70,9 +84,9 @@ export class MonitoreoSiliceService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.nombre, AGENTE_SILICE))
+      .where(eq(agentesMonitoreo.nombre, agenteNombre))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente Sílice no configurado');
+    if (!agente) throw new NotFoundException(`Agente ${agenteNombre} no configurado`);
 
     let monitorista: { nombre: string } | null = null;
     if (usuarioId) {
@@ -124,12 +138,13 @@ export class MonitoreoSiliceService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const prefijoCodigo = this.prefijoCodigoPorAgente(agenteNombre);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId, prefijoCodigo);
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
       agente,
-      empresa: EMPRESA_SILICE,
+      empresa: EMPRESA_AGENTES_QUIMICOS,
       proyecto: {
         id: row.proyectoId,
         codigo: row.proyectoCodigo,
@@ -227,7 +242,7 @@ export class MonitoreoSiliceService {
     }
   }
 
-  private validarFirmas(dto: GuardarFichaSiliceDto) {
+  private validarFirmas(dto: GuardarFichaSiliceDto, requiereLmp: boolean) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
     if (!dto.equipoId) {
       throw new BadRequestException('Debe registrar la bomba de muestreo.');
@@ -235,14 +250,26 @@ export class MonitoreoSiliceService {
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
       throw new BadRequestException('DNI y nombre del trabajador son obligatorios.');
     }
-    if (dto.limitePermisible == null && dto.datosAgente?.['lmp'] == null) {
+    if (
+      requiereLmp &&
+      dto.limitePermisible == null &&
+      dto.datosAgente?.['lmp'] == null
+    ) {
       throw new BadRequestException('L.M.P. (mg/m³) es obligatorio.');
     }
   }
 
   async guardar(dto: GuardarFichaSiliceDto, usuarioId?: string | null) {
+    const [agenteRow] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, dto.agenteId))
+      .limit(1);
+    const prefijoCodigo = this.prefijoCodigoPorAgente(agenteRow?.nombre ?? '');
+    const requiereLmp = prefijoCodigo === 'AQ';
+
     const estricto = dto.accion === 'firmas';
-    if (estricto) this.validarFirmas(dto);
+    if (estricto) this.validarFirmas(dto, requiereLmp);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
 
     if (dto.equipoId) {
@@ -254,9 +281,9 @@ export class MonitoreoSiliceService {
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoEvaluacion(dto.proyectoId, prefijoCodigo)).codigoCadena;
     if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId, prefijoCodigo)).codigoCadena;
     }
 
     const datosAgente = {
@@ -317,10 +344,14 @@ export class MonitoreoSiliceService {
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
     } else {
+      if (!dto.equipoId) {
+        throw new BadRequestException('Debe registrar la bomba de muestreo para crear la ficha.');
+      }
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
         .values({
           ...valores,
+          equipoId: dto.equipoId,
           creadoPor: usuarioId ?? null,
           pendienteOffline: false,
         })

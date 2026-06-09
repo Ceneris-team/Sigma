@@ -1,19 +1,14 @@
-/** Tipos de higiene — catálogo #17 (agentes_monitoreo) */
+/** Tipos de higiene — catálogo agentes_monitoreo */
 export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'ruido-ocupacional',
     label: 'Ruido / Sonometría',
-    nombresAgente: ['Sonometría', 'Dosimetría', 'Ruido Ambiental'],
+    nombresAgente: ['Dosimetría', 'Sonometría'],
   },
   {
     key: 'polvo-respirable',
     label: 'Polvo / Sílice',
-    nombresAgente: [
-      'Sílice',
-      'Polvo Inhalable Total',
-      'Partículas Respirables',
-      'Partículas Inhalables',
-    ],
+    nombresAgente: ['Sílice', 'Partículas Respirables', 'Partículas Inhalables'],
   },
   {
     key: 'iluminacion',
@@ -22,33 +17,33 @@ export const TIPOS_HIGIENE_MATRIZ = [
   },
   {
     key: 'estres-termico',
-    label: 'Condiciones ambientales',
-    nombresAgente: ['Condiciones Termo-higrométricas'],
+    label: 'Estrés térmico',
+    nombresAgente: ['Estrés Térmico por Frío', 'Estrés Térmico por Calor'],
+  },
+  {
+    key: 'radiacion-uv',
+    label: 'Radiación UV',
+    nombresAgente: ['Radiación UV'],
   },
   {
     key: 'vibracion-cuerpo',
     label: 'Vibración',
-    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Mano-Brazo'],
+    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Mano Brazo'],
   },
   {
     key: 'agentes-quimicos',
     label: 'Agentes Químicos',
-    nombresAgente: [
-      'Gases y Vapores',
-      'Humos Metálicos',
-      'COVs',
-      'Gases VOC Blackline',
-    ],
+    nombresAgente: ['Gases', 'Humos Metálicos', 'COV', 'Compuestos Mecánicos Volátiles'],
   },
   {
     key: 'agentes-biologicos',
-    label: 'Agentes Biológicos',
-    nombresAgente: ['Agentes Biológicos'],
+    label: 'Biológicos',
+    nombresAgente: ['Biológicos'],
   },
   {
     key: 'ergonomia',
-    label: 'Ergonomía',
-    nombresAgente: ['Ergonomía'],
+    label: 'Ergonomía y factores',
+    nombresAgente: ['Ergonomía', 'F. Disergonómicos', 'F. Psicosociales'],
   },
 ] as const;
 

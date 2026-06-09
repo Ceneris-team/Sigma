@@ -740,8 +740,13 @@ export default function InformesPage() {
                   <div className="mt-3 pt-3 border-t border-[#0B2341]/15 dark:border-white/10 space-y-1.5">
                     {(item.fichasCampo?.length ?? 0) === 0 ? (
                       <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e] px-1">
-                        {item.plantillaFichaCampo === 'agentes_quimicos'
-                          ? 'Sin fichas de campo. Registre evaluaciones en Campo → Sílice y vuelva aquí para abrir el PDF.'
+                        {item.plantillaFichaCampo === 'agentes_quimicos' ||
+                        item.plantillaFichaCampo === 'humos_metalicos' ||
+                        item.plantillaFichaCampo === 'gases' ||
+                        item.plantillaFichaCampo === 'sonometria' ||
+                        item.plantillaFichaCampo === 'vibracion_mano_brazo' ||
+                        item.plantillaFichaCampo === 'vibracion_cuerpo_completo'
+                          ? `Sin fichas de campo. Registre evaluaciones en Campo → ${item.agente.nombre} y vuelva aquí para abrir el PDF.`
                           : 'Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.'}
                       </p>
                     ) : (
@@ -755,7 +760,9 @@ export default function InformesPage() {
                         >
                           <span className="min-w-0 truncate">
                             <span className="font-semibold text-[#0B2341] dark:text-white">
-                              {f.nombreEvaluado ?? 'Sin nombre'}
+                              {f.nombreEvaluado ??
+                                f.puntoMonitoreo ??
+                                (item.plantillaFichaCampo === 'sonometria' ? 'Área sin nombre' : 'Sin nombre')}
                             </span>
                             {f.dniEvaluado ? (
                               <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
