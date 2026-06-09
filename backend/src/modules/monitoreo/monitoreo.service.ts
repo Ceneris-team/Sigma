@@ -163,7 +163,7 @@ export class MonitoreoService {
     }
   }
 
-  async buscarPersonalPorPrefijo(q: string) {
+  async buscarPersonalPorPrefijo(q: string, proyectoId?: string) {
     const prefix = q.trim().replace(/\D/g, '');
     if (!prefix) {
       throw new BadRequestException('Ingrese al menos un dígito del DNI');
@@ -172,18 +172,41 @@ export class MonitoreoService {
       throw new BadRequestException('El DNI debe tener como máximo 8 dígitos');
     }
 
-    const rows = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-      })
-      .from(personal)
-      .where(and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`)))
-      .orderBy(personal.dni)
-      .limit(25);
+    const baseWhere = and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`));
+
+    const rows = proyectoId
+      ? await this.db
+          .select({
+            id: personal.id,
+            dni: personal.dni,
+            nombres: personal.nombres,
+            apellidos: personal.apellidos,
+            cargo: personal.cargo,
+          })
+          .from(personal)
+          .innerJoin(
+            proyectoPersonal,
+            and(
+              eq(proyectoPersonal.personalId, personal.id),
+              eq(proyectoPersonal.proyectoId, proyectoId),
+              isNull(proyectoPersonal.fechaDesasignacion),
+            ),
+          )
+          .where(baseWhere)
+          .orderBy(personal.dni)
+          .limit(25)
+      : await this.db
+          .select({
+            id: personal.id,
+            dni: personal.dni,
+            nombres: personal.nombres,
+            apellidos: personal.apellidos,
+            cargo: personal.cargo,
+          })
+          .from(personal)
+          .where(baseWhere)
+          .orderBy(personal.dni)
+          .limit(25);
 
     return rows.map((r) => ({
       ...r,
@@ -191,8 +214,60 @@ export class MonitoreoService {
     }));
   }
 
-  async buscarPersonalPorDni(dni: string) {
+  async buscarPersonalPorDni(dni: string, proyectoId?: string) {
     const dniNorm = this.validarDniTrabajador(dni);
+
+    if (proyectoId) {
+      const [row] = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          proyectoId: proyectos.id,
+          proyectoCodigo: proyectos.codigo,
+          proyectoNombre: proyectos.nombre,
+          rolEnProyecto: proyectoPersonal.rolEnProyecto,
+        })
+        .from(personal)
+        .innerJoin(
+          proyectoPersonal,
+          and(
+            eq(proyectoPersonal.personalId, personal.id),
+            eq(proyectoPersonal.proyectoId, proyectoId),
+            isNull(proyectoPersonal.fechaDesasignacion),
+          ),
+        )
+        .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+        .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
+        .limit(1);
+
+      if (!row) {
+        throw new NotFoundException('Trabajador no encontrado o no asignado al proyecto.');
+      }
+
+      const nombreCompleto = `${row.nombres} ${row.apellidos}`.trim();
+      const proyectoLabel = row.proyectoCodigo
+        ? `${row.proyectoCodigo} — ${row.proyectoNombre ?? ''}`.trim()
+        : (row.proyectoNombre ?? null);
+
+      return {
+        id: row.id,
+        dni: row.dni,
+        nombres: row.nombres,
+        apellidos: row.apellidos,
+        cargo: row.cargo,
+        nombreCompleto,
+        puestoReal: row.cargo ?? row.rolEnProyecto ?? null,
+        area: row.rolEnProyecto ?? row.cargo ?? null,
+        subArea: row.proyectoNombre ?? null,
+        proyecto: proyectoLabel,
+        proyectoId: row.proyectoId,
+        codigoEquipo: row.proyectoCodigo ?? null,
+      };
+    }
+
     const rows = await this.db
       .select({
         id: personal.id,

@@ -318,21 +318,16 @@ function DosimetriaForm() {
     setBuscandoTrabajador(true);
     setErrorDni('');
     try {
-      if (proyectoId) {
-        await cargarPrefill(proyectoId, d);
-      } else {
-        const p = await apiFetch<PersonalResult>(`/monitoreo/headcount/${d}`);
-        setPersonalId(p.id);
-        setDni(p.dni);
-        setNombre(p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`.trim());
-        setPuesto(p.puestoReal ?? p.cargo ?? '');
-        setArea(p.area ?? '');
+      if (!proyectoId) {
+        setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
+        return;
       }
+      await cargarPrefill(proyectoId, d);
       setDniListaAbierta(false);
     } catch {
       limpiarTrabajador();
       setDni(d);
-      setErrorDni('No se encontró personal activo con ese DNI.');
+      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
     } finally {
       setBuscandoTrabajador(false);
     }
@@ -348,17 +343,21 @@ function DosimetriaForm() {
   );
 
   useEffect(() => {
-    if (!dniListaAbierta || !dni.trim()) return;
+    if (!dniListaAbierta || !dni.trim() || !proyectoId) {
+      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
+      return;
+    }
     const q = dni.trim();
     const timer = window.setTimeout(() => {
       setCargandoSugerenciasDni(true);
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?q=${encodeURIComponent(q)}`)
+      const qs = new URLSearchParams({ q, proyecto_id: proyectoId });
+      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
         .then(setSugerenciasDni)
         .catch(() => setSugerenciasDni([]))
         .finally(() => setCargandoSugerenciasDni(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dni, dniListaAbierta]);
+  }, [dni, dniListaAbierta, proyectoId]);
 
   useEffect(() => {
     void (async () => {
@@ -676,9 +675,15 @@ function DosimetriaForm() {
           </div>
           <div className="sm:col-span-2">
             <label className="text-[10.5px] text-gray-500 block mb-1">DNI trabajador</label>
+            {!proyectoId && (
+              <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
+                Seleccione el proyecto para buscar trabajadores asignados a ese proyecto.
+              </p>
+            )}
             <div className="relative">
               <input
                 value={dni}
+                disabled={!proyectoId}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
                   setDni(val);

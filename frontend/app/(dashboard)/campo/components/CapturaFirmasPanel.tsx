@@ -36,12 +36,6 @@ export interface ContextoFirmas {
   firmas: FirmaRolContexto[];
 }
 
-function fmtFechaHora(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return `${d.toLocaleDateString('es-PE')} | ${d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
-}
-
 function urlFirma(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith('http')) return path;

@@ -11,7 +11,13 @@ function normalizarNombreAgente(nombre: string): string {
 export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCampo | null {
   const n = normalizarNombreAgente(nombre);
   if (n.includes('dosimet')) return 'dosimetria';
-  if (n.includes('silice')) return 'agentes_quimicos';
+  if (
+    n.includes('silice') ||
+    n.includes('particulas respirables') ||
+    n.includes('particulas inhalables')
+  ) {
+    return 'agentes_quimicos';
+  }
   return null;
 }
 

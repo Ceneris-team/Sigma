@@ -1,4 +1,4 @@
-/** Requerimiento #17 — catálogo oficial de 17 agentes de monitoreo. */
+/** Catálogo oficial de agentes de higiene industrial. */
 export type TipoReferenciaAgente = 'puesto' | 'area' | 'fuente';
 
 export interface AgenteCatalogoDef {
@@ -8,30 +8,40 @@ export interface AgenteCatalogoDef {
   descripcion?: string;
 }
 
-export const CATALOGO_17_AGENTES: AgenteCatalogoDef[] = [
-  // puesto (12) — vinculados a trabajador / headcount
-  { nombre: 'Dosimetría', tipoReferencia: 'puesto', metaPuntosPorDia: 5 },
-  { nombre: 'Partículas Respirables', tipoReferencia: 'puesto', metaPuntosPorDia: 5 },
-  { nombre: 'Partículas Inhalables', tipoReferencia: 'puesto', metaPuntosPorDia: 5 },
-  { nombre: 'Sílice', tipoReferencia: 'puesto', metaPuntosPorDia: 5 },
-  { nombre: 'Humos Metálicos', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  { nombre: 'Gases y Vapores', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  { nombre: 'COVs', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  { nombre: 'Ergonomía', tipoReferencia: 'puesto', metaPuntosPorDia: 3 },
-  { nombre: 'Vibración Mano-Brazo', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  { nombre: 'Vibración Cuerpo Completo', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  { nombre: 'Polvo Inhalable Total', tipoReferencia: 'puesto', metaPuntosPorDia: 5 },
-  { nombre: 'Gases VOC Blackline', tipoReferencia: 'puesto', metaPuntosPorDia: 4 },
-  // area (3) — ubicación / área de sede, sin headcount
-  { nombre: 'Iluminación', tipoReferencia: 'area', metaPuntosPorDia: 6 },
-  { nombre: 'Condiciones Termo-higrométricas', tipoReferencia: 'area', metaPuntosPorDia: 5 },
-  { nombre: 'Ruido Ambiental', tipoReferencia: 'area', metaPuntosPorDia: 5 },
-  // fuente (2) — máquina / fuente emisora, sin headcount
-  { nombre: 'Sonometría', tipoReferencia: 'fuente', metaPuntosPorDia: 5 },
-  { nombre: 'Agentes Biológicos', tipoReferencia: 'fuente', metaPuntosPorDia: 3 },
+export const CATALOGO_AGENTES_HIGIENE: AgenteCatalogoDef[] = [
+  { nombre: 'Dosimetría', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Exposición personal al ruido' },
+  { nombre: 'Sonometría', tipoReferencia: 'fuente', metaPuntosPorDia: 5, descripcion: 'Medición por fuente / máquina' },
+  { nombre: 'Vibración Mano Brazo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración segmento mano-brazo' },
+  { nombre: 'Vibración Cuerpo Completo', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Vibración cuerpo entero' },
+  { nombre: 'Estrés Térmico por Frío', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al frío' },
+  { nombre: 'Estrés Térmico por Calor', tipoReferencia: 'area', metaPuntosPorDia: 5, descripcion: 'Estrés térmico por exposición al calor' },
+  { nombre: 'Radiación UV', tipoReferencia: 'area', metaPuntosPorDia: 4, descripcion: 'Radiación ultravioleta' },
+  { nombre: 'Iluminación', tipoReferencia: 'area', metaPuntosPorDia: 6, descripcion: 'Niveles de iluminación' },
+  { nombre: 'Partículas Inhalables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo inhalable' },
+  { nombre: 'Partículas Respirables', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Polvo respirable' },
+  { nombre: 'Sílice', tipoReferencia: 'puesto', metaPuntosPorDia: 5, descripcion: 'Sílice cristalina respirable' },
+  { nombre: 'Gases', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Gases químicos' },
+  { nombre: 'COV', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Compuestos orgánicos volátiles' },
+  { nombre: 'Humos Metálicos', tipoReferencia: 'puesto', metaPuntosPorDia: 4, descripcion: 'Humos metálicos' },
+  { nombre: 'Biológicos', tipoReferencia: 'fuente', metaPuntosPorDia: 3, descripcion: 'Agentes biológicos' },
+  { nombre: 'F. Disergonómicos', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores disergonómicos' },
+  { nombre: 'F. Psicosociales', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores psicosociales' },
+  { nombre: 'Ergonomía', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Evaluación ergonómica' },
+  {
+    nombre: 'Compuestos Mecánicos Volátiles',
+    tipoReferencia: 'puesto',
+    metaPuntosPorDia: 4,
+    descripcion: 'Compuestos mecánicos volátiles',
+  },
 ];
 
-export const NOMBRES_CATALOGO_17 = CATALOGO_17_AGENTES.map((a) => a.nombre);
+/** @deprecated Usar CATALOGO_AGENTES_HIGIENE */
+export const CATALOGO_17_AGENTES = CATALOGO_AGENTES_HIGIENE;
+
+export const NOMBRES_CATALOGO_AGENTES = CATALOGO_AGENTES_HIGIENE.map((a) => a.nombre);
+
+/** @deprecated Usar NOMBRES_CATALOGO_AGENTES */
+export const NOMBRES_CATALOGO_17 = NOMBRES_CATALOGO_AGENTES;
 
 export function vinculacionDesdeTipoReferencia(
   tipo: TipoReferenciaAgente,

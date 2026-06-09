@@ -835,10 +835,13 @@ export class CadenasCustodiaService {
           epp['marcaModeloSerie'] ?? datos['respiradorMarca'] ?? datos['respiradorModelo'] ?? '—',
         ),
         frecuenciaCambio: String(epp['frecuenciaCambio'] ?? datos['respiradorFrecuencia'] ?? '—'),
+        cuentaFiltro: Boolean(epp['cuentaFiltro'] ?? datos['cuentaFiltro'] ?? false),
         filtroTipo: String(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
         filtroCodigo: String(epp['filtroCodigo'] ?? datos['filtroCodigo'] ?? '—'),
         filtroFrecuencia: String(epp['filtroFrecuencia'] ?? datos['filtroFrecuencia'] ?? '—'),
         cuentaMascarilla: Boolean(epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false),
+        mascarillaModelo: String(epp['mascarillaModelo'] ?? datos['mascarillaModelo'] ?? '—'),
+        mascarillaFrecuencia: String(epp['mascarillaFrecuencia'] ?? datos['mascarillaFrecuencia'] ?? '—'),
       },
       fuenteExposicion: String(
         datos['fuenteExposicion'] ??
@@ -911,23 +914,17 @@ export class CadenasCustodiaService {
     horarioDefault: string,
     zonaDefault: string,
   ): TareaQuimicoPdf[] {
-    const mayorIdx = Number(datos['mayorGeneracionIdx'] ?? 0) || null;
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
         const row = t as Record<string, unknown>;
         const numero = Number(row['numero'] ?? i + 1);
-        const esMayor =
-          row['esMayorGeneracion'] === true ||
-          (mayorIdx != null && mayorIdx === numero) ||
-          row['mayorGeneracion'] === '✓' ||
-          row['mayorGeneracion'] === true;
+        const mayorTexto = String(row['mayorGeneracion'] ?? '').trim();
         return {
           numero,
           hora: String(row['hora'] ?? horarioDefault),
           descripcion: String(row['descripcion'] ?? '—'),
-          mayorGeneracion: esMayor ? '✓' : '',
-          esMayorGeneracion: esMayor,
+          mayorGeneracion: mayorTexto && mayorTexto !== '✓' ? mayorTexto : '—',
           ubicacion: String(row['ubicacion'] ?? zonaDefault),
         };
       });

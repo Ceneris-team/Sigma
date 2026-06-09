@@ -1,4 +1,4 @@
-export const TOTAL_AGENTES_MONITOREO = 17;
+export { TOTAL_AGENTES_MONITOREO } from './ficha-campo.config';
 export const DNI_DEMO_CAMPO = '72521423';
 
 export type ConfigMedicionAgente = {

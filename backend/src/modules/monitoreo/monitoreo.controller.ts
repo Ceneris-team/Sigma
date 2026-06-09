@@ -59,8 +59,11 @@ export class MonitoreoController {
   }
 
   @Get('personal/buscar')
-  buscarPersonalPorPrefijo(@Query('q') q?: string) {
-    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '');
+  buscarPersonalPorPrefijo(
+    @Query('q') q?: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId);
   }
 
   @Get('personal/:dni')
@@ -70,8 +73,11 @@ export class MonitoreoController {
 
   /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
   @Get('headcount/:dni')
-  buscarHeadcountPorDni(@Param('dni') dni: string) {
-    return this.monitoreoService.buscarPersonalPorDni(dni);
+  buscarHeadcountPorDni(
+    @Param('dni') dni: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId);
   }
 
   @Get('proyectos')
@@ -106,12 +112,38 @@ export class MonitoreoController {
     @Query('dni') dni: string | undefined,
     @Request() req: any,
   ) {
-    return this.siliceService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Sílice',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Get('particulas-respirables/prefill')
+  prefillParticulasRespirables(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Partículas Respirables',
+      dni,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('fichas/silice')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Post('fichas/particulas-respirables')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.siliceService.guardar(dto, usuarioId);
   }

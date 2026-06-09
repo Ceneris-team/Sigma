@@ -741,7 +741,7 @@ export default function InformesPage() {
                     {(item.fichasCampo?.length ?? 0) === 0 ? (
                       <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e] px-1">
                         {item.plantillaFichaCampo === 'agentes_quimicos'
-                          ? 'Sin fichas de campo. Registre evaluaciones en Campo → Sílice y vuelva aquí para abrir el PDF.'
+                          ? `Sin fichas de campo. Registre evaluaciones en Campo → ${item.agente.nombre} y vuelva aquí para abrir el PDF.`
                           : 'Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.'}
                       </p>
                     ) : (

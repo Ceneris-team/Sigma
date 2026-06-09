@@ -73,10 +73,13 @@ export interface ProteccionRespiratoriaPdf {
   cuentaRespirador: boolean;
   marcaModeloSerie: string;
   frecuenciaCambio: string;
+  cuentaFiltro: boolean;
   filtroTipo: string;
   filtroCodigo: string;
   filtroFrecuencia: string;
   cuentaMascarilla: boolean;
+  mascarillaModelo: string;
+  mascarillaFrecuencia: string;
 }
 
 export interface AgentesQuimicosFichaPdfData {
@@ -482,7 +485,7 @@ export class CadenasCustodiaPdfService {
         String(row.numero),
         row.hora || '',
         row.descripcion || '',
-        row.esMayorGeneracion || row.mayorGeneracion === '✓' ? '☑' : '☐',
+        row.mayorGeneracion || '',
         row.ubicacion || '',
       ];
       x = PAGE.margin;
@@ -513,28 +516,46 @@ export class CadenasCustodiaPdfService {
       22,
       24,
     );
-    y = this._drawRow3(
-      doc,
-      y,
-      'MARCA/MODELO / N° SERIE',
-      p.marcaModeloSerie,
-      'FRECUENCIA DE CAMBIO',
-      p.frecuenciaCambio,
-      'FILTRO(S) O CARTUCHO(S) — TIPO',
-      p.filtroTipo,
-      30,
-    );
     y = this._drawRow2(
       doc,
       y,
-      'CÓDIGO DE FILTRO / CARTUCHO',
-      p.filtroCodigo,
-      'FRECUENCIA DE CAMBIO DE FILTRO',
-      p.filtroFrecuencia,
+      'MARCA/MODELO / N° SERIE',
+      p.cuentaRespirador ? p.marcaModeloSerie : '—',
+      'FRECUENCIA DE CAMBIO',
+      p.cuentaRespirador ? p.frecuenciaCambio : '—',
       24,
       28,
     );
+    y = this._drawRow1(
+      doc,
+      y,
+      'FILTRO(S) O CARTUCHO(S)',
+      checkSiNo(p.cuentaFiltro),
+      22,
+      24,
+    );
+    y = this._drawRow3(
+      doc,
+      y,
+      'TIPO',
+      p.cuentaFiltro ? p.filtroTipo : '—',
+      'CÓDIGO',
+      p.cuentaFiltro ? p.filtroCodigo : '—',
+      'FRECUENCIA DE CAMBIO',
+      p.cuentaFiltro ? p.filtroFrecuencia : '—',
+      30,
+    );
     y = this._drawRow1(doc, y, 'CUENTA Y USA MASCARILLA', checkSiNo(p.cuentaMascarilla), 22, 24);
+    y = this._drawRow2(
+      doc,
+      y,
+      'MODELO',
+      p.cuentaMascarilla ? p.mascarillaModelo : '—',
+      'FRECUENCIA DE CAMBIO',
+      p.cuentaMascarilla ? p.mascarillaFrecuencia : '—',
+      24,
+      28,
+    );
     return y;
   }
 

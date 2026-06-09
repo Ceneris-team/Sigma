@@ -19,9 +19,7 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 
-const AGENTE_SILICE = 'Sílice';
-
-const EMPRESA_SILICE = 'San Martin Contratistas Generales';
+const EMPRESA_AGENTES_QUIMICOS = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoSiliceService {
@@ -52,7 +50,12 @@ export class MonitoreoSiliceService {
     return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
   }
 
-  async obtenerPrefill(proyectoId: string, dni?: string, usuarioId?: string | null) {
+  async obtenerPrefill(
+    proyectoId: string,
+    agenteNombre: string,
+    dni?: string,
+    usuarioId?: string | null,
+  ) {
     const [row] = await this.db
       .select({
         proyectoId: proyectos.id,
@@ -70,9 +73,9 @@ export class MonitoreoSiliceService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.nombre, AGENTE_SILICE))
+      .where(eq(agentesMonitoreo.nombre, agenteNombre))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente Sílice no configurado');
+    if (!agente) throw new NotFoundException(`Agente ${agenteNombre} no configurado`);
 
     let monitorista: { nombre: string } | null = null;
     if (usuarioId) {
@@ -129,7 +132,7 @@ export class MonitoreoSiliceService {
 
     return {
       agente,
-      empresa: EMPRESA_SILICE,
+      empresa: EMPRESA_AGENTES_QUIMICOS,
       proyecto: {
         id: row.proyectoId,
         codigo: row.proyectoCodigo,

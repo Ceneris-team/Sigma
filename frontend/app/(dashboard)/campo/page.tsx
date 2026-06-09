@@ -163,6 +163,11 @@ function CampoPageContent() {
   const [proyectoHeadcount, setProyectoHeadcount] = useState('');
 
   const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
+  const indiceAgenteSeleccionado = useMemo(() => {
+    if (!agenteId) return null;
+    const idx = agentes.findIndex((a) => a.id === agenteId);
+    return idx >= 0 ? idx + 1 : null;
+  }, [agenteId, agentes]);
   const configFicha = useMemo(
     () => configFichaPorAgente(agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia),
     [agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia],
@@ -225,14 +230,18 @@ function CampoPageContent() {
       return null;
     }
 
+    if (!proyectoId) {
+      setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
+      return null;
+    }
+
     const cached = getPersonalCached(dni);
-    if (cached) {
+    if (cached && cached.proyectoId === proyectoId) {
       setNombreEvaluado(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`);
       setPuestoEvaluado(cached.puestoReal ?? cached.cargo ?? '');
       setAreaEvaluado(cached.area ?? '');
       setSubAreaEvaluado(cached.subArea ?? '');
       setProyectoHeadcount(cached.proyecto ?? '');
-      if (cached.proyectoId && !proyectoId) setProyectoId(cached.proyectoId);
       setPersonalId(cached.id);
       setErrorDni(null);
       setDniListaAbierta(false);
@@ -250,13 +259,14 @@ function CampoPageContent() {
     setErrorDni(null);
     setBuscandoPersonal(true);
     try {
-      const p = await apiFetch<PersonalResult>(`/monitoreo/headcount/${dni}`);
+      const p = await apiFetch<PersonalResult>(
+        `/monitoreo/headcount/${dni}?proyecto_id=${encodeURIComponent(proyectoId)}`,
+      );
       setNombreEvaluado(p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`);
       setPuestoEvaluado(p.puestoReal ?? p.cargo ?? '');
       setAreaEvaluado(p.area ?? '');
       setSubAreaEvaluado(p.subArea ?? '');
       setProyectoHeadcount(p.proyecto ?? '');
-      if (p.proyectoId && !proyectoId) setProyectoId(p.proyectoId);
       setPersonalId(p.id);
       cachePersonal(p);
       setErrorDni(null);
@@ -266,7 +276,7 @@ function CampoPageContent() {
       setNombreEvaluado('');
       setPuestoEvaluado('');
       setPersonalId('');
-      setErrorDni('No se encontró personal activo con ese DNI');
+      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
       return null;
     } finally {
       setBuscandoPersonal(false);
@@ -295,6 +305,11 @@ function CampoPageContent() {
         router.push(`/campo/silice${qs}`);
         return;
       }
+      if (ag?.nombre === 'Partículas Respirables') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/particulas-respirables${qs}`);
+        return;
+      }
       setAgenteId(nextId);
       limpiarEquipoAlCambiarAgente();
     },
@@ -319,6 +334,12 @@ function CampoPageContent() {
       router.push(`/campo/silice${qs}`);
       return;
     }
+    if (slugAgenteUrl === 'particulas-respirables') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/particulas-respirables${qs}`);
+      return;
+    }
     const nombre = SLUG_A_NOMBRE[slugAgenteUrl];
     if (!nombre) return;
     const ag = agentes.find((a) => a.nombre === nombre);
@@ -328,19 +349,23 @@ function CampoPageContent() {
   }, [slugAgenteUrl, agentes, proyectoId, router]);
 
   useEffect(() => {
-    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return;
+    if (!apiOnline || !dniListaAbierta || esSinHeadcount || !proyectoId) {
+      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
+      return;
+    }
     const q = dniEvaluado.trim();
     if (!q) return;
 
     const timer = window.setTimeout(() => {
       setCargandoSugerenciasDni(true);
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?q=${encodeURIComponent(q)}`)
+      const qs = new URLSearchParams({ q, proyecto_id: proyectoId });
+      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
         .then(setSugerenciasDni)
         .catch(() => setSugerenciasDni([]))
         .finally(() => setCargandoSugerenciasDni(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dniEvaluado, apiOnline, dniListaAbierta, esSinHeadcount]);
+  }, [dniEvaluado, apiOnline, dniListaAbierta, esSinHeadcount, proyectoId]);
 
   const seleccionarPersonalDni = useCallback(
     (dni: string) => {
@@ -799,7 +824,7 @@ function CampoPageContent() {
           <div>
             <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Seleccionar Agente de Higiene ({agentes.length} de {TOTAL_AGENTES_MONITOREO})
+              Seleccionar Agente de Higiene ({indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO})
             </label>
             <select
               value={agenteId}
@@ -868,11 +893,17 @@ function CampoPageContent() {
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">
                   DNI del trabajador <span className="text-gray-400">(máx. 8 dígitos)</span>
                 </label>
+                {!proyectoId && (
+                  <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
+                    Seleccione el proyecto para buscar trabajadores asignados a ese proyecto.
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <input
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
+                    disabled={!proyectoId}
                     value={dniEvaluado}
                     onChange={(e) => handleDniChange(e.target.value)}
                     onFocus={() => {
