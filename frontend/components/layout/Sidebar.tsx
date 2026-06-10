@@ -6,13 +6,16 @@ import { usePathname } from 'next/navigation';
 import {
   IconCalendar,
   IconChevronDown,
+  IconClipboardList,
   IconDeviceDesktopAnalytics,
+  IconFileAnalytics,
   IconLayoutDashboard,
   IconLogout,
   IconUsers,
   IconTarget,
   IconAlertTriangle,
   IconMail,
+  IconClock,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -44,7 +47,13 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Principal',
     items: [
       { icon: <IconLayoutDashboard size={17} />, label: 'Inicio', href: '/inicio' },
-      { icon: <IconCalendar size={17} />, label: 'Cronograma', href: '/cronograma' },
+      {
+        icon: <IconCalendar size={17} />,
+        label: 'Cronograma',
+        subItems: [
+          { label: 'Proyectos', href: '/cronograma' },
+        ],
+      },
     ],
   },
   {
@@ -55,6 +64,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Personal',
         subItems: [
           { label: 'Ver personal',  href: '/personal' },
+          { label: 'Disponibilidad por periodo', href: '/personal/disponibilidad' },
           { label: 'Habilitaciones', href: '/personal/habilitaciones' },
           { label: 'Ver EMOs',      href: '/personal/emos' },
           { label: 'Alertas EMO',   href: '/personal/alertas' },
@@ -83,6 +93,9 @@ const NAV_SECTIONS: NavSection[] = [
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
       { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
+      { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
+      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
+      { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
     ],
   },
 ];
@@ -143,13 +156,31 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const isActive = (href?: string) => {
     if (!href) return false;
     if (href === '/') return pathname === '/';
-    return pathname.startsWith(href);
+    if (href === '/cronograma') {
+      return (
+        pathname === '/cronograma' ||
+        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  // For sub-items: /personal is active only when NOT on /personal/asignar
+  // For sub-items: rutas hermanas no deben activarse con startsWith del prefijo padre
   const isSubActive = (href: string) => {
+    if (href === '/cronograma') {
+      return (
+        pathname === '/cronograma' ||
+        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+      );
+    }
+    if (href === '/cronograma/sedes') {
+      return pathname === '/cronograma/sedes' || pathname.startsWith('/cronograma/sedes/');
+    }
     if (href === '/personal') {
       return pathname === '/personal';
+    }
+    if (href === '/personal/disponibilidad') {
+      return pathname === '/personal/disponibilidad';
     }
     if (href === '/equipos') {
       return pathname === '/equipos';
@@ -157,7 +188,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/emergencias/ausencias') {
       return pathname === '/emergencias/ausencias';
     }
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const isParentActive = (item: NavItem) => {
@@ -269,14 +300,25 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                 100% { opacity: 1; transform: translateX(0); }
               }
             `}</style>
+            <style jsx global>{`
+              .sidebar-section {
+                opacity: 0;
+                transform: translateX(-12px);
+                animation: sidebarItemIn 0.4s ease-out forwards;
+              }
+              @keyframes sidebarItemIn {
+                0% { opacity: 0; transform: translateX(-12px); }
+                100% { opacity: 1; transform: translateX(0); }
+              }
+            `}</style>
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden">
+      <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden sidebar-nav-anim">
         {NAV_SECTIONS.map((section, si) => (
-          <div key={si}>
+          <div key={si} className="sidebar-section" style={{ animationDelay: `${si * 0.1}s` }}>
             {si > 0 && !section.title && (
               <div className={`h-px mx-2 my-[5px] ${isDark ? 'bg-white/[0.07]' : 'bg-black/[0.06]'}`} />
             )}

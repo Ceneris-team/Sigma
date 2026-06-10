@@ -1,14 +1,14 @@
-/** Tipos de higiene según Figma — se resuelven contra agentes_monitoreo por nombre */
+/** Tipos de higiene — catálogo agentes_monitoreo */
 export const TIPOS_HIGIENE_MATRIZ = [
   {
     key: 'ruido-ocupacional',
-    label: 'Ruido Ocupacional',
-    nombresAgente: ['Ruido Ocupacional'],
+    label: 'Ruido / Sonometría',
+    nombresAgente: ['Dosimetría', 'Sonometría'],
   },
   {
     key: 'polvo-respirable',
-    label: 'Polvo Respirable',
-    nombresAgente: ['Polvo Respirable (Sílice)', 'Polvo Respirable'],
+    label: 'Polvo / Sílice',
+    nombresAgente: ['Sílice', 'Partículas Respirables', 'Partículas Inhalables'],
   },
   {
     key: 'iluminacion',
@@ -17,33 +17,33 @@ export const TIPOS_HIGIENE_MATRIZ = [
   },
   {
     key: 'estres-termico',
-    label: 'Estrés Térmico',
-    nombresAgente: ['Estrés Térmico por Calor', 'Temperatura (WBGT)'],
+    label: 'Estrés térmico',
+    nombresAgente: ['Estrés Térmico por Frío', 'Estrés Térmico por Calor'],
+  },
+  {
+    key: 'radiacion-uv',
+    label: 'Radiación UV',
+    nombresAgente: ['Radiación UV'],
   },
   {
     key: 'vibracion-cuerpo',
-    label: 'Vibración Cuerpo Entero',
-    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Cuerpo Entero'],
+    label: 'Vibración',
+    nombresAgente: ['Vibración Cuerpo Completo', 'Vibración Mano Brazo'],
   },
   {
     key: 'agentes-quimicos',
     label: 'Agentes Químicos',
-    nombresAgente: ['Gases y Vapores', 'Humos Metálicos', 'Agentes Químicos'],
+    nombresAgente: ['Gases', 'Humos Metálicos', 'COV', 'Compuestos Mecánicos Volátiles'],
   },
   {
     key: 'agentes-biologicos',
-    label: 'Agentes Biológicos',
-    nombresAgente: ['Agentes Biológicos'],
+    label: 'Biológicos',
+    nombresAgente: ['Biológicos'],
   },
   {
-    key: 'radiacion-no-ionizante',
-    label: 'Radiación No Ionizante',
-    nombresAgente: [
-      'Radiación UV Natural',
-      'Radiación UV Artificial',
-      'Radiación Infrarroja',
-      'Campos Electromagnéticos',
-    ],
+    key: 'ergonomia',
+    label: 'Ergonomía y factores',
+    nombresAgente: ['Ergonomía', 'F. Disergonómicos', 'F. Psicosociales'],
   },
 ] as const;
 

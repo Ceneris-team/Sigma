@@ -162,7 +162,19 @@ export default function PersonalContent() {
 
   // Cargar resumen una sola vez
   useEffect(() => {
-    fetchResumen().then(setResumen).catch(console.error);
+    const t = window.setTimeout(() => {
+      fetchResumen()
+        .then(setResumen)
+        .catch((err) => {
+          console.error(err);
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo cargar el resumen. ¿Está el backend en ejecución?',
+          );
+        });
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
 
   // Cargar personal cuando cambian filtros de disponibilidad/sede

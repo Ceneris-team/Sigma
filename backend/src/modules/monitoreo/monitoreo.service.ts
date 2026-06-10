@@ -1,0 +1,1595 @@
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  forwardRef,
+} from '@nestjs/common';
+import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, sql } from 'drizzle-orm';
+import * as ExcelJS from 'exceljs';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { join } from 'path';
+import { existsSync, unlinkSync } from 'fs';
+
+import * as schema from '../../db/schema';
+import {
+  cadenasCustodia,
+  fichaArchivosEquipo,
+  fichaFirmas,
+  fichaFotos,
+  fichasMonitoreo,
+  informes,
+  informeVersiones,
+} from '../../db/schema/monitoreo';
+import { agentesMonitoreo, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/equipos';
+import { personal } from '../../db/schema/auth';
+import { DB } from '../../db/tokens';
+import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
+import { guardarImagenFirmaPng } from './firma-image.util';
+import { parsearArchivoEquipo } from './equipo-data.parser';
+import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
+import { InformesService } from '../informes/informes.service';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import {
+  plantillaFichaCampoPorAgente,
+  requiereFirmaMonitoristaPlantilla,
+} from '../cadenas-custodia/ficha-campo-agentes.constants';
+import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
+import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
+
+@Injectable()
+export class MonitoreoService {
+  constructor(
+    @Inject(DB)
+    private readonly db: PostgresJsDatabase<typeof schema>,
+    @Inject(forwardRef(() => InformesService))
+    private readonly informesService: InformesService,
+    @Inject(forwardRef(() => CadenasCustodiaService))
+    private readonly cadenasCustodiaService: CadenasCustodiaService,
+  ) {}
+
+  private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
+    try {
+      return await this.informesService.sincronizarInformePendientePorFicha(fichaId);
+    } catch {
+      return { actualizado: false, motivo: 'error_sincronizacion' };
+    }
+  }
+
+  /** Rechaza la carga si Device_Serial no coincide con el equipo de la ficha (trazabilidad estricta). */
+  private assertSerieEquipoCoincide(
+    deviceSerial: string | null,
+    numeroSerieEquipo: string | null | undefined,
+  ): void {
+    if (!numeroSerieEquipo?.trim()) return;
+
+    const esperado = numeroSerieEquipo.trim();
+    if (!deviceSerial?.trim()) {
+      throw new BadRequestException(
+        `El archivo no incluye Device_Serial. Debe ser "${esperado}" (equipo asignado en la ficha).`,
+      );
+    }
+    if (deviceSerial.trim().toLowerCase() !== esperado.toLowerCase()) {
+      throw new BadRequestException(
+        `La serie del archivo (${deviceSerial.trim()}) no coincide con el equipo de la ficha (${esperado}). ` +
+          'Corrija Device_Serial en el CSV o seleccione la ficha correcta.',
+      );
+    }
+  }
+
+  private esFormatoParseable(extension: string | null): boolean {
+    return extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls';
+  }
+
+  async listarAgentes() {
+    return this.db
+      .select({
+        id: agentesMonitoreo.id,
+        nombre: agentesMonitoreo.nombre,
+        descripcion: agentesMonitoreo.descripcion,
+        metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+        tipoReferencia: agentesMonitoreo.tipoReferencia,
+      })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true))
+      .orderBy(agentesMonitoreo.nombre);
+  }
+
+  private async obtenerTipoReferenciaAgente(agenteId: string): Promise<TipoReferenciaAgente> {
+    const [agente] = await this.db
+      .select({ tipoReferencia: agentesMonitoreo.tipoReferencia })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+    if (!agente) throw new NotFoundException('Agente de monitoreo no encontrado');
+    return agente.tipoReferencia as TipoReferenciaAgente;
+  }
+
+  async buscarEquipos(query?: string, tipoEquipoId?: string) {
+    const conditions = [eq(equipos.activo, true)];
+    if (tipoEquipoId) {
+      conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
+    }
+    if (query?.trim()) {
+      conditions.push(ilike(equipos.numeroSerie, `%${query.trim()}%`));
+    }
+
+    return this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        modelo: equipos.nombreModelo,
+        tipoEquipoId: equipos.tipoEquipoId,
+        tipoNombre: tiposEquipo.nombre,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(and(...conditions))
+      .orderBy(equipos.numeroSerie)
+      .limit(100);
+  }
+
+  private validarDniTrabajador(dni: string): string {
+    const normalizado = dni.trim();
+    if (!/^\d{1,8}$/.test(normalizado)) {
+      throw new BadRequestException(
+        'El DNI debe ser numérico y tener como máximo 8 dígitos',
+      );
+    }
+    return normalizado;
+  }
+
+  /** Misma regla que fichas_monitoreo_check: hora_fin > hora_inicio (mismo día). */
+  private validarHorasCampo(horaInicio: string, horaFin: string): void {
+    const aMinutos = (hhmm: string): number | null => {
+      const m = /^(\d{2}):(\d{2})$/.exec(hhmm?.trim() ?? '');
+      if (!m) return null;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    };
+    const ini = aMinutos(horaInicio);
+    const fin = aMinutos(horaFin);
+    if (ini == null || fin == null) {
+      throw new BadRequestException(
+        'La hora de inicio y la hora de fin deben tener formato HH:MM',
+      );
+    }
+    if (fin <= ini) {
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la hora de inicio. ' +
+          'Revise que no estén invertidas (ej. inicio 18:50 y fin 23:50).',
+      );
+    }
+  }
+
+  async buscarPersonalPorPrefijo(q: string, proyectoId?: string) {
+    const prefix = q.trim().replace(/\D/g, '');
+    if (!prefix) {
+      throw new BadRequestException('Ingrese al menos un dígito del DNI');
+    }
+    if (prefix.length > 8) {
+      throw new BadRequestException('El DNI debe tener como máximo 8 dígitos');
+    }
+    if (!proyectoId?.trim()) {
+      throw new BadRequestException('Seleccione un proyecto para buscar trabajadores.');
+    }
+
+    const baseWhere = and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`));
+
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+      })
+      .from(personal)
+      .innerJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .where(baseWhere)
+      .orderBy(personal.dni)
+      .limit(25);
+
+    return rows.map((r) => ({
+      ...r,
+      nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+    }));
+  }
+
+  async buscarPersonalPorDni(dni: string, proyectoId?: string) {
+    const dniNorm = this.validarDniTrabajador(dni);
+
+    if (proyectoId) {
+      const [row] = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          proyectoId: proyectos.id,
+          proyectoCodigo: proyectos.codigo,
+          proyectoNombre: proyectos.nombre,
+          rolEnProyecto: proyectoPersonal.rolEnProyecto,
+        })
+        .from(personal)
+        .innerJoin(
+          proyectoPersonal,
+          and(
+            eq(proyectoPersonal.personalId, personal.id),
+            eq(proyectoPersonal.proyectoId, proyectoId),
+            isNull(proyectoPersonal.fechaDesasignacion),
+          ),
+        )
+        .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+        .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
+        .limit(1);
+
+      if (!row) {
+        throw new NotFoundException('Trabajador no encontrado o no asignado al proyecto.');
+      }
+
+      const nombreCompleto = `${row.nombres} ${row.apellidos}`.trim();
+      const proyectoLabel = row.proyectoCodigo
+        ? `${row.proyectoCodigo} — ${row.proyectoNombre ?? ''}`.trim()
+        : (row.proyectoNombre ?? null);
+
+      return {
+        id: row.id,
+        dni: row.dni,
+        nombres: row.nombres,
+        apellidos: row.apellidos,
+        cargo: row.cargo,
+        nombreCompleto,
+        puestoReal: row.cargo ?? row.rolEnProyecto ?? null,
+        area: row.rolEnProyecto ?? row.cargo ?? null,
+        subArea: row.proyectoNombre ?? null,
+        proyecto: proyectoLabel,
+        proyectoId: row.proyectoId,
+        codigoEquipo: row.proyectoCodigo ?? null,
+      };
+    }
+
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        sedeNombre: sedesMineras.nombre,
+        proyectoId: proyectos.id,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(and(eq(personal.activo, true), eq(personal.dni, dniNorm)))
+      .orderBy(desc(proyectoPersonal.fechaAsignacion))
+      .limit(1);
+
+    if (!rows.length) throw new NotFoundException('Personal no encontrado con ese DNI');
+    const r = rows[0];
+    const nombreCompleto = `${r.nombres} ${r.apellidos}`.trim();
+    const proyectoLabel = r.proyectoCodigo
+      ? `${r.proyectoCodigo} — ${r.proyectoNombre ?? ''}`.trim()
+      : (r.proyectoNombre ?? null);
+
+    return {
+      id: r.id,
+      dni: r.dni,
+      nombres: r.nombres,
+      apellidos: r.apellidos,
+      cargo: r.cargo,
+      nombreCompleto,
+      puestoReal: r.cargo ?? r.rolEnProyecto ?? null,
+      area: r.sedeNombre ?? null,
+      subArea: r.proyectoNombre ?? null,
+      proyecto: proyectoLabel,
+      proyectoId: r.proyectoId ?? null,
+      codigoEquipo: r.proyectoCodigo ?? null,
+    };
+  }
+
+  async listarProyectos() {
+    return this.db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+      })
+      .from(proyectos)
+      .orderBy(proyectos.nombre);
+  }
+
+  async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
+    const datosAgente = dto.datosAgente ?? {};
+    const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
+
+    this.validarHorasCampo(dto.horaInicio, dto.horaFin);
+
+    const vinculacion = validarFichaSegunTipoReferencia(dto, tipoReferencia);
+    if (vinculacion === 'trabajador' && dto.dniEvaluado) {
+      this.validarDniTrabajador(dto.dniEvaluado);
+    }
+
+    const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
+    const limiteNum =
+      dto.limitePermisible ??
+      (typeof lmpFromDatos === 'number'
+        ? lmpFromDatos
+        : typeof lmpFromDatos === 'string'
+          ? Number(lmpFromDatos)
+          : undefined);
+
+    let superaLimite = dto.superaLimite ?? false;
+    const valorRef = dto.valorTwa ?? dto.valorMax;
+    if (limiteNum != null && !Number.isNaN(limiteNum) && valorRef != null && valorRef > limiteNum) {
+      superaLimite = true;
+    }
+
+    const [ficha] = await this.db
+      .insert(fichasMonitoreo)
+      .values({
+        proyectoId: dto.proyectoId,
+        personalId: dto.personalId ?? null,
+        vinculacionTipo: vinculacion,
+        datosAgente,
+        equipoId: dto.equipoId,
+        agenteId: dto.agenteId,
+        fechaCampo: dto.fechaCampo,
+        horaInicio: dto.horaInicio,
+        horaFin: dto.horaFin,
+        dniEvaluado: dto.dniEvaluado ?? null,
+        nombreEvaluado: dto.nombreEvaluado?.trim() || dto.puntoMonitoreo?.trim() || null,
+        puestoEvaluado: dto.puestoEvaluado ?? null,
+        areaEvaluado: dto.areaEvaluado ?? null,
+        valorMin: dto.valorMin?.toString() ?? null,
+        valorMax: dto.valorMax?.toString() ?? null,
+        valorPico: dto.valorPico?.toString() ?? null,
+        valorTwa: dto.valorTwa?.toString() ?? null,
+        unidad: dto.unidad,
+        limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
+        superaLimite,
+        puntoMonitoreo: dto.puntoMonitoreo ?? null,
+        pendienteOffline: dto.pendienteOffline ?? false,
+        notasCampo: dto.notasCampo ?? null,
+        creadoPor: usuarioId ?? null,
+        estado: 'borrador',
+      })
+      .returning();
+
+    return ficha;
+  }
+
+  async exportarFichasExcel(proyectoId?: string) {
+    const conditions = proyectoId ? [eq(fichasMonitoreo.proyectoId, proyectoId)] : [];
+
+    const rows = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        vinculacionTipo: fichasMonitoreo.vinculacionTipo,
+        datosAgente: fichasMonitoreo.datosAgente,
+        valorMin: fichasMonitoreo.valorMin,
+        valorMax: fichasMonitoreo.valorMax,
+        valorPico: fichasMonitoreo.valorPico,
+        valorTwa: fichasMonitoreo.valorTwa,
+        unidad: fichasMonitoreo.unidad,
+        limitePermisible: fichasMonitoreo.limitePermisible,
+        superaLimite: fichasMonitoreo.superaLimite,
+        estado: fichasMonitoreo.estado,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        numeroSerie: equipos.numeroSerie,
+        equipoMarca: equipos.marca,
+        equipoModelo: equipos.nombreModelo,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(conditions.length ? and(...conditions) : undefined)
+      .orderBy(
+        asc(proyectos.nombre),
+        asc(sql`COALESCE(${fichasMonitoreo.areaEvaluado}, '')`),
+        desc(fichasMonitoreo.fechaCampo),
+        asc(agentesMonitoreo.nombre),
+        asc(fichasMonitoreo.createdAt),
+      )
+      .limit(5000);
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Fichas de campo');
+
+    sheet.columns = [
+      { header: 'N°', key: 'seq', width: 6 },
+      { header: 'Fecha', key: 'fechaCampo', width: 12 },
+      { header: 'Agente', key: 'agente', width: 22 },
+      { header: 'Proyecto', key: 'proyecto', width: 28 },
+      { header: 'Serie equipo', key: 'serie', width: 16 },
+      { header: 'DNI', key: 'dni', width: 10 },
+      { header: 'Evaluado / Punto', key: 'evaluado', width: 28 },
+      { header: 'Puesto', key: 'puesto', width: 18 },
+      { header: 'Área', key: 'area', width: 18 },
+      { header: 'Punto monitoreo', key: 'punto', width: 22 },
+      { header: 'Hora inicio', key: 'horaInicio', width: 10 },
+      { header: 'Hora fin', key: 'horaFin', width: 10 },
+      { header: 'LMP', key: 'lmp', width: 10 },
+      { header: 'Mín', key: 'min', width: 10 },
+      { header: 'Máx', key: 'max', width: 10 },
+      { header: 'Pico', key: 'pico', width: 10 },
+      { header: 'TWA', key: 'twa', width: 10 },
+      { header: 'Unidad', key: 'unidad', width: 10 },
+      { header: 'Supera LMP', key: 'supera', width: 12 },
+      { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
+      { header: 'Estado', key: 'estado', width: 12 },
+    ];
+
+    let seq = 0;
+    for (const r of rows) {
+      seq += 1;
+      const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
+      const extraParts = [
+        datos['descripcionTarea'],
+        datos['ubicacion'],
+        datos['fuenteRuido'],
+        datos['fuenteMaquina'],
+      ]
+        .filter(Boolean)
+        .map(String);
+      sheet.addRow({
+        seq,
+        fechaCampo: r.fechaCampo,
+        agente: r.agenteNombre,
+        proyecto: r.proyectoCodigo
+          ? `${r.proyectoCodigo} — ${r.proyectoNombre}`
+          : r.proyectoNombre,
+        serie: r.numeroSerie,
+        dni: r.dniEvaluado ?? '—',
+        evaluado: r.nombreEvaluado ?? '—',
+        puesto: r.puestoEvaluado ?? '—',
+        area: r.areaEvaluado ?? '—',
+        punto: r.puntoMonitoreo ?? '—',
+        horaInicio: r.horaInicio,
+        horaFin: r.horaFin,
+        lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
+        min: r.valorMin ?? '—',
+        max: r.valorMax ?? '—',
+        pico: r.valorPico ?? '—',
+        twa: r.valorTwa ?? '—',
+        unidad: r.unidad,
+        supera: r.superaLimite ? 'Sí' : 'No',
+        extra: extraParts.length ? extraParts.join(' | ') : '—',
+        estado: r.estado,
+      });
+    }
+
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    sheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF185FA5' },
+    };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const fecha = new Date().toISOString().slice(0, 10);
+    const filename = proyectoId
+      ? `fichas-campo-proyecto-${fecha}.xlsx`
+      : `fichas-campo-todos-proyectos-${fecha}.xlsx`;
+    return {
+      buffer,
+      filename,
+      count: rows.length,
+    };
+  }
+
+  async listarFichas(proyectoId?: string) {
+    const base = this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id));
+
+    if (proyectoId) {
+      return base
+        .where(eq(fichasMonitoreo.proyectoId, proyectoId))
+        .orderBy(desc(fichasMonitoreo.createdAt))
+        .limit(100);
+    }
+
+    return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
+  }
+
+  /** Clave para unificar fichas repetidas en el selector de carga de data. */
+  private claveFichaCargaData(f: {
+    fechaCampo: string;
+    dniEvaluado: string | null;
+    equipoId: string | null;
+    puntoMonitoreo: string | null;
+    notasCampo: string | null;
+  }): string {
+    const fecha = String(f.fechaCampo).slice(0, 10);
+    const escenario = f.notasCampo?.includes('valores esperados')
+      ? 'ok'
+      : f.notasCampo?.includes('alerta límite')
+        ? 'alerta'
+        : (f.puntoMonitoreo ?? '').trim().slice(0, 60);
+    return `${fecha}|${f.dniEvaluado ?? ''}|${f.equipoId ?? ''}|${escenario}`;
+  }
+
+  /** Lista fichas con equipo vinculado, sin duplicados visuales (conserva la más reciente). */
+  async listarFichasCargaData(proyectoId?: string) {
+    const condiciones = [
+      isNotNull(fichasMonitoreo.equipoId),
+      or(isNull(fichasMonitoreo.notasCampo), notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%')),
+    ];
+    if (proyectoId) {
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    }
+
+    const rows = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
+
+    const unicas = new Map<string, (typeof rows)[number]>();
+    for (const f of rows) {
+      const key = this.claveFichaCargaData(f);
+      const prev = unicas.get(key);
+      if (!prev || String(f.createdAt) > String(prev.createdAt)) {
+        unicas.set(key, f);
+      }
+    }
+
+    return Array.from(unicas.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }
+
+  async obtenerFicha(id: string) {
+    const rows = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, id))
+      .limit(1);
+
+    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
+    return rows[0];
+  }
+
+  /** Tablas del dominio monitoreo + equipos usadas en sustento e informe (referencia de esquema). */
+  obtenerMapaTablasMonitoreo() {
+    return {
+      monitoreoCampo: [
+        { tabla: 'fichas_monitoreo', uso: 'Ficha digital: valores Min/Max/TWA que alimentan gabinete e informe' },
+        { tabla: 'ficha_archivos_equipo', uso: 'Archivo original del equipo + valores extraídos y gráfica' },
+        { tabla: 'ficha_fotos', uso: 'Evidencia fotográfica de campo (incluir_informe)' },
+        { tabla: 'ficha_firmas', uso: 'Firmas de trabajador / supervisor' },
+      ],
+      equipos: [
+        { tabla: 'equipos', uso: 'Equipo asignado a la ficha (número de serie, estado calibración)' },
+        { tabla: 'certificados_calibracion', uso: 'Certificado vigente del equipo (sustento ante cliente)' },
+      ],
+      informeFinal: [
+        { tabla: 'informes', uso: 'Cabecera del informe técnico por proyecto (generación pendiente en app)' },
+        { tabla: 'informe_versiones', uso: 'PDF/DOCX versionado del informe' },
+      ],
+      contexto: [
+        { tabla: 'proyectos', uso: 'Proyecto al que pertenece la ficha' },
+        { tabla: 'agentes_monitoreo', uso: 'Agente de higiene (ruido, polvo, etc.)' },
+      ],
+    };
+  }
+
+  /**
+   * Sustento ante el cliente (Liliana): resultado de medición + archivo del equipo + certificado vigente.
+   * Eficiencia gabinete: los valores en fichas_monitoreo son los que el informe final debe tomar (sin retranscribir).
+   */
+  async obtenerSustentoFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        equipoId: fichasMonitoreo.equipoId,
+        agenteId: fichasMonitoreo.agenteId,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        valorMin: fichasMonitoreo.valorMin,
+        valorMax: fichasMonitoreo.valorMax,
+        valorPico: fichasMonitoreo.valorPico,
+        valorTwa: fichasMonitoreo.valorTwa,
+        unidad: fichasMonitoreo.unidad,
+        limitePermisible: fichasMonitoreo.limitePermisible,
+        superaLimite: fichasMonitoreo.superaLimite,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        estado: fichasMonitoreo.estado,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(fichasMonitoreo)
+      .leftJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .leftJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [equipo] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        nombreModelo: equipos.nombreModelo,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+      })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    const [certificadoVigente] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        laboratorio: certificadosCalibracion.laboratorio,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
+        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
+      })
+      .from(certificadosCalibracion)
+      .where(
+        and(
+          eq(certificadosCalibracion.equipoId, ficha.equipoId),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .limit(1);
+
+    const archivosEquipo = await this.listarArchivosEquipo(fichaId);
+
+    const informesProyecto = await this.db
+      .select({
+        id: informes.id,
+        titulo: informes.titulo,
+        tipoInforme: informes.tipoInforme,
+        estado: informes.estado,
+        versionActual: informes.versionActual,
+        createdAt: informes.createdAt,
+      })
+      .from(informes)
+      .where(eq(informes.proyectoId, ficha.proyectoId))
+      .orderBy(desc(informes.createdAt))
+      .limit(5);
+
+    const [ultimaVersionInforme] = informesProyecto.length
+      ? await this.db
+          .select({
+            informeId: informeVersiones.informeId,
+            numeroVersion: informeVersiones.numeroVersion,
+            archivoUrl: informeVersiones.archivoUrl,
+            archivoNombre: informeVersiones.archivoNombre,
+            estado: informeVersiones.estado,
+          })
+          .from(informeVersiones)
+          .where(eq(informeVersiones.informeId, informesProyecto[0].id))
+          .orderBy(desc(informeVersiones.numeroVersion))
+          .limit(1)
+      : [];
+
+    const fotos = await this.listarFotosFicha(fichaId);
+
+    const firmasCount = await this.db
+      .select({ id: fichaFirmas.id })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const tieneValoresExtraidos =
+      ficha.valorTwa !== null || ficha.valorMax !== null || archivosEquipo.some((a) => a.extraccionOk);
+
+    return {
+      mapaTablas: this.obtenerMapaTablasMonitoreo(),
+      ficha,
+      equipo: equipo ?? null,
+      certificadoVigente: certificadoVigente ?? null,
+      certificadoMensaje: certificadoVigente
+        ? null
+        : 'Sin certificado de calibración vigente registrado para este equipo.',
+      archivosEquipo,
+      resumenCliente: {
+        resultadoPrincipal: ficha.valorTwa ?? ficha.valorMax,
+        unidad: ficha.unidad,
+        superaLimite: ficha.superaLimite,
+        numeroSerieEquipo: equipo?.numeroSerie ?? null,
+        certificadoNumero: certificadoVigente?.numeroCertificado ?? null,
+        certificadoVigenteHasta: certificadoVigente?.fechaVencimiento ?? null,
+      },
+      eficienciaGabinete: {
+        explicacion:
+          'Al subir y procesar el archivo del equipo, el sistema copia Min/Max/TWA/pico a la ficha y regenera ' +
+          'el PDF del informe técnico pendiente (con gráfica de exposición) para revisión antes de aprobar.',
+        valoresAutomatizadosEnFicha: {
+          valorMin: ficha.valorMin,
+          valorMax: ficha.valorMax,
+          valorPico: ficha.valorPico,
+          valorTwa: ficha.valorTwa,
+          limitePermisible: ficha.limitePermisible,
+          superaLimite: ficha.superaLimite,
+          unidad: ficha.unidad,
+        },
+        tieneValoresExtraidos,
+        informesProyecto,
+        ultimaVersionInforme: ultimaVersionInforme ?? null,
+        informeAutomaticoDisponible: informesProyecto.length > 0,
+      },
+      fotos,
+      conteos: {
+        archivosEquipo: archivosEquipo.length,
+        fotos: fotos.length,
+        firmas: firmasCount.length,
+      },
+    };
+  }
+
+  async listarArchivosEquipo(fichaId: string) {
+    return this.db
+      .select({
+        id: fichaArchivosEquipo.id,
+        fichaId: fichaArchivosEquipo.fichaId,
+        equipoId: fichaArchivosEquipo.equipoId,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        archivoNombre: fichaArchivosEquipo.archivoNombre,
+        formato: fichaArchivosEquipo.formato,
+        extraccionOk: fichaArchivosEquipo.extraccionOk,
+        valorMinExtraido: fichaArchivosEquipo.valorMinExtraido,
+        valorMaxExtraido: fichaArchivosEquipo.valorMaxExtraido,
+        valorTwaExtraido: fichaArchivosEquipo.valorTwaExtraido,
+        graficaUrl: fichaArchivosEquipo.graficaUrl,
+        alertaLimite: fichaArchivosEquipo.alertaLimite,
+        errorExtraccion: fichaArchivosEquipo.errorExtraccion,
+        createdAt: fichaArchivosEquipo.createdAt,
+      })
+      .from(fichaArchivosEquipo)
+      .where(eq(fichaArchivosEquipo.fichaId, fichaId))
+      .orderBy(desc(fichaArchivosEquipo.createdAt));
+  }
+
+  async vincularArchivoEquipo(fichaId: string, archivo: Express.Multer.File, usuarioId?: string) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        equipoId: fichasMonitoreo.equipoId,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) {
+      throw new NotFoundException('La ficha indicada no existe');
+    }
+
+    const [equipo] = await this.db
+      .select({ numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    const extension = archivo.originalname.includes('.')
+      ? archivo.originalname.split('.').pop()?.toLowerCase() ?? null
+      : null;
+
+    const rutaSubida =
+      archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-data', archivo.filename);
+
+    if (this.esFormatoParseable(extension) && equipo?.numeroSerie) {
+      try {
+        const datos = await parsearArchivoEquipo(rutaSubida, extension);
+        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+      } catch (err) {
+        if (existsSync(rutaSubida)) {
+          try {
+            unlinkSync(rutaSubida);
+          } catch {
+            /* ignorar fallo al borrar temporal */
+          }
+        }
+        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+        const msg = err instanceof Error ? err.message : 'No se pudo leer el archivo';
+        throw new BadRequestException(msg);
+      }
+    }
+
+    const [row] = await this.db
+      .insert(fichaArchivosEquipo)
+      .values({
+        fichaId,
+        equipoId: ficha.equipoId,
+        archivoUrl: `/uploads/monitoreo-data/${archivo.filename}`,
+        archivoNombre: archivo.originalname,
+        formato: extension,
+        extraccionOk: false,
+        alertaLimite: false,
+        subidoPor: usuarioId ?? null,
+      })
+      .returning({
+        id: fichaArchivosEquipo.id,
+        fichaId: fichaArchivosEquipo.fichaId,
+        equipoId: fichaArchivosEquipo.equipoId,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        archivoNombre: fichaArchivosEquipo.archivoNombre,
+        formato: fichaArchivosEquipo.formato,
+        createdAt: fichaArchivosEquipo.createdAt,
+      });
+
+    if (this.esFormatoParseable(extension)) {
+      try {
+        return await this.procesarArchivoEquipo(fichaId, row.id);
+      } catch (err) {
+        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+        return { ...row, extraccionOk: false, mensaje: 'Archivo vinculado. Use Procesar para reintentar extracción.' };
+      }
+    }
+
+    return row;
+  }
+
+  async procesarArchivoEquipo(fichaId: string, archivoId: string) {
+    const [archivoRow] = await this.db
+      .select()
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .limit(1);
+
+    if (!archivoRow) {
+      throw new NotFoundException('Archivo no encontrado para esta ficha');
+    }
+
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [equipo] = await this.db
+      .select({ numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(eq(equipos.id, ficha.equipoId))
+      .limit(1);
+
+    const rutaRel = archivoRow.archivoUrl.replace(/^\//, '');
+    const rutaAbs = join(process.cwd(), rutaRel);
+    if (!existsSync(rutaAbs)) {
+      throw new NotFoundException('Archivo físico no encontrado en el servidor');
+    }
+
+    try {
+      const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
+
+      this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
+
+      const limite =
+        datos.limitePermisible ??
+        (ficha.limitePermisible ? Number(ficha.limitePermisible) : null);
+
+      const valorComparar = datos.valorTwa ?? datos.valorMax;
+      const superaLimiteTecnico =
+        limite !== null && valorComparar !== null && valorComparar > limite;
+      const alertaLimite = superaLimiteTecnico;
+
+      const graficaUrl = generarGraficaExposicionSvg(
+        datos.serieTemporal,
+        limite,
+        archivoId,
+      );
+
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: true,
+          valorMinExtraido: datos.valorMin?.toString() ?? null,
+          valorMaxExtraido: datos.valorMax?.toString() ?? null,
+          valorTwaExtraido: datos.valorTwa?.toString() ?? null,
+          graficaUrl,
+          alertaLimite,
+          errorExtraccion: null,
+        })
+        .where(eq(fichaArchivosEquipo.id, archivoId));
+
+      await this.db
+        .update(fichasMonitoreo)
+        .set({
+          valorMin: datos.valorMin?.toString() ?? ficha.valorMin,
+          valorMax: datos.valorMax?.toString() ?? ficha.valorMax,
+          valorPico: datos.valorPico?.toString() ?? ficha.valorPico,
+          valorTwa: datos.valorTwa?.toString() ?? ficha.valorTwa,
+          unidad: datos.unidad || ficha.unidad,
+          limitePermisible: limite?.toString() ?? ficha.limitePermisible,
+          superaLimite: superaLimiteTecnico,
+        })
+        .where(eq(fichasMonitoreo.id, fichaId));
+
+      const [actualizado] = await this.db
+        .select({
+          id: fichaArchivosEquipo.id,
+          fichaId: fichaArchivosEquipo.fichaId,
+          equipoId: fichaArchivosEquipo.equipoId,
+          archivoUrl: fichaArchivosEquipo.archivoUrl,
+          archivoNombre: fichaArchivosEquipo.archivoNombre,
+          formato: fichaArchivosEquipo.formato,
+          extraccionOk: fichaArchivosEquipo.extraccionOk,
+          valorMinExtraido: fichaArchivosEquipo.valorMinExtraido,
+          valorMaxExtraido: fichaArchivosEquipo.valorMaxExtraido,
+          valorTwaExtraido: fichaArchivosEquipo.valorTwaExtraido,
+          graficaUrl: fichaArchivosEquipo.graficaUrl,
+          alertaLimite: fichaArchivosEquipo.alertaLimite,
+          errorExtraccion: fichaArchivosEquipo.errorExtraccion,
+          createdAt: fichaArchivosEquipo.createdAt,
+        })
+        .from(fichaArchivosEquipo)
+        .where(eq(fichaArchivosEquipo.id, archivoId))
+        .limit(1);
+
+      const syncInforme = await this.sincronizarInformePdfTrasExtraccion(fichaId);
+      try {
+        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      } catch {
+        /* sin cadena de dosimetría */
+      }
+
+      let mensaje = superaLimiteTecnico
+        ? 'Extracción completada. El registro supera el límite permisible — requiere revisión.'
+        : 'Extracción completada correctamente.';
+
+      if (syncInforme.actualizado) {
+        mensaje += ' El informe técnico PDF se actualizó con la gráfica y sustento (revise en Informes).';
+      } else if (syncInforme.motivo === 'sin_informe_generado') {
+        mensaje += ' Genere el informe en Informes para incluir estos datos en el PDF.';
+      } else if (syncInforme.motivo === 'informe_aprobado') {
+        mensaje += ' El informe ya está aprobado; no se modificó el PDF archivado.';
+      }
+
+      return {
+        ...actualizado,
+        valoresExtraidos: {
+          min: datos.valorMin,
+          max: datos.valorMax,
+          pico: datos.valorPico,
+          twa: datos.valorTwa,
+          unidad: datos.unidad,
+          limitePermisible: limite,
+          superaLimite: alertaLimite,
+        },
+        informePdfActualizado: syncInforme.actualizado,
+        mensaje,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido al procesar';
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: false,
+          errorExtraccion: msg,
+          alertaLimite: false,
+        })
+        .where(eq(fichaArchivosEquipo.id, archivoId));
+
+      if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+      throw new BadRequestException(msg);
+    }
+  }
+
+  private calcularEstadoCaptura(
+    firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    agenteNombre?: string,
+  ) {
+    const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const trabajador = firmas.trabajador_evaluado;
+    const soma = firmas.soma;
+    const monitorista = firmas.monitorista;
+    const capT =
+      trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
+    const capS = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
+    const capM =
+      monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
+    let completo: boolean;
+    if (plantilla === 'sonometria') completo = capS && capM;
+    else if (requiereMonitorista) completo = capT && capS && capM;
+    else completo = capT && capS;
+    if (completo) return 'capturada' as const;
+    if (capT || capS || (requiereMonitorista && capM)) return 'parcial' as const;
+    return 'pendiente' as const;
+  }
+
+  private firmasCompletasParaAgente(
+    capturadas: { rol: string }[],
+    agenteNombre?: string,
+  ): boolean {
+    const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const roles = new Set(capturadas.map((f) => f.rol));
+    if (plantilla === 'sonometria') {
+      return roles.has('soma') && roles.has('monitorista');
+    }
+    const base = roles.has('trabajador_evaluado') && roles.has('soma');
+    return requiereMonitorista ? base && roles.has('monitorista') : base;
+  }
+
+  async listarFirmasFicha(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    return this.db
+      .select({
+        id: fichaFirmas.id,
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        dniFirmante: fichaFirmas.dniFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmadoEn: fichaFirmas.firmadoEn,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+  }
+
+  async listarFichasFirmasPendientes() {
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        estadoFicha: fichasMonitoreo.estado,
+        fichaCreada: fichasMonitoreo.createdAt,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
+
+    const ids = fichas.map((f) => f.fichaId);
+    const firmasRows = ids.length
+      ? await this.db
+          .select({
+            fichaId: fichaFirmas.fichaId,
+            rolFirmante: fichaFirmas.rolFirmante,
+            estadoFirma: fichaFirmas.estadoFirma,
+            nombreFirmante: fichaFirmas.nombreFirmante,
+            firmadoEn: fichaFirmas.firmadoEn,
+            firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+          })
+          .from(fichaFirmas)
+          .where(inArray(fichaFirmas.fichaId, ids))
+      : [];
+
+    const firmasPorFicha = new Map<
+      string,
+      Record<
+        string,
+        {
+          estadoFirma: string;
+          nombreFirmante: string | null;
+          firmadoEn: string | null;
+          firmaImagenUrl: string | null;
+        }
+      >
+    >();
+
+    for (const ff of firmasRows) {
+      const map = firmasPorFicha.get(ff.fichaId) ?? {};
+      map[ff.rolFirmante] = {
+        estadoFirma: ff.estadoFirma,
+        nombreFirmante: ff.nombreFirmante,
+        firmadoEn: ff.firmadoEn,
+        firmaImagenUrl: ff.firmaImagenUrl,
+      };
+      firmasPorFicha.set(ff.fichaId, map);
+    }
+
+    const items = fichas.map((f) => {
+      const firmas = firmasPorFicha.get(f.fichaId) ?? {};
+      return {
+        fichaId: f.fichaId,
+        fechaCampo: String(f.fechaCampo),
+        horaInicio: String(f.horaInicio),
+        horaFin: String(f.horaFin),
+        dniEvaluado: f.dniEvaluado,
+        nombreEvaluado: f.nombreEvaluado,
+        estadoFicha: f.estadoFicha,
+        fichaCreada: f.fichaCreada,
+        proyectoCodigo: f.proyectoCodigo,
+        proyectoNombre: f.proyectoNombre,
+        agenteNombre: f.agenteNombre,
+        firmas,
+        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre),
+      };
+    });
+
+    return {
+      pendientes: items.filter((i) => i.estadoCaptura !== 'capturada'),
+      capturadas: items.filter((i) => i.estadoCaptura === 'capturada'),
+    };
+  }
+
+  async obtenerContextoFirmas(fichaId: string) {
+    const rows = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        datosAgente: fichasMonitoreo.datosAgente,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        cadenaPdfUrl: cadenasCustodia.archivoPdfUrl,
+        cadenaPdfUpdatedAt: cadenasCustodia.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
+    const firmas = await this.listarFirmasFicha(fichaId);
+    const ficha = rows[0];
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
+    return {
+      ficha: {
+        id: ficha.id,
+        fechaCampo: ficha.fechaCampo,
+        horaInicio: ficha.horaInicio,
+        horaFin: ficha.horaFin,
+        dniEvaluado: ficha.dniEvaluado,
+        nombreEvaluado: ficha.nombreEvaluado,
+        codigoCadena: ficha.codigoCadena,
+        agenteNombre: ficha.agenteNombre,
+        proyectoCodigo: ficha.proyectoCodigo,
+        proyectoNombre: ficha.proyectoNombre,
+        cadenaPdfUrl: ficha.cadenaPdfUrl,
+        cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
+        plantillaFichaCampo: plantilla,
+        requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
+        monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
+      },
+      firmas,
+    };
+  }
+
+  async guardarFirmas(fichaId: string, dto: GuardarFirmasDto) {
+    const [fichaRow] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (fichaRow.datosAgente ?? {}) as Record<string, unknown>;
+    const monitoristaDefault = (datosAgente['monitorista'] as string | undefined) ?? null;
+    const ahora = new Date().toISOString();
+    const roles = new Set<string>();
+
+    for (const entrada of dto.firmas) {
+      if (roles.has(entrada.rolFirmante)) {
+        throw new BadRequestException(`Firma duplicada para el rol ${entrada.rolFirmante}`);
+      }
+      roles.add(entrada.rolFirmante);
+
+      const url = guardarImagenFirmaPng(entrada.imagenBase64, fichaId, entrada.rolFirmante);
+      const nombreFirmante =
+        entrada.nombreFirmante?.trim() ||
+        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.nombreEvaluado : undefined) ||
+        (entrada.rolFirmante === 'monitorista' ? monitoristaDefault : undefined) ||
+        null;
+      const dniFirmante =
+        entrada.dniFirmante?.trim() ||
+        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.dniEvaluado : null);
+
+      await this.db
+        .insert(fichaFirmas)
+        .values({
+          fichaId,
+          rolFirmante: entrada.rolFirmante,
+          nombreFirmante,
+          dniFirmante,
+          firmaImagenUrl: url,
+          estadoFirma: 'capturada',
+          firmadoEn: ahora,
+        })
+        .onConflictDoUpdate({
+          target: [fichaFirmas.fichaId, fichaFirmas.rolFirmante],
+          set: {
+            nombreFirmante,
+            dniFirmante,
+            firmaImagenUrl: url,
+            estadoFirma: 'capturada',
+            firmadoEn: ahora,
+          },
+        });
+    }
+
+    const capturadas = await this.db
+      .select({ rol: fichaFirmas.rolFirmante })
+      .from(fichaFirmas)
+      .where(
+        and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
+      );
+
+    if (this.firmasCompletasParaAgente(capturadas, fichaRow.agenteNombre ?? undefined)) {
+      await this.db
+        .update(fichasMonitoreo)
+        .set({ estado: 'completa' })
+        .where(eq(fichasMonitoreo.id, fichaId));
+      try {
+        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      } catch {
+        /* PDF opcional si no hay cadena (p. ej. sílice) */
+      }
+    }
+
+    return this.listarFirmasFicha(fichaId);
+  }
+
+  async marcarFirmasPendiente(fichaId: string, dto: FirmasPendienteDto) {
+    const [fichaRow] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
+        agenteNombre: agentesMonitoreo.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (fichaRow.datosAgente ?? {}) as Record<string, unknown>;
+    const monitoristaNombre =
+      dto.nombreMonitorista?.trim() ||
+      (datosAgente['monitorista'] as string | undefined)?.trim() ||
+      null;
+
+    const plantillaPend = plantillaFichaCampoPorAgente(fichaRow.agenteNombre ?? '');
+
+    const pendientes: Array<{
+      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista';
+      nombreFirmante: string | null;
+      dniFirmante: string | null;
+    }> = [];
+
+    if (plantillaPend !== 'sonometria') {
+      pendientes.push({
+        rolFirmante: 'trabajador_evaluado',
+        nombreFirmante: fichaRow.nombreEvaluado,
+        dniFirmante: fichaRow.dniEvaluado,
+      });
+    } else {
+      pendientes.push({
+        rolFirmante: 'trabajador_evaluado',
+        nombreFirmante: 'NO APLICA',
+        dniFirmante: null,
+      });
+    }
+
+    pendientes.push({
+      rolFirmante: 'soma',
+      nombreFirmante: dto.nombreSoma?.trim() || null,
+      dniFirmante: null,
+    });
+
+    if (requiereFirmaMonitoristaPlantilla(plantillaPend)) {
+      pendientes.push({
+        rolFirmante: 'monitorista',
+        nombreFirmante: monitoristaNombre,
+        dniFirmante: null,
+      });
+    }
+
+    for (const p of pendientes) {
+      await this.db
+        .insert(fichaFirmas)
+        .values({
+          fichaId,
+          rolFirmante: p.rolFirmante,
+          nombreFirmante: p.nombreFirmante,
+          dniFirmante: p.dniFirmante,
+          firmaImagenUrl: null,
+          estadoFirma: 'pendiente',
+          firmadoEn: null,
+        })
+        .onConflictDoUpdate({
+          target: [fichaFirmas.fichaId, fichaFirmas.rolFirmante],
+          set: {
+            nombreFirmante: p.nombreFirmante,
+            dniFirmante: p.dniFirmante,
+            firmaImagenUrl: null,
+            estadoFirma: 'pendiente',
+            firmadoEn: null,
+          },
+        });
+    }
+
+    return this.listarFirmasFicha(fichaId);
+  }
+
+  async listarFirmasInforme(proyectoId: string, agenteId: string) {
+    const fichas = await this.db
+      .select({ id: fichasMonitoreo.id })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+        ),
+      );
+
+    if (!fichas.length) return [];
+
+    const ids = fichas.map((f) => f.id);
+    return this.db
+      .select({
+        fichaId: fichaFirmas.fichaId,
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        dniFirmante: fichaFirmas.dniFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmadoEn: fichaFirmas.firmadoEn,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+      })
+      .from(fichaFirmas)
+      .innerJoin(fichasMonitoreo, eq(fichaFirmas.fichaId, fichasMonitoreo.id))
+      .where(
+        and(inArray(fichaFirmas.fichaId, ids), eq(fichaFirmas.estadoFirma, 'capturada')),
+      )
+      .orderBy(desc(fichasMonitoreo.fechaCampo), fichaFirmas.rolFirmante);
+  }
+
+  private static readonly MAX_FOTOS_POR_FICHA = 10;
+
+  async listarFotosFicha(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    return this.db
+      .select({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+  }
+
+  async adjuntarFotoFicha(
+    fichaId: string,
+    archivo: Express.Multer.File,
+    usuarioId?: string,
+    fotoNombre?: string,
+  ) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const existentes = await this.db
+      .select({ id: fichaFotos.id })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId));
+
+    if (existentes.length >= MonitoreoService.MAX_FOTOS_POR_FICHA) {
+      const rutaRechazada =
+        archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-fotos', archivo.filename);
+      if (existsSync(rutaRechazada)) unlinkSync(rutaRechazada);
+      throw new BadRequestException('Máximo 10 fotografías por ficha.');
+    }
+
+    const orden = existentes.length + 1;
+    const fotoUrl = `/uploads/monitoreo-fotos/${archivo.filename}`;
+
+    const [insertada] = await this.db
+      .insert(fichaFotos)
+      .values({
+        fichaId,
+        proyectoId: ficha.proyectoId,
+        fechaCampo: ficha.fechaCampo,
+        fotoUrl,
+        fotoNombre: fotoNombre?.trim() || archivo.originalname || null,
+        orden,
+        incluirInforme: true,
+        subidoPor: usuarioId ?? null,
+      })
+      .returning({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      });
+
+    return insertada;
+  }
+
+  async actualizarFotoFicha(
+    fichaId: string,
+    fotoId: string,
+    data: { fotoNombre?: string; incluirInforme?: boolean },
+  ) {
+    const [foto] = await this.db
+      .select({ id: fichaFotos.id })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.id, fotoId), eq(fichaFotos.fichaId, fichaId)))
+      .limit(1);
+
+    if (!foto) throw new NotFoundException('Fotografía no encontrada');
+
+    const patch: Partial<typeof fichaFotos.$inferInsert> = {};
+    if (data.fotoNombre !== undefined) {
+      patch.fotoNombre = data.fotoNombre.trim() || null;
+    }
+    if (data.incluirInforme !== undefined) {
+      patch.incluirInforme = data.incluirInforme;
+    }
+
+    const [actualizada] = await this.db
+      .update(fichaFotos)
+      .set(patch)
+      .where(eq(fichaFotos.id, fotoId))
+      .returning({
+        id: fichaFotos.id,
+        fichaId: fichaFotos.fichaId,
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+        incluirInforme: fichaFotos.incluirInforme,
+        createdAt: fichaFotos.createdAt,
+      });
+
+    return actualizada;
+  }
+
+  async eliminarFotoFicha(fichaId: string, fotoId: string) {
+    const [foto] = await this.db
+      .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.id, fotoId), eq(fichaFotos.fichaId, fichaId)))
+      .limit(1);
+
+    if (!foto) throw new NotFoundException('Fotografía no encontrada');
+
+    const filePath = join(process.cwd(), foto.fotoUrl.replace(/^\//, ''));
+    if (existsSync(filePath)) unlinkSync(filePath);
+
+    await this.db.delete(fichaFotos).where(eq(fichaFotos.id, fotoId));
+
+    return { eliminada: true, id: fotoId };
+  }
+
+  private async assertFichaExiste(fichaId: string) {
+    const rows = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
+    return rows;
+  }
+
+  async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {
+    const results: Awaited<ReturnType<typeof this.crearFicha>>[] = [];
+    for (const dto of fichas) {
+      const resuelta = await this.resolverPersonalParaSync(dto);
+      const ficha = await this.crearFicha(
+        { ...resuelta, pendienteOffline: true },
+        usuarioId,
+      );
+      results.push(ficha);
+    }
+    return { sincronizadas: results.length, fichas: results };
+  }
+
+  private async resolverPersonalParaSync(
+    dto: CrearFichaDto,
+  ): Promise<CrearFichaDto> {
+    const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
+    if (tipoReferencia !== 'puesto') {
+      return { ...dto, pendienteOffline: true };
+    }
+    if (!dto.dniEvaluado) {
+      throw new BadRequestException('DNI requerido para sincronizar ficha de trabajador');
+    }
+    const encontrado = await this.buscarPersonalPorDni(dto.dniEvaluado);
+    const nombreEvaluado = encontrado.nombreCompleto;
+    if (!nombreEvaluado) {
+      throw new BadRequestException(
+        `El personal con DNI ${dto.dniEvaluado} no tiene nombre registrado`,
+      );
+    }
+    return {
+      ...dto,
+      personalId: encontrado.id,
+      nombreEvaluado,
+      puestoEvaluado: encontrado.puestoReal ?? undefined,
+      areaEvaluado: dto.areaEvaluado ?? encontrado.area ?? undefined,
+      pendienteOffline: true,
+    };
+  }
+}

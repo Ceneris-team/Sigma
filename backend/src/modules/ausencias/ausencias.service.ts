@@ -1,12 +1,19 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, gte, lte, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, gte, lte, inArray, isNull } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { ausencias } from '../../db/schema/personal';
 import { usuarios, personal } from '../../db/schema/auth';
-import { proyectos, proyectoPersonal, cronogramaDias } from '../../db/schema/proyectos';
+import {
+  clientes,
+  sedesMineras,
+  proyectos,
+  proyectoPersonal,
+  cronogramaDias,
+  cronogramaBloques,
+} from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { CrearAusenciaDto } from './dto/crear-ausencia.dto';
 import {
@@ -435,19 +442,73 @@ export class AusenciasService {
         id: proyectoPersonal.id,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
         fechaInicio: proyectos.fechaInicio,
         fechaFin: proyectos.fechaFin,
         estado: proyectos.estado,
+        clienteNombre: clientes.razonSocial,
+        proyectoSedeNombre: sedesMineras.nombre,
       })
+      .from(proyectoPersonal)
+      .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          inArray(proyectos.estado, ['activo', 'en_planificacion', 'reprogramado']),
+        ),
+      )
+      .orderBy(desc(proyectos.fechaInicio));
+  }
+
+  // ─── Bloques traslado / inducción de proyectos asignados (calendario personal) ─
+
+  async getBloquesCronogramaPorPersonal(personalId: string) {
+    const asignaciones = await this.db
+      .select({ proyectoId: proyectoPersonal.proyectoId })
       .from(proyectoPersonal)
       .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .where(
         and(
           eq(proyectoPersonal.personalId, personalId),
-          eq(proyectos.estado, 'activo'),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          inArray(proyectos.estado, ['activo', 'en_planificacion', 'reprogramado']),
+        ),
+      );
+
+    const proyectoIds = [...new Set(asignaciones.map((a) => a.proyectoId))];
+    if (proyectoIds.length === 0) return [];
+
+    const filas = await this.db
+      .select({
+        tipoBloque: cronogramaBloques.tipoBloque,
+        fechaInicio: cronogramaBloques.fechaInicio,
+        fechaFin: cronogramaBloques.fechaFin,
+        proyectoId: cronogramaBloques.proyectoId,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(cronogramaBloques)
+      .innerJoin(proyectos, eq(cronogramaBloques.proyectoId, proyectos.id))
+      .where(
+        and(
+          inArray(cronogramaBloques.proyectoId, proyectoIds),
+          inArray(cronogramaBloques.tipoBloque, ['traslado', 'induccion']),
         ),
       )
-      .orderBy(desc(proyectos.fechaInicio));
+      .orderBy(cronogramaBloques.fechaInicio);
+
+    return filas.map((f) => ({
+      tipo: f.tipoBloque as 'traslado' | 'induccion',
+      fechaInicio: f.fechaInicio,
+      fechaFin: f.fechaFin,
+      proyectoId: f.proyectoId,
+      proyectoNombre: f.proyectoNombre,
+      proyectoCodigo: f.proyectoCodigo,
+    }));
   }
 
   // ─── Privados ───────────────────────────────────────────────────────────────

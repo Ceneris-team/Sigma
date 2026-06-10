@@ -7,6 +7,7 @@ import 'dotenv/config';
 import { db } from './client';
 import { roles, permisos, rolesPermisos, agentesMonitoreo, usuarios, tiposEquipo } from './schema';
 import { hashSync } from 'bcrypt';
+import { CATALOGO_17_AGENTES } from '../modules/agentes/agentes-catalogo.constants';
 
 async function seed() {
   console.log('🌱 Iniciando seed...');
@@ -132,26 +133,16 @@ async function seed() {
   await db.insert(rolesPermisos).values(asignaciones);
   console.log(`  ✅ ${asignaciones.length} asignaciones rol-permiso`);
 
-  // ── 4. Agentes de monitoreo (17 agentes) ───────────────────────────────────
-  await db.insert(agentesMonitoreo).values([
-    { nombre: 'Ruido Ocupacional',              metaPuntosPorDia: '5' },
-    { nombre: 'Ruido de Impacto',               metaPuntosPorDia: '5' },
-    { nombre: 'Vibración Cuerpo Completo',      metaPuntosPorDia: '4' },
-    { nombre: 'Vibración Mano-Brazo',           metaPuntosPorDia: '4' },
-    { nombre: 'Polvo Respirable (Sílice)',      metaPuntosPorDia: '5' },
-    { nombre: 'Polvo Inhalable Total',          metaPuntosPorDia: '5' },
-    { nombre: 'Humos Metálicos',                metaPuntosPorDia: '4' },
-    { nombre: 'Gases y Vapores',                metaPuntosPorDia: '4' },
-    { nombre: 'Iluminación',                    metaPuntosPorDia: '6' },
-    { nombre: 'Temperatura (WBGT)',             metaPuntosPorDia: '5' },
-    { nombre: 'Radiación UV Natural',           metaPuntosPorDia: '5' },
-    { nombre: 'Radiación UV Artificial',        metaPuntosPorDia: '5' },
-    { nombre: 'Radiación Infrarroja',           metaPuntosPorDia: '4' },
-    { nombre: 'Campos Electromagnéticos',       metaPuntosPorDia: '4' },
-    { nombre: 'Agentes Biológicos',             metaPuntosPorDia: '3' },
-    { nombre: 'Ergonomía - Carga Física',       metaPuntosPorDia: '3' },
-    { nombre: 'Estrés Térmico por Calor',       metaPuntosPorDia: '4' },
-  ]);
+  // ── 4. Agentes de monitoreo (17 — Req. #17) ───────────────────────────────
+  await db.insert(agentesMonitoreo).values(
+    CATALOGO_17_AGENTES.map((a) => ({
+      nombre: a.nombre,
+      descripcion: a.descripcion ?? null,
+      metaPuntosPorDia: String(a.metaPuntosPorDia),
+      tipoReferencia: a.tipoReferencia,
+      activo: true,
+    })),
+  );
   console.log('  ✅ 17 agentes de monitoreo creados');
 
   // ── 5. Tipos de Equipo ───────────────────────────────────────────────────

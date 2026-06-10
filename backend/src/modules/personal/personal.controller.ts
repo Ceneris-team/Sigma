@@ -5,6 +5,7 @@ import { memoryStorage } from 'multer';
 import { PersonalService } from './personal.service';
 import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
+import { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
 import { QueryHabilitacionesDto } from './dto/query-habilitaciones.dto';
 import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
@@ -49,6 +50,15 @@ export class PersonalController {
   @Get('personal/resumen')
   getResumen() {
     return this.personalService.getResumen();
+  }
+
+  /**
+   * GET /personal/disponibilidad?desde=&hasta=&sedeId=&soloDisponibles=
+   * Planificación: quién está disponible en un periodo (ausencias, descansos, proyectos).
+   */
+  @Get('personal/disponibilidad')
+  consultarDisponibilidadPeriodo(@Query() query: QueryDisponibilidadPeriodoDto) {
+    return this.personalService.consultarDisponibilidadPeriodo(query);
   }
 
   /** GET /personal/emos */
@@ -135,6 +145,12 @@ export class PersonalController {
       archivo,
       usuarioId,
     );
+  }
+
+  /** GET /personal/dni/:dni — Perfil por DNI (cargo, área, sede del trabajador) */
+  @Get('personal/dni/:dni')
+  findByDni(@Param('dni') dni: string) {
+    return this.personalService.findByDni(dni);
   }
 
   /** GET /personal/:id — Detalle completo de un trabajador */

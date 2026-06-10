@@ -1,0 +1,3 @@
+-- Catálogo agentes de higiene 2026
+-- Ejecutar en su lugar: npm run db:seed:agentes
+-- (el script fusiona duplicados antes de insertar)

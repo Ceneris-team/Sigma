@@ -14,6 +14,10 @@ import { ProyectosService } from './proyectos.service';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { DesignarEncargadoDto } from './dto/designar-encargado.dto';
+import { CerrarProyectoDto } from './dto/cerrar-proyecto.dto';
+import { RegistrarPuntajeLiderDto } from './dto/registrar-puntaje-lider.dto';
+import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
+import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -48,6 +52,14 @@ export class ProyectosController {
   }
 
   /**
+   * GET /proyectos/completados — proyectos cerrados con evaluación de liderazgo
+   */
+  @Get('completados')
+  async listarCompletados() {
+    return this.proyectosService.listarCompletados();
+  }
+
+  /**
    * GET /proyectos/:id — detalle de un proyecto
    */
   @Get(':id')
@@ -74,6 +86,32 @@ export class ProyectosController {
   @Get(':id/personal')
   async obtenerPersonalAsignado(@Param('id', ParseUUIDPipe) id: string) {
     return this.proyectosService.obtenerPersonalAsignado(id);
+  }
+
+  /**
+   * PATCH /proyectos/:id/sede
+   * Cambia la sede minera asociada al proyecto (catálogo activo).
+   */
+  @Patch(':id/headcount')
+  @HttpCode(HttpStatus.OK)
+  async actualizarHeadcount(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHeadcountProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.actualizarHeadcount(id, dto, usuarioId);
+  }
+
+  @Patch(':id/sede')
+  @HttpCode(HttpStatus.OK)
+  async actualizarSede(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSedeProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.actualizarSede(id, dto, usuarioId);
   }
 
   /**
@@ -105,5 +143,45 @@ export class ProyectosController {
   ) {
     const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.asignarPersonal(id, dto, usuarioId);
+  }
+
+  /**
+   * POST /proyectos/:id/cerrar — HU-12 + Req #15.
+   * Cierra el proyecto (completado) y registra el puntaje de liderazgo (0-5).
+   */
+  @Post(':id/cerrar')
+  @HttpCode(HttpStatus.OK)
+  async cerrarProyecto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CerrarProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.cerrarProyecto(
+      id,
+      dto.puntaje,
+      dto.comentario ?? null,
+      usuarioId,
+    );
+  }
+
+  /**
+   * POST /proyectos/:id/puntaje-lider — Requerimiento #15.
+   * Registra el puntaje (0-5) si el proyecto ya está cerrado sin evaluación previa.
+   */
+  @Post(':id/puntaje-lider')
+  @HttpCode(HttpStatus.OK)
+  async registrarPuntajeLider(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RegistrarPuntajeLiderDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.registrarPuntajeLider(
+      id,
+      dto.puntaje,
+      dto.comentario ?? null,
+      usuarioId,
+    );
   }
 }

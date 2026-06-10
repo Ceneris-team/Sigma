@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchPersonalDetalle } from '@/modules/personal/api';
 import type { PersonalDetalle } from '@/modules/personal/types';
@@ -12,9 +12,9 @@ import {
 } from '@tabler/icons-react';
 import { ausenciasService } from '../../modules/ausencias/ausencias.service';
 import { RegistrarAusenciaModal } from './RegistrarAusenciaModal';
-import { CalendarioDisponibilidad } from './CalendarioDisponibilidad';
+import { CalendarioDisponibilidad, type EventoCalendario } from './CalendarioDisponibilidad';
 import type { AusenciaItem, SaldoVacacionesResponse } from '@/modules/ausencias/ausencias.types';
-import { ausenciasToEventosCalendario } from '@/modules/personal/calendario-ausencias';
+import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -97,6 +97,8 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
   const [error, setError]   = useState('');
   const [mostrarModal, setMostrarModal] = useState(false);
   const [ausencias, setAusencias] = useState<AusenciaItem[]>([]);
+  const [eventosCalendario, setEventosCalendario] = useState<EventoCalendario[]>([]);
+  const [novedadesLineas, setNovedadesLineas] = useState<string[]>([]);
   const [saldoVacaciones, setSaldoVacaciones] = useState<SaldoVacacionesResponse | null>(null);
   const [loadingExtras, setLoadingExtras] = useState(false);
 
@@ -111,6 +113,8 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
       setError('');
       setData(null);
       setAusencias([]);
+      setEventosCalendario([]);
+      setNovedadesLineas([]);
       setSaldoVacaciones(null);
 
       try {
@@ -125,13 +129,16 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
       }
 
       try {
-        const [ausData, saldoData] = await Promise.all([
+        const [ausData, saldoData, asigData] = await Promise.all([
           ausenciasService.getAusenciasPorPersonal(personalId),
           ausenciasService.getSaldoVacaciones(personalId),
+          ausenciasService.getAsignacionesPorPersonal(personalId),
         ]);
         if (!cancelled) {
           setAusencias(ausData);
           setSaldoVacaciones(saldoData);
+          setEventosCalendario(mergeEventosCalendario(ausData, asigData));
+          setNovedadesLineas(lineasNovedadesPersonal(ausData, asigData));
         }
       } catch (e) {
         console.error(e);
@@ -213,7 +220,17 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
             </div>
           )}
 
-          {data && <DrawerBody data={data} ausencias={ausencias} saldoVacaciones={saldoVacaciones} loadingExtras={loadingExtras} onRegistrar={() => setMostrarModal(true)} />}
+          {data && (
+            <DrawerBody
+              data={data}
+              ausencias={ausencias}
+              eventosCalendario={eventosCalendario}
+              novedadesLineas={novedadesLineas}
+              saldoVacaciones={saldoVacaciones}
+              loadingExtras={loadingExtras}
+              onRegistrar={() => setMostrarModal(true)}
+            />
+          )}
         </div>
       </div>
 
@@ -229,10 +246,13 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
             Promise.all([
               ausenciasService.getAusenciasPorPersonal(data.id),
               ausenciasService.getSaldoVacaciones(data.id),
+              ausenciasService.getAsignacionesPorPersonal(data.id),
             ])
-              .then(([ausData, saldoData]) => {
+              .then(([ausData, saldoData, asigData]) => {
                 setAusencias(ausData);
                 setSaldoVacaciones(saldoData);
+                setEventosCalendario(mergeEventosCalendario(ausData, asigData));
+                setNovedadesLineas(lineasNovedadesPersonal(ausData, asigData));
               })
               .catch(console.error)
               .finally(() => setLoadingExtras(false));
@@ -245,15 +265,50 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
 
 // ─── Cuerpo del drawer ────────────────────────────────────────────────────────
 
+function ListaNovedades({
+  lineas,
+  loading,
+}: {
+  lineas: string[];
+  loading: boolean;
+}) {
+  if (loading) {
+    return (
+      <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-2 flex items-center gap-1.5">
+        <IconLoader2 size={12} className="animate-spin shrink-0" />
+        Cargando ausencias y asignaciones…
+      </p>
+    );
+  }
+  if (lineas.length === 0) return null;
+  return (
+    <ul className="mt-2.5 space-y-1 max-w-full">
+      {lineas.map((linea, i) => (
+        <li
+          key={`${i}-${linea}`}
+          className="text-[11px] text-gray-600 dark:text-[#7a9ab5] leading-snug flex gap-1.5"
+        >
+          <span className="text-gray-400 dark:text-[#3d5a72] shrink-0">•</span>
+          <span>{linea}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DrawerBody({
   data,
   ausencias,
+  eventosCalendario,
+  novedadesLineas,
   saldoVacaciones,
   loadingExtras,
   onRegistrar,
 }: {
   data: PersonalDetalle;
   ausencias: AusenciaItem[];
+  eventosCalendario: EventoCalendario[];
+  novedadesLineas: string[];
   saldoVacaciones: SaldoVacacionesResponse | null;
   loadingExtras: boolean;
   onRegistrar: () => void;
@@ -262,11 +317,6 @@ function DrawerBody({
   const cfg    = ESTADO_CFG[disp] ?? ESTADO_CFG.inactivo;
   const Icon   = cfg.icon;
   const activo = data.activo;
-
-  const eventosCalendario = useMemo(
-    () => ausenciasToEventosCalendario(ausencias),
-    [ausencias],
-  );
 
   return (
     <div>
@@ -287,6 +337,7 @@ function DrawerBody({
             <div className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full mt-2 ${cfg.pill}`}>
               <Icon size={10} /> {cfg.label}
             </div>
+            <ListaNovedades lineas={novedadesLineas} loading={loadingExtras} />
           </div>
         </div>
       </div>

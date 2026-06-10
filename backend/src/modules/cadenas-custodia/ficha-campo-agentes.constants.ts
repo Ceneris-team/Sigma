@@ -1,0 +1,57 @@
+/** Plantillas FICHA DE CAMPO disponibles por agente de monitoreo. */
+export type PlantillaFichaCampo =
+  | 'dosimetria'
+  | 'agentes_quimicos'
+  | 'humos_metalicos'
+  | 'gases'
+  | 'sonometria'
+  | 'vibracion_mano_brazo'
+  | 'vibracion_cuerpo_completo';
+
+export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
+  return (
+    plantilla === 'agentes_quimicos' ||
+    plantilla === 'humos_metalicos' ||
+    plantilla === 'gases' ||
+    plantilla === 'sonometria' ||
+    plantilla === 'vibracion_mano_brazo' ||
+    plantilla === 'vibracion_cuerpo_completo'
+  );
+}
+
+function normalizarNombreAgente(nombre: string): string {
+  return nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCampo | null {
+  const n = normalizarNombreAgente(nombre);
+  if (n.includes('dosimet')) return 'dosimetria';
+  if (n.includes('sonomet')) return 'sonometria';
+  if (n.includes('vibracion mano brazo') || n.includes('vibracion mano-brazo')) {
+    return 'vibracion_mano_brazo';
+  }
+  if (n.includes('vibracion cuerpo completo') || n.includes('vibracion cuerpo entero')) {
+    return 'vibracion_cuerpo_completo';
+  }
+  if (n.includes('humos metalicos') || n.includes('humos met')) {
+    return 'humos_metalicos';
+  }
+  if (n === 'gases' || (n.includes('gases') && !n.includes('cov'))) {
+    return 'gases';
+  }
+  if (
+    n.includes('silice') ||
+    n.includes('particulas respirables') ||
+    n.includes('particulas inhalables')
+  ) {
+    return 'agentes_quimicos';
+  }
+  return null;
+}
+
+export function agenteSoportaFichaCampo(nombre: string): boolean {
+  return plantillaFichaCampoPorAgente(nombre) !== null;
+}

@@ -24,6 +24,20 @@ const MIGRATION_FILES = [
   '0010_jornadas_campo_notas.sql',
   '0011_proyecto_sustentos.sql',
   '0012_encargado_proyecto.sql',
+  '0013_agentes_dosimetria_sonometria_silice.sql',
+  '0016_ficha_campo_digital.sql',
+  '0017_tipo_referencia_y_puntaje_lider.sql',
+  '0018_cadenas_custodia.sql',
+  '0019_horas_extra.sql',
+  '0020_push_ausencias_tempranas.sql',
+  '0021_personal_area_nombre.sql',
+  '0022_sedes_headcount_mensual.sql',
+  '0023_desactivar_sedes_extra.sql',
+  '0024_proyecto_dias_traslado_induccion.sql',
+  '0025_traslado_dias_individuales.sql',
+  '0025_reasignar_sedes_proyectos_activos.sql',
+  '0026_ficha_codigo_cadena.sql',
+  '0027_proyecto_headcount.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
@@ -78,7 +92,11 @@ async function bootstrapExistingDb(sql: postgres.Sql) {
   `;
   if (!exists) return;
 
-  const pendingNew = ['0011_proyecto_sustentos.sql', '0012_encargado_proyecto.sql'];
+  const pendingNew = [
+    '0011_proyecto_sustentos.sql',
+    '0012_encargado_proyecto.sql',
+    '0013_agentes_dosimetria_sonometria_silice.sql',
+  ];
   const prior = MIGRATION_FILES.filter((f) => !pendingNew.includes(f));
   for (const file of prior) {
     await markApplied(sql, file);

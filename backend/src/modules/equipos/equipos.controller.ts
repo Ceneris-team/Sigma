@@ -76,6 +76,22 @@ export class EquiposController {
     return { data: TIPOS_UBICACION };
   }
 
+// GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
+  // IMPORTANTE: debe ir ANTES de :id para no colisionar
+  @Get('buscar-serial/:numeroSerie')
+  buscarPorSerial(@Param('numeroSerie') numeroSerie: string) {
+    return this.equiposService.buscarPorSerial(numeroSerie);
+  }
+
+  /** Búsqueda exacta por serie (ficha Dosimetría / campo). */
+  @Get('serie/:numeroSerie')
+  buscarPorNumeroSerie(
+    @Param('numeroSerie') numeroSerie: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.equiposService.buscarPorNumeroSerie(numeroSerie, proyectoId);
+  }
+
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
   @Get()

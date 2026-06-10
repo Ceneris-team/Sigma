@@ -17,6 +17,11 @@ import { CronogramaModule } from './modules/cronograma/cronograma.module';
 import { UploadModule } from './modules/upload/upload.module';
 import { EquiposModule } from './modules/equipos/equipos.module';
 import { AusenciasModule } from './modules/ausencias/ausencias.module';
+import { InformesModule } from './modules/informes/informes.module';
+import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
+import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
+import { HorasExtraModule } from './modules/horas-extra/horas-extra.module';
+import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
 
 @Module({
   imports: [
@@ -36,6 +41,11 @@ import { AusenciasModule } from './modules/ausencias/ausencias.module';
     UploadModule,
     EquiposModule,
     AusenciasModule,
+    InformesModule,
+    MonitoreoModule,
+    CadenasCustodiaModule,
+    HorasExtraModule,
+    PushNotificationsModule,
   ],
   controllers: [AppController],
   providers: [

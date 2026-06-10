@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import type { DisponibilidadPeriodoResponse } from './disponibilidad.types';
 import type {
   DisponibilidadPersonal,
   PersonalItem,
@@ -28,7 +29,13 @@ export async function fetchPersonalList(
 
   const query = params.toString();
   const path = query ? `/trabajadores?${query}` : '/trabajadores';
-  return apiFetch<PersonalItem[]>(path);
+  const lista = await apiFetch<PersonalItem[]>(path);
+  const vistos = new Set<string>();
+  return lista.filter((p) => {
+    if (vistos.has(p.id)) return false;
+    vistos.add(p.id);
+    return true;
+  });
 }
 
 export async function fetchResumen(): Promise<PersonalResumen> {
@@ -37,6 +44,19 @@ export async function fetchResumen(): Promise<PersonalResumen> {
 
 export async function fetchSedes(): Promise<SedeMinera[]> {
   return apiFetch<SedeMinera[]>('/sedes-mineras');
+}
+
+export async function fetchDisponibilidadPeriodo(params: {
+  desde: string;
+  hasta: string;
+  sedeId?: string;
+}): Promise<DisponibilidadPeriodoResponse> {
+  const qs = new URLSearchParams({
+    desde: params.desde,
+    hasta: params.hasta,
+  });
+  if (params.sedeId) qs.set('sedeId', params.sedeId);
+  return apiFetch<DisponibilidadPeriodoResponse>(`/personal/disponibilidad?${qs}`);
 }
 
 export async function fetchPersonalElegible(
@@ -61,6 +81,11 @@ export async function fetchPersonalDetalle(
   id: string,
 ): Promise<PersonalDetalle> {
   return apiFetch<PersonalDetalle>(`/personal/${id}`);
+}
+
+export async function fetchPersonalByDni(dni: string): Promise<PersonalItem> {
+  const encoded = encodeURIComponent(dni.trim());
+  return apiFetch<PersonalItem>(`/personal/dni/${encoded}`);
 }
 
 export async function asignarPersonalAProyecto(

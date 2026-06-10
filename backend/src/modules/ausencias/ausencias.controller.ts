@@ -221,6 +221,21 @@ export class AusenciasController {
   }
 
   /**
+   * Asignaciones a proyectos/monitoreos (para calendario de disponibilidad).
+   */
+  @Public()
+  @Get('personal/:id/asignaciones')
+  async getAsignacionesPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ausenciasService.getAsignacionesPorPersonal(id);
+  }
+
+  @Public()
+  @Get('personal/:id/bloques-cronograma')
+  async getBloquesCronogramaPorPersonal(@Param('id', ParseUUIDPipe) id: string) {
+    return this.ausenciasService.getBloquesCronogramaPorPersonal(id);
+  }
+
+  /**
    * Obtener todas las ausencias de un trabajador (para calendario).
    */
   @Public()

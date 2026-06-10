@@ -10,9 +10,12 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
+import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
+import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
 import {
   ProyectoResponseDto,
   ProyectoListItemDto,
+  ProyectoCompletadoListItemDto,
 } from './dto/proyecto-response.dto';
 
 import * as schema from '../../db/schema';
@@ -20,6 +23,7 @@ import {
   proyectos,
   clientes,
   sedesMineras,
+  sedesConfigMensual,
   proyectosHistorial,
   proyectoPersonal,
   agentesMonitoreo,
@@ -65,6 +69,7 @@ export interface AgenteMonitoreoItem {
   nombre: string;
   descripcion: string | null;
   metaPuntosPorDia: string;
+  tipoReferencia: 'puesto' | 'area' | 'fuente';
 }
 
 export interface MetaMonitoreoItem {
@@ -147,6 +152,8 @@ export class ProyectosService {
     const alertaFacturacion = fechaFin > corteFacturacion;
 
     const creadorId = await this._resolverUsuarioId(usuarioId);
+    const anioMes = dto.fechaInicio.substring(0, 7);
+    const configSede = await this._resolverConfigSedeMes(sede.id, anioMes);
 
     // 6. Insertar proyecto
     const [nuevoProyecto] = await this.db
@@ -159,6 +166,9 @@ export class ProyectosService {
         tipoServicio: dto.tipoServicio ?? null,
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
+        headcount: configSede.headcount,
+        diasTraslado: configSede.dias_traslado,
+        diasInduccion: configSede.dias_induccion,
         estado: 'en_planificacion',
         alertaFacturacion,
         creadoPor: creadorId,
@@ -223,6 +233,55 @@ export class ProyectosService {
     }));
   }
 
+  async listarCompletados(): Promise<ProyectoCompletadoListItemDto[]> {
+    const resultados = await this.db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        tipoServicio: proyectos.tipoServicio,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        estado: proyectos.estado,
+        alertaFacturacion: proyectos.alertaFacturacion,
+        encargadoPersonalId: proyectos.encargadoPersonalId,
+        puntajeLider: proyectos.puntajeLider,
+        puntajeLiderComentario: proyectos.puntajeLiderComentario,
+        puntajeLiderRegistradoEn: proyectos.puntajeLiderRegistradoEn,
+        clienteRazonSocial: clientes.razonSocial,
+        sedeNombre: sedesMineras.nombre,
+        sedeUbicacion: sedesMineras.ubicacion,
+        liderNombres: personal.nombres,
+        liderApellidos: personal.apellidos,
+      })
+      .from(proyectos)
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .leftJoin(personal, eq(proyectos.encargadoPersonalId, personal.id))
+      .where(inArray(proyectos.estado, ['completado', 'cerrado']))
+      .orderBy(desc(proyectos.puntajeLiderRegistradoEn), desc(proyectos.fechaFin));
+
+    return resultados.map((r) => ({
+      id: r.id,
+      codigo: r.codigo,
+      nombre: r.nombre,
+      clienteRazonSocial: r.clienteRazonSocial,
+      sedeNombre: r.sedeNombre,
+      sedeUbicacion: r.sedeUbicacion,
+      tipoServicio: r.tipoServicio,
+      fechaInicio: r.fechaInicio,
+      fechaFin: r.fechaFin,
+      estado: r.estado,
+      alertaFacturacion: r.alertaFacturacion,
+      encargadoPersonalId: r.encargadoPersonalId,
+      liderNombres: r.liderNombres,
+      liderApellidos: r.liderApellidos,
+      puntajeLider: r.puntajeLider,
+      puntajeLiderComentario: r.puntajeLiderComentario,
+      puntajeLiderRegistradoEn: r.puntajeLiderRegistradoEn,
+    }));
+  }
+
   // ─── Detalle de un proyecto ───────────────────────────────────────────────
 
   async obtenerPorId(id: string): Promise<ProyectoResponseDto> {
@@ -245,6 +304,146 @@ export class ProyectosService {
     );
   }
 
+  // ─── Actualizar sede del proyecto ─────────────────────────────────────────
+
+  async actualizarSede(
+    proyectoId: string,
+    dto: UpdateSedeProyectoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede cambiar la sede de un proyecto completado o cerrado.',
+      );
+    }
+
+    if (proyecto.sedeMineraId === dto.sedeMineraId) {
+      return this.obtenerPorId(proyectoId);
+    }
+
+    const [sedeNueva] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(
+        and(
+          eq(sedesMineras.id, dto.sedeMineraId),
+          eq(sedesMineras.activa, true),
+        ),
+      )
+      .limit(1);
+
+    if (!sedeNueva) {
+      throw new NotFoundException(
+        `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+      );
+    }
+
+    const [sedeAnterior] = await this.db
+      .select({ nombre: sedesMineras.nombre })
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, proyecto.sedeMineraId))
+      .limit(1);
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+    const anioMes = proyecto.fechaInicio.substring(0, 7);
+    const configSede = await this._resolverConfigSedeMes(sedeNueva.id, anioMes);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          sedeMineraId: dto.sedeMineraId,
+          headcount: configSede.headcount,
+          diasTraslado: configSede.dias_traslado,
+          diasInduccion: configSede.dias_induccion,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'sede_minera',
+        valorAnterior: sedeAnterior?.nombre ?? proyecto.sedeMineraId,
+        valorNuevo: sedeNueva.nombre,
+        registradoPor,
+      });
+    });
+
+    const [cliente] = await this.db
+      .select()
+      .from(clientes)
+      .where(eq(clientes.id, proyecto.clienteId))
+      .limit(1);
+
+    const [proyectoActualizado] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    return this._mapearProyectoCompleto(
+      proyectoActualizado,
+      cliente,
+      sedeNueva,
+    );
+  }
+
+  async actualizarHeadcount(
+    proyectoId: string,
+    dto: UpdateHeadcountProyectoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede editar el headcount de un proyecto completado o cerrado.',
+      );
+    }
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({
+          headcount: dto.headcount,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'headcount',
+        valorAnterior: proyecto.headcount != null ? String(proyecto.headcount) : null,
+        valorNuevo: String(dto.headcount),
+        registradoPor,
+      });
+    });
+
+    return this.obtenerPorId(proyectoId);
+  }
+
   // ─── HU-48: Catálogo de agentes de monitoreo ─────────────────────────────
 
   async listarAgentesMonitoreo(): Promise<AgenteMonitoreoItem[]> {
@@ -254,6 +453,7 @@ export class ProyectosService {
         nombre: agentesMonitoreo.nombre,
         descripcion: agentesMonitoreo.descripcion,
         metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+        tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.activo, true))
@@ -264,6 +464,7 @@ export class ProyectosService {
       nombre: a.nombre,
       descripcion: a.descripcion,
       metaPuntosPorDia: String(a.metaPuntosPorDia ?? '5'),
+      tipoReferencia: a.tipoReferencia as 'puesto' | 'area' | 'fuente',
     }));
   }
 
@@ -476,8 +677,8 @@ export class ProyectosService {
   }
 
   private async _generarCodigo(): Promise<string> {
-    const anio = new Date().getFullYear();
-    const prefijo = `PROJ-${anio}-`;
+    // Requerimiento #12: Formato SM-XXXX (4 dígitos correlativo) — SM = San Martín
+    const prefijo = 'SM-';
 
     const existentes = await this.db
       .select({ codigo: proyectos.codigo })
@@ -1024,6 +1225,105 @@ export class ProyectosService {
     return this.obtenerPersonalAsignado(proyectoId);
   }
 
+  // ─── HU-12 + Req #15: Cierre del proyecto y puntaje de liderazgo ────────────
+
+  private async _validarPuntajeLiderPrecondiciones(proyectoId: string) {
+    const [proy] = await this.db
+      .select({
+        id: proyectos.id,
+        estado: proyectos.estado,
+        encargadoPersonalId: proyectos.encargadoPersonalId,
+        puntajeLider: proyectos.puntajeLider,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) throw new NotFoundException('Proyecto no encontrado.');
+    return proy;
+  }
+
+  async cerrarProyecto(
+    proyectoId: string,
+    puntaje: number,
+    comentario: string | null,
+    usuarioId: string,
+  ) {
+    if (puntaje < 0 || puntaje > 5) {
+      throw new BadRequestException('El puntaje debe estar entre 0 y 5.');
+    }
+
+    const proy = await this._validarPuntajeLiderPrecondiciones(proyectoId);
+
+    if (['completado', 'cerrado'].includes(proy.estado)) {
+      throw new BadRequestException('El proyecto ya está cerrado.');
+    }
+
+    if (!proy.encargadoPersonalId) {
+      throw new BadRequestException(
+        'Designe un encargado/líder del proyecto antes de cerrarlo.',
+      );
+    }
+
+    const ahora = new Date().toISOString();
+
+    await this.db
+      .update(proyectos)
+      .set({
+        estado: 'completado',
+        puntajeLider: puntaje,
+        puntajeLiderComentario: comentario ?? null,
+        puntajeLiderRegistradoEn: ahora,
+        puntajeLiderRegistradoPor: usuarioId,
+        updatedAt: ahora,
+      })
+      .where(eq(proyectos.id, proyectoId));
+
+    return this.obtenerPorId(proyectoId);
+  }
+
+  async registrarPuntajeLider(
+    proyectoId: string,
+    puntaje: number,
+    comentario: string | null,
+    usuarioId: string,
+  ) {
+    if (puntaje < 0 || puntaje > 5) {
+      throw new BadRequestException('El puntaje debe estar entre 0 y 5.');
+    }
+
+    const proy = await this._validarPuntajeLiderPrecondiciones(proyectoId);
+
+    if (!['completado', 'cerrado'].includes(proy.estado)) {
+      throw new BadRequestException(
+        'Solo se puede registrar el puntaje cuando el proyecto está completado o cerrado.',
+      );
+    }
+
+    if (!proy.encargadoPersonalId) {
+      throw new BadRequestException('El proyecto no tiene líder designado.');
+    }
+
+    if (proy.puntajeLider !== null) {
+      throw new BadRequestException('El puntaje de liderazgo ya fue registrado.');
+    }
+
+    const ahora = new Date().toISOString();
+
+    await this.db
+      .update(proyectos)
+      .set({
+        puntajeLider: puntaje,
+        puntajeLiderComentario: comentario ?? null,
+        puntajeLiderRegistradoEn: ahora,
+        puntajeLiderRegistradoPor: usuarioId,
+        updatedAt: ahora,
+      })
+      .where(eq(proyectos.id, proyectoId));
+
+    return this.obtenerPorId(proyectoId);
+  }
+
   // ─── Helper: obtener proyecto o lanzar 404 ────────────────────────────────────
 
   private async _obtenerProyectoPorId(id: string) {
@@ -1034,6 +1334,45 @@ export class ProyectosService {
       .limit(1);
     if (!proy) throw new NotFoundException(`Proyecto con ID ${id} no encontrado.`);
     return proy;
+  }
+
+  private async _resolverConfigSedeMes(sedeId: string, anioMes: string) {
+    const [sede] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, sedeId))
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException(`Sede con id ${sedeId} no encontrada.`);
+    }
+
+    const [cfg] = await this.db
+      .select()
+      .from(sedesConfigMensual)
+      .where(
+        and(
+          eq(sedesConfigMensual.sedeMineraId, sedeId),
+          eq(sedesConfigMensual.anioMes, anioMes),
+        ),
+      )
+      .limit(1);
+
+    if (cfg) {
+      return {
+        headcount: cfg.headcount,
+        dias_traslado: cfg.diasTraslado,
+        dias_induccion: cfg.diasInduccion,
+        fuente: 'mensual' as const,
+      };
+    }
+
+    return {
+      headcount: sede.headcount,
+      dias_traslado: sede.diasTraslado,
+      dias_induccion: sede.diasInduccion,
+      fuente: 'base' as const,
+    };
   }
 
   private _mapearProyectoCompleto(
@@ -1051,12 +1390,14 @@ export class ProyectosService {
         razonSocial: cliente.razonSocial,
         ruc: cliente.ruc,
       },
+      headcount: proyecto.headcount ?? sede.headcount,
       sede: {
         id: sede.id,
         nombre: sede.nombre,
         ubicacion: sede.ubicacion,
-        diasTraslado: sede.diasTraslado,
-        diasInduccion: sede.diasInduccion,
+        headcount: sede.headcount,
+        diasTraslado: proyecto.diasTraslado ?? sede.diasTraslado,
+        diasInduccion: proyecto.diasInduccion ?? sede.diasInduccion,
       },
       tipoServicio: proyecto.tipoServicio,
       fechaInicio: proyecto.fechaInicio,
@@ -1065,6 +1406,11 @@ export class ProyectosService {
       alertaFacturacion: proyecto.alertaFacturacion,
       sustentoDocUrl: proyecto.sustentoDocUrl,
       sustentoDocNombre: proyecto.sustentoDocNombre,
+      encargadoPersonalId: proyecto.encargadoPersonalId,
+      puntajeLider: proyecto.puntajeLider,
+      puntajeLiderRegistradoEn: proyecto.puntajeLiderRegistradoEn,
+      puntajeLiderComentario: proyecto.puntajeLiderComentario,
+      puntajeLiderRegistradoPor: proyecto.puntajeLiderRegistradoPor,
       creadoPor: proyecto.creadoPor,
       createdAt: proyecto.createdAt,
       updatedAt: proyecto.updatedAt,

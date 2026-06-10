@@ -26,8 +26,12 @@ import {
   IconHelmet,
   IconSearch,
   IconStar,
+  IconX,
+  IconTrash,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
+import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
+import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -55,8 +59,14 @@ interface Proyecto {
   sustentoDocUrl:    string | null;
   cliente?:          { id: string; razonSocial: string };
   clienteRazonSocial?: string;
-  sede?:             { id: string; nombre: string; diasTraslado: number; diasInduccion: number };
+  sedeMineraId?:     string;
+  headcount?:        number;
+  sede?:             { id: string; nombre: string; headcount: number; diasTraslado: number; diasInduccion: number };
   sedeNombre?:       string;
+  encargadoPersonalId?:       string | null;
+  puntajeLider?:              number | null;
+  puntajeLiderComentario?:  string | null;
+  puntajeLiderRegistradoEn?: string | null;
 }
 
 interface BloqueProyectado {
@@ -90,6 +100,15 @@ interface EquipoAsignadoItem {
   fechaAsignacion:    string;
 }
 
+// ── HU-Traslado: día de traslado individual registrado en cronograma_dias ──
+interface DiaTrasladoItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'traslado';
+  notas: string | null;
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 // Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
@@ -97,6 +116,48 @@ interface EquipoAsignadoItem {
 function fmt(fecha: string) {
   return new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', {
     day: '2-digit', month: 'short', year: 'numeric',
+  });
+}
+
+function SelectorPuntajeLider({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number | null;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {[0, 1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(n)}
+          className={`min-w-[36px] h-9 px-2 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${
+            value === n
+              ? 'bg-amber-100 dark:bg-amber-950/50 border-amber-400 dark:border-amber-600 text-amber-800 dark:text-amber-300'
+              : 'bg-gray-50 dark:bg-white/[0.03] border-black/[0.08] dark:border-white/[0.08] text-gray-600 dark:text-[#7a9ab5] hover:border-amber-300'
+          }`}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function fmtFechaHora(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-PE', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -174,7 +235,7 @@ function TarjetaBloque({
           <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
             {bloqueado ? motivoBloqueo : descripcion}
           </p>
-          {rango && !bloqueado && (
+          {rango && (
             <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-1 flex items-center gap-1">
               <IconCalendar size={9} />
               {rango}
@@ -220,6 +281,45 @@ export default function DetalleProyectoPage({
   const [activeRecurso,    setActiveRecurso]    = useState<'equipos' | 'personal'>('equipos');
   const [fadingRecurso,    setFadingRecurso]    = useState(false);
 
+  const [editandoBloques,  setEditandoBloques]  = useState(false);
+  const [fechaInicioEdit,  setFechaInicioEdit]  = useState('');
+  const [fechaFinEdit,     setFechaFinEdit]     = useState('');
+  const [diasTrasladoEdit, setDiasTrasladoEdit] = useState(0);
+  const [diasInduccionEdit,setDiasInduccionEdit]= useState(0);
+  const [bloquesPreview,   setBloquesPreview]   = useState<BloqueProyectado[]>([]);
+  const [loadingPreview,   setLoadingPreview]   = useState(false);
+  const [previewError,     setPreviewError]     = useState('');
+  const [guardandoBloques, setGuardandoBloques] = useState(false);
+  const [errorBloques,     setErrorBloques]     = useState('');
+  const [exitoBloques,     setExitoBloques]     = useState('');
+
+  const [sedesCatalogo,    setSedesCatalogo]    = useState<SedeMineraAdmin[]>([]);
+  const [guardandoSede,    setGuardandoSede]    = useState(false);
+  const [errorSede,        setErrorSede]        = useState('');
+  const [exitoSede,        setExitoSede]        = useState('');
+  const [headcountEdit,    setHeadcountEdit]    = useState(0);
+  const [guardandoHc,      setGuardandoHc]      = useState(false);
+  const [errorHc,          setErrorHc]          = useState('');
+  const [exitoHc,          setExitoHc]          = useState('');
+
+  const [modalCerrarAbierto, setModalCerrarAbierto] = useState(false);
+  const [puntajeForm, setPuntajeForm] = useState<number | null>(null);
+  const [comentarioPuntaje, setComentarioPuntaje] = useState('');
+  const [guardandoCierre, setGuardandoCierre] = useState(false);
+  const [errorCierre, setErrorCierre] = useState('');
+  const [exitoCierre, setExitoCierre] = useState('');
+
+  // ── HU-Traslado: estado del modal de días de traslado individuales ──
+  const [modalTrasladoAbierto, setModalTrasladoAbierto] = useState(false);
+  const [diasTrasladoRegistrados, setDiasTrasladoRegistrados] = useState<DiaTrasladoItem[]>([]);
+  const [cargandoTraslados, setCargandoTraslados] = useState(false);
+  const [nuevaFechaTraslado, setNuevaFechaTraslado] = useState('');
+  const [nuevoComentarioTraslado, setNuevoComentarioTraslado] = useState('');
+  const [guardandoTraslados, setGuardandoTraslados] = useState(false);
+  const [errorTraslado, setErrorTraslado] = useState('');
+  const [exitoTraslado, setExitoTraslado] = useState('');
+  const [trasladoCountBackend, setTrasladoCountBackend] = useState<number | null>(null);
+
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
     setFadingRecurso(true);
@@ -240,6 +340,8 @@ export default function DetalleProyectoPage({
         const proy    = await rProy.json();
         const bloques = await rBloques.json();
         setProyecto(proy);
+        setEncargadoPersonalId(proy.encargadoPersonalId ?? null);
+        setHeadcountEdit(proy.headcount ?? proy.sede?.headcount ?? 0);
         setBloques(Array.isArray(bloques) ? bloques : []);
       } catch (e) {
         console.error(e);
@@ -248,6 +350,7 @@ export default function DetalleProyectoPage({
       }
     };
     void init();
+    void fetchSedesCatalogo().then(setSedesCatalogo).catch(() => setSedesCatalogo([]));
   }, [proyectoId]);
 
   // ── Cargar equipos asignados ────────────────────────────────────────────────
@@ -315,6 +418,413 @@ export default function DetalleProyectoPage({
 
   useEffect(() => { cargarPersonal(); }, [cargarPersonal]);
 
+  const sedeEditable = proyecto && !['completado', 'cerrado'].includes(proyecto.estado);
+
+  const encargadoLider = useMemo(() => {
+    if (!encargadoPersonalId) return null;
+    const p = personalAsignado.find((x) => x.personalId === encargadoPersonalId);
+    return p ? `${p.apellidos}, ${p.nombres}` : null;
+  }, [encargadoPersonalId, personalAsignado]);
+
+  const enviarPuntajeLider = async (endpoint: 'cerrar' | 'puntaje-lider') => {
+    if (puntajeForm === null) {
+      setErrorCierre('Seleccione un puntaje entre 0 y 5.');
+      return;
+    }
+    setGuardandoCierre(true);
+    setErrorCierre('');
+    setExitoCierre('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/${endpoint}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          puntaje: puntajeForm,
+          comentario: comentarioPuntaje.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as { message?: string | string[] };
+        setErrorCierre(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'No se pudo registrar la evaluación.',
+        );
+        return;
+      }
+      const data = (await res.json()) as Proyecto;
+      setProyecto(data);
+      setModalCerrarAbierto(false);
+      setPuntajeForm(null);
+      setComentarioPuntaje('');
+      setExitoCierre(
+        endpoint === 'cerrar'
+          ? 'Proyecto cerrado y evaluación de liderazgo registrada.'
+          : 'Evaluación de liderazgo registrada.',
+      );
+    } catch {
+      setErrorCierre('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoCierre(false);
+    }
+  };
+
+  const handleCambioSedeHeader = async (nuevaSedeId: string) => {
+    const actual = proyecto?.sede?.id ?? proyecto?.sedeMineraId ?? '';
+    if (!nuevaSedeId || nuevaSedeId === actual) return;
+    setGuardandoSede(true);
+    setErrorSede('');
+    setExitoSede('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/sede`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sedeMineraId: nuevaSedeId }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorSede(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al cambiar la sede.',
+        );
+        return;
+      }
+      const data = await res.json() as Proyecto;
+      setProyecto(data);
+      setHeadcountEdit(data.headcount ?? data.sede?.headcount ?? 0);
+      setDiasTrasladoEdit(data.sede?.diasTraslado ?? 0);
+      setDiasInduccionEdit(data.sede?.diasInduccion ?? 0);
+      setExitoSede(
+        `Sede actualizada. Se aplicaron headcount y días de la sede (macro Excel).`,
+      );
+      if (editandoBloques) {
+        setPreviewError('');
+        void fetchPreviewBloques(
+          data.sede?.id ?? nuevaSedeId,
+          fechaInicioEdit,
+          fechaFinEdit,
+          data.sede?.diasTraslado ?? 0,
+          data.sede?.diasInduccion ?? 0,
+        );
+      }
+    } catch {
+      setErrorSede('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoSede(false);
+    }
+  };
+
+  const handleGuardarHeadcount = async () => {
+    setGuardandoHc(true);
+    setErrorHc('');
+    setExitoHc('');
+    try {
+      const res = await fetch(`${API}/proyectos/${proyectoId}/headcount`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ headcount: headcountEdit }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorHc(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar headcount.',
+        );
+        return;
+      }
+      const data = await res.json() as Proyecto;
+      setProyecto(data);
+      setHeadcountEdit(data.headcount ?? 0);
+      setExitoHc('Headcount del proyecto guardado.');
+    } catch {
+      setErrorHc('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoHc(false);
+    }
+  };
+
+  const iniciarEdicionBloques = useCallback(() => {
+    if (!proyecto) return;
+    const trasladoGuardado = bloques.find(b => b.tipo_bloque === 'traslado')?.duracion_dias;
+    const induccionGuardada = bloques.find(b => b.tipo_bloque === 'induccion')?.duracion_dias;
+    setFechaInicioEdit(proyecto.fechaInicio?.substring(0, 10) ?? '');
+    setFechaFinEdit(proyecto.fechaFin?.substring(0, 10) ?? '');
+    setDiasTrasladoEdit(trasladoGuardado ?? proyecto.sede?.diasTraslado ?? 0);
+    setDiasInduccionEdit(induccionGuardada ?? proyecto.sede?.diasInduccion ?? 0);
+    setBloquesPreview(bloques);
+    setPreviewError('');
+    setErrorBloques('');
+    setExitoBloques('');
+    setEditandoBloques(true);
+  }, [proyecto, bloques]);
+
+  const cancelarEdicionBloques = useCallback(() => {
+    setEditandoBloques(false);
+    setPreviewError('');
+    setErrorBloques('');
+    setExitoBloques('');
+  }, []);
+
+  const fetchPreviewBloques = useCallback(async (
+    sedeId: string,
+    inicio: string,
+    fin: string,
+    diasTraslado: number,
+    diasInduccion: number,
+  ) => {
+    if (!sedeId || !inicio || !fin || fin < inicio) return;
+    setLoadingPreview(true);
+    setPreviewError('');
+    try {
+      const params = new URLSearchParams({
+        sede_id: sedeId,
+        fecha_inicio: inicio,
+        fecha_fin: fin,
+        dias_traslado: String(diasTraslado),
+        dias_induccion: String(diasInduccion),
+      });
+      const res = await fetch(`${API}/cronograma/preview-bloques?${params}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        setPreviewError(err.message ?? 'Error al calcular bloques.');
+        setBloquesPreview([]);
+        return;
+      }
+      const data = await res.json() as { bloques: BloqueProyectado[] };
+      setBloquesPreview(data.bloques ?? []);
+    } catch {
+      setPreviewError('No se pudo calcular la proyección.');
+    } finally {
+      setLoadingPreview(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!editandoBloques || !proyecto) return;
+    const sedeId = proyecto.sede?.id ?? proyecto.sedeMineraId;
+    if (!sedeId || !fechaInicioEdit || !fechaFinEdit) return;
+    const timeout = setTimeout(() => {
+      void fetchPreviewBloques(
+        sedeId,
+        fechaInicioEdit,
+        fechaFinEdit,
+        diasTrasladoEdit,
+        diasInduccionEdit,
+      );
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [
+    editandoBloques,
+    proyecto,
+    fechaInicioEdit,
+    fechaFinEdit,
+    diasTrasladoEdit,
+    diasInduccionEdit,
+    fetchPreviewBloques,
+  ]);
+
+  // ── HU-Traslado: funciones para gestionar días de traslado individuales ──
+
+  const cargarDiasTraslado = useCallback(async () => {
+    setCargandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-traslado`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorTraslado(
+          (err as { message?: string }).message ?? 'Error al cargar días de traslado.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaTrasladoItem[];
+        total: number;
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados(data.dias ?? []);
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoTraslados(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalTrasladoAbierto) {
+      void cargarDiasTraslado();
+      setNuevaFechaTraslado('');
+      setNuevoComentarioTraslado('');
+      setErrorTraslado('');
+      setExitoTraslado('');
+    }
+  }, [modalTrasladoAbierto, cargarDiasTraslado]);
+
+  const handleAgregarFechaTraslado = useCallback(async () => {
+    if (!nuevaFechaTraslado) {
+      setErrorTraslado('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaTraslado < proyecto.fechaInicio || nuevaFechaTraslado > proyecto.fechaFin) {
+        setErrorTraslado(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-traslado`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaTraslado],
+          notas: nuevoComentarioTraslado || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorTraslado(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaTrasladoItem[];
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados(data.dias);
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+      if (data.duplicados.length > 0) {
+        setExitoTraslado(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoTraslado(`Día de traslado registrado correctamente.`);
+      }
+      setNuevaFechaTraslado('');
+      setNuevoComentarioTraslado('');
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoTraslados(false);
+    }
+  }, [nuevaFechaTraslado, nuevoComentarioTraslado, proyecto, proyectoId]);
+
+  const handleEliminarDiaTraslado = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de traslado?')) return;
+    setGuardandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-traslado/${diaId}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorTraslado(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+      setExitoTraslado('Día de traslado eliminado.');
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoTraslados(false);
+    }
+  }, [proyectoId]);
+
+  const handleGuardarBloques = async () => {
+    setErrorBloques('');
+    setExitoBloques('');
+
+    if (!fechaInicioEdit) {
+      setErrorBloques('La fecha de inicio es obligatoria.');
+      return;
+    }
+    if (!fechaFinEdit) {
+      setErrorBloques('La fecha de fin es obligatoria.');
+      return;
+    }
+    if (fechaFinEdit < fechaInicioEdit) {
+      setErrorBloques('La fecha de fin no puede ser anterior al inicio.');
+      return;
+    }
+
+    setGuardandoBloques(true);
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fecha_inicio: fechaInicioEdit,
+          fecha_fin: fechaFinEdit,
+          dias_traslado: diasTrasladoEdit,
+          dias_induccion: diasInduccionEdit,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { message?: string | string[] };
+        setErrorBloques(
+          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        proyecto: {
+          estado: string;
+          fecha_inicio: string;
+          fecha_fin: string;
+          alerta_facturacion: boolean;
+        };
+        bloques: BloqueProyectado[];
+      };
+
+      const rProy = await fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' });
+      if (rProy.ok) {
+        setProyecto(await rProy.json());
+      } else {
+        setProyecto((prev) => prev ? {
+          ...prev,
+          estado: data.proyecto.estado,
+          fechaInicio: data.proyecto.fecha_inicio,
+          fechaFin: data.proyecto.fecha_fin,
+          alertaFacturacion: data.proyecto.alerta_facturacion,
+          sede: prev.sede ? {
+            ...prev.sede,
+            diasTraslado: diasTrasladoEdit,
+            diasInduccion: diasInduccionEdit,
+          } : prev.sede,
+        } : prev);
+      }
+      setBloques(data.bloques ?? []);
+      setEditandoBloques(false);
+      setExitoBloques('Bloques de ejecución actualizados correctamente.');
+    } catch {
+      setErrorBloques('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoBloques(false);
+    }
+  };
+
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (loadingP) {
     return (
@@ -337,14 +847,20 @@ export default function DetalleProyectoPage({
 
   const clienteNombre      = proyecto.cliente?.razonSocial ?? proyecto.clienteRazonSocial ?? '—';
   const sedeNombre         = proyecto.sede?.nombre ?? proyecto.sedeNombre ?? '—';
-  const diasTraslado       = proyecto.sede?.diasTraslado ?? 0;
-  const diasInduccion      = proyecto.sede?.diasInduccion ?? 0;
   const estadoCfg          = ESTADO_CONFIG[proyecto.estado] ?? ESTADO_CONFIG.en_planificacion;
   const cronogramaActivado = bloques.length > 0;
+  const proyectoCerrado    = ['completado', 'cerrado'].includes(proyecto.estado);
+  const proyectoPuedeCerrar = ['activo', 'reprogramado'].includes(proyecto.estado);
+  const tienePuntajeLider  = proyecto.puntajeLider != null;
 
-  const bloqueCampo    = bloques.find(b => b.tipo_bloque === 'campo');
-  const bloqueTraslado = bloques.find(b => b.tipo_bloque === 'traslado');
-  const bloqueInduccion = bloques.find(b => b.tipo_bloque === 'induccion');
+  const bloquesMostrar = editandoBloques && bloquesPreview.length > 0 ? bloquesPreview : bloques;
+  const bloqueCampo    = bloquesMostrar.find(b => b.tipo_bloque === 'campo');
+  const bloqueTraslado = bloquesMostrar.find(b => b.tipo_bloque === 'traslado');
+  const bloqueInduccion = bloquesMostrar.find(b => b.tipo_bloque === 'induccion');
+  const diasTraslado = bloqueTraslado?.duracion_dias ?? proyecto.sede?.diasTraslado ?? 0;
+  const diasInduccion = bloqueInduccion?.duracion_dias ?? proyecto.sede?.diasInduccion ?? 0;
+  const diasTrasladoMostrar = editandoBloques ? diasTrasladoEdit : diasTraslado;
+  const diasInduccionMostrar = editandoBloques ? diasInduccionEdit : diasInduccion;
 
   return (
     <>
@@ -393,16 +909,38 @@ export default function DetalleProyectoPage({
                 <span className="flex items-center gap-1">
                   <IconBuilding size={11} /> {clienteNombre}
                 </span>
-                <span className="opacity-40">·</span>
-                <span className="flex items-center gap-1">
-                  <IconMapPin size={11} /> {sedeNombre}
-                </span>
                 {proyecto.tipoServicio && (
                   <>
                     <span className="opacity-40">·</span>
                     <span>{proyecto.tipoServicio}</span>
                   </>
                 )}
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+                {sedeEditable ? (
+                  <SedeCatalogoHeaderSelect
+                    sedeId={proyecto.sede?.id ?? proyecto.sedeMineraId ?? ''}
+                    sedes={sedesCatalogo}
+                    onChange={(id) => void handleCambioSedeHeader(id)}
+                    disabled={!sedeEditable}
+                    loading={guardandoSede}
+                    label="Sede del proyecto"
+                  />
+                ) : (
+                  <p className="text-[12px] text-gray-600 dark:text-[#7a9ab5] flex items-center gap-1.5">
+                    <IconMapPin size={12} /> {sedeNombre}
+                  </p>
+                )}
+                {exitoSede && (
+                  <p className="text-[10px] text-green-600 dark:text-green-400 mt-2">{exitoSede}</p>
+                )}
+                {errorSede && (
+                  <p className="text-[10px] text-red-600 dark:text-red-400 mt-2">{errorSede}</p>
+                )}
+                <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1.5">
+                  Al cambiar sede se cargan headcount, traslado e inducción preconfigurados (tipo macro Excel).
+                </p>
               </div>
 
               <div className="flex items-center gap-1.5 mt-2 text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
@@ -425,37 +963,334 @@ export default function DetalleProyectoPage({
           </div>
         </div>
 
+        {/* ── Req #15: Evaluación de liderazgo al cierre ─────────────────── */}
+        {(proyectoPuedeCerrar || (proyectoCerrado && !tienePuntajeLider) || tienePuntajeLider) && (
+          <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+            <div className="flex items-center gap-2 mb-2">
+              <IconStar size={14} className="text-amber-500" />
+              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+                Puntaje de liderazgo al cierre
+              </p>
+            </div>
+
+            {exitoCierre && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                {exitoCierre}
+              </div>
+            )}
+            {errorCierre && !modalCerrarAbierto && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                {errorCierre}
+              </div>
+            )}
+
+            {tienePuntajeLider ? (
+              <div className="rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/15 px-4 py-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[28px] font-bold text-amber-600 dark:text-amber-400 leading-none">
+                    {proyecto.puntajeLider}
+                  </span>
+                  <span className="text-[12px] text-gray-500 dark:text-[#5a7a95]">/ 5</span>
+                  {encargadoLider && (
+                    <span className="text-[11px] text-gray-500 dark:text-[#5a7a95] ml-1">
+                      — Líder: <strong className="text-gray-700 dark:text-[#8ab4cc]">{encargadoLider}</strong>
+                    </span>
+                  )}
+                </div>
+                {proyecto.puntajeLiderComentario && (
+                  <p className="text-[12px] text-gray-600 dark:text-[#8ab4cc] mt-2 whitespace-pre-wrap">
+                    {proyecto.puntajeLiderComentario}
+                  </p>
+                )}
+                {proyecto.puntajeLiderRegistradoEn && (
+                  <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-2">
+                    Registrado el {fmtFechaHora(proyecto.puntajeLiderRegistradoEn)}
+                  </p>
+                )}
+              </div>
+            ) : proyectoPuedeCerrar ? (
+              <div className="space-y-3">
+                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                  Al cerrar el proyecto registre la evaluación del liderazgo en campo (escala 0 a 5).
+                  {encargadoLider ? (
+                    <> Líder designado: <strong>{encargadoLider}</strong>.</>
+                  ) : (
+                    <> Designe primero un encargado en la sección de personal asignado.</>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorCierre('');
+                    setPuntajeForm(null);
+                    setComentarioPuntaje('');
+                    setModalCerrarAbierto(true);
+                  }}
+                  disabled={!encargadoPersonalId}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[11.5px] font-medium hover:opacity-90 disabled:opacity-50"
+                >
+                  <IconLock size={13} />
+                  Cerrar proyecto y evaluar liderazgo
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                  Proyecto cerrado sin evaluación registrada.
+                  {encargadoLider ? ` Líder: ${encargadoLider}.` : ' Sin líder designado.'}
+                </p>
+                {encargadoPersonalId && (
+                  <>
+                    <div>
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                        Puntaje (0 = muy deficiente, 5 = excelente)
+                      </label>
+                      <SelectorPuntajeLider
+                        value={puntajeForm}
+                        onChange={setPuntajeForm}
+                        disabled={guardandoCierre}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                        Comentario (opcional)
+                      </label>
+                      <textarea
+                        value={comentarioPuntaje}
+                        onChange={(e) => setComentarioPuntaje(e.target.value)}
+                        rows={2}
+                        maxLength={500}
+                        disabled={guardandoCierre}
+                        placeholder="Observaciones del cliente o del responsable de cierre..."
+                        className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void enviarPuntajeLider('puntaje-lider')}
+                      disabled={guardandoCierre || puntajeForm === null}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 text-white text-[11.5px] font-medium hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      {guardandoCierre && <IconLoader2 size={12} className="animate-spin" />}
+                      Registrar evaluación
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Headcount del proyecto ─────────────────────────────────────── */}
+        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <IconUsers size={14} className="text-gray-400 dark:text-[#3d5a72]" />
+            <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+              Headcount del proyecto
+            </p>
+          </div>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mb-3">
+            Referencia sede ({sedeNombre}): <strong>{proyecto.sede?.headcount ?? '—'}</strong> personas.
+            Los días de traslado e inducción se editan en bloques de ejecución.
+          </p>
+          {exitoHc && (
+            <div className="mb-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoHc}
+            </div>
+          )}
+          {errorHc && (
+            <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+              {errorHc}
+            </div>
+          )}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-40">
+              <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                Headcount planificado
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={headcountEdit}
+                onChange={(e) => setHeadcountEdit(Math.max(0, Number(e.target.value) || 0))}
+                disabled={!sedeEditable || guardandoHc}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50"
+              />
+            </div>
+            {sedeEditable && (
+              <button
+                type="button"
+                onClick={() => void handleGuardarHeadcount()}
+                disabled={guardandoHc}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50"
+              >
+                {guardandoHc && <IconLoader2 size={12} className="animate-spin" />}
+                Guardar headcount
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* ── Bloques de ejecución ────────────────────────────────────────── */}
         <div className="mb-5">
           <div className="flex items-center justify-between px-1 mb-2">
             <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
               Bloques de ejecución
             </p>
-            <button
-              onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
-              className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
-            >
-              {cronogramaActivado ? 'Editar cronograma →' : 'Activar cronograma →'}
-            </button>
+            {cronogramaActivado ? (
+              editandoBloques ? (
+                <button
+                  onClick={cancelarEdicionBloques}
+                  className="text-[11px] text-gray-500 dark:text-[#5a7a95] hover:underline"
+                >
+                  Cancelar edición
+                </button>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+                    className="text-[11px] text-gray-400 dark:text-[#3d5a72] hover:underline"
+                  >
+                    Sustento documental →
+                  </button>
+                  <button
+                    onClick={iniciarEdicionBloques}
+                    className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                  >
+                    Editar bloques →
+                  </button>
+                </div>
+              )
+            ) : (
+              <button
+                onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+                className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+              >
+                Activar cronograma →
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {exitoBloques && !editandoBloques && (
+            <div className="mb-2 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoBloques}
+            </div>
+          )}
+
+          {editandoBloques && (
+            <div className="mb-3 p-4 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07]">
+              <p className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-3">
+                Ajusta fechas y días de traslado/inducción. Los bloques se recalculan automáticamente.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Fecha de inicio
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaInicioEdit}
+                    onChange={(e) => setFechaInicioEdit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Fecha de fin
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaFinEdit}
+                    onChange={(e) => setFechaFinEdit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Días de traslado
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={diasTrasladoEdit}
+                    onChange={(e) => setDiasTrasladoEdit(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Días de inducción
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={diasInduccionEdit}
+                    onChange={(e) => setDiasInduccionEdit(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                  />
+                </div>
+              </div>
+
+              {loadingPreview && (
+                <div className="flex items-center gap-2 text-[11px] text-gray-400 dark:text-[#3d5a72] mb-2">
+                  <IconLoader2 size={12} className="animate-spin" /> Recalculando bloques...
+                </div>
+              )}
+              {previewError && (
+                <div className="mb-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {previewError}
+                </div>
+              )}
+              {errorBloques && (
+                <div className="mb-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorBloques}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={cancelarEdicionBloques}
+                  disabled={guardandoBloques}
+                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleGuardarBloques()}
+                  disabled={guardandoBloques || !!previewError || loadingPreview}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50 transition-colors"
+                >
+                  {guardandoBloques && <IconLoader2 size={12} className="animate-spin" />}
+                  Guardar cambios
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2 ${editandoBloques ? 'opacity-90' : ''}`}>
             <TarjetaBloque
               icon={IconTruck}
               titulo="Traslado"
-              descripcion={`${diasTraslado} día(s) configurados para esta sede`}
+              descripcion={`${diasTrasladoMostrar} día(s) configurados para este proyecto`}
               rango={bloqueTraslado ? `${fmt(bloqueTraslado.fecha_inicio)} — ${fmt(bloqueTraslado.fecha_fin)}` : undefined}
               dias={bloqueTraslado?.duracion_dias}
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-orange-500"
               colorBg="bg-orange-50 dark:bg-orange-950/20"
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalTrasladoAbierto(true)
+              }
             />
 
             <TarjetaBloque
               icon={IconSchool}
               titulo="Inducción"
-              descripcion={`${diasInduccion} día(s) configurados para esta sede`}
+              descripcion={`${diasInduccionMostrar} día(s) configurados para este proyecto`}
               rango={bloqueInduccion ? `${fmt(bloqueInduccion.fecha_inicio)} — ${fmt(bloqueInduccion.fecha_fin)}` : undefined}
               dias={bloqueInduccion?.duracion_dias}
               bloqueado={!cronogramaActivado}
@@ -470,11 +1305,11 @@ export default function DetalleProyectoPage({
               descripcion="Días de ejecución del monitoreo"
               rango={bloqueCampo ? `${fmt(bloqueCampo.fecha_inicio)} — ${fmt(bloqueCampo.fecha_fin)}` : undefined}
               dias={bloqueCampo?.duracion_dias}
-              bloqueado={!cronogramaActivado}
-              motivoBloqueo="Activa el cronograma primero"
+              bloqueado={!cronogramaActivado || editandoBloques}
+              motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
               colorIcon="text-amber-500"
               colorBg="bg-amber-50 dark:bg-amber-950/20"
-              onClick={() => router.push(`/cronograma/${proyectoId}/dias-campo`)}
+              onClick={editandoBloques ? undefined : () => router.push(`/cronograma/${proyectoId}/dias-campo`)}
             />
           </div>
         </div>
@@ -688,7 +1523,7 @@ export default function DetalleProyectoPage({
                     </label>
                     <select
                       value={encargadoPersonalId ?? ''}
-                      disabled={guardandoEncargado}
+                      disabled={guardandoEncargado || proyectoCerrado}
                       onChange={(e) => void handleDesignarEncargado(e.target.value)}
                       className="
                         w-full px-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
@@ -801,6 +1636,225 @@ export default function DetalleProyectoPage({
           onClose={() => setModalPersonal(false)}
           onAsignado={() => { cargarPersonal(); setModalPersonal(false); }}
         />
+      )}
+
+      {modalCerrarAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-gray-200 dark:border-white/10 p-5 w-full max-w-md shadow-xl">
+            <h3 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] mb-1">
+              Cerrar proyecto y evaluar liderazgo
+            </h3>
+            <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] mb-4">
+              El proyecto pasará a estado <strong>Completado</strong>.
+              {encargadoLider ? (
+                <> Evalúe al líder <strong>{encargadoLider}</strong> (0 a 5).</>
+              ) : null}
+            </p>
+
+            {errorCierre && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                {errorCierre}
+              </div>
+            )}
+
+            <div className="space-y-3 mb-4">
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                  Puntaje de liderazgo (obligatorio)
+                </label>
+                <SelectorPuntajeLider
+                  value={puntajeForm}
+                  onChange={setPuntajeForm}
+                  disabled={guardandoCierre}
+                />
+              </div>
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  Comentario (opcional)
+                </label>
+                <textarea
+                  value={comentarioPuntaje}
+                  onChange={(e) => setComentarioPuntaje(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  disabled={guardandoCierre}
+                  placeholder="Observaciones del cliente sobre el liderazgo en campo..."
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={guardandoCierre}
+                onClick={() => {
+                  setModalCerrarAbierto(false);
+                  setErrorCierre('');
+                }}
+                className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardandoCierre || puntajeForm === null}
+                onClick={() => void enviarPuntajeLider('cerrar')}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+              >
+                {guardandoCierre && <IconLoader2 size={13} className="animate-spin" />}
+                <IconLock size={13} />
+                Confirmar cierre
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HU-Traslado: Modal de días de traslado individuales ─────────── */}
+      {modalTrasladoAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalTrasladoAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconTruck size={15} className="text-orange-500" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Registrar días de traslado
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalTrasladoAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                Registra fechas específicas destinadas al traslado del equipo hacia/desde la sede minera.
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {trasladoCountBackend !== null && (
+                  <span className="ml-1">
+                    Total registrados: <strong>{trasladoCountBackend}</strong>.
+                  </span>
+                )}
+              </p>
+
+              {exitoTraslado && (
+                <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoTraslado}
+                </div>
+              )}
+              {errorTraslado && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorTraslado}
+                </div>
+              )}
+
+              {/* Form para agregar nueva fecha */}
+              <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Nueva fecha de traslado
+                  </label>
+                  <input
+                    type="date"
+                    value={nuevaFechaTraslado}
+                    min={proyecto?.fechaInicio ?? ''}
+                    max={proyecto?.fechaFin ?? ''}
+                    onChange={(e) => setNuevaFechaTraslado(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Comentario (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={nuevoComentarioTraslado}
+                    onChange={(e) => setNuevoComentarioTraslado(e.target.value)}
+                    placeholder="Ej. Viaje Lima → Atocongo"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaTraslado()}
+                  disabled={guardandoTraslados || !nuevaFechaTraslado}
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoTraslados ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                  Agregar día
+                </button>
+              </div>
+
+              {/* Lista de días registrados */}
+              <div>
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                  Días registrados ({diasTrasladoRegistrados.length})
+                </p>
+                {cargandoTraslados ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-gray-400 text-[11px]">
+                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                  </div>
+                ) : diasTrasladoRegistrados.length === 0 ? (
+                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                    Aún no hay días de traslado registrados.
+                  </div>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {diasTrasladoRegistrados.map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center gap-2 p-2.5 rounded-lg border border-orange-200/60 dark:border-orange-800/40 bg-orange-50/40 dark:bg-orange-950/20"
+                      >
+                        <IconTruck size={13} className="text-orange-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                            {fmt(d.fecha)}
+                          </p>
+                          {d.notas && (
+                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                              {d.notas}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarDiaTraslado(d.id)}
+                          disabled={guardandoTraslados}
+                          className="text-red-500 hover:text-red-600 dark:text-red-400 p-1 disabled:opacity-50"
+                          title="Eliminar"
+                        >
+                          <IconTrash size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setModalTrasladoAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

@@ -1,0 +1,701 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import { apiFetch, getErrorMessage } from '@/lib/api';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
+import { SerieBuscador, type EquipoCatalogoSerie } from './SerieBuscador';
+import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+
+const inputReadonly =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+
+const inputCls =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+
+const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
+
+interface Proyecto {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+}
+
+interface Agente {
+  id: string;
+  nombre: string;
+}
+
+interface EquipoSerie {
+  id: string;
+  numeroSerie: string;
+  marca: string | null;
+  modelo: string | null;
+  tipo: string;
+  categoria: string;
+  estadoCalibracion: string;
+  asignadoAlProyecto?: boolean;
+}
+
+interface FilaAgente {
+  agenteEvaluado: string;
+  resultado: string;
+}
+
+function filasAgenteVacias(): FilaAgente[] {
+  return Array.from({ length: 4 }, () => ({ agenteEvaluado: '', resultado: '' }));
+}
+
+function SiNoOpciones({
+  groupName,
+  valor,
+  onChange,
+}: {
+  groupName: string;
+  valor: boolean | null;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-4 text-[12px]">
+      <label className="flex items-center gap-1.5 cursor-pointer">
+        <input type="radio" name={groupName} checked={valor === true} onChange={() => onChange(true)} />
+        Sí
+      </label>
+      <label className="flex items-center gap-1.5 cursor-pointer">
+        <input type="radio" name={groupName} checked={valor === false} onChange={() => onChange(false)} />
+        No
+      </label>
+    </div>
+  );
+}
+
+export function GasesCampoForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { usuario } = useAuth();
+  const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [agenteId, setAgenteId] = useState('');
+  const [proyectoId, setProyectoId] = useState(proyectoIdParam);
+  const [codigoCadena, setCodigoCadena] = useState('');
+  const [monitoristaPrefill, setMonitoristaPrefill] = useState('');
+  const monitoristaNombre = useMemo(() => {
+    if (monitoristaPrefill) return monitoristaPrefill;
+    if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
+    return '';
+  }, [monitoristaPrefill, usuario]);
+
+  const [loading, setLoading] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [fichaId, setFichaId] = useState<string | undefined>();
+
+  const [fechaCampo, setFechaCampo] = useState('');
+  const [horaInicio, setHoraInicio] = useState('07:00');
+  const [horaFin, setHoraFin] = useState('19:00');
+  const [dni, setDni] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [puesto, setPuesto] = useState('');
+  const [area, setArea] = useState('');
+  const [personalId, setPersonalId] = useState('');
+  const [ubicacion, setUbicacion] = useState('');
+  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
+  const [errorDni, setErrorDni] = useState('');
+
+  const [serieEquipo, setSerieEquipo] = useState('');
+  const [equipoId, setEquipoId] = useState('');
+  const [marcaEquipo, setMarcaEquipo] = useState('');
+  const [modeloEquipo, setModeloEquipo] = useState('');
+  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
+  const [errorEquipo, setErrorEquipo] = useState('');
+  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
+  const [serieListaAbierta, setSerieListaAbierta] = useState(false);
+  const [sugerenciasEquipo, setSugerenciasEquipo] = useState<EquipoCatalogoSerie[]>([]);
+  const [cargandoSugerenciasEquipo, setCargandoSugerenciasEquipo] = useState(false);
+
+  const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
+  const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
+  const [tiempoExposicion, setTiempoExposicion] = useState('');
+  const [filasAgentes, setFilasAgentes] = useState<FilaAgente[]>(() => filasAgenteVacias());
+  const [materialCompuesto, setMaterialCompuesto] = useState('');
+  const [frecuenciaTiempoUso, setFrecuenciaTiempoUso] = useState('');
+  const [ubicacionMonitoreo, setUbicacionMonitoreo] = useState('');
+  const [descripcionTareasMonitoreo, setDescripcionTareasMonitoreo] = useState('');
+  const [duracionFrecuenciaTarea, setDuracionFrecuenciaTarea] = useState('');
+  const [descripcionActividadesPuesto, setDescripcionActividadesPuesto] = useState('');
+  const [descripcionAreaZona, setDescripcionAreaZona] = useState('');
+
+  const [cuentaRespirador, setCuentaRespirador] = useState<boolean | null>(null);
+  const [respiradorMarcaModelo, setRespiradorMarcaModelo] = useState('');
+  const [respiradorFrecuencia, setRespiradorFrecuencia] = useState('');
+  const [cuentaFiltro, setCuentaFiltro] = useState<boolean | null>(null);
+  const [filtroTipo, setFiltroTipo] = useState('');
+  const [filtroCodigo, setFiltroCodigo] = useState('');
+  const [filtroFrecuencia, setFiltroFrecuencia] = useState('');
+  const [cuentaMascarilla, setCuentaMascarilla] = useState<boolean | null>(null);
+  const [mascarillaModelo, setMascarillaModelo] = useState('');
+  const [mascarillaFrecuencia, setMascarillaFrecuencia] = useState('');
+
+  const [fuenteExposicion, setFuenteExposicion] = useState('');
+  const [medidasControl, setMedidasControl] = useState('');
+
+  const limpiarTrabajador = useCallback(() => {
+    setPersonalId('');
+    setNombre('');
+    setPuesto('');
+    setArea('');
+    setErrorDni('');
+  }, []);
+
+  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
+    if (!pid) return;
+    const qs = new URLSearchParams({ proyecto_id: pid });
+    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
+    const data = await apiFetch<{
+      agente: Agente;
+      fechaCampo: string;
+      codigoCadena: string;
+      monitorista: { nombre: string } | null;
+      trabajador: {
+        personalId: string;
+        dni: string;
+        nombre: string;
+        puesto: string | null;
+        area: string | null;
+      } | null;
+    }>(`/monitoreo/gases/prefill?${qs}`);
+    setAgenteId(data.agente.id);
+    setCodigoCadena(data.codigoCadena);
+    setFechaCampo(data.fechaCampo);
+    if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+    if (data.trabajador) {
+      setPersonalId(data.trabajador.personalId);
+      setDni(data.trabajador.dni);
+      setNombre(data.trabajador.nombre);
+      setPuesto(data.trabajador.puesto ?? '');
+      setArea(data.trabajador.area ?? '');
+      setErrorDni('');
+    } else if (dniVal?.trim()) {
+      limpiarTrabajador();
+      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+    }
+  }, [limpiarTrabajador]);
+
+  const buscarTrabajador = useCallback(
+    async (dniVal?: string) => {
+      const d = (dniVal ?? dni).trim();
+      if (!d) {
+        limpiarTrabajador();
+        return;
+      }
+      setBuscandoTrabajador(true);
+      setErrorDni('');
+      try {
+        if (!proyectoId) {
+          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
+          return;
+        }
+        await cargarPrefill(proyectoId, d);
+      } catch {
+        limpiarTrabajador();
+        setDni(d);
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      } finally {
+        setBuscandoTrabajador(false);
+      }
+    },
+    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
+  );
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        setProyectos(proys);
+        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+      } catch (e) {
+        setError(getErrorMessage(e, 'Error al cargar datos.'));
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [proyectoIdParam, cargarPrefill]);
+
+  const limpiarEquipo = useCallback(() => {
+    setEquipoId('');
+    setMarcaEquipo('');
+    setModeloEquipo('');
+    setEstadoCalEquipo('');
+  }, []);
+
+  const buscarEquipo = useCallback(
+    async (serie: string) => {
+      const s = serie.trim();
+      if (!s) {
+        setErrorEquipo('');
+        limpiarEquipo();
+        return;
+      }
+      if (!proyectoId) {
+        setErrorEquipo('Seleccione el proyecto antes de buscar por número de serie.');
+        return;
+      }
+      setBuscandoEquipo(true);
+      setErrorEquipo('');
+      try {
+        const eq = await apiFetch<EquipoSerie>(
+          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`,
+        );
+        const avisos: string[] = [];
+        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
+        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
+        setErrorEquipo(avisos.join(' ') || '');
+        setEquipoId(eq.id);
+        setMarcaEquipo(eq.marca ?? '');
+        setModeloEquipo(eq.modelo ?? '');
+        setEstadoCalEquipo(eq.estadoCalibracion);
+      } catch (e) {
+        setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
+        limpiarEquipo();
+      } finally {
+        setBuscandoEquipo(false);
+      }
+    },
+    [proyectoId, limpiarEquipo],
+  );
+
+  useEffect(() => {
+    if (!serieListaAbierta || !serieEquipo.trim()) return;
+    const timer = window.setTimeout(async () => {
+      setCargandoSugerenciasEquipo(true);
+      try {
+        const rows = await apiFetch<EquipoCatalogoSerie[]>(
+          `/monitoreo/equipos?q=${encodeURIComponent(serieEquipo.trim())}`,
+        );
+        setSugerenciasEquipo(rows.slice(0, 20));
+      } catch {
+        setSugerenciasEquipo([]);
+      } finally {
+        setCargandoSugerenciasEquipo(false);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [serieEquipo, serieListaAbierta]);
+
+  const actualizarFilaAgente = (idx: number, campo: keyof FilaAgente, valor: string) => {
+    setFilasAgentes((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
+  };
+
+  const buildPayload = (accion: 'borrador' | 'firmas') => ({
+    accion,
+    fichaId,
+    codigoCadena,
+    proyectoId,
+    personalId: personalId || undefined,
+    equipoId,
+    agenteId,
+    fechaCampo,
+    horaInicio,
+    horaFin,
+    dniEvaluado: dni,
+    nombreEvaluado: nombre,
+    puestoEvaluado: puesto,
+    areaEvaluado: area,
+    puntoMonitoreo: ubicacion || undefined,
+    notasCampo: medidasControl || undefined,
+    datosAgente: {
+      empresa: EMPRESA_DEFAULT,
+      monitorista: monitoristaNombre,
+      ubicacion: ubicacion || undefined,
+      horaMonitoreoInicio: horaMonitoreoInicio || undefined,
+      horaMonitoreoFin: horaMonitoreoFin || undefined,
+      tiempoExposicion: tiempoExposicion || undefined,
+      filasAgentes: filasAgentes.map((f) => ({
+        agenteEvaluado: f.agenteEvaluado.trim() || undefined,
+        resultado: f.resultado.trim() || undefined,
+      })),
+      materialCompuesto: materialCompuesto || undefined,
+      frecuenciaTiempoUso: frecuenciaTiempoUso || undefined,
+      ubicacionMonitoreo: ubicacionMonitoreo || ubicacion || undefined,
+      descripcionTareasMonitoreo: descripcionTareasMonitoreo || undefined,
+      duracionFrecuenciaTarea: duracionFrecuenciaTarea || undefined,
+      descripcionActividadesPuesto: descripcionActividadesPuesto || undefined,
+      descripcionAreaZona: descripcionAreaZona || undefined,
+      proteccionRespiratoria: {
+        cuentaRespirador: cuentaRespirador === true,
+        marcaModeloSerie: cuentaRespirador === true ? respiradorMarcaModelo || undefined : undefined,
+        frecuenciaCambio: cuentaRespirador === true ? respiradorFrecuencia || undefined : undefined,
+        cuentaFiltro: cuentaFiltro === true,
+        filtroTipo: cuentaFiltro === true ? filtroTipo || undefined : undefined,
+        filtroCodigo: cuentaFiltro === true ? filtroCodigo || undefined : undefined,
+        filtroFrecuencia: cuentaFiltro === true ? filtroFrecuencia || undefined : undefined,
+        cuentaMascarilla: cuentaMascarilla === true,
+        mascarillaModelo: cuentaMascarilla === true ? mascarillaModelo || undefined : undefined,
+        mascarillaFrecuencia: cuentaMascarilla === true ? mascarillaFrecuencia || undefined : undefined,
+      },
+      fuenteExposicion: fuenteExposicion || undefined,
+      medidasControl: medidasControl || undefined,
+      serieEquipo,
+    },
+  });
+
+  const validarAntesDeGuardar = (accion: 'borrador' | 'firmas'): string | null => {
+    if (!proyectoId) return 'Seleccione un proyecto.';
+    if (!agenteId) return 'No se pudo cargar el agente Gases. Recargue la página.';
+    if (!fechaCampo) return 'Indique la fecha de campo.';
+    if (!equipoId) return 'Registre el detector de gases por número de serie.';
+    if (accion === 'firmas') {
+      if (!dni.trim()) return 'Ingrese el DNI del trabajador.';
+      if (!nombre.trim()) return 'Busque y seleccione un trabajador válido por DNI.';
+    }
+    return null;
+  };
+
+  const guardar = async (accion: 'borrador' | 'firmas') => {
+    const validacion = validarAntesDeGuardar(accion);
+    if (validacion) {
+      setError(validacion);
+      return;
+    }
+    setError('');
+    setGuardando(true);
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+        '/monitoreo/fichas/gases',
+        { method: 'POST', body: buildPayload(accion) },
+      );
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+    } catch (e) {
+      setError(getErrorMessage(e, 'Error al guardar.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20 text-gray-400">
+        <IconLoader2 className="animate-spin mr-2" size={18} /> Cargando formulario...
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <Link href="/campo" className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-gray-600">
+        <IconArrowLeft size={13} /> Fichas de campo
+      </Link>
+
+      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
+        <div>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            COV&apos;s y Gases — Lectura directa
+          </h1>
+          <p className="text-[12px] text-gray-500 mt-1">
+            Código de evaluación:{' '}
+            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+          </p>
+        </div>
+        <div className="pt-2 border-t border-black/[0.06] space-y-3">
+          <div>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 block mb-1">
+              Proyecto
+            </label>
+            <select
+              value={proyectoId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setProyectoId(nextId);
+                if (nextId) void cargarPrefill(nextId, dni);
+                else setCodigoCadena('');
+              }}
+              className={inputCls}
+            >
+              <option value="">Seleccione…</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo} — {p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          {proyectoId ? (
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura />
+          ) : null}
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
+      )}
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <label className="text-[10.5px] text-gray-500 block mb-1">Empresa</label>
+            <input readOnly value={EMPRESA_DEFAULT} className={inputReadonly} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Fecha de campo</label>
+            <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <DniTrabajadorBuscador
+              proyectoId={proyectoId}
+              dni={dni}
+              onDniChange={setDni}
+              onLimpiar={limpiarTrabajador}
+              onSeleccionar={(p) => void buscarTrabajador(p.dni)}
+              errorDni={errorDni}
+              buscando={buscandoTrabajador}
+            />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
+            <input readOnly value={nombre} className={inputReadonly} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Puesto</label>
+            <input readOnly value={puesto} className={inputReadonly} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Área</label>
+            <input readOnly value={area} className={inputReadonly} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Monitorista</label>
+            <input readOnly value={monitoristaNombre} className={inputReadonly} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
+            <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Horario inicio</label>
+            <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Horario fin</label>
+            <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} className={inputCls} />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo y medición</h2>
+        <SerieBuscador
+          titulo="Equipo (marca / modelo) — N° serie"
+          requerido
+          serie={serieEquipo}
+          marca={marcaEquipo}
+          modelo={modeloEquipo}
+          estadoCal={estadoCalEquipo}
+          listaAbierta={serieListaAbierta}
+          sugerencias={sugerenciasEquipo}
+          cargandoLista={cargandoSugerenciasEquipo}
+          validando={buscandoEquipo}
+          error={errorEquipo}
+          onSerieChange={(v) => {
+            setSerieEquipo(v);
+            setSerieListaAbierta(true);
+            limpiarEquipo();
+          }}
+          onFocus={() => setSerieListaAbierta(true)}
+          onBlur={() => {
+            window.setTimeout(() => setSerieListaAbierta(false), 200);
+            if (serieEquipo.trim() && !equipoId) void buscarEquipo(serieEquipo);
+          }}
+          onSeleccionar={(s) => {
+            setSerieEquipo(s);
+            setSerieListaAbierta(false);
+            void buscarEquipo(s);
+          }}
+        />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio monitoreo</label>
+            <input type="time" value={horaMonitoreoInicio} onChange={(e) => setHoraMonitoreoInicio(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin monitoreo</label>
+            <input type="time" value={horaMonitoreoFin} onChange={(e) => setHoraMonitoreoFin(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de exposición</label>
+            <input value={tiempoExposicion} onChange={(e) => setTiempoExposicion(e.target.value)} placeholder="Ej. 15 min" className={inputCls} />
+          </div>
+        </div>
+        <div className="overflow-x-auto pt-2">
+          <table className="w-full min-w-[480px] text-[11px] border-collapse">
+            <thead>
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                <th className="p-2 border border-black/[0.08] w-10">N°</th>
+                <th className="p-2 border border-black/[0.08]">Agente evaluado</th>
+                <th className="p-2 border border-black/[0.08]">Resultado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filasAgentes.map((fila, idx) => (
+                <tr key={idx}>
+                  <td className="p-2 border border-black/[0.08] text-center font-semibold">{idx + 1}</td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.agenteEvaluado}
+                      onChange={(e) => actualizarFilaAgente(idx, 'agenteEvaluado', e.target.value)}
+                      placeholder={idx === 0 ? 'Gases' : ''}
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.resultado}
+                      onChange={(e) => actualizarFilaAgente(idx, 'resultado', e.target.value)}
+                      placeholder="Ej. NO: 0.0 ppm"
+                      className={inputCls}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Material o compuesto evaluado</label>
+            <input value={materialCompuesto} onChange={(e) => setMaterialCompuesto(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia y tiempo de uso</label>
+            <input value={frecuenciaTiempoUso} onChange={(e) => setFrecuenciaTiempoUso(e.target.value)} className={inputCls} />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas y área de trabajo</h2>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Ubicación</label>
+          <input
+            value={ubicacionMonitoreo}
+            onChange={(e) => setUbicacionMonitoreo(e.target.value)}
+            placeholder={ubicacion || 'Zona de monitoreo'}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de tareas del puesto durante monitoreo</label>
+          <textarea value={descripcionTareasMonitoreo} onChange={(e) => setDescripcionTareasMonitoreo(e.target.value)} rows={2} className={inputCls} />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Duración y frecuencia de tarea</label>
+          <input value={duracionFrecuenciaTarea} onChange={(e) => setDuracionFrecuenciaTarea(e.target.value)} className={inputCls} />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción general de actividades del puesto</label>
+          <textarea value={descripcionActividadesPuesto} onChange={(e) => setDescripcionActividadesPuesto(e.target.value)} rows={2} className={inputCls} />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción del área o zona de trabajo</label>
+          <textarea value={descripcionAreaZona} onChange={(e) => setDescripcionAreaZona(e.target.value)} rows={2} className={inputCls} />
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-4">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Protección respiratoria</h2>
+        <div className="space-y-3 pb-3 border-b border-black/[0.06]">
+          <p className="text-[11px] text-gray-600">Cuenta con respirador media cara y/o full face</p>
+          <SiNoOpciones groupName="respirador" valor={cuentaRespirador} onChange={setCuentaRespirador} />
+          {cuentaRespirador === true && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Marca / modelo / N° serie</label>
+                <input value={respiradorMarcaModelo} onChange={(e) => setRespiradorMarcaModelo(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
+                <input value={respiradorFrecuencia} onChange={(e) => setRespiradorFrecuencia(e.target.value)} className={inputCls} />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="space-y-3 pb-3 border-b border-black/[0.06]">
+          <p className="text-[11px] text-gray-600">Filtro(s) o cartucho(s)</p>
+          <SiNoOpciones groupName="filtro" valor={cuentaFiltro} onChange={setCuentaFiltro} />
+          {cuentaFiltro === true && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Tipo</label>
+                <input value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Código</label>
+                <input value={filtroCodigo} onChange={(e) => setFiltroCodigo(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
+                <input value={filtroFrecuencia} onChange={(e) => setFiltroFrecuencia(e.target.value)} className={inputCls} />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="space-y-3">
+          <p className="text-[11px] text-gray-600">Cuenta y usa mascarilla</p>
+          <SiNoOpciones groupName="mascarilla" valor={cuentaMascarilla} onChange={setCuentaMascarilla} />
+          {cuentaMascarilla === true && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+                <input value={mascarillaModelo} onChange={(e) => setMascarillaModelo(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
+                <input value={mascarillaFrecuencia} onChange={(e) => setMascarillaFrecuencia(e.target.value)} className={inputCls} />
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Exposición y controles</h2>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Fuente de exposición</label>
+          <textarea value={fuenteExposicion} onChange={(e) => setFuenteExposicion(e.target.value)} rows={2} className={inputCls} />
+        </div>
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Medidas de control / observaciones</label>
+          <textarea value={medidasControl} onChange={(e) => setMedidasControl(e.target.value)} rows={2} className={inputCls} />
+        </div>
+      </section>
+
+      <div className="flex flex-wrap gap-3 justify-end pb-8">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-black/[0.1] dark:border-white/[0.1] hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-50"
+        >
+          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
+          Guardar borrador
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('firmas')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a82] disabled:opacity-50"
+        >
+          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
+          Guardar y firmar
+        </button>
+      </div>
+    </div>
+  );
+}

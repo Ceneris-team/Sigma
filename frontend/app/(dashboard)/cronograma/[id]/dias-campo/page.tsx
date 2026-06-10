@@ -3,7 +3,7 @@
 // app/(dashboard)/cronograma/[id]/dias-campo/page.tsx
 // HU-15: Registrar días de campo — restringido al bloque Campo
 
-import { useEffect, useState, useCallback, use } from 'react';
+import { useEffect, useState, useCallback, use, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft,
@@ -146,6 +146,53 @@ function getEstadoCelda(
   return 'fuera';
 }
 
+// ── Estilos visuales por tipo de bloque ───────────────────────────────────────
+
+const CELDA_ESTILOS: Record<
+  EstadoCelda,
+  {
+    wrapper: string;
+    inner?: string;
+    label?: string;
+    title: (fecha: string) => string;
+  }
+> = {
+  confirmada: {
+    wrapper: 'bg-[#185FA5] text-white shadow-sm cursor-default',
+    title: (f) => `Campo confirmado: ${fmtCorto(f)}`,
+  },
+  pendiente: {
+    wrapper:
+      'bg-[#185FA5]/15 dark:bg-[#185FA5]/25 text-[#185FA5] dark:text-[#5ba3d9] ring-2 ring-[#185FA5]/60 cursor-pointer hover:bg-[#185FA5]/25',
+    title: (f) => `Campo por confirmar: ${fmtCorto(f)}`,
+  },
+  disponible: {
+    wrapper:
+      'bg-amber-50 dark:bg-amber-950/25 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-950/40 hover:border-amber-300',
+    title: (f) => `Campo disponible: ${fmtCorto(f)}`,
+  },
+  traslado: {
+    wrapper:
+      'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-200 border-2 border-orange-300 dark:border-orange-700 cursor-not-allowed',
+    inner:
+      'absolute inset-[18%] rounded-md bg-orange-500 dark:bg-orange-500/90 shadow-inner',
+    label: 'T',
+    title: (f) => `Traslado: ${fmtCorto(f)}`,
+  },
+  induccion: {
+    wrapper:
+      'bg-violet-100 dark:bg-violet-950/40 text-violet-800 dark:text-violet-200 border-2 border-violet-300 dark:border-violet-700 cursor-not-allowed',
+    inner:
+      'absolute inset-[18%] rounded-md bg-violet-500 dark:bg-violet-500/90 shadow-inner',
+    label: 'I',
+    title: (f) => `Inducción: ${fmtCorto(f)}`,
+  },
+  fuera: {
+    wrapper: 'text-gray-200 dark:text-[#1a2e40] cursor-not-allowed',
+    title: (f) => f,
+  },
+};
+
 // ── Componente calendario ─────────────────────────────────────────────────────
 
 function CalendarioInteractivo({
@@ -190,34 +237,8 @@ function CalendarioInteractivo({
           );
 
           const esClickeable = estado === 'disponible' || estado === 'pendiente';
-
-          let cls = 'relative w-full aspect-square flex items-center justify-center rounded-lg text-[13px] font-medium select-none transition-all duration-100 ';
-          let title = fecha;
-
-          switch (estado) {
-            case 'confirmada':
-              cls += 'bg-[#185FA5] text-white shadow-sm';
-              title = `Confirmado: ${fmtCorto(fecha)}`;
-              break;
-            case 'pendiente':
-              cls += 'bg-[#185FA5]/20 dark:bg-[#185FA5]/30 text-[#185FA5] dark:text-[#5ba3d9] ring-2 ring-[#185FA5]/50 cursor-pointer hover:bg-[#185FA5]/30';
-              title = `Por confirmar: ${fmtCorto(fecha)}`;
-              break;
-            case 'disponible':
-              cls += 'text-gray-600 dark:text-[#7a9ab5] cursor-pointer hover:bg-[#185FA5]/10 dark:hover:bg-[#185FA5]/20 hover:text-[#185FA5] dark:hover:text-[#5ba3d9]';
-              break;
-            case 'traslado':
-              cls += 'bg-orange-50 dark:bg-orange-950/20 text-orange-300 dark:text-orange-700 cursor-not-allowed';
-              title = `Traslado: ${fmtCorto(fecha)}`;
-              break;
-            case 'induccion':
-              cls += 'bg-blue-50 dark:bg-blue-950/20 text-blue-300 dark:text-blue-700 cursor-not-allowed';
-              title = `Inducción: ${fmtCorto(fecha)}`;
-              break;
-            case 'fuera':
-              cls += 'text-gray-200 dark:text-[#1a2e40] cursor-not-allowed';
-              break;
-          }
+          const estilo = CELDA_ESTILOS[estado];
+          const dia = fecha.slice(8);
 
           return (
             <button
@@ -225,12 +246,24 @@ function CalendarioInteractivo({
               type="button"
               disabled={!esClickeable}
               onClick={() => esClickeable && onToggle(fecha)}
-              className={cls}
-              title={title}
+              className={`relative w-full aspect-square flex items-center justify-center rounded-lg text-[13px] font-semibold select-none transition-all duration-100 overflow-hidden ${estilo.wrapper}`}
+              title={estilo.title(fecha)}
             >
-              {fecha.slice(8)}
+              {estilo.inner && <span className={estilo.inner} aria-hidden />}
+              <span
+                className={`relative z-10 leading-none ${
+                  estilo.inner ? 'text-white drop-shadow-sm' : ''
+                }`}
+              >
+                {dia}
+              </span>
+              {estilo.label && (
+                <span className="absolute top-[3px] right-[4px] z-10 text-[7px] font-bold opacity-80 leading-none">
+                  {estilo.label}
+                </span>
+              )}
               {estado === 'confirmada' && (
-                <span className="absolute bottom-[3px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-white/70" />
+                <span className="absolute bottom-[3px] left-1/2 -translate-x-1/2 z-10 w-[3px] h-[3px] rounded-full bg-white/80" />
               )}
             </button>
           );
@@ -238,24 +271,45 @@ function CalendarioInteractivo({
       </div>
 
       {/* Leyenda */}
-      <div className="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.05]">
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-[#185FA5]" />
-          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Confirmado</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-[#185FA5]/20 ring-2 ring-[#185FA5]/50" />
-          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Por confirmar</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-orange-100 dark:bg-orange-950/30" />
-          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Traslado</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-blue-100 dark:bg-blue-950/30" />
-          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Inducción</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.05]">
+        <LeyendaItem
+          swatch={
+            <span className="relative w-4 h-4 rounded border-2 border-orange-300 bg-orange-100 overflow-hidden">
+              <span className="absolute inset-[18%] rounded-sm bg-orange-500" />
+            </span>
+          }
+          label="Traslado"
+        />
+        <LeyendaItem
+          swatch={
+            <span className="relative w-4 h-4 rounded border-2 border-violet-300 bg-violet-100 overflow-hidden">
+              <span className="absolute inset-[18%] rounded-sm bg-violet-500" />
+            </span>
+          }
+          label="Inducción"
+        />
+        <LeyendaItem
+          swatch={<span className="w-4 h-4 rounded bg-amber-100 dark:bg-amber-950/40 border border-amber-200" />}
+          label="Campo disponible"
+        />
+        <LeyendaItem
+          swatch={<span className="w-4 h-4 rounded bg-[#185FA5]/20 ring-2 ring-[#185FA5]/50" />}
+          label="Por confirmar"
+        />
+        <LeyendaItem
+          swatch={<span className="w-4 h-4 rounded bg-[#185FA5]" />}
+          label="Campo confirmado"
+        />
       </div>
+    </div>
+  );
+}
+
+function LeyendaItem({ swatch, label }: { swatch: ReactNode; label: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {swatch}
+      <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">{label}</span>
     </div>
   );
 }

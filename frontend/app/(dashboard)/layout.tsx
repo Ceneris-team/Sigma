@@ -14,16 +14,21 @@ export type MenuColor = 'light'  | 'dark';
 const routeTitles: Record<string, string> = {
   '/inicio': 'Inicio',
   '/personal': 'Personal',
+  '/personal/disponibilidad': 'Disponibilidad por periodo',
   '/personal/habilitaciones': 'Habilitaciones',
   '/personal/emos': 'EMO',
   '/personal/alertas': 'Alertas de Personal',
   '/equipos': 'Equipos',
   '/equipos/alertas': 'Alertas de Equipos',
   '/cronograma': 'Cronograma',
+  '/cronograma/sedes': 'Sedes y headcount',
   '/emergencias/ausencias': 'Emergencias y Ausencias',
   '/emergencias/ausencias/registro': 'Registro de interrupción',
   '/ausencias/solicitudes': 'Solicitudes',
   '/metas-monitoreo': 'Metas y Monitoreo',
+  '/campo': 'Fichas de campo',
+  '/campo/carga-data': 'Carga de datos de equipo',
+  '/informes': 'Informes técnicos',
 };
 
 function getPageTitle(pathname: string): string {
@@ -34,6 +39,7 @@ function getPageTitle(pathname: string): string {
   if (/^\/cronograma\/[^/]+$/.test(pathname)) return 'Detalle de Cronograma';
   if (/^\/cronograma\/[^/]+\/dias-campo$/.test(pathname)) return 'Días de Campo';
   if (/^\/cronograma\/[^/]+\/activar$/.test(pathname)) return 'Activar Cronograma';
+  if (/^\/cronograma\/sedes\/[^/]+$/.test(pathname)) return 'Detalle de Sede';
   if (/^\/personal\/[^/]+$/.test(pathname)) return 'Detalle de Personal';
 
   // Fallback: remove leading slash and capitalize

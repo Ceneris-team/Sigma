@@ -234,6 +234,92 @@ export class EquiposService {
     return { data, total: totalNum, page, limit, totalPages };
   }
 
+  // ─── Búsqueda exacta por número de serie (ficha de campo) ─────────────────
+
+  async buscarPorNumeroSerie(serie: string, proyectoId?: string) {
+    const normalizado = serie?.trim();
+    if (!normalizado) {
+      throw new BadRequestException('Número de serie requerido');
+    }
+
+    const [row] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        marca: equipos.marca,
+        modelo: equipos.nombreModelo,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        tipoNombre: tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(and(eq(equipos.activo, true), eq(equipos.numeroSerie, normalizado)))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException(`No hay equipo activo con serie "${normalizado}"`);
+    }
+
+    const [cert] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        laboratorio: certificadosCalibracion.laboratorio,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        vigente: certificadosCalibracion.vigente,
+      })
+      .from(certificadosCalibracion)
+      .where(
+        and(
+          eq(certificadosCalibracion.equipoId, row.id),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .limit(1);
+
+    const tipoNorm = row.tipoNombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    let categoria: 'dosimetro' | 'sonometro' | 'calibrador' | 'otro' = 'otro';
+    if (tipoNorm.includes('dosimet')) categoria = 'dosimetro';
+    else if (tipoNorm.includes('sonomet')) categoria = 'sonometro';
+    else if (tipoNorm.includes('calibr')) categoria = 'calibrador';
+
+    let asignadoAlProyecto = true;
+    if (proyectoId) {
+      const [asig] = await this.db
+        .select({ id: proyectoEquipos.id })
+        .from(proyectoEquipos)
+        .where(
+          and(
+            eq(proyectoEquipos.proyectoId, proyectoId),
+            eq(proyectoEquipos.equipoId, row.id),
+            isNull(proyectoEquipos.fechaDevolucion),
+          ),
+        )
+        .limit(1);
+      asignadoAlProyecto = !!asig;
+    }
+
+    return {
+      id: row.id,
+      numeroSerie: row.numeroSerie,
+      marca: row.marca,
+      modelo: row.modelo,
+      tipo: row.tipoNombre,
+      categoria,
+      estadoCalibracion: row.estadoCalibracion,
+      fechaProximaCalibracion: row.fechaProximaCalibracion,
+      estadoOperatividad: row.estadoOperatividad,
+      certificadoVigente: cert ?? null,
+      asignadoAlProyecto,
+    };
+  }
+
   // ─── Detalle de un equipo ─────────────────────────────────────────────────
 
   async obtenerPorId(id: string) {
@@ -384,6 +470,43 @@ export class EquiposService {
   // Alias para compatibilidad con rutas existentes
   async listarTipos() {
     return this.getTiposEquipo();
+  }
+
+  // ─── Buscar equipo por número de serie (para autocompletar ficha) ───────────
+
+  async buscarPorSerial(numeroSerie: string) {
+    const [equipo] = await this.db
+      .select({
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+        estadoCalibracion: equipos.estadoCalibracion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        tipoEquipo: tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(eq(equipos.numeroSerie, numeroSerie))
+      .limit(1);
+
+    if (!equipo) return null;
+
+    // Traer última calibración si existe
+    const [certificado] = await this.db
+      .select({
+        id: certificadosCalibracion.id,
+        numeroCertificado: certificadosCalibracion.numeroCertificado,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+      })
+      .from(certificadosCalibracion)
+      .where(eq(certificadosCalibracion.equipoId, equipo.id))
+      .orderBy(desc(certificadosCalibracion.fechaEmision))
+      .limit(1);
+
+    return { ...equipo, certificado: certificado ?? null };
   }
 
   // ─── Crear equipo ─────────────────────────────────────────────────────────

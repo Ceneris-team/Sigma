@@ -1,0 +1,488 @@
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Query,
+  Body,
+  Request,
+  Res,
+  ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname, join } from 'path';
+import { mkdirSync } from 'fs';
+import { randomBytes } from 'crypto';
+import { MonitoreoService } from './monitoreo.service';
+import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { MonitoreoSiliceService } from './monitoreo-silice.service';
+import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
+import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
+import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
+import { MonitoreoGasesService } from './monitoreo-gases.service';
+import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
+import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
+import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
+import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion-mano-brazo.dto';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
+import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
+import { SyncFichasDto } from './dto/sync-fichas.dto';
+import { Public } from '../auth/decorators/public.decorator';
+import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
+import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
+
+@Public()
+@Controller('monitoreo')
+export class MonitoreoController {
+  constructor(
+    private readonly monitoreoService: MonitoreoService,
+    private readonly dosimetriaService: MonitoreoDosimetriaService,
+    private readonly siliceService: MonitoreoSiliceService,
+    private readonly sonometriaService: MonitoreoSonometriaService,
+    private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
+    private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
+    private readonly gasesService: MonitoreoGasesService,
+    private readonly cadenasCustodiaService: CadenasCustodiaService,
+  ) {}
+
+  @Get('agentes')
+  listarAgentes() {
+    return this.monitoreoService.listarAgentes();
+  }
+
+  @Get('equipos')
+  buscarEquipos(
+    @Query('q') query?: string,
+    @Query('tipo_equipo_id') tipoEquipoId?: string,
+  ) {
+    return this.monitoreoService.buscarEquipos(query, tipoEquipoId);
+  }
+
+  @Get('personal/buscar')
+  buscarPersonalPorPrefijo(
+    @Query('q') q?: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId);
+  }
+
+  @Get('personal/:dni')
+  buscarPersonalPorDni(@Param('dni') dni: string) {
+    return this.monitoreoService.buscarPersonalPorDni(dni);
+  }
+
+  /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
+  @Get('headcount/:dni')
+  buscarHeadcountPorDni(
+    @Param('dni') dni: string,
+    @Query('proyecto_id') proyectoId?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId);
+  }
+
+  @Get('proyectos')
+  listarProyectos() {
+    return this.monitoreoService.listarProyectos();
+  }
+
+  @Get('dosimetria/codigo-cadena')
+  codigoCadenaDosimetria(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
+    return this.dosimetriaService.generarCodigoCadena(proyectoId);
+  }
+
+  @Get('dosimetria/prefill')
+  prefillDosimetria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/dosimetria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.dosimetriaService.guardar(dto, usuarioId);
+  }
+
+  @Get('silice/prefill')
+  prefillSilice(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Sílice',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Get('particulas-respirables/prefill')
+  prefillParticulasRespirables(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Partículas Respirables',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/silice')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Post('fichas/particulas-respirables')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Get('humos-metalicos/prefill')
+  prefillHumosMetalicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Humos Metálicos',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/humos-metalicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Get('gases/prefill')
+  prefillGases(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.gasesService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/gases')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.gasesService.guardar(dto, usuarioId);
+  }
+
+  @Get('sonometria/prefill')
+  prefillSonometria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.sonometriaService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/sonometria')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.sonometriaService.guardar(dto, usuarioId);
+  }
+
+  @Get('vibracion-mano-brazo/prefill')
+  prefillVibracionManoBrazo(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.vibracionManoBrazoService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/vibracion-mano-brazo')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaVibracionManoBrazo(
+    @Body() dto: GuardarFichaVibracionManoBrazoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.vibracionManoBrazoService.guardar(dto, usuarioId);
+  }
+
+  @Get('vibracion-cuerpo-completo/prefill')
+  prefillVibracionCuerpoCompleto(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.vibracionCuerpoCompletoService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
+  @Post('fichas/vibracion-cuerpo-completo')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaVibracionCuerpoCompleto(
+    @Body() dto: GuardarFichaVibracionCuerpoCompletoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.vibracionCuerpoCompletoService.guardar(dto, usuarioId);
+  }
+
+  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */
+  @Post('fichas/:id/cadena/regenerar-pdf')
+  @HttpCode(HttpStatus.OK)
+  regenerarPdfCadenaDosimetria(@Param('id') fichaId: string) {
+    return this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+  }
+
+  /** Descarga la FICHA DE CAMPO (plantilla 2 páginas). Siempre regenera antes de enviar. */
+  @Get('fichas/:id/ficha-campo/pdf')
+  async descargarFichaCampoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Request() req: { user?: { email?: string } },
+    @Res() res: Response,
+  ) {
+    const generadoPor = req.user?.email?.trim() || 'SIGMA';
+    const { buffer, fileName } = await this.cadenasCustodiaService.descargarPdfPorFicha(
+      fichaId,
+      generadoPor,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    res.send(buffer);
+  }
+
+  @Post('fichas')
+  @HttpCode(HttpStatus.CREATED)
+  crearFicha(@Body() dto: CrearFichaDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.crearFicha(dto, usuarioId);
+  }
+
+  @Get('fichas')
+  listarFichas(@Query('proyecto_id') proyectoId?: string) {
+    return this.monitoreoService.listarFichas(proyectoId);
+  }
+
+  /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
+  @Get('fichas/carga-data/lista')
+  listarFichasCargaData(@Query('proyecto_id') proyectoId?: string) {
+    return this.monitoreoService.listarFichasCargaData(proyectoId);
+  }
+
+  @Get('fichas/export')
+  async exportarFichas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } =
+      await this.monitoreoService.exportarFichasExcel(proyectoId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
+
+  @Get('fichas/firmas-pendientes')
+  listarFichasFirmasPendientes() {
+    return this.monitoreoService.listarFichasFirmasPendientes();
+  }
+
+  @Get('fichas/:id')
+  obtenerFicha(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerFicha(id);
+  }
+
+  @Get('esquema-tablas')
+  obtenerMapaTablas() {
+    return this.monitoreoService.obtenerMapaTablasMonitoreo();
+  }
+
+  @Get('fichas/:id/sustento')
+  obtenerSustentoFicha(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerSustentoFicha(id);
+  }
+
+  @Get('fichas/:id/archivos-equipo')
+  listarArchivosEquipo(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.listarArchivosEquipo(id);
+  }
+
+  @Post('fichas/:id/archivos-equipo')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: diskStorage({
+        destination: (_req, _file, callback) => {
+          const dir = join(process.cwd(), 'uploads', 'monitoreo-data');
+          mkdirSync(dir, { recursive: true });
+          callback(null, dir);
+        },
+        filename: (_req, file, callback) => {
+          const unique = `${Date.now()}-${randomBytes(8).toString('hex')}`;
+          callback(null, `${unique}${extname(file.originalname)}`);
+        },
+      }),
+      limits: { fileSize: 25 * 1024 * 1024 },
+      fileFilter: (_req, file, callback) => {
+        const allowedExt = new Set(['.csv', '.txt', '.xls', '.xlsx', '.xml', '.json', '.zip', '.dat']);
+        const ext = extname(file.originalname).toLowerCase();
+        if (!allowedExt.has(ext)) {
+          return callback(
+            new BadRequestException('Formato no permitido. Usa: csv, txt, xls, xlsx, xml, json, zip o dat.'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  subirArchivoEquipo(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @UploadedFile() archivo: Express.Multer.File,
+    @Request() req: any,
+  ) {
+    if (!archivo) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
+    }
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
+  }
+
+  @Get('fichas/:id/fotos')
+  listarFotosFicha(@Param('id', ParseUUIDPipe) fichaId: string) {
+    return this.monitoreoService.listarFotosFicha(fichaId);
+  }
+
+  @Post('fichas/:id/fotos')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(
+    FileInterceptor('foto', {
+      storage: diskStorage({
+        destination: (_req, _file, callback) => {
+          const dir = join(process.cwd(), 'uploads', 'monitoreo-fotos');
+          mkdirSync(dir, { recursive: true });
+          callback(null, dir);
+        },
+        filename: (_req, file, callback) => {
+          const unique = `${Date.now()}-${randomBytes(8).toString('hex')}`;
+          callback(null, `${unique}${extname(file.originalname).toLowerCase()}`);
+        },
+      }),
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, callback) => {
+        const allowedExt = new Set(['.jpg', '.jpeg', '.png']);
+        const ext = extname(file.originalname).toLowerCase();
+        if (!allowedExt.has(ext)) {
+          return callback(
+            new BadRequestException('Formato no permitido. Usa JPG o PNG.'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  subirFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @UploadedFile(new FotoCampoFilePipe()) foto: Express.Multer.File,
+    @Body('fotoNombre') fotoNombre: string | undefined,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.adjuntarFotoFicha(fichaId, foto, usuarioId, fotoNombre);
+  }
+
+  @Patch('fichas/:id/fotos/:fotoId')
+  actualizarFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Param('fotoId', ParseUUIDPipe) fotoId: string,
+    @Body() dto: ActualizarFotoFichaDto,
+  ) {
+    return this.monitoreoService.actualizarFotoFicha(fichaId, fotoId, dto);
+  }
+
+  @Delete('fichas/:id/fotos/:fotoId')
+  @HttpCode(HttpStatus.OK)
+  eliminarFotoFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Param('fotoId', ParseUUIDPipe) fotoId: string,
+  ) {
+    return this.monitoreoService.eliminarFotoFicha(fichaId, fotoId);
+  }
+
+  @Post('fichas/:fichaId/archivos-equipo/:archivoId/procesar')
+  @HttpCode(HttpStatus.OK)
+  procesarArchivoEquipo(
+    @Param('fichaId', ParseUUIDPipe) fichaId: string,
+    @Param('archivoId', ParseUUIDPipe) archivoId: string,
+  ) {
+    return this.monitoreoService.procesarArchivoEquipo(fichaId, archivoId);
+  }
+
+  @Get('fichas/:id/firmas/contexto')
+  contextoFirmas(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerContextoFirmas(id);
+  }
+
+  @Get('fichas/:id/firmas')
+  listarFirmas(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.listarFirmasFicha(id);
+  }
+
+  @Post('fichas/:id/firmas')
+  @HttpCode(HttpStatus.OK)
+  guardarFirmas(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarFirmasDto) {
+    return this.monitoreoService.guardarFirmas(id, dto);
+  }
+
+  @Post('fichas/:id/firmas/pendiente')
+  @HttpCode(HttpStatus.OK)
+  marcarFirmasPendiente(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FirmasPendienteDto,
+  ) {
+    return this.monitoreoService.marcarFirmasPendiente(id, dto);
+  }
+
+  @Post('fichas/sync')
+  @HttpCode(HttpStatus.CREATED)
+  sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.monitoreoService.sincronizarOffline(body.fichas, usuarioId);
+  }
+}

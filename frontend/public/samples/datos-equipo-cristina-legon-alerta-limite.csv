@@ -1,0 +1,51 @@
+# Prueba Cristina Julia Legon Sanchez — supera límite (alerta gabinete)
+# TWA 89.3 > 85 → supera_limite y alerta_limite en archivo
+# Ficha: notas "carga data alerta límite" · Device_Serial ESN05-01
+
+Device_Serial,ESN05-01
+Device_Model,Casella CR-162C
+Agent,Ruido ocupacional
+Measurement_Date,2026-06-01
+Measurement_Start,07:00:00
+Measurement_End,15:00:00
+Unit,dB(A)
+Limit_Permisible,85.0
+
+Parameter,Value,Unit
+Lmin,68.2,dB(A)
+Lmax,98.4,dB(A)
+Lpeak,105.6,dB(A)
+Leq_TWA_8h,89.3,dB(A)
+Lex_8h,89.3,dB(A)
+
+Time_Minutes,Level_dBA
+0,70.0
+1,72.5
+2,75.0
+3,78.0
+4,82.0
+5,86.0
+6,90.0
+7,93.0
+8,96.0
+9,98.0
+10,97.0
+11,95.0
+12,92.0
+13,90.0
+14,88.0
+15,87.0
+16,86.5
+17,86.0
+18,85.5
+19,85.0
+20,84.5
+21,84.0
+22,83.5
+23,83.0
+24,82.5
+25,82.0
+26,81.5
+27,81.0
+28,80.5
+29,80.0
