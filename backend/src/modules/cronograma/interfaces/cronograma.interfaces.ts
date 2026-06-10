@@ -161,3 +161,55 @@ export interface EliminarDiaTrasladoResponse {
   dias_restantes: number;
   proyectos_dias_traslado_count: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-17: Días de inducción (fechas específicas)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Representa un día de inducción ya persistido en cronograma_dias.
+ */
+export interface DiaInduccionRegistrado {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'induccion';
+  notas: string | null;
+  registrado_por: string | null;
+  created_at: string;
+}
+
+/**
+ * Resultado del bulk-insert de días de inducción.
+ * Devuelve cuántos se insertaron, cuáles ya existían (duplicados omitidos),
+ * la lista completa actualizada y el conteo sincronizado con proyectos.dias_induccion.
+ */
+export interface RegistrarDiasInduccionResponse {
+  insertados: number;
+  duplicados: string[];
+  dias: DiaInduccionRegistrado[];
+  proyectos_dias_induccion_count: number;
+}
+
+/**
+ * Respuesta del GET de días de inducción de un proyecto.
+ */
+export interface ListaDiasInduccionResponse {
+  proyecto_id: string;
+  total: number;
+  dias: DiaInduccionRegistrado[];
+  proyectos_dias_induccion_count: number;
+}
+
+/**
+ * Respuesta del DELETE de un día de inducción.
+ */
+export interface EliminarDiaInduccionResponse {
+  message: string;
+  dia_eliminado: {
+    id: string;
+    fecha: string;
+  };
+  dias_restantes: number;
+  proyectos_dias_induccion_count: number;
+}

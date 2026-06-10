@@ -22,6 +22,7 @@ import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
+import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
 
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -163,5 +164,40 @@ export class CronogramaController {
     @Param('diaId', ParseUUIDPipe) diaId: string,
   ) {
     return this.cronogramaService.eliminarDiaTraslado(proyectoId, diaId);
+  }
+
+  // ─── HU-17: Registrar días de inducción (bulk) ──────────────────────────
+
+  @Post('proyectos/:proyectoId/dias-induccion')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasInduccion(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasInduccionDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasInduccion(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-17: Listar días de inducción ────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-induccion')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasInduccion(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasInduccion(proyectoId);
+  }
+
+  // ─── HU-17: Eliminar un día de inducción ────────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-induccion/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaInduccion(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaInduccion(proyectoId, diaId);
   }
 }

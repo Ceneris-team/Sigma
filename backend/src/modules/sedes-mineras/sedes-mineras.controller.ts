@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -101,6 +102,11 @@ export class SedesMinérasController {
       dias_traslado: body.dias_traslado,
       dias_induccion: body.dias_induccion,
     });
+  }
+
+  @Delete(':id')
+  async eliminar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sedesService.eliminar(id);
   }
 
   @Post(':id/importar-excel')
