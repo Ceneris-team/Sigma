@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  IconBuilding,
   IconCalendar,
   IconChevronDown,
   IconClipboardList,
@@ -96,6 +97,7 @@ const NAV_SECTIONS: NavSection[] = [
       { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
+      { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
     ],
   },
 ];

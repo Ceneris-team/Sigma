@@ -112,3 +112,51 @@ export async function fetchConfigSedeMes(sedeId: string, anioMes: string): Promi
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
 }
+
+export interface CrearSedeInput {
+  nombre: string;
+  ubicacion?: string;
+  headcount?: number;
+  dias_traslado?: number;
+  dias_induccion?: number;
+}
+
+export interface ActualizarSedeInput {
+  nombre?: string;
+  ubicacion?: string;
+  headcount?: number;
+  dias_traslado?: number;
+  dias_induccion?: number;
+  activa?: boolean;
+}
+
+export async function crearSede(data: CrearSedeInput): Promise<SedeMineraAdmin> {
+  const res = await fetch(`${API}/sedes-mineras`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function actualizarSede(id: string, data: ActualizarSedeInput): Promise<SedeMineraAdmin> {
+  const res = await fetch(`${API}/sedes-mineras/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function eliminarSede(id: string): Promise<{ id: string; eliminado: boolean }> {
+  const res = await fetch(`${API}/sedes-mineras/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}

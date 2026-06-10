@@ -1,4 +1,4 @@
-/** Catálogo oficial San Martín (8 sedes). */
+/** Catálogo oficial San Martín (9 sedes). */
 export const SEDES_CATALOGO_ORDEN = [
   'ATOCONGO',
   'PUCARA',
@@ -8,6 +8,7 @@ export const SEDES_CATALOGO_ORDEN = [
   'SHOUGANG',
   'SEDE CENTRAL',
   'LA TAPADA',
+  'INMACULADA',
 ] as const;
 
 export const SEDES_HEADCOUNT_BASE: Record<(typeof SEDES_CATALOGO_ORDEN)[number], number> = {
@@ -19,6 +20,7 @@ export const SEDES_HEADCOUNT_BASE: Record<(typeof SEDES_CATALOGO_ORDEN)[number],
   SHOUGANG: 1744,
   'SEDE CENTRAL': 131,
   'LA TAPADA': 759,
+  INMACULADA: 0, // pendiente de carga inicial por el equipo
 };
 
 export function ordenCatalogo(nombre: string): number {

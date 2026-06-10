@@ -182,6 +182,35 @@ export class SedesMinérasService {
     return this.mapSede(actualizada);
   }
 
+  /**
+   * Soft-delete: marca la sede como inactiva.
+   * Las FK NOT NULL en proyectos.sede_minera_id impiden eliminar físicamente
+   * una sede con proyectos activos, así que simplemente la desactivamos.
+   */
+  async eliminar(id: string) {
+    const [actual] = await db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, id))
+      .limit(1);
+
+    if (!actual) {
+      throw new NotFoundException(`Sede con id ${id} no encontrada.`);
+    }
+
+    if (!actual.activa) {
+      return { id, eliminado: true, yaEstabaInactiva: true };
+    }
+
+    const [actualizada] = await db
+      .update(sedesMineras)
+      .set({ activa: false, updatedAt: new Date().toISOString() })
+      .where(eq(sedesMineras.id, id))
+      .returning();
+
+    return { id, eliminado: true, sede: this.mapSede(actualizada) };
+  }
+
   async listarHistorialMensualSede(sedeId: string) {
     await this.obtenerPorId(sedeId);
 

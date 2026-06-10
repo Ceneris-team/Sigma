@@ -109,6 +109,15 @@ interface DiaTrasladoItem {
   notas: string | null;
 }
 
+// ── HU-17: día de inducción individual registrado en cronograma_dias ──
+interface DiaInduccionItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'induccion';
+  notas: string | null;
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 // Cookie HttpOnly maneja el auth — solo usamos `credentials: 'include'`.
@@ -319,6 +328,17 @@ export default function DetalleProyectoPage({
   const [errorTraslado, setErrorTraslado] = useState('');
   const [exitoTraslado, setExitoTraslado] = useState('');
   const [trasladoCountBackend, setTrasladoCountBackend] = useState<number | null>(null);
+
+  // ── HU-17: estado del modal de días de inducción individuales ──
+  const [modalInduccionAbierto, setModalInduccionAbierto] = useState(false);
+  const [diasInduccionRegistrados, setDiasInduccionRegistrados] = useState<DiaInduccionItem[]>([]);
+  const [cargandoInducciones, setCargandoInducciones] = useState(false);
+  const [nuevaFechaInduccion, setNuevaFechaInduccion] = useState('');
+  const [nuevoComentarioInduccion, setNuevoComentarioInduccion] = useState('');
+  const [guardandoInducciones, setGuardandoInducciones] = useState(false);
+  const [errorInduccion, setErrorInduccion] = useState('');
+  const [exitoInduccion, setExitoInduccion] = useState('');
+  const [induccionCountBackend, setInduccionCountBackend] = useState<number | null>(null);
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -748,6 +768,133 @@ export default function DetalleProyectoPage({
       setErrorTraslado('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoTraslados(false);
+    }
+  }, [proyectoId]);
+
+  // ── HU-17: funciones para gestionar días de inducción individuales ──
+
+  const cargarDiasInduccion = useCallback(async () => {
+    setCargandoInducciones(true);
+    setErrorInduccion('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-induccion`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorInduccion(
+          (err as { message?: string }).message ?? 'Error al cargar días de inducción.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaInduccionItem[];
+        total: number;
+        proyectos_dias_induccion_count: number;
+      };
+      setDiasInduccionRegistrados(data.dias ?? []);
+      setInduccionCountBackend(data.proyectos_dias_induccion_count);
+    } catch {
+      setErrorInduccion('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoInducciones(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalInduccionAbierto) {
+      void cargarDiasInduccion();
+      setNuevaFechaInduccion('');
+      setNuevoComentarioInduccion('');
+      setErrorInduccion('');
+      setExitoInduccion('');
+    }
+  }, [modalInduccionAbierto, cargarDiasInduccion]);
+
+  const handleAgregarFechaInduccion = useCallback(async () => {
+    if (!nuevaFechaInduccion) {
+      setErrorInduccion('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaInduccion < proyecto.fechaInicio || nuevaFechaInduccion > proyecto.fechaFin) {
+        setErrorInduccion(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoInducciones(true);
+    setErrorInduccion('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-induccion`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaInduccion],
+          notas: nuevoComentarioInduccion || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorInduccion(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaInduccionItem[];
+        proyectos_dias_induccion_count: number;
+      };
+      setDiasInduccionRegistrados(data.dias);
+      setInduccionCountBackend(data.proyectos_dias_induccion_count);
+      if (data.duplicados.length > 0) {
+        setExitoInduccion(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoInduccion(`Día de inducción registrado correctamente.`);
+      }
+      setNuevaFechaInduccion('');
+      setNuevoComentarioInduccion('');
+    } catch {
+      setErrorInduccion('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoInducciones(false);
+    }
+  }, [nuevaFechaInduccion, nuevoComentarioInduccion, proyecto, proyectoId]);
+
+  const handleEliminarDiaInduccion = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de inducción?')) return;
+    setGuardandoInducciones(true);
+    setErrorInduccion('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-induccion/${diaId}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorInduccion(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+        proyectos_dias_induccion_count: number;
+      };
+      setDiasInduccionRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setInduccionCountBackend(data.proyectos_dias_induccion_count);
+      setExitoInduccion('Día de inducción eliminado.');
+    } catch {
+      setErrorInduccion('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoInducciones(false);
     }
   }, [proyectoId]);
 
@@ -1297,6 +1444,11 @@ export default function DetalleProyectoPage({
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-blue-500"
               colorBg="bg-blue-50 dark:bg-blue-950/20"
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalInduccionAbierto(true)
+              }
             />
 
             <TarjetaBloque
@@ -1848,6 +2000,152 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalTrasladoAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HU-17: Modal de días de inducción individuales ──────────────── */}
+      {modalInduccionAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalInduccionAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconSchool size={15} className="text-blue-500" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Registrar días de inducción
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalInduccionAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                Registra fechas específicas destinadas a la inducción del personal en la sede minera.
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {induccionCountBackend !== null && (
+                  <span className="ml-1">
+                    Total registrados: <strong>{induccionCountBackend}</strong>.
+                  </span>
+                )}
+              </p>
+
+              {exitoInduccion && (
+                <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoInduccion}
+                </div>
+              )}
+              {errorInduccion && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorInduccion}
+                </div>
+              )}
+
+              {/* Form para agregar nueva fecha */}
+              <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Nueva fecha de inducción
+                  </label>
+                  <input
+                    type="date"
+                    value={nuevaFechaInduccion}
+                    min={proyecto?.fechaInicio ?? ''}
+                    max={proyecto?.fechaFin ?? ''}
+                    onChange={(e) => setNuevaFechaInduccion(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Comentario (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={nuevoComentarioInduccion}
+                    onChange={(e) => setNuevoComentarioInduccion(e.target.value)}
+                    placeholder="Ej. Inducción SSOMA, inducción de operaciones"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaInduccion()}
+                  disabled={guardandoInducciones || !nuevaFechaInduccion}
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoInducciones ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                  Agregar día
+                </button>
+              </div>
+
+              {/* Lista de días registrados */}
+              <div>
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                  Días registrados ({diasInduccionRegistrados.length})
+                </p>
+                {cargandoInducciones ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-gray-400 text-[11px]">
+                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                  </div>
+                ) : diasInduccionRegistrados.length === 0 ? (
+                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                    Aún no hay días de inducción registrados.
+                  </div>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {diasInduccionRegistrados.map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center gap-2 p-2.5 rounded-lg border border-blue-200/60 dark:border-blue-800/40 bg-blue-50/40 dark:bg-blue-950/20"
+                      >
+                        <IconSchool size={13} className="text-blue-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                            {fmt(d.fecha)}
+                          </p>
+                          {d.notas && (
+                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                              {d.notas}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarDiaInduccion(d.id)}
+                          disabled={guardandoInducciones}
+                          className="text-red-500 hover:text-red-600 dark:text-red-400 p-1 disabled:opacity-50"
+                          title="Eliminar"
+                        >
+                          <IconTrash size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setModalInduccionAbierto(false)}
                 className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
