@@ -22,17 +22,22 @@ import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
+import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
 import {
   BloqueProyectado,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaInduccionRegistrado,
   DiaTrasladoRegistrado,
   EliminarDiaCampoResponse,
+  EliminarDiaInduccionResponse,
   EliminarDiaTrasladoResponse,
   ListaDiasCampoResponse,
+  ListaDiasInduccionResponse,
   ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
   RegistrarDiasCampoResponse,
+  RegistrarDiasInduccionResponse,
   RegistrarDiasTrasladoResponse,
   TipoBloque,
   TipoDia,
@@ -1034,6 +1039,242 @@ export class CronogramaService {
       },
       dias_restantes: diasRestantes.length,
       proyectos_dias_traslado_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-17
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaInduccion(row: typeof cronogramaDias.$inferSelect): DiaInduccionRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'induccion',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'induccion' de un proyecto, ordenados por fecha.
+   */
+  private async fetchDiasInduccion(proyectoId: string): Promise<DiaInduccionRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'induccion'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaInduccion(f));
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_induccion (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'induccion'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   */
+  private async sincronizarConteoInduccion(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'induccion'),
+        ),
+      );
+    const total = result.length;
+    await db
+      .update(proyectos)
+      .set({ diasInduccion: total, updatedAt: new Date().toISOString() })
+      .where(eq(proyectos.id, proyectoId));
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-17: Registrar días de inducción (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-induccion
+   *
+   * Registra uno o varios días de tipo 'induccion'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'induccion' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_induccion con el nuevo conteo
+   */
+  async registrarDiasInduccion(
+    proyectoId: string,
+    dto: RegistrarDiasInduccionDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasInduccionResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'induccion'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'induccion' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoInduccion(proyectoId);
+    const diasActualizados = await this.fetchDiasInduccion(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_induccion_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-17: Listar días de inducción
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-induccion
+   *
+   * Lista todos los días registrados como tipo 'induccion', ordenados por fecha asc.
+   */
+  async getDiasInduccion(proyectoId: string): Promise<ListaDiasInduccionResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasInduccion(proyectoId);
+    const proyectosCount = await this.sincronizarConteoInduccion(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_induccion_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-17: Eliminar un día de inducción
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-induccion/:diaId
+   *
+   * Elimina un día de inducción por su UUID.
+   * Solo elimina días de tipo 'induccion' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaInduccion(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaInduccionResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'induccion'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de inducción con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoInduccion(proyectoId);
+    const diasRestantes = await this.fetchDiasInduccion(proyectoId);
+
+    return {
+      message: `Día de inducción ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_induccion_count: proyectosCount,
     };
   }
 }
