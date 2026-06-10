@@ -21,14 +21,19 @@ import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
+import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import {
   BloqueProyectado,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaTrasladoRegistrado,
   EliminarDiaCampoResponse,
+  EliminarDiaTrasladoResponse,
   ListaDiasCampoResponse,
+  ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
   RegistrarDiasCampoResponse,
+  RegistrarDiasTrasladoResponse,
   TipoBloque,
   TipoDia,
 } from './interfaces/cronograma.interfaces';
@@ -793,6 +798,242 @@ export class CronogramaService {
         fecha: dia.fecha,
       },
       dias_restantes: diasRestantes.length,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-Traslado
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaTraslado(row: typeof cronogramaDias.$inferSelect): DiaTrasladoRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'traslado',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'traslado' de un proyecto, ordenados por fecha.
+   */
+  private async fetchDiasTraslado(proyectoId: string): Promise<DiaTrasladoRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'traslado'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaTraslado(f));
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_traslado (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'traslado'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   */
+  private async sincronizarConteoTraslado(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'traslado'),
+        ),
+      );
+    const total = result.length;
+    await db
+      .update(proyectos)
+      .set({ diasTraslado: total, updatedAt: new Date().toISOString() })
+      .where(eq(proyectos.id, proyectoId));
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-Traslado: Registrar días de traslado (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-traslado
+   *
+   * Registra uno o varios días de tipo 'traslado'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'traslado' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_traslado con el nuevo conteo
+   */
+  async registrarDiasTraslado(
+    proyectoId: string,
+    dto: RegistrarDiasTrasladoDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasTrasladoResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'traslado'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'traslado' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoTraslado(proyectoId);
+    const diasActualizados = await this.fetchDiasTraslado(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_traslado_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-Traslado: Listar días de traslado
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-traslado
+   *
+   * Lista todos los días registrados como tipo 'traslado', ordenados por fecha asc.
+   */
+  async getDiasTraslado(proyectoId: string): Promise<ListaDiasTrasladoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasTraslado(proyectoId);
+    const proyectosCount = await this.sincronizarConteoTraslado(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_traslado_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-Traslado: Eliminar un día de traslado
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-traslado/:diaId
+   *
+   * Elimina un día de traslado por su UUID.
+   * Solo elimina días de tipo 'traslado' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaTraslado(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaTrasladoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'traslado'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de traslado con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoTraslado(proyectoId);
+    const diasRestantes = await this.fetchDiasTraslado(proyectoId);
+
+    return {
+      message: `Día de traslado ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_traslado_count: proyectosCount,
     };
   }
 }

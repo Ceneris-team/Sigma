@@ -26,6 +26,8 @@ import {
   IconHelmet,
   IconSearch,
   IconStar,
+  IconX,
+  IconTrash,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
@@ -96,6 +98,15 @@ interface EquipoAsignadoItem {
   estadoCalibracion:  string;
   estadoOperatividad: string;
   fechaAsignacion:    string;
+}
+
+// ── HU-Traslado: día de traslado individual registrado en cronograma_dias ──
+interface DiaTrasladoItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'traslado';
+  notas: string | null;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -297,6 +308,17 @@ export default function DetalleProyectoPage({
   const [guardandoCierre, setGuardandoCierre] = useState(false);
   const [errorCierre, setErrorCierre] = useState('');
   const [exitoCierre, setExitoCierre] = useState('');
+
+  // ── HU-Traslado: estado del modal de días de traslado individuales ──
+  const [modalTrasladoAbierto, setModalTrasladoAbierto] = useState(false);
+  const [diasTrasladoRegistrados, setDiasTrasladoRegistrados] = useState<DiaTrasladoItem[]>([]);
+  const [cargandoTraslados, setCargandoTraslados] = useState(false);
+  const [nuevaFechaTraslado, setNuevaFechaTraslado] = useState('');
+  const [nuevoComentarioTraslado, setNuevoComentarioTraslado] = useState('');
+  const [guardandoTraslados, setGuardandoTraslados] = useState(false);
+  const [errorTraslado, setErrorTraslado] = useState('');
+  const [exitoTraslado, setExitoTraslado] = useState('');
+  const [trasladoCountBackend, setTrasladoCountBackend] = useState<number | null>(null);
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -601,6 +623,133 @@ export default function DetalleProyectoPage({
     diasInduccionEdit,
     fetchPreviewBloques,
   ]);
+
+  // ── HU-Traslado: funciones para gestionar días de traslado individuales ──
+
+  const cargarDiasTraslado = useCallback(async () => {
+    setCargandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-traslado`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorTraslado(
+          (err as { message?: string }).message ?? 'Error al cargar días de traslado.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaTrasladoItem[];
+        total: number;
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados(data.dias ?? []);
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoTraslados(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalTrasladoAbierto) {
+      void cargarDiasTraslado();
+      setNuevaFechaTraslado('');
+      setNuevoComentarioTraslado('');
+      setErrorTraslado('');
+      setExitoTraslado('');
+    }
+  }, [modalTrasladoAbierto, cargarDiasTraslado]);
+
+  const handleAgregarFechaTraslado = useCallback(async () => {
+    if (!nuevaFechaTraslado) {
+      setErrorTraslado('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaTraslado < proyecto.fechaInicio || nuevaFechaTraslado > proyecto.fechaFin) {
+        setErrorTraslado(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-traslado`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaTraslado],
+          notas: nuevoComentarioTraslado || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorTraslado(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaTrasladoItem[];
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados(data.dias);
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+      if (data.duplicados.length > 0) {
+        setExitoTraslado(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoTraslado(`Día de traslado registrado correctamente.`);
+      }
+      setNuevaFechaTraslado('');
+      setNuevoComentarioTraslado('');
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoTraslados(false);
+    }
+  }, [nuevaFechaTraslado, nuevoComentarioTraslado, proyecto, proyectoId]);
+
+  const handleEliminarDiaTraslado = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de traslado?')) return;
+    setGuardandoTraslados(true);
+    setErrorTraslado('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-traslado/${diaId}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorTraslado(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+        proyectos_dias_traslado_count: number;
+      };
+      setDiasTrasladoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+      setExitoTraslado('Día de traslado eliminado.');
+    } catch {
+      setErrorTraslado('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoTraslados(false);
+    }
+  }, [proyectoId]);
 
   const handleGuardarBloques = async () => {
     setErrorBloques('');
@@ -1131,6 +1280,11 @@ export default function DetalleProyectoPage({
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-orange-500"
               colorBg="bg-orange-50 dark:bg-orange-950/20"
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalTrasladoAbierto(true)
+              }
             />
 
             <TarjetaBloque
@@ -1551,6 +1705,152 @@ export default function DetalleProyectoPage({
                 {guardandoCierre && <IconLoader2 size={13} className="animate-spin" />}
                 <IconLock size={13} />
                 Confirmar cierre
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HU-Traslado: Modal de días de traslado individuales ─────────── */}
+      {modalTrasladoAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalTrasladoAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconTruck size={15} className="text-orange-500" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Registrar días de traslado
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalTrasladoAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                Registra fechas específicas destinadas al traslado del equipo hacia/desde la sede minera.
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {trasladoCountBackend !== null && (
+                  <span className="ml-1">
+                    Total registrados: <strong>{trasladoCountBackend}</strong>.
+                  </span>
+                )}
+              </p>
+
+              {exitoTraslado && (
+                <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoTraslado}
+                </div>
+              )}
+              {errorTraslado && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorTraslado}
+                </div>
+              )}
+
+              {/* Form para agregar nueva fecha */}
+              <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Nueva fecha de traslado
+                  </label>
+                  <input
+                    type="date"
+                    value={nuevaFechaTraslado}
+                    min={proyecto?.fechaInicio ?? ''}
+                    max={proyecto?.fechaFin ?? ''}
+                    onChange={(e) => setNuevaFechaTraslado(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Comentario (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={nuevoComentarioTraslado}
+                    onChange={(e) => setNuevoComentarioTraslado(e.target.value)}
+                    placeholder="Ej. Viaje Lima → Atocongo"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaTraslado()}
+                  disabled={guardandoTraslados || !nuevaFechaTraslado}
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoTraslados ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                  Agregar día
+                </button>
+              </div>
+
+              {/* Lista de días registrados */}
+              <div>
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                  Días registrados ({diasTrasladoRegistrados.length})
+                </p>
+                {cargandoTraslados ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-gray-400 text-[11px]">
+                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                  </div>
+                ) : diasTrasladoRegistrados.length === 0 ? (
+                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                    Aún no hay días de traslado registrados.
+                  </div>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {diasTrasladoRegistrados.map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center gap-2 p-2.5 rounded-lg border border-orange-200/60 dark:border-orange-800/40 bg-orange-50/40 dark:bg-orange-950/20"
+                      >
+                        <IconTruck size={13} className="text-orange-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                            {fmt(d.fecha)}
+                          </p>
+                          {d.notas && (
+                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                              {d.notas}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarDiaTraslado(d.id)}
+                          disabled={guardandoTraslados}
+                          className="text-red-500 hover:text-red-600 dark:text-red-400 p-1 disabled:opacity-50"
+                          title="Eliminar"
+                        >
+                          <IconTrash size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setModalTrasladoAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
               </button>
             </div>
           </div>

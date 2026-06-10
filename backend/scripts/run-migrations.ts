@@ -34,6 +34,7 @@ const MIGRATION_FILES = [
   '0022_sedes_headcount_mensual.sql',
   '0023_desactivar_sedes_extra.sql',
   '0024_proyecto_dias_traslado_induccion.sql',
+  '0025_traslado_dias_individuales.sql',
   '0025_reasignar_sedes_proyectos_activos.sql',
   '0026_ficha_codigo_cadena.sql',
   '0027_proyecto_headcount.sql',
