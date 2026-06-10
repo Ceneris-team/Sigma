@@ -123,6 +123,86 @@ export class CronogramaService {
     return bloques;
   }
 
+  /**
+   * Expande un bloque (rango [fecha_inicio, fecha_fin]) a fechas diarias individuales.
+   * Usado para poblar cronograma_dias desde los bloques calculados por activar/actualizar.
+   */
+  private expandirBloqueAFechas(fechaInicio: string, fechaFin: string): string[] {
+    const inicio = parseISO(fechaInicio);
+    const fin = parseISO(fechaFin);
+    const fechas: string[] = [];
+    const cursor = new Date(inicio);
+    while (cursor <= fin) {
+      fechas.push(this.toDateStr(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return fechas;
+  }
+
+  /**
+   * Puebla cronograma_dias con los días individuales de los bloques generados,
+   * SOLO si no existen ya (no pisa trabajo manual del usuario).
+   * - Bloque traslado     -> tipo_dia = 'traslado'
+   * - Bloque induccion    -> tipo_dia = 'induccion'
+   * - Bloque campo/gabinete -> tipo_dia = 'campo'
+   */
+  private async poblarDiasDesdeBloques(
+    tx: any,
+    proyectoId: string,
+    bloques: BloqueProyectado[],
+  ): Promise<{ insertados: number; traslados: number; inducciones: number; campos: number }> {
+    let insertados = 0;
+    let traslados = 0;
+    let inducciones = 0;
+    let campos = 0;
+
+    for (const bloque of bloques) {
+      if (bloque.tipo_bloque === 'gabinete') continue; // no se traducen a días individuales
+
+      const tipoDia: 'traslado' | 'induccion' | 'campo' =
+        bloque.tipo_bloque === 'traslado'
+          ? 'traslado'
+          : bloque.tipo_bloque === 'induccion'
+            ? 'induccion'
+            : 'campo';
+
+      const fechas = this.expandirBloqueAFechas(bloque.fecha_inicio, bloque.fecha_fin);
+      if (fechas.length === 0) continue;
+
+      // Verificar cuáles ya existen (no pisar)
+      const existentes = await tx
+        .select({ fecha: cronogramaDias.fecha })
+        .from(cronogramaDias)
+        .where(
+          and(
+            eq(cronogramaDias.proyectoId, proyectoId),
+            eq(cronogramaDias.tipoDia, tipoDia),
+            inArray(cronogramaDias.fecha, fechas),
+          ),
+        );
+      const setExistentes = new Set(existentes.map((e) => String(e.fecha)));
+      const fechasNuevas = fechas.filter((f) => !setExistentes.has(f));
+
+      if (fechasNuevas.length > 0) {
+        await tx.insert(cronogramaDias).values(
+          fechasNuevas.map((fecha) => ({
+            proyectoId,
+            fecha,
+            tipoDia,
+            notas: null,
+            registradoPor: null,
+          })),
+        );
+        insertados += fechasNuevas.length;
+        if (tipoDia === 'traslado') traslados += fechasNuevas.length;
+        else if (tipoDia === 'induccion') inducciones += fechasNuevas.length;
+        else campos += fechasNuevas.length;
+      }
+    }
+
+    return { insertados, traslados, inducciones, campos };
+  }
+
   // ─────────────────────────────────────────────────────────────────────────────
   // PÚBLICO: Preview (sin persistir)
   // ─────────────────────────────────────────────────────────────────────────────
@@ -265,6 +345,10 @@ export class CronogramaService {
         })),
       );
 
+      // 6b. Poblar cronograma_dias con los días individuales de cada bloque
+      //     (solo si no existen, para no pisar trabajo manual del usuario)
+      await this.poblarDiasDesdeBloques(tx, proyectoId, bloques);
+
       await tx.insert(proyectoSustentos).values({
         proyectoId,
         docUrl: dto.sustento_doc_url,
@@ -392,6 +476,19 @@ export class CronogramaService {
           orden: b.orden,
         })),
       );
+
+      // 6b. Al reprogramar: eliminar dias viejos de cronograma_dias y repoblar
+      //     desde los nuevos bloques. Esto asegura que los modales de traslado
+      //     e induccion reflejen siempre los dias que corresponden al cronograma
+      //     actual. Los dias confirmados manualmente (registrados por un usuario
+      //     desde el calendario de campo) tambien se regeneran — son los dias
+      //     "oficiales" del cronograma hasta que la Lider los modifique desde
+      //     el modal de dias individuales.
+      await tx
+        .delete(cronogramaDias)
+        .where(eq(cronogramaDias.proyectoId, proyectoId));
+
+      await this.poblarDiasDesdeBloques(tx, proyectoId, bloques);
 
       await tx.insert(proyectosHistorial).values({
         proyectoId,
