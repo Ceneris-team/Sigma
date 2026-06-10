@@ -109,3 +109,55 @@ export interface EliminarDiaCampoResponse {
   };
   dias_restantes: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-Traslado: Días de traslado (fechas específicas)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Representa un día de traslado ya persistido en cronograma_dias.
+ */
+export interface DiaTrasladoRegistrado {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'traslado';
+  notas: string | null;
+  registrado_por: string | null;
+  created_at: string;
+}
+
+/**
+ * Resultado del bulk-insert de días de traslado.
+ * Devuelve cuántos se insertaron, cuáles ya existían (duplicados omitidos),
+ * la lista completa actualizada y el conteo sincronizado con proyectos.dias_traslado.
+ */
+export interface RegistrarDiasTrasladoResponse {
+  insertados: number;
+  duplicados: string[];
+  dias: DiaTrasladoRegistrado[];
+  proyectos_dias_traslado_count: number;
+}
+
+/**
+ * Respuesta del GET de días de traslado de un proyecto.
+ */
+export interface ListaDiasTrasladoResponse {
+  proyecto_id: string;
+  total: number;
+  dias: DiaTrasladoRegistrado[];
+  proyectos_dias_traslado_count: number;
+}
+
+/**
+ * Respuesta del DELETE de un día de traslado.
+ */
+export interface EliminarDiaTrasladoResponse {
+  message: string;
+  dia_eliminado: {
+    id: string;
+    fecha: string;
+  };
+  dias_restantes: number;
+  proyectos_dias_traslado_count: number;
+}

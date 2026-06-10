@@ -21,6 +21,7 @@ import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
+import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -127,5 +128,40 @@ export class CronogramaController {
     @Param('diaId', ParseUUIDPipe) diaId: string,
   ) {
     return this.cronogramaService.eliminarDiaCampo(proyectoId, diaId);
+  }
+
+  // ─── HU-Traslado: Registrar días de traslado (bulk) ──────────────────────
+
+  @Post('proyectos/:proyectoId/dias-traslado')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasTraslado(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasTrasladoDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasTraslado(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-Traslado: Listar días de traslado ────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-traslado')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasTraslado(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasTraslado(proyectoId);
+  }
+
+  // ─── HU-Traslado: Eliminar un día de traslado ────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-traslado/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaTraslado(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaTraslado(proyectoId, diaId);
   }
 }
