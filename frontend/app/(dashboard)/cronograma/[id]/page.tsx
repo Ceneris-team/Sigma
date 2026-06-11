@@ -3,7 +3,7 @@
 // app/(dashboard)/cronograma/[id]/page.tsx
 // Detalle del proyecto — HU-13 (equipos) + navegación a días de campo y bloques
 
-import { useEffect, useState, use, useCallback, useMemo } from 'react';
+import { useEffect, useState, use, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft,
@@ -34,6 +34,15 @@ import {
 import dynamic from 'next/dynamic';
 import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
 import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
+import {
+  fetchConsolidadoProyecto,
+  colorClasesTipo,
+  diffDias,
+  parseFecha,
+  type ProyectoConsolidado,
+  type BloqueConsolidado,
+  type DiaConsolidado,
+} from '@/modules/cronograma/cronograma.api';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -403,6 +412,38 @@ export default function DetalleProyectoPage({
   const [descansoCountBackend, setDescansoCountBackend] = useState<number | null>(null);
   const [regimenes, setRegimenes] = useState<RegimenLaboral[]>([]);
   const [cargandoRegimenes, setCargandoRegimenes] = useState(false);
+
+  // ── HU-20: estado del mini-cronograma consolidado ──
+  const [consolidado, setConsolidado] = useState<ProyectoConsolidado | null>(null);
+  const [cargandoConsolidado, setCargandoConsolidado] = useState(false);
+  const [miniCronogramaAbierto, setMiniCronogramaAbierto] = useState(false);
+
+  const cargarConsolidado = useCallback(async () => {
+    setCargandoConsolidado(true);
+    try {
+      const data = await fetchConsolidadoProyecto(proyectoId);
+      setConsolidado(data.proyecto);
+    } catch {
+      setConsolidado(null);
+    } finally {
+      setCargandoConsolidado(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (miniCronogramaAbierto) {
+      void cargarConsolidado();
+    }
+  }, [miniCronogramaAbierto, cargarConsolidado]);
+
+  // Recargar también al volver al tab
+  useEffect(() => {
+    const onFocus = () => {
+      if (miniCronogramaAbierto) void cargarConsolidado();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [miniCronogramaAbierto, cargarConsolidado]);
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -1832,6 +1873,30 @@ export default function DetalleProyectoPage({
           </div>
         </div>
 
+        {/* ── HU-20: Botón para ver el mini-cronograma visual del proyecto ── */}
+        {cronogramaActivado && (
+          <div className="mb-5">
+            <button
+              type="button"
+              onClick={() => setMiniCronogramaAbierto(true)}
+              className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] hover:border-[#185FA5] dark:hover:border-[#5ba3d9] hover:shadow-sm transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <IconCalendar size={15} className="text-[#185FA5] dark:text-[#5ba3d9]" />
+                <div className="text-left">
+                  <p className="text-[12.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                    Ver cronograma visual del proyecto
+                  </p>
+                  <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95]">
+                    Línea de tiempo con todos los tipos de días (traslado, inducción, campo, gabinete, descanso)
+                  </p>
+                </div>
+              </div>
+              <IconChevronRight size={14} className="text-gray-400" />
+            </button>
+          </div>
+        )}
+
         {/* ── Recursos ────────────────────────────────────────────────────── */}
         <div className="mb-5">
           <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide px-1 mb-2">
@@ -2843,6 +2908,227 @@ export default function DetalleProyectoPage({
           </div>
         </div>
       )}
+
+      {/* ── HU-20: Modal de mini-cronograma visual del proyecto ─────── */}
+      {miniCronogramaAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setMiniCronogramaAbierto(false)}
+        >
+          <div
+            className="w-full max-w-4xl bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconCalendar size={15} className="text-[#185FA5] dark:text-[#5ba3d9]" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Mini-cronograma del proyecto
+                </h3>
+                {consolidado && (
+                  <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                    {consolidado.codigo} · {consolidado.fecha_inicio} → {consolidado.fecha_fin}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMiniCronogramaAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              {cargandoConsolidado ? (
+                <div className="flex items-center justify-center py-10 text-gray-400 text-[12px]">
+                  <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando cronograma…
+                </div>
+              ) : !consolidado ? (
+                <div className="py-8 text-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+                  No se pudo cargar el consolidado.
+                </div>
+              ) : (
+                <MiniCronogramaVisual proyecto={consolidado} />
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setMiniCronogramaAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// HU-20: Mini-cronograma visual dentro del detalle del proyecto
+// ────────────────────────────────────────────────────────────────────────
+
+function MiniCronogramaVisual({ proyecto }: { proyecto: ProyectoConsolidado }) {
+  const fechaMin = proyecto.fecha_inicio;
+  const fechaMax = proyecto.fecha_fin;
+  const totalDias = diffDias(fechaMin, fechaMax);
+
+  // Calcular meses completos del rango
+  const meses: { fecha: string; label: string; offsetDias: number }[] = [];
+  const inicioDate = parseFecha(fechaMin);
+  const finDate = parseFecha(fechaMax);
+  const cursor = new Date(inicioDate.getFullYear(), inicioDate.getMonth(), 1);
+  while (cursor <= finDate) {
+    meses.push({
+      fecha: cursor.toISOString().slice(0, 10),
+      label: cursor.toLocaleDateString('es-PE', { month: 'short', year: '2-digit' }),
+      offsetDias: diffDias(fechaMin, cursor.toISOString().slice(0, 10)) - 1,
+    });
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+
+  const cellW = (dias: number) => `calc(${(dias / totalDias) * 100}% )`;
+
+  return (
+    <div className="space-y-3">
+      {/* Resumen */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        {Object.entries(proyecto.resumen_dias)
+          .filter(([_, n]) => n > 0)
+          .map(([tipo, n]) => {
+            const c = colorClasesTipo(tipo as 'traslado' | 'induccion' | 'campo' | 'gabinete' | 'descanso');
+            return (
+              <span
+                key={tipo}
+                className={`flex items-center gap-1.5 font-semibold ${c.text}`}
+              >
+                <span className={`inline-block w-2.5 h-2.5 rounded ${c.bg}`} />
+                {c.label}: <strong>{n}</strong>
+              </span>
+            );
+          })}
+      </div>
+
+      {/* Timeline */}
+      <div className="border border-black/[0.06] dark:border-white/[0.06] rounded-lg overflow-hidden">
+        {/* Header con meses */}
+        <div className="flex border-b border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]">
+          {meses.map((m) => (
+            <div
+              key={`m-${m.fecha}`}
+              className="flex-1 px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] border-l border-black/[0.04] dark:border-white/[0.04] first:border-l-0"
+            >
+              {m.label}
+            </div>
+          ))}
+        </div>
+
+        {/* Filas por tipo */}
+        <div className="relative h-[60px] bg-white dark:bg-[#0e1c2f]">
+          {/* Grid lines de meses */}
+          {meses.map((m, i) => (
+            <div
+              key={`gl-${m.fecha}`}
+              className="absolute top-0 bottom-0 border-l border-black/[0.05] dark:border-white/[0.05] first:border-l-0"
+              style={{ left: cellW(m.offsetDias + 1) }}
+            />
+          ))}
+
+          {/* Bloques (en la mitad superior) */}
+          {proyecto.bloques.map((b) => {
+            const offset = diffDias(fechaMin, b.fecha_inicio) - 1;
+            const dur = b.duracion_dias;
+            const c = colorClasesTipo(b.tipo_bloque);
+            return (
+              <div
+                key={`b-${b.id}`}
+                className={`absolute h-5 rounded ${c.bg} flex items-center px-2 text-[9.5px] font-semibold text-white shadow-sm overflow-hidden`}
+                style={{
+                  left: cellW(offset),
+                  width: cellW(dur),
+                  top: '8px',
+                }}
+                title={`${c.label}: ${b.fecha_inicio} → ${b.fecha_fin} (${dur} día(s))`}
+              >
+                <span className="truncate">{c.label}</span>
+              </div>
+            );
+          })}
+
+          {/* Días individuales (en la mitad inferior) */}
+          {proyecto.dias.map((d) => {
+            const offset = diffDias(fechaMin, d.fecha) - 1;
+            const c = colorClasesTipo(d.tipo_dia);
+            return (
+              <div
+                key={`d-${d.id}`}
+                className={`absolute h-3 w-1.5 rounded ${c.bg} border ${c.border}`}
+                style={{
+                  left: cellW(offset),
+                  bottom: '8px',
+                  minWidth: '6px',
+                }}
+                title={`${c.label}: ${d.fecha}${d.regimen ? ` (${d.regimen.codigo})` : ''}`}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Resumen textual */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+        <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-[#0a1828] border border-black/[0.06] dark:border-white/[0.06]">
+          <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">Bloques del proyecto</p>
+          {proyecto.bloques.length === 0 ? (
+            <p className="text-gray-500 dark:text-[#5a7a95]">Sin bloques generados.</p>
+          ) : (
+            <ul className="space-y-0.5">
+              {proyecto.bloques.map((b) => {
+                const c = colorClasesTipo(b.tipo_bloque);
+                return (
+                  <li key={b.id} className="flex items-center gap-1.5">
+                    <span className={`inline-block w-2 h-2 rounded ${c.bg}`} />
+                    <span className="font-medium">{c.label}:</span>
+                    <span className="text-gray-600 dark:text-[#5a7a95]">{b.fecha_inicio} → {b.fecha_fin}</span>
+                    <span className="text-gray-400">({b.duracion_dias}d)</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-[#0a1828] border border-black/[0.06] dark:border-white/[0.06]">
+          <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">Días especiales</p>
+          {proyecto.dias.length === 0 ? (
+            <p className="text-gray-500 dark:text-[#5a7a95]">Sin días individuales registrados.</p>
+          ) : (
+            <ul className="space-y-0.5 max-h-32 overflow-y-auto">
+              {proyecto.dias.map((d) => {
+                const c = colorClasesTipo(d.tipo_dia);
+                return (
+                  <li key={d.id} className="flex items-center gap-1.5">
+                    <span className={`inline-block w-2 h-2 rounded ${c.bg}`} />
+                    <span className="font-medium">{c.label}:</span>
+                    <span className="text-gray-600 dark:text-[#5a7a95]">{d.fecha}</span>
+                    {d.regimen && (
+                      <span className="text-[10px] font-medium px-1 py-0.5 rounded bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
+                        {d.regimen.codigo}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

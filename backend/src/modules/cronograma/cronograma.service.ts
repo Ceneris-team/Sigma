@@ -15,6 +15,7 @@ import {
   proyectoSustentos,
   proyectosHistorial,
   regimenesLaborales,
+  clientes,
 } from '../../db/schema';
 import { and, eq, inArray, desc, sql } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
@@ -27,9 +28,12 @@ import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
 import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
 import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 import {
+  BloqueConsolidado,
   BloqueProyectado,
+  ConsolidadoProyectoResponse,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaConsolidado,
   DiaDescansoRegistrado,
   DiaGabineteRegistrado,
   DiaInduccionRegistrado,
@@ -45,14 +49,18 @@ import {
   ListaDiasInduccionResponse,
   ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
+  ProyectoConsolidado,
   RegistrarDiasCampoResponse,
   RegistrarDiasDescansoResponse,
   RegistrarDiasGabineteResponse,
   RegistrarDiasInduccionResponse,
   RegistrarDiasTrasladoResponse,
   RegimenLaboral,
+  ResumenDiasProyecto,
+  SolapamientoItem,
   TipoBloque,
   TipoDia,
+  VistaGeneralResponse,
 } from './interfaces/cronograma.interfaces';
 
 @Injectable()
@@ -1927,13 +1935,322 @@ export class CronogramaService {
     const diasRestantes = await this.fetchDiasDescanso(proyectoId);
 
     return {
-      message: `Día de descanso ${dia.fecha} eliminado correctamente.`,
+      message: ` Día de descanso ${dia.fecha} eliminado correctamente.`,
       dia_eliminado: {
         id: dia.id,
         fecha: dia.fecha,
       },
       dias_restantes: diasRestantes.length,
       proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-20: Consolidado del cronograma de un proyecto
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/cronograma-completo
+   *
+   * Devuelve TODO el cronograma de un proyecto en una sola llamada:
+   * - Bloques automáticos (traslado, induccion, campo, gabinete)
+   * - Días individuales (traslado, induccion, campo, gabinete, descanso)
+   * - Resumen por tipo de día
+   *
+   * Optimización: una sola consulta con JOIN para evitar 5+ endpoints.
+   */
+  async getConsolidadoByProyecto(
+    proyectoId: string,
+  ): Promise<ConsolidadoProyectoResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        estado: proyectos.estado,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        sedeId: proyectos.sedeMineraId,
+        clienteId: proyectos.clienteId,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // Sede y cliente (joins opcionales via SQL raw para una sola query)
+    const metaRows = await db.execute<{
+      sede_nombre: string | null;
+      cliente_razon_social: string | null;
+    }>(sql`
+      SELECT
+        (SELECT nombre FROM sedes_mineras WHERE id = ${proyecto.sedeId}) AS sede_nombre,
+        (SELECT razon_social FROM clientes WHERE id = ${proyecto.clienteId}) AS cliente_razon_social
+    `);
+    const meta = metaRows[0] ?? { sede_nombre: null, cliente_razon_social: null };
+
+    // Bloques
+    const bloquesRaw = await db
+      .select()
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .orderBy(cronogramaBloques.orden);
+
+    const bloques: BloqueConsolidado[] = bloquesRaw.map((b) => {
+      const inicio = parseISO(b.fechaInicio);
+      const fin = parseISO(b.fechaFin);
+      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      return {
+        id: b.id,
+        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        fecha_inicio: b.fechaInicio,
+        fecha_fin: b.fechaFin,
+        duracion_dias: duracion,
+      };
+    });
+
+    // Días individuales con regimen
+    const diasRaw = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(eq(cronogramaDias.proyectoId, proyectoId))
+      .orderBy(cronogramaDias.fecha);
+
+    const dias: DiaConsolidado[] = diasRaw.map((r) => ({
+      id: r.dia.id,
+      fecha: r.dia.fecha,
+      tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+      notas: r.dia.notas ?? null,
+      regimen: r.regimen
+        ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
+        : null,
+    }));
+
+    const resumen_dias: ResumenDiasProyecto = {
+      campo: dias.filter((d) => d.tipo_dia === 'campo').length,
+      traslado: dias.filter((d) => d.tipo_dia === 'traslado').length,
+      induccion: dias.filter((d) => d.tipo_dia === 'induccion').length,
+      gabinete: dias.filter((d) => d.tipo_dia === 'gabinete').length,
+      descanso: dias.filter((d) => d.tipo_dia === 'descanso').length,
+    };
+
+    return {
+      proyecto: {
+        id: proyecto.id,
+        codigo: proyecto.codigo,
+        nombre: proyecto.nombre,
+        estado: proyecto.estado,
+        fecha_inicio: proyecto.fechaInicio,
+        fecha_fin: proyecto.fechaFin,
+        sede: meta.sede_nombre
+          ? { id: proyecto.sedeId, nombre: meta.sede_nombre }
+          : null,
+        cliente: meta.cliente_razon_social
+          ? { id: proyecto.clienteId, razon_social: meta.cliente_razon_social }
+          : null,
+        bloques,
+        dias,
+        resumen_dias,
+      },
+      fecha_consulta: new Date().toISOString(),
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-20: Vista general de todos los proyectos activos
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/vista-general
+   *
+   * Devuelve el consolidado de TODOS los proyectos activos o en reprogramación,
+   * junto con los solapamientos detectados entre proyectos.
+   * Filtros opcionales: sedeId, clienteId, agenteId (opcional, futuro).
+   */
+  async getConsolidadoProyectosActivos(filtros: {
+    sedeId?: string;
+    clienteId?: string;
+  } = {}): Promise<VistaGeneralResponse> {
+    const conditions: any[] = [sql`${proyectos.estado} IN ('activo', 'reprogramado')`];
+    if (filtros.sedeId) {
+      conditions.push(sql`${proyectos.sedeMineraId} = ${filtros.sedeId}`);
+    }
+    if (filtros.clienteId) {
+      conditions.push(sql`${proyectos.clienteId} = ${filtros.clienteId}`);
+    }
+
+    // Proyectos activos
+    const proyectosRaw = await db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        estado: proyectos.estado,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        sedeId: proyectos.sedeMineraId,
+        clienteId: proyectos.clienteId,
+      })
+      .from(proyectos)
+      .where(conditions.reduce((a, b) => (a as any).and(b)))
+      .orderBy(proyectos.fechaInicio);
+
+    if (proyectosRaw.length === 0) {
+      return {
+        rango: { fecha_min: '', fecha_max: '' },
+        total_proyectos: 0,
+        proyectos: [],
+        solapamientos: [],
+        generado_en: new Date().toISOString(),
+      };
+    }
+
+    const proyectoIds = proyectosRaw.map((p) => p.id);
+    const fechaMin = proyectosRaw[0].fechaInicio;
+    const fechaMax = proyectosRaw[proyectosRaw.length - 1].fechaFin;
+
+    // Traer metadatos de sede y cliente en bulk
+    const sedeIds = [...new Set(proyectosRaw.map((p) => p.sedeId))];
+    const clienteIds = [...new Set(proyectosRaw.map((p) => p.clienteId))];
+
+    const sedes = await db
+      .select({ id: sedesMineras.id, nombre: sedesMineras.nombre })
+      .from(sedesMineras)
+      .where(inArray(sedesMineras.id, sedeIds));
+    const clientesRows = await db
+      .select({ id: clientes.id, razonSocial: clientes.razonSocial })
+      .from(clientes)
+      .where(inArray(clientes.id, clienteIds));
+    const sedeMap = new Map(sedes.map((s) => [s.id, s.nombre]));
+    const clienteMap = new Map(clientesRows.map((c) => [c.id, c.razonSocial]));
+
+    // Bloques de todos los proyectos activos
+    const bloquesRaw = await db
+      .select()
+      .from(cronogramaBloques)
+      .where(inArray(cronogramaBloques.proyectoId, proyectoIds))
+      .orderBy(cronogramaBloques.orden);
+
+    const bloquesPorProyecto = new Map<string, BloqueConsolidado[]>();
+    for (const b of bloquesRaw) {
+      const inicio = parseISO(b.fechaInicio);
+      const fin = parseISO(b.fechaFin);
+      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      const cons: BloqueConsolidado = {
+        id: b.id,
+        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        fecha_inicio: b.fechaInicio,
+        fecha_fin: b.fechaFin,
+        duracion_dias: duracion,
+      };
+      const list = bloquesPorProyecto.get(b.proyectoId) ?? [];
+      list.push(cons);
+      bloquesPorProyecto.set(b.proyectoId, list);
+    }
+
+    // Días individuales de todos los proyectos activos
+    const diasRaw = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(inArray(cronogramaDias.proyectoId, proyectoIds))
+      .orderBy(cronogramaDias.fecha);
+
+    const diasPorProyecto = new Map<string, DiaConsolidado[]>();
+    for (const r of diasRaw) {
+      const d: DiaConsolidado = {
+        id: r.dia.id,
+        fecha: r.dia.fecha,
+        tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+        notas: r.dia.notas ?? null,
+        regimen: r.regimen
+          ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
+          : null,
+      };
+      const list = diasPorProyecto.get(r.dia.proyectoId) ?? [];
+      list.push(d);
+      diasPorProyecto.set(r.dia.proyectoId, list);
+    }
+
+    // Ensamblar proyectos
+    const proyectosCons: ProyectoConsolidado[] = proyectosRaw.map((p) => {
+      const bloques = bloquesPorProyecto.get(p.id) ?? [];
+      const dias = diasPorProyecto.get(p.id) ?? [];
+      const resumen_dias: ResumenDiasProyecto = {
+        campo: dias.filter((d) => d.tipo_dia === 'campo').length,
+        traslado: dias.filter((d) => d.tipo_dia === 'traslado').length,
+        induccion: dias.filter((d) => d.tipo_dia === 'induccion').length,
+        gabinete: dias.filter((d) => d.tipo_dia === 'gabinete').length,
+        descanso: dias.filter((d) => d.tipo_dia === 'descanso').length,
+      };
+      return {
+        id: p.id,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        estado: p.estado,
+        fecha_inicio: p.fechaInicio,
+        fecha_fin: p.fechaFin,
+        sede: sedeMap.has(p.sedeId)
+          ? { id: p.sedeId, nombre: sedeMap.get(p.sedeId)! }
+          : null,
+        cliente: clienteMap.has(p.clienteId)
+          ? { id: p.clienteId, razon_social: clienteMap.get(p.clienteId)! }
+          : null,
+        bloques,
+        dias,
+        resumen_dias,
+      };
+    });
+
+    // Detectar solapamientos: comparar cada par de proyectos
+    const solapamientos: SolapamientoItem[] = [];
+    for (let i = 0; i < proyectosCons.length; i++) {
+      for (let j = i + 1; j < proyectosCons.length; j++) {
+        const a = proyectosCons[i];
+        const b = proyectosCons[j];
+        if (a.fecha_fin < b.fecha_inicio || b.fecha_fin < a.fecha_inicio) continue;
+        const inicioSolap = a.fecha_inicio > b.fecha_inicio ? a.fecha_inicio : b.fecha_inicio;
+        const finSolap = a.fecha_fin < b.fecha_fin ? a.fecha_fin : b.fecha_fin;
+        const diasSolap = Math.round(
+          (parseISO(finSolap).getTime() - parseISO(inicioSolap).getTime()) / 86_400_000,
+        ) + 1;
+        if (diasSolap > 0) {
+          solapamientos.push({
+            proyecto_a_id: a.id,
+            proyecto_a_nombre: a.nombre,
+            proyecto_b_id: b.id,
+            proyecto_b_nombre: b.nombre,
+            fecha_inicio: inicioSolap,
+            fecha_fin: finSolap,
+            dias_solapados: diasSolap,
+            proyectos_involucrados: [a.id, b.id],
+          });
+        }
+      }
+    }
+
+    return {
+      rango: { fecha_min: fechaMin, fecha_max: fechaMax },
+      total_proyectos: proyectosCons.length,
+      proyectos: proyectosCons,
+      solapamientos,
+      generado_en: new Date().toISOString(),
     };
   }
 }
