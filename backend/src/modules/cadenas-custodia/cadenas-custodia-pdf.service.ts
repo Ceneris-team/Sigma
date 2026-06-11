@@ -11,6 +11,10 @@ const PIE_PAGINA2_H = 42;
 const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
 /** Límite vertical de contenido en página 1. */
 const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
+/** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
+const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
+/** Altura bloque de firmas en hoja 3 FD. */
+const FD_FIRMAS_H = 74;
 const TAREAS_FILAS = 6;
 const TAREA_ROW_H = 18;
 
@@ -281,6 +285,57 @@ export interface EstresTermicoCalorFichaPdfData {
   zonaDescanso: string;
   medicionesLabor: ZonaMedicionesTermicasPdf;
   medicionesDescanso: ZonaMedicionesTermicasPdf;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface FilaFactorDisergonomicoPdf {
+  factor: string;
+  texto: string;
+  respuesta: 'si' | 'no' | null;
+  mergeFactor: boolean;
+}
+
+export interface FilaTareaPuestoFdPdf {
+  item: string;
+  descripcion: string;
+  duracion: string;
+}
+
+export interface FilaPosturaForzadaPdf {
+  observacion: string;
+  tiempo: string;
+}
+
+export interface FilaMobiliarioFdPdf {
+  numero: string;
+  descripcion: string;
+}
+
+export interface DisergonomicosFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  factores: FilaFactorDisergonomicoPdf[];
+  tareasPuesto: FilaTareaPuestoFdPdf[];
+  descripcionAreaTrabajo: string;
+  posturasForzadas: FilaPosturaForzadaPdf[];
+  tareasRepetitivas: Record<string, Record<string, string>>;
+  manipulacionCarga: Record<string, string>;
+  mobiliarioHerramientas: FilaMobiliarioFdPdf[];
   monitorista: string | null;
   firmas: FirmaPdfData[];
   valoresDesdeArchivo: boolean;
@@ -673,6 +728,44 @@ export class CadenasCustodiaPdfService {
         reject(e);
       }
     });
+  }
+
+  async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderDisergonomicosPagina1(doc, data);
+        doc.addPage();
+        doc.switchToPage(1);
+        this._renderDisergonomicosPagina2(doc, data);
+        doc.addPage();
+        doc.switchToPage(2);
+        this._renderDisergonomicosPagina3(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfToMaxPages(raw, 3);
+  }
+
+  /** Elimina hojas en blanco extra que PDFKit puede generar por desbordamiento de texto. */
+  private async _trimPdfToMaxPages(buffer: Buffer, maxPages: number): Promise<Buffer> {
+    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
+    const src = await PdfLibDocument.load(buffer);
+    if (src.getPageCount() <= maxPages) return buffer;
+    const dst = await PdfLibDocument.create();
+    const copied = await dst.copyPages(
+      src,
+      Array.from({ length: maxPages }, (_, i) => i),
+    );
+    copied.forEach((p) => dst.addPage(p));
+    return Buffer.from(await dst.save());
   }
 
   async generarSonometria(data: SonometriaFichaPdfData): Promise<Buffer> {
@@ -3410,5 +3503,716 @@ export class CadenasCustodiaPdfService {
       })
       .replace(/\s*a\.?\s*m\.?/i, ' a. m.')
       .replace(/\s*p\.?\s*m\.?/i, ' p. m.');
+  }
+
+  private _drawPaginaNumero(doc: PDFKit.PDFDocument, pagina: number, total: number): void {
+    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
+  private _drawFactorMarkSymbol(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    respuesta: 'si' | 'no' | null,
+    size = 8,
+  ): void {
+    doc.save();
+    doc.strokeColor(COLORS.border).lineWidth(0.55);
+    doc.rect(x, y, size, size).stroke();
+    if (respuesta === 'si') {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.85)
+        .lineCap('round')
+        .lineJoin('round')
+        .moveTo(x + size * 0.18, y + size * 0.52)
+        .lineTo(x + size * 0.4, y + size * 0.76)
+        .lineTo(x + size * 0.84, y + size * 0.24)
+        .stroke();
+    } else if (respuesta === 'no') {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.75)
+        .lineCap('round')
+        .moveTo(x + size * 0.22, y + size * 0.22)
+        .lineTo(x + size * 0.78, y + size * 0.78)
+        .moveTo(x + size * 0.78, y + size * 0.22)
+        .lineTo(x + size * 0.22, y + size * 0.78)
+        .stroke();
+    }
+    doc.restore();
+  }
+
+  private _renderDisergonomicosPagina1(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'FACTORES DISERGONÓMICOS',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 26);
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'ÁREA A LA QUE PERTENECE',
+      d.area ?? '—',
+      'ZONA DONDE LABORA',
+      d.zonaLabora ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 22);
+    y = this._drawTituloSeccion(doc, y, 'IDENTIFICACIÓN DE FACTOR DE RIESGO DISERGONÓMICO');
+    this._drawTablaFactoresDisergonomicos(doc, y, d.factores, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 1, 3);
+  }
+
+  private _drawRow1ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow2ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 2;
+    doc.rect(PAGE.margin, y, colW, cellH).stroke(COLORS.border);
+    doc.rect(PAGE.margin + colW, y, colW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, colW, l1, v1, cellH);
+    this._labelValueClip(doc, PAGE.margin + colW, y, colW, l2, v2, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow3ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3: string,
+    v3: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 3;
+    for (let i = 0; i < 3; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, cellH).stroke(COLORS.border);
+      const labels = [l1, l2, l3];
+      const vals = [v1, v2, v3];
+      this._labelValueClip(doc, x, y, colW, labels[i], vals[i], cellH);
+    }
+    return y + cellH;
+  }
+
+  private _drawTablaFactoresDisergonomicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaFactorDisergonomicoPdf[],
+    maxBottom: number,
+  ): number {
+    const markW = 22;
+    const factorW = 92;
+    const consW = USABLE_W - factorW - markW;
+    const headerH = 14;
+    const pad = 3;
+    const markSize = 7;
+    const bodyRows = Math.max(filas.length, 1);
+    const rowH = Math.max(
+      10,
+      Math.min(12, Math.floor((maxBottom - y - headerH) / bodyRows)),
+    );
+    const tableH = headerH + rowH * bodyRows;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('FACTOR', PAGE.margin + pad, y + 3, { width: factorW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('CONSIDERACIÓN', PAGE.margin + factorW + pad, y + 3, {
+      width: consW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.text('SÍ / NO', PAGE.margin + factorW + consW + pad, y + 3, {
+      width: markW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const bodyY = y + headerH;
+    doc.moveTo(PAGE.margin + factorW, bodyY).lineTo(PAGE.margin + factorW, bodyY + rowH * bodyRows).stroke(COLORS.border);
+    doc
+      .moveTo(PAGE.margin + factorW + consW, bodyY)
+      .lineTo(PAGE.margin + factorW + consW, bodyY + rowH * bodyRows)
+      .stroke(COLORS.border);
+
+    const groups: Array<{ startIdx: number; span: number; factor: string }> = [];
+    for (let i = 0; i < filas.length; i++) {
+      if (!filas[i].mergeFactor) {
+        let span = 1;
+        while (i + span < filas.length && filas[i + span]?.mergeFactor) span += 1;
+        groups.push({ startIdx: i, span, factor: filas[i].factor });
+      }
+    }
+
+    for (const g of groups) {
+      const cellY = bodyY + g.startIdx * rowH;
+      const spanH = g.span * rowH;
+      doc.rect(PAGE.margin, cellY, factorW, spanH).stroke(COLORS.border);
+      doc.save();
+      doc.rect(PAGE.margin + 1, cellY + 1, factorW - 2, spanH - 2).clip();
+      doc.font('Helvetica-Bold').fontSize(5);
+      doc.text(g.factor, PAGE.margin + pad, cellY + 3, {
+        width: factorW - pad * 2,
+        height: spanH - 5,
+        align: 'center',
+        lineBreak: true,
+      });
+      doc.restore();
+    }
+
+    for (let i = 0; i < filas.length; i++) {
+      const row = filas[i];
+      const rowY = bodyY + i * rowH;
+      if (rowY + rowH > maxBottom) break;
+
+      if (i > 0) {
+        doc.moveTo(PAGE.margin + factorW, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      }
+
+      doc.save();
+      doc.rect(PAGE.margin + factorW + pad, rowY + 1, consW - pad * 2, rowH - 2).clip();
+      doc.font('Helvetica').fontSize(4.5);
+      doc.text(row.texto, PAGE.margin + factorW + pad, rowY + 2, {
+        width: consW - pad * 2,
+        height: rowH - 3,
+        lineBreak: true,
+      });
+      doc.restore();
+
+      const markX = PAGE.margin + factorW + consW + (markW - markSize) / 2;
+      const markY = rowY + (rowH - markSize) / 2;
+      this._drawFactorMarkSymbol(doc, markX, markY, row.respuesta, markSize);
+    }
+
+    return y + tableH;
+  }
+
+  private _renderDisergonomicosPagina2(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
+    y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
+    y += 4;
+    const areaH = 48;
+    doc.rect(PAGE.margin, y, USABLE_W, areaH).stroke(COLORS.border);
+    this._labelValueClip(
+      doc,
+      PAGE.margin,
+      y,
+      USABLE_W,
+      'DESCRIPCIÓN DEL ÁREA DE TRABAJO / OBSERVACIONES / INCIDENCIAS / CONTROLES',
+      d.descripcionAreaTrabajo || '—',
+      areaH,
+    );
+    y += areaH + 4;
+    y = this._drawTituloSeccion(doc, y, '1. POSTURAS FORZADAS');
+    this._drawTablaPosturasForzadas(doc, y, d.posturasForzadas, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 2, 3);
+  }
+
+  private _drawTablaTareasPuestoFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaTareaPuestoFdPdf[],
+  ): number {
+    const widths = [28, USABLE_W - 28 - 52, 52];
+    const headers = ['ITEM', 'PRINCIPALES TAREAS DEL PUESTO (Descripción)', 'DURACIÓN DE LA TAREA'];
+    const headerH = 18;
+    const rowH = 18;
+    const rows =
+      filas.length >= 5
+        ? filas.slice(0, 5)
+        : [
+            ...filas,
+            ...Array.from({ length: 5 - filas.length }, (_, i) => ({
+              item: String(filas.length + i + 1).padStart(2, '0'),
+              descripcion: '',
+              duracion: '',
+            })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [row.item, row.descripcion || '—', row.duracion || '—'];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 4, {
+          width: widths[i] - 4,
+          height: rowH - 6,
+          align: i === 0 || i === 2 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawTablaPosturasForzadas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaPosturaForzadaPdf[],
+    maxBottom?: number,
+  ): number {
+    const widths = [USABLE_W - 52, 52];
+    const headers = ['OBSERVACIONES DE LAS TAREAS', 'TIEMPO'];
+    const headerH = 16;
+    const rowCount = 4;
+    const rowH = maxBottom
+      ? Math.max(14, Math.min(18, Math.floor((maxBottom - y - headerH) / rowCount)))
+      : 18;
+    const rows =
+      filas.length >= 4
+        ? filas.slice(0, 4)
+        : [
+            ...filas,
+            ...Array.from({ length: 4 - filas.length }, () => ({ observacion: '', tiempo: '' })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [row.observacion || '—', row.tiempo || '—'];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 4, {
+          width: widths[i] - 4,
+          height: rowH - 6,
+          align: i === 1 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _renderDisergonomicosPagina3(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+    const firmasY = pieTop - FD_FIRMAS_H - 4;
+    const contentMax = firmasY - 6;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, '2. TAREAS REPETITIVAS');
+    y = this._drawTablaTareasRepetitivasFd(doc, y, d.tareasRepetitivas);
+    y += 3;
+    y = this._drawTituloSeccion(doc, y, '3. MANIPULACIÓN MANUAL DE CARGA');
+    y = this._drawManipulacionCargaFd(doc, y, d.manipulacionCarga, contentMax - y - 90);
+    y += 3;
+    y = this._drawTituloSeccion(doc, y, 'MOBILIARIO / HERRAMIENTAS');
+    this._drawTablaMobiliarioFd(doc, y, d.mobiliarioHerramientas, Math.min(contentMax - y, 78));
+    this._drawFirmasDisergonomicosFixed(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumero(doc, 3, 3);
+  }
+
+  private _drawTablaTareasRepetitivasFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    data: Record<string, Record<string, string>>,
+  ): number {
+    type GrupoRep = {
+      titulo: string;
+      dataKey: string;
+      filas: Array<{ label: string; key: string }>;
+    };
+    const leftGroups: GrupoRep[] = [
+      {
+        titulo: 'CUELLO',
+        dataKey: 'cuello',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+          { label: 'TORSIÓN', key: 'torsion' },
+          { label: 'INCLINACIÓN LATERAL', key: 'inclinacionLateral' },
+        ],
+      },
+      {
+        titulo: 'BRAZO',
+        dataKey: 'brazo',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+        ],
+      },
+    ];
+    const rightGroups: GrupoRep[] = [
+      {
+        titulo: 'MUÑECA',
+        dataKey: 'muneca',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+          { label: 'SUPINACION / PRONACION', key: 'supinacionPronacion' },
+        ],
+      },
+      {
+        titulo: 'ESFUERZO DE MANO',
+        dataKey: 'esfuerzoMano',
+        filas: [
+          { label: 'TAREA LIGERA', key: 'tareaLigera' },
+          { label: 'TAREA DURA', key: 'tareaDura' },
+          { label: 'CASI AL MÁXIMO', key: 'casiMaximo' },
+        ],
+      },
+    ];
+    const halfW = USABLE_W / 2;
+    const colPostura = 72;
+    const colRep = halfW - colPostura;
+    const rowH = 14;
+    const headerH = 16;
+
+    const drawHalf = (startX: number, groups: GrupoRep[]) => {
+      let cy = y;
+      doc.fillColor(COLORS.headerBg).rect(startX, cy, halfW, headerH).fill();
+      doc.strokeColor(COLORS.border).rect(startX, cy, halfW, headerH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+      doc.text('POSTURA', startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
+      doc.text('CANTIDAD REPETICIÓN (1min)', startX + colPostura + 2, cy + 4, {
+        width: colRep - 4,
+        align: 'center',
+        lineBreak: false,
+      });
+      cy += headerH;
+      for (const g of groups) {
+        const block = (data[g.dataKey] ?? {}) as Record<string, string>;
+        const gH = rowH * g.filas.length;
+        doc.rect(startX, cy, halfW, gH).stroke(COLORS.border);
+        doc.font('Helvetica-Bold').fontSize(5);
+        doc.text(g.titulo, startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
+        doc.moveTo(startX + colPostura, cy).lineTo(startX + colPostura, cy + gH).stroke(COLORS.border);
+        let ry = cy;
+        doc.font('Helvetica').fontSize(5);
+        for (const f of g.filas) {
+          doc.text(f.label, startX + colPostura + 2, ry + 3, { width: colRep * 0.55 - 4, lineBreak: false });
+          const val = String(block[f.key] ?? '').trim() || '—';
+          doc.text(val, startX + colPostura + colRep * 0.55, ry + 3, {
+            width: colRep * 0.4,
+            align: 'center',
+            lineBreak: false,
+          });
+          if (ry > cy) doc.moveTo(startX + colPostura, ry).lineTo(startX + halfW, ry).stroke(COLORS.border);
+          ry += rowH;
+        }
+        cy += gH;
+      }
+      return cy;
+    };
+
+    const leftEnd = drawHalf(PAGE.margin, leftGroups);
+    const rightEnd = drawHalf(PAGE.margin + halfW, rightGroups);
+    return Math.max(leftEnd, rightEnd);
+  }
+
+  private _drawManipulacionCargaFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    data: Record<string, string>,
+    maxHeight = 120,
+  ): number {
+    const labels: Array<{ key: string; label: string }> = [
+      { key: 'pesoCarga', label: 'Peso de carga' },
+      { key: 'fuerzaInicial', label: 'Fuerza inicial (empuje, arrastre)' },
+      { key: 'fuerzaSostenida', label: 'Fuerza sostenida (empuje, arrastre)' },
+      { key: 'distanciaRecorrido', label: 'Distancia de recorrido' },
+      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal Hi' },
+      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical Vi' },
+      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal Hf' },
+      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical Vf' },
+      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|' },
+      { key: 'tipoAgarre', label: 'Tipo de agarre (bueno, regular, malo)' },
+      { key: 'frecuencia', label: 'Frecuencia (traslado, empuje, arrastre / min)' },
+      { key: 'alturaAgarre', label: 'Altura de agarre (cadera, hombros)' },
+      { key: 'anguloAsimetria', label: 'Ángulo de asimetría' },
+      { key: 'estaturaPersona', label: 'Estatura de la Persona' },
+    ];
+    const half = Math.ceil(labels.length / 2);
+    const leftLabels = labels.slice(0, half);
+    const rightLabels = labels.slice(half);
+    const colW = USABLE_W / 2;
+    const rowH = Math.max(10, Math.min(12, Math.floor(maxHeight / half)));
+    const totalH = rowH * half;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    doc.font('Helvetica').fontSize(4.5);
+
+    const drawCol = (items: typeof labels, startX: number) => {
+      let cy = y;
+      for (const item of items) {
+        doc.moveTo(startX, cy).lineTo(startX + colW, cy).stroke(COLORS.border);
+        doc.text(item.label, startX + 2, cy + 2, {
+          width: colW * 0.52 - 4,
+          height: rowH - 3,
+          ellipsis: true,
+          lineBreak: false,
+        });
+        doc.text(String(data[item.key] ?? '').trim() || '—', startX + colW * 0.52 + 2, cy + 2, {
+          width: colW * 0.46 - 4,
+          height: rowH - 3,
+          ellipsis: true,
+          lineBreak: false,
+        });
+        cy += rowH;
+      }
+    };
+
+    drawCol(leftLabels, PAGE.margin);
+    drawCol(rightLabels, PAGE.margin + colW);
+    return y + totalH;
+  }
+
+  private _drawTablaMobiliarioFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaMobiliarioFdPdf[],
+    maxHeight = 78,
+  ): number {
+    const widths = [28, USABLE_W - 28];
+    const headerH = 14;
+    const rowH = Math.max(12, Math.min(16, Math.floor((maxHeight - headerH) / 4)));
+    const rows =
+      filas.length >= 4
+        ? filas.slice(0, 4)
+        : [
+            ...filas,
+            ...Array.from({ length: 4 - filas.length }, (_, i) => ({
+              numero: String(filas.length + i + 1).padStart(2, '0'),
+              descripcion: '',
+            })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    ['N°', 'MOBILIARIO / HERRAMIENTAS'].forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      [row.numero, row.descripcion || '—'].forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 3, {
+          width: widths[i] - 4,
+          height: rowH - 5,
+          align: i === 0 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawFirmasDisergonomicosFixed(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: DisergonomicosFichaPdfData,
+  ): number {
+    return this._drawFirmasDisergonomicos(doc, y, d, y + FD_FIRMAS_H, FD_FIRMAS_H);
+  }
+
+  private _drawFirmasDisergonomicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: DisergonomicosFichaPdfData,
+    maxBottom: number,
+    fixedBlockH?: number,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: d.nombreColaborador,
+      area: d.area,
+      zonaLabora: d.zonaLabora,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH);
+  }
+
+  /** Firmas con altura fija para no desbordar la hoja 3. */
+  private _drawFirmasTresFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+    maxBottom: number,
+    fixedBlockH?: number,
+  ): number {
+    const colW = USABLE_W / 3;
+    const blockH = fixedBlockH ?? Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 12).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(b.titulo, x + 3, y + 2, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 14;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 32, fit: [colW - 12, 32] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(5.5);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 18, { width: colW - 8, lineBreak: false });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 9, {
+        width: colW - 8,
+        height: 8,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 }

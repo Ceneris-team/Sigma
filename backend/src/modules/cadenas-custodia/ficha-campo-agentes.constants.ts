@@ -8,7 +8,8 @@ export type PlantillaFichaCampo =
   | 'estres_termico_calor'
   | 'sonometria'
   | 'vibracion_mano_brazo'
-  | 'vibracion_cuerpo_completo';
+  | 'vibracion_cuerpo_completo'
+  | 'factores_disergonomicos';
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
@@ -19,7 +20,8 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'estres_termico_calor' ||
     plantilla === 'sonometria' ||
     plantilla === 'vibracion_mano_brazo' ||
-    plantilla === 'vibracion_cuerpo_completo'
+    plantilla === 'vibracion_cuerpo_completo' ||
+    plantilla === 'factores_disergonomicos'
   );
 }
 
@@ -54,6 +56,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   }
   if (n.includes('estres termico') && n.includes('calor')) {
     return 'estres_termico_calor';
+  }
+  if (n.includes('disergon')) {
+    return 'factores_disergonomicos';
   }
   if (
     n.includes('silice') ||

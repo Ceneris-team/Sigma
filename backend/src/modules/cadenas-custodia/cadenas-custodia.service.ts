@@ -22,6 +22,8 @@ import {
   type GasesFichaPdfData,
   type BiologicosFichaPdfData,
   type EstresTermicoCalorFichaPdfData,
+  type DisergonomicosFichaPdfData,
+  type FilaFactorDisergonomicoPdf,
   type MedidaTermicaPdf,
   type ZonaMedicionesTermicasPdf,
   type ActividadEtPdf,
@@ -43,6 +45,10 @@ import {
   type ResultadosCuerpoCompletoPdf,
 } from './cadenas-custodia-pdf.service';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
+import {
+  FACTORES_DISERGONOMICOS,
+  type RespuestaFactorDisergonomico,
+} from '../monitoreo/disergonomicos-factores.constants';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -779,6 +785,20 @@ export class CadenasCustodiaService {
       };
     }
 
+    if (plantilla === 'factores_disergonomicos') {
+      const payload = await this._armarPdfDisergonomicos(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarDisergonomicos(payload);
+      const slug = (payload.nombreColaborador ?? 'disergonomicos')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'disergonomicos'}.pdf`,
+      };
+    }
+
     if (plantilla === 'sonometria') {
       const payload = await this._armarPdfSonometria(fichaId, generadoPor);
       const buffer = await this.pdfService.generarSonometria(payload);
@@ -1401,6 +1421,157 @@ export class CadenasCustodiaService {
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
               : 'Responsable SOMA',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
+  private async _armarPdfDisergonomicos(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<DisergonomicosFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoCodigo: proyectos.codigo,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const respuestas = (datos['factoresRiesgo'] ?? {}) as Record<string, RespuestaFactorDisergonomico>;
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
+    const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `FD-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const factores: FilaFactorDisergonomicoPdf[] = [];
+    for (const grupo of FACTORES_DISERGONOMICOS) {
+      grupo.items.forEach((item, idx) => {
+        factores.push({
+          factor: grupo.factor,
+          texto: item.texto,
+          respuesta: respuestas[item.id] ?? null,
+          mergeFactor: idx > 0,
+        });
+      });
+    }
+
+    const rawTareas = datos['tareasPuesto'];
+    const tareasPuesto = Array.isArray(rawTareas)
+      ? rawTareas.map((t, i) => {
+          const row = t as Record<string, unknown>;
+          return {
+            item: String(row['item'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: String(row['descripcion'] ?? ''),
+            duracion: String(row['duracion'] ?? ''),
+          };
+        })
+      : [];
+    while (tareasPuesto.length < 5) {
+      tareasPuesto.push({
+        item: String(tareasPuesto.length + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      });
+    }
+
+    const rawPosturas = datos['posturasForzadas'];
+    const posturasForzadas = Array.isArray(rawPosturas)
+      ? rawPosturas.map((p) => {
+          const row = p as Record<string, unknown>;
+          return {
+            observacion: String(row['observacion'] ?? ''),
+            tiempo: String(row['tiempo'] ?? ''),
+          };
+        })
+      : [];
+    while (posturasForzadas.length < 4) {
+      posturasForzadas.push({ observacion: '', tiempo: '' });
+    }
+
+    const tareasRepetitivas = (datos['tareasRepetitivas'] ?? {}) as Record<string, Record<string, string>>;
+    const manipulacionCarga = (datos['manipulacionCarga'] ?? {}) as Record<string, string>;
+
+    const rawMob = datos['mobiliarioHerramientas'];
+    const mobiliarioHerramientas = Array.isArray(rawMob)
+      ? rawMob.map((m, i) => {
+          const row = m as Record<string, unknown>;
+          return {
+            numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: String(row['descripcion'] ?? ''),
+          };
+        })
+      : [];
+    while (mobiliarioHerramientas.length < 4) {
+      mobiliarioHerramientas.push({
+        numero: String(mobiliarioHerramientas.length + 1).padStart(2, '0'),
+        descripcion: '',
+      });
+    }
+
+    return {
+      codigoDocumento: 'GLO-PY-PR-01-F-14',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      area: ficha.areaEvaluado,
+      zonaLabora: zona,
+      horarioTrabajo: horario,
+      factores,
+      tareasPuesto: tareasPuesto.slice(0, 5),
+      descripcionAreaTrabajo: String(datos['descripcionAreaTrabajo'] ?? '—'),
+      posturasForzadas: posturasForzadas.slice(0, 4),
+      tareasRepetitivas,
+      manipulacionCarga,
+      mobiliarioHerramientas: mobiliarioHerramientas.slice(0, 4),
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Jefe SSOMAC/Supervisor',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),

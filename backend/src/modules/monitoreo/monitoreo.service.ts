@@ -494,6 +494,12 @@ export class MonitoreoService {
       { header: 'Actividades ET', key: 'actividadesEt', width: 40 },
       { header: 'Med. zona labor', key: 'medicionesLaborEt', width: 48 },
       { header: 'Med. zona descanso', key: 'medicionesDescansoEt', width: 48 },
+      { header: 'Factores disergonómicos', key: 'factoresDisergonomicos', width: 56 },
+      { header: 'Tareas puesto (FD)', key: 'tareasPuestoFd', width: 40 },
+      { header: 'Posturas forzadas (FD)', key: 'posturasForzadasFd', width: 36 },
+      { header: 'Tareas repetitivas (FD)', key: 'tareasRepetitivasFd', width: 40 },
+      { header: 'Manipulación carga (FD)', key: 'manipulacionCargaFd', width: 40 },
+      { header: 'Mobiliario/herramientas (FD)', key: 'mobiliarioFd', width: 36 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -553,7 +559,8 @@ export class MonitoreoService {
       const sinMedicionesCampo =
         plantilla === 'agentes_quimicos' ||
         plantilla === 'humos_metalicos' ||
-        plantilla === 'biologicos';
+        plantilla === 'biologicos' ||
+        plantilla === 'factores_disergonomicos';
 
       const formatMedicionesEt = (zonaRaw: unknown): string => {
         const z = (zonaRaw ?? {}) as Record<string, unknown>;
@@ -571,6 +578,68 @@ export class MonitoreoService {
         }
         return partes.join(' | ');
       };
+
+      const factoresFdRaw = datos['factoresRiesgo'] as Record<string, string> | undefined;
+      const factoresDisergonomicosTexto = factoresFdRaw
+        ? Object.entries(factoresFdRaw)
+            .filter(([, v]) => v === 'si' || v === 'no')
+            .map(([k, v]) => `${k}: ${v === 'si' ? 'Sí' : 'No'}`)
+            .join(' | ')
+        : '';
+
+      const tareasFdRaw = datos['tareasPuesto'];
+      const tareasPuestoFdTexto = Array.isArray(tareasFdRaw)
+        ? tareasFdRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              return `${row['item'] ?? ''}: ${desc} (${row['duracion'] ?? ''})`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const posturasFdRaw = datos['posturasForzadas'];
+      const posturasForzadasFdTexto = Array.isArray(posturasFdRaw)
+        ? posturasFdRaw
+            .map((p) => {
+              const row = p as Record<string, unknown>;
+              const obs = String(row['observacion'] ?? '').trim();
+              if (!obs) return '';
+              return `${obs} (${row['tiempo'] ?? ''})`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const repFd = (datos['tareasRepetitivas'] ?? {}) as Record<string, Record<string, string>>;
+      const tareasRepetitivasFdTexto = Object.entries(repFd)
+        .flatMap(([grupo, vals]) =>
+          Object.entries(vals ?? {})
+            .filter(([, v]) => String(v).trim())
+            .map(([k, v]) => `${grupo}/${k}: ${v}`),
+        )
+        .join(' | ');
+
+      const manipFd = (datos['manipulacionCarga'] ?? {}) as Record<string, string>;
+      const manipulacionCargaFdTexto = Object.entries(manipFd)
+        .filter(([, v]) => String(v).trim())
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' | ');
+
+      const mobFdRaw = datos['mobiliarioHerramientas'];
+      const mobiliarioFdTexto = Array.isArray(mobFdRaw)
+        ? mobFdRaw
+            .map((m) => {
+              const row = m as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              return `${row['numero'] ?? ''}: ${desc}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
 
       const actividadesEtRaw = datos['actividades'];
       const actividadesEtTexto = Array.isArray(actividadesEtRaw)
@@ -671,6 +740,12 @@ export class MonitoreoService {
         actividadesEt: actividadesEtTexto || '—',
         medicionesLaborEt: formatMedicionesEt(datos['medicionesLabor']) || '—',
         medicionesDescansoEt: formatMedicionesEt(datos['medicionesDescanso']) || '—',
+        factoresDisergonomicos: factoresDisergonomicosTexto || '—',
+        tareasPuestoFd: tareasPuestoFdTexto || '—',
+        posturasForzadasFd: posturasForzadasFdTexto || '—',
+        tareasRepetitivasFd: tareasRepetitivasFdTexto || '—',
+        manipulacionCargaFd: manipulacionCargaFdTexto || '—',
+        mobiliarioFd: mobiliarioFdTexto || '—',
         estado: r.estado,
       });
     }

@@ -375,6 +375,7 @@ export class InformesService {
           plantillaFicha === 'gases' ||
           plantillaFicha === 'biologicos' ||
           plantillaFicha === 'estres_termico_calor' ||
+          plantillaFicha === 'factores_disergonomicos' ||
           plantillaFicha === 'sonometria' ||
           plantillaFicha === 'vibracion_mano_brazo' ||
           plantillaFicha === 'vibracion_cuerpo_completo'

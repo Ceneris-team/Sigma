@@ -347,6 +347,11 @@ function CampoPageContent() {
         router.push(`/campo/estres-termico-calor${qs}`);
         return;
       }
+      if (ag?.nombre === 'F. Disergonómicos') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/factores-disergonomicos${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Vibración Mano Brazo') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/vibracion-mano-brazo${qs}`);
@@ -429,6 +434,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/estres-termico-calor${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'factores-disergonomicos') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/factores-disergonomicos${qs}`);
       return;
     }
     if (slugAgenteUrl === 'vibracion-mano-brazo') {

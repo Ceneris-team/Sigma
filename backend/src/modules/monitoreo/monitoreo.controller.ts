@@ -31,7 +31,9 @@ import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-c
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
+import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
+import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
@@ -60,6 +62,7 @@ export class MonitoreoController {
     private readonly gasesService: MonitoreoGasesService,
     private readonly biologicosService: MonitoreoBiologicosService,
     private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
+    private readonly disergonomicosService: MonitoreoDisergonomicosService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -261,6 +264,26 @@ export class MonitoreoController {
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.estresTermicoCalorService.guardar(dto, usuarioId);
+  }
+
+  @Get('disergonomicos/catalogo')
+  catalogoDisergonomicos() {
+    return this.disergonomicosService.obtenerCatalogo();
+  }
+
+  @Get('disergonomicos/prefill')
+  prefillDisergonomicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.disergonomicosService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/disergonomicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.disergonomicosService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

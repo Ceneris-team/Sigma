@@ -12,6 +12,7 @@ import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-c
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
+import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
 
 @Module({
   imports: [DrizzleModule, forwardRef(() => InformesModule), forwardRef(() => CadenasCustodiaModule)],
@@ -26,6 +27,7 @@ import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-c
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
+    MonitoreoDisergonomicosService,
   ],
   exports: [
     MonitoreoService,
@@ -37,6 +39,7 @@ import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-c
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
+    MonitoreoDisergonomicosService,
   ],
 })
 export class MonitoreoModule {}
