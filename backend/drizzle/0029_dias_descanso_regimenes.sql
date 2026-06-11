@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS regimenes_laborales (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT regimenes_laborales_codigo_key UNIQUE (codigo),
-  CONSTRAINT regimenes_laborales_codigo_check CHECK (codigo ~ '^[0-9]+x[0-9]+$'),
+  CONSTRAINT regimenes_laborales_codigo_check CHECK (codigo ~ '^[0-9]+x[0-9]+$' OR codigo = 'manual'),
   CONSTRAINT regimenes_laborales_dias_trabajo_check CHECK (dias_trabajo >= 0),
   CONSTRAINT regimenes_laborales_dias_descanso_check CHECK (dias_descanso >= 0)
 );
