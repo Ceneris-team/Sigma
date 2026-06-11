@@ -14,6 +14,7 @@ import {
   cronogramaDias,
   proyectoSustentos,
   proyectosHistorial,
+  regimenesLaborales,
 } from '../../db/schema';
 import { and, eq, inArray, desc, sql } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
@@ -24,26 +25,32 @@ import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
 import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
+import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 import {
   BloqueProyectado,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaDescansoRegistrado,
   DiaGabineteRegistrado,
   DiaInduccionRegistrado,
   DiaTrasladoRegistrado,
   EliminarDiaCampoResponse,
+  EliminarDiaDescansoResponse,
   EliminarDiaGabineteResponse,
   EliminarDiaInduccionResponse,
   EliminarDiaTrasladoResponse,
   ListaDiasCampoResponse,
+  ListaDiasDescansoResponse,
   ListaDiasGabineteResponse,
   ListaDiasInduccionResponse,
   ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
   RegistrarDiasCampoResponse,
+  RegistrarDiasDescansoResponse,
   RegistrarDiasGabineteResponse,
   RegistrarDiasInduccionResponse,
   RegistrarDiasTrasladoResponse,
+  RegimenLaboral,
   TipoBloque,
   TipoDia,
 } from './interfaces/cronograma.interfaces';
@@ -150,6 +157,7 @@ export class CronogramaService {
    * - Bloque traslado     -> tipo_dia = 'traslado'
    * - Bloque induccion    -> tipo_dia = 'induccion'
    * - Bloque campo/gabinete -> tipo_dia = 'campo'
+   * - Bloque descanso NO se genera desde bloques (se registra manualmente en HU-19)
    */
   private async poblarDiasDesdeBloques(
     tx: any,
@@ -163,6 +171,7 @@ export class CronogramaService {
 
     for (const bloque of bloques) {
       if (bloque.tipo_bloque === 'gabinete') continue; // no se traducen a días individuales
+      // 'descanso' no está en TipoBloque — se registra manualmente vía HU-19
 
       const tipoDia: 'traslado' | 'induccion' | 'campo' =
         bloque.tipo_bloque === 'traslado'
@@ -1617,6 +1626,314 @@ export class CronogramaService {
       },
       dias_restantes: diasRestantes.length,
       proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Listar régimenes laborales
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/regimenes-laborales
+   *
+   * Devuelve el catálogo completo de regimenes laborales (HU-19 punto 1).
+   * Incluye 11 regimenes comunes (14x7, 4x3, 14x14, 7x7, 10x5, 21x7,
+   * 21x14, 28x14, 11x9, 5x2, 6x1) + la opcion "manual" para personal sin
+   * regimen establecido.
+   */
+  async listarRegimenes(): Promise<RegimenLaboral[]> {
+    const rows = await db
+      .select({
+        id: regimenesLaborales.id,
+        codigo: regimenesLaborales.codigo,
+        nombre: regimenesLaborales.nombre,
+        diasTrabajo: regimenesLaborales.diasTrabajo,
+        diasDescanso: regimenesLaborales.diasDescanso,
+        descripcion: regimenesLaborales.descripcion,
+        activo: regimenesLaborales.activo,
+      })
+      .from(regimenesLaborales)
+      .where(eq(regimenesLaborales.activo, true))
+      .orderBy(regimenesLaborales.diasTrabajo, regimenesLaborales.diasDescanso);
+    return rows.map((r) => ({
+      id: r.id,
+      codigo: r.codigo,
+      nombre: r.nombre,
+      dias_trabajo: r.diasTrabajo,
+      dias_descanso: r.diasDescanso,
+      descripcion: r.descripcion,
+      activo: r.activo,
+    }));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-19
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   * Incluye los datos del regimen asociado via JOIN.
+   */
+  private mapDiaDescanso(
+    row: typeof cronogramaDias.$inferSelect,
+    regimen: typeof regimenesLaborales.$inferSelect | null,
+  ): DiaDescansoRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'descanso',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      regimen_id: row.regimenId ?? null,
+      regimen: regimen
+        ? {
+            id: regimen.id,
+            codigo: regimen.codigo,
+            nombre: regimen.nombre,
+            dias_trabajo: regimen.diasTrabajo,
+            dias_descanso: regimen.diasDescanso,
+          }
+        : null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_descanso (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'descanso'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   * Usa SQL raw porque la columna vive solo en BD por la migracion.
+   */
+  private async sincronizarConteoDescanso(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      );
+    const total = result.length;
+    await db.execute(
+      sql`UPDATE proyectos SET dias_descanso = ${total}, updated_at = now() WHERE id = ${proyectoId}`,
+    );
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Registrar días de descanso (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-descanso
+   *
+   * Registra uno o varios días de tipo 'descanso' (HU-19).
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'descanso' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_descanso con el nuevo conteo
+   *   - regimenId es opcional (HU-19 punto 1: "opción de poner manualmente")
+   */
+  async registrarDiasDescanso(
+    proyectoId: string,
+    dto: RegistrarDiasDescansoDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasDescansoResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // Si se proporciona regimenId, verificar que existe
+    if (dto.regimenId) {
+      const [reg] = await db
+        .select({ id: regimenesLaborales.id })
+        .from(regimenesLaborales)
+        .where(eq(regimenesLaborales.id, dto.regimenId))
+        .limit(1);
+      if (!reg) {
+        throw new NotFoundException(`Régimen laboral con id ${dto.regimenId} no encontrado.`);
+      }
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'descanso' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+          regimenId: dto.regimenId ?? null,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+
+    // Devolver lista con JOIN a regimenes_laborales
+    const diasActualizados = await this.fetchDiasDescanso(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Listar días de descanso
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-descanso
+   *
+   * Lista todos los días registrados como tipo 'descanso', ordenados por fecha asc.
+   * Incluye el regimen laboral asociado (JOIN a regimenes_laborales).
+   */
+  async getDiasDescanso(proyectoId: string): Promise<ListaDiasDescansoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasDescanso(proyectoId);
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  private async fetchDiasDescanso(proyectoId: string): Promise<DiaDescansoRegistrado[]> {
+    const filas = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaDescanso(f.dia, f.regimen));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Eliminar un día de descanso
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-descanso/:diaId
+   *
+   * Elimina un día de descanso por su UUID.
+   * Solo elimina días de tipo 'descanso' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaDescanso(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaDescansoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de descanso con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+    const diasRestantes = await this.fetchDiasDescanso(proyectoId);
+
+    return {
+      message: `Día de descanso ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_descanso_count: proyectosCount,
     };
   }
 }
