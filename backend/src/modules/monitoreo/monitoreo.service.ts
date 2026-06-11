@@ -388,6 +388,7 @@ export class MonitoreoService {
     const rows = await this.db
       .select({
         id: fichasMonitoreo.id,
+        codigoCadena: fichasMonitoreo.codigoCadena,
         fechaCampo: fichasMonitoreo.fechaCampo,
         horaInicio: fichasMonitoreo.horaInicio,
         horaFin: fichasMonitoreo.horaFin,
@@ -443,6 +444,17 @@ export class MonitoreoService {
       { header: 'Punto monitoreo', key: 'punto', width: 22 },
       { header: 'Hora inicio', key: 'horaInicio', width: 10 },
       { header: 'Hora fin', key: 'horaFin', width: 10 },
+      { header: 'Horario trabajo', key: 'horarioTrabajo', width: 16 },
+      { header: 'Cód. evaluación', key: 'codigoEvaluacion', width: 16 },
+      { header: 'Agente evaluado', key: 'agenteEvaluado', width: 14 },
+      { header: 'Flujo evaluación', key: 'flujoEvaluacion', width: 14 },
+      { header: 'Tiempo exposición', key: 'tiempoExposicion', width: 14 },
+      { header: 'Cassettes', key: 'cassettes', width: 36 },
+      { header: 'Tareas monitoreo', key: 'tareasMonitoreo', width: 48 },
+      { header: 'Mayor generación (N°)', key: 'mayorGeneracion', width: 18 },
+      { header: 'Serie calibrador', key: 'serieCalibrador', width: 16 },
+      { header: 'Fuente exposición', key: 'fuenteExposicion', width: 36 },
+      { header: 'Medidas control', key: 'medidasControl', width: 36 },
       { header: 'LMP', key: 'lmp', width: 10 },
       { header: 'Mín', key: 'min', width: 10 },
       { header: 'Máx', key: 'max', width: 10 },
@@ -466,6 +478,50 @@ export class MonitoreoService {
       ]
         .filter(Boolean)
         .map(String);
+
+      const cassettesRaw = datos['cassettes'];
+      const cassettesTexto = Array.isArray(cassettesRaw)
+        ? cassettesRaw
+            .map((c) => {
+              const row = c as Record<string, unknown>;
+              const cod = String(row['codigo'] ?? '').trim();
+              const hi = String(row['horaInicio'] ?? '').slice(0, 5);
+              const hf = String(row['horaFin'] ?? '').slice(0, 5);
+              if (!cod && !hi && !hf) return '';
+              return [cod, hi && hf ? `${hi}-${hf}` : hi || hf].filter(Boolean).join(' ');
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : String(datos['codigoCassette'] ?? '');
+
+      const tareasRaw = datos['tareasMonitoreo'];
+      const tareasTexto = Array.isArray(tareasRaw)
+        ? tareasRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const n = row['numero'] ?? '';
+              const hora = row['hora'] ?? '';
+              const desc = row['descripcion'] ?? '';
+              const ub = row['ubicacion'] ?? '';
+              return `${n}. ${hora} ${desc}${ub ? ` (${ub})` : ''}`.trim();
+            })
+            .join(' | ')
+        : '';
+
+      const mayorGen = Array.isArray(tareasRaw)
+        ? (tareasRaw.find((t) => (t as Record<string, unknown>)['esMayorGeneracion']) as
+            | Record<string, unknown>
+            | undefined)?.['numero'] ?? ''
+        : '';
+
+      const horarioTrabajo =
+        String(datos['horarioTrabajo'] ?? '').trim() ||
+        (r.horaInicio && r.horaFin ? `${r.horaInicio} - ${r.horaFin}` : '—');
+
+      const plantilla = plantillaFichaCampoPorAgente(r.agenteNombre ?? '');
+      const sinMedicionesCampo =
+        plantilla === 'agentes_quimicos' || plantilla === 'humos_metalicos';
+
       sheet.addRow({
         seq,
         fechaCampo: r.fechaCampo,
@@ -481,11 +537,22 @@ export class MonitoreoService {
         punto: r.puntoMonitoreo ?? '—',
         horaInicio: r.horaInicio,
         horaFin: r.horaFin,
+        horarioTrabajo,
+        codigoEvaluacion: r.codigoCadena ?? '—',
+        agenteEvaluado: String(datos['agenteEvaluadoCorto'] ?? r.agenteNombre ?? '—'),
+        flujoEvaluacion: String(datos['flujoEvaluacion'] ?? datos['flujoMuestreo'] ?? '—'),
+        tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
+        cassettes: cassettesTexto || '—',
+        tareasMonitoreo: tareasTexto || '—',
+        mayorGeneracion: mayorGen ? String(mayorGen).padStart(2, '0') : '—',
+        serieCalibrador: String(datos['serieCalibrador'] ?? '—'),
+        fuenteExposicion: String(datos['fuenteExposicion'] ?? '—'),
+        medidasControl: String(datos['medidasControl'] ?? datos['observaciones'] ?? '—'),
         lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
-        min: r.valorMin ?? '—',
-        max: r.valorMax ?? '—',
-        pico: r.valorPico ?? '—',
-        twa: r.valorTwa ?? '—',
+        min: sinMedicionesCampo ? '' : (r.valorMin ?? '—'),
+        max: sinMedicionesCampo ? '' : (r.valorMax ?? '—'),
+        pico: sinMedicionesCampo ? '' : (r.valorPico ?? '—'),
+        twa: sinMedicionesCampo ? '' : (r.valorTwa ?? '—'),
         unidad: r.unidad,
         supera: r.superaLimite ? 'Sí' : 'No',
         extra: extraParts.length ? extraParts.join(' | ') : '—',

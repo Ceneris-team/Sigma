@@ -680,8 +680,8 @@ export class CadenasCustodiaPdfService {
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow1(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
     y = this._drawEquipoRow(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
     y = this._drawMuestreoQuimico(doc, y, d);
@@ -1505,9 +1505,13 @@ export class CadenasCustodiaPdfService {
         ? d.cassettes
         : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
     const colW = USABLE_W / headers.length;
+    const mergedW = colW * 4;
     const headerH = 22;
     const rowH = 22;
-    const totalH = headerH + rowH * cassettes.length;
+    const n = Math.max(cassettes.length, 1);
+    const dataH = rowH * n;
+    const totalH = headerH + dataH;
+    const dataStartY = y + headerH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1518,35 +1522,45 @@ export class CadenasCustodiaPdfService {
       doc.text(h, x + 2, y + 3, { width: colW - 4, align: 'center' });
       x += colW;
     });
-    y += headerH;
 
-    cassettes.forEach((cassette, rowIdx) => {
-      const vals =
-        rowIdx === 0
-          ? [
-              d.agenteEvaluado,
-              d.lmp ? `${d.lmp}` : '—',
-              d.flujoEvaluacion,
-              d.tiempoExposicion,
-              cassette.codigo || '—',
-              cassette.horaInicio || '—',
-              cassette.horaFin || '—',
-            ]
-          : ['', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
-
-      x = PAGE.margin;
-      doc.font('Helvetica').fontSize(6.5);
-      if (rowIdx > 0) {
-        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + USABLE_W, y).stroke(COLORS.border);
+    // Bloque único: agente, LMP, flujo y tiempo de exposición (no se repiten por cassette)
+    doc.rect(PAGE.margin, dataStartY, mergedW, dataH).stroke(COLORS.border);
+    const mergedVals = [
+      d.agenteEvaluado || '—',
+      d.lmp ? `${d.lmp}` : '—',
+      d.flujoEvaluacion || '—',
+      d.tiempoExposicion || '—',
+    ];
+    const subColW = mergedW / 4;
+    doc.font('Helvetica').fontSize(6.5);
+    mergedVals.forEach((val, i) => {
+      const sx = PAGE.margin + i * subColW;
+      if (i > 0) {
+        doc.moveTo(sx, dataStartY).lineTo(sx, dataStartY + dataH).stroke(COLORS.border);
       }
+      doc.text(val, sx + 2, dataStartY + 6, { width: subColW - 4, align: 'center', lineBreak: false });
+    });
+
+    // Filas de cassettes (solo código y horarios)
+    cassettes.forEach((cassette, rowIdx) => {
+      const rowY = dataStartY + rowIdx * rowH;
+      if (rowIdx > 0) {
+        doc.moveTo(PAGE.margin + mergedW, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      }
+      const vals = [
+        cassette.codigo || '—',
+        cassette.horaInicio || '—',
+        cassette.horaFin || '—',
+      ];
+      x = PAGE.margin + mergedW;
       vals.forEach((v, i) => {
-        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v || '—', x + 2, y + 6, { width: colW - 4, align: 'center', lineBreak: false });
+        if (i > 0) doc.moveTo(x, rowY).lineTo(x, rowY + rowH).stroke(COLORS.border);
+        doc.text(v, x + 2, rowY + 6, { width: colW - 4, align: 'center', lineBreak: false });
         x += colW;
       });
-      y += rowH;
     });
-    return y;
+
+    return y + totalH;
   }
 
   private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
@@ -1620,33 +1634,53 @@ export class CadenasCustodiaPdfService {
           ...tareas,
           ...Array.from({ length: filas - tareas.length }, (_, i) => ({
             numero: tareas.length + i + 1,
-            hora: '',
-            descripcion: '',
-            mayorGeneracion: '',
+            hora: '---',
+            descripcion: '---',
+            mayorGeneracion: '---',
             esMayorGeneracion: false,
-            ubicacion: '',
+            ubicacion: '---',
           })),
         ];
 
+    const celdaVacia = (v?: string) => {
+      const t = (v ?? '').trim();
+      if (!t || t === '—' || t === '------') return '---';
+      return t;
+    };
+
     for (const row of rows) {
       if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
+      const horaCelda = celdaVacia(row.hora);
+      const descCelda = celdaVacia(row.descripcion);
+      const ubCelda = celdaVacia(row.ubicacion);
+      const mayorCelda = row.esMayorGeneracion ? '' : celdaVacia(row.mayorGeneracion);
       const cells = [
         String(row.numero),
-        row.hora || '',
-        row.descripcion || '',
-        row.mayorGeneracion || '',
-        row.ubicacion || '',
+        horaCelda,
+        descCelda,
+        mayorCelda,
+        ubCelda,
       ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + TAREA_ROW_H).stroke(COLORS.border);
-        doc.text(c, x + 2, y + 4, {
-          width: widths[i] - 4,
-          align: i === 0 ? 'center' : 'left',
-          lineBreak: false,
-        });
+        if (i === 3 && row.esMayorGeneracion) {
+          doc.font('ZapfDingbats').fontSize(9);
+          doc.text('3', x + 2, y + 5, {
+            width: widths[i] - 4,
+            align: 'center',
+            lineBreak: false,
+          });
+          doc.font('Helvetica').fontSize(6.5);
+        } else {
+          doc.text(c, x + 2, y + 4, {
+            width: widths[i] - 4,
+            align: i === 0 || i === 3 ? 'center' : 'left',
+            lineBreak: false,
+          });
+        }
         x += widths[i];
       });
       y += TAREA_ROW_H;

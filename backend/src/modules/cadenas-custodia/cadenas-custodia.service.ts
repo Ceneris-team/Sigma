@@ -863,7 +863,8 @@ export class CadenasCustodiaService {
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
     const horaIni = fmtHora(String(ficha.horaInicio));
     const horaFin = fmtHora(String(ficha.horaFin));
-    const horario = `${horaIni} / ${horaFin}`;
+    const horarioStored = String(datos['horarioTrabajo'] ?? '').trim();
+    const horario = horarioStored || `${horaIni} - ${horaFin}`;
     const zona =
       (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
@@ -894,11 +895,12 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'SIGMA-PY-PR-01-F-09',
+      codigoDocumento: 'GLO-PY-PR-01-F-09',
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      agenteEvaluado: agente?.nombre ?? 'Sílice',
+      agenteEvaluado:
+        String(datos['agenteEvaluadoCorto'] ?? '').trim() || agente?.nombre || 'Sílice',
       empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
@@ -915,7 +917,7 @@ export class CadenasCustodiaService {
       lmp: ficha.limitePermisible ?? (datos['lmp'] != null ? String(datos['lmp']) : null),
       flujoEvaluacion:
         (datos['flujoEvaluacion'] as string | undefined) ??
-        (datos['flujoMuestreo'] != null ? `${datos['flujoMuestreo']} l/min` : '2.5 l/min'),
+        (datos['flujoMuestreo'] != null ? `${datos['flujoMuestreo']} L/min` : '2.5 L/min'),
       tiempoExposicion:
         (datos['tiempoExposicion'] as string | undefined) ??
         this._calcHorasExposicion(horaIni, horaFin),
@@ -951,7 +953,10 @@ export class CadenasCustodiaService {
       medidasControl: String(
         datos['medidasControl'] ?? datos['observaciones'] ?? ficha.notasCampo ?? '—',
       ),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista:
+        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+        (datos['monitorista'] as string | undefined) ??
+        null,
       firmas: firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -1247,35 +1252,67 @@ export class CadenasCustodiaService {
   private _armarTareasQuimico(
     datos: Record<string, unknown>,
     horarioDefault: string,
-    zonaDefault: string,
+    _zonaDefault: string,
   ): TareaQuimicoPdf[] {
+    const vacio = (s: string) => !s.trim() || s.trim() === '—' || s.trim() === '---' || s.trim() === '------';
+
+    const filaSinDatos = (row: Record<string, unknown>): boolean => {
+      const desc = String(row['descripcion'] ?? '').trim();
+      const hi = String(row['horaInicio'] ?? '').trim();
+      const hf = String(row['horaFin'] ?? '').trim();
+      return vacio(desc) && !hi && !hf;
+    };
+
+    const horaTarea = (row: Record<string, unknown>): string => {
+      if (filaSinDatos(row)) return '---';
+      const hi = String(row['horaInicio'] ?? '').trim();
+      const hf = String(row['horaFin'] ?? '').trim();
+      if (hi && hf) return `${hi} - ${hf}`;
+      const horaStored = String(row['hora'] ?? '').trim();
+      if (vacio(horaStored)) return '---';
+      if (horarioDefault && horaStored === horarioDefault) return '---';
+      return horaStored;
+    };
+
+    const ubicacionTarea = (row: Record<string, unknown>): string => {
+      if (filaSinDatos(row)) return '---';
+      const ub = String(row['ubicacion'] ?? '').trim();
+      return vacio(ub) ? '---' : ub;
+    };
+
+    const descripcionTarea = (row: Record<string, unknown>): string => {
+      const desc = String(row['descripcion'] ?? '').trim();
+      return vacio(desc) ? '---' : desc;
+    };
+
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
         const row = t as Record<string, unknown>;
         const numero = Number(row['numero'] ?? i + 1);
         const mayorTexto = String(row['mayorGeneracion'] ?? '').trim();
+        const esMayor = Boolean(row['esMayorGeneracion']) || mayorTexto === '✓' || mayorTexto === 'SI';
         return {
           numero,
-          hora: String(row['hora'] ?? horarioDefault),
-          descripcion: String(row['descripcion'] ?? '—'),
-          mayorGeneracion: mayorTexto && mayorTexto !== '✓' ? mayorTexto : '—',
-          ubicacion: String(row['ubicacion'] ?? zonaDefault),
+          hora: horaTarea(row),
+          descripcion: descripcionTarea(row),
+          mayorGeneracion: esMayor ? 'SI' : mayorTexto && !vacio(mayorTexto) ? mayorTexto : '---',
+          esMayorGeneracion: esMayor,
+          ubicacion: ubicacionTarea(row),
         };
       });
     }
 
     const descripcion = String(datos['descripcionTarea'] ?? '').trim();
-    const fuente = String(datos['fuenteExposicion'] ?? datos['fuenteRuido'] ?? datos['fuenteMaquina'] ?? '—');
     if (descripcion) {
       return [
         {
           numero: 1,
-          hora: horarioDefault,
+          hora: '---',
           descripcion,
-          mayorGeneracion: fuente,
+          mayorGeneracion: '---',
           esMayorGeneracion: false,
-          ubicacion: zonaDefault,
+          ubicacion: '---',
         },
       ];
     }
@@ -1283,11 +1320,11 @@ export class CadenasCustodiaService {
     return [
       {
         numero: 1,
-        hora: horarioDefault,
-        descripcion: '—',
-        mayorGeneracion: '—',
+        hora: '---',
+        descripcion: '---',
+        mayorGeneracion: '---',
         esMayorGeneracion: false,
-        ubicacion: zonaDefault,
+        ubicacion: '---',
       },
     ];
   }

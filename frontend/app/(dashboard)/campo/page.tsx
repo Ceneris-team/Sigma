@@ -315,6 +315,11 @@ function CampoPageContent() {
         router.push(`/campo/particulas-respirables${qs}`);
         return;
       }
+      if (ag?.nombre === 'Partículas Inhalables') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/particulas-inhalables${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Humos Metálicos') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/humos-metalicos${qs}`);
@@ -369,6 +374,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/particulas-respirables${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'particulas-inhalables') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/particulas-inhalables${qs}`);
       return;
     }
     if (slugAgenteUrl === 'humos-metalicos') {

@@ -139,6 +139,8 @@ function FichaCard({
               item.agenteNombre.toLowerCase().includes('silice') ||
               item.agenteNombre.toLowerCase().includes('partículas respirables') ||
               item.agenteNombre.toLowerCase().includes('particulas respirables') ||
+              item.agenteNombre.toLowerCase().includes('partículas inhalables') ||
+              item.agenteNombre.toLowerCase().includes('particulas inhalables') ||
               item.agenteNombre.toLowerCase().includes('humos') ||
               item.agenteNombre.toLowerCase().includes('gases') ||
               item.agenteNombre.toLowerCase().includes('sonomet')) && (

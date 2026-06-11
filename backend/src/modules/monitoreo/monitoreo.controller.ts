@@ -146,6 +146,20 @@ export class MonitoreoController {
     );
   }
 
+  @Get('particulas-inhalables/prefill')
+  prefillParticulasInhalables(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Partículas Inhalables',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
   @Post('fichas/silice')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
@@ -156,6 +170,13 @@ export class MonitoreoController {
   @Post('fichas/particulas-respirables')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Post('fichas/particulas-inhalables')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.siliceService.guardar(dto, usuarioId);
   }
