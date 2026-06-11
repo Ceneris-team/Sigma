@@ -53,6 +53,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Cronograma',
         subItems: [
           { label: 'Proyectos', href: '/cronograma' },
+          { label: 'Vista general', href: '/cronograma/vista-general' },
         ],
       },
     ],
@@ -177,6 +178,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     }
     if (href === '/cronograma/sedes') {
       return pathname === '/cronograma/sedes' || pathname.startsWith('/cronograma/sedes/');
+    }
+    if (href === '/cronograma/vista-general') {
+      return pathname === '/cronograma/vista-general';
     }
     if (href === '/personal') {
       return pathname === '/personal';

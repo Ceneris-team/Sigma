@@ -281,4 +281,26 @@ export class CronogramaController {
   ) {
     return this.cronogramaService.eliminarDiaDescanso(proyectoId, diaId);
   }
+
+  // ─── HU-20: Vista general de cronogramas ─────────────────────────────
+
+  @Get('proyectos/:proyectoId/cronograma-completo')
+  // @RequierePermiso('cronograma', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getConsolidado(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getConsolidadoByProyecto(proyectoId);
+  }
+
+  @Get('vista-general')
+  // @RequierePermiso('cronograma', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getVistaGeneral(
+    @Query('sedeId') sedeId?: string,
+    @Query('clienteId') clienteId?: string,
+  ) {
+    return this.cronogramaService.getConsolidadoProyectosActivos({
+      sedeId,
+      clienteId,
+    });
+  }
 }

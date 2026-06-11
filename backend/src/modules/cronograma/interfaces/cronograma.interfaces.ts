@@ -339,3 +339,96 @@ export interface EliminarDiaDescansoResponse {
   dias_restantes: number;
   proyectos_dias_descanso_count: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-20: Vista general del cronograma (consolidado)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Día individual (genérico) con info de régimen opcional.
+ * Se usa tanto para días de descanso, campo, traslado, inducción y gabinete
+ * cuando se consolidan para la vista Gantt.
+ */
+export interface DiaConsolidado {
+  id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'traslado' | 'induccion' | 'campo' | 'gabinete' | 'descanso';
+  notas: string | null;
+  regimen?: {
+    id: string;
+    codigo: string;
+    nombre: string;
+  } | null;
+}
+
+/**
+ * Bloque consolidado (mismo formato que BloqueProyectado).
+ */
+export interface BloqueConsolidado {
+  id: string;
+  tipo_bloque: 'traslado' | 'induccion' | 'campo' | 'gabinete';
+  fecha_inicio: string;
+  fecha_fin: string;
+  duracion_dias: number;
+}
+
+/**
+ * Resumen de tipos de días (HU-20: counts por categoría para tooltips).
+ */
+export interface ResumenDiasProyecto {
+  campo: number;
+  traslado: number;
+  induccion: number;
+  gabinete: number;
+  descanso: number;
+}
+
+/**
+ * Proyecto consolidado para vista general.
+ */
+export interface ProyectoConsolidado {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+  estado: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  sede: { id: string; nombre: string } | null;
+  cliente: { id: string; razon_social: string } | null;
+  bloques: BloqueConsolidado[];
+  dias: DiaConsolidado[];
+  resumen_dias: ResumenDiasProyecto;
+}
+
+/**
+ * Respuesta de getConsolidadoByProyecto.
+ */
+export interface ConsolidadoProyectoResponse {
+  proyecto: ProyectoConsolidado;
+  fecha_consulta: string;
+}
+
+/**
+ * Item de solapamiento detectado entre dos proyectos.
+ */
+export interface SolapamientoItem {
+  proyecto_a_id: string;
+  proyecto_a_nombre: string;
+  proyecto_b_id: string;
+  proyecto_b_nombre: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  dias_solapados: number;
+  proyectos_involucrados: string[];
+}
+
+/**
+ * Respuesta de getConsolidadoProyectosActivos (HU-20).
+ */
+export interface VistaGeneralResponse {
+  rango: { fecha_min: string; fecha_max: string };
+  total_proyectos: number;
+  proyectos: ProyectoConsolidado[];
+  solapamientos: SolapamientoItem[];
+  generado_en: string;
+}
