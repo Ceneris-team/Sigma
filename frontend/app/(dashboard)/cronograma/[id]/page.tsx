@@ -29,6 +29,7 @@ import {
   IconX,
   IconTrash,
   IconReportAnalytics,
+  IconBed,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
@@ -126,6 +127,34 @@ interface DiaGabineteItem {
   fecha: string;        // 'YYYY-MM-DD'
   tipo_dia: 'gabinete';
   notas: string | null;
+}
+
+// ── HU-19: régimen laboral (catálogo 14x7, 21x7, etc.) ──
+interface RegimenLaboral {
+  id: string;
+  codigo: string;
+  nombre: string;
+  dias_trabajo: number;
+  dias_descanso: number;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+// ── HU-19: día de descanso individual registrado en cronograma_dias ──
+interface DiaDescansoItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'descanso';
+  notas: string | null;
+  regimen_id: string | null;
+  regimen: {
+    id: string;
+    codigo: string;
+    nombre: string;
+    dias_trabajo: number;
+    dias_descanso: number;
+  } | null;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -360,6 +389,20 @@ export default function DetalleProyectoPage({
   const [errorGabinete, setErrorGabinete] = useState('');
   const [exitoGabinete, setExitoGabinete] = useState('');
   const [gabineteCountBackend, setGabineteCountBackend] = useState<number | null>(null);
+
+  // ── HU-19: estado del modal de días de descanso (régimen) ──
+  const [modalDescansoAbierto, setModalDescansoAbierto] = useState(false);
+  const [diasDescansoRegistrados, setDiasDescansoRegistrados] = useState<DiaDescansoItem[]>([]);
+  const [cargandoDescansos, setCargandoDescansos] = useState(false);
+  const [nuevaFechaDescanso, setNuevaFechaDescanso] = useState('');
+  const [regimenSeleccionado, setRegimenSeleccionado] = useState<string>('');
+  const [nuevoComentarioDescanso, setNuevoComentarioDescanso] = useState('');
+  const [guardandoDescansos, setGuardandoDescansos] = useState(false);
+  const [errorDescanso, setErrorDescanso] = useState('');
+  const [exitoDescanso, setExitoDescanso] = useState('');
+  const [descansoCountBackend, setDescansoCountBackend] = useState<number | null>(null);
+  const [regimenes, setRegimenes] = useState<RegimenLaboral[]>([]);
+  const [cargandoRegimenes, setCargandoRegimenes] = useState(false);
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -1045,6 +1088,152 @@ export default function DetalleProyectoPage({
     }
   }, [proyectoId]);
 
+  // ── HU-19: funciones para gestionar días de descanso (régimen) ──
+
+  const cargarRegimenes = useCallback(async () => {
+    setCargandoRegimenes(true);
+    try {
+      const res = await fetch(`${API}/cronograma/regimenes-laborales`, {
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Error al cargar regimenes');
+      const data = await res.json() as RegimenLaboral[];
+      setRegimenes(data);
+    } catch {
+      setRegimenes([]);
+    } finally {
+      setCargandoRegimenes(false);
+    }
+  }, []);
+
+  const cargarDiasDescanso = useCallback(async () => {
+    setCargandoDescansos(true);
+    setErrorDescanso('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-descanso`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorDescanso(msg ?? 'Error al cargar días de descanso.');
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaDescansoItem[];
+        total: number;
+        proyectos_dias_descanso_count: number;
+      };
+      setDiasDescansoRegistrados(data.dias ?? []);
+      setDescansoCountBackend(data.proyectos_dias_descanso_count);
+    } catch {
+      setErrorDescanso('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoDescansos(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalDescansoAbierto) {
+      void cargarDiasDescanso();
+      void cargarRegimenes();
+      setNuevaFechaDescanso('');
+      setRegimenSeleccionado('');
+      setNuevoComentarioDescanso('');
+      setErrorDescanso('');
+      setExitoDescanso('');
+    }
+  }, [modalDescansoAbierto, cargarDiasDescanso, cargarRegimenes]);
+
+  const handleAgregarFechaDescanso = useCallback(async () => {
+    if (!nuevaFechaDescanso) {
+      setErrorDescanso('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaDescanso < proyecto.fechaInicio || nuevaFechaDescanso > proyecto.fechaFin) {
+        setErrorDescanso(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoDescansos(true);
+    setErrorDescanso('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-descanso`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaDescanso],
+          regimenId: regimenSeleccionado || undefined,
+          notas: nuevoComentarioDescanso || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorDescanso(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaDescansoItem[];
+        proyectos_dias_descanso_count: number;
+      };
+      setDiasDescansoRegistrados(data.dias);
+      setDescansoCountBackend(data.proyectos_dias_descanso_count);
+      if (data.duplicados.length > 0) {
+        setExitoDescanso(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoDescanso(`Día de descanso registrado correctamente.`);
+      }
+      setNuevaFechaDescanso('');
+      setRegimenSeleccionado('');
+      setNuevoComentarioDescanso('');
+    } catch {
+      setErrorDescanso('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoDescansos(false);
+    }
+  }, [nuevaFechaDescanso, regimenSeleccionado, nuevoComentarioDescanso, proyecto, proyectoId]);
+
+  const handleEliminarDiaDescanso = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de descanso?')) return;
+    setGuardandoDescansos(true);
+    setErrorDescanso('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-descanso/${diaId}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorDescanso(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+        proyectos_dias_descanso_count: number;
+      };
+      setDiasDescansoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setDescansoCountBackend(data.proyectos_dias_descanso_count);
+      setExitoDescanso('Día de descanso eliminado.');
+    } catch {
+      setErrorDescanso('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoDescansos(false);
+    }
+  }, [proyectoId]);
+
   const handleGuardarBloques = async () => {
     setErrorBloques('');
     setExitoBloques('');
@@ -1563,7 +1752,7 @@ export default function DetalleProyectoPage({
             </div>
           )}
 
-          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2 ${editandoBloques ? 'opacity-90' : ''}`}>
+          <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 ${editandoBloques ? 'opacity-90' : ''}`}>
             <TarjetaBloque
               icon={IconTruck}
               titulo="Traslado"
@@ -1624,6 +1813,21 @@ export default function DetalleProyectoPage({
               colorIcon="text-amber-500"
               colorBg="bg-amber-50 dark:bg-amber-950/20"
               onClick={editandoBloques ? undefined : () => router.push(`/cronograma/${proyectoId}/dias-campo`)}
+            />
+
+            <TarjetaBloque
+              icon={IconBed}
+              titulo="Descanso"
+              descripcion={`${descansoCountBackend ?? 0} día(s) de descanso registrados`}
+              bloqueado={!cronogramaActivado || editandoBloques}
+              motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
+              colorIcon="text-green-600 dark:text-green-400"
+              colorBg="bg-green-50 dark:bg-green-950/20"
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalDescansoAbierto(true)
+              }
             />
           </div>
         </div>
@@ -2162,6 +2366,182 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalTrasladoAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HU-19: Modal de días de descanso (régimen laboral) ────────── */}
+      {modalDescansoAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalDescansoAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconBed size={15} className="text-green-600 dark:text-green-400" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Registrar días de descanso
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalDescansoAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                Registra fechas específicas de descanso del personal según su régimen laboral.
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {descansoCountBackend !== null && (
+                  <span className="ml-1">
+                    Total registrados: <strong>{descansoCountBackend}</strong>.
+                  </span>
+                )}
+              </p>
+
+              {exitoDescanso && (
+                <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoDescanso}
+                </div>
+              )}
+              {errorDescanso && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorDescanso}
+                </div>
+              )}
+
+              {/* Form para agregar nueva fecha */}
+              <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Nueva fecha de descanso
+                  </label>
+                  <input
+                    type="date"
+                    value={nuevaFechaDescanso}
+                    min={proyecto?.fechaInicio ?? ''}
+                    max={proyecto?.fechaFin ?? ''}
+                    onChange={(e) => setNuevaFechaDescanso(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Régimen laboral (opcional)
+                  </label>
+                  <select
+                    value={regimenSeleccionado}
+                    onChange={(e) => setRegimenSeleccionado(e.target.value)}
+                    disabled={cargandoRegimenes}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50"
+                  >
+                    <option value="">— Sin régimen (manual) —</option>
+                    {regimenes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.codigo} · {r.dias_trabajo} trabajo / {r.dias_descanso} descanso
+                      </option>
+                    ))}
+                  </select>
+                  {regimenSeleccionado && (
+                    <p className="text-[10px] text-gray-500 dark:text-[#5a7a95] mt-1 italic">
+                      {regimenes.find((r) => r.id === regimenSeleccionado)?.descripcion}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Comentario (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={nuevoComentarioDescanso}
+                    onChange={(e) => setNuevoComentarioDescanso(e.target.value)}
+                    placeholder="Ej. Turno noche, descanso largo, etc."
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaDescanso()}
+                  disabled={guardandoDescansos || !nuevaFechaDescanso}
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoDescansos ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                  Agregar día
+                </button>
+              </div>
+
+              {/* Lista de días registrados */}
+              <div>
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                  Días registrados ({diasDescansoRegistrados.length})
+                </p>
+                {cargandoDescansos ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-gray-400 text-[11px]">
+                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                  </div>
+                ) : diasDescansoRegistrados.length === 0 ? (
+                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                    Aún no hay días de descanso registrados.
+                  </div>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {diasDescansoRegistrados.map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center gap-2 p-2.5 rounded-lg border border-green-200/60 dark:border-green-800/40 bg-green-50/40 dark:bg-green-950/20"
+                      >
+                        <IconBed size={13} className="text-green-600 dark:text-green-400 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                              {fmt(d.fecha)}
+                            </p>
+                            {d.regimen && (
+                              <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
+                                {d.regimen.codigo}
+                              </span>
+                            )}
+                          </div>
+                          {d.notas && (
+                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                              {d.notas}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarDiaDescanso(d.id)}
+                          disabled={guardandoDescansos}
+                          className="text-red-500 hover:text-red-600 dark:text-red-400 p-1 disabled:opacity-50"
+                          title="Eliminar"
+                        >
+                          <IconTrash size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setModalDescansoAbierto(false)}
                 className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar

@@ -265,3 +265,77 @@ export interface EliminarDiaGabineteResponse {
   dias_restantes: number;
   proyectos_dias_gabinete_count: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-19: Días de descanso por régimen laboral
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Representa un régimen laboral (HU-19).
+ * Define el ciclo de trabajo/descanso de los trabajadores
+ * (ej. 14x7 = 14 días de trabajo + 7 días de descanso).
+ */
+export interface RegimenLaboral {
+  id: string;
+  codigo: string;             // ej. "14x7", "21x7", "manual"
+  nombre: string;             // ej. "Régimen 14x7"
+  dias_trabajo: number;
+  dias_descanso: number;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+/**
+ * Representa un día de descanso ya persistido en cronograma_dias.
+ * Los descansos se asocian opcionalmente a un régimen laboral.
+ */
+export interface DiaDescansoRegistrado {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'descanso';
+  notas: string | null;
+  registrado_por: string | null;
+  regimen_id: string | null;
+  regimen: {
+    id: string;
+    codigo: string;
+    nombre: string;
+    dias_trabajo: number;
+    dias_descanso: number;
+  } | null;
+  created_at: string;
+}
+
+/**
+ * Resultado del bulk-insert de días de descanso.
+ */
+export interface RegistrarDiasDescansoResponse {
+  insertados: number;
+  duplicados: string[];
+  dias: DiaDescansoRegistrado[];
+  proyectos_dias_descanso_count: number;
+}
+
+/**
+ * Respuesta del GET de días de descanso de un proyecto.
+ */
+export interface ListaDiasDescansoResponse {
+  proyecto_id: string;
+  total: number;
+  dias: DiaDescansoRegistrado[];
+  proyectos_dias_descanso_count: number;
+}
+
+/**
+ * Respuesta del DELETE de un día de descanso.
+ */
+export interface EliminarDiaDescansoResponse {
+  message: string;
+  dia_eliminado: {
+    id: string;
+    fecha: string;
+  };
+  dias_restantes: number;
+  proyectos_dias_descanso_count: number;
+}
