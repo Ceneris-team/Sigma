@@ -213,3 +213,55 @@ export interface EliminarDiaInduccionResponse {
   dias_restantes: number;
   proyectos_dias_induccion_count: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HU-18: Días de gabinete (fechas específicas)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Representa un día de gabinete ya persistido en cronograma_dias.
+ * Corresponde al procesamiento post-campo: análisis de datos y
+ * elaboración de informes técnicos.
+ */
+export interface DiaGabineteRegistrado {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'gabinete';
+  notas: string | null;
+  registrado_por: string | null;
+  created_at: string;
+}
+
+/**
+ * Resultado del bulk-insert de días de gabinete.
+ */
+export interface RegistrarDiasGabineteResponse {
+  insertados: number;
+  duplicados: string[];
+  dias: DiaGabineteRegistrado[];
+  proyectos_dias_gabinete_count: number;
+}
+
+/**
+ * Respuesta del GET de días de gabinete de un proyecto.
+ */
+export interface ListaDiasGabineteResponse {
+  proyecto_id: string;
+  total: number;
+  dias: DiaGabineteRegistrado[];
+  proyectos_dias_gabinete_count: number;
+}
+
+/**
+ * Respuesta del DELETE de un día de gabinete.
+ */
+export interface EliminarDiaGabineteResponse {
+  message: string;
+  dia_eliminado: {
+    id: string;
+    fecha: string;
+  };
+  dias_restantes: number;
+  proyectos_dias_gabinete_count: number;
+}

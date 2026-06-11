@@ -28,6 +28,7 @@ import {
   IconStar,
   IconX,
   IconTrash,
+  IconReportAnalytics,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
@@ -115,6 +116,15 @@ interface DiaInduccionItem {
   proyecto_id: string;
   fecha: string;        // 'YYYY-MM-DD'
   tipo_dia: 'induccion';
+  notas: string | null;
+}
+
+// ── HU-18: día de gabinete individual registrado en cronograma_dias ──
+interface DiaGabineteItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'gabinete';
   notas: string | null;
 }
 
@@ -339,6 +349,17 @@ export default function DetalleProyectoPage({
   const [errorInduccion, setErrorInduccion] = useState('');
   const [exitoInduccion, setExitoInduccion] = useState('');
   const [induccionCountBackend, setInduccionCountBackend] = useState<number | null>(null);
+
+  // ── HU-18: estado del modal de días de gabinete individuales ──
+  const [modalGabineteAbierto, setModalGabineteAbierto] = useState(false);
+  const [diasGabineteRegistrados, setDiasGabineteRegistrados] = useState<DiaGabineteItem[]>([]);
+  const [cargandoGabinetes, setCargandoGabinetes] = useState(false);
+  const [nuevaFechaGabinete, setNuevaFechaGabinete] = useState('');
+  const [nuevoComentarioGabinete, setNuevoComentarioGabinete] = useState('');
+  const [guardandoGabinetes, setGuardandoGabinetes] = useState(false);
+  const [errorGabinete, setErrorGabinete] = useState('');
+  const [exitoGabinete, setExitoGabinete] = useState('');
+  const [gabineteCountBackend, setGabineteCountBackend] = useState<number | null>(null);
 
   const switchRecurso = useCallback((seccion: 'equipos' | 'personal') => {
     if (seccion === activeRecurso) return;
@@ -898,6 +919,132 @@ export default function DetalleProyectoPage({
     }
   }, [proyectoId]);
 
+  // ── HU-18: funciones para gestionar días de gabinete individuales ──
+
+  const cargarDiasGabinete = useCallback(async () => {
+    setCargandoGabinetes(true);
+    setErrorGabinete('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-gabinete`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorGabinete(msg ?? 'Error al cargar días de gabinete.');
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaGabineteItem[];
+        total: number;
+        proyectos_dias_gabinete_count: number;
+      };
+      setDiasGabineteRegistrados(data.dias ?? []);
+      setGabineteCountBackend(data.proyectos_dias_gabinete_count);
+    } catch {
+      setErrorGabinete('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoGabinetes(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalGabineteAbierto) {
+      void cargarDiasGabinete();
+      setNuevaFechaGabinete('');
+      setNuevoComentarioGabinete('');
+      setErrorGabinete('');
+      setExitoGabinete('');
+    }
+  }, [modalGabineteAbierto, cargarDiasGabinete]);
+
+  const handleAgregarFechaGabinete = useCallback(async () => {
+    if (!nuevaFechaGabinete) {
+      setErrorGabinete('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaGabinete < proyecto.fechaInicio || nuevaFechaGabinete > proyecto.fechaFin) {
+        setErrorGabinete(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoGabinetes(true);
+    setErrorGabinete('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-gabinete`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaGabinete],
+          notas: nuevoComentarioGabinete || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorGabinete(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaGabineteItem[];
+        proyectos_dias_gabinete_count: number;
+      };
+      setDiasGabineteRegistrados(data.dias);
+      setGabineteCountBackend(data.proyectos_dias_gabinete_count);
+      if (data.duplicados.length > 0) {
+        setExitoGabinete(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoGabinete(`Día de gabinete registrado correctamente.`);
+      }
+      setNuevaFechaGabinete('');
+      setNuevoComentarioGabinete('');
+    } catch {
+      setErrorGabinete('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoGabinetes(false);
+    }
+  }, [nuevaFechaGabinete, nuevoComentarioGabinete, proyecto, proyectoId]);
+
+  const handleEliminarDiaGabinete = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de gabinete?')) return;
+    setGuardandoGabinetes(true);
+    setErrorGabinete('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-gabinete/${diaId}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorGabinete(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+        proyectos_dias_gabinete_count: number;
+      };
+      setDiasGabineteRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setGabineteCountBackend(data.proyectos_dias_gabinete_count);
+      setExitoGabinete('Día de gabinete eliminado.');
+    } catch {
+      setErrorGabinete('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoGabinetes(false);
+    }
+  }, [proyectoId]);
+
   const handleGuardarBloques = async () => {
     setErrorBloques('');
     setExitoBloques('');
@@ -1448,6 +1595,21 @@ export default function DetalleProyectoPage({
                 editandoBloques || !cronogramaActivado
                   ? undefined
                   : () => setModalInduccionAbierto(true)
+              }
+            />
+
+            <TarjetaBloque
+              icon={IconReportAnalytics}
+              titulo="Gabinete"
+              descripcion={`${gabineteCountBackend ?? 0} día(s) registrados para este proyecto`}
+              bloqueado={!cronogramaActivado || editandoBloques}
+              motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
+              colorIcon="text-gray-600 dark:text-gray-400"
+              colorBg="bg-gray-100 dark:bg-gray-800/30"
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalGabineteAbierto(true)
               }
             />
 
@@ -2146,6 +2308,153 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalInduccionAbierto(false)}
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HU-18: Modal de días de gabinete individuales ────────────────── */}
+      {modalGabineteAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalGabineteAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconReportAnalytics size={15} className="text-gray-500" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Registrar días de gabinete
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalGabineteAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                Registra fechas específicas para trabajo de gabinete (análisis de datos y elaboración de informes técnicos).
+                Estos días se registran <strong>después de los días de campo</strong>, como parte final del proceso operativo.
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {gabineteCountBackend !== null && (
+                  <span className="ml-1">
+                    Total registrados: <strong>{gabineteCountBackend}</strong>.
+                  </span>
+                )}
+              </p>
+
+              {exitoGabinete && (
+                <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoGabinete}
+                </div>
+              )}
+              {errorGabinete && (
+                <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorGabinete}
+                </div>
+              )}
+
+              {/* Form para agregar nueva fecha */}
+              <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Nueva fecha de gabinete
+                  </label>
+                  <input
+                    type="date"
+                    value={nuevaFechaGabinete}
+                    min={proyecto?.fechaInicio ?? ''}
+                    max={proyecto?.fechaFin ?? ''}
+                    onChange={(e) => setNuevaFechaGabinete(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    Comentario (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={nuevoComentarioGabinete}
+                    onChange={(e) => setNuevoComentarioGabinete(e.target.value)}
+                    placeholder="Ej. Análisis de datos, elaboración de informe"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaGabinete()}
+                  disabled={guardandoGabinetes || !nuevaFechaGabinete}
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-800 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoGabinetes ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                  Agregar día
+                </button>
+              </div>
+
+              {/* Lista de días registrados */}
+              <div>
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                  Días registrados ({diasGabineteRegistrados.length})
+                </p>
+                {cargandoGabinetes ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-gray-400 text-[11px]">
+                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                  </div>
+                ) : diasGabineteRegistrados.length === 0 ? (
+                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                    Aún no hay días de gabinete registrados.
+                  </div>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {diasGabineteRegistrados.map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center gap-2 p-2.5 rounded-lg border border-gray-300/60 dark:border-gray-600/40 bg-gray-100/50 dark:bg-gray-800/30"
+                      >
+                        <IconReportAnalytics size={13} className="text-gray-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                            {fmt(d.fecha)}
+                          </p>
+                          {d.notas && (
+                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                              {d.notas}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminarDiaGabinete(d.id)}
+                          disabled={guardandoGabinetes}
+                          className="text-red-500 hover:text-red-600 dark:text-red-400 p-1 disabled:opacity-50"
+                          title="Eliminar"
+                        >
+                          <IconTrash size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setModalGabineteAbierto(false)}
                 className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
