@@ -1,11 +1,12 @@
 'use client';
 
+import { Suspense } from 'react';
 import { FactoresDisergonomicosCampoForm } from '../components/FactoresDisergonomicosCampoForm';
 
 export default function FactoresDisergonomicosPage() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#071525]">
+    <Suspense fallback={<div className="p-8 text-center text-gray-400">Cargando...</div>}>
       <FactoresDisergonomicosCampoForm />
-    </div>
+    </Suspense>
   );
 }
