@@ -41,7 +41,10 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   if (n.includes('humos metalicos') || n.includes('humos met')) {
     return 'humos_metalicos';
   }
-  if (n === 'gases' || (n.includes('gases') && !n.includes('cov'))) {
+  if (n.includes('cov')) {
+    return 'gases';
+  }
+  if (n === 'gases' || n.includes('gases')) {
     return 'gases';
   }
   if (n.includes('biolog')) {

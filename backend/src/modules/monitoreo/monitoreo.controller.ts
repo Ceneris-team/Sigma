@@ -209,9 +209,15 @@ export class MonitoreoController {
   prefillGases(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
+    @Query('agente') agente: string | undefined,
     @Request() req: any,
   ) {
-    return this.gasesService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.gasesService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+      agente,
+    );
   }
 
   @Post('fichas/gases')

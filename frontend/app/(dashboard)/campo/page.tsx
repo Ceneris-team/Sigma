@@ -330,6 +330,13 @@ function CampoPageContent() {
         router.push(`/campo/gases${qs}`);
         return;
       }
+      if (ag?.nombre === 'COV') {
+        const params = new URLSearchParams();
+        if (proyectoId) params.set('proyecto_id', proyectoId);
+        params.set('agente', 'cov');
+        router.push(`/campo/gases?${params}`);
+        return;
+      }
       if (ag?.nombre === 'Biológicos') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/biologicos${qs}`);
@@ -397,6 +404,14 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/gases${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'cov') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const params = new URLSearchParams();
+      if (proyectoId) params.set('proyecto_id', proyectoId);
+      params.set('agente', 'cov');
+      router.push(`/campo/gases?${params}`);
       return;
     }
     if (slugAgenteUrl === 'biologicos') {

@@ -110,7 +110,7 @@ export function BiologicosCampoForm() {
       setDni(data.trabajador.dni);
       setNombre(data.trabajador.nombre);
       setPuesto(data.trabajador.puesto ?? '');
-      if (!area.trim()) setArea(data.trabajador.area ?? '');
+      setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
     }
   }, []);
 

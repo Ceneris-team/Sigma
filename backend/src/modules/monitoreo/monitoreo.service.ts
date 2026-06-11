@@ -469,6 +469,16 @@ export class MonitoreoService {
       { header: 'Ventilación', key: 'ventilacion', width: 36 },
       { header: 'Descripción ambiente', key: 'descripcionAmbiente', width: 36 },
       { header: 'Desinfección', key: 'detallesDesinfeccion', width: 36 },
+      { header: 'Hora inicio mon.', key: 'horaMonitoreoInicio', width: 12 },
+      { header: 'Hora fin mon.', key: 'horaMonitoreoFin', width: 12 },
+      { header: 'Agentes medidos', key: 'filasAgentesGases', width: 40 },
+      { header: 'Material evaluado', key: 'materialCompuesto', width: 28 },
+      { header: 'Frecuencia uso', key: 'frecuenciaTiempoUso', width: 18 },
+      { header: 'Ubicación monitoreo', key: 'ubicacionMonitoreo', width: 24 },
+      { header: 'Tareas en monitoreo', key: 'descripcionTareasMonitoreo', width: 36 },
+      { header: 'Duración/frec. tarea', key: 'duracionFrecuenciaTarea', width: 20 },
+      { header: 'Actividades puesto', key: 'descripcionActividadesPuesto', width: 36 },
+      { header: 'Área/zona trabajo', key: 'descripcionAreaZona', width: 36 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -530,6 +540,20 @@ export class MonitoreoService {
         plantilla === 'humos_metalicos' ||
         plantilla === 'biologicos';
 
+      const filasGasesRaw = datos['filasAgentes'];
+      const filasAgentesGasesTexto = Array.isArray(filasGasesRaw)
+        ? filasGasesRaw
+            .map((f) => {
+              const row = f as Record<string, unknown>;
+              const ag = String(row['agenteEvaluado'] ?? '').trim();
+              const res = String(row['resultado'] ?? '').trim();
+              if (!ag && !res) return '';
+              return `${ag}: ${res}`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
       const muestrasBioRaw = datos['muestras'];
       const muestrasBiologicosTexto = Array.isArray(muestrasBioRaw)
         ? muestrasBioRaw
@@ -589,6 +613,16 @@ export class MonitoreoService {
         ventilacion: String(datos['ventilacion'] ?? '—'),
         descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
         detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
+        horaMonitoreoInicio: String(datos['horaMonitoreoInicio'] ?? '—').slice(0, 5),
+        horaMonitoreoFin: String(datos['horaMonitoreoFin'] ?? '—').slice(0, 5),
+        filasAgentesGases: filasAgentesGasesTexto || '—',
+        materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
+        frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
+        ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? datos['ubicacion'] ?? '—'),
+        descripcionTareasMonitoreo: String(datos['descripcionTareasMonitoreo'] ?? '—'),
+        duracionFrecuenciaTarea: String(datos['duracionFrecuenciaTarea'] ?? '—'),
+        descripcionActividadesPuesto: String(datos['descripcionActividadesPuesto'] ?? '—'),
+        descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
         estado: r.estado,
       });
     }
