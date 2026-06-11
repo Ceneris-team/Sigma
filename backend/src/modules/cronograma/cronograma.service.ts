@@ -15,7 +15,7 @@ import {
   proyectoSustentos,
   proyectosHistorial,
 } from '../../db/schema';
-import { and, eq, inArray, desc } from 'drizzle-orm';
+import { and, eq, inArray, desc, sql } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
@@ -23,20 +23,25 @@ import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
+import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
 import {
   BloqueProyectado,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaGabineteRegistrado,
   DiaInduccionRegistrado,
   DiaTrasladoRegistrado,
   EliminarDiaCampoResponse,
+  EliminarDiaGabineteResponse,
   EliminarDiaInduccionResponse,
   EliminarDiaTrasladoResponse,
   ListaDiasCampoResponse,
+  ListaDiasGabineteResponse,
   ListaDiasInduccionResponse,
   ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
   RegistrarDiasCampoResponse,
+  RegistrarDiasGabineteResponse,
   RegistrarDiasInduccionResponse,
   RegistrarDiasTrasladoResponse,
   TipoBloque,
@@ -1372,6 +1377,246 @@ export class CronogramaService {
       },
       dias_restantes: diasRestantes.length,
       proyectos_dias_induccion_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-18
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaGabinete(row: typeof cronogramaDias.$inferSelect): DiaGabineteRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'gabinete',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'gabinete' de un proyecto, ordenados por fecha.
+   */
+  private async fetchDiasGabinete(proyectoId: string): Promise<DiaGabineteRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaGabinete(f));
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_gabinete (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'gabinete'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   * Usa SQL raw porque el schema TS de proyectos no declara la columna
+   * (vive solo en BD vía migración).
+   */
+  private async sincronizarConteoGabinete(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      );
+    const total = result.length;
+    await db.execute(
+      sql`UPDATE proyectos SET dias_gabinete = ${total}, updated_at = now() WHERE id = ${proyectoId}`,
+    );
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Registrar días de gabinete (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-gabinete
+   *
+   * Registra uno o varios días de tipo 'gabinete'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'gabinete' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_gabinete con el nuevo conteo
+   *
+   * Por convención estos días se registran DESPUÉS de los días de campo,
+   * como parte del cierre operativo (análisis y elaboración de informes).
+   */
+  async registrarDiasGabinete(
+    proyectoId: string,
+    dto: RegistrarDiasGabineteDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasGabineteResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'gabinete' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+    const diasActualizados = await this.fetchDiasGabinete(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Listar días de gabinete
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-gabinete
+   *
+   * Lista todos los días registrados como tipo 'gabinete', ordenados por fecha asc.
+   */
+  async getDiasGabinete(proyectoId: string): Promise<ListaDiasGabineteResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasGabinete(proyectoId);
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Eliminar un día de gabinete
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-gabinete/:diaId
+   *
+   * Elimina un día de gabinete por su UUID.
+   * Solo elimina días de tipo 'gabinete' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaGabinete(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaGabineteResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de gabinete con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+    const diasRestantes = await this.fetchDiasGabinete(proyectoId);
+
+    return {
+      message: `Día de gabinete ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_gabinete_count: proyectosCount,
     };
   }
 }

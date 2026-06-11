@@ -23,6 +23,7 @@ import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
+import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
 
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -199,5 +200,40 @@ export class CronogramaController {
     @Param('diaId', ParseUUIDPipe) diaId: string,
   ) {
     return this.cronogramaService.eliminarDiaInduccion(proyectoId, diaId);
+  }
+
+  // ─── HU-18: Registrar días de gabinete (bulk) ──────────────────────────────
+
+  @Post('proyectos/:proyectoId/dias-gabinete')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasGabinete(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasGabineteDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasGabinete(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-18: Listar días de gabinete ────────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-gabinete')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasGabinete(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasGabinete(proyectoId);
+  }
+
+  // ─── HU-18: Eliminar un día de gabinete ────────────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-gabinete/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaGabinete(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaGabinete(proyectoId, diaId);
   }
 }
