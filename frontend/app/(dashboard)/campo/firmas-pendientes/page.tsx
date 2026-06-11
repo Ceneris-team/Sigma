@@ -143,6 +143,7 @@ function FichaCard({
               item.agenteNombre.toLowerCase().includes('particulas inhalables') ||
               item.agenteNombre.toLowerCase().includes('humos') ||
               item.agenteNombre.toLowerCase().includes('gases') ||
+              item.agenteNombre.toLowerCase().includes('biolog') ||
               item.agenteNombre.toLowerCase().includes('sonomet')) && (
               <RolBadge rol="monitorista" firma={item.firmas.monitorista} />
             )}

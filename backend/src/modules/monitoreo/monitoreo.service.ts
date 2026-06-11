@@ -35,6 +35,7 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import {
   plantillaFichaCampoPorAgente,
   requiereFirmaMonitoristaPlantilla,
+  type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
@@ -463,6 +464,11 @@ export class MonitoreoService {
       { header: 'Unidad', key: 'unidad', width: 10 },
       { header: 'Supera LMP', key: 'supera', width: 12 },
       { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
+      { header: 'Zona evaluada', key: 'zonaEvaluada', width: 28 },
+      { header: 'Muestras biológicos', key: 'muestrasBiologicos', width: 48 },
+      { header: 'Ventilación', key: 'ventilacion', width: 36 },
+      { header: 'Descripción ambiente', key: 'descripcionAmbiente', width: 36 },
+      { header: 'Desinfección', key: 'detallesDesinfeccion', width: 36 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -520,7 +526,29 @@ export class MonitoreoService {
 
       const plantilla = plantillaFichaCampoPorAgente(r.agenteNombre ?? '');
       const sinMedicionesCampo =
-        plantilla === 'agentes_quimicos' || plantilla === 'humos_metalicos';
+        plantilla === 'agentes_quimicos' ||
+        plantilla === 'humos_metalicos' ||
+        plantilla === 'biologicos';
+
+      const muestrasBioRaw = datos['muestras'];
+      const muestrasBiologicosTexto = Array.isArray(muestrasBioRaw)
+        ? muestrasBioRaw
+            .map((m) => {
+              const row = m as Record<string, unknown>;
+              const n = String(row['numero'] ?? '').padStart(2, '0');
+              const cant = row['cantidad'] ?? '';
+              const hora = row['hora'] ?? '';
+              const tipo = row['tipoMuestreo'] ?? '';
+              const cod = row['codigoMuestra'] ?? '';
+              const agentes: string[] = [];
+              if (row['eColi']) agentes.push('E.Coli');
+              if (row['salmonella']) agentes.push('Salmonella');
+              const ag = agentes.length ? ` [${agentes.join(', ')}]` : '';
+              return `${n}: cant ${cant} ${hora} ${tipo} ${cod}${ag}`.trim();
+            })
+            .filter((s) => s.replace(/^0\d: cant\s*---/, '').length > 4)
+            .join(' | ')
+        : '';
 
       sheet.addRow({
         seq,
@@ -556,6 +584,11 @@ export class MonitoreoService {
         unidad: r.unidad,
         supera: r.superaLimite ? 'Sí' : 'No',
         extra: extraParts.length ? extraParts.join(' | ') : '—',
+        zonaEvaluada: String(datos['zonaEvaluada'] ?? r.puntoMonitoreo ?? '—'),
+        muestrasBiologicos: muestrasBiologicosTexto || '—',
+        ventilacion: String(datos['ventilacion'] ?? '—'),
+        descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
+        detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
         estado: r.estado,
       });
     }
@@ -1089,12 +1122,23 @@ export class MonitoreoService {
     }
   }
 
+  private colaboradorNoAplicaEnFicha(
+    plantilla: PlantillaFichaCampo | null,
+    datosAgente?: Record<string, unknown>,
+  ): boolean {
+    if (plantilla === 'sonometria') return true;
+    if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
+    return false;
+  }
+
   private calcularEstadoCaptura(
     firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
     agenteNombre?: string,
+    datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
     const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
@@ -1104,24 +1148,32 @@ export class MonitoreoService {
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
     let completo: boolean;
-    if (plantilla === 'sonometria') completo = capS && capM;
+    if (sinColaborador && requiereMonitorista) completo = capS && capM;
+    else if (sinColaborador) completo = capS;
     else if (requiereMonitorista) completo = capT && capS && capM;
     else completo = capT && capS;
     if (completo) return 'capturada' as const;
-    if (capT || capS || (requiereMonitorista && capM)) return 'parcial' as const;
+    if (sinColaborador) {
+      if (capS || (requiereMonitorista && capM)) return 'parcial' as const;
+    } else if (capT || capS || (requiereMonitorista && capM)) {
+      return 'parcial' as const;
+    }
     return 'pendiente' as const;
   }
 
   private firmasCompletasParaAgente(
     capturadas: { rol: string }[],
     agenteNombre?: string,
+    datosAgente?: Record<string, unknown>,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
     const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const roles = new Set(capturadas.map((f) => f.rol));
-    if (plantilla === 'sonometria') {
+    if (sinColaborador && requiereMonitorista) {
       return roles.has('soma') && roles.has('monitorista');
     }
+    if (sinColaborador) return roles.has('soma');
     const base = roles.has('trabajador_evaluado') && roles.has('soma');
     return requiereMonitorista ? base && roles.has('monitorista') : base;
   }
@@ -1151,6 +1203,7 @@ export class MonitoreoService {
         horaFin: fichasMonitoreo.horaFin,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
         estadoFicha: fichasMonitoreo.estado,
         fichaCreada: fichasMonitoreo.createdAt,
         proyectoCodigo: proyectos.codigo,
@@ -1204,6 +1257,7 @@ export class MonitoreoService {
 
     const items = fichas.map((f) => {
       const firmas = firmasPorFicha.get(f.fichaId) ?? {};
+      const datosAgente = (f.datosAgente ?? {}) as Record<string, unknown>;
       return {
         fichaId: f.fichaId,
         fechaCampo: String(f.fechaCampo),
@@ -1217,7 +1271,7 @@ export class MonitoreoService {
         proyectoNombre: f.proyectoNombre,
         agenteNombre: f.agenteNombre,
         firmas,
-        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre),
+        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre, datosAgente),
       };
     });
 
@@ -1272,6 +1326,7 @@ export class MonitoreoService {
         cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
         plantillaFichaCampo: plantilla,
         requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
+        colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
       },
       firmas,
@@ -1344,7 +1399,13 @@ export class MonitoreoService {
         and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
       );
 
-    if (this.firmasCompletasParaAgente(capturadas, fichaRow.agenteNombre ?? undefined)) {
+    if (
+      this.firmasCompletasParaAgente(
+        capturadas,
+        fichaRow.agenteNombre ?? undefined,
+        datosAgente,
+      )
+    ) {
       await this.db
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
@@ -1388,17 +1449,18 @@ export class MonitoreoService {
       dniFirmante: string | null;
     }> = [];
 
-    if (plantillaPend !== 'sonometria') {
-      pendientes.push({
-        rolFirmante: 'trabajador_evaluado',
-        nombreFirmante: fichaRow.nombreEvaluado,
-        dniFirmante: fichaRow.dniEvaluado,
-      });
-    } else {
+    const colaboradorNoAplica = this.colaboradorNoAplicaEnFicha(plantillaPend, datosAgente);
+    if (colaboradorNoAplica) {
       pendientes.push({
         rolFirmante: 'trabajador_evaluado',
         nombreFirmante: 'NO APLICA',
         dniFirmante: null,
+      });
+    } else {
+      pendientes.push({
+        rolFirmante: 'trabajador_evaluado',
+        nombreFirmante: fichaRow.nombreEvaluado,
+        dniFirmante: fichaRow.dniEvaluado,
       });
     }
 

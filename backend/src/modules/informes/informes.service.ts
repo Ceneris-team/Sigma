@@ -373,6 +373,7 @@ export class InformesService {
           plantillaFicha === 'agentes_quimicos' ||
           plantillaFicha === 'humos_metalicos' ||
           plantillaFicha === 'gases' ||
+          plantillaFicha === 'biologicos' ||
           plantillaFicha === 'sonometria' ||
           plantillaFicha === 'vibracion_mano_brazo' ||
           plantillaFicha === 'vibracion_cuerpo_completo'

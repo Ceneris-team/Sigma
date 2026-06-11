@@ -175,6 +175,42 @@ export interface GasesFichaPdfData {
   generadoPor?: string;
 }
 
+export interface FilaMuestraBiologicosPdf {
+  numero: number;
+  cantidad: string;
+  hora: string;
+  tipoMuestreo: string;
+  codigoMuestra: string;
+  eColi: boolean;
+  salmonella: boolean;
+}
+
+export interface BiologicosFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  area: string | null;
+  zonaEvaluada: string | null;
+  horarioTrabajo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  colaboradorNoAplica: boolean;
+  muestras: FilaMuestraBiologicosPdf[];
+  ventilacion: string;
+  descripcionAmbiente: string;
+  detallesDesinfeccion: string;
+  observaciones: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  generadoEn: string;
+  generadoPor?: string;
+}
+
 export interface AgentesQuimicosFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -519,6 +555,23 @@ export class CadenasCustodiaPdfService {
         doc.addPage();
         this._renderGasesPagina2(doc, data);
 
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarBiologicos(data: BiologicosFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderBiologicosPagina1(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
@@ -1420,6 +1473,302 @@ export class CadenasCustodiaPdfService {
     );
   }
 
+  private _renderBiologicosPagina1(doc: PDFKit.PDFDocument, d: BiologicosFichaPdfData) {
+    const pieReserve = 52;
+    const firmasReserve = 84;
+    const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'BIOLÓGICOS (Superficie)',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3Clip(
+      doc,
+      y,
+      'ÁREA',
+      d.area ?? '—',
+      'ZONA EVALUADA',
+      d.zonaEvaluada ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
+    );
+    y = this._drawRow2Clip(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawTablaMuestrasBiologicos(doc, y, d.muestras);
+
+    const textRows: Array<{ label: string; value: string }> = [
+      { label: 'VENTILACIÓN', value: d.ventilacion },
+      {
+        label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN',
+        value: d.descripcionAmbiente,
+      },
+      {
+        label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)',
+        value: d.detallesDesinfeccion,
+      },
+      { label: 'OBSERVACIONES', value: d.observaciones },
+    ];
+    const maxYBeforeFirmas = bottomLimit - firmasReserve;
+    const remaining = Math.max(0, maxYBeforeFirmas - y);
+    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / textRows.length)));
+
+    for (const row of textRows) {
+      y = this._drawRow1Biologicos(doc, y, row.label, row.value, rowH);
+    }
+
+    y = this._drawFirmasBiologicos(doc, y, d, bottomLimit);
+    this._drawPieBiologicos(doc);
+  }
+
+  private _drawTablaMuestrasBiologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    muestras: FilaMuestraBiologicosPdf[],
+  ): number {
+    const widths = [22, 36, 40, 88, USABLE_W - 22 - 36 - 40 - 88 - 36 - 36, 36, 36];
+    const headers = [
+      'N°',
+      'CANTIDAD',
+      'HORA',
+      'TIPO DE MUESTREO',
+      'CÓDIGO DE LA MUESTRA',
+      'E. COLI',
+      'SALMONELLA',
+    ];
+    const headerH = 24;
+    const rowH = 20;
+    const filas = muestras.length >= 4 ? muestras.slice(0, 4) : [
+      ...muestras,
+      ...Array.from({ length: 4 - muestras.length }, (_, i) => ({
+        numero: muestras.length + i + 1,
+        cantidad: '---',
+        hora: '---',
+        tipoMuestreo: '---',
+        codigoMuestra: '---',
+        eColi: false,
+        salmonella: false,
+      })),
+    ];
+    const totalH = headerH + rowH * filas.length;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    filas.forEach((row) => {
+      const cells = [
+        String(row.numero).padStart(2, '0'),
+        row.cantidad || '---',
+        row.hora || '---',
+        row.tipoMuestreo || '---',
+        row.codigoMuestra || '---',
+        '',
+        '',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(6);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        if (i === 5) {
+          if (row.eColi) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else if (i === 6) {
+          if (row.salmonella) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else {
+          doc.text(c, x + 2, y + 6, {
+            width: widths[i] - 4,
+            align: i === 0 ? 'center' : 'left',
+            lineBreak: false,
+          });
+        }
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawCheckCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) {
+    doc.font('ZapfDingbats').fontSize(9);
+    doc.text('3', x + 2, y + (height - 9) / 2, { width: width - 4, align: 'center', lineBreak: false });
+    doc.font('Helvetica').fontSize(6);
+  }
+
+  private _drawRow3Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3: string,
+    v3: string,
+    cellH = 30,
+  ): number {
+    const colW = USABLE_W / 3;
+    const labels = [l1, l2, l3];
+    const vals = [v1, v2, v3];
+    for (let i = 0; i < 3; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, cellH).stroke(COLORS.border);
+      this._labelValueClip(doc, x, y, colW, labels[i], vals[i], cellH);
+    }
+    return y + cellH;
+  }
+
+  private _drawRow2Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 2;
+    doc.rect(PAGE.margin, y, colW, cellH).stroke(COLORS.border);
+    doc.rect(PAGE.margin + colW, y, colW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, colW, l1, v1, cellH);
+    this._labelValueClip(doc, PAGE.margin + colW, y, colW, l2, v2, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow1Biologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH: number,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
+    return y + cellH;
+  }
+
+  private _drawFirmasBiologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: BiologicosFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 6;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(78, Math.max(68, maxBottom - y));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        noAplica: d.colaboradorNoAplica,
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        noAplica: false,
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        noAplica: false,
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      if (b.noAplica) {
+        doc.font('Helvetica-Bold').fontSize(8);
+        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
+          width: colW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        return;
+      }
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 36, fit: [colW - 12, 36] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8, lineBreak: false });
+    });
+
+    return y + blockH;
+  }
+
+  private _drawPieBiologicos(doc: PDFKit.PDFDocument) {
+    const startY = PAGE.h - PAGE.margin - 46;
+    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(6.5);
+    const lines = [
+      'Las firmas en el presente registro da conformidad y veracidad de la actividad evaluada.',
+      'GLOBAL GRUPO S.A.C no se responsabiliza por la omisión de información una vez validado el registro.',
+      'La firma del colaborador podrá ser excluyente dependiendo la disponibilidad y accesibilidad a este.',
+    ];
+    lines.forEach((line, i) => {
+      doc.text(line, PAGE.margin, startY + i * 9, { width: USABLE_W, align: 'center', lineBreak: false });
+    });
+    doc.font('Helvetica').fontSize(6);
+    doc.text('Pág. 1 de 1', PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
   private _renderGasesPagina2(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
@@ -2149,6 +2498,36 @@ export class CadenasCustodiaPdfService {
       width: w - 6,
       height: Math.max(valueH, cellH - labelH - 2),
       lineBreak: true,
+    });
+  }
+
+  /** Texto recortado sin salto de página automático (ficha biológicos, 1 hoja). */
+  private _labelValueClip(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ) {
+    const labelH = 14;
+    const valueH = Math.max(10, cellH - labelH - 2);
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, cellH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(label, x + 3, y + 3, {
+      width: w - 6,
+      height: labelH - 4,
+      ellipsis: true,
+      lineBreak: false,
+    });
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', x + 3, y + labelH + 1, {
+      width: w - 6,
+      height: valueH,
+      ellipsis: true,
+      lineBreak: false,
     });
   }
 

@@ -330,6 +330,11 @@ function CampoPageContent() {
         router.push(`/campo/gases${qs}`);
         return;
       }
+      if (ag?.nombre === 'Biológicos') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/biologicos${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Vibración Mano Brazo') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/vibracion-mano-brazo${qs}`);
@@ -392,6 +397,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/gases${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'biologicos') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/biologicos${qs}`);
       return;
     }
     if (slugAgenteUrl === 'vibracion-mano-brazo') {

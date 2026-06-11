@@ -29,7 +29,9 @@ import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
+import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
@@ -54,6 +56,7 @@ export class MonitoreoController {
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
     private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
     private readonly gasesService: MonitoreoGasesService,
+    private readonly biologicosService: MonitoreoBiologicosService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -216,6 +219,21 @@ export class MonitoreoController {
   guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.gasesService.guardar(dto, usuarioId);
+  }
+
+  @Get('biologicos/prefill')
+  prefillBiologicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.biologicosService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/biologicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.biologicosService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

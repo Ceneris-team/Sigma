@@ -4,6 +4,7 @@ export type PlantillaFichaCampo =
   | 'agentes_quimicos'
   | 'humos_metalicos'
   | 'gases'
+  | 'biologicos'
   | 'sonometria'
   | 'vibracion_mano_brazo'
   | 'vibracion_cuerpo_completo';
@@ -13,6 +14,7 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'agentes_quimicos' ||
     plantilla === 'humos_metalicos' ||
     plantilla === 'gases' ||
+    plantilla === 'biologicos' ||
     plantilla === 'sonometria' ||
     plantilla === 'vibracion_mano_brazo' ||
     plantilla === 'vibracion_cuerpo_completo'
@@ -41,6 +43,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   }
   if (n === 'gases' || (n.includes('gases') && !n.includes('cov'))) {
     return 'gases';
+  }
+  if (n.includes('biolog')) {
+    return 'biologicos';
   }
   if (
     n.includes('silice') ||
