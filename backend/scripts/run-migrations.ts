@@ -38,6 +38,7 @@ const MIGRATION_FILES = [
   '0025_reasignar_sedes_proyectos_activos.sql',
   '0026_ficha_codigo_cadena.sql',
   '0027_proyecto_headcount.sql',
+  '0029_personal_campos_rrhh.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

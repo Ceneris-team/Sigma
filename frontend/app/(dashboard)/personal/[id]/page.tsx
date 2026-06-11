@@ -17,6 +17,7 @@ import { ausenciasService } from '@/modules/ausencias/ausencias.service';
 import { lineasNovedadesPersonal, mergeEventosCalendario } from '@/modules/personal/calendario-ausencias';
 import type { EventoCalendario } from '@/components/personal/CalendarioDisponibilidad';
 import type { PersonalDetalle, JornadaCampo, SaldoDescanso } from '@/modules/personal/types';
+import { nombrePersonalDisplay } from '@/modules/personal/format';
 import CalendarioJornadas, { type BloqueCronogramaCalendario } from '@/components/personal/CalendarioJornadas';
 import SaldoDescansoCard from '@/components/personal/SaldoDescansoCard';
 import HistorialAjustes from '@/components/personal/HistorialAjustes';
@@ -131,7 +132,7 @@ export default function PersonalDetallePage() {
         </Link>
         <span className="text-[12px] text-gray-300 dark:text-[#1e3a50]">/</span>
         <span className="text-[12px] text-gray-600 dark:text-[#8ab4cc]">
-          {personal.apellidos}, {personal.nombres}
+          {nombrePersonalDisplay(personal)}
         </span>
       </div>
 
@@ -143,7 +144,7 @@ export default function PersonalDetallePage() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-[18px] font-bold text-gray-800 dark:text-[#c5daea]">
-              {personal.apellidos}, {personal.nombres}
+              {nombrePersonalDisplay(personal)}
             </h1>
             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${estadoColor}`}>
               {personal.disponibilidad}

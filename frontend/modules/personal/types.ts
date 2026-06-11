@@ -12,8 +12,18 @@ export type PersonalItem = {
   dni: string;
   nombres: string;
   apellidos: string;
+  nombresCompletos: string | null;
   cargo: string | null;
   areaNombre: string | null;
+  codSap: string | null;
+  fechaIngreso: string | null;
+  subAreaNombre: string | null;
+  guardiaSap: string | null;
+  frente: string | null;
+  proyectoRrhh: string | null;
+  turno: string | null;
+  grupo: string | null;
+  grupo2: string | null;
   disponibilidad: DisponibilidadPersonal;
   diasDescansoAcumulados: string;
   fechaRetornoEstimada: string | null;
@@ -63,6 +73,7 @@ export type PersonalDetalle = {
   dni: string;
   nombres: string;
   apellidos: string;
+  nombresCompletos: string | null;
   cargo: string | null;
   disponibilidad: DisponibilidadPersonal;
   diasDescansoAcumulados: string | null;

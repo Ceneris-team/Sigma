@@ -675,13 +675,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalTrasladoAbierto) {
-      void cargarDiasTraslado();
+    if (!modalTrasladoAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaTraslado('');
       setNuevoComentarioTraslado('');
       setErrorTraslado('');
       setExitoTraslado('');
-    }
+      void cargarDiasTraslado();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalTrasladoAbierto, cargarDiasTraslado]);
 
   const handleAgregarFechaTraslado = useCallback(async () => {
@@ -802,13 +804,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalInduccionAbierto) {
-      void cargarDiasInduccion();
+    if (!modalInduccionAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaInduccion('');
       setNuevoComentarioInduccion('');
       setErrorInduccion('');
       setExitoInduccion('');
-    }
+      void cargarDiasInduccion();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalInduccionAbierto, cargarDiasInduccion]);
 
   const handleAgregarFechaInduccion = useCallback(async () => {
