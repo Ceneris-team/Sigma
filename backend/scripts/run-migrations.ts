@@ -39,6 +39,7 @@ const MIGRATION_FILES = [
   '0026_ficha_codigo_cadena.sql',
   '0027_proyecto_headcount.sql',
   '0029_personal_campos_rrhh.sql',
+  '0030_backfill_personal_area_nombre.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -342,6 +342,11 @@ function CampoPageContent() {
         router.push(`/campo/biologicos${qs}`);
         return;
       }
+      if (ag?.nombre === 'Estrés Térmico por Calor') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/estres-termico-calor${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Vibración Mano Brazo') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/vibracion-mano-brazo${qs}`);
@@ -418,6 +423,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/biologicos${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'estres-termico-calor') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/estres-termico-calor${qs}`);
       return;
     }
     if (slugAgenteUrl === 'vibracion-mano-brazo') {

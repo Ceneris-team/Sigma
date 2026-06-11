@@ -29,7 +29,7 @@ export interface ContextoFirmas {
     proyectoNombre: string;
     cadenaPdfUrl?: string | null;
     cadenaPdfUpdatedAt?: string | null;
-    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'biologicos' | 'sonometria' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
+    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'biologicos' | 'estres_termico_calor' | 'sonometria' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
     requiereFirmaMonitorista?: boolean;
     colaboradorNoAplica?: boolean;
     monitoristaNombre?: string | null;

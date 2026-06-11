@@ -21,6 +21,10 @@ import {
   type HumosMetalicosFichaPdfData,
   type GasesFichaPdfData,
   type BiologicosFichaPdfData,
+  type EstresTermicoCalorFichaPdfData,
+  type MedidaTermicaPdf,
+  type ZonaMedicionesTermicasPdf,
+  type ActividadEtPdf,
   type FilaMuestraBiologicosPdf,
   type FilaAgenteGasesPdf,
   type TareaHumosMetalicosPdf,
@@ -761,6 +765,20 @@ export class CadenasCustodiaService {
       };
     }
 
+    if (plantilla === 'estres_termico_calor') {
+      const payload = await this._armarPdfEstresTermicoCalor(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarEstresTermicoCalor(payload);
+      const slug = (payload.nombreColaborador ?? 'estres_termico')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'estres_termico'}.pdf`,
+      };
+    }
+
     if (plantilla === 'sonometria') {
       const payload = await this._armarPdfSonometria(fichaId, generadoPor);
       const buffer = await this.pdfService.generarSonometria(payload);
@@ -1206,6 +1224,187 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
+  private _parseMedidaTermica(raw: unknown): MedidaTermicaPdf {
+    const row = (raw ?? {}) as Record<string, unknown>;
+    return {
+      tg: String(row['tg'] ?? '—'),
+      tbh: String(row['tbh'] ?? '—'),
+      ta: String(row['ta'] ?? '—'),
+      humedad: String(row['humedad'] ?? '—'),
+      viento: String(row['viento'] ?? '—'),
+    };
+  }
+
+  private _parseZonaMediciones(raw: unknown): ZonaMedicionesTermicasPdf {
+    const z = (raw ?? {}) as Record<string, unknown>;
+    const dePie = (z['dePie'] ?? {}) as Record<string, unknown>;
+    const sentado = (z['sentado'] ?? {}) as Record<string, unknown>;
+    return {
+      dePie: {
+        cabeza: this._parseMedidaTermica(dePie['cabeza']),
+        abdomen: this._parseMedidaTermica(dePie['abdomen']),
+        tobillos: this._parseMedidaTermica(dePie['tobillos']),
+      },
+      sentado: {
+        cabeza: this._parseMedidaTermica(sentado['cabeza']),
+        abdomen: this._parseMedidaTermica(sentado['abdomen']),
+        tobillos: this._parseMedidaTermica(sentado['tobillos']),
+      },
+    };
+  }
+
+  private async _armarPdfEstresTermicoCalor(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<EstresTermicoCalorFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoCodigo: proyectos.codigo,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const [equipo] = ficha.equipoId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horaIniTrab = fmtHora(String(ficha.horaInicio));
+    const horaFinTrab = fmtHora(String(ficha.horaFin));
+    const horario = `${horaIniTrab} / ${horaFinTrab}`;
+    const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `ET-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const pos = (datos['posicionMovimiento'] ?? {}) as Record<string, unknown>;
+    const tipoTrabajo = (datos['tipoTrabajo'] ?? {}) as Record<string, unknown>;
+    const tipoPrenda = (datos['tipoPrenda'] ?? {}) as Record<string, unknown>;
+    const lugar = (datos['lugarActividad'] ?? {}) as Record<string, unknown>;
+    const hidratacion = (datos['hidratacion'] ?? {}) as Record<string, unknown>;
+    const obs = (datos['observaciones'] ?? {}) as Record<string, unknown>;
+
+    const rawActividades = datos['actividades'];
+    const actividades: ActividadEtPdf[] = Array.isArray(rawActividades)
+      ? rawActividades.map((a, i) => {
+          const row = a as Record<string, unknown>;
+          return {
+            numero: Number(row['numero'] ?? i + 1),
+            descripcion: String(row['descripcion'] ?? '—'),
+            ubicacion: String(row['ubicacion'] ?? '—'),
+            tiempo: String(row['tiempo'] ?? '—'),
+          };
+        })
+      : [];
+    while (actividades.length < 4) {
+      actividades.push({
+        numero: actividades.length + 1,
+        descripcion: '—',
+        ubicacion: '—',
+        tiempo: '—',
+      });
+    }
+
+    return {
+      codigoDocumento: 'GLO-PY-PR-01-F-06',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      area: ficha.areaEvaluado,
+      zonaLabora: zona,
+      horarioTrabajo: horario,
+      equipoMarcaModelo: [equipo?.marca, equipo?.modelo].filter(Boolean).join(' / ') || '—',
+      equipoSerie: equipo?.serie ?? String(datos['serieEquipo'] ?? '—'),
+      horaMonitoreoInicio: fmtHora(String(datos['horaMonitoreoInicio'] ?? '')),
+      horaMonitoreoFin: fmtHora(String(datos['horaMonitoreoFin'] ?? '')),
+      aclimatado: datos['aclimatado'] !== false,
+      posicion: {
+        sentado: Boolean(pos['sentado']),
+        andando: Boolean(pos['andando']),
+        dePie: Boolean(pos['dePie']),
+        subidaPendiente: Boolean(pos['subidaPendiente']),
+      },
+      tipoTrabajo: {
+        manual: Boolean(tipoTrabajo['manual']),
+        unBrazo: Boolean(tipoTrabajo['unBrazo']),
+        dosBrazos: Boolean(tipoTrabajo['dosBrazos']),
+        cuerpo: Boolean(tipoTrabajo['cuerpo']),
+      },
+      tipoPrenda: {
+        mangaLarga: Boolean(tipoPrenda['mangaLarga']),
+        mamelucos: Boolean(tipoPrenda['mamelucos']),
+        dobleTejido: Boolean(tipoPrenda['dobleTejido']),
+        barreraVapor: Boolean(tipoPrenda['barreraVapor']),
+        pocoPoroso: Boolean(tipoPrenda['pocoPoroso']),
+        otros: String(tipoPrenda['otros'] ?? ''),
+      },
+      prendasAdicionales: String(datos['prendasAdicionales'] ?? '—'),
+      bajoTecho: Boolean(lugar['bajoTecho']),
+      cargaSolar: Boolean(lugar['cargaSolar']),
+      hidratacionTipo: String(hidratacion['tipo'] ?? '—'),
+      hidratacionFrecuencia: String(hidratacion['frecuencia'] ?? '—'),
+      actividades: actividades.slice(0, 4),
+      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
+      trabajoDescansoPct: String(obs['trabajoDescansoPct'] ?? datos['trabajoDescansoPct'] ?? '—'),
+      zonaDescanso: String(obs['zonaDescanso'] ?? datos['zonaDescanso'] ?? '—'),
+      medicionesLabor: this._parseZonaMediciones(datos['medicionesLabor']),
+      medicionesDescanso: this._parseZonaMediciones(datos['medicionesDescanso']),
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Responsable SOMA',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
     };

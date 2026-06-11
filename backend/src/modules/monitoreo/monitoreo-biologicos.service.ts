@@ -18,6 +18,7 @@ import { proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_BIOLOGICOS = 'Biológicos';
 const EMPRESA_BIOLOGICOS = 'San Martin Contratistas Generales';
@@ -89,7 +90,7 @@ export class MonitoreoBiologicosService {
         .limit(1);
       if (p) {
         const [asig] = await this.db
-          .select({ rolEnProyecto: proyectoPersonal.rolEnProyecto })
+          .select({ id: proyectoPersonal.id })
           .from(proyectoPersonal)
           .where(
             and(
@@ -104,7 +105,7 @@ export class MonitoreoBiologicosService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: asig?.rolEnProyecto ?? p.cargo,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }

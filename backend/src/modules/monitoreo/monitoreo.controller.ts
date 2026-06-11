@@ -30,6 +30,8 @@ import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-b
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
+import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
+import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
@@ -57,6 +59,7 @@ export class MonitoreoController {
     private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
     private readonly gasesService: MonitoreoGasesService,
     private readonly biologicosService: MonitoreoBiologicosService,
+    private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -240,6 +243,24 @@ export class MonitoreoController {
   guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.biologicosService.guardar(dto, usuarioId);
+  }
+
+  @Get('estres-termico-calor/prefill')
+  prefillEstresTermicoCalor(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.estresTermicoCalorService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/estres-termico-calor')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaEstresTermicoCalor(
+    @Body() dto: GuardarFichaEstresTermicoCalorDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.estresTermicoCalorService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

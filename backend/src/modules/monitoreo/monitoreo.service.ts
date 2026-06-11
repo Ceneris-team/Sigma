@@ -26,6 +26,7 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
@@ -114,7 +115,15 @@ export class MonitoreoService {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
     if (query?.trim()) {
-      conditions.push(ilike(equipos.numeroSerie, `%${query.trim()}%`));
+      const termino = `%${query.trim()}%`;
+      conditions.push(
+        or(
+          ilike(equipos.numeroSerie, termino),
+          ilike(equipos.nombreModelo, termino),
+          ilike(equipos.marca, termino),
+          ilike(tiposEquipo.nombre, termino),
+        )!,
+      );
     }
 
     return this.db
@@ -219,6 +228,7 @@ export class MonitoreoService {
           nombres: personal.nombres,
           apellidos: personal.apellidos,
           cargo: personal.cargo,
+          areaNombre: personal.areaNombre,
           proyectoId: proyectos.id,
           proyectoCodigo: proyectos.codigo,
           proyectoNombre: proyectos.nombre,
@@ -254,7 +264,7 @@ export class MonitoreoService {
         cargo: row.cargo,
         nombreCompleto,
         puestoReal: row.cargo ?? row.rolEnProyecto ?? null,
-        area: row.rolEnProyecto ?? row.cargo ?? null,
+        area: resolverAreaPersonal(row.areaNombre),
         subArea: row.proyectoNombre ?? null,
         proyecto: proyectoLabel,
         proyectoId: row.proyectoId,
@@ -269,6 +279,7 @@ export class MonitoreoService {
         nombres: personal.nombres,
         apellidos: personal.apellidos,
         cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
         sedeNombre: sedesMineras.nombre,
         proyectoId: proyectos.id,
         proyectoCodigo: proyectos.codigo,
@@ -304,7 +315,7 @@ export class MonitoreoService {
       cargo: r.cargo,
       nombreCompleto,
       puestoReal: r.cargo ?? r.rolEnProyecto ?? null,
-      area: r.sedeNombre ?? null,
+      area: resolverAreaPersonal(r.areaNombre),
       subArea: r.proyectoNombre ?? null,
       proyecto: proyectoLabel,
       proyectoId: r.proyectoId ?? null,
@@ -479,6 +490,10 @@ export class MonitoreoService {
       { header: 'Duración/frec. tarea', key: 'duracionFrecuenciaTarea', width: 20 },
       { header: 'Actividades puesto', key: 'descripcionActividadesPuesto', width: 36 },
       { header: 'Área/zona trabajo', key: 'descripcionAreaZona', width: 36 },
+      { header: 'Aclimatado', key: 'aclimatado', width: 12 },
+      { header: 'Actividades ET', key: 'actividadesEt', width: 40 },
+      { header: 'Med. zona labor', key: 'medicionesLaborEt', width: 48 },
+      { header: 'Med. zona descanso', key: 'medicionesDescansoEt', width: 48 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -539,6 +554,34 @@ export class MonitoreoService {
         plantilla === 'agentes_quimicos' ||
         plantilla === 'humos_metalicos' ||
         plantilla === 'biologicos';
+
+      const formatMedicionesEt = (zonaRaw: unknown): string => {
+        const z = (zonaRaw ?? {}) as Record<string, unknown>;
+        const partes: string[] = [];
+        for (const pos of ['dePie', 'sentado'] as const) {
+          const block = (z[pos] ?? {}) as Record<string, unknown>;
+          for (const alt of ['cabeza', 'abdomen', 'tobillos'] as const) {
+            const m = (block[alt] ?? {}) as Record<string, unknown>;
+            const tg = String(m['tg'] ?? '').trim();
+            if (!tg) continue;
+            partes.push(
+              `${pos}/${alt}: TG ${tg} TBH ${m['tbh'] ?? '—'} TA ${m['ta'] ?? '—'} HR ${m['humedad'] ?? '—'} V ${m['viento'] ?? '—'}`,
+            );
+          }
+        }
+        return partes.join(' | ');
+      };
+
+      const actividadesEtRaw = datos['actividades'];
+      const actividadesEtTexto = Array.isArray(actividadesEtRaw)
+        ? actividadesEtRaw
+            .map((a) => {
+              const row = a as Record<string, unknown>;
+              return `${row['numero']}. ${row['descripcion'] ?? ''} (${row['ubicacion'] ?? ''}) ${row['tiempo'] ?? ''}`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
 
       const filasGasesRaw = datos['filasAgentes'];
       const filasAgentesGasesTexto = Array.isArray(filasGasesRaw)
@@ -623,6 +666,11 @@ export class MonitoreoService {
         duracionFrecuenciaTarea: String(datos['duracionFrecuenciaTarea'] ?? '—'),
         descripcionActividadesPuesto: String(datos['descripcionActividadesPuesto'] ?? '—'),
         descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
+        aclimatado:
+          datos['aclimatado'] === false ? 'No' : datos['aclimatado'] === true ? 'Sí' : '—',
+        actividadesEt: actividadesEtTexto || '—',
+        medicionesLaborEt: formatMedicionesEt(datos['medicionesLabor']) || '—',
+        medicionesDescansoEt: formatMedicionesEt(datos['medicionesDescanso']) || '—',
         estado: r.estado,
       });
     }

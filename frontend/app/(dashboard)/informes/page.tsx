@@ -744,6 +744,7 @@ export default function InformesPage() {
                         item.plantillaFichaCampo === 'humos_metalicos' ||
                         item.plantillaFichaCampo === 'gases' ||
                         item.plantillaFichaCampo === 'biologicos' ||
+                        item.plantillaFichaCampo === 'estres_termico_calor' ||
                         item.plantillaFichaCampo === 'sonometria' ||
                         item.plantillaFichaCampo === 'vibracion_mano_brazo' ||
                         item.plantillaFichaCampo === 'vibracion_cuerpo_completo'

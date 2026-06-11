@@ -374,6 +374,7 @@ export class InformesService {
           plantillaFicha === 'humos_metalicos' ||
           plantillaFicha === 'gases' ||
           plantillaFicha === 'biologicos' ||
+          plantillaFicha === 'estres_termico_calor' ||
           plantillaFicha === 'sonometria' ||
           plantillaFicha === 'vibracion_mano_brazo' ||
           plantillaFicha === 'vibracion_cuerpo_completo'

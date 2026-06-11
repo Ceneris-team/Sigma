@@ -211,6 +211,83 @@ export interface BiologicosFichaPdfData {
   generadoPor?: string;
 }
 
+export interface MedidaTermicaPdf {
+  tg: string;
+  tbh: string;
+  ta: string;
+  humedad: string;
+  viento: string;
+}
+
+export interface ZonaMedicionesTermicasPdf {
+  dePie: { cabeza: MedidaTermicaPdf; abdomen: MedidaTermicaPdf; tobillos: MedidaTermicaPdf };
+  sentado: { cabeza: MedidaTermicaPdf; abdomen: MedidaTermicaPdf; tobillos: MedidaTermicaPdf };
+}
+
+export interface ActividadEtPdf {
+  numero: number;
+  descripcion: string;
+  ubicacion: string;
+  tiempo: string;
+}
+
+export interface EstresTermicoCalorFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  equipoMarcaModelo: string;
+  equipoSerie: string;
+  horaMonitoreoInicio: string;
+  horaMonitoreoFin: string;
+  aclimatado: boolean;
+  posicion: {
+    sentado: boolean;
+    andando: boolean;
+    dePie: boolean;
+    subidaPendiente: boolean;
+  };
+  tipoTrabajo: {
+    manual: boolean;
+    unBrazo: boolean;
+    dosBrazos: boolean;
+    cuerpo: boolean;
+  };
+  tipoPrenda: {
+    mangaLarga: boolean;
+    mamelucos: boolean;
+    dobleTejido: boolean;
+    barreraVapor: boolean;
+    pocoPoroso: boolean;
+    otros: string;
+  };
+  prendasAdicionales: string;
+  bajoTecho: boolean;
+  cargaSolar: boolean;
+  hidratacionTipo: string;
+  hidratacionFrecuencia: string;
+  actividades: ActividadEtPdf[];
+  descripcionAmbiente: string;
+  trabajoDescansoPct: string;
+  zonaDescanso: string;
+  medicionesLabor: ZonaMedicionesTermicasPdf;
+  medicionesDescanso: ZonaMedicionesTermicasPdf;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
 export interface AgentesQuimicosFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -572,6 +649,25 @@ export class CadenasCustodiaPdfService {
         doc.on('error', reject);
 
         this._renderBiologicosPagina1(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarEstresTermicoCalor(data: EstresTermicoCalorFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderEtCalorPagina1(doc, data);
+        doc.addPage();
+        this._renderEtCalorPagina2(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
@@ -1767,6 +1863,517 @@ export class CadenasCustodiaPdfService {
       align: 'right',
       lineBreak: false,
     });
+  }
+
+  private _renderEtCalorPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'ESTRÉS TÉRMICO',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
+    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 22, 26);
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
+    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 18, 22);
+    y = this._drawEquipoRow(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
+    y = this._drawRow3HorasConsideracion(
+      doc,
+      y,
+      d.horaMonitoreoInicio,
+      d.horaMonitoreoFin,
+      d.aclimatado,
+    );
+    y = this._drawCheckboxRowEt(doc, y, 'POSICIÓN Y MOVIMIENTO', [
+      { label: 'Sentado', checked: d.posicion.sentado },
+      { label: 'Andando', checked: d.posicion.andando },
+      { label: 'De pie', checked: d.posicion.dePie },
+      { label: 'Subida de una pendiente andando', checked: d.posicion.subidaPendiente },
+    ], 'grid');
+    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE TRABAJO', [
+      { label: 'Trabajo Manual', checked: d.tipoTrabajo.manual },
+      { label: 'Trabajo con un brazo', checked: d.tipoTrabajo.unBrazo },
+      { label: 'Trabajo con dos brazos', checked: d.tipoTrabajo.dosBrazos },
+      { label: 'Trabajo con el cuerpo', checked: d.tipoTrabajo.cuerpo },
+    ], 'grid');
+    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE PRENDA DE TRABAJO', [
+      {
+        label: 'Ropa de trabajo (manga larga en camisa y pantalón)',
+        checked: d.tipoPrenda.mangaLarga,
+      },
+      { label: 'Mamelucos (material tejido)', checked: d.tipoPrenda.mamelucos },
+      { label: 'Ropa de doble tejido', checked: d.tipoPrenda.dobleTejido },
+      {
+        label: 'Ropa de trabajo de uso limitado que sirve de barrera al paso del vapor',
+        checked: d.tipoPrenda.barreraVapor,
+      },
+      { label: 'Ropa térmica poco poroso', checked: d.tipoPrenda.pocoPoroso },
+      {
+        label: `Otros: ${d.tipoPrenda.otros?.trim() || '—'}`,
+        checked: !!d.tipoPrenda.otros?.trim(),
+      },
+    ]);
+    y = this._drawRow1(doc, y, "PRENDAS ADICIONALES (EPP'S)", d.prendasAdicionales, 18, 24);
+    y = this._drawRow2LugarHidratacionEt(
+      doc,
+      y,
+      d.bajoTecho,
+      d.cargaSolar,
+      d.hidratacionTipo,
+      d.hidratacionFrecuencia,
+    );
+    y = this._drawTablaActividadesEt(doc, y, d.actividades);
+    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DEL AMBIENTE', d.descripcionAmbiente, 24, 36);
+    y = this._drawRow2(
+      doc,
+      y,
+      'OBSERVACIONES (Tiempo trabajo – descanso %)',
+      d.trabajoDescansoPct,
+      'Zona de descanso',
+      d.zonaDescanso,
+      20,
+      24,
+    );
+  }
+
+  private _renderEtCalorPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE LABOR');
+    y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesLabor);
+    y += 6;
+    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE DESCANSO');
+    y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesDescanso);
+    y = this._drawFirmasEtCalor(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+  }
+
+  private _drawTituloSeccion(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
+    const h = 16;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text(titulo, PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    return y + h;
+  }
+
+  /** Casilla con tilde vectorial (sin fuentes especiales que desalinean el texto). */
+  private _drawCheckboxSymbol(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    checked: boolean,
+    size = 7,
+  ): void {
+    doc.save();
+    doc.strokeColor(COLORS.border).lineWidth(0.55);
+    doc.rect(x, y, size, size).stroke();
+    if (checked) {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.85)
+        .lineCap('round')
+        .lineJoin('round')
+        .moveTo(x + size * 0.18, y + size * 0.52)
+        .lineTo(x + size * 0.4, y + size * 0.76)
+        .lineTo(x + size * 0.84, y + size * 0.24)
+        .stroke();
+    }
+    doc.restore();
+  }
+
+  private _etCheckboxTextWidth(maxWidth: number, boxSize = 7, gap = 4): number {
+    return Math.max(maxWidth - boxSize - gap, 20);
+  }
+
+  private _etCheckboxLineHeight(
+    doc: PDFKit.PDFDocument,
+    label: string,
+    maxWidth: number,
+    fontSize = 5.5,
+  ): number {
+    const boxSize = 7;
+    const gap = 4;
+    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
+    doc.font('Helvetica').fontSize(fontSize);
+    const textH = doc.heightOfString(label, { width: textW });
+    return Math.max(textH, boxSize) + 3;
+  }
+
+  private _drawEtCheckboxLine(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    maxWidth: number,
+    label: string,
+    checked: boolean,
+    fontSize = 5.5,
+  ): number {
+    const boxSize = 7;
+    const gap = 4;
+    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
+    doc.font('Helvetica').fontSize(fontSize);
+    const textH = doc.heightOfString(label, { width: textW });
+    const lineH = Math.max(textH, boxSize) + 3;
+    const boxY = y + Math.max(0, (Math.min(textH, fontSize + 1) - boxSize) / 2);
+    const textY = y;
+
+    this._drawCheckboxSymbol(doc, x, boxY, checked, boxSize);
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(fontSize);
+    doc.text(label, x + boxSize + gap, textY, {
+      width: textW,
+      lineBreak: true,
+    });
+    return lineH;
+  }
+
+  private _drawRow3HorasConsideracion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    horaInicio: string,
+    horaFin: string,
+    aclimatado: boolean,
+  ): number {
+    const colW = USABLE_W / 3;
+    const consideracionOpts = [
+      { label: 'Aclimatado (mayor de 7 días)', checked: aclimatado },
+      { label: 'No Aclimatado', checked: !aclimatado },
+    ];
+    let h3 = 14;
+    consideracionOpts.forEach((op) => {
+      h3 += this._etCheckboxLineHeight(doc, op.label, colW - 12);
+    });
+    const h = Math.max(34, h3 + 4);
+
+    for (let i = 0; i < 2; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, h).stroke(COLORS.border);
+      const labels = ['HORA DE INICIO', 'HORA DE FINALIZACIÓN'];
+      const vals = [horaInicio || '—', horaFin || '—'];
+      this._labelValue(doc, x, y, colW, labels[i], vals[i], h);
+    }
+
+    const x3 = PAGE.margin + 2 * colW;
+    doc.rect(x3, y, colW, h).stroke(COLORS.border);
+    doc.fillColor(COLORS.headerBg).rect(x3, y, colW, 14).fill();
+    doc.strokeColor(COLORS.border).rect(x3, y, colW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('CONSIDERACIÓN', x3 + 4, y + 3, { width: colW - 8, lineBreak: false });
+    let cy = y + 15;
+    consideracionOpts.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, x3 + 6, cy, colW - 12, op.label, op.checked);
+    });
+
+    return y + h;
+  }
+
+  private _drawRow2LugarHidratacionEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    bajoTecho: boolean,
+    cargaSolar: boolean,
+    hidratacionTipo: string,
+    hidratacionFrecuencia: string,
+  ): number {
+    const colW = USABLE_W / 2;
+    const lugarOpts = [
+      { label: 'BAJO TECHO', checked: bajoTecho },
+      { label: 'CON CARGA SOLAR', checked: cargaSolar },
+    ];
+    let h1 = 16;
+    lugarOpts.forEach((op) => {
+      h1 += this._etCheckboxLineHeight(doc, op.label, colW - 8);
+    });
+    const hidratacionText = `Tipo: ${hidratacionTipo || '—'}\nFrecuencia: ${hidratacionFrecuencia || '—'}`;
+    const h2 = Math.max(this._cellHeight(doc, hidratacionText, colW - 8) + 16, 28);
+    const h = Math.max(h1 + 6, h2);
+
+    const x1 = PAGE.margin;
+    doc.rect(x1, y, colW, h).stroke(COLORS.border);
+    doc.fillColor(COLORS.headerBg).rect(x1, y, colW, 14).fill();
+    doc.strokeColor(COLORS.border).rect(x1, y, colW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('LUGAR DONDE REALIZA LA ACTIVIDAD', x1 + 4, y + 3, { width: colW - 8, lineBreak: false });
+    let cy = y + 16;
+    lugarOpts.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, x1 + 4, cy, colW - 8, op.label, op.checked);
+    });
+
+    const x2 = PAGE.margin + colW;
+    doc.rect(x2, y, colW, h).stroke(COLORS.border);
+    this._labelValue(doc, x2, y, colW, 'HIDRATACIÓN', hidratacionText, h);
+
+    return y + h;
+  }
+
+  private _drawCheckboxRowEtGrid(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    opciones: Array<{ label: string; checked: boolean }>,
+  ): number {
+    const labelColW = 110;
+    const pad = 4;
+    const contentX = PAGE.margin + labelColW + pad;
+    const contentW = USABLE_W - labelColW - pad * 2;
+    const colW = contentW / 2;
+    const rows = Math.ceil(opciones.length / 2);
+    const rowHeights: number[] = [];
+    for (let r = 0; r < rows; r++) {
+      let maxH = 14;
+      for (let c = 0; c < 2; c++) {
+        const idx = r * 2 + c;
+        if (idx >= opciones.length) break;
+        maxH = Math.max(maxH, this._etCheckboxLineHeight(doc, opciones[idx].label, colW - 4));
+      }
+      rowHeights.push(maxH);
+    }
+    const h = Math.max(rowHeights.reduce((a, b) => a + b, 0) + 8, 30);
+
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
+
+    let rowY = y + 5;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < 2; c++) {
+        const idx = r * 2 + c;
+        if (idx >= opciones.length) break;
+        const op = opciones[idx];
+        const cx = contentX + c * colW;
+        this._drawEtCheckboxLine(doc, cx, rowY, colW - 4, op.label, op.checked);
+      }
+      rowY += rowHeights[r];
+    }
+
+    return y + h;
+  }
+
+  private _drawCheckboxRowEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    opciones: Array<{ label: string; checked: boolean }>,
+    layout: 'vertical' | 'grid' = 'vertical',
+  ): number {
+    if (layout === 'grid') {
+      return this._drawCheckboxRowEtGrid(doc, y, label, opciones);
+    }
+
+    const labelColW = 110;
+    const pad = 4;
+    const contentX = PAGE.margin + labelColW + pad;
+    const contentW = USABLE_W - labelColW - pad * 2;
+    let optsH = 0;
+    opciones.forEach((op) => {
+      optsH += this._etCheckboxLineHeight(doc, op.label, contentW);
+    });
+    const h = Math.max(optsH + 10, 22);
+
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
+
+    let cy = y + 5;
+    opciones.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, contentX, cy, contentW, op.label, op.checked);
+    });
+
+    return y + h;
+  }
+
+  private _drawTablaActividadesEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    actividades: ActividadEtPdf[],
+  ): number {
+    const headers = ['N°', 'DESCRIPCIÓN DE ACTIVIDADES DEL PUESTO MONITOREADO', 'UBICACIÓN', 'TIEMPO'];
+    const widths = [22, USABLE_W - 22 - 90 - 55, 90, 55];
+    const headerH = 20;
+    const rowH = 18;
+    const filas =
+      actividades.length >= 4
+        ? actividades.slice(0, 4)
+        : [
+            ...actividades,
+            ...Array.from({ length: 4 - actividades.length }, (_, i) => ({
+              numero: actividades.length + i + 1,
+              descripcion: '—',
+              ubicacion: '—',
+              tiempo: '—',
+            })),
+          ];
+    const totalH = headerH + rowH * filas.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    filas.forEach((row) => {
+      const cells = [
+        String(row.numero).padStart(2, '0'),
+        row.descripcion || '—',
+        row.ubicacion || '—',
+        row.tiempo || '—',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(6);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 5, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left', lineBreak: false });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawTablaMedicionesTermicas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    zona: ZonaMedicionesTermicasPdf,
+  ): number {
+    const headers = [
+      'POSICIÓN',
+      'Altura (m)',
+      'TG (°C)',
+      'TBH (°C)',
+      'TA (°C)',
+      'Humedad %',
+      'Viento m/s',
+    ];
+    const widths = [52, 48, 58, 58, 52, 52, USABLE_W - 52 - 48 - 58 - 58 - 52 - 52];
+    const headerH = 18;
+    const rowH = 16;
+    const filas: Array<{ pos: string; altura: string; m: MedidaTermicaPdf; mergePos?: boolean }> = [
+      { pos: 'DE PIE', altura: 'Cabeza 1.7', m: zona.dePie.cabeza },
+      { pos: 'DE PIE', altura: 'Abdomen 1.1', m: zona.dePie.abdomen, mergePos: true },
+      { pos: 'DE PIE', altura: 'Tobillos 0.1', m: zona.dePie.tobillos, mergePos: true },
+      { pos: 'SENTADO', altura: 'Cabeza 1.7', m: zona.sentado.cabeza },
+      { pos: 'SENTADO', altura: 'Abdomen 1.1', m: zona.sentado.abdomen, mergePos: true },
+      { pos: 'SENTADO', altura: 'Tobillos 0.1', m: zona.sentado.tobillos, mergePos: true },
+    ];
+    const totalH = headerH + rowH * filas.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    let posLabel = '';
+    filas.forEach((row, idx) => {
+      const showPos = !row.mergePos;
+      if (showPos) {
+        posLabel = row.pos;
+      }
+      const cells = [
+        showPos ? posLabel : '',
+        row.altura,
+        row.m.tg || '—',
+        row.m.tbh || '—',
+        row.m.ta || '—',
+        row.m.humedad || '—',
+        row.m.viento || '—',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(5.5);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        if (i === 0 && showPos) {
+          doc.font('Helvetica-Bold').fontSize(5.5);
+          doc.text(c, x + 2, y + 4, { width: widths[i] - 4, align: 'center', lineBreak: false });
+          doc.font('Helvetica').fontSize(5.5);
+        } else if (i === 0) {
+          /* celda fusionada visualmente */
+        } else {
+          doc.text(c, x + 2, y + 4, { width: widths[i] - 4, align: i === 1 ? 'left' : 'center', lineBreak: false });
+        }
+        x += widths[i];
+      });
+      if (showPos && idx < filas.length - 1 && filas[idx + 1]?.mergePos) {
+        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + widths[0], y).stroke(COLORS.border);
+      }
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawFirmasEtCalor(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: EstresTermicoCalorFichaPdfData,
+    maxBottom: number,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: d.nombreColaborador,
+      area: d.area,
+      zonaLabora: d.zonaLabora,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTres(doc, y, adaptado, maxBottom);
   }
 
   private _renderGasesPagina2(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {

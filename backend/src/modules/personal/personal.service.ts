@@ -20,6 +20,7 @@ import {
 } from './personal-disponibilidad.util';
 import { parsearExcelPersonal, parseNombresCompletos, parseFechaIngresoDb } from './personal-excel.parser';
 import type { FilaPersonalExcel } from './personal-excel.parser';
+import { normalizarAreaPersonal } from './personal-areas.constants';
 
 export type CategoriaDisponibilidadPeriodo = 'disponible' | 'advertencia' | 'no_disponible';
 
@@ -1245,7 +1246,7 @@ export class PersonalService {
       apellidos: apellidos.slice(0, 100),
       nombresCompletos: fila.nombresCompletos.trim().slice(0, 200) || null,
       cargo: (fila.cargo || '').slice(0, 100) || null,
-      areaNombre: (fila.area || '').slice(0, 150) || null,
+      areaNombre: normalizarAreaPersonal(fila.area)?.slice(0, 150) || null,
       subAreaNombre: (fila.subArea || '').slice(0, 150) || null,
       codSap: (fila.codSap || '').slice(0, 50) || null,
       fechaIngreso: parseFechaIngresoDb(fila.fechaIngreso),
