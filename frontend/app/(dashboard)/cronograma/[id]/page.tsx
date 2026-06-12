@@ -36,13 +36,11 @@ import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/Sede
 import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
 import {
   fetchConsolidadoProyecto,
-  colorClasesTipo,
-  diffDias,
-  parseFecha,
   type ProyectoConsolidado,
-  type BloqueConsolidado,
-  type DiaConsolidado,
 } from '@/modules/cronograma/cronograma.api';
+import CalendarioJornadasConsolidado, {
+  type EventoCalendarioConsolidado,
+} from '@/components/cronograma/CalendarioJornadasConsolidado';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -117,6 +115,15 @@ interface DiaTrasladoItem {
   proyecto_id: string;
   fecha: string;        // 'YYYY-MM-DD'
   tipo_dia: 'traslado';
+  notas: string | null;
+}
+
+// ── HU-15: día de campo individual registrado en cronograma_dias ──
+interface DiaCampoItem {
+  id: string;
+  proyecto_id: string;
+  fecha: string;        // 'YYYY-MM-DD'
+  tipo_dia: 'campo';
   notas: string | null;
 }
 
@@ -413,6 +420,17 @@ export default function DetalleProyectoPage({
   const [regimenes, setRegimenes] = useState<RegimenLaboral[]>([]);
   const [cargandoRegimenes, setCargandoRegimenes] = useState(false);
 
+  // ── HU-15: estado del modal de días de campo individuales ──
+  const [modalCampoAbierto, setModalCampoAbierto] = useState(false);
+  const [diasCampoRegistrados, setDiasCampoRegistrados] = useState<DiaCampoItem[]>([]);
+  const [cargandoCampos, setCargandoCampos] = useState(false);
+  const [nuevaFechaCampo, setNuevaFechaCampo] = useState('');
+  const [nuevoComentarioCampo, setNuevoComentarioCampo] = useState('');
+  const [guardandoCampos, setGuardandoCampos] = useState(false);
+  const [errorCampo, setErrorCampo] = useState('');
+  const [exitoCampo, setExitoCampo] = useState('');
+  const [campoCountBackend, setCampoCountBackend] = useState<number | null>(null);
+
   // ── HU-20: estado del mini-cronograma consolidado ──
   const [consolidado, setConsolidado] = useState<ProyectoConsolidado | null>(null);
   const [cargandoConsolidado, setCargandoConsolidado] = useState(false);
@@ -435,6 +453,39 @@ export default function DetalleProyectoPage({
       void cargarConsolidado();
     }
   }, [miniCronogramaAbierto, cargarConsolidado]);
+
+  // Refrescar el consolidado cada vez que se cierra uno de los 5 modales de días,
+  // para que el calendario visual del proyecto muestre los cambios recién hechos.
+  const [prevTrasladoAbierto, setPrevTrasladoAbierto] = useState(modalTrasladoAbierto);
+  const [prevInduccionAbierto, setPrevInduccionAbierto] = useState(modalInduccionAbierto);
+  const [prevGabineteAbierto, setPrevGabineteAbierto] = useState(modalGabineteAbierto);
+  const [prevDescansoAbierto, setPrevDescansoAbierto] = useState(modalDescansoAbierto);
+  const [prevCampoAbierto, setPrevCampoAbierto] = useState(modalCampoAbierto);
+
+  useEffect(() => {
+    if (prevTrasladoAbierto && !modalTrasladoAbierto) void cargarConsolidado();
+    setPrevTrasladoAbierto(modalTrasladoAbierto);
+  }, [modalTrasladoAbierto, prevTrasladoAbierto, cargarConsolidado]);
+
+  useEffect(() => {
+    if (prevInduccionAbierto && !modalInduccionAbierto) void cargarConsolidado();
+    setPrevInduccionAbierto(modalInduccionAbierto);
+  }, [modalInduccionAbierto, prevInduccionAbierto, cargarConsolidado]);
+
+  useEffect(() => {
+    if (prevGabineteAbierto && !modalGabineteAbierto) void cargarConsolidado();
+    setPrevGabineteAbierto(modalGabineteAbierto);
+  }, [modalGabineteAbierto, prevGabineteAbierto, cargarConsolidado]);
+
+  useEffect(() => {
+    if (prevDescansoAbierto && !modalDescansoAbierto) void cargarConsolidado();
+    setPrevDescansoAbierto(modalDescansoAbierto);
+  }, [modalDescansoAbierto, prevDescansoAbierto, cargarConsolidado]);
+
+  useEffect(() => {
+    if (prevCampoAbierto && !modalCampoAbierto) void cargarConsolidado();
+    setPrevCampoAbierto(modalCampoAbierto);
+  }, [modalCampoAbierto, prevCampoAbierto, cargarConsolidado]);
 
   // Recargar también al volver al tab
   useEffect(() => {
@@ -1275,6 +1326,127 @@ export default function DetalleProyectoPage({
     }
   }, [proyectoId]);
 
+  // ── HU-15: funciones para gestionar días de campo individuales ──
+
+  const cargarDiasCampo = useCallback(async () => {
+    setCargandoCampos(true);
+    setErrorCampo('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-campo`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorCampo(
+          (err as { message?: string }).message ?? 'Error al cargar días de campo.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        dias: DiaCampoItem[];
+        total: number;
+      };
+      setDiasCampoRegistrados(data.dias ?? []);
+      setCampoCountBackend(data.total);
+    } catch {
+      setErrorCampo('No se pudo conectar con el servidor.');
+    } finally {
+      setCargandoCampos(false);
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (modalCampoAbierto) {
+      void cargarDiasCampo();
+      setNuevaFechaCampo('');
+      setNuevoComentarioCampo('');
+      setErrorCampo('');
+      setExitoCampo('');
+    }
+  }, [modalCampoAbierto, cargarDiasCampo]);
+
+  const handleAgregarFechaCampo = useCallback(async () => {
+    if (!nuevaFechaCampo) {
+      setErrorCampo('Selecciona una fecha.');
+      return;
+    }
+    if (proyecto) {
+      if (nuevaFechaCampo < proyecto.fechaInicio || nuevaFechaCampo > proyecto.fechaFin) {
+        setErrorCampo(
+          `La fecha debe estar entre ${proyecto.fechaInicio} y ${proyecto.fechaFin}.`,
+        );
+        return;
+      }
+    }
+    setGuardandoCampos(true);
+    setErrorCampo('');
+    try {
+      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/dias-campo`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fechas: [nuevaFechaCampo],
+          notas: nuevoComentarioCampo || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string | string[] }).message;
+        setErrorCampo(
+          Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Error al registrar el día.',
+        );
+        return;
+      }
+      const data = await res.json() as {
+        insertados: number;
+        duplicados: string[];
+        dias: DiaCampoItem[];
+      };
+      setDiasCampoRegistrados(data.dias);
+      setCampoCountBackend(data.dias.length);
+      if (data.duplicados.length > 0) {
+        setExitoCampo(`Fecha ya registrada (se omitió).`);
+      } else {
+        setExitoCampo(`Día de campo registrado correctamente.`);
+      }
+      setNuevaFechaCampo('');
+      setNuevoComentarioCampo('');
+    } catch {
+      setErrorCampo('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoCampos(false);
+    }
+  }, [nuevaFechaCampo, nuevoComentarioCampo, proyecto, proyectoId]);
+
+  const handleEliminarDiaCampo = useCallback(async (diaId: string) => {
+    if (!window.confirm('¿Eliminar este día de campo?')) return;
+    setGuardandoCampos(true);
+    setErrorCampo('');
+    try {
+      const res = await fetch(
+        `${API}/cronograma/proyectos/${proyectoId}/dias-campo/${diaId}`,
+        { method: 'DELETE', credentials: 'include' },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = (err as { message?: string }).message;
+        setErrorCampo(msg ?? 'Error al eliminar.');
+        return;
+      }
+      const data = await res.json() as {
+        dias_restantes: number;
+      };
+      setDiasCampoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
+      setCampoCountBackend(data.dias_restantes);
+      setExitoCampo('Día de campo eliminado.');
+    } catch {
+      setErrorCampo('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardandoCampos(false);
+    }
+  }, [proyectoId]);
+
   const handleGuardarBloques = async () => {
     setErrorBloques('');
     setExitoBloques('');
@@ -1797,9 +1969,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconTruck}
               titulo="Traslado"
-              descripcion={`${diasTrasladoMostrar} día(s) configurados para este proyecto`}
-              rango={bloqueTraslado ? `${fmt(bloqueTraslado.fecha_inicio)} — ${fmt(bloqueTraslado.fecha_fin)}` : undefined}
-              dias={bloqueTraslado?.duracion_dias}
+              descripcion={`${diasTrasladoMostrar} día${diasTrasladoMostrar === 1 ? '' : 's'} registrado${diasTrasladoMostrar === 1 ? '' : 's'}`}
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-orange-500"
@@ -1814,9 +1984,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconSchool}
               titulo="Inducción"
-              descripcion={`${diasInduccionMostrar} día(s) configurados para este proyecto`}
-              rango={bloqueInduccion ? `${fmt(bloqueInduccion.fecha_inicio)} — ${fmt(bloqueInduccion.fecha_fin)}` : undefined}
-              dias={bloqueInduccion?.duracion_dias}
+              descripcion={`${diasInduccionMostrar} día${diasInduccionMostrar === 1 ? '' : 's'} registrado${diasInduccionMostrar === 1 ? '' : 's'}`}
               bloqueado={!cronogramaActivado}
               motivoBloqueo="Activa el cronograma primero"
               colorIcon="text-blue-500"
@@ -1831,7 +1999,7 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconReportAnalytics}
               titulo="Gabinete"
-              descripcion={`${gabineteCountBackend ?? 0} día(s) registrados para este proyecto`}
+              descripcion={`${gabineteCountBackend ?? 0} día${(gabineteCountBackend ?? 0) === 1 ? '' : 's'} registrado${(gabineteCountBackend ?? 0) === 1 ? '' : 's'}`}
               bloqueado={!cronogramaActivado || editandoBloques}
               motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
               colorIcon="text-gray-600 dark:text-gray-400"
@@ -1846,20 +2014,22 @@ export default function DetalleProyectoPage({
             <TarjetaBloque
               icon={IconPick}
               titulo="Campo"
-              descripcion="Días de ejecución del monitoreo"
-              rango={bloqueCampo ? `${fmt(bloqueCampo.fecha_inicio)} — ${fmt(bloqueCampo.fecha_fin)}` : undefined}
-              dias={bloqueCampo?.duracion_dias}
+              descripcion={`${campoCountBackend ?? 0} día${(campoCountBackend ?? 0) === 1 ? '' : 's'} registrado${(campoCountBackend ?? 0) === 1 ? '' : 's'}`}
               bloqueado={!cronogramaActivado || editandoBloques}
               motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
               colorIcon="text-amber-500"
               colorBg="bg-amber-50 dark:bg-amber-950/20"
-              onClick={editandoBloques ? undefined : () => router.push(`/cronograma/${proyectoId}/dias-campo`)}
+              onClick={
+                editandoBloques || !cronogramaActivado
+                  ? undefined
+                  : () => setModalCampoAbierto(true)
+              }
             />
 
             <TarjetaBloque
               icon={IconBed}
               titulo="Descanso"
-              descripcion={`${descansoCountBackend ?? 0} día(s) de descanso registrados`}
+              descripcion={`${descansoCountBackend ?? 0} día${(descansoCountBackend ?? 0) === 1 ? '' : 's'} registrado${(descansoCountBackend ?? 0) === 1 ? '' : 's'}`}
               bloqueado={!cronogramaActivado || editandoBloques}
               motivoBloqueo={editandoBloques ? 'Guarda los cambios primero' : 'Activa el cronograma primero'}
               colorIcon="text-green-600 dark:text-green-400"
@@ -2616,6 +2786,111 @@ export default function DetalleProyectoPage({
         </div>
       )}
 
+      {/* ── HU-15: Modal de días de campo individuales ──────────────────── */}
+      {modalCampoAbierto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+          onClick={() => setModalCampoAbierto(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <IconPick size={15} className="text-amber-500" />
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                  Días de campo
+                </h3>
+                <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                  ({diasCampoRegistrados.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCampoAbierto(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+              >
+                <IconX size={16} />
+              </button>
+            </div>
+
+            <div className="p-3 overflow-y-auto flex-1 space-y-3">
+              {exitoCampo && (
+                <div className="px-3 py-1.5 rounded-md bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+                  {exitoCampo}
+                </div>
+              )}
+              {errorCampo && (
+                <div className="px-3 py-1.5 rounded-md bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+                  {errorCampo}
+                </div>
+              )}
+
+              <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
+                {campoCountBackend !== null && (
+                  <span className="ml-1">Total: <strong>{campoCountBackend}</strong>.</span>
+                )}
+              </p>
+
+              {/* Form minimalista: fecha + botón */}
+              <div className="flex gap-2">
+                <input
+                  type="date"
+                  value={nuevaFechaCampo}
+                  min={proyecto?.fechaInicio ?? ''}
+                  max={proyecto?.fechaFin ?? ''}
+                  onChange={(e) => setNuevaFechaCampo(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAgregarFechaCampo()}
+                  disabled={guardandoCampos || !nuevaFechaCampo}
+                  className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-medium disabled:opacity-50"
+                >
+                  {guardandoCampos ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
+                </button>
+              </div>
+
+              {cargandoCampos ? (
+                <div className="flex items-center justify-center py-3 text-gray-400 text-[11px]">
+                  <IconLoader2 size={12} className="animate-spin" />
+                </div>
+              ) : diasCampoRegistrados.length === 0 ? (
+                <p className="py-4 text-center text-gray-400 dark:text-[#3d5a72] text-[11px]">
+                  Sin días registrados.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {diasCampoRegistrados.map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-white/[0.04] group"
+                    >
+                      <IconPick size={12} className="text-amber-500 flex-shrink-0" />
+                      <span className="flex-1 text-[12px] text-gray-700 dark:text-[#8ab4cc]">
+                        {fmt(d.fecha)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleEliminarDiaCampo(d.id)}
+                        disabled={guardandoCampos}
+                        className="text-gray-300 hover:text-red-500 dark:text-gray-600 dark:hover:text-red-400 p-0.5 disabled:opacity-50"
+                        title="Eliminar"
+                      >
+                        <IconTrash size={11} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── HU-17: Modal de días de inducción individuales ──────────────── */}
       {modalInduccionAbierto && (
         <div
@@ -2950,7 +3225,7 @@ export default function DetalleProyectoPage({
                   No se pudo cargar el consolidado.
                 </div>
               ) : (
-                <MiniCronogramaVisual proyecto={consolidado} />
+                <CalendarioProyecto consolidado={consolidado} />
               )}
             </div>
 
@@ -2971,164 +3246,34 @@ export default function DetalleProyectoPage({
 }
 
 // ────────────────────────────────────────────────────────────────────────
-// HU-20: Mini-cronograma visual dentro del detalle del proyecto
+// HU-20: Calendario visual del proyecto (consolidado)
 // ────────────────────────────────────────────────────────────────────────
 
-function MiniCronogramaVisual({ proyecto }: { proyecto: ProyectoConsolidado }) {
-  const fechaMin = proyecto.fecha_inicio;
-  const fechaMax = proyecto.fecha_fin;
-  const totalDias = diffDias(fechaMin, fechaMax);
+function CalendarioProyecto({ consolidado }: { consolidado: ProyectoConsolidado }) {
+  // Mapear bloques multi-día a eventos del calendario
+  const eventosBloques: EventoCalendarioConsolidado[] = consolidado.bloques.map((b) => ({
+    fechaInicio: b.fecha_inicio,
+    fechaFin: b.fecha_fin,
+    tipo: b.tipo_bloque,
+    titulo: `${b.fecha_inicio} → ${b.fecha_fin} (${b.duracion_dias} día${b.duracion_dias !== 1 ? 's' : ''})`,
+  }));
 
-  // Calcular meses completos del rango
-  const meses: { fecha: string; label: string; offsetDias: number }[] = [];
-  const inicioDate = parseFecha(fechaMin);
-  const finDate = parseFecha(fechaMax);
-  const cursor = new Date(inicioDate.getFullYear(), inicioDate.getMonth(), 1);
-  while (cursor <= finDate) {
-    meses.push({
-      fecha: cursor.toISOString().slice(0, 10),
-      label: cursor.toLocaleDateString('es-PE', { month: 'short', year: '2-digit' }),
-      offsetDias: diffDias(fechaMin, cursor.toISOString().slice(0, 10)) - 1,
-    });
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
+  // Mapear días individuales (los ingresados desde los 5 modales) a eventos de 1 día
+  const eventosDias: EventoCalendarioConsolidado[] = consolidado.dias.map((d) => ({
+    fechaInicio: d.fecha,
+    fechaFin: d.fecha,
+    tipo: d.tipo_dia,
+    regimen: d.regimen ? { codigo: d.regimen.codigo, nombre: d.regimen.nombre } : null,
+  }));
 
-  const cellW = (dias: number) => `calc(${(dias / totalDias) * 100}% )`;
+  // Prioridad: días individuales (modales) sobre bloques automáticos
+  const eventos: EventoCalendarioConsolidado[] = [...eventosDias, ...eventosBloques];
 
   return (
-    <div className="space-y-3">
-      {/* Resumen */}
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        {Object.entries(proyecto.resumen_dias)
-          .filter(([_, n]) => n > 0)
-          .map(([tipo, n]) => {
-            const c = colorClasesTipo(tipo as 'traslado' | 'induccion' | 'campo' | 'gabinete' | 'descanso');
-            return (
-              <span
-                key={tipo}
-                className={`flex items-center gap-1.5 font-semibold ${c.text}`}
-              >
-                <span className={`inline-block w-2.5 h-2.5 rounded ${c.bg}`} />
-                {c.label}: <strong>{n}</strong>
-              </span>
-            );
-          })}
-      </div>
-
-      {/* Timeline */}
-      <div className="border border-black/[0.06] dark:border-white/[0.06] rounded-lg overflow-hidden">
-        {/* Header con meses */}
-        <div className="flex border-b border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]">
-          {meses.map((m) => (
-            <div
-              key={`m-${m.fecha}`}
-              className="flex-1 px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] border-l border-black/[0.04] dark:border-white/[0.04] first:border-l-0"
-            >
-              {m.label}
-            </div>
-          ))}
-        </div>
-
-        {/* Filas por tipo */}
-        <div className="relative h-[60px] bg-white dark:bg-[#0e1c2f]">
-          {/* Grid lines de meses */}
-          {meses.map((m, i) => (
-            <div
-              key={`gl-${m.fecha}`}
-              className="absolute top-0 bottom-0 border-l border-black/[0.05] dark:border-white/[0.05] first:border-l-0"
-              style={{ left: cellW(m.offsetDias + 1) }}
-            />
-          ))}
-
-          {/* Bloques (en la mitad superior) */}
-          {proyecto.bloques.map((b) => {
-            const offset = diffDias(fechaMin, b.fecha_inicio) - 1;
-            const dur = b.duracion_dias;
-            const c = colorClasesTipo(b.tipo_bloque);
-            return (
-              <div
-                key={`b-${b.id}`}
-                className={`absolute h-5 rounded ${c.bg} flex items-center px-2 text-[9.5px] font-semibold text-white shadow-sm overflow-hidden`}
-                style={{
-                  left: cellW(offset),
-                  width: cellW(dur),
-                  top: '8px',
-                }}
-                title={`${c.label}: ${b.fecha_inicio} → ${b.fecha_fin} (${dur} día(s))`}
-              >
-                <span className="truncate">{c.label}</span>
-              </div>
-            );
-          })}
-
-          {/* Días individuales (en la mitad inferior) */}
-          {proyecto.dias.map((d) => {
-            const offset = diffDias(fechaMin, d.fecha) - 1;
-            const c = colorClasesTipo(d.tipo_dia);
-            return (
-              <div
-                key={`d-${d.id}`}
-                className={`absolute h-3 w-1.5 rounded ${c.bg} border ${c.border}`}
-                style={{
-                  left: cellW(offset),
-                  bottom: '8px',
-                  minWidth: '6px',
-                }}
-                title={`${c.label}: ${d.fecha}${d.regimen ? ` (${d.regimen.codigo})` : ''}`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Resumen textual */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-        <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-[#0a1828] border border-black/[0.06] dark:border-white/[0.06]">
-          <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">Bloques del proyecto</p>
-          {proyecto.bloques.length === 0 ? (
-            <p className="text-gray-500 dark:text-[#5a7a95]">Sin bloques generados.</p>
-          ) : (
-            <ul className="space-y-0.5">
-              {proyecto.bloques.map((b) => {
-                const c = colorClasesTipo(b.tipo_bloque);
-                return (
-                  <li key={b.id} className="flex items-center gap-1.5">
-                    <span className={`inline-block w-2 h-2 rounded ${c.bg}`} />
-                    <span className="font-medium">{c.label}:</span>
-                    <span className="text-gray-600 dark:text-[#5a7a95]">{b.fecha_inicio} → {b.fecha_fin}</span>
-                    <span className="text-gray-400">({b.duracion_dias}d)</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
-        <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-[#0a1828] border border-black/[0.06] dark:border-white/[0.06]">
-          <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">Días especiales</p>
-          {proyecto.dias.length === 0 ? (
-            <p className="text-gray-500 dark:text-[#5a7a95]">Sin días individuales registrados.</p>
-          ) : (
-            <ul className="space-y-0.5 max-h-32 overflow-y-auto">
-              {proyecto.dias.map((d) => {
-                const c = colorClasesTipo(d.tipo_dia);
-                return (
-                  <li key={d.id} className="flex items-center gap-1.5">
-                    <span className={`inline-block w-2 h-2 rounded ${c.bg}`} />
-                    <span className="font-medium">{c.label}:</span>
-                    <span className="text-gray-600 dark:text-[#5a7a95]">{d.fecha}</span>
-                    {d.regimen && (
-                      <span className="text-[10px] font-medium px-1 py-0.5 rounded bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
-                        {d.regimen.codigo}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
+    <CalendarioJornadasConsolidado
+      eventos={eventos}
+      fechaInicioProyecto={consolidado.fecha_inicio}
+      fechaFinProyecto={consolidado.fecha_fin}
+    />
   );
 }
