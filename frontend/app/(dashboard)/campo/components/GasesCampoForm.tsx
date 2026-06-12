@@ -77,6 +77,9 @@ export function GasesCampoForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const agenteSlug = searchParams.get('agente') ?? 'gases';
+  const esCov = agenteSlug.toLowerCase().includes('cov');
+  const agenteEvaluadoDefault = esCov ? 'COVs' : 'Gases';
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -120,7 +123,11 @@ export function GasesCampoForm() {
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
   const [tiempoExposicion, setTiempoExposicion] = useState('');
-  const [filasAgentes, setFilasAgentes] = useState<FilaAgente[]>(() => filasAgenteVacias());
+  const [filasAgentes, setFilasAgentes] = useState<FilaAgente[]>(() => {
+    const filas = filasAgenteVacias();
+    filas[0] = { ...filas[0], agenteEvaluado: agenteEvaluadoDefault };
+    return filas;
+  });
   const [materialCompuesto, setMaterialCompuesto] = useState('');
   const [frecuenciaTiempoUso, setFrecuenciaTiempoUso] = useState('');
   const [ubicacionMonitoreo, setUbicacionMonitoreo] = useState('');
@@ -153,7 +160,7 @@ export function GasesCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
     if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
+    const qs = new URLSearchParams({ proyecto_id: pid, agente: agenteSlug });
     if (dniVal?.trim()) qs.set('dni', dniVal.trim());
     const data = await apiFetch<{
       agente: Agente;
@@ -183,7 +190,7 @@ export function GasesCampoForm() {
       limpiarTrabajador();
       setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
     }
-  }, [limpiarTrabajador]);
+  }, [limpiarTrabajador, agenteSlug]);
 
   const buscarTrabajador = useCallback(
     async (dniVal?: string) => {
@@ -346,7 +353,11 @@ export function GasesCampoForm() {
 
   const validarAntesDeGuardar = (accion: 'borrador' | 'firmas'): string | null => {
     if (!proyectoId) return 'Seleccione un proyecto.';
-    if (!agenteId) return 'No se pudo cargar el agente Gases. Recargue la página.';
+    if (!agenteId) {
+      return esCov
+        ? 'No se pudo cargar el agente COV. Recargue la página.'
+        : 'No se pudo cargar el agente Gases. Recargue la página.';
+    }
     if (!fechaCampo) return 'Indique la fecha de campo.';
     if (!equipoId) return 'Registre el detector de gases por número de serie.';
     if (accion === 'firmas') {
@@ -550,7 +561,7 @@ export function GasesCampoForm() {
                     <input
                       value={fila.agenteEvaluado}
                       onChange={(e) => actualizarFilaAgente(idx, 'agenteEvaluado', e.target.value)}
-                      placeholder={idx === 0 ? 'Gases' : ''}
+                      placeholder={idx === 0 ? agenteEvaluadoDefault : ''}
                       className={inputCls}
                     />
                   </td>

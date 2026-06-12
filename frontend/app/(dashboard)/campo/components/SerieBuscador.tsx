@@ -61,7 +61,7 @@ export function SerieBuscador({
           onChange={(e) => onSerieChange(e.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
-          placeholder="Escriba y seleccione de la lista"
+          placeholder="Serie, marca o modelo — seleccione de la lista"
           className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
         />
         {(validando || cargandoLista) && (

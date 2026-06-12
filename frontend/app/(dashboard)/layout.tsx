@@ -29,6 +29,9 @@ const routeTitles: Record<string, string> = {
   '/campo': 'Fichas de campo',
   '/campo/carga-data': 'Carga de datos de equipo',
   '/informes': 'Informes técnicos',
+  '/comercial': 'Alcance de servicio',
+  '/comercial/pipeline': 'Pipeline comercial',
+  '/comercial/pipeline/[id]/convertir': 'Conversión de Cotización',
 };
 
 function getPageTitle(pathname: string): string {

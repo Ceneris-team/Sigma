@@ -449,43 +449,51 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (miniCronogramaAbierto) {
+    if (!miniCronogramaAbierto) return;
+    const timer = window.setTimeout(() => {
       void cargarConsolidado();
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [miniCronogramaAbierto, cargarConsolidado]);
 
   // Refrescar el consolidado cada vez que se cierra uno de los 5 modales de días,
   // para que el calendario visual del proyecto muestre los cambios recién hechos.
-  const [prevTrasladoAbierto, setPrevTrasladoAbierto] = useState(modalTrasladoAbierto);
-  const [prevInduccionAbierto, setPrevInduccionAbierto] = useState(modalInduccionAbierto);
-  const [prevGabineteAbierto, setPrevGabineteAbierto] = useState(modalGabineteAbierto);
-  const [prevDescansoAbierto, setPrevDescansoAbierto] = useState(modalDescansoAbierto);
-  const [prevCampoAbierto, setPrevCampoAbierto] = useState(modalCampoAbierto);
+  const prevModalesDiasRef = useRef({
+    traslado: modalTrasladoAbierto,
+    induccion: modalInduccionAbierto,
+    gabinete: modalGabineteAbierto,
+    descanso: modalDescansoAbierto,
+    campo: modalCampoAbierto,
+  });
 
   useEffect(() => {
-    if (prevTrasladoAbierto && !modalTrasladoAbierto) void cargarConsolidado();
-    setPrevTrasladoAbierto(modalTrasladoAbierto);
-  }, [modalTrasladoAbierto, prevTrasladoAbierto, cargarConsolidado]);
+    const prev = prevModalesDiasRef.current;
+    const cerroAlguno =
+      (prev.traslado && !modalTrasladoAbierto) ||
+      (prev.induccion && !modalInduccionAbierto) ||
+      (prev.gabinete && !modalGabineteAbierto) ||
+      (prev.descanso && !modalDescansoAbierto) ||
+      (prev.campo && !modalCampoAbierto);
 
-  useEffect(() => {
-    if (prevInduccionAbierto && !modalInduccionAbierto) void cargarConsolidado();
-    setPrevInduccionAbierto(modalInduccionAbierto);
-  }, [modalInduccionAbierto, prevInduccionAbierto, cargarConsolidado]);
+    prevModalesDiasRef.current = {
+      traslado: modalTrasladoAbierto,
+      induccion: modalInduccionAbierto,
+      gabinete: modalGabineteAbierto,
+      descanso: modalDescansoAbierto,
+      campo: modalCampoAbierto,
+    };
 
-  useEffect(() => {
-    if (prevGabineteAbierto && !modalGabineteAbierto) void cargarConsolidado();
-    setPrevGabineteAbierto(modalGabineteAbierto);
-  }, [modalGabineteAbierto, prevGabineteAbierto, cargarConsolidado]);
-
-  useEffect(() => {
-    if (prevDescansoAbierto && !modalDescansoAbierto) void cargarConsolidado();
-    setPrevDescansoAbierto(modalDescansoAbierto);
-  }, [modalDescansoAbierto, prevDescansoAbierto, cargarConsolidado]);
-
-  useEffect(() => {
-    if (prevCampoAbierto && !modalCampoAbierto) void cargarConsolidado();
-    setPrevCampoAbierto(modalCampoAbierto);
-  }, [modalCampoAbierto, prevCampoAbierto, cargarConsolidado]);
+    if (!cerroAlguno) return;
+    const timer = window.setTimeout(() => void cargarConsolidado(), 0);
+    return () => window.clearTimeout(timer);
+  }, [
+    modalTrasladoAbierto,
+    modalInduccionAbierto,
+    modalGabineteAbierto,
+    modalDescansoAbierto,
+    modalCampoAbierto,
+    cargarConsolidado,
+  ]);
 
   // Recargar también al volver al tab
   useEffect(() => {
@@ -831,13 +839,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalTrasladoAbierto) {
-      void cargarDiasTraslado();
+    if (!modalTrasladoAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaTraslado('');
       setNuevoComentarioTraslado('');
       setErrorTraslado('');
       setExitoTraslado('');
-    }
+      void cargarDiasTraslado();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalTrasladoAbierto, cargarDiasTraslado]);
 
   const handleAgregarFechaTraslado = useCallback(async () => {
@@ -958,13 +968,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalInduccionAbierto) {
-      void cargarDiasInduccion();
+    if (!modalInduccionAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaInduccion('');
       setNuevoComentarioInduccion('');
       setErrorInduccion('');
       setExitoInduccion('');
-    }
+      void cargarDiasInduccion();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalInduccionAbierto, cargarDiasInduccion]);
 
   const handleAgregarFechaInduccion = useCallback(async () => {
@@ -1084,13 +1096,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalGabineteAbierto) {
-      void cargarDiasGabinete();
+    if (!modalGabineteAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaGabinete('');
       setNuevoComentarioGabinete('');
       setErrorGabinete('');
       setExitoGabinete('');
-    }
+      void cargarDiasGabinete();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalGabineteAbierto, cargarDiasGabinete]);
 
   const handleAgregarFechaGabinete = useCallback(async () => {
@@ -1226,15 +1240,17 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalDescansoAbierto) {
-      void cargarDiasDescanso();
-      void cargarRegimenes();
+    if (!modalDescansoAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaDescanso('');
       setRegimenSeleccionado('');
       setNuevoComentarioDescanso('');
       setErrorDescanso('');
       setExitoDescanso('');
-    }
+      void cargarDiasDescanso();
+      void cargarRegimenes();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalDescansoAbierto, cargarDiasDescanso, cargarRegimenes]);
 
   const handleAgregarFechaDescanso = useCallback(async () => {
@@ -1356,13 +1372,15 @@ export default function DetalleProyectoPage({
   }, [proyectoId]);
 
   useEffect(() => {
-    if (modalCampoAbierto) {
-      void cargarDiasCampo();
+    if (!modalCampoAbierto) return;
+    const timer = window.setTimeout(() => {
       setNuevaFechaCampo('');
       setNuevoComentarioCampo('');
       setErrorCampo('');
       setExitoCampo('');
-    }
+      void cargarDiasCampo();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [modalCampoAbierto, cargarDiasCampo]);
 
   const handleAgregarFechaCampo = useCallback(async () => {
@@ -1550,7 +1568,6 @@ export default function DetalleProyectoPage({
   const tienePuntajeLider  = proyecto.puntajeLider != null;
 
   const bloquesMostrar = editandoBloques && bloquesPreview.length > 0 ? bloquesPreview : bloques;
-  const bloqueCampo    = bloquesMostrar.find(b => b.tipo_bloque === 'campo');
   const bloqueTraslado = bloquesMostrar.find(b => b.tipo_bloque === 'traslado');
   const bloqueInduccion = bloquesMostrar.find(b => b.tipo_bloque === 'induccion');
   const diasTraslado = bloqueTraslado?.duracion_dias ?? proyecto.sede?.diasTraslado ?? 0;

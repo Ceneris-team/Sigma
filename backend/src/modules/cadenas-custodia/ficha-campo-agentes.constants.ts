@@ -4,18 +4,30 @@ export type PlantillaFichaCampo =
   | 'agentes_quimicos'
   | 'humos_metalicos'
   | 'gases'
+  | 'biologicos'
+  | 'estres_termico_calor'
   | 'sonometria'
   | 'vibracion_mano_brazo'
-  | 'vibracion_cuerpo_completo';
+  | 'vibracion_cuerpo_completo'
+  | 'factores_disergonomicos'
+  | 'factores_psicosociales'
+  | 'iluminacion'
+  | 'radiacion_uv';
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
     plantilla === 'agentes_quimicos' ||
     plantilla === 'humos_metalicos' ||
     plantilla === 'gases' ||
+    plantilla === 'biologicos' ||
+    plantilla === 'estres_termico_calor' ||
     plantilla === 'sonometria' ||
     plantilla === 'vibracion_mano_brazo' ||
-    plantilla === 'vibracion_cuerpo_completo'
+    plantilla === 'vibracion_cuerpo_completo' ||
+    plantilla === 'factores_disergonomicos' ||
+    plantilla === 'factores_psicosociales' ||
+    plantilla === 'iluminacion' ||
+    plantilla === 'radiacion_uv'
   );
 }
 
@@ -39,8 +51,29 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   if (n.includes('humos metalicos') || n.includes('humos met')) {
     return 'humos_metalicos';
   }
-  if (n === 'gases' || (n.includes('gases') && !n.includes('cov'))) {
+  if (n.includes('cov')) {
     return 'gases';
+  }
+  if (n === 'gases' || n.includes('gases')) {
+    return 'gases';
+  }
+  if (n.includes('biolog')) {
+    return 'biologicos';
+  }
+  if (n.includes('estres termico') && n.includes('calor')) {
+    return 'estres_termico_calor';
+  }
+  if (n.includes('disergon')) {
+    return 'factores_disergonomicos';
+  }
+  if (n.includes('psicosocial')) {
+    return 'factores_psicosociales';
+  }
+  if (n.includes('iluminacion')) {
+    return 'iluminacion';
+  }
+  if (n.includes('radiacion') && n.includes('uv')) {
+    return 'radiacion_uv';
   }
   if (
     n.includes('silice') ||

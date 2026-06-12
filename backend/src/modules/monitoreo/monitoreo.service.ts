@@ -26,6 +26,7 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
@@ -35,7 +36,18 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import {
   plantillaFichaCampoPorAgente,
   requiereFirmaMonitoristaPlantilla,
+  type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import {
+  APARTADO_1,
+  APARTADO_2,
+  APARTADO_3,
+  APARTADO_4,
+  APARTADO_5_DOMESTICO,
+  APARTADO_6,
+  OPCIONES_TRABAJO_DOMESTICO,
+} from './psicosocial-cuestionario.constants';
+import { TIPOS_LUMINARIA } from './iluminacion.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -113,7 +125,15 @@ export class MonitoreoService {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
     if (query?.trim()) {
-      conditions.push(ilike(equipos.numeroSerie, `%${query.trim()}%`));
+      const termino = `%${query.trim()}%`;
+      conditions.push(
+        or(
+          ilike(equipos.numeroSerie, termino),
+          ilike(equipos.nombreModelo, termino),
+          ilike(equipos.marca, termino),
+          ilike(tiposEquipo.nombre, termino),
+        )!,
+      );
     }
 
     return this.db
@@ -218,6 +238,7 @@ export class MonitoreoService {
           nombres: personal.nombres,
           apellidos: personal.apellidos,
           cargo: personal.cargo,
+          areaNombre: personal.areaNombre,
           proyectoId: proyectos.id,
           proyectoCodigo: proyectos.codigo,
           proyectoNombre: proyectos.nombre,
@@ -253,7 +274,7 @@ export class MonitoreoService {
         cargo: row.cargo,
         nombreCompleto,
         puestoReal: row.cargo ?? row.rolEnProyecto ?? null,
-        area: row.rolEnProyecto ?? row.cargo ?? null,
+        area: resolverAreaPersonal(row.areaNombre),
         subArea: row.proyectoNombre ?? null,
         proyecto: proyectoLabel,
         proyectoId: row.proyectoId,
@@ -268,6 +289,7 @@ export class MonitoreoService {
         nombres: personal.nombres,
         apellidos: personal.apellidos,
         cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
         sedeNombre: sedesMineras.nombre,
         proyectoId: proyectos.id,
         proyectoCodigo: proyectos.codigo,
@@ -303,7 +325,7 @@ export class MonitoreoService {
       cargo: r.cargo,
       nombreCompleto,
       puestoReal: r.cargo ?? r.rolEnProyecto ?? null,
-      area: r.sedeNombre ?? null,
+      area: resolverAreaPersonal(r.areaNombre),
       subArea: r.proyectoNombre ?? null,
       proyecto: proyectoLabel,
       proyectoId: r.proyectoId ?? null,
@@ -368,7 +390,7 @@ export class MonitoreoService {
         valorMax: dto.valorMax?.toString() ?? null,
         valorPico: dto.valorPico?.toString() ?? null,
         valorTwa: dto.valorTwa?.toString() ?? null,
-        unidad: dto.unidad,
+        unidad: dto.unidad?.trim() || String(datosAgente['unidad'] ?? '').trim() || '—',
         limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
         superaLimite,
         puntoMonitoreo: dto.puntoMonitoreo ?? null,
@@ -388,6 +410,7 @@ export class MonitoreoService {
     const rows = await this.db
       .select({
         id: fichasMonitoreo.id,
+        codigoCadena: fichasMonitoreo.codigoCadena,
         fechaCampo: fichasMonitoreo.fechaCampo,
         horaInicio: fichasMonitoreo.horaInicio,
         horaFin: fichasMonitoreo.horaFin,
@@ -443,6 +466,17 @@ export class MonitoreoService {
       { header: 'Punto monitoreo', key: 'punto', width: 22 },
       { header: 'Hora inicio', key: 'horaInicio', width: 10 },
       { header: 'Hora fin', key: 'horaFin', width: 10 },
+      { header: 'Horario trabajo', key: 'horarioTrabajo', width: 16 },
+      { header: 'Cód. evaluación', key: 'codigoEvaluacion', width: 16 },
+      { header: 'Agente evaluado', key: 'agenteEvaluado', width: 14 },
+      { header: 'Flujo evaluación', key: 'flujoEvaluacion', width: 14 },
+      { header: 'Tiempo exposición', key: 'tiempoExposicion', width: 14 },
+      { header: 'Cassettes', key: 'cassettes', width: 36 },
+      { header: 'Tareas monitoreo', key: 'tareasMonitoreo', width: 48 },
+      { header: 'Mayor generación (N°)', key: 'mayorGeneracion', width: 18 },
+      { header: 'Serie calibrador', key: 'serieCalibrador', width: 16 },
+      { header: 'Fuente exposición', key: 'fuenteExposicion', width: 36 },
+      { header: 'Medidas control', key: 'medidasControl', width: 36 },
       { header: 'LMP', key: 'lmp', width: 10 },
       { header: 'Mín', key: 'min', width: 10 },
       { header: 'Máx', key: 'max', width: 10 },
@@ -451,6 +485,50 @@ export class MonitoreoService {
       { header: 'Unidad', key: 'unidad', width: 10 },
       { header: 'Supera LMP', key: 'supera', width: 12 },
       { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
+      { header: 'Zona evaluada', key: 'zonaEvaluada', width: 28 },
+      { header: 'Muestras biológicos', key: 'muestrasBiologicos', width: 48 },
+      { header: 'Ventilación', key: 'ventilacion', width: 36 },
+      { header: 'Descripción ambiente', key: 'descripcionAmbiente', width: 36 },
+      { header: 'Desinfección', key: 'detallesDesinfeccion', width: 36 },
+      { header: 'Hora inicio mon.', key: 'horaMonitoreoInicio', width: 12 },
+      { header: 'Hora fin mon.', key: 'horaMonitoreoFin', width: 12 },
+      { header: 'Agentes medidos', key: 'filasAgentesGases', width: 40 },
+      { header: 'Material evaluado', key: 'materialCompuesto', width: 28 },
+      { header: 'Frecuencia uso', key: 'frecuenciaTiempoUso', width: 18 },
+      { header: 'Ubicación monitoreo', key: 'ubicacionMonitoreo', width: 24 },
+      { header: 'Tareas en monitoreo', key: 'descripcionTareasMonitoreo', width: 36 },
+      { header: 'Duración/frec. tarea', key: 'duracionFrecuenciaTarea', width: 20 },
+      { header: 'Actividades puesto', key: 'descripcionActividadesPuesto', width: 36 },
+      { header: 'Área/zona trabajo', key: 'descripcionAreaZona', width: 36 },
+      { header: 'Aclimatado', key: 'aclimatado', width: 12 },
+      { header: 'Actividades ET', key: 'actividadesEt', width: 40 },
+      { header: 'Med. zona labor', key: 'medicionesLaborEt', width: 48 },
+      { header: 'Med. zona descanso', key: 'medicionesDescansoEt', width: 48 },
+      { header: 'Factores disergonómicos', key: 'factoresDisergonomicos', width: 56 },
+      { header: 'Tareas puesto (FD)', key: 'tareasPuestoFd', width: 40 },
+      { header: 'Posturas forzadas (FD)', key: 'posturasForzadasFd', width: 36 },
+      { header: 'Tareas repetitivas (FD)', key: 'tareasRepetitivasFd', width: 40 },
+      { header: 'Manipulación carga (FD)', key: 'manipulacionCargaFd', width: 40 },
+      { header: 'Mobiliario/herramientas (FD)', key: 'mobiliarioFd', width: 36 },
+      { header: 'Tareas puesto (PS)', key: 'tareasPuestoPs', width: 40 },
+      { header: 'Apartado 1 (PS)', key: 'apartado1Ps', width: 40 },
+      { header: 'Apartado 2 (PS)', key: 'apartado2Ps', width: 40 },
+      { header: 'Apartado 3 (PS)', key: 'apartado3Ps', width: 40 },
+      { header: 'Apartado 4 (PS)', key: 'apartado4Ps', width: 40 },
+      { header: 'Trabajo doméstico (PS)', key: 'trabajoDomesticoPs', width: 28 },
+      { header: 'Apartado 5 (PS)', key: 'apartado5Ps', width: 40 },
+      { header: 'Apartado 6 (PS)', key: 'apartado6Ps', width: 40 },
+      { header: 'Cambios puesto (PS)', key: 'cambiosPuestoPs', width: 32 },
+      { header: 'Observaciones cuest. (PS)', key: 'observacionesPs', width: 32 },
+      { header: 'Resultados iluminación (IL)', key: 'resultadosIl', width: 48 },
+      { header: 'Puestos área (IL)', key: 'puestosAreaIl', width: 40 },
+      { header: 'Tipos luminaria (IL)', key: 'tiposLuminariaIl', width: 40 },
+      { header: 'Ambiente/zona (IL)', key: 'ambienteIl', width: 40 },
+      { header: 'Gráfico ref. (IL)', key: 'graficoIl', width: 32 },
+      { header: 'Mediciones UVA (UV)', key: 'medicionesUv', width: 40 },
+      { header: 'Ambiente (UV)', key: 'ambienteUv', width: 36 },
+      { header: 'Exposición (UV)', key: 'exposicionUv', width: 40 },
+      { header: 'Protección (UV)', key: 'proteccionUv', width: 36 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -466,6 +544,262 @@ export class MonitoreoService {
       ]
         .filter(Boolean)
         .map(String);
+
+      const cassettesRaw = datos['cassettes'];
+      const cassettesTexto = Array.isArray(cassettesRaw)
+        ? cassettesRaw
+            .map((c) => {
+              const row = c as Record<string, unknown>;
+              const cod = String(row['codigo'] ?? '').trim();
+              const hi = String(row['horaInicio'] ?? '').slice(0, 5);
+              const hf = String(row['horaFin'] ?? '').slice(0, 5);
+              if (!cod && !hi && !hf) return '';
+              return [cod, hi && hf ? `${hi}-${hf}` : hi || hf].filter(Boolean).join(' ');
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : String(datos['codigoCassette'] ?? '');
+
+      const tareasRaw = datos['tareasMonitoreo'];
+      const tareasTexto = Array.isArray(tareasRaw)
+        ? tareasRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const n = row['numero'] ?? '';
+              const hora = row['hora'] ?? '';
+              const desc = row['descripcion'] ?? '';
+              const ub = row['ubicacion'] ?? '';
+              return `${n}. ${hora} ${desc}${ub ? ` (${ub})` : ''}`.trim();
+            })
+            .join(' | ')
+        : '';
+
+      const mayorGen = Array.isArray(tareasRaw)
+        ? (tareasRaw.find((t) => (t as Record<string, unknown>)['esMayorGeneracion']) as
+            | Record<string, unknown>
+            | undefined)?.['numero'] ?? ''
+        : '';
+
+      const horarioTrabajo =
+        String(datos['horarioTrabajo'] ?? '').trim() ||
+        (r.horaInicio && r.horaFin ? `${r.horaInicio} - ${r.horaFin}` : '—');
+
+      const plantilla = plantillaFichaCampoPorAgente(r.agenteNombre ?? '');
+      const sinMedicionesCampo =
+        plantilla === 'agentes_quimicos' ||
+        plantilla === 'humos_metalicos' ||
+        plantilla === 'biologicos' ||
+        plantilla === 'factores_disergonomicos' ||
+        plantilla === 'factores_psicosociales' ||
+        plantilla === 'iluminacion' ||
+        plantilla === 'radiacion_uv';
+
+      const formatMedicionesEt = (zonaRaw: unknown): string => {
+        const z = (zonaRaw ?? {}) as Record<string, unknown>;
+        const partes: string[] = [];
+        for (const pos of ['dePie', 'sentado'] as const) {
+          const block = (z[pos] ?? {}) as Record<string, unknown>;
+          for (const alt of ['cabeza', 'abdomen', 'tobillos'] as const) {
+            const m = (block[alt] ?? {}) as Record<string, unknown>;
+            const tg = String(m['tg'] ?? '').trim();
+            if (!tg) continue;
+            partes.push(
+              `${pos}/${alt}: TG ${tg} TBH ${m['tbh'] ?? '—'} TA ${m['ta'] ?? '—'} HR ${m['humedad'] ?? '—'} V ${m['viento'] ?? '—'}`,
+            );
+          }
+        }
+        return partes.join(' | ');
+      };
+
+      const factoresFdRaw = datos['factoresRiesgo'] as Record<string, string> | undefined;
+      const factoresDisergonomicosTexto = factoresFdRaw
+        ? Object.entries(factoresFdRaw)
+            .filter(([, v]) => v === 'si' || v === 'no')
+            .map(([k, v]) => `${k}: ${v === 'si' ? 'Sí' : 'No'}`)
+            .join(' | ')
+        : '';
+
+      const tareasFdRaw = datos['tareasPuesto'];
+      const tareasPuestoFdTexto = Array.isArray(tareasFdRaw)
+        ? tareasFdRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              return `${row['item'] ?? ''}: ${desc} (${row['duracion'] ?? ''})`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const posturasFdRaw = datos['posturasForzadas'];
+      const posturasForzadasFdTexto = Array.isArray(posturasFdRaw)
+        ? posturasFdRaw
+            .map((p) => {
+              const row = p as Record<string, unknown>;
+              const obs = String(row['observacion'] ?? '').trim();
+              if (!obs) return '';
+              return `${obs} (${row['tiempo'] ?? ''})`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const repFd = (datos['tareasRepetitivas'] ?? {}) as Record<string, Record<string, string>>;
+      const tareasRepetitivasFdTexto = Object.entries(repFd)
+        .flatMap(([grupo, vals]) =>
+          Object.entries(vals ?? {})
+            .filter(([, v]) => String(v).trim())
+            .map(([k, v]) => `${grupo}/${k}: ${v}`),
+        )
+        .join(' | ');
+
+      const manipFd = (datos['manipulacionCarga'] ?? {}) as Record<string, string>;
+      const manipulacionCargaFdTexto = Object.entries(manipFd)
+        .filter(([, v]) => String(v).trim())
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' | ');
+
+      const mobFdRaw = datos['mobiliarioHerramientas'];
+      const mobiliarioFdTexto = Array.isArray(mobFdRaw)
+        ? mobFdRaw
+            .map((m) => {
+              const row = m as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              return `${row['numero'] ?? ''}: ${desc}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const formatRespuestasPs = (
+        bloque: unknown,
+        preguntas: Array<{ id: string; texto: string }>,
+      ): string => {
+        const obj = (bloque ?? {}) as Record<string, string>;
+        return preguntas
+          .map((p) => {
+            const v = obj[p.id];
+            if (!v) return '';
+            return `${p.id}: ${v}`;
+          })
+          .filter(Boolean)
+          .join(' | ');
+      };
+
+      const tareasPsRaw = datos['tareasPuesto'];
+      const tareasPuestoPsTexto = Array.isArray(tareasPsRaw)
+        ? tareasPsRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              const pct = row['duracionPct'] ?? row['duracion'] ?? '';
+              return `${row['item'] ?? ''}: ${desc} (${pct}%)`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const trabajoDomKey = datos['apartado5TrabajoDomestico'] as string | undefined;
+      const trabajoDomesticoPsTexto =
+        OPCIONES_TRABAJO_DOMESTICO.find((o) => o.key === trabajoDomKey)?.label ?? trabajoDomKey ?? '';
+
+      const resultadosIlRaw = datos['resultados'];
+      const resultadosIlTexto = Array.isArray(resultadosIlRaw)
+        ? resultadosIlRaw
+            .map((r) => {
+              const row = r as Record<string, unknown>;
+              const pt = String(row['puntoReferencial'] ?? '').trim();
+              if (!pt && !row['max'] && !row['min']) return '';
+              return `${row['numero']}: max ${row['max'] ?? '—'} min ${row['min'] ?? '—'} avg ${row['avg'] ?? '—'} @ ${pt}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const puestosIlRaw = datos['puestosArea'];
+      const puestosAreaIlTexto = Array.isArray(puestosIlRaw)
+        ? puestosIlRaw
+            .map((p) => {
+              const row = p as Record<string, unknown>;
+              const puesto = String(row['puesto'] ?? '').trim();
+              if (!puesto) return '';
+              return `${puesto}: ${row['actividades'] ?? ''}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const tiposIlRaw = datos['tiposLuminaria'];
+      const tiposLuminariaIlTexto = Array.isArray(tiposIlRaw)
+        ? tiposIlRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              if (!row['seleccionado']) return '';
+              const label = TIPOS_LUMINARIA.find((x) => x.key === row['key'])?.label ?? row['key'];
+              return `${label} (cant ${row['cantidad'] ?? '—'})`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const ambIl = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+      const ambienteIlTexto = [
+        ambIl['pared'] ? `pared: ${ambIl['pared']}` : '',
+        ambIl['ventana'] ? `ventana: ${ambIl['ventana']}` : '',
+        ambIl['puerta'] ? `puerta: ${ambIl['puerta']}` : '',
+        ambIl['observaciones'] ? `obs: ${ambIl['observaciones']}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      const actividadesEtRaw = datos['actividades'];
+      const actividadesEtTexto = Array.isArray(actividadesEtRaw)
+        ? actividadesEtRaw
+            .map((a) => {
+              const row = a as Record<string, unknown>;
+              return `${row['numero']}. ${row['descripcion'] ?? ''} (${row['ubicacion'] ?? ''}) ${row['tiempo'] ?? ''}`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const filasGasesRaw = datos['filasAgentes'];
+      const filasAgentesGasesTexto = Array.isArray(filasGasesRaw)
+        ? filasGasesRaw
+            .map((f) => {
+              const row = f as Record<string, unknown>;
+              const ag = String(row['agenteEvaluado'] ?? '').trim();
+              const res = String(row['resultado'] ?? '').trim();
+              if (!ag && !res) return '';
+              return `${ag}: ${res}`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const muestrasBioRaw = datos['muestras'];
+      const muestrasBiologicosTexto = Array.isArray(muestrasBioRaw)
+        ? muestrasBioRaw
+            .map((m) => {
+              const row = m as Record<string, unknown>;
+              const n = String(row['numero'] ?? '').padStart(2, '0');
+              const cant = row['cantidad'] ?? '';
+              const hora = row['hora'] ?? '';
+              const tipo = row['tipoMuestreo'] ?? '';
+              const cod = row['codigoMuestra'] ?? '';
+              const agentes: string[] = [];
+              if (row['eColi']) agentes.push('E.Coli');
+              if (row['salmonella']) agentes.push('Salmonella');
+              const ag = agentes.length ? ` [${agentes.join(', ')}]` : '';
+              return `${n}: cant ${cant} ${hora} ${tipo} ${cod}${ag}`.trim();
+            })
+            .filter((s) => s.replace(/^0\d: cant\s*---/, '').length > 4)
+            .join(' | ')
+        : '';
+
       sheet.addRow({
         seq,
         fechaCampo: r.fechaCampo,
@@ -481,14 +815,106 @@ export class MonitoreoService {
         punto: r.puntoMonitoreo ?? '—',
         horaInicio: r.horaInicio,
         horaFin: r.horaFin,
+        horarioTrabajo,
+        codigoEvaluacion: r.codigoCadena ?? '—',
+        agenteEvaluado: String(datos['agenteEvaluadoCorto'] ?? r.agenteNombre ?? '—'),
+        flujoEvaluacion: String(datos['flujoEvaluacion'] ?? datos['flujoMuestreo'] ?? '—'),
+        tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
+        cassettes: cassettesTexto || '—',
+        tareasMonitoreo: tareasTexto || '—',
+        mayorGeneracion: mayorGen ? String(mayorGen).padStart(2, '0') : '—',
+        serieCalibrador: String(datos['serieCalibrador'] ?? '—'),
+        fuenteExposicion: String(datos['fuenteExposicion'] ?? '—'),
+        medidasControl: String(datos['medidasControl'] ?? datos['observaciones'] ?? '—'),
         lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
-        min: r.valorMin ?? '—',
-        max: r.valorMax ?? '—',
-        pico: r.valorPico ?? '—',
-        twa: r.valorTwa ?? '—',
+        min: sinMedicionesCampo ? '' : (r.valorMin ?? '—'),
+        max: sinMedicionesCampo ? '' : (r.valorMax ?? '—'),
+        pico: sinMedicionesCampo ? '' : (r.valorPico ?? '—'),
+        twa: sinMedicionesCampo ? '' : (r.valorTwa ?? '—'),
         unidad: r.unidad,
         supera: r.superaLimite ? 'Sí' : 'No',
         extra: extraParts.length ? extraParts.join(' | ') : '—',
+        zonaEvaluada: String(datos['zonaEvaluada'] ?? r.puntoMonitoreo ?? '—'),
+        muestrasBiologicos: muestrasBiologicosTexto || '—',
+        ventilacion: String(datos['ventilacion'] ?? '—'),
+        descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
+        detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
+        horaMonitoreoInicio: String(datos['horaMonitoreoInicio'] ?? '—').slice(0, 5),
+        horaMonitoreoFin: String(datos['horaMonitoreoFin'] ?? '—').slice(0, 5),
+        filasAgentesGases: filasAgentesGasesTexto || '—',
+        materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
+        frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
+        ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? datos['ubicacion'] ?? '—'),
+        descripcionTareasMonitoreo: String(datos['descripcionTareasMonitoreo'] ?? '—'),
+        duracionFrecuenciaTarea: String(datos['duracionFrecuenciaTarea'] ?? '—'),
+        descripcionActividadesPuesto: String(datos['descripcionActividadesPuesto'] ?? '—'),
+        descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
+        aclimatado:
+          datos['aclimatado'] === false ? 'No' : datos['aclimatado'] === true ? 'Sí' : '—',
+        actividadesEt: actividadesEtTexto || '—',
+        medicionesLaborEt: formatMedicionesEt(datos['medicionesLabor']) || '—',
+        medicionesDescansoEt: formatMedicionesEt(datos['medicionesDescanso']) || '—',
+        factoresDisergonomicos: factoresDisergonomicosTexto || '—',
+        tareasPuestoFd: tareasPuestoFdTexto || '—',
+        posturasForzadasFd: posturasForzadasFdTexto || '—',
+        tareasRepetitivasFd: tareasRepetitivasFdTexto || '—',
+        manipulacionCargaFd: manipulacionCargaFdTexto || '—',
+        mobiliarioFd: mobiliarioFdTexto || '—',
+        tareasPuestoPs: tareasPuestoPsTexto || '—',
+        apartado1Ps: formatRespuestasPs(datos['apartado1'], APARTADO_1) || '—',
+        apartado2Ps: formatRespuestasPs(datos['apartado2'], APARTADO_2) || '—',
+        apartado3Ps: formatRespuestasPs(datos['apartado3'], APARTADO_3) || '—',
+        apartado4Ps: formatRespuestasPs(datos['apartado4'], APARTADO_4) || '—',
+        trabajoDomesticoPs: trabajoDomesticoPsTexto || '—',
+        apartado5Ps: formatRespuestasPs(datos['apartado5'], APARTADO_5_DOMESTICO) || '—',
+        apartado6Ps: formatRespuestasPs(datos['apartado6'], APARTADO_6) || '—',
+        cambiosPuestoPs: String(datos['cambiosPuesto'] ?? '').trim() || '—',
+        observacionesPs: String(datos['observacionesCuestionario'] ?? '').trim() || '—',
+        resultadosIl: resultadosIlTexto || '—',
+        puestosAreaIl: puestosAreaIlTexto || '—',
+        tiposLuminariaIl: tiposLuminariaIlTexto || '—',
+        ambienteIl: ambienteIlTexto || '—',
+        graficoIl:
+          typeof datos['graficoReferencialUrl'] === 'string' && datos['graficoReferencialUrl']
+            ? 'Dibujo registrado'
+            : '—',
+        medicionesUv: (() => {
+          const m = (datos['medicionesUva'] ?? {}) as Record<string, string>;
+          const parts = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'promedio']
+            .map((k) => (m[k] ? `${k}:${m[k]}` : ''))
+            .filter(Boolean);
+          return parts.length ? parts.join(' | ') : '—';
+        })(),
+        ambienteUv: (() => {
+          const a = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+          return [
+            a['ubicacion'] ? `ubic: ${a['ubicacion']}` : '',
+            a['superficie'] ? `sup: ${a['superficie']}` : '',
+            a['nubosidad'] ? `nub: ${a['nubosidad']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
+        exposicionUv: (() => {
+          const e = (datos['exposicion'] ?? {}) as Record<string, string>;
+          return [
+            e['tareas'] ? `tareas: ${e['tareas']}` : '',
+            e['partesExpuestas'] ? `partes: ${e['partesExpuestas']}` : '',
+            e['zonaDescanso'] ? `descanso: ${e['zonaDescanso']}` : '',
+            e['zonaIngesta'] ? `ingesta: ${e['zonaIngesta']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
+        proteccionUv: (() => {
+          const p = (datos['medidasProteccion'] ?? {}) as Record<string, string>;
+          return [
+            p['filtroSolar'] ? `filtro: ${p['filtroSolar']}` : '',
+            p['prendas'] ? `prendas: ${p['prendas']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
         estado: r.estado,
       });
     }
@@ -1022,12 +1448,25 @@ export class MonitoreoService {
     }
   }
 
+  private colaboradorNoAplicaEnFicha(
+    plantilla: PlantillaFichaCampo | null,
+    datosAgente?: Record<string, unknown>,
+  ): boolean {
+    if (plantilla === 'sonometria') return true;
+    if (plantilla === 'iluminacion') return true;
+    if (plantilla === 'factores_psicosociales') return true;
+    if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
+    return false;
+  }
+
   private calcularEstadoCaptura(
     firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
     agenteNombre?: string,
+    datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
     const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
@@ -1037,24 +1476,32 @@ export class MonitoreoService {
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
     let completo: boolean;
-    if (plantilla === 'sonometria') completo = capS && capM;
+    if (sinColaborador && requiereMonitorista) completo = capS && capM;
+    else if (sinColaborador) completo = capS;
     else if (requiereMonitorista) completo = capT && capS && capM;
     else completo = capT && capS;
     if (completo) return 'capturada' as const;
-    if (capT || capS || (requiereMonitorista && capM)) return 'parcial' as const;
+    if (sinColaborador) {
+      if (capS || (requiereMonitorista && capM)) return 'parcial' as const;
+    } else if (capT || capS || (requiereMonitorista && capM)) {
+      return 'parcial' as const;
+    }
     return 'pendiente' as const;
   }
 
   private firmasCompletasParaAgente(
     capturadas: { rol: string }[],
     agenteNombre?: string,
+    datosAgente?: Record<string, unknown>,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
     const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const roles = new Set(capturadas.map((f) => f.rol));
-    if (plantilla === 'sonometria') {
+    if (sinColaborador && requiereMonitorista) {
       return roles.has('soma') && roles.has('monitorista');
     }
+    if (sinColaborador) return roles.has('soma');
     const base = roles.has('trabajador_evaluado') && roles.has('soma');
     return requiereMonitorista ? base && roles.has('monitorista') : base;
   }
@@ -1084,6 +1531,7 @@ export class MonitoreoService {
         horaFin: fichasMonitoreo.horaFin,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
         estadoFicha: fichasMonitoreo.estado,
         fichaCreada: fichasMonitoreo.createdAt,
         proyectoCodigo: proyectos.codigo,
@@ -1137,6 +1585,7 @@ export class MonitoreoService {
 
     const items = fichas.map((f) => {
       const firmas = firmasPorFicha.get(f.fichaId) ?? {};
+      const datosAgente = (f.datosAgente ?? {}) as Record<string, unknown>;
       return {
         fichaId: f.fichaId,
         fechaCampo: String(f.fechaCampo),
@@ -1150,7 +1599,7 @@ export class MonitoreoService {
         proyectoNombre: f.proyectoNombre,
         agenteNombre: f.agenteNombre,
         firmas,
-        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre),
+        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre, datosAgente),
       };
     });
 
@@ -1205,6 +1654,7 @@ export class MonitoreoService {
         cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
         plantillaFichaCampo: plantilla,
         requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
+        colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
       },
       firmas,
@@ -1277,7 +1727,13 @@ export class MonitoreoService {
         and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
       );
 
-    if (this.firmasCompletasParaAgente(capturadas, fichaRow.agenteNombre ?? undefined)) {
+    if (
+      this.firmasCompletasParaAgente(
+        capturadas,
+        fichaRow.agenteNombre ?? undefined,
+        datosAgente,
+      )
+    ) {
       await this.db
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
@@ -1321,17 +1777,18 @@ export class MonitoreoService {
       dniFirmante: string | null;
     }> = [];
 
-    if (plantillaPend !== 'sonometria') {
-      pendientes.push({
-        rolFirmante: 'trabajador_evaluado',
-        nombreFirmante: fichaRow.nombreEvaluado,
-        dniFirmante: fichaRow.dniEvaluado,
-      });
-    } else {
+    const colaboradorNoAplica = this.colaboradorNoAplicaEnFicha(plantillaPend, datosAgente);
+    if (colaboradorNoAplica) {
       pendientes.push({
         rolFirmante: 'trabajador_evaluado',
         nombreFirmante: 'NO APLICA',
         dniFirmante: null,
+      });
+    } else {
+      pendientes.push({
+        rolFirmante: 'trabajador_evaluado',
+        nombreFirmante: fichaRow.nombreEvaluado,
+        dniFirmante: fichaRow.dniEvaluado,
       });
     }
 

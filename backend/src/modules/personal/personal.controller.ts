@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Put, Delete, Param, Query, Body, Request, UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, Body, Request, Res, UseGuards, UseInterceptors, UploadedFile, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ParseUUIDPipe } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import type { Response } from 'express';
 import { PersonalService } from './personal.service';
 import { HabilitacionesService } from './habilitaciones.service';
 import { QueryPersonalDto } from './dto/query-personal.dto';
@@ -87,6 +88,35 @@ export class PersonalController {
   getTrabajadoresCeneris(@Query('todos') todos?: string) {
     const soloActivos = todos !== 'true';
     return this.cenerisDbService.getTrabajadores(soloActivos);
+  }
+
+  /** GET /personal/export — Excel de trabajadores activos (hoja «Activos») */
+  @Get('personal/export')
+  async exportarActivos(@Res() res: Response) {
+    const { buffer, filename } = await this.personalService.exportarActivosExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
+
+  /** POST /personal/import — Carga trabajadores desde Excel (hoja «Activos») */
+  @Post('personal/import')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        const ok = /\.xlsx$/i.test(file.originalname);
+        cb(ok ? null : new Error('Solo se aceptan archivos .xlsx'), ok);
+      },
+    }),
+  )
+  async importarDesdeExcel(@UploadedFile() archivo: Express.Multer.File) {
+    if (!archivo?.buffer?.length) {
+      throw new BadRequestException('No se recibió ningún archivo.');
+    }
+    return this.personalService.importarDesdeExcel(archivo.buffer);
   }
 
   // ── HU-08: Habilitaciones por persona ───────────────────────────────────────

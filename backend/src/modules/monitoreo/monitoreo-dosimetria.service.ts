@@ -19,6 +19,7 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -116,7 +117,7 @@ export class MonitoreoDosimetriaService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: p.area,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }

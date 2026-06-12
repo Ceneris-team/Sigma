@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   IconArrowLeft,
@@ -10,19 +9,16 @@ import {
   IconCalendar,
   IconBuilding,
   IconMapPin,
-  IconChevronRight,
 } from '@tabler/icons-react';
 import {
   fetchVistaGeneralCronograma,
   colorClasesTipo,
   parseFecha,
   diffDias,
-  diffMeses,
   type VistaGeneralResponse,
   type ProyectoConsolidado,
   type BloqueConsolidado,
   type DiaConsolidado,
-  type SolapamientoItem,
 } from '@/modules/cronograma/cronograma.api';
 import { fetchSedesCatalogo, type SedeMineraAdmin } from '@/modules/sedes/sedes.api';
 
@@ -64,7 +60,10 @@ export default function VistaGeneralCronogramaPage() {
   }, []);
 
   useEffect(() => {
-    void cargar();
+    const timer = window.setTimeout(() => {
+      void cargar();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [cargar]);
 
   // Refrescar al volver al tab (sin WebSocket, esto es la "tiempo real" básica)
@@ -75,7 +74,7 @@ export default function VistaGeneralCronogramaPage() {
   }, [cargar]);
 
   // Calcular rango y escala
-  const { fechaMin, fechaMax, totalDias, columnas } = useMemo(() => {
+  const { fechaMin, totalDias, columnas } = useMemo(() => {
     if (!data || data.proyectos.length === 0) {
       return { fechaMin: '', fechaMax: '', totalDias: 0, columnas: [] as { fecha: string; label: string; pos: number }[] };
     }
@@ -118,7 +117,7 @@ export default function VistaGeneralCronogramaPage() {
     } else {
       // semana
       const minDate = parseFecha(min);
-      let cursor = new Date(minDate);
+      const cursor = new Date(minDate);
       cursor.setDate(cursor.getDate() - cursor.getDay()); // domingo
       let i = 0;
       while (cursor <= parseFecha(max)) {

@@ -17,6 +17,7 @@ import {
   IconAlertTriangle,
   IconMail,
   IconClock,
+  IconBriefcase,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -78,6 +79,19 @@ const NAV_SECTIONS: NavSection[] = [
         subItems: [
           { label: 'Ver equipos',             href: '/equipos' },
           { label: 'Alertas de calibración',  href: '/equipos/alertas' },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Comercial',
+    items: [
+      {
+        icon: <IconBriefcase size={17} />,
+        label: 'Comercial',
+        subItems: [
+          { label: 'Pipeline de oportunidades', href: '/comercial/pipeline' },
+          { label: 'Alcance de servicio', href: '/comercial' },
         ],
       },
     ],
@@ -162,7 +176,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -173,7 +189,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     if (href === '/cronograma/sedes') {
@@ -193,6 +211,15 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     }
     if (href === '/emergencias/ausencias') {
       return pathname === '/emergencias/ausencias';
+    }
+    if (href === '/comercial') {
+      return (
+        pathname === '/comercial' ||
+        (/^\/comercial\/[^/]+$/.test(pathname) && !pathname.startsWith('/comercial/pipeline'))
+      );
+    }
+    if (href === '/comercial/pipeline') {
+      return pathname === '/comercial/pipeline' || pathname.startsWith('/comercial/pipeline/');
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };

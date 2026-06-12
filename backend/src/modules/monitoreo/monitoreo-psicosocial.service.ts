@@ -1,0 +1,276 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, eq, isNull } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as schema from '../../db/schema';
+import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  agentesMonitoreo,
+  proyectoPersonal,
+  proyectos,
+  sedesMineras,
+} from '../../db/schema/proyectos';
+import { proyectoEquipos } from '../../db/schema/equipos';
+import { personal } from '../../db/schema/auth';
+import { DB } from '../../db/tokens';
+import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  APARTADO_1,
+  APARTADO_2,
+  APARTADO_4,
+  APARTADO_5_DOMESTICO,
+  APARTADO_6,
+  catalogoPsicosocial,
+  respuestasFrecuenciaVacias,
+  respuestasPreocupacionVacias,
+} from './psicosocial-cuestionario.constants';
+
+const AGENTE_PSICOSOCIAL = 'F. Psicosociales';
+const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
+
+@Injectable()
+export class MonitoreoPsicosocialService {
+  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+
+  obtenerCatalogo() {
+    return catalogoPsicosocial();
+  }
+
+  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
+    const [proy] = await this.db
+      .select({ codigo: proyectos.codigo })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
+    const prefijo = `PS-${codigoProy}-`;
+    const existentes = await this.db
+      .select({ codigo: fichasMonitoreo.codigoCadena })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
+
+    const nums = existentes
+      .map((r) => r.codigo)
+      .filter((c): c is string => !!c && c.startsWith(prefijo))
+      .map((c) => parseInt(c.replace(prefijo, ''), 10))
+      .filter((n) => !Number.isNaN(n));
+
+    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+  }
+
+  async obtenerPrefill(proyectoId: string, dni?: string) {
+    const [row] = await this.db
+      .select({
+        proyectoId: proyectos.id,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        sedeId: sedesMineras.id,
+        sedeNombre: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!row) throw new NotFoundException('Proyecto no encontrado');
+
+    const [agente] = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.nombre, AGENTE_PSICOSOCIAL))
+      .limit(1);
+    if (!agente) throw new NotFoundException('Agente F. Psicosociales no configurado');
+
+    let trabajador: Record<string, string | null> | null = null;
+    if (dni?.trim()) {
+      const [p] = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+        })
+        .from(personal)
+        .where(eq(personal.dni, dni.trim()))
+        .limit(1);
+      if (p) {
+        const [asig] = await this.db
+          .select({ id: proyectoPersonal.id })
+          .from(proyectoPersonal)
+          .where(
+            and(
+              eq(proyectoPersonal.proyectoId, proyectoId),
+              eq(proyectoPersonal.personalId, p.id),
+              isNull(proyectoPersonal.fechaDesasignacion),
+            ),
+          )
+          .limit(1);
+        trabajador = {
+          personalId: p.id,
+          dni: p.dni,
+          nombre: `${p.nombres} ${p.apellidos}`.trim(),
+          puesto: p.cargo,
+          area: resolverAreaPersonal(p.area),
+          asignadoAlProyecto: asig ? 'si' : 'no',
+        };
+      }
+    }
+
+    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const hoy = new Date().toISOString().slice(0, 10);
+
+    const frecuencia = {
+      ...respuestasFrecuenciaVacias(APARTADO_1),
+      ...respuestasFrecuenciaVacias(APARTADO_2),
+      ...respuestasFrecuenciaVacias(APARTADO_4),
+      ...respuestasFrecuenciaVacias(APARTADO_5_DOMESTICO),
+      ...respuestasFrecuenciaVacias(APARTADO_6),
+    };
+
+    return {
+      agente,
+      empresa: EMPRESA_DEFAULT,
+      catalogo: catalogoPsicosocial(),
+      proyecto: {
+        id: row.proyectoId,
+        codigo: row.proyectoCodigo,
+        nombre: row.proyectoNombre,
+      },
+      sede: { id: row.sedeId, nombre: row.sedeNombre },
+      fechaCampo: hoy,
+      codigoCadena,
+      trabajador,
+      datosPorDefecto: {
+        tareasPuesto: Array.from({ length: 8 }, (_, i) => ({
+          item: String(i + 1).padStart(2, '0'),
+          descripcion: '',
+          duracionPct: '',
+        })),
+        apartado1: respuestasFrecuenciaVacias(APARTADO_1),
+        apartado2: respuestasFrecuenciaVacias(APARTADO_2),
+        apartado3: respuestasPreocupacionVacias(),
+        apartado4: respuestasFrecuenciaVacias(APARTADO_4),
+        apartado5TrabajoDomestico: null,
+        apartado5: respuestasFrecuenciaVacias(APARTADO_5_DOMESTICO),
+        apartado6: respuestasFrecuenciaVacias(APARTADO_6),
+        cambiosPuesto: '',
+        observacionesCuestionario: '',
+        respuestasFrecuencia: frecuencia,
+      },
+    };
+  }
+
+  private async resolverEquipoId(proyectoId: string, equipoId?: string): Promise<string> {
+    if (equipoId) return equipoId;
+    const [asig] = await this.db
+      .select({ equipoId: proyectoEquipos.equipoId })
+      .from(proyectoEquipos)
+      .where(
+        and(eq(proyectoEquipos.proyectoId, proyectoId), isNull(proyectoEquipos.fechaDevolucion)),
+      )
+      .limit(1);
+    if (!asig) {
+      throw new BadRequestException(
+        'Asigne al menos un equipo al proyecto para registrar la ficha de factores psicosociales.',
+      );
+    }
+    return asig.equipoId;
+  }
+
+  private validarHoras(horaInicio: string, horaFin: string) {
+    if (horaFin <= horaInicio) {
+      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+    }
+  }
+
+  private validarFirmas(dto: GuardarFichaPsicosocialDto) {
+    this.validarHoras(dto.horaInicio, dto.horaFin);
+    if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
+      throw new BadRequestException('DNI y nombre del trabajador son obligatorios.');
+    }
+    if (!dto.areaEvaluado?.trim()) {
+      throw new BadRequestException('El área del trabajador es obligatoria.');
+    }
+  }
+
+  async guardar(dto: GuardarFichaPsicosocialDto, usuarioId?: string | null) {
+    const estricto = dto.accion === 'firmas';
+    if (estricto) this.validarFirmas(dto);
+    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+
+    const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
+
+    let codigoCadena =
+      dto.codigoCadena?.trim() ||
+      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+    if (codigoCadena.length > 30) {
+      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+    }
+
+    const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
+
+    const valores = {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId ?? null,
+      vinculacionTipo: 'trabajador' as const,
+      datosAgente,
+      equipoId,
+      agenteId: dto.agenteId,
+      fechaCampo: dto.fechaCampo,
+      horaInicio: dto.horaInicio,
+      horaFin: dto.horaFin,
+      dniEvaluado: dto.dniEvaluado ?? null,
+      nombreEvaluado: (dto.nombreEvaluado ?? '').trim() || null,
+      puestoEvaluado: dto.puestoEvaluado ?? null,
+      areaEvaluado: dto.areaEvaluado ?? null,
+      puntoMonitoreo: dto.puntoMonitoreo ?? null,
+      valorMin: null,
+      valorMax: null,
+      valorPico: null,
+      valorTwa: null,
+      unidad: '—',
+      limitePermisible: null,
+      superaLimite: false,
+      notasCampo: dto.notasCampo ?? null,
+      codigoCadena,
+      estado: 'borrador' as const,
+      updatedAt: new Date().toISOString(),
+    };
+
+    let fichaId = dto.fichaId;
+    if (fichaId) {
+      const [existente] = await this.db
+        .select({ id: fichasMonitoreo.id })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .limit(1);
+      if (!existente) throw new NotFoundException('Ficha no encontrada');
+      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+    } else {
+      const [nueva] = await this.db
+        .insert(fichasMonitoreo)
+        .values({
+          ...valores,
+          creadoPor: usuarioId ?? null,
+          pendienteOffline: false,
+        })
+        .returning({ id: fichasMonitoreo.id });
+      fichaId = nueva.id;
+    }
+
+    return {
+      fichaId,
+      codigoCadena,
+      siguientePaso: estricto ? 'firmas' : 'borrador',
+    };
+  }
+}

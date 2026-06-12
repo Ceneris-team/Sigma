@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconBed } from '@tabler/icons-react';
 import { parseFecha } from '@/modules/cronograma/cronograma.api';
 
@@ -191,7 +191,7 @@ export default function CalendarioJornadasConsolidado({
         </span>
         <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
           {Object.entries(conteoPorTipo)
-            .filter(([_, n]) => n > 0)
+            .filter(([, n]) => n > 0)
             .map(([t]) => COLORES[t as TipoDiaCalendario].label)
             .join(' · ') || 'Sin días'}
         </span>

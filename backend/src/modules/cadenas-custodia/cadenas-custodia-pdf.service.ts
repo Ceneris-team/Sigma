@@ -11,6 +11,21 @@ const PIE_PAGINA2_H = 42;
 const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
 /** Límite vertical de contenido en página 1. */
 const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
+/** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
+const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
+/** Altura bloque de firmas en hoja 3 FD. */
+const FD_FIRMAS_H = 74;
+/** Altura bloque de firmas en ficha iluminación (2 hojas). */
+const IL_FIRMAS_H = 66;
+const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
+/** Separación vertical entre bloques en ficha iluminación. */
+const IL_SECTION_GAP = 7;
+/** Altura máxima del área de dibujo del gráfico referencial (pág. 2). */
+const IL_GRAFICO_MAX_CONTENT_H = 220;
+const UV_FIRMAS_H = 74;
+const UV_PIE_H = 50;
+const UV_FIRMAS_PIE_GAP = 12;
+const UV_SECTION_GAP = 6;
 const TAREAS_FILAS = 6;
 const TAREA_ROW_H = 18;
 
@@ -168,6 +183,309 @@ export interface GasesFichaPdfData {
   proteccionRespiratoria: ProteccionRespiratoriaPdf;
   fuenteExposicion: string;
   medidasControl: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface FilaMuestraBiologicosPdf {
+  numero: number;
+  cantidad: string;
+  hora: string;
+  tipoMuestreo: string;
+  codigoMuestra: string;
+  eColi: boolean;
+  salmonella: boolean;
+}
+
+export interface BiologicosFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  area: string | null;
+  zonaEvaluada: string | null;
+  horarioTrabajo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  colaboradorNoAplica: boolean;
+  muestras: FilaMuestraBiologicosPdf[];
+  ventilacion: string;
+  descripcionAmbiente: string;
+  detallesDesinfeccion: string;
+  observaciones: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface MedidaTermicaPdf {
+  tg: string;
+  tbh: string;
+  ta: string;
+  humedad: string;
+  viento: string;
+}
+
+export interface ZonaMedicionesTermicasPdf {
+  dePie: { cabeza: MedidaTermicaPdf; abdomen: MedidaTermicaPdf; tobillos: MedidaTermicaPdf };
+  sentado: { cabeza: MedidaTermicaPdf; abdomen: MedidaTermicaPdf; tobillos: MedidaTermicaPdf };
+}
+
+export interface ActividadEtPdf {
+  numero: number;
+  descripcion: string;
+  ubicacion: string;
+  tiempo: string;
+}
+
+export interface EstresTermicoCalorFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  equipoMarcaModelo: string;
+  equipoSerie: string;
+  horaMonitoreoInicio: string;
+  horaMonitoreoFin: string;
+  aclimatado: boolean;
+  posicion: {
+    sentado: boolean;
+    andando: boolean;
+    dePie: boolean;
+    subidaPendiente: boolean;
+  };
+  tipoTrabajo: {
+    manual: boolean;
+    unBrazo: boolean;
+    dosBrazos: boolean;
+    cuerpo: boolean;
+  };
+  tipoPrenda: {
+    mangaLarga: boolean;
+    mamelucos: boolean;
+    dobleTejido: boolean;
+    barreraVapor: boolean;
+    pocoPoroso: boolean;
+    otros: string;
+  };
+  prendasAdicionales: string;
+  bajoTecho: boolean;
+  cargaSolar: boolean;
+  hidratacionTipo: string;
+  hidratacionFrecuencia: string;
+  actividades: ActividadEtPdf[];
+  descripcionAmbiente: string;
+  trabajoDescansoPct: string;
+  zonaDescanso: string;
+  medicionesLabor: ZonaMedicionesTermicasPdf;
+  medicionesDescanso: ZonaMedicionesTermicasPdf;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface FilaFactorDisergonomicoPdf {
+  factor: string;
+  texto: string;
+  respuesta: 'si' | 'no' | null;
+  mergeFactor: boolean;
+}
+
+export interface FilaTareaPuestoFdPdf {
+  item: string;
+  descripcion: string;
+  duracion: string;
+}
+
+export interface FilaPosturaForzadaPdf {
+  observacion: string;
+  tiempo: string;
+}
+
+export interface FilaMobiliarioFdPdf {
+  numero: string;
+  descripcion: string;
+}
+
+export interface FilaTareaPsicosocialPdf {
+  descripcion: string;
+  duracionPct: string;
+}
+
+export interface FilaLikertPsicosocialPdf {
+  id: string;
+  texto: string;
+  respuesta: string | null;
+}
+
+export interface PsicosocialFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  area: string | null;
+  puestoTrabajo: string | null;
+  horarioTrabajo: string;
+  dni: string | null;
+  nombreColaborador: string | null;
+  tareasPuesto: FilaTareaPsicosocialPdf[];
+  apartado1: FilaLikertPsicosocialPdf[];
+  apartado2: FilaLikertPsicosocialPdf[];
+  apartado3: FilaLikertPsicosocialPdf[];
+  apartado4: FilaLikertPsicosocialPdf[];
+  apartado5TrabajoDomestico: string | null;
+  apartado5: FilaLikertPsicosocialPdf[];
+  apartado6: FilaLikertPsicosocialPdf[];
+  cambiosPuesto: string;
+  observacionesCuestionario: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface FilaResultadoIluminacionPdf {
+  numero: string;
+  max: string;
+  min: string;
+  avg: string;
+  puntoReferencial: string;
+  observaciones: string;
+}
+
+export interface FilaPuestoIluminacionPdf {
+  puesto: string;
+  actividades: string;
+}
+
+export interface FilaTipoLuminariaPdf {
+  key: string;
+  label: string;
+  seleccionado: boolean;
+  observaciones: string;
+  cantidad: string;
+  especificar: string;
+}
+
+export interface DescripcionAmbienteIluminacionPdf {
+  pared: string;
+  ventana: string;
+  puerta: string;
+  observaciones: string;
+}
+
+export interface RadiacionUvFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string;
+  dni: string;
+  nombreColaborador: string;
+  area: string;
+  horarioTrabajo: string;
+  zonaLabora: string;
+  equipoMarcaModelo: string;
+  equipoSerie: string;
+  medicionesUva: {
+    n1: string;
+    n2: string;
+    n3: string;
+    n4: string;
+    n5: string;
+    n6: string;
+    promedio: string;
+  };
+  antiguedadPuesto: string;
+  tiempoExpDiaria: string;
+  horaEvaluacion: string;
+  descripcionAmbiente: { ubicacion: string; superficie: string; nubosidad: string };
+  exposicion: {
+    tareas: string;
+    partesExpuestas: string;
+    zonaDescanso: string;
+    zonaIngesta: string;
+  };
+  medidasProteccion: { filtroSolar: string; prendas: string };
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface IluminacionFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  area: string;
+  zonaEvaluacion: string;
+  luxometroMarcaModelo: string;
+  luxometroSerie: string;
+  horaInicio: string;
+  horaFin: string;
+  resultados: FilaResultadoIluminacionPdf[];
+  puestosArea: FilaPuestoIluminacionPdf[];
+  tiposLuminaria: FilaTipoLuminariaPdf[];
+  descripcionAmbiente: DescripcionAmbienteIluminacionPdf;
+  graficoReferencialUrl: string | null;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface DisergonomicosFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  factores: FilaFactorDisergonomicoPdf[];
+  tareasPuesto: FilaTareaPuestoFdPdf[];
+  descripcionAreaTrabajo: string;
+  posturasForzadas: FilaPosturaForzadaPdf[];
+  tareasRepetitivas: Record<string, Record<string, string>>;
+  manipulacionCarga: Record<string, string>;
+  mobiliarioHerramientas: FilaMobiliarioFdPdf[];
   monitorista: string | null;
   firmas: FirmaPdfData[];
   valoresDesdeArchivo: boolean;
@@ -526,6 +844,161 @@ export class CadenasCustodiaPdfService {
     });
   }
 
+  async generarBiologicos(data: BiologicosFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderBiologicosPagina1(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarEstresTermicoCalor(data: EstresTermicoCalorFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderEtCalorPagina1(doc, data);
+        doc.addPage();
+        this._renderEtCalorPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderDisergonomicosPagina1(doc, data);
+        doc.addPage();
+        doc.switchToPage(1);
+        this._renderDisergonomicosPagina2(doc, data);
+        doc.addPage();
+        doc.switchToPage(2);
+        this._renderDisergonomicosPagina3(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfToMaxPages(raw, 3);
+  }
+
+  async generarPsicosocial(data: PsicosocialFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderPsicosocialPagina1(doc, data);
+        doc.addPage();
+        doc.switchToPage(1);
+        this._renderPsicosocialPagina2(doc, data);
+        doc.addPage();
+        doc.switchToPage(2);
+        this._renderPsicosocialPagina3(doc, data);
+        doc.addPage();
+        doc.switchToPage(3);
+        this._renderPsicosocialPagina4(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfToMaxPages(raw, 4);
+  }
+
+  async generarIluminacion(data: IluminacionFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+        this._renderIluminacionPagina1(doc, data);
+        doc.addPage();
+        this._renderIluminacionPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfToMaxPages(raw, 2);
+  }
+
+  async generarRadiacionUv(data: RadiacionUvFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+        this._renderRadiacionUvPagina1(doc, data);
+        doc.addPage();
+        this._renderRadiacionUvPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfRadiacionUv(raw);
+  }
+
+  /** Elimina hojas en blanco extra que PDFKit puede generar por desbordamiento de texto. */
+  private async _trimPdfToMaxPages(buffer: Buffer, maxPages: number): Promise<Buffer> {
+    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
+    const src = await PdfLibDocument.load(buffer);
+    if (src.getPageCount() <= maxPages) return buffer;
+    const dst = await PdfLibDocument.create();
+    const copied = await dst.copyPages(
+      src,
+      Array.from({ length: maxPages }, (_, i) => i),
+    );
+    copied.forEach((p) => dst.addPage(p));
+    return Buffer.from(await dst.save());
+  }
+
+  /**
+   * Ficha UV: 2 hojas fijas (pág.1 datos + pág.2 exposición/firmas).
+   * Si PDFKit insertó hojas por desborde, conserva hoja 1 y la hoja donde inicia pág.2.
+   */
+  private async _trimPdfRadiacionUv(buffer: Buffer): Promise<Buffer> {
+    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
+    const src = await PdfLibDocument.load(buffer);
+    const total = src.getPageCount();
+    if (total <= 2) return buffer;
+    const page2Index = Math.min(2, total - 1);
+    const dst = await PdfLibDocument.create();
+    const copied = await dst.copyPages(src, [0, page2Index]);
+    copied.forEach((p) => dst.addPage(p));
+    return Buffer.from(await dst.save());
+  }
+
   async generarSonometria(data: SonometriaFichaPdfData): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       try {
@@ -680,8 +1153,8 @@ export class CadenasCustodiaPdfService {
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow1(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
     y = this._drawEquipoRow(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
     y = this._drawMuestreoQuimico(doc, y, d);
@@ -1420,6 +1893,825 @@ export class CadenasCustodiaPdfService {
     );
   }
 
+  private _renderBiologicosPagina1(doc: PDFKit.PDFDocument, d: BiologicosFichaPdfData) {
+    const pieReserve = 52;
+    const firmasReserve = 84;
+    const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'BIOLÓGICOS (Superficie)',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3Clip(
+      doc,
+      y,
+      'ÁREA',
+      d.area ?? '—',
+      'ZONA EVALUADA',
+      d.zonaEvaluada ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
+    );
+    y = this._drawRow2Clip(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawTablaMuestrasBiologicos(doc, y, d.muestras);
+
+    const textRows: Array<{ label: string; value: string }> = [
+      { label: 'VENTILACIÓN', value: d.ventilacion },
+      {
+        label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN',
+        value: d.descripcionAmbiente,
+      },
+      {
+        label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)',
+        value: d.detallesDesinfeccion,
+      },
+      { label: 'OBSERVACIONES', value: d.observaciones },
+    ];
+    const maxYBeforeFirmas = bottomLimit - firmasReserve;
+    const remaining = Math.max(0, maxYBeforeFirmas - y);
+    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / textRows.length)));
+
+    for (const row of textRows) {
+      y = this._drawRow1Biologicos(doc, y, row.label, row.value, rowH);
+    }
+
+    y = this._drawFirmasBiologicos(doc, y, d, bottomLimit);
+    this._drawPieBiologicos(doc);
+  }
+
+  private _drawTablaMuestrasBiologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    muestras: FilaMuestraBiologicosPdf[],
+  ): number {
+    const widths = [22, 36, 40, 88, USABLE_W - 22 - 36 - 40 - 88 - 36 - 36, 36, 36];
+    const headers = [
+      'N°',
+      'CANTIDAD',
+      'HORA',
+      'TIPO DE MUESTREO',
+      'CÓDIGO DE LA MUESTRA',
+      'E. COLI',
+      'SALMONELLA',
+    ];
+    const headerH = 24;
+    const rowH = 20;
+    const filas = muestras.length >= 4 ? muestras.slice(0, 4) : [
+      ...muestras,
+      ...Array.from({ length: 4 - muestras.length }, (_, i) => ({
+        numero: muestras.length + i + 1,
+        cantidad: '---',
+        hora: '---',
+        tipoMuestreo: '---',
+        codigoMuestra: '---',
+        eColi: false,
+        salmonella: false,
+      })),
+    ];
+    const totalH = headerH + rowH * filas.length;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    filas.forEach((row) => {
+      const cells = [
+        String(row.numero).padStart(2, '0'),
+        row.cantidad || '---',
+        row.hora || '---',
+        row.tipoMuestreo || '---',
+        row.codigoMuestra || '---',
+        '',
+        '',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(6);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        if (i === 5) {
+          if (row.eColi) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else if (i === 6) {
+          if (row.salmonella) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else {
+          doc.text(c, x + 2, y + 6, {
+            width: widths[i] - 4,
+            align: i === 0 ? 'center' : 'left',
+            lineBreak: false,
+          });
+        }
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawCheckCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) {
+    doc.font('ZapfDingbats').fontSize(9);
+    doc.text('3', x + 2, y + (height - 9) / 2, { width: width - 4, align: 'center', lineBreak: false });
+    doc.font('Helvetica').fontSize(6);
+  }
+
+  private _drawRow3Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3: string,
+    v3: string,
+    cellH = 30,
+  ): number {
+    const colW = USABLE_W / 3;
+    const labels = [l1, l2, l3];
+    const vals = [v1, v2, v3];
+    for (let i = 0; i < 3; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, cellH).stroke(COLORS.border);
+      this._labelValueClip(doc, x, y, colW, labels[i], vals[i], cellH);
+    }
+    return y + cellH;
+  }
+
+  private _drawRow2Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 2;
+    doc.rect(PAGE.margin, y, colW, cellH).stroke(COLORS.border);
+    doc.rect(PAGE.margin + colW, y, colW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, colW, l1, v1, cellH);
+    this._labelValueClip(doc, PAGE.margin + colW, y, colW, l2, v2, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow1Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow1Biologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH: number,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
+    return y + cellH;
+  }
+
+  private _drawFirmasBiologicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: BiologicosFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 6;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(78, Math.max(68, maxBottom - y));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        noAplica: d.colaboradorNoAplica,
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        noAplica: false,
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        noAplica: false,
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      if (b.noAplica) {
+        doc.font('Helvetica-Bold').fontSize(8);
+        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
+          width: colW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        return;
+      }
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 36, fit: [colW - 12, 36] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 36).lineTo(x + colW - 6, imgY + 36).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8, lineBreak: false });
+    });
+
+    return y + blockH;
+  }
+
+  private _drawPieBiologicos(doc: PDFKit.PDFDocument) {
+    const startY = PAGE.h - PAGE.margin - 46;
+    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(6.5);
+    const lines = [
+      'Las firmas en el presente registro da conformidad y veracidad de la actividad evaluada.',
+      'GLOBAL GRUPO S.A.C no se responsabiliza por la omisión de información una vez validado el registro.',
+      'La firma del colaborador podrá ser excluyente dependiendo la disponibilidad y accesibilidad a este.',
+    ];
+    lines.forEach((line, i) => {
+      doc.text(line, PAGE.margin, startY + i * 9, { width: USABLE_W, align: 'center', lineBreak: false });
+    });
+    doc.font('Helvetica').fontSize(6);
+    doc.text('Pág. 1 de 1', PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
+  private _renderEtCalorPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'ESTRÉS TÉRMICO',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
+    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 22, 26);
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
+    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 18, 22);
+    y = this._drawEquipoRow(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
+    y = this._drawRow3HorasConsideracion(
+      doc,
+      y,
+      d.horaMonitoreoInicio,
+      d.horaMonitoreoFin,
+      d.aclimatado,
+    );
+    y = this._drawCheckboxRowEt(doc, y, 'POSICIÓN Y MOVIMIENTO', [
+      { label: 'Sentado', checked: d.posicion.sentado },
+      { label: 'Andando', checked: d.posicion.andando },
+      { label: 'De pie', checked: d.posicion.dePie },
+      { label: 'Subida de una pendiente andando', checked: d.posicion.subidaPendiente },
+    ], 'grid');
+    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE TRABAJO', [
+      { label: 'Trabajo Manual', checked: d.tipoTrabajo.manual },
+      { label: 'Trabajo con un brazo', checked: d.tipoTrabajo.unBrazo },
+      { label: 'Trabajo con dos brazos', checked: d.tipoTrabajo.dosBrazos },
+      { label: 'Trabajo con el cuerpo', checked: d.tipoTrabajo.cuerpo },
+    ], 'grid');
+    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE PRENDA DE TRABAJO', [
+      {
+        label: 'Ropa de trabajo (manga larga en camisa y pantalón)',
+        checked: d.tipoPrenda.mangaLarga,
+      },
+      { label: 'Mamelucos (material tejido)', checked: d.tipoPrenda.mamelucos },
+      { label: 'Ropa de doble tejido', checked: d.tipoPrenda.dobleTejido },
+      {
+        label: 'Ropa de trabajo de uso limitado que sirve de barrera al paso del vapor',
+        checked: d.tipoPrenda.barreraVapor,
+      },
+      { label: 'Ropa térmica poco poroso', checked: d.tipoPrenda.pocoPoroso },
+      {
+        label: `Otros: ${d.tipoPrenda.otros?.trim() || '—'}`,
+        checked: !!d.tipoPrenda.otros?.trim(),
+      },
+    ]);
+    y = this._drawRow1(doc, y, "PRENDAS ADICIONALES (EPP'S)", d.prendasAdicionales, 18, 24);
+    y = this._drawRow2LugarHidratacionEt(
+      doc,
+      y,
+      d.bajoTecho,
+      d.cargaSolar,
+      d.hidratacionTipo,
+      d.hidratacionFrecuencia,
+    );
+    y = this._drawTablaActividadesEt(doc, y, d.actividades);
+    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DEL AMBIENTE', d.descripcionAmbiente, 24, 36);
+    y = this._drawRow2(
+      doc,
+      y,
+      'OBSERVACIONES (Tiempo trabajo – descanso %)',
+      d.trabajoDescansoPct,
+      'Zona de descanso',
+      d.zonaDescanso,
+      20,
+      24,
+    );
+  }
+
+  private _renderEtCalorPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE LABOR');
+    y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesLabor);
+    y += 6;
+    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE DESCANSO');
+    y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesDescanso);
+    y = this._drawFirmasEtCalor(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+  }
+
+  private _drawTituloSeccion(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
+    const h = 16;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text(titulo, PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    return y + h;
+  }
+
+  /** Casilla con tilde vectorial (sin fuentes especiales que desalinean el texto). */
+  private _drawCheckboxSymbol(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    checked: boolean,
+    size = 7,
+  ): void {
+    doc.save();
+    doc.strokeColor(COLORS.border).lineWidth(0.55);
+    doc.rect(x, y, size, size).stroke();
+    if (checked) {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.85)
+        .lineCap('round')
+        .lineJoin('round')
+        .moveTo(x + size * 0.18, y + size * 0.52)
+        .lineTo(x + size * 0.4, y + size * 0.76)
+        .lineTo(x + size * 0.84, y + size * 0.24)
+        .stroke();
+    }
+    doc.restore();
+  }
+
+  private _etCheckboxTextWidth(maxWidth: number, boxSize = 7, gap = 4): number {
+    return Math.max(maxWidth - boxSize - gap, 20);
+  }
+
+  private _etCheckboxLineHeight(
+    doc: PDFKit.PDFDocument,
+    label: string,
+    maxWidth: number,
+    fontSize = 5.5,
+  ): number {
+    const boxSize = 7;
+    const gap = 4;
+    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
+    doc.font('Helvetica').fontSize(fontSize);
+    const textH = doc.heightOfString(label, { width: textW });
+    return Math.max(textH, boxSize) + 3;
+  }
+
+  private _drawEtCheckboxLine(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    maxWidth: number,
+    label: string,
+    checked: boolean,
+    fontSize = 5.5,
+  ): number {
+    const boxSize = 7;
+    const gap = 4;
+    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
+    doc.font('Helvetica').fontSize(fontSize);
+    const textH = doc.heightOfString(label, { width: textW });
+    const lineH = Math.max(textH, boxSize) + 3;
+    const boxY = y + Math.max(0, (Math.min(textH, fontSize + 1) - boxSize) / 2);
+    const textY = y;
+
+    this._drawCheckboxSymbol(doc, x, boxY, checked, boxSize);
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(fontSize);
+    doc.text(label, x + boxSize + gap, textY, {
+      width: textW,
+      lineBreak: true,
+    });
+    return lineH;
+  }
+
+  private _drawRow3HorasConsideracion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    horaInicio: string,
+    horaFin: string,
+    aclimatado: boolean,
+  ): number {
+    const colW = USABLE_W / 3;
+    const consideracionOpts = [
+      { label: 'Aclimatado (mayor de 7 días)', checked: aclimatado },
+      { label: 'No Aclimatado', checked: !aclimatado },
+    ];
+    let h3 = 14;
+    consideracionOpts.forEach((op) => {
+      h3 += this._etCheckboxLineHeight(doc, op.label, colW - 12);
+    });
+    const h = Math.max(34, h3 + 4);
+
+    for (let i = 0; i < 2; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, h).stroke(COLORS.border);
+      const labels = ['HORA DE INICIO', 'HORA DE FINALIZACIÓN'];
+      const vals = [horaInicio || '—', horaFin || '—'];
+      this._labelValue(doc, x, y, colW, labels[i], vals[i], h);
+    }
+
+    const x3 = PAGE.margin + 2 * colW;
+    doc.rect(x3, y, colW, h).stroke(COLORS.border);
+    doc.fillColor(COLORS.headerBg).rect(x3, y, colW, 14).fill();
+    doc.strokeColor(COLORS.border).rect(x3, y, colW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('CONSIDERACIÓN', x3 + 4, y + 3, { width: colW - 8, lineBreak: false });
+    let cy = y + 15;
+    consideracionOpts.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, x3 + 6, cy, colW - 12, op.label, op.checked);
+    });
+
+    return y + h;
+  }
+
+  private _drawRow2LugarHidratacionEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    bajoTecho: boolean,
+    cargaSolar: boolean,
+    hidratacionTipo: string,
+    hidratacionFrecuencia: string,
+  ): number {
+    const colW = USABLE_W / 2;
+    const lugarOpts = [
+      { label: 'BAJO TECHO', checked: bajoTecho },
+      { label: 'CON CARGA SOLAR', checked: cargaSolar },
+    ];
+    let h1 = 16;
+    lugarOpts.forEach((op) => {
+      h1 += this._etCheckboxLineHeight(doc, op.label, colW - 8);
+    });
+    const hidratacionText = `Tipo: ${hidratacionTipo || '—'}\nFrecuencia: ${hidratacionFrecuencia || '—'}`;
+    const h2 = Math.max(this._cellHeight(doc, hidratacionText, colW - 8) + 16, 28);
+    const h = Math.max(h1 + 6, h2);
+
+    const x1 = PAGE.margin;
+    doc.rect(x1, y, colW, h).stroke(COLORS.border);
+    doc.fillColor(COLORS.headerBg).rect(x1, y, colW, 14).fill();
+    doc.strokeColor(COLORS.border).rect(x1, y, colW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('LUGAR DONDE REALIZA LA ACTIVIDAD', x1 + 4, y + 3, { width: colW - 8, lineBreak: false });
+    let cy = y + 16;
+    lugarOpts.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, x1 + 4, cy, colW - 8, op.label, op.checked);
+    });
+
+    const x2 = PAGE.margin + colW;
+    doc.rect(x2, y, colW, h).stroke(COLORS.border);
+    this._labelValue(doc, x2, y, colW, 'HIDRATACIÓN', hidratacionText, h);
+
+    return y + h;
+  }
+
+  private _drawCheckboxRowEtGrid(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    opciones: Array<{ label: string; checked: boolean }>,
+  ): number {
+    const labelColW = 110;
+    const pad = 4;
+    const contentX = PAGE.margin + labelColW + pad;
+    const contentW = USABLE_W - labelColW - pad * 2;
+    const colW = contentW / 2;
+    const rows = Math.ceil(opciones.length / 2);
+    const rowHeights: number[] = [];
+    for (let r = 0; r < rows; r++) {
+      let maxH = 14;
+      for (let c = 0; c < 2; c++) {
+        const idx = r * 2 + c;
+        if (idx >= opciones.length) break;
+        maxH = Math.max(maxH, this._etCheckboxLineHeight(doc, opciones[idx].label, colW - 4));
+      }
+      rowHeights.push(maxH);
+    }
+    const h = Math.max(rowHeights.reduce((a, b) => a + b, 0) + 8, 30);
+
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
+
+    let rowY = y + 5;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < 2; c++) {
+        const idx = r * 2 + c;
+        if (idx >= opciones.length) break;
+        const op = opciones[idx];
+        const cx = contentX + c * colW;
+        this._drawEtCheckboxLine(doc, cx, rowY, colW - 4, op.label, op.checked);
+      }
+      rowY += rowHeights[r];
+    }
+
+    return y + h;
+  }
+
+  private _drawCheckboxRowEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    opciones: Array<{ label: string; checked: boolean }>,
+    layout: 'vertical' | 'grid' = 'vertical',
+  ): number {
+    if (layout === 'grid') {
+      return this._drawCheckboxRowEtGrid(doc, y, label, opciones);
+    }
+
+    const labelColW = 110;
+    const pad = 4;
+    const contentX = PAGE.margin + labelColW + pad;
+    const contentW = USABLE_W - labelColW - pad * 2;
+    let optsH = 0;
+    opciones.forEach((op) => {
+      optsH += this._etCheckboxLineHeight(doc, op.label, contentW);
+    });
+    const h = Math.max(optsH + 10, 22);
+
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
+
+    let cy = y + 5;
+    opciones.forEach((op) => {
+      cy += this._drawEtCheckboxLine(doc, contentX, cy, contentW, op.label, op.checked);
+    });
+
+    return y + h;
+  }
+
+  private _drawTablaActividadesEt(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    actividades: ActividadEtPdf[],
+  ): number {
+    const headers = ['N°', 'DESCRIPCIÓN DE ACTIVIDADES DEL PUESTO MONITOREADO', 'UBICACIÓN', 'TIEMPO'];
+    const widths = [22, USABLE_W - 22 - 90 - 55, 90, 55];
+    const headerH = 20;
+    const rowH = 18;
+    const filas =
+      actividades.length >= 4
+        ? actividades.slice(0, 4)
+        : [
+            ...actividades,
+            ...Array.from({ length: 4 - actividades.length }, (_, i) => ({
+              numero: actividades.length + i + 1,
+              descripcion: '—',
+              ubicacion: '—',
+              tiempo: '—',
+            })),
+          ];
+    const totalH = headerH + rowH * filas.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    filas.forEach((row) => {
+      const cells = [
+        String(row.numero).padStart(2, '0'),
+        row.descripcion || '—',
+        row.ubicacion || '—',
+        row.tiempo || '—',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(6);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 5, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left', lineBreak: false });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawTablaMedicionesTermicas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    zona: ZonaMedicionesTermicasPdf,
+  ): number {
+    const headers = [
+      'POSICIÓN',
+      'Altura (m)',
+      'TG (°C)',
+      'TBH (°C)',
+      'TA (°C)',
+      'Humedad %',
+      'Viento m/s',
+    ];
+    const widths = [52, 48, 58, 58, 52, 52, USABLE_W - 52 - 48 - 58 - 58 - 52 - 52];
+    const headerH = 18;
+    const rowH = 16;
+    const filas: Array<{ pos: string; altura: string; m: MedidaTermicaPdf; mergePos?: boolean }> = [
+      { pos: 'DE PIE', altura: 'Cabeza 1.7', m: zona.dePie.cabeza },
+      { pos: 'DE PIE', altura: 'Abdomen 1.1', m: zona.dePie.abdomen, mergePos: true },
+      { pos: 'DE PIE', altura: 'Tobillos 0.1', m: zona.dePie.tobillos, mergePos: true },
+      { pos: 'SENTADO', altura: 'Cabeza 1.7', m: zona.sentado.cabeza },
+      { pos: 'SENTADO', altura: 'Abdomen 1.1', m: zona.sentado.abdomen, mergePos: true },
+      { pos: 'SENTADO', altura: 'Tobillos 0.1', m: zona.sentado.tobillos, mergePos: true },
+    ];
+    const totalH = headerH + rowH * filas.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    let posLabel = '';
+    filas.forEach((row, idx) => {
+      const showPos = !row.mergePos;
+      if (showPos) {
+        posLabel = row.pos;
+      }
+      const cells = [
+        showPos ? posLabel : '',
+        row.altura,
+        row.m.tg || '—',
+        row.m.tbh || '—',
+        row.m.ta || '—',
+        row.m.humedad || '—',
+        row.m.viento || '—',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(5.5);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        if (i === 0 && showPos) {
+          doc.font('Helvetica-Bold').fontSize(5.5);
+          doc.text(c, x + 2, y + 4, { width: widths[i] - 4, align: 'center', lineBreak: false });
+          doc.font('Helvetica').fontSize(5.5);
+        } else if (i === 0) {
+          /* celda fusionada visualmente */
+        } else {
+          doc.text(c, x + 2, y + 4, { width: widths[i] - 4, align: i === 1 ? 'left' : 'center', lineBreak: false });
+        }
+        x += widths[i];
+      });
+      if (showPos && idx < filas.length - 1 && filas[idx + 1]?.mergePos) {
+        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + widths[0], y).stroke(COLORS.border);
+      }
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawFirmasEtCalor(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: EstresTermicoCalorFichaPdfData,
+    maxBottom: number,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: d.nombreColaborador,
+      area: d.area,
+      zonaLabora: d.zonaLabora,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTres(doc, y, adaptado, maxBottom);
+  }
+
   private _renderGasesPagina2(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
@@ -1505,9 +2797,13 @@ export class CadenasCustodiaPdfService {
         ? d.cassettes
         : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
     const colW = USABLE_W / headers.length;
+    const mergedW = colW * 4;
     const headerH = 22;
     const rowH = 22;
-    const totalH = headerH + rowH * cassettes.length;
+    const n = Math.max(cassettes.length, 1);
+    const dataH = rowH * n;
+    const totalH = headerH + dataH;
+    const dataStartY = y + headerH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1518,35 +2814,45 @@ export class CadenasCustodiaPdfService {
       doc.text(h, x + 2, y + 3, { width: colW - 4, align: 'center' });
       x += colW;
     });
-    y += headerH;
 
-    cassettes.forEach((cassette, rowIdx) => {
-      const vals =
-        rowIdx === 0
-          ? [
-              d.agenteEvaluado,
-              d.lmp ? `${d.lmp}` : '—',
-              d.flujoEvaluacion,
-              d.tiempoExposicion,
-              cassette.codigo || '—',
-              cassette.horaInicio || '—',
-              cassette.horaFin || '—',
-            ]
-          : ['', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
-
-      x = PAGE.margin;
-      doc.font('Helvetica').fontSize(6.5);
-      if (rowIdx > 0) {
-        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + USABLE_W, y).stroke(COLORS.border);
+    // Bloque único: agente, LMP, flujo y tiempo de exposición (no se repiten por cassette)
+    doc.rect(PAGE.margin, dataStartY, mergedW, dataH).stroke(COLORS.border);
+    const mergedVals = [
+      d.agenteEvaluado || '—',
+      d.lmp ? `${d.lmp}` : '—',
+      d.flujoEvaluacion || '—',
+      d.tiempoExposicion || '—',
+    ];
+    const subColW = mergedW / 4;
+    doc.font('Helvetica').fontSize(6.5);
+    mergedVals.forEach((val, i) => {
+      const sx = PAGE.margin + i * subColW;
+      if (i > 0) {
+        doc.moveTo(sx, dataStartY).lineTo(sx, dataStartY + dataH).stroke(COLORS.border);
       }
+      doc.text(val, sx + 2, dataStartY + 6, { width: subColW - 4, align: 'center', lineBreak: false });
+    });
+
+    // Filas de cassettes (solo código y horarios)
+    cassettes.forEach((cassette, rowIdx) => {
+      const rowY = dataStartY + rowIdx * rowH;
+      if (rowIdx > 0) {
+        doc.moveTo(PAGE.margin + mergedW, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      }
+      const vals = [
+        cassette.codigo || '—',
+        cassette.horaInicio || '—',
+        cassette.horaFin || '—',
+      ];
+      x = PAGE.margin + mergedW;
       vals.forEach((v, i) => {
-        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v || '—', x + 2, y + 6, { width: colW - 4, align: 'center', lineBreak: false });
+        if (i > 0) doc.moveTo(x, rowY).lineTo(x, rowY + rowH).stroke(COLORS.border);
+        doc.text(v, x + 2, rowY + 6, { width: colW - 4, align: 'center', lineBreak: false });
         x += colW;
       });
-      y += rowH;
     });
-    return y;
+
+    return y + totalH;
   }
 
   private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
@@ -1620,33 +2926,53 @@ export class CadenasCustodiaPdfService {
           ...tareas,
           ...Array.from({ length: filas - tareas.length }, (_, i) => ({
             numero: tareas.length + i + 1,
-            hora: '',
-            descripcion: '',
-            mayorGeneracion: '',
+            hora: '---',
+            descripcion: '---',
+            mayorGeneracion: '---',
             esMayorGeneracion: false,
-            ubicacion: '',
+            ubicacion: '---',
           })),
         ];
 
+    const celdaVacia = (v?: string) => {
+      const t = (v ?? '').trim();
+      if (!t || t === '—' || t === '------') return '---';
+      return t;
+    };
+
     for (const row of rows) {
       if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
+      const horaCelda = celdaVacia(row.hora);
+      const descCelda = celdaVacia(row.descripcion);
+      const ubCelda = celdaVacia(row.ubicacion);
+      const mayorCelda = row.esMayorGeneracion ? '' : celdaVacia(row.mayorGeneracion);
       const cells = [
         String(row.numero),
-        row.hora || '',
-        row.descripcion || '',
-        row.mayorGeneracion || '',
-        row.ubicacion || '',
+        horaCelda,
+        descCelda,
+        mayorCelda,
+        ubCelda,
       ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + TAREA_ROW_H).stroke(COLORS.border);
-        doc.text(c, x + 2, y + 4, {
-          width: widths[i] - 4,
-          align: i === 0 ? 'center' : 'left',
-          lineBreak: false,
-        });
+        if (i === 3 && row.esMayorGeneracion) {
+          doc.font('ZapfDingbats').fontSize(9);
+          doc.text('3', x + 2, y + 5, {
+            width: widths[i] - 4,
+            align: 'center',
+            lineBreak: false,
+          });
+          doc.font('Helvetica').fontSize(6.5);
+        } else {
+          doc.text(c, x + 2, y + 4, {
+            width: widths[i] - 4,
+            align: i === 0 || i === 3 ? 'center' : 'left',
+            lineBreak: false,
+          });
+        }
         x += widths[i];
       });
       y += TAREA_ROW_H;
@@ -1952,7 +3278,7 @@ export class CadenasCustodiaPdfService {
       doc.rect(x, y, colW, blockH).stroke(COLORS.border);
       doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center' });
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
 
       const imgY = y + 18;
       if (b.url) {
@@ -1971,8 +3297,16 @@ export class CadenasCustodiaPdfService {
       }
 
       doc.font('Helvetica').fontSize(6);
-      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, { width: colW - 8 });
-      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8 });
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
     });
 
     return y + blockH;
@@ -2118,6 +3452,36 @@ export class CadenasCustodiaPdfService {
     });
   }
 
+  /** Texto recortado sin salto de página automático (ficha biológicos, 1 hoja). */
+  private _labelValueClip(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ) {
+    const labelH = 14;
+    const valueH = Math.max(10, cellH - labelH - 2);
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, cellH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(label, x + 3, y + 3, {
+      width: w - 6,
+      height: labelH - 4,
+      ellipsis: true,
+      lineBreak: false,
+    });
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', x + 3, y + labelH + 1, {
+      width: w - 6,
+      height: valueH,
+      ellipsis: true,
+      lineBreak: false,
+    });
+  }
+
   private _drawEquipoRow(
     doc: PDFKit.PDFDocument,
     y: number,
@@ -2132,6 +3496,25 @@ export class CadenasCustodiaPdfService {
       marcaModelo ?? '—',
       'N° DE SERIE',
       serie ?? '—',
+    );
+  }
+
+  private _drawEquipoRowClip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+    cellH = 28,
+  ): number {
+    return this._drawRow2Clip(
+      doc,
+      y,
+      label,
+      marcaModelo ?? '—',
+      'N° DE SERIE',
+      serie ?? '—',
+      cellH,
     );
   }
 
@@ -2390,5 +3773,1736 @@ export class CadenasCustodiaPdfService {
       })
       .replace(/\s*a\.?\s*m\.?/i, ' a. m.')
       .replace(/\s*p\.?\s*m\.?/i, ' p. m.');
+  }
+
+  private _drawPaginaNumero(doc: PDFKit.PDFDocument, pagina: number, total: number): void {
+    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
+  private _drawFactorMarkSymbol(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    respuesta: 'si' | 'no' | null,
+    size = 8,
+  ): void {
+    doc.save();
+    doc.strokeColor(COLORS.border).lineWidth(0.55);
+    doc.rect(x, y, size, size).stroke();
+    if (respuesta === 'si') {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.85)
+        .lineCap('round')
+        .lineJoin('round')
+        .moveTo(x + size * 0.18, y + size * 0.52)
+        .lineTo(x + size * 0.4, y + size * 0.76)
+        .lineTo(x + size * 0.84, y + size * 0.24)
+        .stroke();
+    } else if (respuesta === 'no') {
+      doc
+        .strokeColor(COLORS.text)
+        .lineWidth(0.75)
+        .lineCap('round')
+        .moveTo(x + size * 0.22, y + size * 0.22)
+        .lineTo(x + size * 0.78, y + size * 0.78)
+        .moveTo(x + size * 0.78, y + size * 0.22)
+        .lineTo(x + size * 0.22, y + size * 0.78)
+        .stroke();
+    }
+    doc.restore();
+  }
+
+  private _renderDisergonomicosPagina1(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'FACTORES DISERGONÓMICOS',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 26);
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'ÁREA A LA QUE PERTENECE',
+      d.area ?? '—',
+      'ZONA DONDE LABORA',
+      d.zonaLabora ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 22);
+    y = this._drawTituloSeccion(doc, y, 'IDENTIFICACIÓN DE FACTOR DE RIESGO DISERGONÓMICO');
+    this._drawTablaFactoresDisergonomicos(doc, y, d.factores, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 1, 3);
+  }
+
+  private _drawRow1ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow2ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 2;
+    doc.rect(PAGE.margin, y, colW, cellH).stroke(COLORS.border);
+    doc.rect(PAGE.margin + colW, y, colW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, colW, l1, v1, cellH);
+    this._labelValueClip(doc, PAGE.margin + colW, y, colW, l2, v2, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow3ClipFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3: string,
+    v3: string,
+    cellH = 28,
+  ): number {
+    const colW = USABLE_W / 3;
+    for (let i = 0; i < 3; i++) {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, cellH).stroke(COLORS.border);
+      const labels = [l1, l2, l3];
+      const vals = [v1, v2, v3];
+      this._labelValueClip(doc, x, y, colW, labels[i], vals[i], cellH);
+    }
+    return y + cellH;
+  }
+
+  private _drawTablaFactoresDisergonomicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaFactorDisergonomicoPdf[],
+    maxBottom: number,
+  ): number {
+    const markW = 22;
+    const factorW = 92;
+    const consW = USABLE_W - factorW - markW;
+    const headerH = 14;
+    const pad = 3;
+    const markSize = 7;
+    const bodyRows = Math.max(filas.length, 1);
+    const rowH = Math.max(
+      10,
+      Math.min(12, Math.floor((maxBottom - y - headerH) / bodyRows)),
+    );
+    const tableH = headerH + rowH * bodyRows;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('FACTOR', PAGE.margin + pad, y + 3, { width: factorW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('CONSIDERACIÓN', PAGE.margin + factorW + pad, y + 3, {
+      width: consW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.text('SÍ / NO', PAGE.margin + factorW + consW + pad, y + 3, {
+      width: markW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const bodyY = y + headerH;
+    doc.moveTo(PAGE.margin + factorW, bodyY).lineTo(PAGE.margin + factorW, bodyY + rowH * bodyRows).stroke(COLORS.border);
+    doc
+      .moveTo(PAGE.margin + factorW + consW, bodyY)
+      .lineTo(PAGE.margin + factorW + consW, bodyY + rowH * bodyRows)
+      .stroke(COLORS.border);
+
+    const groups: Array<{ startIdx: number; span: number; factor: string }> = [];
+    for (let i = 0; i < filas.length; i++) {
+      if (!filas[i].mergeFactor) {
+        let span = 1;
+        while (i + span < filas.length && filas[i + span]?.mergeFactor) span += 1;
+        groups.push({ startIdx: i, span, factor: filas[i].factor });
+      }
+    }
+
+    for (const g of groups) {
+      const cellY = bodyY + g.startIdx * rowH;
+      const spanH = g.span * rowH;
+      doc.rect(PAGE.margin, cellY, factorW, spanH).stroke(COLORS.border);
+      doc.save();
+      doc.rect(PAGE.margin + 1, cellY + 1, factorW - 2, spanH - 2).clip();
+      doc.font('Helvetica-Bold').fontSize(5);
+      doc.text(g.factor, PAGE.margin + pad, cellY + 3, {
+        width: factorW - pad * 2,
+        height: spanH - 5,
+        align: 'center',
+        lineBreak: true,
+      });
+      doc.restore();
+    }
+
+    for (let i = 0; i < filas.length; i++) {
+      const row = filas[i];
+      const rowY = bodyY + i * rowH;
+      if (rowY + rowH > maxBottom) break;
+
+      if (i > 0) {
+        doc.moveTo(PAGE.margin + factorW, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      }
+
+      doc.save();
+      doc.rect(PAGE.margin + factorW + pad, rowY + 1, consW - pad * 2, rowH - 2).clip();
+      doc.font('Helvetica').fontSize(4.5);
+      doc.text(row.texto, PAGE.margin + factorW + pad, rowY + 2, {
+        width: consW - pad * 2,
+        height: rowH - 3,
+        lineBreak: true,
+      });
+      doc.restore();
+
+      const markX = PAGE.margin + factorW + consW + (markW - markSize) / 2;
+      const markY = rowY + (rowH - markSize) / 2;
+      this._drawFactorMarkSymbol(doc, markX, markY, row.respuesta, markSize);
+    }
+
+    return y + tableH;
+  }
+
+  private _renderDisergonomicosPagina2(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
+    y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
+    y += 4;
+    const areaH = 48;
+    doc.rect(PAGE.margin, y, USABLE_W, areaH).stroke(COLORS.border);
+    this._labelValueClip(
+      doc,
+      PAGE.margin,
+      y,
+      USABLE_W,
+      'DESCRIPCIÓN DEL ÁREA DE TRABAJO / OBSERVACIONES / INCIDENCIAS / CONTROLES',
+      d.descripcionAreaTrabajo || '—',
+      areaH,
+    );
+    y += areaH + 4;
+    y = this._drawTituloSeccion(doc, y, '1. POSTURAS FORZADAS');
+    this._drawTablaPosturasForzadas(doc, y, d.posturasForzadas, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 2, 3);
+  }
+
+  private _drawTablaTareasPuestoFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaTareaPuestoFdPdf[],
+  ): number {
+    const widths = [28, USABLE_W - 28 - 52, 52];
+    const headers = ['ITEM', 'PRINCIPALES TAREAS DEL PUESTO (Descripción)', 'DURACIÓN DE LA TAREA'];
+    const headerH = 18;
+    const rowH = 18;
+    const rows =
+      filas.length >= 5
+        ? filas.slice(0, 5)
+        : [
+            ...filas,
+            ...Array.from({ length: 5 - filas.length }, (_, i) => ({
+              item: String(filas.length + i + 1).padStart(2, '0'),
+              descripcion: '',
+              duracion: '',
+            })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [row.item, row.descripcion || '—', row.duracion || '—'];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 4, {
+          width: widths[i] - 4,
+          height: rowH - 6,
+          align: i === 0 || i === 2 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawTablaPosturasForzadas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaPosturaForzadaPdf[],
+    maxBottom?: number,
+  ): number {
+    const widths = [USABLE_W - 52, 52];
+    const headers = ['OBSERVACIONES DE LAS TAREAS', 'TIEMPO'];
+    const headerH = 16;
+    const rowCount = 4;
+    const rowH = maxBottom
+      ? Math.max(14, Math.min(18, Math.floor((maxBottom - y - headerH) / rowCount)))
+      : 18;
+    const rows =
+      filas.length >= 4
+        ? filas.slice(0, 4)
+        : [
+            ...filas,
+            ...Array.from({ length: 4 - filas.length }, () => ({ observacion: '', tiempo: '' })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [row.observacion || '—', row.tiempo || '—'];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 4, {
+          width: widths[i] - 4,
+          height: rowH - 6,
+          align: i === 1 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _renderDisergonomicosPagina3(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+    const firmasY = pieTop - FD_FIRMAS_H - 4;
+    const contentMax = firmasY - 6;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, '2. TAREAS REPETITIVAS');
+    y = this._drawTablaTareasRepetitivasFd(doc, y, d.tareasRepetitivas);
+    y += 3;
+    y = this._drawTituloSeccion(doc, y, '3. MANIPULACIÓN MANUAL DE CARGA');
+    y = this._drawManipulacionCargaFd(doc, y, d.manipulacionCarga, contentMax - y - 90);
+    y += 3;
+    y = this._drawTituloSeccion(doc, y, 'MOBILIARIO / HERRAMIENTAS');
+    this._drawTablaMobiliarioFd(doc, y, d.mobiliarioHerramientas, Math.min(contentMax - y, 78));
+    this._drawFirmasDisergonomicosFixed(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumero(doc, 3, 3);
+  }
+
+  private _drawTablaTareasRepetitivasFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    data: Record<string, Record<string, string>>,
+  ): number {
+    type GrupoRep = {
+      titulo: string;
+      dataKey: string;
+      filas: Array<{ label: string; key: string }>;
+    };
+    const leftGroups: GrupoRep[] = [
+      {
+        titulo: 'CUELLO',
+        dataKey: 'cuello',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+          { label: 'TORSIÓN', key: 'torsion' },
+          { label: 'INCLINACIÓN LATERAL', key: 'inclinacionLateral' },
+        ],
+      },
+      {
+        titulo: 'BRAZO',
+        dataKey: 'brazo',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+        ],
+      },
+    ];
+    const rightGroups: GrupoRep[] = [
+      {
+        titulo: 'MUÑECA',
+        dataKey: 'muneca',
+        filas: [
+          { label: 'EXTENSIÓN', key: 'extension' },
+          { label: 'FLEXIÓN', key: 'flexion' },
+          { label: 'SUPINACION / PRONACION', key: 'supinacionPronacion' },
+        ],
+      },
+      {
+        titulo: 'ESFUERZO DE MANO',
+        dataKey: 'esfuerzoMano',
+        filas: [
+          { label: 'TAREA LIGERA', key: 'tareaLigera' },
+          { label: 'TAREA DURA', key: 'tareaDura' },
+          { label: 'CASI AL MÁXIMO', key: 'casiMaximo' },
+        ],
+      },
+    ];
+    const halfW = USABLE_W / 2;
+    const colPostura = 72;
+    const colRep = halfW - colPostura;
+    const rowH = 14;
+    const headerH = 16;
+
+    const drawHalf = (startX: number, groups: GrupoRep[]) => {
+      let cy = y;
+      doc.fillColor(COLORS.headerBg).rect(startX, cy, halfW, headerH).fill();
+      doc.strokeColor(COLORS.border).rect(startX, cy, halfW, headerH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+      doc.text('POSTURA', startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
+      doc.text('CANTIDAD REPETICIÓN (1min)', startX + colPostura + 2, cy + 4, {
+        width: colRep - 4,
+        align: 'center',
+        lineBreak: false,
+      });
+      cy += headerH;
+      for (const g of groups) {
+        const block = (data[g.dataKey] ?? {}) as Record<string, string>;
+        const gH = rowH * g.filas.length;
+        doc.rect(startX, cy, halfW, gH).stroke(COLORS.border);
+        doc.font('Helvetica-Bold').fontSize(5);
+        doc.text(g.titulo, startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
+        doc.moveTo(startX + colPostura, cy).lineTo(startX + colPostura, cy + gH).stroke(COLORS.border);
+        let ry = cy;
+        doc.font('Helvetica').fontSize(5);
+        for (const f of g.filas) {
+          doc.text(f.label, startX + colPostura + 2, ry + 3, { width: colRep * 0.55 - 4, lineBreak: false });
+          const val = String(block[f.key] ?? '').trim() || '—';
+          doc.text(val, startX + colPostura + colRep * 0.55, ry + 3, {
+            width: colRep * 0.4,
+            align: 'center',
+            lineBreak: false,
+          });
+          if (ry > cy) doc.moveTo(startX + colPostura, ry).lineTo(startX + halfW, ry).stroke(COLORS.border);
+          ry += rowH;
+        }
+        cy += gH;
+      }
+      return cy;
+    };
+
+    const leftEnd = drawHalf(PAGE.margin, leftGroups);
+    const rightEnd = drawHalf(PAGE.margin + halfW, rightGroups);
+    return Math.max(leftEnd, rightEnd);
+  }
+
+  private _drawManipulacionCargaFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    data: Record<string, string>,
+    maxHeight = 120,
+  ): number {
+    const labels: Array<{ key: string; label: string }> = [
+      { key: 'pesoCarga', label: 'Peso de carga' },
+      { key: 'fuerzaInicial', label: 'Fuerza inicial (empuje, arrastre)' },
+      { key: 'fuerzaSostenida', label: 'Fuerza sostenida (empuje, arrastre)' },
+      { key: 'distanciaRecorrido', label: 'Distancia de recorrido' },
+      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal Hi' },
+      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical Vi' },
+      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal Hf' },
+      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical Vf' },
+      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|' },
+      { key: 'tipoAgarre', label: 'Tipo de agarre (bueno, regular, malo)' },
+      { key: 'frecuencia', label: 'Frecuencia (traslado, empuje, arrastre / min)' },
+      { key: 'alturaAgarre', label: 'Altura de agarre (cadera, hombros)' },
+      { key: 'anguloAsimetria', label: 'Ángulo de asimetría' },
+      { key: 'estaturaPersona', label: 'Estatura de la Persona' },
+    ];
+    const half = Math.ceil(labels.length / 2);
+    const leftLabels = labels.slice(0, half);
+    const rightLabels = labels.slice(half);
+    const colW = USABLE_W / 2;
+    const rowH = Math.max(10, Math.min(12, Math.floor(maxHeight / half)));
+    const totalH = rowH * half;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    doc.font('Helvetica').fontSize(4.5);
+
+    const drawCol = (items: typeof labels, startX: number) => {
+      let cy = y;
+      for (const item of items) {
+        doc.moveTo(startX, cy).lineTo(startX + colW, cy).stroke(COLORS.border);
+        doc.text(item.label, startX + 2, cy + 2, {
+          width: colW * 0.52 - 4,
+          height: rowH - 3,
+          ellipsis: true,
+          lineBreak: false,
+        });
+        doc.text(String(data[item.key] ?? '').trim() || '—', startX + colW * 0.52 + 2, cy + 2, {
+          width: colW * 0.46 - 4,
+          height: rowH - 3,
+          ellipsis: true,
+          lineBreak: false,
+        });
+        cy += rowH;
+      }
+    };
+
+    drawCol(leftLabels, PAGE.margin);
+    drawCol(rightLabels, PAGE.margin + colW);
+    return y + totalH;
+  }
+
+  private _drawTablaMobiliarioFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaMobiliarioFdPdf[],
+    maxHeight = 78,
+  ): number {
+    const widths = [28, USABLE_W - 28];
+    const headerH = 14;
+    const rowH = Math.max(12, Math.min(16, Math.floor((maxHeight - headerH) / 4)));
+    const rows =
+      filas.length >= 4
+        ? filas.slice(0, 4)
+        : [
+            ...filas,
+            ...Array.from({ length: 4 - filas.length }, (_, i) => ({
+              numero: String(filas.length + i + 1).padStart(2, '0'),
+              descripcion: '',
+            })),
+          ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    ['N°', 'MOBILIARIO / HERRAMIENTAS'].forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      [row.numero, row.descripcion || '—'].forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 3, {
+          width: widths[i] - 4,
+          height: rowH - 5,
+          align: i === 0 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawFirmasDisergonomicosFixed(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: DisergonomicosFichaPdfData,
+  ): number {
+    return this._drawFirmasDisergonomicos(doc, y, d, y + FD_FIRMAS_H, FD_FIRMAS_H);
+  }
+
+  private _drawFirmasDisergonomicos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: DisergonomicosFichaPdfData,
+    maxBottom: number,
+    fixedBlockH?: number,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: d.nombreColaborador,
+      area: d.area,
+      zonaLabora: d.zonaLabora,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH);
+  }
+
+  /** Firmas con altura fija para no desbordar la hoja 3. */
+  private _drawFirmasTresFd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+    maxBottom: number,
+    fixedBlockH?: number,
+    colaboradorNoAplica = false,
+  ): number {
+    const colW = USABLE_W / 3;
+    const blockH = fixedBlockH ?? Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        noAplica: colaboradorNoAplica,
+        nombre: colaboradorNoAplica ? 'NO APLICA' : (trabajador?.nombre ?? d.nombreColaborador),
+        url: colaboradorNoAplica ? undefined : trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        noAplica: false,
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        noAplica: false,
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 12).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(b.titulo, x + 3, y + 2, { width: colW - 6, align: 'center', lineBreak: false });
+
+      if (b.noAplica) {
+        doc.font('Helvetica-Bold').fontSize(8);
+        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
+          width: colW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        return;
+      }
+
+      const imgY = y + 14;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 32, fit: [colW - 12, 32] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 32).lineTo(x + colW - 6, imgY + 32).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(5.5);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 18, { width: colW - 8, lineBreak: false });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 9, {
+        width: colW - 8,
+        height: 8,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
+  }
+
+  private _drawBannerPsicosocial(doc: PDFKit.PDFDocument, y: number, codigoEvaluacion: string): number {
+    const h = 18;
+    const colW = USABLE_W / 2;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + h).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('PSICOSOCIAL (versión corta)', PAGE.margin + 4, y + 5, {
+      width: colW - 8,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.fontSize(6.5);
+    doc.text(`CÓDIGO DE EVALUACIÓN: ${codigoEvaluacion}`, PAGE.margin + colW + 4, y + 5, {
+      width: colW - 8,
+      align: 'center',
+      lineBreak: false,
+    });
+    return y + h;
+  }
+
+  private _drawApartadoBar(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
+    const h = 14;
+    doc.fillColor('#185FA5').rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7);
+    doc.text(titulo, PAGE.margin + 4, y + 3, { width: USABLE_W - 8, lineBreak: false });
+    doc.fillColor(COLORS.text);
+    return y + h;
+  }
+
+  private _drawLikertXMark(doc: PDFKit.PDFDocument, cx: number, cy: number, size = 7): void {
+    doc.save();
+    doc.strokeColor(COLORS.text).lineWidth(0.85).lineCap('round');
+    doc
+      .moveTo(cx + size * 0.2, cy + size * 0.2)
+      .lineTo(cx + size * 0.8, cy + size * 0.8)
+      .moveTo(cx + size * 0.8, cy + size * 0.2)
+      .lineTo(cx + size * 0.2, cy + size * 0.8)
+      .stroke();
+    doc.restore();
+  }
+
+  private _drawTablaTareasPsicosocial(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaTareaPsicosocialPdf[],
+  ): number {
+    const widths = [USABLE_W - 52, 52];
+    const headerH = 16;
+    const rowH = 14;
+    const rows = filas.slice(0, 8);
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    ['PRINCIPALES TAREAS DEL PUESTO', 'DURACIÓN DE LA TAREA (%)'].forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center', lineBreak: false });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(5.5);
+    rows.forEach((row, idx) => {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [`${String(idx + 1).padStart(2, '0')}. ${row.descripcion || '—'}`, row.duracionPct || '—'];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 3, {
+          width: widths[i] - 4,
+          height: rowH - 4,
+          align: i === 1 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
+  private _drawTablaLikertFrecuencia(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaLikertPsicosocialPdf[],
+    maxBottom: number,
+  ): number {
+    const opts = [
+      { key: 'siempre', label: 'Siempre' },
+      { key: 'muchas_veces', label: 'Muchas veces' },
+      { key: 'algunas_veces', label: 'Algunas veces' },
+      { key: 'solo_alguna_vez', label: 'Solo alguna vez' },
+      { key: 'nunca', label: 'Nunca' },
+    ];
+    const pregW = USABLE_W * 0.44;
+    const optW = (USABLE_W - pregW) / opts.length;
+    const headerH = 22;
+    const rowH = Math.max(11, Math.min(13, Math.floor((maxBottom - y - headerH - 8) / Math.max(filas.length, 1))));
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, pregW, headerH).fill();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin + pregW, y, USABLE_W - pregW, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH * filas.length).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('PREGUNTAS', PAGE.margin + 2, y + 3, { width: pregW - 4, align: 'center', lineBreak: false });
+    doc.text('RESPUESTAS', PAGE.margin + pregW + 2, y + 3, {
+      width: USABLE_W - pregW - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ox = PAGE.margin + pregW;
+    doc.fontSize(4.5);
+    opts.forEach((op) => {
+      doc.moveTo(ox, y + 10).lineTo(ox, y + headerH + rowH * filas.length).stroke(COLORS.border);
+      doc.text(op.label, ox + 1, y + 11, { width: optW - 2, align: 'center', lineBreak: false });
+      ox += optW;
+    });
+    y += headerH;
+
+    filas.forEach((row, idx) => {
+      const rowY = y + idx * rowH;
+      if (rowY + rowH > maxBottom) return;
+      doc.moveTo(PAGE.margin, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      doc.moveTo(PAGE.margin + pregW, rowY).lineTo(PAGE.margin + pregW, rowY + rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(4.5);
+      doc.text(`${idx + 1}. ${row.texto}`, PAGE.margin + 2, rowY + 2, {
+        width: pregW - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      let cx = PAGE.margin + pregW;
+      opts.forEach((op) => {
+        if (row.respuesta === op.key) {
+          this._drawLikertXMark(doc, cx + (optW - 7) / 2, rowY + (rowH - 7) / 2, 7);
+        }
+        cx += optW;
+      });
+    });
+    return y + rowH * filas.length;
+  }
+
+  private _drawTablaLikertPreocupacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaLikertPsicosocialPdf[],
+    maxBottom: number,
+  ): number {
+    const opts = [
+      { key: 'muy_preocupado', label: 'Muy preocup.' },
+      { key: 'bastante_preocup', label: 'Bastante preocup.' },
+      { key: 'mas_o_menos_preocup', label: 'Más o menos preocup.' },
+      { key: 'poco_preocup', label: 'Poco preocup.' },
+      { key: 'nada_preocup', label: 'Nada preocup.' },
+    ];
+    const pregW = USABLE_W * 0.44;
+    const optW = (USABLE_W - pregW) / opts.length;
+    const headerH = 22;
+    const rowH = Math.max(12, Math.min(14, Math.floor((maxBottom - y - headerH - 8) / Math.max(filas.length, 1))));
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, pregW, headerH).fill();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin + pregW, y, USABLE_W - pregW, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH * filas.length).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('PREGUNTAS', PAGE.margin + 2, y + 3, { width: pregW - 4, align: 'center', lineBreak: false });
+    doc.text('RESPUESTAS', PAGE.margin + pregW + 2, y + 3, {
+      width: USABLE_W - pregW - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ox = PAGE.margin + pregW;
+    doc.fontSize(4.5);
+    opts.forEach((op) => {
+      doc.moveTo(ox, y + 10).lineTo(ox, y + headerH + rowH * filas.length).stroke(COLORS.border);
+      doc.text(op.label, ox + 1, y + 11, { width: optW - 2, align: 'center', lineBreak: false });
+      ox += optW;
+    });
+    y += headerH;
+
+    filas.forEach((row, idx) => {
+      const rowY = y + idx * rowH;
+      doc.moveTo(PAGE.margin, rowY).lineTo(PAGE.margin + USABLE_W, rowY).stroke(COLORS.border);
+      doc.moveTo(PAGE.margin + pregW, rowY).lineTo(PAGE.margin + pregW, rowY + rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(4.5);
+      doc.text(`${idx + 1}. ${row.texto}`, PAGE.margin + 2, rowY + 2, {
+        width: pregW - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      let cx = PAGE.margin + pregW;
+      opts.forEach((op) => {
+        if (row.respuesta === op.key) {
+          this._drawLikertXMark(doc, cx + (optW - 7) / 2, rowY + (rowH - 7) / 2, 7);
+        }
+        cx += optW;
+      });
+    });
+    return y + rowH * filas.length;
+  }
+
+  private _drawOpcionesTrabajoDomestico(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    seleccion: string | null,
+  ): number {
+    const opciones = [
+      { key: 'casi_todo', label: 'Casi todo el trabajo' },
+      { key: 'mas_mitad', label: 'Más de la mitad' },
+      { key: 'aprox_mitad', label: 'Aproximadamente la mitad' },
+      { key: 'menos_mitad', label: 'Menos de la mitad' },
+      { key: 'tareas_puntuales', label: 'Sólo hago tareas muy puntuales' },
+      { key: 'nada', label: 'Nada' },
+    ];
+    const rowH = 12;
+    const totalH = rowH * opciones.length;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.font('Helvetica').fontSize(5);
+    opciones.forEach((op, i) => {
+      const ry = y + i * rowH;
+      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
+      const box = 6;
+      const bx = PAGE.margin + 4;
+      const by = ry + (rowH - box) / 2;
+      doc.rect(bx, by, box, box).stroke(COLORS.border);
+      if (seleccion === op.key) {
+        this._drawLikertXMark(doc, bx, by, box);
+      }
+      doc.text(op.label, bx + box + 4, ry + 2, { width: USABLE_W - box - 12, lineBreak: false });
+    });
+    return y + totalH;
+  }
+
+  private _renderPsicosocialPagina1(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBannerPsicosocial(doc, y, d.codigoEvaluacion);
+    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3ClipFd(
+      doc,
+      y,
+      'ÁREA A LA QUE PERTENECE',
+      d.area ?? '—',
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'HORAS DE TRABAJO',
+      d.horarioTrabajo,
+    );
+    y += 3;
+    y = this._drawTablaTareasPsicosocial(doc, y, d.tareasPuesto);
+    y += 4;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 1');
+    y += 2;
+    doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
+    doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 10;
+    this._drawTablaLikertFrecuencia(doc, y, d.apartado1, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 1, 4);
+  }
+
+  private _renderPsicosocialPagina2(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 2');
+    y += 2;
+    doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
+    doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 10;
+    y = this._drawTablaLikertFrecuencia(doc, y, d.apartado2, FD_PAGE_BOTTOM * 0.55);
+    y += 6;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 3');
+    y += 2;
+    doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
+    doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 8;
+    doc.font('Helvetica-Bold').fontSize(5.5).fillColor(COLORS.text);
+    doc.text('En estos momentos, ¿Estás preocupado/a...', PAGE.margin, y, { width: USABLE_W, lineBreak: false });
+    y += 10;
+    this._drawTablaLikertPreocupacion(doc, y, d.apartado3, FD_PAGE_BOTTOM);
+    this._drawPaginaNumero(doc, 2, 4);
+  }
+
+  private _renderPsicosocialPagina3(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 4');
+    y += 2;
+    doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
+    doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 10;
+    y = this._drawTablaLikertFrecuencia(doc, y, d.apartado4, FD_PAGE_BOTTOM * 0.58);
+    y += 6;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 5');
+    y += 2;
+    doc.font('Helvetica').fontSize(5).fillColor(COLORS.text);
+    doc.text(
+      'Estas preguntas son para trabajadores/as que viven con otras personas (pareja, hijos/as, padres, etc.). Si vives solo/a, pasa al apartado 6.',
+      PAGE.margin,
+      y,
+      { width: USABLE_W, lineBreak: false },
+    );
+    y += 12;
+    doc.font('Helvetica-Bold').fontSize(5.5);
+    doc.text('1. ¿Qué parte del trabajo familiar y doméstico haces tú?', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 10;
+    this._drawOpcionesTrabajoDomestico(doc, y, d.apartado5TrabajoDomestico);
+    this._drawPaginaNumero(doc, 3, 4);
+  }
+
+  private _renderPsicosocialPagina4(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+    const firmasY = pieTop - FD_FIRMAS_H - 4;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += 4;
+    doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
+    doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
+      width: USABLE_W,
+      lineBreak: false,
+    });
+    y += 10;
+    y = this._drawTablaLikertFrecuencia(doc, y, d.apartado5, firmasY - 120);
+    y += 6;
+    y = this._drawApartadoBar(doc, y, 'APARTADO 6');
+    y += 2;
+    y = this._drawTablaLikertFrecuencia(doc, y, d.apartado6, firmasY - y - 70);
+    y += 4;
+    y = this._drawRow1ClipFd(
+      doc,
+      y,
+      'Cambios en tu puesto de trabajo (jornada, actividades, COVID-19, etc.)',
+      d.cambiosPuesto || '—',
+      28,
+    );
+    y += 2;
+    this._drawRow1ClipFd(doc, y, 'Observaciones (cuestionario)', d.observacionesCuestionario || '—', 28);
+    this._drawFirmasPsicosocialFixed(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumero(doc, 4, 4);
+  }
+
+  private _drawFirmasPsicosocialFixed(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: PsicosocialFichaPdfData,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: 'NO APLICA',
+      area: d.area,
+      zonaLabora: null,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTresFd(doc, y, adaptado, y + FD_FIRMAS_H, FD_FIRMAS_H, true);
+  }
+
+  private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(doc, y, 'ILUMINACIÓN', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2Clip(doc, y, 'ÁREA', d.area, 'ZONA DE EVALUACIÓN', d.zonaEvaluacion);
+    y = this._drawEquipoRow(doc, y, 'LUXÓMETRO (MARCA / MODELO)', d.luxometroMarcaModelo, d.luxometroSerie);
+    y = this._drawRow2Clip(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
+    y += IL_SECTION_GAP;
+    y = this._drawTablaResultadosIluminacion(doc, y, d.resultados);
+    y += IL_SECTION_GAP;
+    y = this._drawTablaPuestosIluminacion(doc, y, d.puestosArea);
+    y += IL_SECTION_GAP;
+    const splitH = this._calcSplitLuminariaAmbienteHeight(d.tiposLuminaria);
+    this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
+  }
+
+  private _renderIluminacionPagina2(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
+    const firmasY = IL_PAGE_BOTTOM - IL_FIRMAS_H - 2;
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += IL_SECTION_GAP;
+    y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, firmasY - y - IL_SECTION_GAP);
+    this._drawFirmasIluminacion(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+  }
+
+  private _calcSplitLuminariaAmbienteHeight(tipos: FilaTipoLuminariaPdf[]): number {
+    const headerH = 12;
+    const tipoRowH = 11;
+    const ambRowH = 16;
+    const leftH = headerH + Math.max(tipos.length, 1) * tipoRowH;
+    const rightH = headerH + 4 * ambRowH;
+    return Math.max(leftH, rightH) + 2;
+  }
+
+  private _drawTablaResultadosIluminacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaResultadoIluminacionPdf[],
+  ): number {
+    const wNum = 18;
+    const wVal = 34;
+    const wPuntos = 158;
+    const wObs = USABLE_W - wNum - wVal * 3 - wPuntos;
+    const widths = [wNum, wVal, wVal, wVal, wPuntos, wObs];
+    const headers = ['N°', 'MAX', 'MIN', 'A.V.G.', 'PUNTOS REFERENCIALES DE MONITOREO', 'OBSERVACIONES'];
+    const titleH = 12;
+    const headerH = 14;
+    const rowH = 11;
+    const rows = filas.length >= 6 ? filas.slice(0, 6) : [
+      ...filas,
+      ...Array.from({ length: 6 - filas.length }, (_, i) => ({
+        numero: String(filas.length + i + 1).padStart(2, '0'),
+        max: '',
+        min: '',
+        avg: '',
+        puntoReferencial: '',
+        observaciones: '',
+      })),
+    ];
+    const totalH = titleH + headerH + rowH * rows.length;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('RESULTADOS DE EVALUACIÓN', PAGE.margin, y + 2, {
+      width: USABLE_W,
+      align: 'center',
+      lineBreak: false,
+    });
+    y += titleH;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH * rows.length).stroke(COLORS.border);
+      doc.text(h, x + 1, y + 3, { width: widths[i] - 2, align: 'center', lineBreak: false });
+      x += widths[i];
+    });
+    y += headerH;
+    doc.font('Helvetica').fontSize(5);
+    for (const row of rows) {
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      const cells = [row.numero, row.max, row.min, row.avg, row.puntoReferencial, row.observaciones];
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c || '—', x + 1, y + 2, {
+          width: widths[i] - 2,
+          height: rowH - 2,
+          align: i === 0 ? 'center' : 'left',
+          ellipsis: true,
+          lineBreak: false,
+        });
+        x += widths[i];
+      });
+      y += rowH;
+    }
+    return y;
+  }
+
+  private _drawTablaPuestosIluminacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaPuestoIluminacionPdf[],
+  ): number {
+    const colW = USABLE_W / 2;
+    const headerH = 14;
+    const rowH = 11;
+    const rows = filas.length >= 4 ? filas.slice(0, 4) : [
+      ...filas,
+      ...Array.from({ length: 4 - filas.length }, () => ({ puesto: '', actividades: '' })),
+    ];
+    const totalH = headerH + rowH * rows.length;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('PUESTOS DENTRO DEL ÁREA O ZONA EVALUADA', PAGE.margin + 2, y + 3, {
+      width: colW - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.text('ACTIVIDADES QUE DESARROLLAN', PAGE.margin + colW + 2, y + 3, {
+      width: colW - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    y += headerH;
+    doc.font('Helvetica').fontSize(4.5);
+    for (const row of rows) {
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.text(row.puesto || '—', PAGE.margin + 2, y + 2, { width: colW - 4, ellipsis: true, lineBreak: false });
+      doc.text(row.actividades || '—', PAGE.margin + colW + 2, y + 2, {
+        width: colW - 4,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + rowH).stroke(COLORS.border);
+      y += rowH;
+    }
+    return y;
+  }
+
+  private _drawSplitLuminariaAmbiente(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    tipos: FilaTipoLuminariaPdf[],
+    ambiente: DescripcionAmbienteIluminacionPdf,
+    blockH: number,
+  ): number {
+    const leftW = USABLE_W * 0.52;
+    const rightW = USABLE_W - leftW;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, blockH).stroke();
+    doc.moveTo(PAGE.margin + leftW, y).lineTo(PAGE.margin + leftW, y + blockH).stroke(COLORS.border);
+
+    const headerH = 12;
+    const cantColW = 30;
+    const obsColW = Math.floor(leftW * 0.36);
+    const tipoColW = leftW - obsColW - cantColW;
+    const tipoX = PAGE.margin;
+    const obsX = tipoX + tipoColW;
+    const cantX = obsX + obsColW;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, leftW, headerH).fill();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin + leftW, y, rightW, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('TIPO DE LUMINARIA', tipoX + 2, y + 2, { width: tipoColW - 4, align: 'center', lineBreak: false });
+    doc.text('OBSERVACIONES', obsX + 2, y + 2, { width: obsColW - 4, align: 'center', lineBreak: false });
+    doc.text('CANTIDAD', cantX + 2, y + 2, { width: cantColW - 4, align: 'center', lineBreak: false });
+    doc.text('DESCRIPCIÓN DEL AMBIENTE O ZONA', PAGE.margin + leftW + 2, y + 2, {
+      width: rightW - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.strokeColor(COLORS.border);
+    doc.moveTo(obsX, y).lineTo(obsX, y + blockH).stroke(COLORS.border);
+    doc.moveTo(cantX, y).lineTo(cantX, y + blockH).stroke(COLORS.border);
+
+    const tipoRowH = 11;
+    const ambRowH = 16;
+    let ly = y + headerH;
+    doc.fontSize(4.5);
+    tipos.forEach((t) => {
+      const label = t.key === 'otros' && t.especificar?.trim() ? `${t.label}: ${t.especificar}` : t.label;
+      const bx = tipoX + 2;
+      const by = ly + (tipoRowH - 6) / 2;
+      this._drawCheckboxSymbol(doc, bx, by, t.seleccionado, 6);
+      doc.font('Helvetica').fontSize(4.5);
+      doc.text(label, bx + 9, ly + 2, {
+        width: tipoColW - 13,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(t.observaciones || '—', obsX + 2, ly + 2, {
+        width: obsColW - 4,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(t.cantidad || '—', cantX + 2, ly + 2, {
+        width: cantColW - 4,
+        align: 'center',
+        lineBreak: false,
+      });
+      ly += tipoRowH;
+    });
+
+    let ry = y + headerH + 2;
+    const rx = PAGE.margin + leftW + 4;
+    const rw = rightW - 8;
+    doc.font('Helvetica').fontSize(4.5);
+    const ambRows = [
+      ['Descripción pared:', ambiente.pared],
+      ['Descripción ventana:', ambiente.ventana],
+      ['Descripción puerta:', ambiente.puerta],
+      ['Observaciones:', ambiente.observaciones],
+    ];
+    ambRows.forEach(([lbl, val]) => {
+      doc.font('Helvetica-Bold').text(lbl, rx, ry, { width: rw, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', rx + 2, ry + 7, { width: rw - 2, height: 10, ellipsis: true, lineBreak: false });
+      ry += ambRowH;
+    });
+    return y + blockH;
+  }
+
+  private _drawGraficoReferencialIluminacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    imagenUrl: string | null,
+    maxH: number,
+  ): number {
+    const headerH = 14;
+    const pad = 6;
+    const boxW = USABLE_W - pad * 2;
+    const maxContentH = Math.min(
+      IL_GRAFICO_MAX_CONTENT_H,
+      Math.max(48, maxH - headerH - pad * 2),
+    );
+    let contentH = 48;
+
+    const boxX = PAGE.margin + pad;
+    let imgPath: string | null = null;
+    if (imagenUrl) {
+      const resolved = this._resolveUploadPath(imagenUrl);
+      if (existsSync(resolved)) imgPath = resolved;
+    }
+
+    if (imgPath) {
+      try {
+        const img = (
+          doc as PDFKit.PDFDocument & { openImage(src: string): { width: number; height: number } }
+        ).openImage(imgPath);
+        const scale = Math.min(boxW / img.width, maxContentH / img.height);
+        contentH = Math.max(48, Math.min(maxContentH, img.height * scale));
+      } catch {
+        contentH = 48;
+      }
+    }
+
+    const h = headerH + pad * 2 + contentH;
+    const boxY = y + headerH + pad;
+    const boxH = contentH;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text('GRÁFICO REFERENCIAL DEL MONITOREO', PAGE.margin + 2, y + 3, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    if (imgPath) {
+      try {
+        doc.image(imgPath, boxX, boxY, {
+          fit: [boxW, boxH],
+          align: 'center',
+          valign: 'center',
+        });
+      } catch {
+        doc.font('Helvetica').fontSize(5).fillColor(COLORS.muted);
+        doc.text('—', boxX, boxY + boxH / 2 - 3, {
+          width: boxW,
+          align: 'center',
+          lineBreak: false,
+        });
+      }
+    } else {
+      doc.font('Helvetica').fontSize(5).fillColor(COLORS.muted);
+      doc.text('—', boxX, boxY + boxH / 2 - 3, {
+        width: boxW,
+        align: 'center',
+        lineBreak: false,
+      });
+    }
+    doc.fillColor(COLORS.text);
+    return y + h;
+  }
+
+  private _drawFirmasIluminacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: IluminacionFichaPdfData,
+  ): number {
+    const colW = USABLE_W / 3;
+    const blockH = IL_FIRMAS_H;
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    const soma = d.firmas.find((f) => f.rol === 'soma');
+
+    const bloques = [
+      { titulo: 'COLABORADOR', noAplica: true, nombre: 'NO APLICA', url: null as string | null },
+      {
+        titulo: 'MONITORISTA',
+        noAplica: false,
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl ?? null,
+      },
+      { titulo: 'JEFE SSOMAC / SUPERVISOR', noAplica: false, nombre: soma?.nombre, url: soma?.firmaImagenUrl ?? null },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 12).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(b.titulo, x + 3, y + 2, { width: colW - 6, align: 'center', lineBreak: false });
+
+      if (b.noAplica) {
+        doc.font('Helvetica-Bold').fontSize(8);
+        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
+          width: colW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        return;
+      }
+
+      const imgY = y + 14;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 28, fit: [colW - 12, 28] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 28).lineTo(x + colW - 6, imgY + 28).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 28).lineTo(x + colW - 6, imgY + 28).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 28).lineTo(x + colW - 6, imgY + 28).stroke(COLORS.border);
+      }
+      doc.font('Helvetica').fontSize(5);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 16, { width: colW - 8, lineBreak: false });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 8, {
+        width: colW - 8,
+        height: 7,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+    return y + blockH;
+  }
+
+  private _renderRadiacionUvPagina1(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(doc, y, 'RADIACIÓN UV', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2Clip(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'REGISTRO / D.N.I.', d.dni);
+    y = this._drawRow1Clip(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 32);
+    y = this._drawRow2Clip(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow1Clip(doc, y, 'ZONA DONDE LABORA', d.zonaLabora, 28);
+    y += UV_SECTION_GAP;
+    y = this._drawEquipoRowClip(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
+    y += UV_SECTION_GAP;
+    y = this._drawTablaUvaRadiacion(doc, y, d.medicionesUva);
+    y += UV_SECTION_GAP;
+    y = this._drawRow3Clip(
+      doc,
+      y,
+      'ANTIGÜEDAD EN PUESTO',
+      d.antiguedadPuesto,
+      'TIEMPO DE EXP. DIARIA',
+      d.tiempoExpDiaria,
+      'HORA DE EVALUACIÓN',
+      d.horaEvaluacion,
+    );
+    y += UV_SECTION_GAP;
+    this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
+    this._drawPaginaRadiacionUv(doc, 1, 2);
+  }
+
+  private _renderRadiacionUvPagina2(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += UV_SECTION_GAP;
+    y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
+    y += UV_SECTION_GAP;
+    y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
+    this._drawFirmasRadiacionUv(doc, firmasY, d);
+    this._drawPieRadiacionUv(doc, 2, 2);
+  }
+
+  private _drawTablaUvaRadiacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    m: RadiacionUvFichaPdfData['medicionesUva'],
+  ): number {
+    const titleH = 12;
+    const headerH = 14;
+    const rowH = 16;
+    const cols = ['N°1', 'N°2', 'N°3', 'N°4', 'N°5', 'N°6', 'PROMEDIO'];
+    const vals = [m.n1, m.n2, m.n3, m.n4, m.n5, m.n6, m.promedio];
+    const totalH = titleH + headerH + rowH;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('UVA (mW/cm²)', PAGE.margin, y + 2, { width: USABLE_W, align: 'center', lineBreak: false });
+    y += titleH;
+    const colW = USABLE_W / cols.length;
+    let x = PAGE.margin;
+    doc.fontSize(5);
+    cols.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH).stroke(COLORS.border);
+      doc.text(h, x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
+      x += colW;
+    });
+    y += headerH;
+    x = PAGE.margin;
+    doc.font('Helvetica').fontSize(6);
+    vals.forEach((v, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+      doc.text(v || '—', x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
+      x += colW;
+    });
+    return y + rowH;
+  }
+
+  private _drawBloqueAmbienteUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    amb: RadiacionUvFichaPdfData['descripcionAmbiente'],
+  ): number {
+    const headerH = 12;
+    const rowH = 14;
+    const rows: [string, string][] = [
+      ['UBICACIÓN (LUGAR/ALTITUD):', amb.ubicacion],
+      ['SUPERFICIE:', amb.superficie],
+      ['NUBOSIDAD (CLIMA):', amb.nubosidad],
+    ];
+    const h = headerH + rowH * rows.length;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('DESCRIPCIÓN DEL AMBIENTE', PAGE.margin + 2, y + 2, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val]) => {
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 2, { width: 120, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 124, ry + 2, {
+        width: USABLE_W - 128,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawBloqueExposicionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    exp: RadiacionUvFichaPdfData['exposicion'],
+  ): number {
+    const headerH = 12;
+    const rows: [string, string, number][] = [
+      ['TAREAS QUE DESARROLLA EL PUESTO:', exp.tareas, 28],
+      ['PARTES EXPUESTOS DEL CUERPO:', exp.partesExpuestas, 22],
+      ['ZONA DE DESCANSO:', exp.zonaDescanso, 16],
+      ['ZONA DE INGESTA DE ALIMENTOS:', exp.zonaIngesta, 16],
+    ];
+    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('EXPOSICIÓN', PAGE.margin + 2, y + 2, { width: USABLE_W - 4, align: 'center', lineBreak: false });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val, rowH]) => {
+      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 132, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 138, ry + 3, {
+        width: USABLE_W - 142,
+        height: rowH - 6,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawBloqueMedidasProteccionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    med: RadiacionUvFichaPdfData['medidasProteccion'],
+  ): number {
+    const headerH = 12;
+    const rows: [string, string, number][] = [
+      ['FILTRO SOLAR (MARCA / SPF / APLICACIÓN):', med.filtroSolar, 18],
+      ['PRENDAS:', med.prendas, 28],
+    ];
+    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('MEDIDAS DE PROTECCIÓN', PAGE.margin + 2, y + 2, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val, rowH]) => {
+      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 152, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 158, ry + 3, {
+        width: USABLE_W - 162,
+        height: rowH - 6,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawFirmasRadiacionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: RadiacionUvFichaPdfData,
+  ): number {
+    const adaptado = {
+      nombreColaborador: d.nombreColaborador,
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+    } as AgentesQuimicosFichaPdfData;
+    return this._drawFirmasTres(doc, y, adaptado, y + UV_FIRMAS_H);
+  }
+
+  private _drawPieRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const startY = pieTop + 8;
+    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(6.5);
+    const lines = [
+      '*Las firmas en el presente registro da conformidad y veracidad de la actividad evaluada.',
+      '*GLOBAL GROUP S.A.C no se responsabiliza por la omisión de información una vez validado el registro.',
+    ];
+    lines.forEach((line, i) => {
+      doc.text(line, PAGE.margin, startY + i * 11, { width: USABLE_W, align: 'center', lineBreak: false });
+    });
+    doc.font('Helvetica').fontSize(6);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
+  private _drawPaginaRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
+    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+    doc.fillColor(COLORS.text);
   }
 }

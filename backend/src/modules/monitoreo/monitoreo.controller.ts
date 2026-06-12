@@ -29,7 +29,19 @@ import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
+import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
+import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
+import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
+import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
+import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
+import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
+import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
+import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
+import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
+import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
+import { GuardarFichaIluminacionDto } from './dto/guardar-ficha-iluminacion.dto';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
@@ -54,6 +66,12 @@ export class MonitoreoController {
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
     private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
     private readonly gasesService: MonitoreoGasesService,
+    private readonly biologicosService: MonitoreoBiologicosService,
+    private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
+    private readonly disergonomicosService: MonitoreoDisergonomicosService,
+    private readonly psicosocialService: MonitoreoPsicosocialService,
+    private readonly iluminacionService: MonitoreoIluminacionService,
+    private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -146,6 +164,20 @@ export class MonitoreoController {
     );
   }
 
+  @Get('particulas-inhalables/prefill')
+  prefillParticulasInhalables(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.siliceService.obtenerPrefill(
+      proyectoId,
+      'Partículas Inhalables',
+      dni,
+      req.user?.sub ?? null,
+    );
+  }
+
   @Post('fichas/silice')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
@@ -156,6 +188,13 @@ export class MonitoreoController {
   @Post('fichas/particulas-respirables')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.siliceService.guardar(dto, usuarioId);
+  }
+
+  @Post('fichas/particulas-inhalables')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.siliceService.guardar(dto, usuarioId);
   }
@@ -185,9 +224,15 @@ export class MonitoreoController {
   prefillGases(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
+    @Query('agente') agente: string | undefined,
     @Request() req: any,
   ) {
-    return this.gasesService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.gasesService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+      agente,
+    );
   }
 
   @Post('fichas/gases')
@@ -195,6 +240,128 @@ export class MonitoreoController {
   guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.gasesService.guardar(dto, usuarioId);
+  }
+
+  @Get('biologicos/prefill')
+  prefillBiologicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.biologicosService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/biologicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.biologicosService.guardar(dto, usuarioId);
+  }
+
+  @Get('estres-termico-calor/prefill')
+  prefillEstresTermicoCalor(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.estresTermicoCalorService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/estres-termico-calor')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaEstresTermicoCalor(
+    @Body() dto: GuardarFichaEstresTermicoCalorDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.estresTermicoCalorService.guardar(dto, usuarioId);
+  }
+
+  @Get('disergonomicos/catalogo')
+  catalogoDisergonomicos() {
+    return this.disergonomicosService.obtenerCatalogo();
+  }
+
+  @Get('disergonomicos/prefill')
+  prefillDisergonomicos(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.disergonomicosService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/disergonomicos')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.disergonomicosService.guardar(dto, usuarioId);
+  }
+
+  @Get('psicosocial/catalogo')
+  catalogoPsicosocial() {
+    return this.psicosocialService.obtenerCatalogo();
+  }
+
+  @Get('psicosocial/prefill')
+  prefillPsicosocial(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.psicosocialService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/psicosocial')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.psicosocialService.guardar(dto, usuarioId);
+  }
+
+  @Get('iluminacion/catalogo')
+  catalogoIluminacion() {
+    return this.iluminacionService.obtenerCatalogo();
+  }
+
+  @Get('iluminacion/prefill')
+  prefillIluminacion(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.iluminacionService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/iluminacion')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.iluminacionService.guardar(dto, usuarioId);
+  }
+
+  @Get('radiacion-uv/catalogo')
+  catalogoRadiacionUv() {
+    return this.radiacionUvService.obtenerCatalogo();
+  }
+
+  @Get('radiacion-uv/equipos')
+  buscarEquiposRadiacionUv(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('q') query?: string,
+  ) {
+    return this.radiacionUvService.buscarEquiposProyecto(proyectoId, query);
+  }
+
+  @Get('radiacion-uv/prefill')
+  prefillRadiacionUv(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.radiacionUvService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/radiacion-uv')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.radiacionUvService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

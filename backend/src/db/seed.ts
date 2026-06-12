@@ -150,6 +150,7 @@ async function seed() {
     { nombre: 'Sonómetro', descripcion: 'Equipo para medición de sonido ambiental.' },
     { nombre: 'Dosímetro', descripcion: 'Equipo para medición de exposición personal al ruido.' },
     { nombre: 'Luxómetro', descripcion: 'Equipo para medición de iluminación.' },
+    { nombre: 'Radiómetro UV', descripcion: 'Equipo para medición de radiación ultravioleta (UVA/UVB).' },
   ];
   await db.insert(tiposEquipo).values(tiposEquipoData);
   console.log('  ✅ Tipos de equipo creados');

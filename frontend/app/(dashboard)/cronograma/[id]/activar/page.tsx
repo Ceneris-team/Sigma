@@ -156,8 +156,16 @@ export default function ActivarCronogramaPage({
         setProyecto(data);
         setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
         setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
-        setDiasTraslado(data.sede?.diasTraslado ?? 0);
-        setDiasInduccion(data.sede?.diasInduccion ?? 0);
+
+        if (activado && Array.isArray(bloques) && bloques.length > 0) {
+          const bt = (bloques as BloqueProyectado[]).find(b => b.tipo_bloque === 'traslado');
+          const bi = (bloques as BloqueProyectado[]).find(b => b.tipo_bloque === 'induccion');
+          setDiasTraslado(bt?.duracion_dias ?? data.sede?.diasTraslado ?? 0);
+          setDiasInduccion(bi?.duracion_dias ?? data.sede?.diasInduccion ?? 0);
+        } else {
+          setDiasTraslado(data.sede?.diasTraslado ?? 0);
+          setDiasInduccion(data.sede?.diasInduccion ?? 0);
+        }
         setCronogramaActivado(activado);
 
         if (activado || data.sustentoDocUrl) {
@@ -261,33 +269,60 @@ export default function ActivarCronogramaPage({
     const e: Record<string, string> = {};
 
     if (cronogramaActivado) {
-      if (!pdfUrl) {
-        e.pdf = 'Selecciona un PDF nuevo para actualizar el sustento documental.';
-      }
+      // Si está subiendo el PDF en este momento, no proceder aún
+      if (uploadingPdf) return;
+
       setErrors(e);
       if (Object.keys(e).length > 0) return;
 
       setSaving(true);
       setApiError('');
       try {
-        const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustento`, {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            sustento_doc_url:    pdfUrl,
-            sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
-          }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          setApiError(
-            Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al actualizar el sustento.',
-          );
-          return;
+        // Actualizar sustento solo si el usuario seleccionó un PDF nuevo
+        if (pdfUrl) {
+          const resSustento = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustento`, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              sustento_doc_url:    pdfUrl,
+              sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
+            }),
+          });
+          if (!resSustento.ok) {
+            const err = await resSustento.json();
+            setApiError(
+              Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al actualizar el sustento.',
+            );
+            return;
+          }
+          const dataS: SustentosResponse = await resSustento.json();
+          setSustentos(dataS);
         }
-        const data: SustentosResponse = await res.json();
-        setSustentos(data);
+
+        // Siempre actualizar bloques (fechas + días)
+        if (proyecto && fechaInicio && fechaFin) {
+          const resBloques = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              fecha_inicio:   fechaInicio,
+              fecha_fin:      fechaFin,
+              dias_traslado:  diasTraslado,
+              dias_induccion: diasInduccion,
+            }),
+          });
+          if (!resBloques.ok) {
+            const err = await resBloques.json().catch(() => ({}));
+            const msg = (err as { message?: string | string[] }).message;
+            setApiError(
+              Array.isArray(msg) ? msg.join(' · ') : msg ?? 'No se pudieron actualizar los bloques.',
+            );
+            return;
+          }
+        }
+
         setPdfFile(null);
         setPdfUrl('');
         setPdfNombre('');
@@ -424,8 +459,8 @@ export default function ActivarCronogramaPage({
         <div className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 mb-5">
           <IconAlertTriangle size={14} className="text-blue-500 mt-0.5 flex-shrink-0" />
           <p className="text-[11.5px] text-blue-700 dark:text-blue-400">
-            Este proyecto ya tiene cronograma activado. Puedes adjuntar un nuevo sustento documental;
-            el anterior quedará en el historial y el nuevo será el vigente.
+            Este proyecto ya tiene cronograma activado. Puedes ajustar las fechas y los días de traslado
+            e inducción sin necesidad de subir un nuevo PDF. Si adjuntas un nuevo sustento, el anterior quedará en el historial.
           </p>
         </div>
       )}
@@ -533,7 +568,7 @@ export default function ActivarCronogramaPage({
         <Section title="Sustento documental" icon={IconUpload}>
           <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
             {yaActivado
-              ? 'Adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
+              ? 'Opcional: adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
               : 'Adjunta el acta o requerimiento del cliente en formato PDF (máx. 10 MB).'}
           </p>
 
@@ -574,7 +609,7 @@ export default function ActivarCronogramaPage({
               </div>
               <div className="text-center">
                 <p className="text-[12px] font-medium text-gray-600 dark:text-[#5a7a95]">
-                  {yaActivado ? 'Haz clic para adjuntar un nuevo PDF' : 'Haz clic para seleccionar un PDF'}
+                  {yaActivado ? 'Haz clic para adjuntar un nuevo PDF (opcional)' : 'Haz clic para seleccionar un PDF'}
                 </p>
                 <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
                   Solo PDF · Máximo 10 MB
@@ -674,13 +709,13 @@ export default function ActivarCronogramaPage({
           </button>
           <button
             onClick={handleGuardar}
-            disabled={saving || uploadingPdf || (yaActivado && !pdfUrl)}
+            disabled={saving || uploadingPdf}
             className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
           >
             {saving && <IconLoader2 size={13} className="animate-spin" />}
             {saving
-              ? (yaActivado ? 'Actualizando...' : 'Activando...')
-              : (yaActivado ? 'Actualizar sustento documental' : 'Guardar y activar cronograma')}
+              ? (yaActivado ? 'Guardando...' : 'Activando...')
+              : (yaActivado ? 'Guardar sustento y días' : 'Guardar y activar cronograma')}
           </button>
         </div>
 

@@ -315,6 +315,11 @@ function CampoPageContent() {
         router.push(`/campo/particulas-respirables${qs}`);
         return;
       }
+      if (ag?.nombre === 'Partículas Inhalables') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/particulas-inhalables${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Humos Metálicos') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/humos-metalicos${qs}`);
@@ -323,6 +328,43 @@ function CampoPageContent() {
       if (ag?.nombre === 'Gases') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/gases${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'COV') {
+        const params = new URLSearchParams();
+        if (proyectoId) params.set('proyecto_id', proyectoId);
+        params.set('agente', 'cov');
+        router.push(`/campo/gases?${params}`);
+        return;
+      }
+      if (ag?.nombre === 'Biológicos') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/biologicos${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Estrés Térmico por Calor') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/estres-termico-calor${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'F. Disergonómicos') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/factores-disergonomicos${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'F. Psicosociales') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/factores-psicosociales${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Iluminación') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/iluminacion${qs}`);
+        return;
+      }
+      if (ag?.nombre === 'Radiación UV') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/radiacion-uv${qs}`);
         return;
       }
       if (ag?.nombre === 'Vibración Mano Brazo') {
@@ -371,6 +413,12 @@ function CampoPageContent() {
       router.push(`/campo/particulas-respirables${qs}`);
       return;
     }
+    if (slugAgenteUrl === 'particulas-inhalables') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/particulas-inhalables${qs}`);
+      return;
+    }
     if (slugAgenteUrl === 'humos-metalicos') {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
@@ -381,6 +429,50 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/gases${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'cov') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const params = new URLSearchParams();
+      if (proyectoId) params.set('proyecto_id', proyectoId);
+      params.set('agente', 'cov');
+      router.push(`/campo/gases?${params}`);
+      return;
+    }
+    if (slugAgenteUrl === 'biologicos') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/biologicos${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'estres-termico-calor') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/estres-termico-calor${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'factores-disergonomicos') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/factores-disergonomicos${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'factores-psicosociales') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/factores-psicosociales${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'iluminacion') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/iluminacion${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'radiacion-uv') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/radiacion-uv${qs}`);
       return;
     }
     if (slugAgenteUrl === 'vibracion-mano-brazo') {
