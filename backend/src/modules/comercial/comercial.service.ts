@@ -4,11 +4,11 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { eq, and, desc, sql, inArray, isNull, lte, gte, or, ilike } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, isNull, lte, gte, or, ilike, like } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { oportunidadesComerciales } from '../../db/schema/comercial';
-import { clientes, proyectos, proyectoPersonal } from '../../db/schema/proyectos';
+import { clientes, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
@@ -27,25 +27,49 @@ export class ComercialService {
     private readonly proyectosService: ProyectosService,
   ) {}
 
+  private async _generarCodigoCotizacion(): Promise<string> {
+    const anio = new Date().getFullYear().toString();
+    const prefijo = `COT-${anio}-`;
+    const [ultima] = await this.db
+      .select({ codigo: oportunidadesComerciales.codigoCotizacion })
+      .from(oportunidadesComerciales)
+      .where(like(oportunidadesComerciales.codigoCotizacion, `${prefijo}%`))
+      .orderBy(desc(oportunidadesComerciales.codigoCotizacion))
+      .limit(1);
+
+    let siguiente = 1;
+    if (ultima?.codigo) {
+      const partes = ultima.codigo.split('-');
+      const num = Number(partes[partes.length - 1]);
+      if (!isNaN(num)) siguiente = num + 1;
+    }
+    return `${prefijo}${String(siguiente).padStart(3, '0')}`;
+  }
+
   async listarOportunidades() {
     const rows = await this.db
       .select({
         id: oportunidadesComerciales.id,
+        codigoCotizacion: oportunidadesComerciales.codigoCotizacion,
         nombreCliente: oportunidadesComerciales.nombreCliente,
         clienteId: oportunidadesComerciales.clienteId,
+        sedeMineraId: oportunidadesComerciales.sedeMineraId,
         tipoServicio: oportunidadesComerciales.tipoServicio,
         alcancePreliminar: oportunidadesComerciales.alcancePreliminar,
         puntosEstimados: oportunidadesComerciales.puntosEstimados,
         fechaEjecucionEstimada: oportunidadesComerciales.fechaEjecucionEstimada,
         estado: oportunidadesComerciales.estado,
         proyectoId: oportunidadesComerciales.proyectoId,
+        convertidoEn: oportunidadesComerciales.convertidoEn,
         createdAt: oportunidadesComerciales.createdAt,
         updatedAt: oportunidadesComerciales.updatedAt,
+        clienteRazonSocial: clientes.razonSocial,
+        sedeNombre: sedesMineras.nombre,
       })
       .from(oportunidadesComerciales)
-      .orderBy(
-        desc(oportunidadesComerciales.createdAt),
-      );
+      .leftJoin(clientes, eq(oportunidadesComerciales.clienteId, clientes.id))
+      .leftJoin(sedesMineras, eq(oportunidadesComerciales.sedeMineraId, sedesMineras.id))
+      .orderBy(desc(oportunidadesComerciales.createdAt));
 
     return rows;
   }
@@ -62,11 +86,15 @@ export class ComercialService {
       }
     }
 
+    const codigoCotizacion = await this._generarCodigoCotizacion();
+
     const [row] = await this.db
       .insert(oportunidadesComerciales)
       .values({
+        codigoCotizacion,
         nombreCliente: dto.nombreCliente.trim(),
         clienteId: dto.clienteId ?? null,
+        sedeMineraId: dto.sedeMineraId ?? null,
         tipoServicio: dto.tipoServicio.trim(),
         alcancePreliminar: dto.alcancePreliminar?.trim() ?? null,
         puntosEstimados: dto.puntosEstimados ?? null,
@@ -162,17 +190,51 @@ export class ComercialService {
         .where(eq(proyectos.id, proyecto.id));
     }
 
+    const ahora = new Date().toISOString();
     const [actualizada] = await this.db
       .update(oportunidadesComerciales)
       .set({
         proyectoId: proyecto.id,
         clienteId: dto.clienteId,
-        updatedAt: new Date().toISOString(),
+        sedeMineraId: dto.sedeMineraId,
+        convertidoEn: ahora,
+        updatedAt: ahora,
       })
       .where(eq(oportunidadesComerciales.id, id))
       .returning();
 
     return { oportunidad: actualizada, proyecto };
+  }
+
+  async obtenerPreconversion(id: string) {
+    const [row] = await this.db
+      .select({
+        id: oportunidadesComerciales.id,
+        codigoCotizacion: oportunidadesComerciales.codigoCotizacion,
+        nombreCliente: oportunidadesComerciales.nombreCliente,
+        clienteId: oportunidadesComerciales.clienteId,
+        sedeMineraId: oportunidadesComerciales.sedeMineraId,
+        tipoServicio: oportunidadesComerciales.tipoServicio,
+        alcancePreliminar: oportunidadesComerciales.alcancePreliminar,
+        puntosEstimados: oportunidadesComerciales.puntosEstimados,
+        fechaEjecucionEstimada: oportunidadesComerciales.fechaEjecucionEstimada,
+        estado: oportunidadesComerciales.estado,
+        proyectoId: oportunidadesComerciales.proyectoId,
+        convertidoEn: oportunidadesComerciales.convertidoEn,
+        createdAt: oportunidadesComerciales.createdAt,
+        clienteRazonSocial: clientes.razonSocial,
+        sedeNombre: sedesMineras.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(oportunidadesComerciales)
+      .leftJoin(clientes, eq(oportunidadesComerciales.clienteId, clientes.id))
+      .leftJoin(sedesMineras, eq(oportunidadesComerciales.sedeMineraId, sedesMineras.id))
+      .leftJoin(proyectos, eq(oportunidadesComerciales.proyectoId, proyectos.id))
+      .where(eq(oportunidadesComerciales.id, id))
+      .limit(1);
+
+    if (!row) throw new NotFoundException('Oportunidad no encontrada.');
+    return row;
   }
 
   async obtenerOportunidadConCapacidad(id: string) {

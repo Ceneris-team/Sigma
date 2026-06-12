@@ -11,6 +11,7 @@ import type {
   CrearOportunidadPayload,
   EstadoOportunidad,
   OportunidadComercial,
+  PreconversionData,
 } from './pipeline.types';
 
 export interface ProyectoDetalle {
@@ -89,5 +90,9 @@ export const comercialService = {
 
   obtenerOportunidad(id: string): Promise<{ oportunidad: OportunidadComercial; capacidad: CapacidadOperativa }> {
     return apiFetch(`/comercial/pipeline/${id}`);
+  },
+
+  obtenerPreconversion(id: string): Promise<PreconversionData> {
+    return apiFetch(`/comercial/pipeline/${id}/preconversion`);
   },
 };

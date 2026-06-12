@@ -31,6 +31,7 @@ const routeTitles: Record<string, string> = {
   '/informes': 'Informes técnicos',
   '/comercial': 'Alcance de servicio',
   '/comercial/pipeline': 'Pipeline comercial',
+  '/comercial/pipeline/[id]/convertir': 'Conversión de Cotización',
 };
 
 function getPageTitle(pathname: string): string {

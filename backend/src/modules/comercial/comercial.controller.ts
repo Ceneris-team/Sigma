@@ -79,4 +79,9 @@ export class ComercialController {
   obtenerOportunidad(@Param('id', ParseUUIDPipe) id: string) {
     return this.comercialService.obtenerOportunidadConCapacidad(id);
   }
+
+  @Get('pipeline/:id/preconversion')
+  obtenerPreconversion(@Param('id', ParseUUIDPipe) id: string) {
+    return this.comercialService.obtenerPreconversion(id);
+  }
 }

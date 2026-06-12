@@ -2,16 +2,40 @@ export type EstadoOportunidad = 'en_cotizacion' | 'aprobado' | 'rechazado';
 
 export interface OportunidadComercial {
   id: string;
+  codigoCotizacion: string | null;
   nombreCliente: string;
   clienteId: string | null;
+  sedeMineraId: string | null;
   tipoServicio: string;
   alcancePreliminar: string | null;
   puntosEstimados: number | null;
   fechaEjecucionEstimada: string;
   estado: EstadoOportunidad;
   proyectoId: string | null;
+  convertidoEn: string | null;
   createdAt: string;
   updatedAt: string;
+  clienteRazonSocial?: string | null;
+  sedeNombre?: string | null;
+}
+
+export interface PreconversionData {
+  id: string;
+  codigoCotizacion: string | null;
+  nombreCliente: string;
+  clienteId: string | null;
+  sedeMineraId: string | null;
+  tipoServicio: string;
+  alcancePreliminar: string | null;
+  puntosEstimados: number | null;
+  fechaEjecucionEstimada: string;
+  estado: EstadoOportunidad;
+  proyectoId: string | null;
+  convertidoEn: string | null;
+  createdAt: string;
+  clienteRazonSocial: string | null;
+  sedeNombre: string | null;
+  proyectoCodigo: string | null;
 }
 
 export interface CapacidadOperativa {

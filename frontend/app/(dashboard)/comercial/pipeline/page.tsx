@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
+  IconArrowRight,
   IconBriefcase,
+  IconCheck,
   IconLoader2,
   IconPlus,
   IconSearch,
@@ -24,17 +24,6 @@ import {
   type OportunidadComercial,
 } from '@/modules/comercial/pipeline.types';
 import { WidgetCapacidadOperativa } from './WidgetCapacidadOperativa';
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-
-interface Cliente {
-  id: string;
-  razonSocial: string;
-}
-interface Sede {
-  id: string;
-  nombre: string;
-}
 
 type ModoPanel = 'registrar' | 'consultar';
 
@@ -67,12 +56,10 @@ function mensajeListaVacia(filtro: FiltroEstadoPipeline, total: number): string 
 }
 
 export default function PipelineComercialPage() {
-  const router = useRouter();
   const [oportunidades, setOportunidades] = useState<OportunidadComercial[]>([]);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [convertirId, setConvertirId] = useState<string | null>(null);
   const [modoPanel, setModoPanel] = useState<ModoPanel>('registrar');
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstadoPipeline>('en_cotizacion');
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null);
@@ -426,13 +413,31 @@ export default function PipelineComercialPage() {
                   )}
 
                   {oportunidadSeleccionada.estado === 'aprobado' && !oportunidadSeleccionada.proyectoId && (
-                    <button
-                      type="button"
-                      onClick={() => setConvertirId(oportunidadSeleccionada.id)}
-                      className="text-[12px] font-medium text-[#185FA5] hover:underline"
+                    <Link
+                      href={`/comercial/pipeline/${oportunidadSeleccionada.id}/convertir`}
+                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white bg-[#185FA5] hover:bg-[#145089] px-3 py-1.5 rounded-lg"
                     >
-                      Convertir en proyecto activo →
-                    </button>
+                      <IconArrowRight size={14} /> Convertir a Proyecto Activo
+                    </Link>
+                  )}
+
+                  {oportunidadSeleccionada.proyectoId && (
+                    <div className="flex flex-col gap-1">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-green-700 dark:text-green-400 font-medium">
+                        <IconCheck size={13} /> Convertido a proyecto activo
+                        {oportunidadSeleccionada.convertidoEn && (
+                          <span className="text-gray-400 font-normal">
+                            · {new Date(oportunidadSeleccionada.convertidoEn).toLocaleDateString('es-PE')}
+                          </span>
+                        )}
+                      </span>
+                      <Link
+                        href={`/cronograma/${oportunidadSeleccionada.proyectoId}`}
+                        className="text-[11px] text-[#185FA5] hover:underline"
+                      >
+                        Ver en Cronograma →
+                      </Link>
+                    </div>
                   )}
                 </>
               )}
@@ -501,11 +506,20 @@ export default function PipelineComercialPage() {
                         <p className="text-[10px] text-gray-400 mt-0.5">
                           {fmtFecha(o.fechaEjecucionEstimada)}
                         </p>
+                        {o.proyectoId && (
+                          <p className="text-[10px] text-green-600 dark:text-green-400 flex items-center gap-0.5 mt-0.5">
+                            <IconCheck size={10} /> Convertido a activo
+                          </p>
+                        )}
                       </div>
                       <span
-                        className={`shrink-0 text-[9px] font-bold px-2 py-1 rounded-full ${ESTADO_OPORTUNIDAD_COLOR[o.estado]}`}
+                        className={`shrink-0 text-[9px] font-bold px-2 py-1 rounded-full ${
+                          o.proyectoId
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
+                            : ESTADO_OPORTUNIDAD_COLOR[o.estado]
+                        }`}
                       >
-                        {ESTADO_OPORTUNIDAD_LABEL[o.estado]}
+                        {o.proyectoId ? 'ACTIVO' : ESTADO_OPORTUNIDAD_LABEL[o.estado]}
                       </span>
                     </div>
                   </button>
@@ -520,140 +534,6 @@ export default function PipelineComercialPage() {
         </aside>
       </div>
 
-      {convertirId && oportunidades.find((o) => o.id === convertirId) && (
-        <ModalConvertir
-          oportunidad={oportunidades.find((o) => o.id === convertirId)!}
-          onClose={() => setConvertirId(null)}
-          onConvertido={(proyectoId) => {
-            setConvertirId(null);
-            void cargar();
-            router.push(`/comercial/${proyectoId}`);
-          }}
-        />
-      )}
     </>
-  );
-}
-
-function ModalConvertir({
-  oportunidad,
-  onClose,
-  onConvertido,
-}: {
-  oportunidad: OportunidadComercial;
-  onClose: () => void;
-  onConvertido: (proyectoId: string) => void;
-}) {
-  const [mounted, setMounted] = useState(false);
-  const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [sedes, setSedes] = useState<Sede[]>([]);
-  const [clienteId, setClienteId] = useState(oportunidad.clienteId ?? '');
-  const [sedeMineraId, setSedeMineraId] = useState('');
-  const [fechaFin, setFechaFin] = useState('');
-  const [nombreProyecto, setNombreProyecto] = useState(
-    `${oportunidad.tipoServicio} — ${oportunidad.nombreCliente}`,
-  );
-  const [saving, setSaving] = useState(false);
-  const [apiError, setApiError] = useState('');
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setMounted(true), 0);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    void Promise.all([
-      fetch(`${API}/clientes`, { credentials: 'include' }).then((r) => r.json()),
-      fetch(`${API}/sedes-mineras`, { credentials: 'include' }).then((r) => r.json()),
-    ]).then(([c, s]) => {
-      setClientes(Array.isArray(c) ? c : []);
-      setSedes(Array.isArray(s) ? s : []);
-    });
-  }, []);
-
-  const submit = async () => {
-    if (!clienteId || !sedeMineraId || !fechaFin) {
-      setApiError('Seleccione cliente, sede y fecha de fin del proyecto.');
-      return;
-    }
-    setSaving(true);
-    setApiError('');
-    try {
-      const res = await comercialService.convertirOportunidad(oportunidad.id, {
-        clienteId,
-        sedeMineraId,
-        fechaFin,
-        nombreProyecto: nombreProyecto.trim() || undefined,
-      });
-      onConvertido(res.proyecto.id);
-    } catch (e) {
-      setApiError(e instanceof Error ? e.message : 'No se pudo convertir la oportunidad.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!mounted) return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0e1c2f] border dark:border-white/10 shadow-xl p-6">
-        <h2 className="text-lg font-bold text-[#0B2341] dark:text-white mb-1">
-          Convertir en proyecto activo
-        </h2>
-        <p className="text-[12px] text-gray-500 mb-4">
-          {oportunidad.nombreCliente} · inicio {fmtFecha(oportunidad.fechaEjecucionEstimada)}
-        </p>
-        {apiError && <p className="text-sm text-red-600 mb-3">{apiError}</p>}
-        <div className="space-y-3 text-sm">
-          <input
-            value={nombreProyecto}
-            onChange={(e) => setNombreProyecto(e.target.value)}
-            placeholder="Nombre del proyecto"
-            className={inputCls}
-          />
-          <select value={clienteId} onChange={(e) => setClienteId(e.target.value)} className={inputCls}>
-            <option value="">Cliente *</option>
-            {clientes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.razonSocial}
-              </option>
-            ))}
-          </select>
-          <select value={sedeMineraId} onChange={(e) => setSedeMineraId(e.target.value)} className={inputCls}>
-            <option value="">Sede minera *</option>
-            {sedes.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nombre}
-              </option>
-            ))}
-          </select>
-          <label className="block text-[12px] text-gray-500">
-            Fecha fin del proyecto *
-            <input
-              type="date"
-              value={fechaFin}
-              min={oportunidad.fechaEjecucionEstimada}
-              onChange={(e) => setFechaFin(e.target.value)}
-              className={`${inputCls} mt-1`}
-            />
-          </label>
-        </div>
-        <div className="flex justify-end gap-2 mt-6">
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg border">
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void submit()}
-            className="px-4 py-2 text-sm rounded-lg bg-[#185FA5] text-white disabled:opacity-60"
-          >
-            {saving ? 'Creando…' : 'Crear proyecto'}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
   );
 }

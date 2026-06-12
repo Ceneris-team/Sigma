@@ -21,6 +21,10 @@ export class CrearOportunidadDto {
   @IsUUID()
   clienteId?: string;
 
+  @IsOptional()
+  @IsUUID()
+  sedeMineraId?: string;
+
   @IsString()
   @MinLength(2)
   @MaxLength(150)
