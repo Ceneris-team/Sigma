@@ -525,6 +525,10 @@ export class MonitoreoService {
       { header: 'Tipos luminaria (IL)', key: 'tiposLuminariaIl', width: 40 },
       { header: 'Ambiente/zona (IL)', key: 'ambienteIl', width: 40 },
       { header: 'Gráfico ref. (IL)', key: 'graficoIl', width: 32 },
+      { header: 'Mediciones UVA (UV)', key: 'medicionesUv', width: 40 },
+      { header: 'Ambiente (UV)', key: 'ambienteUv', width: 36 },
+      { header: 'Exposición (UV)', key: 'exposicionUv', width: 40 },
+      { header: 'Protección (UV)', key: 'proteccionUv', width: 36 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -587,7 +591,8 @@ export class MonitoreoService {
         plantilla === 'biologicos' ||
         plantilla === 'factores_disergonomicos' ||
         plantilla === 'factores_psicosociales' ||
-        plantilla === 'iluminacion';
+        plantilla === 'iluminacion' ||
+        plantilla === 'radiacion_uv';
 
       const formatMedicionesEt = (zonaRaw: unknown): string => {
         const z = (zonaRaw ?? {}) as Record<string, unknown>;
@@ -873,6 +878,43 @@ export class MonitoreoService {
           typeof datos['graficoReferencialUrl'] === 'string' && datos['graficoReferencialUrl']
             ? 'Dibujo registrado'
             : '—',
+        medicionesUv: (() => {
+          const m = (datos['medicionesUva'] ?? {}) as Record<string, string>;
+          const parts = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'promedio']
+            .map((k) => (m[k] ? `${k}:${m[k]}` : ''))
+            .filter(Boolean);
+          return parts.length ? parts.join(' | ') : '—';
+        })(),
+        ambienteUv: (() => {
+          const a = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+          return [
+            a['ubicacion'] ? `ubic: ${a['ubicacion']}` : '',
+            a['superficie'] ? `sup: ${a['superficie']}` : '',
+            a['nubosidad'] ? `nub: ${a['nubosidad']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
+        exposicionUv: (() => {
+          const e = (datos['exposicion'] ?? {}) as Record<string, string>;
+          return [
+            e['tareas'] ? `tareas: ${e['tareas']}` : '',
+            e['partesExpuestas'] ? `partes: ${e['partesExpuestas']}` : '',
+            e['zonaDescanso'] ? `descanso: ${e['zonaDescanso']}` : '',
+            e['zonaIngesta'] ? `ingesta: ${e['zonaIngesta']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
+        proteccionUv: (() => {
+          const p = (datos['medidasProteccion'] ?? {}) as Record<string, string>;
+          return [
+            p['filtroSolar'] ? `filtro: ${p['filtroSolar']}` : '',
+            p['prendas'] ? `prendas: ${p['prendas']}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | ') || '—';
+        })(),
         estado: r.estado,
       });
     }

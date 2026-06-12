@@ -124,7 +124,7 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
   'Radiación UV': {
     slug: 'radiacion-uv',
     prioridad: 'normal',
-    vinculacion: 'area',
+    vinculacion: 'trabajador',
     camposExtra: ['ubicacion'],
     importarDataEquipo: false,
     unidad: 'mW/cm²',

@@ -34,6 +34,8 @@ import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-c
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
 import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
+import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
+import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
 import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
@@ -69,6 +71,7 @@ export class MonitoreoController {
     private readonly disergonomicosService: MonitoreoDisergonomicosService,
     private readonly psicosocialService: MonitoreoPsicosocialService,
     private readonly iluminacionService: MonitoreoIluminacionService,
+    private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -330,6 +333,35 @@ export class MonitoreoController {
   guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.iluminacionService.guardar(dto, usuarioId);
+  }
+
+  @Get('radiacion-uv/catalogo')
+  catalogoRadiacionUv() {
+    return this.radiacionUvService.obtenerCatalogo();
+  }
+
+  @Get('radiacion-uv/equipos')
+  buscarEquiposRadiacionUv(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('q') query?: string,
+  ) {
+    return this.radiacionUvService.buscarEquiposProyecto(proyectoId, query);
+  }
+
+  @Get('radiacion-uv/prefill')
+  prefillRadiacionUv(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.radiacionUvService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/radiacion-uv')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.radiacionUvService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

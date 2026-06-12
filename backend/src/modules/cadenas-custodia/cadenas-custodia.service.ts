@@ -26,6 +26,7 @@ import {
   type FilaFactorDisergonomicoPdf,
   type PsicosocialFichaPdfData,
   type IluminacionFichaPdfData,
+  type RadiacionUvFichaPdfData,
   type FilaResultadoIluminacionPdf,
   type FilaPuestoIluminacionPdf,
   type FilaTipoLuminariaPdf,
@@ -841,6 +842,20 @@ export class CadenasCustodiaService {
       return {
         buffer,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'iluminacion'}.pdf`,
+      };
+    }
+
+    if (plantilla === 'radiacion_uv') {
+      const payload = await this._armarPdfRadiacionUv(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarRadiacionUv(payload);
+      const slug = (payload.zonaLabora ?? 'radiacion_uv')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'radiacion_uv'}.pdf`,
       };
     }
 
@@ -1905,6 +1920,122 @@ export class CadenasCustodiaService {
         firmaImagenUrl: f.firmaImagenUrl,
       })),
       valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
+  private async _armarPdfRadiacionUv(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<RadiacionUvFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoCodigo: proyectos.codigo,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const [equipo] = ficha.equipoId
+      ? await this.db
+          .select({ marca: equipos.marca, modelo: equipos.nombreModelo, serie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `UV-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const medRaw = (datos['medicionesUva'] ?? {}) as Record<string, string>;
+    const ambRaw = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+    const expRaw = (datos['exposicion'] ?? {}) as Record<string, string>;
+    const protRaw = (datos['medidasProteccion'] ?? {}) as Record<string, string>;
+
+    const horarioTrabajo =
+      String(datos['horarioTrabajo'] ?? '').trim() ||
+      (ficha.horaInicio && ficha.horaFin ? `${ficha.horaInicio} - ${ficha.horaFin}` : '—');
+
+    return {
+      codigoDocumento: 'GLO-PY-PR-01-F-07',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado ?? '—',
+      dni: ficha.dniEvaluado ?? '—',
+      nombreColaborador: ficha.nombreEvaluado ?? '—',
+      area: ficha.areaEvaluado ?? '—',
+      horarioTrabajo,
+      zonaLabora: ficha.puntoMonitoreo ?? String(datos['zonaLabora'] ?? '—'),
+      equipoMarcaModelo: [equipo?.marca, equipo?.modelo].filter(Boolean).join(' / ') || '—',
+      equipoSerie: equipo?.serie ?? '—',
+      medicionesUva: {
+        n1: String(medRaw['n1'] ?? '—'),
+        n2: String(medRaw['n2'] ?? '—'),
+        n3: String(medRaw['n3'] ?? '—'),
+        n4: String(medRaw['n4'] ?? '—'),
+        n5: String(medRaw['n5'] ?? '—'),
+        n6: String(medRaw['n6'] ?? '—'),
+        promedio: String(medRaw['promedio'] ?? ficha.valorTwa ?? '—'),
+      },
+      antiguedadPuesto: String(datos['antiguedadPuesto'] ?? '—'),
+      tiempoExpDiaria: String(datos['tiempoExpDiaria'] ?? '—'),
+      horaEvaluacion: String(datos['horaEvaluacion'] ?? '—'),
+      descripcionAmbiente: {
+        ubicacion: String(ambRaw['ubicacion'] ?? '—'),
+        superficie: String(ambRaw['superficie'] ?? '—'),
+        nubosidad: String(ambRaw['nubosidad'] ?? '—'),
+      },
+      exposicion: {
+        tareas: String(expRaw['tareas'] ?? '—'),
+        partesExpuestas: String(expRaw['partesExpuestas'] ?? '—'),
+        zonaDescanso: String(expRaw['zonaDescanso'] ?? '—'),
+        zonaIngesta: String(expRaw['zonaIngesta'] ?? '—'),
+      },
+      medidasProteccion: {
+        filtroSolar: String(protRaw['filtroSolar'] ?? '—'),
+        prendas: String(protRaw['prendas'] ?? '—'),
+      },
+      monitorista:
+        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+        (datos['monitorista'] as string | undefined) ??
+        null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Jefe SSOMAC/Supervisor',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
     };

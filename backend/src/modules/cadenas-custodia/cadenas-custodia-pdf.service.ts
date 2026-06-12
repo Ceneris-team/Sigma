@@ -22,6 +22,10 @@ const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
 const IL_SECTION_GAP = 7;
 /** Altura máxima del área de dibujo del gráfico referencial (pág. 2). */
 const IL_GRAFICO_MAX_CONTENT_H = 220;
+const UV_FIRMAS_H = 74;
+const UV_PIE_H = 50;
+const UV_FIRMAS_PIE_GAP = 12;
+const UV_SECTION_GAP = 6;
 const TAREAS_FILAS = 6;
 const TAREA_ROW_H = 18;
 
@@ -391,6 +395,48 @@ export interface DescripcionAmbienteIluminacionPdf {
   ventana: string;
   puerta: string;
   observaciones: string;
+}
+
+export interface RadiacionUvFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string;
+  dni: string;
+  nombreColaborador: string;
+  area: string;
+  horarioTrabajo: string;
+  zonaLabora: string;
+  equipoMarcaModelo: string;
+  equipoSerie: string;
+  medicionesUva: {
+    n1: string;
+    n2: string;
+    n3: string;
+    n4: string;
+    n5: string;
+    n6: string;
+    promedio: string;
+  };
+  antiguedadPuesto: string;
+  tiempoExpDiaria: string;
+  horaEvaluacion: string;
+  descripcionAmbiente: { ubicacion: string; superficie: string; nubosidad: string };
+  exposicion: {
+    tareas: string;
+    partesExpuestas: string;
+    zonaDescanso: string;
+    zonaIngesta: string;
+  };
+  medidasProteccion: { filtroSolar: string; prendas: string };
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  generadoEn: string;
+  generadoPor?: string;
 }
 
 export interface IluminacionFichaPdfData {
@@ -904,6 +950,25 @@ export class CadenasCustodiaPdfService {
     return this._trimPdfToMaxPages(raw, 2);
   }
 
+  async generarRadiacionUv(data: RadiacionUvFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+        this._renderRadiacionUvPagina1(doc, data);
+        doc.addPage();
+        this._renderRadiacionUvPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfRadiacionUv(raw);
+  }
+
   /** Elimina hojas en blanco extra que PDFKit puede generar por desbordamiento de texto. */
   private async _trimPdfToMaxPages(buffer: Buffer, maxPages: number): Promise<Buffer> {
     const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
@@ -914,6 +979,22 @@ export class CadenasCustodiaPdfService {
       src,
       Array.from({ length: maxPages }, (_, i) => i),
     );
+    copied.forEach((p) => dst.addPage(p));
+    return Buffer.from(await dst.save());
+  }
+
+  /**
+   * Ficha UV: 2 hojas fijas (pág.1 datos + pág.2 exposición/firmas).
+   * Si PDFKit insertó hojas por desborde, conserva hoja 1 y la hoja donde inicia pág.2.
+   */
+  private async _trimPdfRadiacionUv(buffer: Buffer): Promise<Buffer> {
+    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
+    const src = await PdfLibDocument.load(buffer);
+    const total = src.getPageCount();
+    if (total <= 2) return buffer;
+    const page2Index = Math.min(2, total - 1);
+    const dst = await PdfLibDocument.create();
+    const copied = await dst.copyPages(src, [0, page2Index]);
     copied.forEach((p) => dst.addPage(p));
     return Buffer.from(await dst.save());
   }
@@ -1995,6 +2076,18 @@ export class CadenasCustodiaPdfService {
     doc.rect(PAGE.margin + colW, y, colW, cellH).stroke(COLORS.border);
     this._labelValueClip(doc, PAGE.margin, y, colW, l1, v1, cellH);
     this._labelValueClip(doc, PAGE.margin + colW, y, colW, l2, v2, cellH);
+    return y + cellH;
+  }
+
+  private _drawRow1Clip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    cellH = 28,
+  ): number {
+    doc.rect(PAGE.margin, y, USABLE_W, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, USABLE_W, label, value, cellH);
     return y + cellH;
   }
 
@@ -3185,7 +3278,7 @@ export class CadenasCustodiaPdfService {
       doc.rect(x, y, colW, blockH).stroke(COLORS.border);
       doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center' });
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
 
       const imgY = y + 18;
       if (b.url) {
@@ -3204,8 +3297,16 @@ export class CadenasCustodiaPdfService {
       }
 
       doc.font('Helvetica').fontSize(6);
-      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, { width: colW - 8 });
-      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8 });
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
     });
 
     return y + blockH;
@@ -3395,6 +3496,25 @@ export class CadenasCustodiaPdfService {
       marcaModelo ?? '—',
       'N° DE SERIE',
       serie ?? '—',
+    );
+  }
+
+  private _drawEquipoRowClip(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+    cellH = 28,
+  ): number {
+    return this._drawRow2Clip(
+      doc,
+      y,
+      label,
+      marcaModelo ?? '—',
+      'N° DE SERIE',
+      serie ?? '—',
+      cellH,
     );
   }
 
@@ -5162,5 +5282,227 @@ export class CadenasCustodiaPdfService {
       });
     });
     return y + blockH;
+  }
+
+  private _renderRadiacionUvPagina1(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(doc, y, 'RADIACIÓN UV', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2Clip(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'REGISTRO / D.N.I.', d.dni);
+    y = this._drawRow1Clip(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 32);
+    y = this._drawRow2Clip(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow1Clip(doc, y, 'ZONA DONDE LABORA', d.zonaLabora, 28);
+    y += UV_SECTION_GAP;
+    y = this._drawEquipoRowClip(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
+    y += UV_SECTION_GAP;
+    y = this._drawTablaUvaRadiacion(doc, y, d.medicionesUva);
+    y += UV_SECTION_GAP;
+    y = this._drawRow3Clip(
+      doc,
+      y,
+      'ANTIGÜEDAD EN PUESTO',
+      d.antiguedadPuesto,
+      'TIEMPO DE EXP. DIARIA',
+      d.tiempoExpDiaria,
+      'HORA DE EVALUACIÓN',
+      d.horaEvaluacion,
+    );
+    y += UV_SECTION_GAP;
+    this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
+    this._drawPaginaRadiacionUv(doc, 1, 2);
+  }
+
+  private _renderRadiacionUvPagina2(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y += UV_SECTION_GAP;
+    y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
+    y += UV_SECTION_GAP;
+    y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
+    this._drawFirmasRadiacionUv(doc, firmasY, d);
+    this._drawPieRadiacionUv(doc, 2, 2);
+  }
+
+  private _drawTablaUvaRadiacion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    m: RadiacionUvFichaPdfData['medicionesUva'],
+  ): number {
+    const titleH = 12;
+    const headerH = 14;
+    const rowH = 16;
+    const cols = ['N°1', 'N°2', 'N°3', 'N°4', 'N°5', 'N°6', 'PROMEDIO'];
+    const vals = [m.n1, m.n2, m.n3, m.n4, m.n5, m.n6, m.promedio];
+    const totalH = titleH + headerH + rowH;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('UVA (mW/cm²)', PAGE.margin, y + 2, { width: USABLE_W, align: 'center', lineBreak: false });
+    y += titleH;
+    const colW = USABLE_W / cols.length;
+    let x = PAGE.margin;
+    doc.fontSize(5);
+    cols.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH).stroke(COLORS.border);
+      doc.text(h, x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
+      x += colW;
+    });
+    y += headerH;
+    x = PAGE.margin;
+    doc.font('Helvetica').fontSize(6);
+    vals.forEach((v, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+      doc.text(v || '—', x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
+      x += colW;
+    });
+    return y + rowH;
+  }
+
+  private _drawBloqueAmbienteUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    amb: RadiacionUvFichaPdfData['descripcionAmbiente'],
+  ): number {
+    const headerH = 12;
+    const rowH = 14;
+    const rows: [string, string][] = [
+      ['UBICACIÓN (LUGAR/ALTITUD):', amb.ubicacion],
+      ['SUPERFICIE:', amb.superficie],
+      ['NUBOSIDAD (CLIMA):', amb.nubosidad],
+    ];
+    const h = headerH + rowH * rows.length;
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('DESCRIPCIÓN DEL AMBIENTE', PAGE.margin + 2, y + 2, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val]) => {
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 2, { width: 120, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 124, ry + 2, {
+        width: USABLE_W - 128,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawBloqueExposicionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    exp: RadiacionUvFichaPdfData['exposicion'],
+  ): number {
+    const headerH = 12;
+    const rows: [string, string, number][] = [
+      ['TAREAS QUE DESARROLLA EL PUESTO:', exp.tareas, 28],
+      ['PARTES EXPUESTOS DEL CUERPO:', exp.partesExpuestas, 22],
+      ['ZONA DE DESCANSO:', exp.zonaDescanso, 16],
+      ['ZONA DE INGESTA DE ALIMENTOS:', exp.zonaIngesta, 16],
+    ];
+    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('EXPOSICIÓN', PAGE.margin + 2, y + 2, { width: USABLE_W - 4, align: 'center', lineBreak: false });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val, rowH]) => {
+      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 132, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 138, ry + 3, {
+        width: USABLE_W - 142,
+        height: rowH - 6,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawBloqueMedidasProteccionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    med: RadiacionUvFichaPdfData['medidasProteccion'],
+  ): number {
+    const headerH = 12;
+    const rows: [string, string, number][] = [
+      ['FILTRO SOLAR (MARCA / SPF / APLICACIÓN):', med.filtroSolar, 18],
+      ['PRENDAS:', med.prendas, 28],
+    ];
+    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('MEDIDAS DE PROTECCIÓN', PAGE.margin + 2, y + 2, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    let ry = y + headerH;
+    doc.fontSize(4.5);
+    rows.forEach(([lbl, val, rowH]) => {
+      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
+      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 152, lineBreak: false });
+      doc.font('Helvetica').text(val || '—', PAGE.margin + 158, ry + 3, {
+        width: USABLE_W - 162,
+        height: rowH - 6,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += rowH;
+    });
+    return y + h;
+  }
+
+  private _drawFirmasRadiacionUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: RadiacionUvFichaPdfData,
+  ): number {
+    const adaptado = {
+      nombreColaborador: d.nombreColaborador,
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+    } as AgentesQuimicosFichaPdfData;
+    return this._drawFirmasTres(doc, y, adaptado, y + UV_FIRMAS_H);
+  }
+
+  private _drawPieRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const startY = pieTop + 8;
+    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(6.5);
+    const lines = [
+      '*Las firmas en el presente registro da conformidad y veracidad de la actividad evaluada.',
+      '*GLOBAL GROUP S.A.C no se responsabiliza por la omisión de información una vez validado el registro.',
+    ];
+    lines.forEach((line, i) => {
+      doc.text(line, PAGE.margin, startY + i * 11, { width: USABLE_W, align: 'center', lineBreak: false });
+    });
+    doc.font('Helvetica').fontSize(6);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+  }
+
+  private _drawPaginaRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
+    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      align: 'right',
+      lineBreak: false,
+    });
+    doc.fillColor(COLORS.text);
   }
 }

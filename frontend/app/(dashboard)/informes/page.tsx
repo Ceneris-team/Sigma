@@ -747,6 +747,7 @@ export default function InformesPage() {
                         item.plantillaFichaCampo === 'estres_termico_calor' ||
                         item.plantillaFichaCampo === 'sonometria' ||
                         item.plantillaFichaCampo === 'iluminacion' ||
+                        item.plantillaFichaCampo === 'radiacion_uv' ||
                         item.plantillaFichaCampo === 'factores_disergonomicos' ||
                         item.plantillaFichaCampo === 'factores_psicosociales' ||
                         item.plantillaFichaCampo === 'vibracion_mano_brazo' ||

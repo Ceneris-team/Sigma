@@ -11,7 +11,8 @@ export type PlantillaFichaCampo =
   | 'vibracion_cuerpo_completo'
   | 'factores_disergonomicos'
   | 'factores_psicosociales'
-  | 'iluminacion';
+  | 'iluminacion'
+  | 'radiacion_uv';
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
@@ -25,7 +26,8 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'vibracion_cuerpo_completo' ||
     plantilla === 'factores_disergonomicos' ||
     plantilla === 'factores_psicosociales' ||
-    plantilla === 'iluminacion'
+    plantilla === 'iluminacion' ||
+    plantilla === 'radiacion_uv'
   );
 }
 
@@ -69,6 +71,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   }
   if (n.includes('iluminacion')) {
     return 'iluminacion';
+  }
+  if (n.includes('radiacion') && n.includes('uv')) {
+    return 'radiacion_uv';
   }
   if (
     n.includes('silice') ||

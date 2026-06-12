@@ -378,6 +378,7 @@ export class InformesService {
           plantillaFicha === 'factores_disergonomicos' ||
           plantillaFicha === 'factores_psicosociales' ||
           plantillaFicha === 'iluminacion' ||
+          plantillaFicha === 'radiacion_uv' ||
           plantillaFicha === 'sonometria' ||
           plantillaFicha === 'vibracion_mano_brazo' ||
           plantillaFicha === 'vibracion_cuerpo_completo'
