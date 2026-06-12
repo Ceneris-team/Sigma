@@ -32,8 +32,10 @@ import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
+import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
+import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
@@ -63,6 +65,7 @@ export class MonitoreoController {
     private readonly biologicosService: MonitoreoBiologicosService,
     private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
     private readonly disergonomicosService: MonitoreoDisergonomicosService,
+    private readonly psicosocialService: MonitoreoPsicosocialService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -284,6 +287,26 @@ export class MonitoreoController {
   guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.disergonomicosService.guardar(dto, usuarioId);
+  }
+
+  @Get('psicosocial/catalogo')
+  catalogoPsicosocial() {
+    return this.psicosocialService.obtenerCatalogo();
+  }
+
+  @Get('psicosocial/prefill')
+  prefillPsicosocial(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.psicosocialService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/psicosocial')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.psicosocialService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

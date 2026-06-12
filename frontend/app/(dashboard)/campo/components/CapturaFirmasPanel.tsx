@@ -218,7 +218,9 @@ export function CapturaFirmasPanel({
 
   const gridCols = requiereMonitorista ? 'md:grid-cols-3' : 'md:grid-cols-2';
   const todasCapturadas =
-    trabajadorCapturada && somaCapturada && (!requiereMonitorista || monitoristaCapturada);
+    (esColaboradorNoAplica || trabajadorCapturada) &&
+    somaCapturada &&
+    (!requiereMonitorista || monitoristaCapturada);
 
   const inputNombreCls =
     'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white';
@@ -242,7 +244,9 @@ export function CapturaFirmasPanel({
               <p className="text-[10px] text-gray-500 text-center mt-2">
                 {contexto.ficha.plantillaFichaCampo === 'sonometria'
                   ? 'Sonometría de ruido (evaluación por punto / área)'
-                  : 'Biológicos superficie (muestreo por fuente / área)'}
+                  : contexto.ficha.plantillaFichaCampo === 'factores_psicosociales'
+                    ? 'Factores psicosociales (cuestionario anónimo — sin firma del evaluado)'
+                    : 'Biológicos superficie (muestreo por fuente / área)'}
               </p>
             </div>
           ) : trabajadorCapturada && trabajador?.firmaImagenUrl ? (

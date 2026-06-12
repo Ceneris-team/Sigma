@@ -24,6 +24,7 @@ import {
   type EstresTermicoCalorFichaPdfData,
   type DisergonomicosFichaPdfData,
   type FilaFactorDisergonomicoPdf,
+  type PsicosocialFichaPdfData,
   type MedidaTermicaPdf,
   type ZonaMedicionesTermicasPdf,
   type ActividadEtPdf,
@@ -49,6 +50,17 @@ import {
   FACTORES_DISERGONOMICOS,
   type RespuestaFactorDisergonomico,
 } from '../monitoreo/disergonomicos-factores.constants';
+import {
+  APARTADO_1,
+  APARTADO_2,
+  APARTADO_3,
+  APARTADO_4,
+  APARTADO_5_DOMESTICO,
+  APARTADO_6,
+  type EscalaFrecuencia,
+  type EscalaPreocupacion,
+  type OpcionTrabajoDomestico,
+} from '../monitoreo/psicosocial-cuestionario.constants';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -796,6 +808,20 @@ export class CadenasCustodiaService {
       return {
         buffer,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'disergonomicos'}.pdf`,
+      };
+    }
+
+    if (plantilla === 'factores_psicosociales') {
+      const payload = await this._armarPdfPsicosocial(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarPsicosocial(payload);
+      const slug = (payload.nombreColaborador ?? 'psicosocial')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'psicosocial'}.pdf`,
       };
     }
 
@@ -1563,6 +1589,129 @@ export class CadenasCustodiaService {
       tareasRepetitivas,
       manipulacionCarga,
       mobiliarioHerramientas: mobiliarioHerramientas.slice(0, 4),
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Jefe SSOMAC/Supervisor',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
+  private _mapRespuestasFrecuencia(
+    preguntas: Array<{ id: string; texto: string }>,
+    bloque: unknown,
+  ): Array<{ id: string; texto: string; respuesta: EscalaFrecuencia }> {
+    const obj = (bloque ?? {}) as Record<string, EscalaFrecuencia>;
+    return preguntas.map((p) => ({
+      id: p.id,
+      texto: p.texto,
+      respuesta: obj[p.id] ?? null,
+    }));
+  }
+
+  private _mapRespuestasPreocupacion(
+    bloque: unknown,
+  ): Array<{ id: string; texto: string; respuesta: EscalaPreocupacion }> {
+    const obj = (bloque ?? {}) as Record<string, EscalaPreocupacion>;
+    return APARTADO_3.map((p) => ({
+      id: p.id,
+      texto: p.texto,
+      respuesta: obj[p.id] ?? null,
+    }));
+  }
+
+  private async _armarPdfPsicosocial(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<PsicosocialFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoCodigo: proyectos.codigo,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `PS-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const rawTareas = datos['tareasPuesto'];
+    const tareasPuesto = Array.isArray(rawTareas)
+      ? rawTareas.map((t, i) => {
+          const row = t as Record<string, unknown>;
+          return {
+            descripcion: String(row['descripcion'] ?? ''),
+            duracionPct: String(row['duracionPct'] ?? row['duracion'] ?? ''),
+          };
+        })
+      : [];
+    while (tareasPuesto.length < 8) {
+      tareasPuesto.push({ descripcion: '', duracionPct: '' });
+    }
+
+    return {
+      codigoDocumento: 'GLO-PY-PR-01-F-16',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      area: ficha.areaEvaluado,
+      puestoTrabajo: ficha.puestoEvaluado,
+      horarioTrabajo: horario,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      tareasPuesto: tareasPuesto.slice(0, 8),
+      apartado1: this._mapRespuestasFrecuencia(APARTADO_1, datos['apartado1']),
+      apartado2: this._mapRespuestasFrecuencia(APARTADO_2, datos['apartado2']),
+      apartado3: this._mapRespuestasPreocupacion(datos['apartado3']),
+      apartado4: this._mapRespuestasFrecuencia(APARTADO_4, datos['apartado4']),
+      apartado5TrabajoDomestico: (datos['apartado5TrabajoDomestico'] as OpcionTrabajoDomestico) ?? null,
+      apartado5: this._mapRespuestasFrecuencia(APARTADO_5_DOMESTICO, datos['apartado5']),
+      apartado6: this._mapRespuestasFrecuencia(APARTADO_6, datos['apartado6']),
+      cambiosPuesto: String(datos['cambiosPuesto'] ?? ''),
+      observacionesCuestionario: String(datos['observacionesCuestionario'] ?? ''),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
       firmas: firmasRows.map((f) => ({
         rol: f.rolFirmante,

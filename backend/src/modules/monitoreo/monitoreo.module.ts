@@ -13,6 +13,7 @@ import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
+import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 
 @Module({
   imports: [DrizzleModule, forwardRef(() => InformesModule), forwardRef(() => CadenasCustodiaModule)],
@@ -28,6 +29,7 @@ import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.servi
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
     MonitoreoDisergonomicosService,
+    MonitoreoPsicosocialService,
   ],
   exports: [
     MonitoreoService,
@@ -40,6 +42,7 @@ import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.servi
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
     MonitoreoDisergonomicosService,
+    MonitoreoPsicosocialService,
   ],
 })
 export class MonitoreoModule {}

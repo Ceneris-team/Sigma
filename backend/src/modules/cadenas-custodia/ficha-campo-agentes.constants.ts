@@ -9,7 +9,8 @@ export type PlantillaFichaCampo =
   | 'sonometria'
   | 'vibracion_mano_brazo'
   | 'vibracion_cuerpo_completo'
-  | 'factores_disergonomicos';
+  | 'factores_disergonomicos'
+  | 'factores_psicosociales';
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
@@ -21,7 +22,8 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'sonometria' ||
     plantilla === 'vibracion_mano_brazo' ||
     plantilla === 'vibracion_cuerpo_completo' ||
-    plantilla === 'factores_disergonomicos'
+    plantilla === 'factores_disergonomicos' ||
+    plantilla === 'factores_psicosociales'
   );
 }
 
@@ -59,6 +61,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   }
   if (n.includes('disergon')) {
     return 'factores_disergonomicos';
+  }
+  if (n.includes('psicosocial')) {
+    return 'factores_psicosociales';
   }
   if (
     n.includes('silice') ||

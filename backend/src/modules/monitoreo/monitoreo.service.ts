@@ -38,6 +38,15 @@ import {
   requiereFirmaMonitoristaPlantilla,
   type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import {
+  APARTADO_1,
+  APARTADO_2,
+  APARTADO_3,
+  APARTADO_4,
+  APARTADO_5_DOMESTICO,
+  APARTADO_6,
+  OPCIONES_TRABAJO_DOMESTICO,
+} from './psicosocial-cuestionario.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -500,6 +509,16 @@ export class MonitoreoService {
       { header: 'Tareas repetitivas (FD)', key: 'tareasRepetitivasFd', width: 40 },
       { header: 'Manipulación carga (FD)', key: 'manipulacionCargaFd', width: 40 },
       { header: 'Mobiliario/herramientas (FD)', key: 'mobiliarioFd', width: 36 },
+      { header: 'Tareas puesto (PS)', key: 'tareasPuestoPs', width: 40 },
+      { header: 'Apartado 1 (PS)', key: 'apartado1Ps', width: 40 },
+      { header: 'Apartado 2 (PS)', key: 'apartado2Ps', width: 40 },
+      { header: 'Apartado 3 (PS)', key: 'apartado3Ps', width: 40 },
+      { header: 'Apartado 4 (PS)', key: 'apartado4Ps', width: 40 },
+      { header: 'Trabajo doméstico (PS)', key: 'trabajoDomesticoPs', width: 28 },
+      { header: 'Apartado 5 (PS)', key: 'apartado5Ps', width: 40 },
+      { header: 'Apartado 6 (PS)', key: 'apartado6Ps', width: 40 },
+      { header: 'Cambios puesto (PS)', key: 'cambiosPuestoPs', width: 32 },
+      { header: 'Observaciones cuest. (PS)', key: 'observacionesPs', width: 32 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -560,7 +579,8 @@ export class MonitoreoService {
         plantilla === 'agentes_quimicos' ||
         plantilla === 'humos_metalicos' ||
         plantilla === 'biologicos' ||
-        plantilla === 'factores_disergonomicos';
+        plantilla === 'factores_disergonomicos' ||
+        plantilla === 'factores_psicosociales';
 
       const formatMedicionesEt = (zonaRaw: unknown): string => {
         const z = (zonaRaw ?? {}) as Record<string, unknown>;
@@ -640,6 +660,39 @@ export class MonitoreoService {
             .filter(Boolean)
             .join(' | ')
         : '';
+
+      const formatRespuestasPs = (
+        bloque: unknown,
+        preguntas: Array<{ id: string; texto: string }>,
+      ): string => {
+        const obj = (bloque ?? {}) as Record<string, string>;
+        return preguntas
+          .map((p) => {
+            const v = obj[p.id];
+            if (!v) return '';
+            return `${p.id}: ${v}`;
+          })
+          .filter(Boolean)
+          .join(' | ');
+      };
+
+      const tareasPsRaw = datos['tareasPuesto'];
+      const tareasPuestoPsTexto = Array.isArray(tareasPsRaw)
+        ? tareasPsRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              const desc = String(row['descripcion'] ?? '').trim();
+              if (!desc) return '';
+              const pct = row['duracionPct'] ?? row['duracion'] ?? '';
+              return `${row['item'] ?? ''}: ${desc} (${pct}%)`.trim();
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const trabajoDomKey = datos['apartado5TrabajoDomestico'] as string | undefined;
+      const trabajoDomesticoPsTexto =
+        OPCIONES_TRABAJO_DOMESTICO.find((o) => o.key === trabajoDomKey)?.label ?? trabajoDomKey ?? '';
 
       const actividadesEtRaw = datos['actividades'];
       const actividadesEtTexto = Array.isArray(actividadesEtRaw)
@@ -746,6 +799,16 @@ export class MonitoreoService {
         tareasRepetitivasFd: tareasRepetitivasFdTexto || '—',
         manipulacionCargaFd: manipulacionCargaFdTexto || '—',
         mobiliarioFd: mobiliarioFdTexto || '—',
+        tareasPuestoPs: tareasPuestoPsTexto || '—',
+        apartado1Ps: formatRespuestasPs(datos['apartado1'], APARTADO_1) || '—',
+        apartado2Ps: formatRespuestasPs(datos['apartado2'], APARTADO_2) || '—',
+        apartado3Ps: formatRespuestasPs(datos['apartado3'], APARTADO_3) || '—',
+        apartado4Ps: formatRespuestasPs(datos['apartado4'], APARTADO_4) || '—',
+        trabajoDomesticoPs: trabajoDomesticoPsTexto || '—',
+        apartado5Ps: formatRespuestasPs(datos['apartado5'], APARTADO_5_DOMESTICO) || '—',
+        apartado6Ps: formatRespuestasPs(datos['apartado6'], APARTADO_6) || '—',
+        cambiosPuestoPs: String(datos['cambiosPuesto'] ?? '').trim() || '—',
+        observacionesPs: String(datos['observacionesCuestionario'] ?? '').trim() || '—',
         estado: r.estado,
       });
     }
@@ -1284,6 +1347,7 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ): boolean {
     if (plantilla === 'sonometria') return true;
+    if (plantilla === 'factores_psicosociales') return true;
     if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
     return false;
   }
