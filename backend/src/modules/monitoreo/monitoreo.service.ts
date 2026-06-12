@@ -47,6 +47,7 @@ import {
   APARTADO_6,
   OPCIONES_TRABAJO_DOMESTICO,
 } from './psicosocial-cuestionario.constants';
+import { TIPOS_LUMINARIA } from './iluminacion.constants';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -389,7 +390,7 @@ export class MonitoreoService {
         valorMax: dto.valorMax?.toString() ?? null,
         valorPico: dto.valorPico?.toString() ?? null,
         valorTwa: dto.valorTwa?.toString() ?? null,
-        unidad: dto.unidad,
+        unidad: dto.unidad?.trim() || String(datosAgente['unidad'] ?? '').trim() || '—',
         limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
         superaLimite,
         puntoMonitoreo: dto.puntoMonitoreo ?? null,
@@ -519,6 +520,11 @@ export class MonitoreoService {
       { header: 'Apartado 6 (PS)', key: 'apartado6Ps', width: 40 },
       { header: 'Cambios puesto (PS)', key: 'cambiosPuestoPs', width: 32 },
       { header: 'Observaciones cuest. (PS)', key: 'observacionesPs', width: 32 },
+      { header: 'Resultados iluminación (IL)', key: 'resultadosIl', width: 48 },
+      { header: 'Puestos área (IL)', key: 'puestosAreaIl', width: 40 },
+      { header: 'Tipos luminaria (IL)', key: 'tiposLuminariaIl', width: 40 },
+      { header: 'Ambiente/zona (IL)', key: 'ambienteIl', width: 40 },
+      { header: 'Gráfico ref. (IL)', key: 'graficoIl', width: 32 },
       { header: 'Estado', key: 'estado', width: 12 },
     ];
 
@@ -580,7 +586,8 @@ export class MonitoreoService {
         plantilla === 'humos_metalicos' ||
         plantilla === 'biologicos' ||
         plantilla === 'factores_disergonomicos' ||
-        plantilla === 'factores_psicosociales';
+        plantilla === 'factores_psicosociales' ||
+        plantilla === 'iluminacion';
 
       const formatMedicionesEt = (zonaRaw: unknown): string => {
         const z = (zonaRaw ?? {}) as Record<string, unknown>;
@@ -693,6 +700,55 @@ export class MonitoreoService {
       const trabajoDomKey = datos['apartado5TrabajoDomestico'] as string | undefined;
       const trabajoDomesticoPsTexto =
         OPCIONES_TRABAJO_DOMESTICO.find((o) => o.key === trabajoDomKey)?.label ?? trabajoDomKey ?? '';
+
+      const resultadosIlRaw = datos['resultados'];
+      const resultadosIlTexto = Array.isArray(resultadosIlRaw)
+        ? resultadosIlRaw
+            .map((r) => {
+              const row = r as Record<string, unknown>;
+              const pt = String(row['puntoReferencial'] ?? '').trim();
+              if (!pt && !row['max'] && !row['min']) return '';
+              return `${row['numero']}: max ${row['max'] ?? '—'} min ${row['min'] ?? '—'} avg ${row['avg'] ?? '—'} @ ${pt}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const puestosIlRaw = datos['puestosArea'];
+      const puestosAreaIlTexto = Array.isArray(puestosIlRaw)
+        ? puestosIlRaw
+            .map((p) => {
+              const row = p as Record<string, unknown>;
+              const puesto = String(row['puesto'] ?? '').trim();
+              if (!puesto) return '';
+              return `${puesto}: ${row['actividades'] ?? ''}`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const tiposIlRaw = datos['tiposLuminaria'];
+      const tiposLuminariaIlTexto = Array.isArray(tiposIlRaw)
+        ? tiposIlRaw
+            .map((t) => {
+              const row = t as Record<string, unknown>;
+              if (!row['seleccionado']) return '';
+              const label = TIPOS_LUMINARIA.find((x) => x.key === row['key'])?.label ?? row['key'];
+              return `${label} (cant ${row['cantidad'] ?? '—'})`;
+            })
+            .filter(Boolean)
+            .join(' | ')
+        : '';
+
+      const ambIl = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+      const ambienteIlTexto = [
+        ambIl['pared'] ? `pared: ${ambIl['pared']}` : '',
+        ambIl['ventana'] ? `ventana: ${ambIl['ventana']}` : '',
+        ambIl['puerta'] ? `puerta: ${ambIl['puerta']}` : '',
+        ambIl['observaciones'] ? `obs: ${ambIl['observaciones']}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
 
       const actividadesEtRaw = datos['actividades'];
       const actividadesEtTexto = Array.isArray(actividadesEtRaw)
@@ -809,6 +865,14 @@ export class MonitoreoService {
         apartado6Ps: formatRespuestasPs(datos['apartado6'], APARTADO_6) || '—',
         cambiosPuestoPs: String(datos['cambiosPuesto'] ?? '').trim() || '—',
         observacionesPs: String(datos['observacionesCuestionario'] ?? '').trim() || '—',
+        resultadosIl: resultadosIlTexto || '—',
+        puestosAreaIl: puestosAreaIlTexto || '—',
+        tiposLuminariaIl: tiposLuminariaIlTexto || '—',
+        ambienteIl: ambienteIlTexto || '—',
+        graficoIl:
+          typeof datos['graficoReferencialUrl'] === 'string' && datos['graficoReferencialUrl']
+            ? 'Dibujo registrado'
+            : '—',
         estado: r.estado,
       });
     }
@@ -1347,6 +1411,7 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ): boolean {
     if (plantilla === 'sonometria') return true;
+    if (plantilla === 'iluminacion') return true;
     if (plantilla === 'factores_psicosociales') return true;
     if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
     return false;

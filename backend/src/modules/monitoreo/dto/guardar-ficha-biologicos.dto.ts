@@ -13,7 +13,7 @@ import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
 
 export class GuardarFichaBiologicosDto {
   @IsIn(['borrador', 'firmas'])
-  accion: 'borrador' | 'firmas';
+  accion?: 'borrador' | 'firmas';
 
   @IsOptional()
   @IsUUID()

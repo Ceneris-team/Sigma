@@ -29,7 +29,7 @@ export interface ContextoFirmas {
     proyectoNombre: string;
     cadenaPdfUrl?: string | null;
     cadenaPdfUpdatedAt?: string | null;
-    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'biologicos' | 'estres_termico_calor' | 'sonometria' | 'factores_psicosociales' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
+    plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'biologicos' | 'estres_termico_calor' | 'sonometria' | 'iluminacion' | 'factores_disergonomicos' | 'factores_psicosociales' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
     requiereFirmaMonitorista?: boolean;
     colaboradorNoAplica?: boolean;
     monitoristaNombre?: string | null;
@@ -244,9 +244,11 @@ export function CapturaFirmasPanel({
               <p className="text-[10px] text-gray-500 text-center mt-2">
                 {contexto.ficha.plantillaFichaCampo === 'sonometria'
                   ? 'Sonometría de ruido (evaluación por punto / área)'
-                  : contexto.ficha.plantillaFichaCampo === 'factores_psicosociales'
-                    ? 'Factores psicosociales (cuestionario anónimo — sin firma del evaluado)'
-                    : 'Biológicos superficie (muestreo por fuente / área)'}
+                  : contexto.ficha.plantillaFichaCampo === 'iluminacion'
+                    ? 'Iluminación (evaluación por área / zona — sin firma del colaborador)'
+                    : contexto.ficha.plantillaFichaCampo === 'factores_psicosociales'
+                      ? 'Factores psicosociales (cuestionario anónimo — sin firma del evaluado)'
+                      : 'Biológicos superficie (muestreo por fuente / área)'}
               </p>
             </div>
           ) : trabajadorCapturada && trabajador?.firmaImagenUrl ? (

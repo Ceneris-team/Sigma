@@ -357,6 +357,11 @@ function CampoPageContent() {
         router.push(`/campo/factores-psicosociales${qs}`);
         return;
       }
+      if (ag?.nombre === 'Iluminación') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/iluminacion${qs}`);
+        return;
+      }
       if (ag?.nombre === 'Vibración Mano Brazo') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/vibracion-mano-brazo${qs}`);
@@ -451,6 +456,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/factores-psicosociales${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'iluminacion') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/iluminacion${qs}`);
       return;
     }
     if (slugAgenteUrl === 'vibracion-mano-brazo') {

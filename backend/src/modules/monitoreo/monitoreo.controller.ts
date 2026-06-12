@@ -33,9 +33,11 @@ import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
 import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
+import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
 import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
+import { GuardarFichaIluminacionDto } from './dto/guardar-ficha-iluminacion.dto';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
@@ -66,6 +68,7 @@ export class MonitoreoController {
     private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
     private readonly disergonomicosService: MonitoreoDisergonomicosService,
     private readonly psicosocialService: MonitoreoPsicosocialService,
+    private readonly iluminacionService: MonitoreoIluminacionService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -307,6 +310,26 @@ export class MonitoreoController {
   guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.psicosocialService.guardar(dto, usuarioId);
+  }
+
+  @Get('iluminacion/catalogo')
+  catalogoIluminacion() {
+    return this.iluminacionService.obtenerCatalogo();
+  }
+
+  @Get('iluminacion/prefill')
+  prefillIluminacion(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.iluminacionService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+  }
+
+  @Post('fichas/iluminacion')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.iluminacionService.guardar(dto, usuarioId);
   }
 
   @Get('sonometria/prefill')

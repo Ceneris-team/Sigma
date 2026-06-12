@@ -82,8 +82,9 @@ export class CrearFichaDto {
   @IsNumber()
   valorTwa?: number;
 
+  @IsOptional()
   @IsString()
-  unidad: string;
+  unidad?: string;
 
   @IsOptional()
   @IsNumber()

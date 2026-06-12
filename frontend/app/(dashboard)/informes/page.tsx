@@ -746,6 +746,9 @@ export default function InformesPage() {
                         item.plantillaFichaCampo === 'biologicos' ||
                         item.plantillaFichaCampo === 'estres_termico_calor' ||
                         item.plantillaFichaCampo === 'sonometria' ||
+                        item.plantillaFichaCampo === 'iluminacion' ||
+                        item.plantillaFichaCampo === 'factores_disergonomicos' ||
+                        item.plantillaFichaCampo === 'factores_psicosociales' ||
                         item.plantillaFichaCampo === 'vibracion_mano_brazo' ||
                         item.plantillaFichaCampo === 'vibracion_cuerpo_completo'
                           ? `Sin fichas de campo. Registre evaluaciones en Campo → ${item.agente.nombre} y vuelva aquí para abrir el PDF.`
@@ -764,7 +767,10 @@ export default function InformesPage() {
                             <span className="font-semibold text-[#0B2341] dark:text-white">
                               {f.nombreEvaluado ??
                                 f.puntoMonitoreo ??
-                                (item.plantillaFichaCampo === 'sonometria' ? 'Área sin nombre' : 'Sin nombre')}
+                                (item.plantillaFichaCampo === 'sonometria' ||
+                                item.plantillaFichaCampo === 'iluminacion'
+                                  ? 'Área sin nombre'
+                                  : 'Sin nombre')}
                             </span>
                             {f.dniEvaluado ? (
                               <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>

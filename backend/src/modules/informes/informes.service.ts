@@ -377,6 +377,7 @@ export class InformesService {
           plantillaFicha === 'estres_termico_calor' ||
           plantillaFicha === 'factores_disergonomicos' ||
           plantillaFicha === 'factores_psicosociales' ||
+          plantillaFicha === 'iluminacion' ||
           plantillaFicha === 'sonometria' ||
           plantillaFicha === 'vibracion_mano_brazo' ||
           plantillaFicha === 'vibracion_cuerpo_completo'
