@@ -92,13 +92,18 @@ export class MonitoreoController {
   buscarPersonalPorPrefijo(
     @Query('q') q?: string,
     @Query('proyecto_id') proyectoId?: string,
+    @Query('fecha_campo') fechaCampo?: string,
   ) {
-    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId);
+    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId, fechaCampo);
   }
 
   @Get('personal/:dni')
-  buscarPersonalPorDni(@Param('dni') dni: string) {
-    return this.monitoreoService.buscarPersonalPorDni(dni);
+  buscarPersonalPorDni(
+    @Param('dni') dni: string,
+    @Query('proyecto_id') proyectoId?: string,
+    @Query('fecha_campo') fechaCampo?: string,
+  ) {
+    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId, fechaCampo);
   }
 
   /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
@@ -106,8 +111,9 @@ export class MonitoreoController {
   buscarHeadcountPorDni(
     @Param('dni') dni: string,
     @Query('proyecto_id') proyectoId?: string,
+    @Query('fecha_campo') fechaCampo?: string,
   ) {
-    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId);
+    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId, fechaCampo);
   }
 
   @Get('proyectos')

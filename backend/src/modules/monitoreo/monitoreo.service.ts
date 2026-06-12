@@ -48,6 +48,12 @@ import {
   OPCIONES_TRABAJO_DOMESTICO,
 } from './psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from './iluminacion.constants';
+import {
+  filtrarPersonalIdsSinAusenciaEnFecha,
+  normalizarDniTrabajador,
+  obtenerAusenciaBloqueoEnFecha,
+  validarTrabajadorEvaluadoParaFichaCampo,
+} from './monitoreo-validacion-trabajador.util';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 
@@ -155,13 +161,7 @@ export class MonitoreoService {
   }
 
   private validarDniTrabajador(dni: string): string {
-    const normalizado = dni.trim();
-    if (!/^\d{1,8}$/.test(normalizado)) {
-      throw new BadRequestException(
-        'El DNI debe ser numérico y tener como máximo 8 dígitos',
-      );
-    }
-    return normalizado;
+    return normalizarDniTrabajador(dni);
   }
 
   /** Misma regla que fichas_monitoreo_check: hora_fin > hora_inicio (mismo día). */
@@ -186,7 +186,11 @@ export class MonitoreoService {
     }
   }
 
-  async buscarPersonalPorPrefijo(q: string, proyectoId?: string) {
+  async buscarPersonalPorPrefijo(
+    q: string,
+    proyectoId?: string,
+    fechaCampo?: string,
+  ) {
     const prefix = q.trim().replace(/\D/g, '');
     if (!prefix) {
       throw new BadRequestException('Ingrese al menos un dígito del DNI');
@@ -221,13 +225,26 @@ export class MonitoreoService {
       .orderBy(personal.dni)
       .limit(25);
 
-    return rows.map((r) => ({
-      ...r,
-      nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
-    }));
+    const fechaRef = fechaCampo?.trim() || new Date().toISOString().slice(0, 10);
+    const permitidos = await filtrarPersonalIdsSinAusenciaEnFecha(
+      this.db,
+      rows.map((r) => r.id),
+      fechaRef,
+    );
+
+    return rows
+      .filter((r) => permitidos.has(r.id))
+      .map((r) => ({
+        ...r,
+        nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+      }));
   }
 
-  async buscarPersonalPorDni(dni: string, proyectoId?: string) {
+  async buscarPersonalPorDni(
+    dni: string,
+    proyectoId?: string,
+    fechaCampo?: string,
+  ) {
     const dniNorm = this.validarDniTrabajador(dni);
 
     if (proyectoId) {
@@ -259,6 +276,14 @@ export class MonitoreoService {
 
       if (!row) {
         throw new NotFoundException('Trabajador no encontrado o no asignado al proyecto.');
+      }
+
+      const fechaRef = fechaCampo?.trim() || new Date().toISOString().slice(0, 10);
+      const ausencia = await obtenerAusenciaBloqueoEnFecha(this.db, row.id, fechaRef);
+      if (ausencia) {
+        throw new BadRequestException(
+          `No se puede registrar al trabajador: tiene ${ausencia} en la fecha de campo.`,
+        );
       }
 
       const nombreCompleto = `${row.nombres} ${row.apellidos}`.trim();
@@ -351,8 +376,15 @@ export class MonitoreoService {
     this.validarHorasCampo(dto.horaInicio, dto.horaFin);
 
     const vinculacion = validarFichaSegunTipoReferencia(dto, tipoReferencia);
-    if (vinculacion === 'trabajador' && dto.dniEvaluado) {
-      this.validarDniTrabajador(dto.dniEvaluado);
+    let personalIdEvaluado = dto.personalId ?? null;
+    if (vinculacion === 'trabajador') {
+      const validado = await validarTrabajadorEvaluadoParaFichaCampo(this.db, {
+        proyectoId: dto.proyectoId,
+        personalId: dto.personalId,
+        dniEvaluado: dto.dniEvaluado,
+        fechaCampo: dto.fechaCampo,
+      });
+      personalIdEvaluado = validado.personalId;
     }
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
@@ -374,7 +406,7 @@ export class MonitoreoService {
       .insert(fichasMonitoreo)
       .values({
         proyectoId: dto.proyectoId,
-        personalId: dto.personalId ?? null,
+        personalId: personalIdEvaluado,
         vinculacionTipo: vinculacion,
         datosAgente,
         equipoId: dto.equipoId,
@@ -1638,6 +1670,31 @@ export class MonitoreoService {
     const ficha = rows[0];
     const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
     const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
+
+    const monitoristasProyecto = await this.db
+      .select({
+        personalId: personal.id,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        dni: personal.dni,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+      .innerJoin(fichasMonitoreo, eq(fichasMonitoreo.proyectoId, proyectoPersonal.proyectoId))
+      .where(
+        and(
+          eq(fichasMonitoreo.id, fichaId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+        ),
+      )
+      .orderBy(personal.apellidos, personal.nombres);
+
+    const monitoristaPersonalId =
+      typeof datos['monitoristaPersonalId'] === 'string'
+        ? datos['monitoristaPersonalId']
+        : null;
+
     return {
       ficha: {
         id: ficha.id,
@@ -1656,7 +1713,15 @@ export class MonitoreoService {
         requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
         colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
+        monitoristaPersonalId,
       },
+      monitoristasProyecto: monitoristasProyecto.map((m) => ({
+        personalId: m.personalId,
+        nombres: m.nombres,
+        apellidos: m.apellidos,
+        dni: m.dni,
+        nombreCompleto: `${m.apellidos}, ${m.nombres}`.trim(),
+      })),
       firmas,
     };
   }
@@ -1665,6 +1730,7 @@ export class MonitoreoService {
     const [fichaRow] = await this.db
       .select({
         id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
@@ -1676,8 +1742,63 @@ export class MonitoreoService {
       .limit(1);
     if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
 
-    const datosAgente = (fichaRow.datosAgente ?? {}) as Record<string, unknown>;
-    const monitoristaDefault = (datosAgente['monitorista'] as string | undefined) ?? null;
+    const datosAgente = { ...(fichaRow.datosAgente ?? {}) } as Record<string, unknown>;
+    let monitoristaDefault = (datosAgente['monitorista'] as string | undefined) ?? null;
+
+    if (dto.monitoristaPersonalId) {
+      const [monAsignado] = await this.db
+        .select({
+          personalId: personal.id,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+        })
+        .from(proyectoPersonal)
+        .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+        .where(
+          and(
+            eq(proyectoPersonal.proyectoId, fichaRow.proyectoId),
+            eq(proyectoPersonal.personalId, dto.monitoristaPersonalId),
+            isNull(proyectoPersonal.fechaDesasignacion),
+            ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+          ),
+        )
+        .limit(1);
+
+      if (!monAsignado) {
+        throw new BadRequestException(
+          'El monitorista seleccionado no está asignado a este proyecto.',
+        );
+      }
+
+      datosAgente['monitoristaPersonalId'] = monAsignado.personalId;
+      monitoristaDefault = `${monAsignado.apellidos}, ${monAsignado.nombres}`.trim();
+      datosAgente['monitorista'] = monitoristaDefault;
+    } else if (fichaRow.dniEvaluado) {
+      const [monEvaluado] = await this.db
+        .select({
+          personalId: personal.id,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+        })
+        .from(proyectoPersonal)
+        .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+        .where(
+          and(
+            eq(proyectoPersonal.proyectoId, fichaRow.proyectoId),
+            eq(personal.dni, fichaRow.dniEvaluado),
+            isNull(proyectoPersonal.fechaDesasignacion),
+            ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+          ),
+        )
+        .limit(1);
+
+      if (monEvaluado) {
+        datosAgente['monitoristaPersonalId'] = monEvaluado.personalId;
+        monitoristaDefault = `${monEvaluado.apellidos}, ${monEvaluado.nombres}`.trim();
+        datosAgente['monitorista'] = monitoristaDefault;
+      }
+    }
+
     const ahora = new Date().toISOString();
     const roles = new Set<string>();
 
@@ -1719,6 +1840,11 @@ export class MonitoreoService {
           },
         });
     }
+
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ datosAgente, updatedAt: ahora })
+      .where(eq(fichasMonitoreo.id, fichaId));
 
     const capturadas = await this.db
       .select({ rol: fichaFirmas.rolFirmante })
@@ -2033,7 +2159,11 @@ export class MonitoreoService {
     if (!dto.dniEvaluado) {
       throw new BadRequestException('DNI requerido para sincronizar ficha de trabajador');
     }
-    const encontrado = await this.buscarPersonalPorDni(dto.dniEvaluado);
+    const encontrado = await this.buscarPersonalPorDni(
+      dto.dniEvaluado,
+      dto.proyectoId,
+      dto.fechaCampo,
+    );
     const nombreEvaluado = encontrado.nombreCompleto;
     if (!nombreEvaluado) {
       throw new BadRequestException(

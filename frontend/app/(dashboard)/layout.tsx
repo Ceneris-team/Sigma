@@ -29,6 +29,7 @@ const routeTitles: Record<string, string> = {
   '/campo': 'Fichas de campo',
   '/campo/carga-data': 'Carga de datos de equipo',
   '/informes': 'Informes técnicos',
+  '/reportes-campo': 'Reportes de Campo',
   '/comercial': 'Alcance de servicio',
   '/comercial/pipeline': 'Pipeline comercial',
   '/comercial/pipeline/[id]/convertir': 'Conversión de Cotización',

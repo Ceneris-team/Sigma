@@ -390,7 +390,6 @@ export class MonitoreoIluminacionService {
 
 
   async guardar(dto: GuardarFichaIluminacionDto, usuarioId?: string | null) {
-
     const estricto = dto.accion === 'firmas';
 
     if (estricto) this.validarFirmas(dto);

@@ -14,10 +14,11 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
+import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_BIOLOGICOS = 'Biológicos';
@@ -129,23 +130,6 @@ export class MonitoreoBiologicosService {
     };
   }
 
-  private async resolverEquipoId(proyectoId: string, equipoId?: string): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(eq(proyectoEquipos.proyectoId, proyectoId), isNull(proyectoEquipos.fechaDevolucion)),
-      )
-      .limit(1);
-    if (!asig) {
-      throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha de biológicos.',
-      );
-    }
-    return asig.equipoId;
-  }
-
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaInicio >= horaFin) {
       throw new BadRequestException('La hora de fin debe ser posterior a la hora de inicio.');
@@ -173,11 +157,19 @@ export class MonitoreoBiologicosService {
   }
 
   async guardar(dto: GuardarFichaBiologicosDto, _usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+      omitir: Boolean(dto.datosAgente?.['colaboradorNoAplica']),
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
 
-    const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
+    const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
@@ -186,7 +178,7 @@ export class MonitoreoBiologicosService {
       codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
     }
 
-    const datos = dto.datosAgente ?? {};
+    const datos = { ...(dto.datosAgente ?? {}), equipoNoAplica: true };
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
 
     const valores = {

@@ -18,6 +18,7 @@ import {
   IconMail,
   IconClock,
   IconBriefcase,
+  IconChartDots,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -111,6 +112,7 @@ const NAV_SECTIONS: NavSection[] = [
       { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
       { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
+      { icon: <IconChartDots size={17} />, label: 'Reportes de Campo', href: '/reportes-campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
       { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
     ],

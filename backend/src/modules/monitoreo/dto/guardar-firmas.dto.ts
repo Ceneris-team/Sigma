@@ -3,6 +3,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   ValidateNested,
   ArrayMinSize,
@@ -35,6 +36,11 @@ export class GuardarFirmasDto {
   @ValidateNested({ each: true })
   @Type(() => FirmaCapturaDto)
   firmas: FirmaCapturaDto[];
+
+  /** Monitorista del proyecto que realizó la medición (para avance en Reportes de Campo). */
+  @IsOptional()
+  @IsUUID()
+  monitoristaPersonalId?: string;
 }
 
 export class FirmasPendienteDto {

@@ -19,6 +19,7 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 
 const EMPRESA_AGENTES_QUIMICOS = 'San Martin Contratistas Generales';
 
@@ -258,6 +259,13 @@ export class MonitoreoSiliceService {
   }
 
   async guardar(dto: GuardarFichaSiliceDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const [agenteRow] = await this.db
       .select({ nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)

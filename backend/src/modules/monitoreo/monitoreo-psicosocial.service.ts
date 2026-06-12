@@ -14,10 +14,11 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
+import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import {
   APARTADO_1,
@@ -169,23 +170,6 @@ export class MonitoreoPsicosocialService {
     };
   }
 
-  private async resolverEquipoId(proyectoId: string, equipoId?: string): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(eq(proyectoEquipos.proyectoId, proyectoId), isNull(proyectoEquipos.fechaDevolucion)),
-      )
-      .limit(1);
-    if (!asig) {
-      throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha de factores psicosociales.',
-      );
-    }
-    return asig.equipoId;
-  }
-
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
       throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
@@ -203,11 +187,18 @@ export class MonitoreoPsicosocialService {
   }
 
   async guardar(dto: GuardarFichaPsicosocialDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
 
-    const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
+    const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
@@ -216,7 +207,11 @@ export class MonitoreoPsicosocialService {
       codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
     }
 
-    const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
+    const datosAgente = {
+      ...dto.datosAgente,
+      empresa: EMPRESA_DEFAULT,
+      equipoNoAplica: true,
+    };
 
     const valores = {
       proyectoId: dto.proyectoId,
