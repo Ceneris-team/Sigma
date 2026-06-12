@@ -14,8 +14,10 @@ import {
   cronogramaDias,
   proyectoSustentos,
   proyectosHistorial,
+  regimenesLaborales,
+  clientes,
 } from '../../db/schema';
-import { and, eq, inArray, desc } from 'drizzle-orm';
+import { and, eq, inArray, desc, sql } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
@@ -23,24 +25,42 @@ import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
+import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
+import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 import {
+  BloqueConsolidado,
   BloqueProyectado,
+  ConsolidadoProyectoResponse,
   CronogramaActivadoResponse,
   DiaCampoRegistrado,
+  DiaConsolidado,
+  DiaDescansoRegistrado,
+  DiaGabineteRegistrado,
   DiaInduccionRegistrado,
   DiaTrasladoRegistrado,
   EliminarDiaCampoResponse,
+  EliminarDiaDescansoResponse,
+  EliminarDiaGabineteResponse,
   EliminarDiaInduccionResponse,
   EliminarDiaTrasladoResponse,
   ListaDiasCampoResponse,
+  ListaDiasDescansoResponse,
+  ListaDiasGabineteResponse,
   ListaDiasInduccionResponse,
   ListaDiasTrasladoResponse,
   PreviewBloquesResponse,
+  ProyectoConsolidado,
   RegistrarDiasCampoResponse,
+  RegistrarDiasDescansoResponse,
+  RegistrarDiasGabineteResponse,
   RegistrarDiasInduccionResponse,
   RegistrarDiasTrasladoResponse,
+  RegimenLaboral,
+  ResumenDiasProyecto,
+  SolapamientoItem,
   TipoBloque,
   TipoDia,
+  VistaGeneralResponse,
 } from './interfaces/cronograma.interfaces';
 
 @Injectable()
@@ -145,6 +165,7 @@ export class CronogramaService {
    * - Bloque traslado     -> tipo_dia = 'traslado'
    * - Bloque induccion    -> tipo_dia = 'induccion'
    * - Bloque campo/gabinete -> tipo_dia = 'campo'
+   * - Bloque descanso NO se genera desde bloques (se registra manualmente en HU-19)
    */
   private async poblarDiasDesdeBloques(
     tx: any,
@@ -158,6 +179,7 @@ export class CronogramaService {
 
     for (const bloque of bloques) {
       if (bloque.tipo_bloque === 'gabinete') continue; // no se traducen a días individuales
+      // 'descanso' no está en TipoBloque — se registra manualmente vía HU-19
 
       const tipoDia: 'traslado' | 'induccion' | 'campo' =
         bloque.tipo_bloque === 'traslado'
@@ -1372,6 +1394,863 @@ export class CronogramaService {
       },
       dias_restantes: diasRestantes.length,
       proyectos_dias_induccion_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-18
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   */
+  private mapDiaGabinete(row: typeof cronogramaDias.$inferSelect): DiaGabineteRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'gabinete',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Obtiene todos los días de tipo 'gabinete' de un proyecto, ordenados por fecha.
+   */
+  private async fetchDiasGabinete(proyectoId: string): Promise<DiaGabineteRegistrado[]> {
+    const filas = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaGabinete(f));
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_gabinete (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'gabinete'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   * Usa SQL raw porque el schema TS de proyectos no declara la columna
+   * (vive solo en BD vía migración).
+   */
+  private async sincronizarConteoGabinete(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      );
+    const total = result.length;
+    await db.execute(
+      sql`UPDATE proyectos SET dias_gabinete = ${total}, updated_at = now() WHERE id = ${proyectoId}`,
+    );
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Registrar días de gabinete (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-gabinete
+   *
+   * Registra uno o varios días de tipo 'gabinete'.
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'gabinete' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_gabinete con el nuevo conteo
+   *
+   * Por convención estos días se registran DESPUÉS de los días de campo,
+   * como parte del cierre operativo (análisis y elaboración de informes).
+   */
+  async registrarDiasGabinete(
+    proyectoId: string,
+    dto: RegistrarDiasGabineteDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasGabineteResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'gabinete' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+    const diasActualizados = await this.fetchDiasGabinete(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Listar días de gabinete
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-gabinete
+   *
+   * Lista todos los días registrados como tipo 'gabinete', ordenados por fecha asc.
+   */
+  async getDiasGabinete(proyectoId: string): Promise<ListaDiasGabineteResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasGabinete(proyectoId);
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-18: Eliminar un día de gabinete
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-gabinete/:diaId
+   *
+   * Elimina un día de gabinete por su UUID.
+   * Solo elimina días de tipo 'gabinete' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaGabinete(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaGabineteResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'gabinete'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de gabinete con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
+    const diasRestantes = await this.fetchDiasGabinete(proyectoId);
+
+    return {
+      message: `Día de gabinete ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_gabinete_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Listar régimenes laborales
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/regimenes-laborales
+   *
+   * Devuelve el catálogo completo de regimenes laborales (HU-19 punto 1).
+   * Incluye 11 regimenes comunes (14x7, 4x3, 14x14, 7x7, 10x5, 21x7,
+   * 21x14, 28x14, 11x9, 5x2, 6x1) + la opcion "manual" para personal sin
+   * regimen establecido.
+   */
+  async listarRegimenes(): Promise<RegimenLaboral[]> {
+    const rows = await db
+      .select({
+        id: regimenesLaborales.id,
+        codigo: regimenesLaborales.codigo,
+        nombre: regimenesLaborales.nombre,
+        diasTrabajo: regimenesLaborales.diasTrabajo,
+        diasDescanso: regimenesLaborales.diasDescanso,
+        descripcion: regimenesLaborales.descripcion,
+        activo: regimenesLaborales.activo,
+      })
+      .from(regimenesLaborales)
+      .where(eq(regimenesLaborales.activo, true))
+      .orderBy(regimenesLaborales.diasTrabajo, regimenesLaborales.diasDescanso);
+    return rows.map((r) => ({
+      id: r.id,
+      codigo: r.codigo,
+      nombre: r.nombre,
+      dias_trabajo: r.diasTrabajo,
+      dias_descanso: r.diasDescanso,
+      descripcion: r.descripcion,
+      activo: r.activo,
+    }));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PRIVADOS — helpers HU-19
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
+   * Incluye los datos del regimen asociado via JOIN.
+   */
+  private mapDiaDescanso(
+    row: typeof cronogramaDias.$inferSelect,
+    regimen: typeof regimenesLaborales.$inferSelect | null,
+  ): DiaDescansoRegistrado {
+    return {
+      id: row.id,
+      proyecto_id: row.proyectoId,
+      fecha: row.fecha,
+      tipo_dia: 'descanso',
+      notas: row.notas ?? null,
+      registrado_por: row.registradoPor ?? null,
+      regimen_id: row.regimenId ?? null,
+      regimen: regimen
+        ? {
+            id: regimen.id,
+            codigo: regimen.codigo,
+            nombre: regimen.nombre,
+            dias_trabajo: regimen.diasTrabajo,
+            dias_descanso: regimen.diasDescanso,
+          }
+        : null,
+      created_at: row.createdAt,
+    };
+  }
+
+  /**
+   * Sincroniza el campo legado proyectos.dias_descanso (smallint count)
+   * con el conteo real de filas en cronograma_dias tipo 'descanso'.
+   * Mantiene compatibilidad con la UI que muestra el número.
+   * Usa SQL raw porque la columna vive solo en BD por la migracion.
+   */
+  private async sincronizarConteoDescanso(proyectoId: string): Promise<number> {
+    const result = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      );
+    const total = result.length;
+    await db.execute(
+      sql`UPDATE proyectos SET dias_descanso = ${total}, updated_at = now() WHERE id = ${proyectoId}`,
+    );
+    return total;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Registrar días de descanso (bulk)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * POST /cronograma/proyectos/:proyectoId/dias-descanso
+   *
+   * Registra uno o varios días de tipo 'descanso' (HU-19).
+   * Reglas:
+   *   - Fechas deben estar dentro de [fecha_inicio, fecha_fin] del proyecto (CA #3)
+   *   - No se permiten duplicados: mismo proyecto + misma fecha + tipo 'descanso' (CA #4)
+   *   - Permite bulk insert (CA #1)
+   *   - Sincroniza proyectos.dias_descanso con el nuevo conteo
+   *   - regimenId es opcional (HU-19 punto 1: "opción de poner manualmente")
+   */
+  async registrarDiasDescanso(
+    proyectoId: string,
+    dto: RegistrarDiasDescansoDto,
+    usuarioId: string | null,
+  ): Promise<RegistrarDiasDescansoResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // Si se proporciona regimenId, verificar que existe
+    if (dto.regimenId) {
+      const [reg] = await db
+        .select({ id: regimenesLaborales.id })
+        .from(regimenesLaborales)
+        .where(eq(regimenesLaborales.id, dto.regimenId))
+        .limit(1);
+      if (!reg) {
+        throw new NotFoundException(`Régimen laboral con id ${dto.regimenId} no encontrado.`);
+      }
+    }
+
+    const fechasUnicas = [...new Set(dto.fechas)].sort();
+
+    const fechasFueraDeRango = fechasUnicas.filter(
+      (f) => !this.esFechaEnRango(f, proyecto.fechaInicio, proyecto.fechaFin),
+    );
+
+    if (fechasFueraDeRango.length > 0) {
+      throw new BadRequestException(
+        `La fecha ingresada está fuera del rango del proyecto. ` +
+        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+      );
+    }
+
+    const existentes = await db
+      .select({ fecha: cronogramaDias.fecha })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+          inArray(cronogramaDias.fecha, fechasUnicas),
+        ),
+      );
+
+    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+
+    if (fechasNuevas.length > 0) {
+      await db.insert(cronogramaDias).values(
+        fechasNuevas.map((fecha) => ({
+          proyectoId,
+          fecha,
+          tipoDia: 'descanso' as const,
+          notas: dto.notas ?? null,
+          registradoPor: usuarioId,
+          regimenId: dto.regimenId ?? null,
+        })),
+      );
+    }
+
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+
+    // Devolver lista con JOIN a regimenes_laborales
+    const diasActualizados = await this.fetchDiasDescanso(proyectoId);
+
+    return {
+      insertados: fechasNuevas.length,
+      duplicados: fechasDuplicadas,
+      dias: diasActualizados,
+      proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Listar días de descanso
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/dias-descanso
+   *
+   * Lista todos los días registrados como tipo 'descanso', ordenados por fecha asc.
+   * Incluye el regimen laboral asociado (JOIN a regimenes_laborales).
+   */
+  async getDiasDescanso(proyectoId: string): Promise<ListaDiasDescansoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const dias = await this.fetchDiasDescanso(proyectoId);
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+
+    return {
+      proyecto_id: proyectoId,
+      total: dias.length,
+      dias,
+      proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  private async fetchDiasDescanso(proyectoId: string): Promise<DiaDescansoRegistrado[]> {
+    const filas = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    return filas.map((f) => this.mapDiaDescanso(f.dia, f.regimen));
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-19: Eliminar un día de descanso
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DELETE /cronograma/proyectos/:proyectoId/dias-descanso/:diaId
+   *
+   * Elimina un día de descanso por su UUID.
+   * Solo elimina días de tipo 'descanso' para proteger los demás tipos (CA #5).
+   */
+  async eliminarDiaDescanso(
+    proyectoId: string,
+    diaId: string,
+  ): Promise<EliminarDiaDescansoResponse> {
+    const [proyecto] = await db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    const [dia] = await db
+      .select()
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.id, diaId),
+          eq(cronogramaDias.proyectoId, proyectoId),
+          eq(cronogramaDias.tipoDia, 'descanso'),
+        ),
+      )
+      .limit(1);
+
+    if (!dia) {
+      throw new NotFoundException(
+        `Día de descanso con id ${diaId} no encontrado en este proyecto.`,
+      );
+    }
+
+    await db
+      .delete(cronogramaDias)
+      .where(eq(cronogramaDias.id, diaId));
+
+    const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
+    const diasRestantes = await this.fetchDiasDescanso(proyectoId);
+
+    return {
+      message: ` Día de descanso ${dia.fecha} eliminado correctamente.`,
+      dia_eliminado: {
+        id: dia.id,
+        fecha: dia.fecha,
+      },
+      dias_restantes: diasRestantes.length,
+      proyectos_dias_descanso_count: proyectosCount,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-20: Consolidado del cronograma de un proyecto
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/proyectos/:proyectoId/cronograma-completo
+   *
+   * Devuelve TODO el cronograma de un proyecto en una sola llamada:
+   * - Bloques automáticos (traslado, induccion, campo, gabinete)
+   * - Días individuales (traslado, induccion, campo, gabinete, descanso)
+   * - Resumen por tipo de día
+   *
+   * Optimización: una sola consulta con JOIN para evitar 5+ endpoints.
+   */
+  async getConsolidadoByProyecto(
+    proyectoId: string,
+  ): Promise<ConsolidadoProyectoResponse> {
+    const [proyecto] = await db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        estado: proyectos.estado,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        sedeId: proyectos.sedeMineraId,
+        clienteId: proyectos.clienteId,
+      })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    // Sede y cliente (joins opcionales via SQL raw para una sola query)
+    const metaRows = await db.execute<{
+      sede_nombre: string | null;
+      cliente_razon_social: string | null;
+    }>(sql`
+      SELECT
+        (SELECT nombre FROM sedes_mineras WHERE id = ${proyecto.sedeId}) AS sede_nombre,
+        (SELECT razon_social FROM clientes WHERE id = ${proyecto.clienteId}) AS cliente_razon_social
+    `);
+    const meta = metaRows[0] ?? { sede_nombre: null, cliente_razon_social: null };
+
+    // Bloques
+    const bloquesRaw = await db
+      .select()
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .orderBy(cronogramaBloques.orden);
+
+    const bloques: BloqueConsolidado[] = bloquesRaw.map((b) => {
+      const inicio = parseISO(b.fechaInicio);
+      const fin = parseISO(b.fechaFin);
+      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      return {
+        id: b.id,
+        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        fecha_inicio: b.fechaInicio,
+        fecha_fin: b.fechaFin,
+        duracion_dias: duracion,
+      };
+    });
+
+    // Días individuales con regimen
+    const diasRaw = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(eq(cronogramaDias.proyectoId, proyectoId))
+      .orderBy(cronogramaDias.fecha);
+
+    const dias: DiaConsolidado[] = diasRaw.map((r) => ({
+      id: r.dia.id,
+      fecha: r.dia.fecha,
+      tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+      notas: r.dia.notas ?? null,
+      regimen: r.regimen
+        ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
+        : null,
+    }));
+
+    const resumen_dias: ResumenDiasProyecto = {
+      campo: dias.filter((d) => d.tipo_dia === 'campo').length,
+      traslado: dias.filter((d) => d.tipo_dia === 'traslado').length,
+      induccion: dias.filter((d) => d.tipo_dia === 'induccion').length,
+      gabinete: dias.filter((d) => d.tipo_dia === 'gabinete').length,
+      descanso: dias.filter((d) => d.tipo_dia === 'descanso').length,
+    };
+
+    return {
+      proyecto: {
+        id: proyecto.id,
+        codigo: proyecto.codigo,
+        nombre: proyecto.nombre,
+        estado: proyecto.estado,
+        fecha_inicio: proyecto.fechaInicio,
+        fecha_fin: proyecto.fechaFin,
+        sede: meta.sede_nombre
+          ? { id: proyecto.sedeId, nombre: meta.sede_nombre }
+          : null,
+        cliente: meta.cliente_razon_social
+          ? { id: proyecto.clienteId, razon_social: meta.cliente_razon_social }
+          : null,
+        bloques,
+        dias,
+        resumen_dias,
+      },
+      fecha_consulta: new Date().toISOString(),
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-20: Vista general de todos los proyectos activos
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * GET /cronograma/vista-general
+   *
+   * Devuelve el consolidado de TODOS los proyectos activos o en reprogramación,
+   * junto con los solapamientos detectados entre proyectos.
+   * Filtros opcionales: sedeId, clienteId, agenteId (opcional, futuro).
+   */
+  async getConsolidadoProyectosActivos(filtros: {
+    sedeId?: string;
+    clienteId?: string;
+  } = {}): Promise<VistaGeneralResponse> {
+    const conditions: any[] = [sql`${proyectos.estado} IN ('activo', 'reprogramado')`];
+    if (filtros.sedeId) {
+      conditions.push(sql`${proyectos.sedeMineraId} = ${filtros.sedeId}`);
+    }
+    if (filtros.clienteId) {
+      conditions.push(sql`${proyectos.clienteId} = ${filtros.clienteId}`);
+    }
+
+    // Proyectos activos
+    const proyectosRaw = await db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        estado: proyectos.estado,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        sedeId: proyectos.sedeMineraId,
+        clienteId: proyectos.clienteId,
+      })
+      .from(proyectos)
+      .where(conditions.reduce((a, b) => (a as any).and(b)))
+      .orderBy(proyectos.fechaInicio);
+
+    if (proyectosRaw.length === 0) {
+      return {
+        rango: { fecha_min: '', fecha_max: '' },
+        total_proyectos: 0,
+        proyectos: [],
+        solapamientos: [],
+        generado_en: new Date().toISOString(),
+      };
+    }
+
+    const proyectoIds = proyectosRaw.map((p) => p.id);
+    const fechaMin = proyectosRaw[0].fechaInicio;
+    const fechaMax = proyectosRaw[proyectosRaw.length - 1].fechaFin;
+
+    // Traer metadatos de sede y cliente en bulk
+    const sedeIds = [...new Set(proyectosRaw.map((p) => p.sedeId))];
+    const clienteIds = [...new Set(proyectosRaw.map((p) => p.clienteId))];
+
+    const sedes = await db
+      .select({ id: sedesMineras.id, nombre: sedesMineras.nombre })
+      .from(sedesMineras)
+      .where(inArray(sedesMineras.id, sedeIds));
+    const clientesRows = await db
+      .select({ id: clientes.id, razonSocial: clientes.razonSocial })
+      .from(clientes)
+      .where(inArray(clientes.id, clienteIds));
+    const sedeMap = new Map(sedes.map((s) => [s.id, s.nombre]));
+    const clienteMap = new Map(clientesRows.map((c) => [c.id, c.razonSocial]));
+
+    // Bloques de todos los proyectos activos
+    const bloquesRaw = await db
+      .select()
+      .from(cronogramaBloques)
+      .where(inArray(cronogramaBloques.proyectoId, proyectoIds))
+      .orderBy(cronogramaBloques.orden);
+
+    const bloquesPorProyecto = new Map<string, BloqueConsolidado[]>();
+    for (const b of bloquesRaw) {
+      const inicio = parseISO(b.fechaInicio);
+      const fin = parseISO(b.fechaFin);
+      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      const cons: BloqueConsolidado = {
+        id: b.id,
+        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        fecha_inicio: b.fechaInicio,
+        fecha_fin: b.fechaFin,
+        duracion_dias: duracion,
+      };
+      const list = bloquesPorProyecto.get(b.proyectoId) ?? [];
+      list.push(cons);
+      bloquesPorProyecto.set(b.proyectoId, list);
+    }
+
+    // Días individuales de todos los proyectos activos
+    const diasRaw = await db
+      .select({
+        dia: cronogramaDias,
+        regimen: regimenesLaborales,
+      })
+      .from(cronogramaDias)
+      .leftJoin(
+        regimenesLaborales,
+        eq(cronogramaDias.regimenId, regimenesLaborales.id),
+      )
+      .where(inArray(cronogramaDias.proyectoId, proyectoIds))
+      .orderBy(cronogramaDias.fecha);
+
+    const diasPorProyecto = new Map<string, DiaConsolidado[]>();
+    for (const r of diasRaw) {
+      const d: DiaConsolidado = {
+        id: r.dia.id,
+        fecha: r.dia.fecha,
+        tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+        notas: r.dia.notas ?? null,
+        regimen: r.regimen
+          ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
+          : null,
+      };
+      const list = diasPorProyecto.get(r.dia.proyectoId) ?? [];
+      list.push(d);
+      diasPorProyecto.set(r.dia.proyectoId, list);
+    }
+
+    // Ensamblar proyectos
+    const proyectosCons: ProyectoConsolidado[] = proyectosRaw.map((p) => {
+      const bloques = bloquesPorProyecto.get(p.id) ?? [];
+      const dias = diasPorProyecto.get(p.id) ?? [];
+      const resumen_dias: ResumenDiasProyecto = {
+        campo: dias.filter((d) => d.tipo_dia === 'campo').length,
+        traslado: dias.filter((d) => d.tipo_dia === 'traslado').length,
+        induccion: dias.filter((d) => d.tipo_dia === 'induccion').length,
+        gabinete: dias.filter((d) => d.tipo_dia === 'gabinete').length,
+        descanso: dias.filter((d) => d.tipo_dia === 'descanso').length,
+      };
+      return {
+        id: p.id,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        estado: p.estado,
+        fecha_inicio: p.fechaInicio,
+        fecha_fin: p.fechaFin,
+        sede: sedeMap.has(p.sedeId)
+          ? { id: p.sedeId, nombre: sedeMap.get(p.sedeId)! }
+          : null,
+        cliente: clienteMap.has(p.clienteId)
+          ? { id: p.clienteId, razon_social: clienteMap.get(p.clienteId)! }
+          : null,
+        bloques,
+        dias,
+        resumen_dias,
+      };
+    });
+
+    // Detectar solapamientos: comparar cada par de proyectos
+    const solapamientos: SolapamientoItem[] = [];
+    for (let i = 0; i < proyectosCons.length; i++) {
+      for (let j = i + 1; j < proyectosCons.length; j++) {
+        const a = proyectosCons[i];
+        const b = proyectosCons[j];
+        if (a.fecha_fin < b.fecha_inicio || b.fecha_fin < a.fecha_inicio) continue;
+        const inicioSolap = a.fecha_inicio > b.fecha_inicio ? a.fecha_inicio : b.fecha_inicio;
+        const finSolap = a.fecha_fin < b.fecha_fin ? a.fecha_fin : b.fecha_fin;
+        const diasSolap = Math.round(
+          (parseISO(finSolap).getTime() - parseISO(inicioSolap).getTime()) / 86_400_000,
+        ) + 1;
+        if (diasSolap > 0) {
+          solapamientos.push({
+            proyecto_a_id: a.id,
+            proyecto_a_nombre: a.nombre,
+            proyecto_b_id: b.id,
+            proyecto_b_nombre: b.nombre,
+            fecha_inicio: inicioSolap,
+            fecha_fin: finSolap,
+            dias_solapados: diasSolap,
+            proyectos_involucrados: [a.id, b.id],
+          });
+        }
+      }
+    }
+
+    return {
+      rango: { fecha_min: fechaMin, fecha_max: fechaMax },
+      total_proyectos: proyectosCons.length,
+      proyectos: proyectosCons,
+      solapamientos,
+      generado_en: new Date().toISOString(),
     };
   }
 }

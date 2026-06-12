@@ -516,6 +516,7 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 	tipoDia: tipoDiaCronograma("tipo_dia").notNull(),
 	notas: text(),
 	registradoPor: uuid("registrado_por"),
+	regimenId: uuid("regimen_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -530,7 +531,26 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 			foreignColumns: [usuarios.id],
 			name: "cronograma_dias_registrado_por_fkey"
 		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.regimenId],
+			foreignColumns: [regimenesLaborales.id],
+			name: "cronograma_dias_regimen_id_fkey"
+		}).onDelete("set null"),
 	unique("cronograma_dias_proyecto_id_fecha_tipo_dia_key").on(table.fecha, table.proyectoId, table.tipoDia),
+]);
+
+export const regimenesLaborales = pgTable("regimenes_laborales", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codigo: varchar({ length: 20 }).notNull(),
+	nombre: varchar({ length: 100 }).notNull(),
+	diasTrabajo: smallint("dias_trabajo").notNull(),
+	diasDescanso: smallint("dias_descanso").notNull(),
+	descripcion: text(),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("regimenes_laborales_codigo_key").on(table.codigo),
 ]);
 
 export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
