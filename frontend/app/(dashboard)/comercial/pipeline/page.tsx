@@ -80,7 +80,7 @@ export default function PipelineComercialPage() {
   const [cargandoConsulta, setCargandoConsulta] = useState(false);
 
   const [nombreCliente, setNombreCliente] = useState('');
-  const [tipoServicio, setTipoServicio] = useState(TIPOS_SERVICIO_PIPELINE[0]);
+  const [tipoServicio, setTipoServicio] = useState<string>(TIPOS_SERVICIO_PIPELINE[0]);
   const [estadoInicial, setEstadoInicial] = useState<EstadoOportunidad>('en_cotizacion');
   const [alcancePreliminar, setAlcancePreliminar] = useState('');
   const [fechaEjecucion, setFechaEjecucion] = useState('');
