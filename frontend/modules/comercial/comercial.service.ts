@@ -5,6 +5,13 @@ import type {
   GuardarAlcancePayload,
   ProyectoComercialItem,
 } from './types';
+import type {
+  CapacidadOperativa,
+  ConvertirOportunidadPayload,
+  CrearOportunidadPayload,
+  EstadoOportunidad,
+  OportunidadComercial,
+} from './pipeline.types';
 
 export interface ProyectoDetalle {
   id: string;
@@ -40,5 +47,47 @@ export const comercialService = {
       method: 'PATCH',
       body: payload,
     });
+  },
+
+  listarPipeline(): Promise<OportunidadComercial[]> {
+    return apiFetch<OportunidadComercial[]>('/comercial/pipeline');
+  },
+
+  crearOportunidad(payload: CrearOportunidadPayload): Promise<OportunidadComercial> {
+    return apiFetch<OportunidadComercial>('/comercial/pipeline', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  actualizarEstadoOportunidad(id: string, estado: EstadoOportunidad): Promise<OportunidadComercial> {
+    return apiFetch<OportunidadComercial>(`/comercial/pipeline/${id}/estado`, {
+      method: 'PATCH',
+      body: { estado },
+    });
+  },
+
+  convertirOportunidad(
+    id: string,
+    payload: ConvertirOportunidadPayload,
+  ): Promise<{ oportunidad: OportunidadComercial; proyecto: { id: string; codigo: string | null; nombre: string } }> {
+    return apiFetch(`/comercial/pipeline/${id}/convertir`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  consultarCapacidadOperativa(
+    fecha: string,
+    opts?: { tipoServicio?: string; puntosEstimados?: number },
+  ): Promise<CapacidadOperativa> {
+    const params = new URLSearchParams({ fecha });
+    if (opts?.tipoServicio) params.set('tipoServicio', opts.tipoServicio);
+    if (opts?.puntosEstimados) params.set('puntosEstimados', String(opts.puntosEstimados));
+    return apiFetch<CapacidadOperativa>(`/comercial/capacidad-operativa?${params.toString()}`);
+  },
+
+  obtenerOportunidad(id: string): Promise<{ oportunidad: OportunidadComercial; capacidad: CapacidadOperativa }> {
+    return apiFetch(`/comercial/pipeline/${id}`);
   },
 };

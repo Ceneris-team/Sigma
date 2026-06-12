@@ -66,7 +66,10 @@ export default function ComercialPage() {
               Comercial
             </h1>
             <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-              Alcance del servicio por proyecto — compromiso con el cliente
+              Alcance del servicio por proyecto —{' '}
+              <Link href="/comercial/pipeline" className="text-[#185FA5] hover:underline">
+                Pipeline de oportunidades
+              </Link>
             </p>
           </div>
           <button
