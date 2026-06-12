@@ -44,6 +44,7 @@ const MIGRATION_FILES = [
   '0030_backfill_personal_area_nombre.sql',
   '0031_oportunidades_comerciales.sql',
   '0032_cotizacion_conversion.sql',
+  '0033_hu49_reprogramaciones.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

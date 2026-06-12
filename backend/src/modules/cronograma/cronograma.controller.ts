@@ -20,6 +20,7 @@ import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { PreviewReprogramacionDto } from './dto/preview-reprogramacion.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
@@ -77,6 +78,20 @@ export class CronogramaController {
   ) {
     const usuarioId = req?.user?.sub ?? null;
     return this.cronogramaService.actualizarCronograma(proyectoId, dto, usuarioId);
+  }
+
+  /**
+   * HU-49: POST /cronograma/proyectos/:proyectoId/preview-reprogramacion
+   * Previsualiza los bloques resultantes y los conflictos detectados sin
+   * guardar nada.
+   */
+  @Post('proyectos/:proyectoId/preview-reprogramacion')
+  @HttpCode(HttpStatus.OK)
+  previewReprogramacion(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: PreviewReprogramacionDto,
+  ) {
+    return this.cronogramaService.previewReprogramacion(proyectoId, dto);
   }
 
   // ─── Sustento documental ───────────────────────────────────────────────────

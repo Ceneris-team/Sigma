@@ -16,12 +16,17 @@ import {
   proyectosHistorial,
   regimenesLaborales,
   clientes,
-} from '../../db/schema';
-import { and, eq, inArray, desc, sql } from 'drizzle-orm';
+  proyectoPersonal,
+} from '../../db/schema/proyectos';
+import { proyectoEquipos, equipos } from '../../db/schema/equipos';
+import { ausencias } from '../../db/schema/personal';
+import { personal } from '../../db/schema/auth';
+import { and, eq, inArray, desc, isNull, ne, lte, gte, sql } from 'drizzle-orm';
 import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { PreviewReprogramacionDto } from './dto/preview-reprogramacion.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
@@ -408,6 +413,243 @@ export class CronogramaService {
   // PÚBLICO: Actualizar bloques de ejecución (reprogramación)
   // ─────────────────────────────────────────────────────────────────────────────
 
+  /**
+   * HU-49: Detecta conflictos de disponibilidad con personal, equipos y
+   * ausencias vigentes en el rango de fechas indicado. Devuelve un objeto
+   * agrupado por tipo para que la UI pueda mostrarlo y el backend lanzarlo
+   * como ConflictException (409) si el caller lo decide.
+   */
+  async detectarConflictosCronograma(
+    proyectoId: string,
+    fechaInicio: string,
+    fechaFin: string,
+  ) {
+    const conflictosPersonales: Array<{
+      personalId: string;
+      nombres: string;
+      apellidos: string;
+      dni: string;
+      proyectoNombre: string;
+      proyectoId: string;
+    }> = [];
+    const conflictosEquipos: Array<{
+      equipoId: string;
+      equipoCodigo: string;
+      proyectoNombre: string;
+      proyectoId: string;
+    }> = [];
+    const ausenciasEnRango: Array<{
+      personalId: string;
+      nombres: string;
+      apellidos: string;
+      dni: string;
+      fechaInicio: string;
+      fechaFin: string;
+      tipoAusencia: string;
+      estadoAusencia: string;
+    }> = [];
+
+    // 1. Personales asignados a OTROS proyectos con solapamiento
+    const personalesConflicto = await db
+      .select({
+        personalId: proyectoPersonal.personalId,
+        personalNombres: personal.nombres,
+        personalApellidos: personal.apellidos,
+        personalDni: personal.dni,
+        proyectoId: proyectos.id,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(personal.id, proyectoPersonal.personalId))
+      .innerJoin(proyectos, eq(proyectos.id, proyectoPersonal.proyectoId))
+      .where(
+        and(
+          isNull(proyectoPersonal.fechaDesasignacion),
+          ne(proyectoPersonal.proyectoId, proyectoId),
+          lte(proyectos.fechaInicio, fechaFin),
+          gte(proyectos.fechaFin, fechaInicio),
+        ),
+      );
+
+    for (const p of personalesConflicto) {
+      conflictosPersonales.push({
+        personalId: p.personalId,
+        nombres: p.personalNombres,
+        apellidos: p.personalApellidos,
+        dni: p.personalDni,
+        proyectoId: p.proyectoId,
+        proyectoNombre: p.proyectoNombre,
+      });
+    }
+
+    // 2. Equipos asignados a OTROS proyectos con solapamiento
+    const equiposConflicto = await db
+      .select({
+        equipoId: proyectoEquipos.equipoId,
+        proyectoId: proyectos.id,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(proyectoEquipos)
+      .innerJoin(proyectos, eq(proyectos.id, proyectoEquipos.proyectoId))
+      .where(
+        and(
+          isNull(proyectoEquipos.fechaDevolucion),
+          ne(proyectoEquipos.proyectoId, proyectoId),
+          lte(proyectos.fechaInicio, fechaFin),
+          gte(proyectos.fechaFin, fechaInicio),
+        ),
+      );
+
+    if (equiposConflicto.length > 0) {
+      const eqIds = [...new Set(equiposConflicto.map((e) => e.equipoId))];
+      const equiposInfo = await db
+        .select({
+          id: equipos.id,
+          numeroSerie: equipos.numeroSerie,
+          nombreModelo: equipos.nombreModelo,
+        })
+        .from(equipos)
+        .where(inArray(equipos.id, eqIds));
+      const eqMap = new Map(
+        equiposInfo.map((e) => [
+          e.id,
+          e.nombreModelo ? `${e.nombreModelo} (${e.numeroSerie})` : e.numeroSerie,
+        ]),
+      );
+      for (const e of equiposConflicto) {
+        conflictosEquipos.push({
+          equipoId: e.equipoId,
+          equipoCodigo: eqMap.get(e.equipoId) ?? e.equipoId,
+          proyectoId: e.proyectoId,
+          proyectoNombre: e.proyectoNombre,
+        });
+      }
+    }
+
+    // 3. Ausencias vigentes de los personales ASIGNADOS a este proyecto
+    //    (los personales que van a verse afectados por el nuevo rango)
+    const personalesAsignados = await db
+      .select({ personalId: proyectoPersonal.personalId })
+      .from(proyectoPersonal)
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      );
+
+    if (personalesAsignados.length > 0) {
+      const paIds = personalesAsignados.map((p) => p.personalId);
+      const ausenciasVigentes = await db
+        .select({
+          personalId: ausencias.personalId,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          dni: personal.dni,
+          fechaInicio: ausencias.fechaInicio,
+          fechaFin: ausencias.fechaFin,
+          tipoAusencia: ausencias.tipo,
+          estadoAusencia: ausencias.estado,
+        })
+        .from(ausencias)
+        .innerJoin(personal, eq(personal.id, ausencias.personalId))
+        .where(
+          and(
+            inArray(ausencias.personalId, paIds),
+            inArray(ausencias.estado, ['aprobada', 'aprobado_lider']),
+            lte(ausencias.fechaInicio, fechaFin),
+            gte(ausencias.fechaFin, fechaInicio),
+          ),
+        );
+      for (const a of ausenciasVigentes) {
+        ausenciasEnRango.push({
+          personalId: a.personalId,
+          nombres: a.nombres,
+          apellidos: a.apellidos,
+          dni: a.dni,
+          fechaInicio: a.fechaInicio,
+          fechaFin: a.fechaFin,
+          tipoAusencia: a.tipoAusencia,
+          estadoAusencia: a.estadoAusencia,
+        });
+      }
+    }
+
+    return {
+      personales: conflictosPersonales,
+      equipos: conflictosEquipos,
+      ausencias: ausenciasEnRango,
+      tieneConflictos:
+        conflictosPersonales.length > 0 ||
+        conflictosEquipos.length > 0 ||
+        ausenciasEnRango.length > 0,
+    };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PÚBLICO HU-49: Previsualizar reprogramación sin guardar
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  async previewReprogramacion(
+    proyectoId: string,
+    dto: PreviewReprogramacionDto,
+  ) {
+    const [proyecto] = await db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+    }
+
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede reprogramar un proyecto completado o cerrado.',
+      );
+    }
+
+    if (isBefore(parseISO(dto.fecha_fin), parseISO(dto.fecha_inicio))) {
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      );
+    }
+
+    const [sede] = await db
+      .select()
+      .from(sedesMineras)
+      .where(eq(sedesMineras.id, proyecto.sedeMineraId))
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+    }
+
+    const diasTraslado = dto.dias_traslado ?? sede.diasTraslado;
+    const diasInduccion = dto.dias_induccion ?? sede.diasInduccion;
+
+    const bloques = this.calcularBloques(
+      dto.fecha_inicio,
+      dto.fecha_fin,
+      diasTraslado,
+      diasInduccion,
+    );
+
+    const conflictos = await this.detectarConflictosCronograma(
+      proyectoId,
+      dto.fecha_inicio,
+      dto.fecha_fin,
+    );
+
+    return {
+      bloques,
+      conflictos,
+      dias_traslado: diasTraslado,
+      dias_induccion: diasInduccion,
+    };
+  }
+
   async actualizarCronograma(
     proyectoId: string,
     dto: ActualizarCronogramaDto,
@@ -470,6 +712,22 @@ export class CronogramaService {
     const alerta = this.calcularAlertaFacturacion(dto.fecha_fin);
     const nuevoEstado = proyecto.estado === 'activo' ? 'reprogramado' : proyecto.estado;
 
+    // HU-49: Validar conflictos con personal, equipos y ausencias antes de aplicar
+    const conflictos = await this.detectarConflictosCronograma(
+      proyectoId,
+      dto.fecha_inicio,
+      dto.fecha_fin,
+    );
+    if (conflictos.tieneConflictos) {
+      throw new ConflictException({
+        message:
+          'La nueva fecha del proyecto se cruza con otros compromisos. ' +
+          'Revisa los conflictos antes de reprogramar.',
+        conflictos,
+        motivo_registrado: dto.motivo,
+      });
+    }
+
     await db.transaction(async (tx) => {
       await tx
         .update(proyectos)
@@ -512,6 +770,16 @@ export class CronogramaService {
 
       await this.poblarDiasDesdeBloques(tx, proyectoId, bloques);
 
+      // HU-49: capturar snapshot del estado original (bloques + días) ANTES del cambio
+      const bloquesOriginales = await tx
+        .select()
+        .from(cronogramaBloques)
+        .where(eq(cronogramaBloques.proyectoId, proyectoId));
+      const diasOriginales = await tx
+        .select()
+        .from(cronogramaDias)
+        .where(eq(cronogramaDias.proyectoId, proyectoId));
+
       await tx.insert(proyectosHistorial).values({
         proyectoId,
         tipoCambio: 'reprogramacion',
@@ -526,6 +794,15 @@ export class CronogramaService {
           dias_traslado: diasTraslado,
           dias_induccion: diasInduccion,
         }),
+        motivo: dto.motivo,
+        estadoAnterior: proyecto.estado,
+        estadoNuevo: nuevoEstado,
+        fechaInicioAnterior: proyecto.fechaInicio,
+        fechaFinAnterior: proyecto.fechaFin,
+        snapshotOriginal: {
+          bloques: bloquesOriginales,
+          dias: diasOriginales,
+        } as any,
         registradoPor: usuarioId,
       });
     });

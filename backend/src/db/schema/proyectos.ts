@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -170,6 +170,7 @@ export const proyectosHistorial = pgTable("proyectos_historial", {
 	estadoNuevo: varchar("estado_nuevo", { length: 50 }),
 	fechaInicioAnterior: date("fecha_inicio_anterior"),
 	fechaFinAnterior: date("fecha_fin_anterior"),
+	snapshotOriginal: jsonb("snapshot_original"),
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

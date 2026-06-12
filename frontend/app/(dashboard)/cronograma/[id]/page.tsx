@@ -30,6 +30,12 @@ import {
   IconTrash,
   IconReportAnalytics,
   IconBed,
+  IconChevronDown,
+  IconHistory,
+  IconLockOpen,
+  IconLockFilled,
+  IconCircleCheck,
+  IconArrowsRightLeft,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
 import { SedeCatalogoHeaderSelect } from '../../../../components/cronograma/SedeCatalogoHeaderSelect';
@@ -41,6 +47,15 @@ import {
 import CalendarioJornadasConsolidado, {
   type EventoCalendarioConsolidado,
 } from '@/components/cronograma/CalendarioJornadasConsolidado';
+import {
+  reprogramarProyecto,
+  previewReprogramacion,
+  cambiarEstadoProyecto,
+  ConflictoReprogramacionError,
+  type EstadoProyecto,
+  type PreviewReprogramacionResult,
+  type ChangeEstadoDto,
+} from '@/modules/proyectos/historial.api';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -213,6 +228,79 @@ function SelectorPuntajeLider({
   );
 }
 
+// HU-49: menú desplegable para cambiar el estado del proyecto
+const TRANSICIONES: Record<EstadoProyecto, EstadoProyecto[]> = {
+  en_planificacion: ['activo'],
+  activo: ['reprogramado', 'completado'],
+  reprogramado: ['completado', 'activo'],
+  completado: ['cerrado', 'activo'],
+  cerrado: [],
+};
+
+const ESTADO_LABEL_MENU: Record<EstadoProyecto, string> = {
+  en_planificacion: 'En planificación',
+  activo: 'Activo',
+  reprogramado: 'Reprogramado',
+  completado: 'Completado',
+  cerrado: 'Cerrado',
+};
+
+function CambiarEstadoMenu({
+  estadoActual,
+  proyectoCerrado,
+  onSeleccionar,
+}: {
+  estadoActual: EstadoProyecto;
+  proyectoCerrado: boolean;
+  onSeleccionar: (s: EstadoProyecto) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const disponibles = TRANSICIONES[estadoActual] ?? [];
+
+  if (proyectoCerrado || disponibles.length === 0) {
+    return (
+      <span className="text-[9.5px] text-gray-400 dark:text-[#3d5a72] italic flex items-center gap-1">
+        <IconLockFilled size={9} /> Sin transiciones disponibles
+      </span>
+    );
+  }
+
+  return (
+    <div className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        className="flex items-center gap-1 text-[9.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline px-1.5 py-0.5 rounded border border-[#185FA5]/30 dark:border-[#5ba3d9]/30"
+      >
+        Cambiar estado <IconChevronDown size={9} />
+      </button>
+      {abierto && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
+          <div className="absolute z-50 top-full mt-1 left-0 bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.08] rounded-lg shadow-lg py-1 min-w-[180px]">
+            {disponibles.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => { setAbierto(false); onSeleccionar(s); }}
+                className="w-full text-left px-3 py-1.5 text-[11.5px] text-gray-700 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-white/[0.05] flex items-center gap-2"
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  s === 'cerrado' ? 'bg-slate-400' :
+                  s === 'completado' ? 'bg-blue-500' :
+                  s === 'activo' ? 'bg-green-500' :
+                  'bg-amber-500'
+                }`} />
+                {ESTADO_LABEL_MENU[s]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function fmtFechaHora(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -229,8 +317,8 @@ const ESTADO_CONFIG: Record<string, { label: string; cls: string }> = {
   en_planificacion: { label: 'En planificación', cls: 'bg-blue-50   text-blue-600  dark:bg-blue-950/60  dark:text-blue-400'  },
   activo:           { label: 'Activo',           cls: 'bg-green-50  text-green-600 dark:bg-green-950/60 dark:text-green-400' },
   reprogramado:     { label: 'Reprogramado',     cls: 'bg-amber-50  text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
-  completado:       { label: 'Completado',       cls: 'bg-gray-100  text-gray-500  dark:bg-white/[0.06] dark:text-[#5a7a95]' },
-  cerrado:          { label: 'Cerrado',          cls: 'bg-gray-100  text-gray-400  dark:bg-white/[0.04] dark:text-[#3d5a72]' },
+  completado:       { label: 'Completado',       cls: 'bg-blue-50   text-blue-600  dark:bg-blue-950/60  dark:text-blue-400'  },
+  cerrado:          { label: 'Cerrado',          cls: 'bg-slate-200 text-slate-700 dark:bg-slate-700/50 dark:text-slate-300' },
 };
 
 const CALIBRACION_CFG: Record<string, string> = {
@@ -350,9 +438,11 @@ export default function DetalleProyectoPage({
   const [fechaFinEdit,     setFechaFinEdit]     = useState('');
   const [diasTrasladoEdit, setDiasTrasladoEdit] = useState(0);
   const [diasInduccionEdit,setDiasInduccionEdit]= useState(0);
+  const [motivoReprog,     setMotivoReprog]     = useState('');
   const [bloquesPreview,   setBloquesPreview]   = useState<BloqueProyectado[]>([]);
   const [loadingPreview,   setLoadingPreview]   = useState(false);
   const [previewError,     setPreviewError]     = useState('');
+  const [conflictosPreview, setConflictosPreview] = useState<any | null>(null);
   const [guardandoBloques, setGuardandoBloques] = useState(false);
   const [errorBloques,     setErrorBloques]     = useState('');
   const [exitoBloques,     setExitoBloques]     = useState('');
@@ -367,6 +457,7 @@ export default function DetalleProyectoPage({
   const [exitoHc,          setExitoHc]          = useState('');
 
   const [modalCerrarAbierto, setModalCerrarAbierto] = useState(false);
+  const [modalCambioEstadoAbierto, setModalCambioEstadoAbierto] = useState<EstadoProyecto | null>(null);
   const [puntajeForm, setPuntajeForm] = useState<number | null>(null);
   const [comentarioPuntaje, setComentarioPuntaje] = useState('');
   const [guardandoCierre, setGuardandoCierre] = useState(false);
@@ -436,22 +527,35 @@ export default function DetalleProyectoPage({
   const [cargandoConsolidado, setCargandoConsolidado] = useState(false);
   const [miniCronogramaAbierto, setMiniCronogramaAbierto] = useState(false);
 
+  // Identificador de request para evitar race conditions (responses viejas sobrescriban nuevas)
+  const consolidadoReqIdRef = useRef(0);
+
+  // HU-49 fix: ref para que los handlers (declarados antes) puedan llamar a cargarConsolidado
+  const cargarConsolidadoRef = useRef<() => Promise<void>>(async () => {});
+
   const cargarConsolidado = useCallback(async () => {
+    const reqId = ++consolidadoReqIdRef.current;
     setCargandoConsolidado(true);
     try {
       const data = await fetchConsolidadoProyecto(proyectoId);
+      if (reqId !== consolidadoReqIdRef.current) return; // respuesta vieja, descartar
       setConsolidado(data.proyecto);
     } catch {
+      if (reqId !== consolidadoReqIdRef.current) return;
       setConsolidado(null);
     } finally {
-      setCargandoConsolidado(false);
+      if (reqId === consolidadoReqIdRef.current) {
+        setCargandoConsolidado(false);
+      }
     }
   }, [proyectoId]);
+
+  cargarConsolidadoRef.current = cargarConsolidado;
 
   useEffect(() => {
     if (!miniCronogramaAbierto) return;
     const timer = window.setTimeout(() => {
-      void cargarConsolidado();
+      void cargarConsolidadoRef.current();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [miniCronogramaAbierto, cargarConsolidado]);
@@ -498,7 +602,7 @@ export default function DetalleProyectoPage({
   // Recargar también al volver al tab
   useEffect(() => {
     const onFocus = () => {
-      if (miniCronogramaAbierto) void cargarConsolidado();
+      if (miniCronogramaAbierto) void cargarConsolidadoRef.current();
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
@@ -535,7 +639,7 @@ export default function DetalleProyectoPage({
     };
     void init();
     void fetchSedesCatalogo().then(setSedesCatalogo).catch(() => setSedesCatalogo([]));
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   // ── Cargar equipos asignados ────────────────────────────────────────────────
   const cargarEquipos = useCallback(() => {
@@ -544,7 +648,7 @@ export default function DetalleProyectoPage({
       .then((json: { data: EquipoAsignadoItem[] }) => setEquipos(json.data ?? []))
       .catch(console.error)
       .finally(() => setLoadingEquipos(false));
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => { cargarEquipos(); }, [cargarEquipos]);
 
@@ -558,7 +662,7 @@ export default function DetalleProyectoPage({
       })
       .catch(console.error)
       .finally(() => setLoadingPersonal(false));
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   const personalFiltrado = useMemo(() => {
     const q = busquedaPersonal.toLowerCase().trim();
@@ -738,6 +842,8 @@ export default function DetalleProyectoPage({
     setPreviewError('');
     setErrorBloques('');
     setExitoBloques('');
+    setMotivoReprog('');
+    setConflictosPreview(null);
     setEditandoBloques(true);
   }, [proyecto, bloques]);
 
@@ -746,6 +852,8 @@ export default function DetalleProyectoPage({
     setPreviewError('');
     setErrorBloques('');
     setExitoBloques('');
+    setMotivoReprog('');
+    setConflictosPreview(null);
   }, []);
 
   const fetchPreviewBloques = useCallback(async (
@@ -836,7 +944,7 @@ export default function DetalleProyectoPage({
     } finally {
       setCargandoTraslados(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => {
     if (!modalTrasladoAbierto) return;
@@ -929,13 +1037,15 @@ export default function DetalleProyectoPage({
       };
       setDiasTrasladoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
       setTrasladoCountBackend(data.proyectos_dias_traslado_count);
+      // HU-49: refrescar consolidado para que el mini-cronograma refleje el cambio
+      void cargarConsolidadoRef.current();
       setExitoTraslado('Día de traslado eliminado.');
     } catch {
       setErrorTraslado('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoTraslados(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   // ── HU-17: funciones para gestionar días de inducción individuales ──
 
@@ -965,7 +1075,7 @@ export default function DetalleProyectoPage({
     } finally {
       setCargandoInducciones(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => {
     if (!modalInduccionAbierto) return;
@@ -1059,12 +1169,13 @@ export default function DetalleProyectoPage({
       setDiasInduccionRegistrados((prev) => prev.filter((d) => d.id !== diaId));
       setInduccionCountBackend(data.proyectos_dias_induccion_count);
       setExitoInduccion('Día de inducción eliminado.');
+      void cargarConsolidadoRef.current();
     } catch {
       setErrorInduccion('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoInducciones(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   // ── HU-18: funciones para gestionar días de gabinete individuales ──
 
@@ -1093,7 +1204,7 @@ export default function DetalleProyectoPage({
     } finally {
       setCargandoGabinetes(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => {
     if (!modalGabineteAbierto) return;
@@ -1187,12 +1298,13 @@ export default function DetalleProyectoPage({
       setDiasGabineteRegistrados((prev) => prev.filter((d) => d.id !== diaId));
       setGabineteCountBackend(data.proyectos_dias_gabinete_count);
       setExitoGabinete('Día de gabinete eliminado.');
+      void cargarConsolidadoRef.current();
     } catch {
       setErrorGabinete('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoGabinetes(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   // ── HU-19: funciones para gestionar días de descanso (régimen) ──
 
@@ -1237,7 +1349,7 @@ export default function DetalleProyectoPage({
     } finally {
       setCargandoDescansos(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => {
     if (!modalDescansoAbierto) return;
@@ -1335,12 +1447,13 @@ export default function DetalleProyectoPage({
       setDiasDescansoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
       setDescansoCountBackend(data.proyectos_dias_descanso_count);
       setExitoDescanso('Día de descanso eliminado.');
+      void cargarConsolidadoRef.current();
     } catch {
       setErrorDescanso('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoDescansos(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   // ── HU-15: funciones para gestionar días de campo individuales ──
 
@@ -1369,7 +1482,7 @@ export default function DetalleProyectoPage({
     } finally {
       setCargandoCampos(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   useEffect(() => {
     if (!modalCampoAbierto) return;
@@ -1458,16 +1571,18 @@ export default function DetalleProyectoPage({
       setDiasCampoRegistrados((prev) => prev.filter((d) => d.id !== diaId));
       setCampoCountBackend(data.dias_restantes);
       setExitoCampo('Día de campo eliminado.');
+      void cargarConsolidadoRef.current();
     } catch {
       setErrorCampo('No se pudo conectar con el servidor.');
     } finally {
       setGuardandoCampos(false);
     }
-  }, [proyectoId]);
+  }, [proyectoId, cargarConsolidado]);
 
   const handleGuardarBloques = async () => {
     setErrorBloques('');
     setExitoBloques('');
+    setConflictosPreview(null);
 
     if (!fechaInicioEdit) {
       setErrorBloques('La fecha de inicio es obligatoria.');
@@ -1481,37 +1596,20 @@ export default function DetalleProyectoPage({
       setErrorBloques('La fecha de fin no puede ser anterior al inicio.');
       return;
     }
+    if (motivoReprog.trim().length < 5) {
+      setErrorBloques('El motivo es obligatorio (mínimo 5 caracteres).');
+      return;
+    }
 
     setGuardandoBloques(true);
     try {
-      const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fecha_inicio: fechaInicioEdit,
-          fecha_fin: fechaFinEdit,
-          dias_traslado: diasTrasladoEdit,
-          dias_induccion: diasInduccionEdit,
-        }),
+      const data = await reprogramarProyecto(proyectoId, {
+        fecha_inicio: fechaInicioEdit,
+        fecha_fin: fechaFinEdit,
+        dias_traslado: diasTrasladoEdit,
+        dias_induccion: diasInduccionEdit,
+        motivo: motivoReprog.trim(),
       });
-      if (!res.ok) {
-        const err = await res.json() as { message?: string | string[] };
-        setErrorBloques(
-          Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al guardar.',
-        );
-        return;
-      }
-      const data = await res.json() as {
-        proyecto: {
-          estado: string;
-          fecha_inicio: string;
-          fecha_fin: string;
-          alerta_facturacion: boolean;
-        };
-        bloques: BloqueProyectado[];
-      };
-
       const rProy = await fetch(`${API}/proyectos/${proyectoId}`, { credentials: 'include' });
       if (rProy.ok) {
         setProyecto(await rProy.json());
@@ -1531,9 +1629,15 @@ export default function DetalleProyectoPage({
       }
       setBloques(data.bloques ?? []);
       setEditandoBloques(false);
+      setMotivoReprog('');
       setExitoBloques('Bloques de ejecución actualizados correctamente.');
-    } catch {
-      setErrorBloques('No se pudo conectar con el servidor.');
+    } catch (e) {
+      if (e instanceof ConflictoReprogramacionError) {
+        setConflictosPreview(e.conflictos);
+        setErrorBloques(e.message);
+      } else {
+        setErrorBloques((e as Error).message ?? 'No se pudo conectar con el servidor.');
+      }
     } finally {
       setGuardandoBloques(false);
     }
@@ -1592,6 +1696,13 @@ export default function DetalleProyectoPage({
           <span className="text-gray-700 dark:text-[#8ab4cc] truncate max-w-[300px]">
             {proyecto.nombre}
           </span>
+          <button
+            type="button"
+            onClick={() => router.push(`/cronograma/${proyectoId}/historial`)}
+            className="ml-auto flex items-center gap-1 text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] hover:text-[#185FA5] dark:hover:text-[#5ba3d9]"
+          >
+            <IconHistory size={11} /> Ver historial
+          </button>
         </div>
 
         {/* Header del proyecto */}
@@ -1607,6 +1718,12 @@ export default function DetalleProyectoPage({
                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${estadoCfg.cls}`}>
                   {estadoCfg.label}
                 </span>
+                {/* HU-49: selector manual de estado */}
+                <CambiarEstadoMenu
+                  estadoActual={proyecto.estado as EstadoProyecto}
+                  proyectoCerrado={proyectoCerrado}
+                  onSeleccionar={(s) => setModalCambioEstadoAbierto(s)}
+                />
                 {proyecto.alertaFacturacion && (
                   <span className="flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full">
                     <IconAlertTriangle size={9} /> Alerta facturación
@@ -1866,12 +1983,21 @@ export default function DetalleProyectoPage({
                   >
                     Sustento documental →
                   </button>
-                  <button
-                    onClick={iniciarEdicionBloques}
-                    className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
-                  >
-                    Editar bloques →
-                  </button>
+                  {proyectoCerrado ? (
+                    <span
+                      className="text-[11px] text-gray-300 dark:text-white/20 cursor-not-allowed"
+                      title="Proyecto cerrado: las fechas no se pueden modificar"
+                    >
+                      Editar bloques →
+                    </span>
+                  ) : (
+                    <button
+                      onClick={iniciarEdicionBloques}
+                      className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                    >
+                      Editar bloques →
+                    </button>
+                  )}
                 </div>
               )
             ) : (
@@ -1959,6 +2085,34 @@ export default function DetalleProyectoPage({
                   {errorBloques}
                 </div>
               )}
+              {conflictosPreview && (
+                <div className="mb-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="font-semibold mb-1">Conflictos detectados:</p>
+                  {conflictosPreview.personales?.length > 0 && (
+                    <p>• {conflictosPreview.personales.length} personal(es) asignado(s) a otro proyecto en el rango</p>
+                  )}
+                  {conflictosPreview.equipos?.length > 0 && (
+                    <p>• {conflictosPreview.equipos.length} equipo(s) asignado(s) a otro proyecto en el rango</p>
+                  )}
+                  {conflictosPreview.ausencias?.length > 0 && (
+                    <p>• {conflictosPreview.ausencias.length} ausencia(s) aprobada(s) en el rango</p>
+                  )}
+                  <p className="mt-1">No se puede guardar la reprogramación hasta resolverlos.</p>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  Motivo de la reprogramación <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={motivoReprog}
+                  onChange={(e) => setMotivoReprog(e.target.value)}
+                  placeholder="Ej. Bloqueo de vías, solicitud del cliente"
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                />
+              </div>
 
               <div className="flex items-center justify-end gap-2">
                 <button
@@ -2405,6 +2559,30 @@ export default function DetalleProyectoPage({
           proyectoNombre={proyecto.nombre}
           onClose={() => setModalPersonal(false)}
           onAsignado={() => { cargarPersonal(); setModalPersonal(false); }}
+        />
+      )}
+
+      {/* HU-49: Modal de cambio manual de estado */}
+      {modalCambioEstadoAbierto && (
+        <ModalCambioEstado
+          estadoActual={proyecto.estado as EstadoProyecto}
+          estadoNuevo={modalCambioEstadoAbierto}
+          onClose={() => setModalCambioEstadoAbierto(null)}
+          onConfirmado={async (motivo) => {
+            try {
+              const actualizado = await cambiarEstadoProyecto(proyectoId, {
+                estado: modalCambioEstadoAbierto,
+                motivo,
+              });
+              setProyecto(actualizado);
+              setExitoBloques(`Estado actualizado a "${ESTADO_LABEL_MENU[modalCambioEstadoAbierto]}".`);
+              setModalCambioEstadoAbierto(null);
+              // refrescar consolidado
+              void cargarConsolidadoRef.current();
+            } catch (e) {
+              setErrorBloques((e as Error).message);
+            }
+          }}
         />
       )}
 
@@ -3292,5 +3470,122 @@ function CalendarioProyecto({ consolidado }: { consolidado: ProyectoConsolidado 
       fechaInicioProyecto={consolidado.fecha_inicio}
       fechaFinProyecto={consolidado.fecha_fin}
     />
+  );
+}
+
+// HU-49: Modal de cambio manual de estado con motivo obligatorio
+function ModalCambioEstado({
+  estadoActual,
+  estadoNuevo,
+  onClose,
+  onConfirmado,
+}: {
+  estadoActual: EstadoProyecto;
+  estadoNuevo: EstadoProyecto;
+  onClose: () => void;
+  onConfirmado: (motivo: string) => Promise<void> | void;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  const esCierre = estadoNuevo === 'cerrado';
+  const esReactiv = estadoActual === 'completado' && estadoNuevo === 'activo';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-center gap-2">
+            {esCierre ? <IconLockFilled size={14} className="text-slate-500" /> :
+             esReactiv ? <IconLockOpen size={14} className="text-blue-500" /> :
+             <IconArrowsRightLeft size={14} className="text-emerald-500" />}
+            <h3 className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Cambiar estado del proyecto
+            </h3>
+          </div>
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1">
+            <IconX size={16} />
+          </button>
+        </div>
+
+        <div className="p-4 space-y-3">
+          <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+            {esCierre && (
+              <>El proyecto pasará a estado <strong>Cerrado</strong> de forma definitiva. No podrá reactivarse.</>
+            )}
+            {esReactiv && (
+              <>El proyecto volverá a estado <strong>Activo</strong> (reprogramado). Se limpiará el puntaje de líder si ya estaba registrado.</>
+            )}
+            {!esCierre && !esReactiv && (
+              <>El proyecto cambiará de <strong>{ESTADO_LABEL_MENU[estadoActual]}</strong> a <strong>{ESTADO_LABEL_MENU[estadoNuevo]}</strong>.</>
+            )}
+          </p>
+
+          {error && (
+            <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+              Motivo del cambio <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder={
+                esCierre ? 'Ej. Proyecto finalizado y facturado'
+                : esReactiv ? 'Ej. Cliente requiere extender el alcance'
+                : 'Ej. Cambio de alcance, solicitud del cliente'
+              }
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] resize-none"
+            />
+            <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1">
+              Mínimo 5 caracteres. Quedará registrado en el historial del proyecto.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 p-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={guardando}
+            className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={guardando || motivo.trim().length < 5}
+            onClick={async () => {
+              setError('');
+              setGuardando(true);
+              try {
+                await onConfirmado(motivo.trim());
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setGuardando(false);
+              }
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50"
+          >
+            {guardando && <IconLoader2 size={12} className="animate-spin" />}
+            {esCierre ? 'Cerrar definitivamente' : esReactiv ? 'Reactivar' : 'Confirmar cambio'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

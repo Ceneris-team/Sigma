@@ -312,12 +312,18 @@ export default function CalendarioJornadasConsolidado({
                   </>
                 )}
 
-                {/* Descanso: fondo verde claro */}
+                {/* Descanso: fondo verde claro + centro verde oscuro */}
                 {esDescanso && (
-                  <span
-                    className={`absolute inset-0 ${COLORES.descanso.bg} border-2 ${COLORES.descanso.border}`}
-                    aria-hidden
-                  />
+                  <>
+                    <span
+                      className={`absolute inset-0 ${COLORES.descanso.bg} border-2 ${COLORES.descanso.border}`}
+                      aria-hidden
+                    />
+                    <span
+                      className={`absolute inset-[18%] rounded-md ${COLORES.descanso.centro} shadow-inner`}
+                      aria-hidden
+                    />
+                  </>
                 )}
 
                 {/* Día disponible del proyecto (sin asignar tipo) */}
@@ -345,6 +351,11 @@ export default function CalendarioJornadasConsolidado({
                   >
                     {dia}
                   </span>
+                )}
+
+                {/* Indicador de día con tipo (chip pequeño) para mejor visibilidad */}
+                {tipo && !esJornada && (
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 z-10 w-1.5 h-1.5 rounded-full bg-white shadow" />
                 )}
 
                 {/* Badge T/I si es bloque (no día) */}

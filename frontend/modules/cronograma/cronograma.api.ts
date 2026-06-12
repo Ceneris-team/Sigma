@@ -88,8 +88,9 @@ async function parseError(res: Response): Promise<string> {
 export async function fetchConsolidadoProyecto(
   proyectoId: string,
 ): Promise<ConsolidadoProyectoResponse> {
-  const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/cronograma-completo`, {
+  const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/cronograma-completo?_=${Date.now()}`, {
     credentials: 'include',
+    cache: 'no-store',
   });
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
