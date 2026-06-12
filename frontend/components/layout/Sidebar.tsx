@@ -176,7 +176,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -187,7 +189,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     if (href === '/cronograma/sedes') {
