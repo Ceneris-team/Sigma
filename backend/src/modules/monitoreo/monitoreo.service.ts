@@ -35,7 +35,7 @@ import { InformesService } from '../informes/informes.service';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import {
   plantillaFichaCampoPorAgente,
-  requiereFirmaMonitoristaPlantilla,
+  requiereFirmaMonitoristaEnFicha,
   type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import {
@@ -1497,7 +1497,10 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
-    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
+      plantilla,
+      this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
+    );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
@@ -1527,7 +1530,10 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
-    const requiereMonitorista = requiereFirmaMonitoristaPlantilla(plantilla);
+    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
+      plantilla,
+      this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
+    );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
     const roles = new Set(capturadas.map((f) => f.rol));
     if (sinColaborador && requiereMonitorista) {
@@ -1710,7 +1716,10 @@ export class MonitoreoService {
         cadenaPdfUrl: ficha.cadenaPdfUrl,
         cadenaPdfUpdatedAt: ficha.cadenaPdfUpdatedAt,
         plantillaFichaCampo: plantilla,
-        requiereFirmaMonitorista: requiereFirmaMonitoristaPlantilla(plantilla),
+        requiereFirmaMonitorista: requiereFirmaMonitoristaEnFicha(
+          plantilla,
+          this.colaboradorNoAplicaEnFicha(plantilla, datos),
+        ),
         colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
         monitoristaPersonalId,
@@ -1924,7 +1933,7 @@ export class MonitoreoService {
       dniFirmante: null,
     });
 
-    if (requiereFirmaMonitoristaPlantilla(plantillaPend)) {
+    if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
       pendientes.push({
         rolFirmante: 'monitorista',
         nombreFirmante: monitoristaNombre,

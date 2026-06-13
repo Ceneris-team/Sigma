@@ -4414,7 +4414,7 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH);
+    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, true);
   }
 
   /** Firmas con altura fija para no desbordar la hoja 3. */
@@ -4425,6 +4425,7 @@ export class CadenasCustodiaPdfService {
     maxBottom: number,
     fixedBlockH?: number,
     colaboradorNoAplica = false,
+    monitoristaNoAplica = false,
   ): number {
     const colW = USABLE_W / 3;
     const blockH = fixedBlockH ?? Math.min(95, Math.max(72, maxBottom - y - 4));
@@ -4442,9 +4443,9 @@ export class CadenasCustodiaPdfService {
       },
       {
         titulo: 'MONITORISTA',
-        noAplica: false,
-        nombre: monitorista?.nombre ?? d.monitorista,
-        url: monitorista?.firmaImagenUrl,
+        noAplica: monitoristaNoAplica,
+        nombre: monitoristaNoAplica ? 'NO APLICA' : (monitorista?.nombre ?? d.monitorista),
+        url: monitoristaNoAplica ? undefined : monitorista?.firmaImagenUrl,
       },
       {
         titulo: 'JEFE SSOMAC / SUPERVISOR',

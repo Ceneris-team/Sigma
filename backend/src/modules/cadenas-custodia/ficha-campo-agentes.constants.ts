@@ -24,11 +24,20 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'sonometria' ||
     plantilla === 'vibracion_mano_brazo' ||
     plantilla === 'vibracion_cuerpo_completo' ||
-    plantilla === 'factores_disergonomicos' ||
     plantilla === 'factores_psicosociales' ||
     plantilla === 'iluminacion' ||
     plantilla === 'radiacion_uv'
   );
+}
+
+/** En ficha de campo: si hay colaborador evaluado, factores disergonómicos no piden firma de monitorista. */
+export function requiereFirmaMonitoristaEnFicha(
+  plantilla: PlantillaFichaCampo | null,
+  sinColaborador: boolean,
+): boolean {
+  if (!plantilla) return false;
+  if (plantilla === 'factores_disergonomicos' && !sinColaborador) return false;
+  return requiereFirmaMonitoristaPlantilla(plantilla);
 }
 
 function normalizarNombreAgente(nombre: string): string {
