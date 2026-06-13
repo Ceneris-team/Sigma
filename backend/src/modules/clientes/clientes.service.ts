@@ -5,7 +5,7 @@ import {
   Inject,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, ilike, or } from 'drizzle-orm';
+import { eq, ilike, or, and } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../db/schema';
 import { clientes, proyectos } from '../../db/schema/proyectos';
@@ -42,7 +42,7 @@ export class ClientesService {
         updatedAt: clientes.updatedAt,
       })
       .from(clientes)
-      .where(conditions.reduce((a, b) => (a as any).and(b)))
+      .where(and(...conditions))
       .orderBy(clientes.razonSocial);
   }
 
@@ -69,7 +69,7 @@ export class ClientesService {
       })
       .from(clientes);
     const rows = conditions.length
-      ? await base.where(conditions.reduce((a, b) => (a as any).and(b)))
+      ? await base.where(and(...conditions))
       : await base;
     return rows.sort((a, b) => a.razonSocial.localeCompare(b.razonSocial, 'es'));
   }
