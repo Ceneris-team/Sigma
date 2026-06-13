@@ -28,7 +28,10 @@ const EMPRESA_BIOLOGICOS = 'San Martin Contratistas Generales';
 export class MonitoreoBiologicosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    tipoBiologico: 'superficie' | 'aire' = 'superficie',
+  ): Promise<{ codigoCadena: string }> {
     const [proy] = await this.db
       .select({ codigo: proyectos.codigo })
       .from(proyectos)
@@ -37,7 +40,7 @@ export class MonitoreoBiologicosService {
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
     const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `SU-${codigoProy}-`;
+    const prefijo = `${tipoBiologico === 'aire' ? 'AI' : 'SU'}-${codigoProy}-`;
     const existentes = await this.db
       .select({ codigo: fichasMonitoreo.codigoCadena })
       .from(fichasMonitoreo)
@@ -171,15 +174,20 @@ export class MonitoreoBiologicosService {
 
     const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
-    if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
-    }
-
     const datos = { ...(dto.datosAgente ?? {}), equipoNoAplica: true };
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
+    const tipoBiologico: 'superficie' | 'aire' = datos['tipoBiologico'] === 'aire' ? 'aire' : 'superficie';
+    const prefijoEsperado = tipoBiologico === 'aire' ? 'AI-' : 'SU-';
+
+    let codigoCadena = dto.codigoCadena?.trim() || '';
+    const esFichaNueva = !dto.fichaId;
+    if (
+      !codigoCadena ||
+      codigoCadena.length > 30 ||
+      (esFichaNueva && !codigoCadena.startsWith(prefijoEsperado))
+    ) {
+      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId, tipoBiologico)).codigoCadena;
+    }
 
     const valores = {
       proyectoId: dto.proyectoId,

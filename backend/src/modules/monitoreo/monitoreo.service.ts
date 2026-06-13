@@ -519,6 +519,7 @@ export class MonitoreoService {
       { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
       { header: 'Zona evaluada', key: 'zonaEvaluada', width: 28 },
       { header: 'Muestras biológicos', key: 'muestrasBiologicos', width: 48 },
+      { header: 'Muestras biológicos aire', key: 'muestrasBiologicosAire', width: 48 },
       { header: 'Ventilación', key: 'ventilacion', width: 36 },
       { header: 'Descripción ambiente', key: 'descripcionAmbiente', width: 36 },
       { header: 'Desinfección', key: 'detallesDesinfeccion', width: 36 },
@@ -832,6 +833,27 @@ export class MonitoreoService {
             .join(' | ')
         : '';
 
+      const muestrasBioAireRaw = datos['muestrasAire'];
+      const muestrasBiologicosAireTexto = Array.isArray(muestrasBioAireRaw)
+        ? muestrasBioAireRaw
+            .map((m) => {
+              const row = m as Record<string, unknown>;
+              const n = String(row['numero'] ?? '').padStart(2, '0');
+              const cant = row['cantidad'] ?? '';
+              const hora = row['hora'] ?? '';
+              const tipo = row['tipoMuestreo'] ?? '';
+              const cod = row['codigoMuestra'] ?? '';
+              const agentes: string[] = [];
+              if (row['mohos']) agentes.push('Mohos');
+              if (row['levaduras']) agentes.push('Levaduras');
+              if (row['aerobiosMesofilos']) agentes.push('Aerobios Mesófilos');
+              const ag = agentes.length ? ` [${agentes.join(', ')}]` : '';
+              return `${n}: cant ${cant} ${hora} ${tipo} ${cod}${ag}`.trim();
+            })
+            .filter((s) => s.replace(/^0\d: cant\s*---/, '').length > 4)
+            .join(' | ')
+        : '';
+
       sheet.addRow({
         seq,
         fechaCampo: r.fechaCampo,
@@ -868,6 +890,7 @@ export class MonitoreoService {
         extra: extraParts.length ? extraParts.join(' | ') : '—',
         zonaEvaluada: String(datos['zonaEvaluada'] ?? r.puntoMonitoreo ?? '—'),
         muestrasBiologicos: muestrasBiologicosTexto || '—',
+        muestrasBiologicosAire: muestrasBiologicosAireTexto || '—',
         ventilacion: String(datos['ventilacion'] ?? '—'),
         descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
         detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),

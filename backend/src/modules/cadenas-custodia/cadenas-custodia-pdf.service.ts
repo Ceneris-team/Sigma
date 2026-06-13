@@ -200,7 +200,18 @@ export interface FilaMuestraBiologicosPdf {
   salmonella: boolean;
 }
 
-export interface BiologicosFichaPdfData {
+export interface FilaMuestraBiologicosAirePdf {
+  numero: number;
+  cantidad: string;
+  hora: string;
+  tipoMuestreo: string;
+  codigoMuestra: string;
+  mohos: boolean;
+  levaduras: boolean;
+  aerobiosMesofilos: boolean;
+}
+
+export interface BiologicosFichaPdfDataBase {
   codigoDocumento: string;
   versionDocumento: string;
   fechaDocumento: string;
@@ -215,7 +226,6 @@ export interface BiologicosFichaPdfData {
   dni: string | null;
   nombreColaborador: string | null;
   colaboradorNoAplica: boolean;
-  muestras: FilaMuestraBiologicosPdf[];
   ventilacion: string;
   descripcionAmbiente: string;
   detallesDesinfeccion: string;
@@ -224,6 +234,14 @@ export interface BiologicosFichaPdfData {
   firmas: FirmaPdfData[];
   generadoEn: string;
   generadoPor?: string;
+}
+
+export interface BiologicosFichaPdfData extends BiologicosFichaPdfDataBase {
+  muestras: FilaMuestraBiologicosPdf[];
+}
+
+export interface BiologicosAireFichaPdfData extends BiologicosFichaPdfDataBase {
+  muestras: FilaMuestraBiologicosAirePdf[];
 }
 
 export interface MedidaTermicaPdf {
@@ -854,6 +872,23 @@ export class CadenasCustodiaPdfService {
         doc.on('error', reject);
 
         this._renderBiologicosPagina1(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async generarBiologicosAire(data: BiologicosAireFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderBiologicosAirePagina1(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
@@ -2028,6 +2063,148 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
+  private _renderBiologicosAirePagina1(doc: PDFKit.PDFDocument, d: BiologicosAireFichaPdfData) {
+    const pieReserve = 52;
+    const firmasReserve = 84;
+    const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'BIOLÓGICOS (Aire)',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3Clip(
+      doc,
+      y,
+      'ÁREA',
+      d.area ?? '—',
+      'ZONA EVALUADA',
+      d.zonaEvaluada ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
+    );
+    y = this._drawRow2Clip(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawTablaMuestrasBiologicosAire(doc, y, d.muestras);
+
+    const textRows: Array<{ label: string; value: string }> = [
+      { label: 'VENTILACIÓN', value: d.ventilacion },
+      {
+        label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN',
+        value: d.descripcionAmbiente,
+      },
+      {
+        label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)',
+        value: d.detallesDesinfeccion,
+      },
+      { label: 'OBSERVACIONES', value: d.observaciones },
+    ];
+    const maxYBeforeFirmas = bottomLimit - firmasReserve;
+    const remaining = Math.max(0, maxYBeforeFirmas - y);
+    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / textRows.length)));
+
+    for (const row of textRows) {
+      y = this._drawRow1Biologicos(doc, y, row.label, row.value, rowH);
+    }
+
+    y = this._drawFirmasBiologicos(doc, y, d, bottomLimit);
+    this._drawPieBiologicos(doc);
+  }
+
+  private _drawTablaMuestrasBiologicosAire(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    muestras: FilaMuestraBiologicosAirePdf[],
+  ): number {
+    const checkW = 32;
+    const widths = [22, 36, 40, 80, USABLE_W - 22 - 36 - 40 - 80 - checkW * 3, checkW, checkW, checkW];
+    const headers = [
+      'N°',
+      'CANTIDAD',
+      'HORA',
+      'TIPO DE MUESTREO',
+      'CÓDIGO DE LA MUESTRA',
+      'MOHOS',
+      'LEVADURAS',
+      'AEROBIOS MESÓFILOS',
+    ];
+    const headerH = 24;
+    const rowH = 20;
+    const filas = muestras.length >= 4 ? muestras.slice(0, 4) : [
+      ...muestras,
+      ...Array.from({ length: 4 - muestras.length }, (_, i) => ({
+        numero: muestras.length + i + 1,
+        cantidad: '---',
+        hora: '---',
+        tipoMuestreo: '---',
+        codigoMuestra: '---',
+        mohos: false,
+        levaduras: false,
+        aerobiosMesofilos: false,
+      })),
+    ];
+    const totalH = headerH + rowH * filas.length;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    filas.forEach((row) => {
+      const cells = [
+        String(row.numero).padStart(2, '0'),
+        row.cantidad || '---',
+        row.hora || '---',
+        row.tipoMuestreo || '---',
+        row.codigoMuestra || '---',
+        '',
+        '',
+        '',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.font('Helvetica').fontSize(6);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        if (i === 5) {
+          if (row.mohos) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else if (i === 6) {
+          if (row.levaduras) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else if (i === 7) {
+          if (row.aerobiosMesofilos) this._drawCheckCelda(doc, x, y, widths[i], rowH);
+          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+        } else {
+          doc.text(c, x + 2, y + 6, {
+            width: widths[i] - 4,
+            align: i === 0 ? 'center' : 'left',
+            lineBreak: false,
+          });
+        }
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y;
+  }
+
   private _drawCheckCelda(
     doc: PDFKit.PDFDocument,
     x: number,
@@ -2035,9 +2212,17 @@ export class CadenasCustodiaPdfService {
     width: number,
     height: number,
   ) {
-    doc.font('ZapfDingbats').fontSize(9);
-    doc.text('3', x + 2, y + (height - 9) / 2, { width: width - 4, align: 'center', lineBreak: false });
-    doc.font('Helvetica').fontSize(6);
+    const size = Math.min(width, height) * 0.55;
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    doc.save();
+    doc.strokeColor(COLORS.text).lineWidth(1).lineCap('round').lineJoin('round');
+    doc
+      .moveTo(cx - size * 0.45, cy)
+      .lineTo(cx - size * 0.1, cy + size * 0.35)
+      .lineTo(cx + size * 0.45, cy - size * 0.35)
+      .stroke();
+    doc.restore();
   }
 
   private _drawRow3Clip(
@@ -2106,7 +2291,7 @@ export class CadenasCustodiaPdfService {
   private _drawFirmasBiologicos(
     doc: PDFKit.PDFDocument,
     y: number,
-    d: BiologicosFichaPdfData,
+    d: BiologicosFichaPdfDataBase,
     maxBottom: number,
   ): number {
     y += 6;
@@ -2196,6 +2381,7 @@ export class CadenasCustodiaPdfService {
     doc.font('Helvetica').fontSize(6);
     doc.text('Pág. 1 de 1', PAGE.margin, PAGE.h - PAGE.margin - 6, {
       width: USABLE_W,
+      height: 10,
       align: 'right',
       lineBreak: false,
     });

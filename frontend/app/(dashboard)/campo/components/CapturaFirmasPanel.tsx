@@ -271,8 +271,33 @@ export function CapturaFirmasPanel({
           {error}
         </div>
       )}
-      <div className={`grid grid-cols-1 ${gridCols} gap-5 mb-6 items-stretch`}>
-        <div className="flex flex-col h-full">
+      {requiereMonitorista &&
+        (contexto.monitoristasProyecto?.length ?? 0) > 0 &&
+        !monitoristaCapturada && (
+          <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
+            Monitorista del proyecto (Reportes de Campo)
+            <select
+              value={monitoristaPersonalId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setMonitoristaPersonalId(id);
+                const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
+                if (m) setNombreMonitorista(m.nombreCompleto);
+              }}
+              className={inputNombreCls}
+            >
+              <option value="">Seleccione monitorista…</option>
+              {contexto.monitoristasProyecto!.map((m) => (
+                <option key={m.personalId} value={m.personalId}>
+                  {m.nombreCompleto}
+                  {m.dni ? ` · DNI ${m.dni}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      <div className={`grid grid-cols-1 ${gridCols} gap-5 mb-6`}>
+        <div className="flex flex-col h-full min-h-[320px]">
           {esColaboradorNoAplica ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-slate-900/30 p-4 min-h-[320px] justify-center">
               <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 text-center">
@@ -327,7 +352,7 @@ export function CapturaFirmasPanel({
         </div>
 
         {requiereMonitorista && (
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full min-h-[320px]">
             {monitoristaCapturada && monitorista?.firmaImagenUrl ? (
               <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
                 <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
@@ -345,29 +370,6 @@ export function CapturaFirmasPanel({
               </div>
             ) : (
               <>
-                {(contexto.monitoristasProyecto?.length ?? 0) > 0 && (
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-2">
-                    Monitorista del proyecto (Reportes de Campo)
-                    <select
-                      value={monitoristaPersonalId}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        setMonitoristaPersonalId(id);
-                        const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
-                        if (m) setNombreMonitorista(m.nombreCompleto);
-                      }}
-                      className={inputNombreCls}
-                    >
-                      <option value="">Seleccione monitorista…</option>
-                      {contexto.monitoristasProyecto!.map((m) => (
-                        <option key={m.personalId} value={m.personalId}>
-                          {m.nombreCompleto}
-                          {m.dni ? ` · DNI ${m.dni}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
                 <div className="flex-1">
                   <SignaturePad
                     label="Firma: Monitorista"
@@ -396,7 +398,7 @@ export function CapturaFirmasPanel({
           </div>
         )}
 
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full min-h-[320px]">
           {somaCapturada && soma?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">

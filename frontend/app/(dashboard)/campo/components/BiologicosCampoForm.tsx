@@ -38,6 +38,18 @@ interface MuestraRow {
   salmonella: boolean;
 }
 
+interface MuestraAireRow {
+  cantidad: string;
+  hora: string;
+  tipoMuestreo: string;
+  codigoMuestra: string;
+  mohos: boolean;
+  levaduras: boolean;
+  aerobiosMesofilos: boolean;
+}
+
+type TipoBiologico = 'superficie' | 'aire';
+
 function filasMuestraVacias(): MuestraRow[] {
   return Array.from({ length: MAX_MUESTRAS }, () => ({
     cantidad: '',
@@ -46,6 +58,18 @@ function filasMuestraVacias(): MuestraRow[] {
     codigoMuestra: '',
     eColi: false,
     salmonella: false,
+  }));
+}
+
+function filasMuestraAireVacias(): MuestraAireRow[] {
+  return Array.from({ length: MAX_MUESTRAS }, () => ({
+    cantidad: '',
+    hora: '',
+    tipoMuestreo: '',
+    codigoMuestra: '',
+    mohos: false,
+    levaduras: false,
+    aerobiosMesofilos: false,
   }));
 }
 
@@ -76,7 +100,9 @@ export function BiologicosCampoForm() {
   const [nombre, setNombre] = useState('');
   const [puesto, setPuesto] = useState('');
   const [personalId, setPersonalId] = useState('');
+  const [tipoBiologico, setTipoBiologico] = useState<TipoBiologico>('superficie');
   const [muestras, setMuestras] = useState<MuestraRow[]>(() => filasMuestraVacias());
+  const [muestrasAire, setMuestrasAire] = useState<MuestraAireRow[]>(() => filasMuestraAireVacias());
   const [ventilacion, setVentilacion] = useState('');
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [detallesDesinfeccion, setDetallesDesinfeccion] = useState('');
@@ -84,6 +110,10 @@ export function BiologicosCampoForm() {
 
   const actualizarMuestra = (idx: number, campo: keyof MuestraRow, valor: string | boolean) => {
     setMuestras((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
+  };
+
+  const actualizarMuestraAire = (idx: number, campo: keyof MuestraAireRow, valor: string | boolean) => {
+    setMuestrasAire((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
   const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
@@ -149,19 +179,36 @@ export function BiologicosCampoForm() {
       notasCampo: observaciones || undefined,
       datosAgente: {
         empresa: EMPRESA_DEFAULT,
+        tipoBiologico,
         colaboradorNoAplica,
         area: area || undefined,
         zonaEvaluada: zonaEvaluada || undefined,
         horarioTrabajo: horarioTrabajo.trim() || '—',
-        muestras: muestras.map((m, i) => ({
-          numero: i + 1,
-          cantidad: textoOpcional(m.cantidad),
-          hora: m.hora.trim() ? m.hora.slice(0, 5) : CAMPO_VACIO,
-          tipoMuestreo: textoOpcional(m.tipoMuestreo),
-          codigoMuestra: textoOpcional(m.codigoMuestra),
-          eColi: m.eColi,
-          salmonella: m.salmonella,
-        })),
+        muestras:
+          tipoBiologico === 'superficie'
+            ? muestras.map((m, i) => ({
+                numero: i + 1,
+                cantidad: textoOpcional(m.cantidad),
+                hora: m.hora.trim() ? m.hora.slice(0, 5) : CAMPO_VACIO,
+                tipoMuestreo: textoOpcional(m.tipoMuestreo),
+                codigoMuestra: textoOpcional(m.codigoMuestra),
+                eColi: m.eColi,
+                salmonella: m.salmonella,
+              }))
+            : [],
+        muestrasAire:
+          tipoBiologico === 'aire'
+            ? muestrasAire.map((m, i) => ({
+                numero: i + 1,
+                cantidad: textoOpcional(m.cantidad),
+                hora: m.hora.trim() ? m.hora.slice(0, 5) : CAMPO_VACIO,
+                tipoMuestreo: textoOpcional(m.tipoMuestreo),
+                codigoMuestra: textoOpcional(m.codigoMuestra),
+                mohos: m.mohos,
+                levaduras: m.levaduras,
+                aerobiosMesofilos: m.aerobiosMesofilos,
+              }))
+            : [],
         ventilacion: ventilacion || undefined,
         descripcionAmbiente: descripcionAmbiente || undefined,
         detallesDesinfeccion: detallesDesinfeccion || undefined,
@@ -219,11 +266,41 @@ export function BiologicosCampoForm() {
         </Link>
         <div>
           <h1 className="text-lg font-bold text-[#0B2341] dark:text-white">
-            Biológicos (Superficie)
+            Biológicos ({tipoBiologico === 'aire' ? 'Aire' : 'Superficie'})
           </h1>
-          <p className="text-[11px] text-gray-500">Ficha de campo GLO-PY-PR-01-F-12</p>
+          <p className="text-[11px] text-gray-500">
+            Ficha de campo {tipoBiologico === 'aire' ? 'GLO-PY-PR-01-F-13' : 'GLO-PY-PR-01-F-12'}
+          </p>
         </div>
       </div>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de biológico</h2>
+        <div className="flex flex-wrap gap-4">
+          {(['superficie', 'aire'] as const).map((tipo) => (
+            <label
+              key={tipo}
+              className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+                fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
+              } ${
+                tipoBiologico === tipo
+                  ? 'border-[#0B2341] bg-[#0B2341]/5 dark:bg-white/5'
+                  : 'border-black/[0.1] dark:border-white/[0.08]'
+              }`}
+            >
+              <input
+                type="radio"
+                name="tipoBiologico"
+                value={tipo}
+                checked={tipoBiologico === tipo}
+                disabled={Boolean(fichaId)}
+                onChange={() => setTipoBiologico(tipo)}
+              />
+              Biológico ({tipo === 'aire' ? 'Aire' : 'Superficie'})
+            </label>
+          ))}
+        </div>
+      </section>
 
       {error && (
         <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg px-4 py-2">
@@ -338,51 +415,103 @@ export function BiologicosCampoForm() {
         )}
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
-          Identificación de muestra / Biológicos superficie
-        </h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] text-[11px] border-collapse">
-            <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
-                <th className="p-2 border w-10">N°</th>
-                <th className="p-2 border w-20">Cantidad</th>
-                <th className="p-2 border w-24">Hora</th>
-                <th className="p-2 border">Tipo de muestreo</th>
-                <th className="p-2 border">Código de la muestra</th>
-                <th className="p-2 border w-16 text-center">E. Coli</th>
-                <th className="p-2 border w-20 text-center">Salmonella</th>
-              </tr>
-            </thead>
-            <tbody>
-              {muestras.map((m, idx) => (
-                <tr key={idx}>
-                  <td className="p-2 border text-center font-semibold">{String(idx + 1).padStart(2, '0')}</td>
-                  <td className="p-1 border">
-                    <input value={m.cantidad} onChange={(e) => actualizarMuestra(idx, 'cantidad', e.target.value)} placeholder="01" className={inputCls} />
-                  </td>
-                  <td className="p-1 border">
-                    <input type="time" value={m.hora} onChange={(e) => actualizarMuestra(idx, 'hora', e.target.value)} className={inputCls} />
-                  </td>
-                  <td className="p-1 border">
-                    <input value={m.tipoMuestreo} onChange={(e) => actualizarMuestra(idx, 'tipoMuestreo', e.target.value)} placeholder="superficie inerte irregular" className={inputCls} />
-                  </td>
-                  <td className="p-1 border">
-                    <input value={m.codigoMuestra} onChange={(e) => actualizarMuestra(idx, 'codigoMuestra', e.target.value)} className={inputCls} />
-                  </td>
-                  <td className="p-1 border text-center">
-                    <input type="checkbox" checked={m.eColi} onChange={(e) => actualizarMuestra(idx, 'eColi', e.target.checked)} className="h-4 w-4" />
-                  </td>
-                  <td className="p-1 border text-center">
-                    <input type="checkbox" checked={m.salmonella} onChange={(e) => actualizarMuestra(idx, 'salmonella', e.target.checked)} className="h-4 w-4" />
-                  </td>
+      {tipoBiologico === 'superficie' ? (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+            Identificación de muestra / Biológicos superficie
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] text-[11px] border-collapse">
+              <thead>
+                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                  <th className="p-2 border w-10">N°</th>
+                  <th className="p-2 border w-20">Cantidad</th>
+                  <th className="p-2 border w-24">Hora</th>
+                  <th className="p-2 border">Tipo de muestreo</th>
+                  <th className="p-2 border">Código de la muestra</th>
+                  <th className="p-2 border w-16 text-center">E. Coli</th>
+                  <th className="p-2 border w-20 text-center">Salmonella</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {muestras.map((m, idx) => (
+                  <tr key={idx}>
+                    <td className="p-2 border text-center font-semibold">{String(idx + 1).padStart(2, '0')}</td>
+                    <td className="p-1 border">
+                      <input value={m.cantidad} onChange={(e) => actualizarMuestra(idx, 'cantidad', e.target.value)} placeholder="01" className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input type="time" value={m.hora} onChange={(e) => actualizarMuestra(idx, 'hora', e.target.value)} className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input value={m.tipoMuestreo} onChange={(e) => actualizarMuestra(idx, 'tipoMuestreo', e.target.value)} placeholder="superficie inerte irregular" className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input value={m.codigoMuestra} onChange={(e) => actualizarMuestra(idx, 'codigoMuestra', e.target.value)} className={inputCls} />
+                    </td>
+                    <td className="p-1 border text-center">
+                      <input type="checkbox" checked={m.eColi} onChange={(e) => actualizarMuestra(idx, 'eColi', e.target.checked)} className="h-4 w-4" />
+                    </td>
+                    <td className="p-1 border text-center">
+                      <input type="checkbox" checked={m.salmonella} onChange={(e) => actualizarMuestra(idx, 'salmonella', e.target.checked)} className="h-4 w-4" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+            Identificación de muestra / Biológicos aire
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-[11px] border-collapse">
+              <thead>
+                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                  <th className="p-2 border w-10">N°</th>
+                  <th className="p-2 border w-20">Cantidad</th>
+                  <th className="p-2 border w-24">Hora</th>
+                  <th className="p-2 border">Tipo de muestreo</th>
+                  <th className="p-2 border">Código de la muestra</th>
+                  <th className="p-2 border w-20 text-center">Mohos</th>
+                  <th className="p-2 border w-20 text-center">Levaduras</th>
+                  <th className="p-2 border w-24 text-center">Aerobios Mesófilos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {muestrasAire.map((m, idx) => (
+                  <tr key={idx}>
+                    <td className="p-2 border text-center font-semibold">{String(idx + 1).padStart(2, '0')}</td>
+                    <td className="p-1 border">
+                      <input value={m.cantidad} onChange={(e) => actualizarMuestraAire(idx, 'cantidad', e.target.value)} placeholder="01" className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input type="time" value={m.hora} onChange={(e) => actualizarMuestraAire(idx, 'hora', e.target.value)} className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input value={m.tipoMuestreo} onChange={(e) => actualizarMuestraAire(idx, 'tipoMuestreo', e.target.value)} placeholder="ambiental" className={inputCls} />
+                    </td>
+                    <td className="p-1 border">
+                      <input value={m.codigoMuestra} onChange={(e) => actualizarMuestraAire(idx, 'codigoMuestra', e.target.value)} className={inputCls} />
+                    </td>
+                    <td className="p-1 border text-center">
+                      <input type="checkbox" checked={m.mohos} onChange={(e) => actualizarMuestraAire(idx, 'mohos', e.target.checked)} className="h-4 w-4" />
+                    </td>
+                    <td className="p-1 border text-center">
+                      <input type="checkbox" checked={m.levaduras} onChange={(e) => actualizarMuestraAire(idx, 'levaduras', e.target.checked)} className="h-4 w-4" />
+                    </td>
+                    <td className="p-1 border text-center">
+                      <input type="checkbox" checked={m.aerobiosMesofilos} onChange={(e) => actualizarMuestraAire(idx, 'aerobiosMesofilos', e.target.checked)} className="h-4 w-4" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Ambiente y desinfección</h2>
