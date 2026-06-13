@@ -20,6 +20,7 @@ export interface DniTrabajadorResult {
 
 interface DniTrabajadorBuscadorProps {
   proyectoId: string;
+  fechaCampo?: string;
   dni: string;
   onDniChange: (dni: string) => void;
   onSeleccionar: (persona: DniTrabajadorResult) => void;
@@ -32,6 +33,7 @@ interface DniTrabajadorBuscadorProps {
 
 export function DniTrabajadorBuscador({
   proyectoId,
+  fechaCampo,
   dni,
   onDniChange,
   onSeleccionar,
@@ -52,13 +54,14 @@ export function DniTrabajadorBuscador({
     const timer = window.setTimeout(() => {
       setCargandoLista(true);
       const qs = new URLSearchParams({ q: dni.trim(), proyecto_id: proyectoId });
+      if (fechaCampo?.trim()) qs.set('fecha_campo', fechaCampo.trim());
       void apiFetch<DniTrabajadorResult[]>(`/monitoreo/personal/buscar?${qs}`)
         .then(setSugerencias)
         .catch(() => setSugerencias([]))
         .finally(() => setCargandoLista(false));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [dni, listaAbierta, proyectoId]);
+  }, [dni, listaAbierta, proyectoId, fechaCampo]);
 
   return (
     <div className="sm:col-span-2">

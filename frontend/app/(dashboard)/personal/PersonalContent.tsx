@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { fetchPersonalList, fetchSedes, fetchResumen, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
 import { nombrePersonalDisplay, inicialesPersonal } from '@/modules/personal/format';
+import { useDebounce } from '@/lib/use-debounce';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
 import PersonalDetailDrawer from '@/components/personal/PersonalDetailDrawer';
 import {
@@ -210,16 +211,18 @@ export default function PersonalContent() {
     void load();
   }, [filtroDisp, filtroSede]);
 
-  // Filtro local por búsqueda de texto
+  // Filtro local por búsqueda de texto (con debounce para no recalcular en cada tecla)
+  const busquedaDebounced = useDebounce(busqueda, 250);
+
   const displayed = useMemo(() => {
-    if (!busqueda.trim()) return personal;
-    const q = busqueda.toLowerCase();
+    if (!busquedaDebounced.trim()) return personal;
+    const q = busquedaDebounced.toLowerCase();
     return personal.filter(w =>
       nombrePersonalDisplay(w).toLowerCase().includes(q) ||
       w.cargo?.toLowerCase().includes(q) ||
       w.dni?.toLowerCase().includes(q),
     );
-  }, [personal, busqueda]);
+  }, [personal, busquedaDebounced]);
 
 
   const totalPages  = Math.max(1, Math.ceil(displayed.length / ITEMS_PER_PAGE));

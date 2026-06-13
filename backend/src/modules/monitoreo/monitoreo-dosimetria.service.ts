@@ -18,6 +18,7 @@ import { certificadosCalibracion, equipos, proyectoEquipos, tiposEquipo } from '
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
@@ -273,6 +274,13 @@ export class MonitoreoDosimetriaService {
   }
 
   async guardar(dto: GuardarFichaDosimetriaDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
 

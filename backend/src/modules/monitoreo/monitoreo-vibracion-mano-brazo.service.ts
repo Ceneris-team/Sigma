@@ -18,6 +18,7 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion-mano-brazo.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_VIBRACION = 'Vibración Mano Brazo';
@@ -210,6 +211,13 @@ export class MonitoreoVibracionManoBrazoService {
   }
 
   async guardar(dto: GuardarFichaVibracionManoBrazoDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);

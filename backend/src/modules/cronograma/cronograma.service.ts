@@ -2102,7 +2102,7 @@ export class CronogramaService {
         clienteId: proyectos.clienteId,
       })
       .from(proyectos)
-      .where(conditions.reduce((a, b) => (a as any).and(b)))
+      .where(and(...conditions))
       .orderBy(proyectos.fechaInicio);
 
     if (proyectosRaw.length === 0) {

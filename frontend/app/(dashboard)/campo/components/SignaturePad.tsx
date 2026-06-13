@@ -125,7 +125,7 @@ export function SignaturePad({
 
   return (
     <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] p-4 shadow-sm">
-      <p className="text-sm font-semibold text-gray-800 dark:text-[#8ab4cc] mb-3 flex items-center gap-2">
+      <p className="text-sm font-semibold text-gray-800 dark:text-[#8ab4cc] mb-3 flex items-center gap-2 min-h-[2.5rem]">
         {icon ? <span aria-hidden>{icon}</span> : null}
         {label}
       </p>

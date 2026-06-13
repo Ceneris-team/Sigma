@@ -18,6 +18,7 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const EMPRESA_GASES = 'San Martin Contratistas Generales';
@@ -259,6 +260,13 @@ export class MonitoreoGasesService {
   }
 
   async guardar(dto: GuardarFichaGasesDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
