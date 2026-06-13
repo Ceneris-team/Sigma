@@ -41,6 +41,7 @@ import {
 import CalendarioJornadasConsolidado, {
   type EventoCalendarioConsolidado,
 } from '@/components/cronograma/CalendarioJornadasConsolidado';
+import { useDebounce } from '@/lib/use-debounce';
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
@@ -560,8 +561,10 @@ export default function DetalleProyectoPage({
       .finally(() => setLoadingPersonal(false));
   }, [proyectoId]);
 
+  const busquedaPersonalDebounced = useDebounce(busquedaPersonal, 250);
+
   const personalFiltrado = useMemo(() => {
-    const q = busquedaPersonal.toLowerCase().trim();
+    const q = busquedaPersonalDebounced.toLowerCase().trim();
     if (!q) return personalAsignado;
     return personalAsignado.filter(
       (p) =>
@@ -571,7 +574,7 @@ export default function DetalleProyectoPage({
         (p.cargo?.toLowerCase().includes(q) ?? false) ||
         (p.rolEnProyecto?.toLowerCase().includes(q) ?? false),
     );
-  }, [personalAsignado, busquedaPersonal]);
+  }, [personalAsignado, busquedaPersonalDebounced]);
 
   const handleDesignarEncargado = async (personalId: string) => {
     setGuardandoEncargado(true);
@@ -2083,6 +2086,28 @@ export default function DetalleProyectoPage({
             </button>
           </div>
         )}
+
+        {/* ── Headcounts del proyecto (padrón del cliente, importado desde Excel) ── */}
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={() => router.push(`/cronograma/${proyectoId}/headcounts`)}
+            className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] hover:border-[#185FA5] dark:hover:border-[#5ba3d9] hover:shadow-sm transition-all"
+          >
+            <div className="flex items-center gap-3">
+              <IconUsers size={15} className="text-[#185FA5] dark:text-[#5ba3d9]" />
+              <div className="text-left">
+                <p className="text-[12.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                  Ver headcount del proyecto
+                </p>
+                <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95]">
+                  Padrón de personal del cliente importado desde Excel (áreas, contratos, frentes, guardias)
+                </p>
+              </div>
+            </div>
+            <IconChevronRight size={14} className="text-gray-400" />
+          </button>
+        </div>
 
         {/* ── Recursos ────────────────────────────────────────────────────── */}
         <div className="mb-5">
