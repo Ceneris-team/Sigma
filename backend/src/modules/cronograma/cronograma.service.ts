@@ -79,6 +79,12 @@ export class CronogramaService {
     return format(date, 'yyyy-MM-dd');
   }
 
+  /** Normaliza una fecha devuelta por Drizzle (string o Date) a 'YYYY-MM-DD'. */
+  private normalizeFecha(fecha: string | Date): string {
+    if (typeof fecha === 'string') return fecha;
+    return this.toDateStr(fecha);
+  }
+
   private calcularAlertaFacturacion(fechaFin: string): boolean {
     // Alerta si fecha_fin SUPERA el 7 de diciembre (desde el 8 en adelante).
     const [, month, day] = fechaFin.split('-').map(Number);
@@ -209,7 +215,7 @@ export class CronogramaService {
             inArray(cronogramaDias.fecha, fechas),
           ),
         );
-      const setExistentes = new Set(existentes.map((e) => String(e.fecha)));
+      const setExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
       const fechasNuevas = fechas.filter((f) => !setExistentes.has(f));
 
       if (fechasNuevas.length > 0) {
@@ -1086,7 +1092,7 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
     const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
     const fechasNuevas     = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
@@ -1322,7 +1328,7 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
     const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
@@ -1558,7 +1564,7 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
     const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
@@ -1798,7 +1804,7 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
     const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
@@ -2080,7 +2086,7 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => e.fecha));
+    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
     const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
@@ -2292,6 +2298,10 @@ export class CronogramaService {
     });
 
     // Días individuales con regimen
+    // Orden: 1) fecha asc, 2) createdAt DESC (manuales más recientes primero),
+    //        3) id asc (tiebreaker determinista)
+    // Esto garantiza que en el dedup, cuando hay 2 filas para la misma fecha
+    // (una automática y una manual), la manual gana porque llega primero al Map.
     const diasRaw = await db
       .select({
         dia: cronogramaDias,
@@ -2303,28 +2313,32 @@ export class CronogramaService {
         eq(cronogramaDias.regimenId, regimenesLaborales.id),
       )
       .where(eq(cronogramaDias.proyectoId, proyectoId))
-      .orderBy(cronogramaDias.fecha);
+      .orderBy(cronogramaDias.fecha, desc(cronogramaDias.createdAt), cronogramaDias.id);
 
-    // HU-49 fix: dedup por fecha — en teoria solo debe haber 1 fila por fecha
-    // (gracias a poblarDiasDesdeBloques mejorado), pero por defensa adicional
-    // y posibles migraciones, consolidamos a 1 fila por fecha priorizando
-    // los días MANUALES (registradosPor !== null) sobre los AUTOMÁTICOS.
-    // Empate: conservar el primero encontrado.
+    // HU-49 fix: dedup por (fecha, tipo_dia) — permite múltiples tipos en la
+    // misma fecha (traslado + campo, etc.) pero elimina duplicados exactos del
+    // mismo tipo en la misma fecha. Prioriza los días MANUALES
+    // (registradosPor !== null) sobre los AUTOMÁTICOS del mismo tipo.
+    // Tiebreaker: gracias al orderBy createdAt DESC, los manuales (insertados
+    // después) llegan primero al Map y ganan automáticamente.
     const mapaDiasUnicos = new Map<string, (typeof diasRaw)[number]>();
     for (const row of diasRaw) {
-      const fecha = String(row.dia.fecha);
+      const fecha = this.normalizeFecha(row.dia.fecha);
+      const tipo = row.dia.tipoDia;
+      const clave = `${fecha}#${tipo}`;
       const esManual = row.dia.registradoPor !== null;
-      const existente = mapaDiasUnicos.get(fecha);
+      const existente = mapaDiasUnicos.get(clave);
       if (!existente) {
-        mapaDiasUnicos.set(fecha, row);
+        mapaDiasUnicos.set(clave, row);
         continue;
       }
       const existenteEsManual = existente.dia.registradoPor !== null;
       // Si el actual es manual y el existente NO, gana el actual.
       if (esManual && !existenteEsManual) {
-        mapaDiasUnicos.set(fecha, row);
+        mapaDiasUnicos.set(clave, row);
       }
-      // Si ambos son manuales o ambos son automáticos, conservar el primero.
+      // Si ambos son manuales o ambos son automáticos, conservar el primero
+      // (que gracias al orderBy createdAt DESC será el más reciente).
     }
 
     const dias: DiaConsolidado[] = Array.from(mapaDiasUnicos.values()).map((r) => ({
