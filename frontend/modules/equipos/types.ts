@@ -14,13 +14,10 @@ export type EstadoOperatividad =
   | 'pendiente_revision';
 
 export type TipoUbicacion =
-  | 'OFICINA'
-  | 'LABORATORIO'
-  | 'ALMACEN'
-  | 'PLANTA'
-  | 'CAMPO'
-  | 'CLIENTE'
-  | 'REMOTO';
+  | 'en_oficina'
+  | 'asignado_proyecto'
+  | 'en_mantenimiento'
+  | 'extraviado';
 
 export interface TipoEquipo {
   id: string;

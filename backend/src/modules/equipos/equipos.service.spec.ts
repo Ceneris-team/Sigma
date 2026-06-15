@@ -29,7 +29,7 @@ const equipoRow = {
   marca: 'Svantek',
   estadoCalibracion: 'vigente',
   estadoOperatividad: 'operativo',
-  ubicacion: 'OFICINA',
+  ubicacion: 'en_oficina',
   activo: true,
 };
 

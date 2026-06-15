@@ -45,7 +45,9 @@ import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 // import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
 /** Usuario admin en BD (temporal hasta usar req.user.sub con JWT) */
-const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
+// FIX: UUID anterior no existía en BD. Usamos el ID de jos (cjjosmer@gmail.com)
+// que es el usuario principal del sistema según el dump SQL.
+const USUARIO_SISTEMA_ID = '57ac6c89-32d9-42de-9398-f8a563d26ef3';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 
@@ -212,7 +214,6 @@ export class EquiposController {
 // Registrar en EquiposModule:
 //   controllers: [EquiposController, ProyectoEquiposController]
 
-@Public()
 @Controller('proyectos/:proyectoId/equipos')
 export class ProyectoEquiposController {
   constructor(private readonly equiposService: EquiposService) {}
@@ -224,6 +225,7 @@ export class ProyectoEquiposController {
    * GET /proyectos/:proyectoId/equipos/disponibles
    */
   @Get('disponibles')
+  @UseGuards(JwtAuthGuard)
   // @RequierePermiso('proyectos', 'ver')
   listarDisponibles(
     @Param('proyectoId') proyectoId: string,
@@ -243,13 +245,13 @@ export class ProyectoEquiposController {
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard)
   // @RequierePermiso('proyectos', 'asignar_recursos')
   asignar(
     @Param('proyectoId') proyectoId: string,
     @Body() dto: AsignarEquiposDto,
     @Request() req: any,
   ) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
     const usuarioId = req?.user?.sub ?? USUARIO_SISTEMA_ID;
     return this.equiposService.asignarEquipos(proyectoId, dto, usuarioId);
   }
@@ -260,6 +262,7 @@ export class ProyectoEquiposController {
    * GET /proyectos/:proyectoId/equipos
    */
   @Get()
+  @UseGuards(JwtAuthGuard)
   // @RequierePermiso('proyectos', 'ver')
   listarAsignados(@Param('proyectoId') proyectoId: string) {
     return this.equiposService.listarAsignadosAlProyecto(proyectoId);

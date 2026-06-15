@@ -18,7 +18,7 @@ export const tipoBloqueCronograma = pgEnum("tipo_bloque_cronograma", ['traslado'
 export const tipoCambioProyecto = pgEnum("tipo_cambio_proyecto", ['edicion_basica', 'reprogramacion'])
 export const tipoDiaCronograma = pgEnum("tipo_dia_cronograma", ['campo', 'traslado', 'induccion', 'gabinete', 'descanso'])
 export const tipoInforme = pgEnum("tipo_informe", ['tecnico_campo', 'reporte_mensual'])
-export const ubicacionEquipo = pgEnum("ubicacion_equipo", ['OFICINA', 'LABORATORIO', 'ALMACEN', 'PLANTA', 'CAMPO', 'CLIENTE', 'REMOTO'])
+export const ubicacionEquipo = pgEnum("ubicacion_equipo", ['en_oficina', 'asignado_proyecto', 'en_mantenimiento', 'extraviado'])
 
 
 export const roles = pgTable("roles", {
@@ -359,7 +359,7 @@ export const equipos = pgTable("equipos", {
 	estadoCalibracion: estadoCalibracion("estado_calibracion").default('sin_certificado').notNull(),
 	fechaProximaCalibracion: date("fecha_proxima_calibracion"),
 	estadoOperatividad: estadoOperatividad("estado_operatividad").default('operativo').notNull(),
-	ubicacion: ubicacionEquipo().default('OFICINA').notNull(),
+	ubicacion: ubicacionEquipo().default('en_oficina').notNull(),
 	proyectoAsignadoId: uuid("proyecto_asignado_id"),
 	fechaRetornoEstimada: date("fecha_retorno_estimada"),
 	activo: boolean().default(true).notNull(),
