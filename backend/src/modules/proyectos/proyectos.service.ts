@@ -12,6 +12,7 @@ import { CreateProyectoDto } from './dto/create-proyecto.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
 import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
+import { ChangeEstadoProyectoDto, EstadoProyecto } from './dto/change-estado-proyecto.dto';
 import {
   ProyectoResponseDto,
   ProyectoListItemDto,
@@ -28,6 +29,8 @@ import {
   proyectoPersonal,
   agentesMonitoreo,
   proyectoMetasMonitoreo,
+  cronogramaBloques,
+  cronogramaDias,
 } from '../../db/schema/proyectos';
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
 import { personal, usuarios } from '../../db/schema/auth';
@@ -1415,5 +1418,222 @@ export class ProyectosService {
       createdAt: proyecto.createdAt,
       updatedAt: proyecto.updatedAt,
     };
+  }
+
+  // ─── HU-49: Cambio manual de estado con motivo ─────────────────────────────
+
+  /**
+   * Matriz de transiciones permitidas:
+   *  - en_planificacion → activo
+   *  - activo → reprogramado
+   *  - activo | reprogramado → completado (cerrar con puntaje va por endpoint propio)
+   *  - completado → cerrado (cierre definitivo)
+   *  - completado → activo (reactivación, requiere motivo y reset de puntaje líder)
+   */
+  private static readonly TRANSICIONES_PERMITIDAS: Record<EstadoProyecto, EstadoProyecto[]> = {
+    en_planificacion: ['activo'],
+    activo: ['reprogramado', 'completado'],
+    reprogramado: ['completado', 'activo'],
+    completado: ['cerrado', 'activo'],
+    cerrado: [],
+  };
+
+  async cambiarEstadoProyecto(
+    proyectoId: string,
+    dto: ChangeEstadoProyectoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    const estadoActual = proyecto.estado as EstadoProyecto;
+    const estadoNuevo = dto.estado;
+
+    if (estadoActual === estadoNuevo) {
+      throw new BadRequestException(
+        `El proyecto ya se encuentra en estado "${estadoActual}".`,
+      );
+    }
+
+    const transiciones = ProyectosService.TRANSICIONES_PERMITIDAS[estadoActual] ?? [];
+    if (!transiciones.includes(estadoNuevo)) {
+      throw new BadRequestException(
+        `Transición no permitida: ${estadoActual} → ${estadoNuevo}. ` +
+        `Transiciones válidas desde "${estadoActual}": ${transiciones.join(', ') || 'ninguna'}.`,
+      );
+    }
+
+    // Reactivación: requiere resetear puntaje líder
+    const esReactivacion =
+      estadoActual === 'completado' && estadoNuevo === 'activo';
+
+    if (esReactivacion) {
+      if (proyecto.puntajeLider !== null) {
+        throw new BadRequestException(
+          'No se puede reactivar un proyecto con puntaje de líder ya registrado. ' +
+          'Crea un nuevo proyecto o registra un nuevo ciclo.',
+        );
+      }
+    }
+
+    // Para activar/reactivar, se requiere cronograma activo o configuración
+    if ((estadoNuevo === 'activo') && proyecto.fechaInicio && proyecto.fechaFin) {
+      const okRango =
+        new Date(proyecto.fechaFin).getTime() >= new Date(proyecto.fechaInicio).getTime();
+      if (!okRango) {
+        throw new BadRequestException(
+          'El proyecto tiene un rango de fechas inválido. Corrige las fechas antes de activarlo.',
+        );
+      }
+    }
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+    const ahora = new Date().toISOString();
+
+    // Capturar snapshot del cronograma si el proyecto tenía bloques
+    let snapshot: unknown = null;
+    if (estadoActual === 'activo' || estadoActual === 'reprogramado') {
+      const bloquesSnap = await this.db
+        .select()
+        .from(cronogramaBloques)
+        .where(eq(cronogramaBloques.proyectoId, proyectoId));
+      const diasSnap = await this.db
+        .select()
+        .from(cronogramaDias)
+        .where(eq(cronogramaDias.proyectoId, proyectoId));
+      snapshot = { bloques: bloquesSnap, dias: diasSnap };
+    }
+
+    const tipoCambio: 'cambio_estado' | 'reactivacion' = esReactivacion
+      ? 'reactivacion'
+      : 'cambio_estado';
+
+    await this.db.transaction(async (tx) => {
+      const updateSet: Record<string, unknown> = {
+        estado: estadoNuevo,
+        updatedAt: ahora,
+      };
+
+      if (esReactivacion) {
+        updateSet.estado = 'reprogramado';
+      }
+
+      await tx.update(proyectos).set(updateSet).where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio,
+        campoModificado: 'estado',
+        valorAnterior: estadoActual,
+        valorNuevo: estadoNuevo,
+        motivo: dto.motivo,
+        estadoAnterior: estadoActual,
+        estadoNuevo,
+        fechaInicioAnterior: proyecto.fechaInicio,
+        fechaFinAnterior: proyecto.fechaFin,
+        snapshotOriginal: snapshot as any,
+        registradoPor,
+      });
+    });
+
+    return this.obtenerPorId(proyectoId);
+  }
+
+  // ─── HU-49: Historial paginado ──────────────────────────────────────────────
+
+  async getHistorial(proyectoId: string, params: {
+    page?: number;
+    limit?: number;
+    tipoCambio?: string;
+    desde?: string;
+    hasta?: string;
+  }): Promise<{
+    items: any[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    const page = Math.max(1, params.page ?? 1);
+    const limit = Math.min(100, Math.max(1, params.limit ?? 20));
+    const offset = (page - 1) * limit;
+
+    // Validar proyecto existe
+    const [proy] = await this.db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proy) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    const conditions: any[] = [eq(proyectosHistorial.proyectoId, proyectoId)];
+    if (params.tipoCambio) {
+      conditions.push(eq(proyectosHistorial.tipoCambio, params.tipoCambio as any));
+    }
+    if (params.desde) {
+      conditions.push(gte(proyectosHistorial.createdAt, params.desde));
+    }
+    if (params.hasta) {
+      conditions.push(lte(proyectosHistorial.createdAt, params.hasta));
+    }
+
+    const whereExpr = and(...conditions);
+
+    const [rows, countRow] = await Promise.all([
+      this.db
+        .select({
+          id: proyectosHistorial.id,
+          tipoCambio: proyectosHistorial.tipoCambio,
+          campoModificado: proyectosHistorial.campoModificado,
+          valorAnterior: proyectosHistorial.valorAnterior,
+          valorNuevo: proyectosHistorial.valorNuevo,
+          motivo: proyectosHistorial.motivo,
+          estadoAnterior: proyectosHistorial.estadoAnterior,
+          estadoNuevo: proyectosHistorial.estadoNuevo,
+          fechaInicioAnterior: proyectosHistorial.fechaInicioAnterior,
+          fechaFinAnterior: proyectosHistorial.fechaFinAnterior,
+          snapshotOriginal: proyectosHistorial.snapshotOriginal,
+          registradoPor: proyectosHistorial.registradoPor,
+          createdAt: proyectosHistorial.createdAt,
+        })
+        .from(proyectosHistorial)
+        .where(whereExpr)
+        .orderBy(desc(proyectosHistorial.createdAt))
+        .limit(limit)
+        .offset(offset),
+      this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(proyectosHistorial)
+        .where(whereExpr),
+    ]);
+
+    const total = countRow[0]?.count ?? 0;
+
+    // Enriquecer con nombre del usuario que registró
+    const userIds = [...new Set(rows.map((r) => r.registradoPor).filter(Boolean) as string[])];
+    let usuariosMap = new Map<string, { id: string; nombres: string; apellidos: string }>();
+    if (userIds.length > 0) {
+      const us = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, userIds));
+      usuariosMap = new Map(us.map((u) => [u.id, u]));
+    }
+
+    const items = rows.map((r) => ({
+      ...r,
+      registradoPorUsuario: r.registradoPor ? usuariosMap.get(r.registradoPor) ?? null : null,
+    }));
+
+    return { items, total, page, limit };
   }
 }

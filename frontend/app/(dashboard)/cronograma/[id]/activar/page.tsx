@@ -117,16 +117,15 @@ export default function ActivarCronogramaPage({
   const router = useRouter();
 
   const [proyecto, setProyecto]         = useState<Proyecto | null>(null);
-  const [preview, setPreview]           = useState<PreviewResponse | null>(null);
   const [loadingProyecto, setLoadingP]  = useState(true);
-  const [loadingPreview, setLoadingPv]  = useState(false);
-  const [previewError, setPreviewError] = useState('');
 
   // Form state
   const [fechaInicio, setFechaInicio]   = useState('');
   const [fechaFin, setFechaFin]         = useState('');
-  const [diasTraslado, setDiasTraslado] = useState(0);
-  const [diasInduccion, setDiasInduccion] = useState(0);
+  // Días de traslado/inducción: ahora SIEMPRE 0 (HU-49).
+  // El usuario registra los días manualmente desde los modales Traslado/Inducción.
+  const DIAS_TRASLADO_INICIAL = 0;
+  const DIAS_INDUCCION_INICIAL = 0;
   const [pdfFile, setPdfFile]           = useState<File | null>(null);
   const [pdfUrl, setPdfUrl]             = useState('');
   const [pdfNombre, setPdfNombre]       = useState('');
@@ -156,16 +155,6 @@ export default function ActivarCronogramaPage({
         setProyecto(data);
         setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
         setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
-
-        if (activado && Array.isArray(bloques) && bloques.length > 0) {
-          const bt = (bloques as BloqueProyectado[]).find(b => b.tipo_bloque === 'traslado');
-          const bi = (bloques as BloqueProyectado[]).find(b => b.tipo_bloque === 'induccion');
-          setDiasTraslado(bt?.duracion_dias ?? data.sede?.diasTraslado ?? 0);
-          setDiasInduccion(bi?.duracion_dias ?? data.sede?.diasInduccion ?? 0);
-        } else {
-          setDiasTraslado(data.sede?.diasTraslado ?? 0);
-          setDiasInduccion(data.sede?.diasInduccion ?? 0);
-        }
         setCronogramaActivado(activado);
 
         if (activado || data.sustentoDocUrl) {
@@ -186,50 +175,6 @@ export default function ActivarCronogramaPage({
     };
     void load();
   }, [proyectoId]);
-
-  // ── Preview en tiempo real (debounce 400ms) ─────────────────────────────────
-  const fetchPreview = useCallback(async (
-    sedeId: string,
-    inicio: string,
-    fin: string,
-    traslado: number,
-    induccion: number,
-  ) => {
-    if (!sedeId || !inicio || !fin || fin < inicio) return;
-    setLoadingPv(true);
-    setPreviewError('');
-    try {
-      const qs = new URLSearchParams({
-        sede_id: sedeId,
-        fecha_inicio: inicio,
-        fecha_fin: fin,
-        dias_traslado: String(traslado),
-        dias_induccion: String(induccion),
-      });
-      const url = `${API}/cronograma/preview-bloques?${qs}`;
-      const res = await fetch(url, { credentials: 'include' });
-      if (!res.ok) {
-        const err = await res.json();
-        setPreviewError(err.message ?? 'Error al calcular bloques.');
-        setPreview(null);
-        return;
-      }
-      const data: PreviewResponse = await res.json();
-      setPreview(data);
-    } catch {
-      setPreviewError('No se pudo calcular la proyección.');
-    } finally {
-      setLoadingPv(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!proyecto || !fechaInicio || !fechaFin) return;
-    const timeout = setTimeout(() => {
-      fetchPreview(proyecto.sedeMineraId, fechaInicio, fechaFin, diasTraslado, diasInduccion);
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [fechaInicio, fechaFin, diasTraslado, diasInduccion, proyecto, fetchPreview]);
 
   // ── Subir PDF ───────────────────────────────────────────────────────────────
   const handlePdfChange = async (file: File) => {
@@ -309,8 +254,9 @@ export default function ActivarCronogramaPage({
             body: JSON.stringify({
               fecha_inicio:   fechaInicio,
               fecha_fin:      fechaFin,
-              dias_traslado:  diasTraslado,
-              dias_induccion: diasInduccion,
+              dias_traslado:  DIAS_TRASLADO_INICIAL,
+              dias_induccion: DIAS_INDUCCION_INICIAL,
+              motivo:         'Activación inicial del cronograma (traslado/inducción = 0)',
             }),
           });
           if (!resBloques.ok) {
@@ -354,8 +300,8 @@ export default function ActivarCronogramaPage({
           fecha_fin:           fechaFin,
           sustento_doc_url:    pdfUrl,
           sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
-          dias_traslado:       diasTraslado,
-          dias_induccion:      diasInduccion,
+           dias_traslado:       DIAS_TRASLADO_INICIAL,
+           dias_induccion:      DIAS_INDUCCION_INICIAL,
         }),
       });
       if (!res.ok) {
@@ -495,71 +441,6 @@ export default function ActivarCronogramaPage({
                 <span className="font-semibold">Advertencia:</span> el cierre del proyecto supera
                 la primera semana de diciembre. Riesgo para la facturación anual.
               </p>
-            </div>
-          )}
-        </Section>
-
-        {/* ── Días de traslado e inducción ───────────────────────────────────── */}
-        <Section title="Días de traslado e inducción" icon={IconTruck}>
-          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
-            Define los días de traslado e inducción para este proyecto en{' '}
-            <span className="font-medium text-gray-500 dark:text-[#5a7a95]">{proyecto.sede.nombre}</span>.
-            Los valores por defecto provienen de la configuración de la sede.
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Días de traslado">
-              <input
-                type="number"
-                min={0}
-                value={diasTraslado}
-                onChange={e => setDiasTraslado(Math.max(0, Number(e.target.value) || 0))}
-                className={inputCls(false)}
-              />
-            </Field>
-            <Field label="Días de inducción">
-              <input
-                type="number"
-                min={0}
-                value={diasInduccion}
-                onChange={e => setDiasInduccion(Math.max(0, Number(e.target.value) || 0))}
-                className={inputCls(false)}
-              />
-            </Field>
-          </div>
-        </Section>
-
-        {/* ── Calendario visual de bloques ──────────────────────────────────── */}
-        <Section title="Proyección automática de bloques" icon={IconCalendar}>
-          {loadingPreview ? (
-            <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
-              <IconLoader2 size={14} className="animate-spin" /> Calculando bloques...
-            </div>
-          ) : previewError ? (
-            <div className="py-4 text-center text-[12px] text-red-500 dark:text-red-400">
-              {previewError}
-            </div>
-          ) : preview ? (
-            <>
-              <CalendarioBloques bloques={preview.bloques} />
-              <div className="mt-3 flex items-center gap-4 text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                <span>
-                  <span className="font-medium text-gray-500 dark:text-[#5a7a95]">Traslado:</span>{' '}
-                  {preview.sede.dias_traslado} día{preview.sede.dias_traslado !== 1 ? 's' : ''}
-                </span>
-                <span className="w-[1px] h-3 bg-gray-200 dark:bg-white/10" />
-                <span>
-                  <span className="font-medium text-gray-500 dark:text-[#5a7a95]">Inducción:</span>{' '}
-                  {preview.sede.dias_induccion} día{preview.sede.dias_induccion !== 1 ? 's' : ''}
-                </span>
-                <span className="w-[1px] h-3 bg-gray-200 dark:bg-white/10" />
-                <span className="text-gray-400 dark:text-[#3d5a72]">
-                  Sede: <span className="font-medium text-gray-500 dark:text-[#5a7a95]">{preview.sede.nombre}</span>
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="py-6 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
-              Completa las fechas para ver la proyección automática.
             </div>
           )}
         </Section>

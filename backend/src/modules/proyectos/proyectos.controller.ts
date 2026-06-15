@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Patch,
+  Query,
   Param,
   Body,
   Request,
@@ -18,6 +19,7 @@ import { CerrarProyectoDto } from './dto/cerrar-proyecto.dto';
 import { RegistrarPuntajeLiderDto } from './dto/registrar-puntaje-lider.dto';
 import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
 import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
+import { ChangeEstadoProyectoDto } from './dto/change-estado-proyecto.dto';
 import {
   PermisosGuard,
   RequierePermiso,
@@ -183,5 +185,44 @@ export class ProyectosController {
       dto.comentario ?? null,
       usuarioId,
     );
+  }
+
+  // ─── HU-49 ────────────────────────────────────────────────────────────────
+
+  /**
+   * PATCH /proyectos/:id/estado
+   * Cambia manualmente el estado del proyecto con motivo obligatorio.
+   */
+  @Patch(':id/estado')
+  @HttpCode(HttpStatus.OK)
+  async cambiarEstado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeEstadoProyectoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.cambiarEstadoProyecto(id, dto, usuarioId);
+  }
+
+  /**
+   * GET /proyectos/:id/historial
+   * Lista el historial cronológico de cambios del proyecto (HU-49).
+   */
+  @Get(':id/historial')
+  async getHistorial(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('tipoCambio') tipoCambio?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+  ) {
+    return this.proyectosService.getHistorial(id, {
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      tipoCambio,
+      desde,
+      hasta,
+    });
   }
 }
