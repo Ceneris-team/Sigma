@@ -21,6 +21,7 @@ import {
   type HumosMetalicosFichaPdfData,
   type GasesFichaPdfData,
   type BiologicosFichaPdfData,
+  type BiologicosAireFichaPdfData,
   type EstresTermicoCalorFichaPdfData,
   type DisergonomicosFichaPdfData,
   type FilaFactorDisergonomicoPdf,
@@ -34,6 +35,7 @@ import {
   type ZonaMedicionesTermicasPdf,
   type ActividadEtPdf,
   type FilaMuestraBiologicosPdf,
+  type FilaMuestraBiologicosAirePdf,
   type FilaAgenteGasesPdf,
   type TareaHumosMetalicosPdf,
   type DosimetriaFichaPdfData,
@@ -776,8 +778,11 @@ export class CadenasCustodiaService {
     }
 
     if (plantilla === 'biologicos') {
-      const payload = await this._armarPdfBiologicos(fichaId, generadoPor);
-      const buffer = await this.pdfService.generarBiologicos(payload);
+      const { tipoBiologico, payload } = await this._armarPdfBiologicos(fichaId, generadoPor);
+      const buffer =
+        tipoBiologico === 'aire'
+          ? await this.pdfService.generarBiologicosAire(payload as BiologicosAireFichaPdfData)
+          : await this.pdfService.generarBiologicos(payload as BiologicosFichaPdfData);
       const slug = (payload.zonaEvaluada ?? 'biologicos')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -1195,7 +1200,10 @@ export class CadenasCustodiaService {
   private async _armarPdfBiologicos(
     fichaId: string,
     generadoPor?: string,
-  ): Promise<BiologicosFichaPdfData> {
+  ): Promise<
+    | { tipoBiologico: 'superficie'; payload: BiologicosFichaPdfData }
+    | { tipoBiologico: 'aire'; payload: BiologicosAireFichaPdfData }
+  > {
     const [ficha] = await this.db
       .select()
       .from(fichasMonitoreo)
@@ -1214,6 +1222,8 @@ export class CadenasCustodiaService {
       .limit(1);
 
     const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const tipoBiologico: 'superficie' | 'aire' =
+      datos['tipoBiologico'] === 'aire' ? 'aire' : 'superficie';
 
     const firmasRows = await this.db
       .select({
@@ -1232,12 +1242,86 @@ export class CadenasCustodiaService {
         ? `${fmtHora(String(ficha.horaInicio))} - ${fmtHora(String(ficha.horaFin))}`
         : '—');
 
+    const prefijoCodigo = tipoBiologico === 'aire' ? 'AI' : 'SU';
     const codigoEvaluacion =
       ficha.codigoCadena?.trim() ||
-      `SU-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+      `${prefijoCodigo}-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
 
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
     const vacio = (s: string) => !s.trim() || s.trim() === '—' || s.trim() === '---';
+
+    const base = {
+      codigoDocumento: tipoBiologico === 'aire' ? 'GLO-PY-PR-01-F-13' : 'GLO-PY-PR-01-F-12',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      area: String(datos['area'] ?? ficha.areaEvaluado ?? '—'),
+      zonaEvaluada: String(datos['zonaEvaluada'] ?? ficha.puntoMonitoreo ?? '—'),
+      horarioTrabajo: horario,
+      puestoTrabajo: colaboradorNoAplica ? '—' : ficha.puestoEvaluado,
+      dni: colaboradorNoAplica ? '—' : ficha.dniEvaluado,
+      nombreColaborador: colaboradorNoAplica ? 'NO APLICA' : ficha.nombreEvaluado,
+      colaboradorNoAplica,
+      ventilacion: String(datos['ventilacion'] ?? '—'),
+      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
+      detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
+      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      monitorista:
+        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Responsable SOMA',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+
+    if (tipoBiologico === 'aire') {
+      const rawMuestras = datos['muestrasAire'];
+      const muestras: FilaMuestraBiologicosAirePdf[] = Array.isArray(rawMuestras)
+        ? rawMuestras.map((m, i) => {
+            const row = m as Record<string, unknown>;
+            const hi = String(row['hora'] ?? '').trim();
+            return {
+              numero: Number(row['numero'] ?? i + 1),
+              cantidad: vacio(String(row['cantidad'] ?? '')) ? '---' : String(row['cantidad']),
+              hora: vacio(hi) ? '---' : hi.slice(0, 5),
+              tipoMuestreo: vacio(String(row['tipoMuestreo'] ?? ''))
+                ? '---'
+                : String(row['tipoMuestreo']),
+              codigoMuestra: vacio(String(row['codigoMuestra'] ?? ''))
+                ? '---'
+                : String(row['codigoMuestra']),
+              mohos: Boolean(row['mohos']),
+              levaduras: Boolean(row['levaduras']),
+              aerobiosMesofilos: Boolean(row['aerobiosMesofilos']),
+            };
+          })
+        : [];
+      while (muestras.length < 4) {
+        muestras.push({
+          numero: muestras.length + 1,
+          cantidad: '---',
+          hora: '---',
+          tipoMuestreo: '---',
+          codigoMuestra: '---',
+          mohos: false,
+          levaduras: false,
+          aerobiosMesofilos: false,
+        });
+      }
+      return { tipoBiologico, payload: { ...base, muestras: muestras.slice(0, 4) } };
+    }
 
     const rawMuestras = datos['muestras'];
     const muestras: FilaMuestraBiologicosPdf[] = Array.isArray(rawMuestras)
@@ -1271,42 +1355,7 @@ export class CadenasCustodiaService {
       });
     }
 
-    return {
-      codigoDocumento: 'GLO-PY-PR-01-F-12',
-      versionDocumento: '01',
-      fechaDocumento: this._fechaDocumentoFicha(ficha),
-      codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
-      sede: ctx?.sede ?? '—',
-      fechaCampo: String(ficha.fechaCampo),
-      area: String(datos['area'] ?? ficha.areaEvaluado ?? '—'),
-      zonaEvaluada: String(datos['zonaEvaluada'] ?? ficha.puntoMonitoreo ?? '—'),
-      horarioTrabajo: horario,
-      puestoTrabajo: colaboradorNoAplica ? '—' : ficha.puestoEvaluado,
-      dni: colaboradorNoAplica ? '—' : ficha.dniEvaluado,
-      nombreColaborador: colaboradorNoAplica ? 'NO APLICA' : ficha.nombreEvaluado,
-      colaboradorNoAplica,
-      muestras: muestras.slice(0, 4),
-      ventilacion: String(datos['ventilacion'] ?? '—'),
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
-      monitorista:
-        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ?? null,
-      firmas: firmasRows.map((f) => ({
-        rol: f.rolFirmante,
-        etiqueta:
-          f.rolFirmante === 'trabajador_evaluado'
-            ? 'Colaborador'
-            : f.rolFirmante === 'monitorista'
-              ? 'Monitorista'
-              : 'Responsable SOMA',
-        nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
-      })),
-      generadoEn: new Date().toISOString(),
-      generadoPor: generadoPor?.trim() || undefined,
-    };
+    return { tipoBiologico, payload: { ...base, muestras: muestras.slice(0, 4) } };
   }
 
   private _parseMedidaTermica(raw: unknown): MedidaTermicaPdf {

@@ -260,7 +260,7 @@ function CampoPageContent() {
     setBuscandoPersonal(true);
     try {
       const p = await apiFetch<PersonalResult>(
-        `/monitoreo/headcount/${dni}?proyecto_id=${encodeURIComponent(proyectoId)}`,
+        `/monitoreo/headcount/${dni}?proyecto_id=${encodeURIComponent(proyectoId)}&fecha_campo=${encodeURIComponent(new Date().toISOString().split('T')[0])}`,
       );
       setNombreEvaluado(p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`);
       setPuestoEvaluado(p.puestoReal ?? p.cargo ?? '');

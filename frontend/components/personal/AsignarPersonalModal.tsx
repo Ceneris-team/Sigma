@@ -17,8 +17,12 @@ import {
   IconShieldOff,
 } from '@tabler/icons-react';
 import type { PersonalElegibilidadItem } from '@/modules/personal/types';
+import { useDebounce } from '@/lib/use-debounce';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+// Cantidad de filas renderizadas inicialmente y por cada carga adicional al hacer scroll.
+const LOTE_RENDER = 50;
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -158,6 +162,7 @@ export default function AsignarPersonalModal({
   const [apiError, setApiError]             = useState('');
   const [advertencias, setAdvertencias]     = useState<Array<{ tipo: string; mensaje: string; periodoDescanso?: { fechaInicio: string; fechaFin: string } }>>([]);
   const [exito, setExito]                   = useState(false);
+  const [renderLimit, setRenderLimit]       = useState(LOTE_RENDER);
   const listaRef = useRef<HTMLDivElement>(null);
 
   // ── Cargar personal elegible ────────────────────────────────────────────────
@@ -186,9 +191,11 @@ export default function AsignarPersonalModal({
     return () => { cancelled = true; };
   }, [proyectoId]);
 
-  // ── Filtrar por búsqueda ────────────────────────────────────────────────────
+  // ── Filtrar por búsqueda (con debounce para no recalcular en cada tecla) ─────
+  const busquedaDebounced = useDebounce(busqueda, 250);
+
   const filtrados = useMemo(() => {
-    const q = busqueda.toLowerCase().trim();
+    const q = busquedaDebounced.toLowerCase().trim();
     if (!q) return personal;
     return personal.filter(
       (p) =>
@@ -197,10 +204,31 @@ export default function AsignarPersonalModal({
         p.dni.toLowerCase().includes(q) ||
         (p.cargo?.toLowerCase().includes(q) ?? false),
     );
-  }, [personal, busqueda]);
+  }, [personal, busquedaDebounced]);
 
-  const elegibles  = filtrados.filter((p) => p.elegible);
-  const bloqueados = filtrados.filter((p) => !p.elegible);
+  const elegibles  = useMemo(() => filtrados.filter((p) => p.elegible), [filtrados]);
+  const bloqueados = useMemo(() => filtrados.filter((p) => !p.elegible), [filtrados]);
+
+  // Renderizado incremental: solo se montan las primeras filas; el resto se
+  // agrega a medida que el usuario hace scroll (evita ~2000 nodos de golpe).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRenderLimit(LOTE_RENDER);
+    if (listaRef.current) listaRef.current.scrollTop = 0;
+  }, [busquedaDebounced]);
+
+  const elegiblesVisibles  = elegibles.slice(0, renderLimit);
+  const restanteParaBloqueados = Math.max(0, renderLimit - elegibles.length);
+  const bloqueadosVisibles = bloqueados.slice(0, restanteParaBloqueados);
+  const hayMasPorRenderizar = renderLimit < elegibles.length + bloqueados.length;
+
+  const handleScrollLista = useCallback(() => {
+    const el = listaRef.current;
+    if (!el || !hayMasPorRenderizar) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+      setRenderLimit((prev) => prev + LOTE_RENDER);
+    }
+  }, [hayMasPorRenderizar]);
 
   // ── Selección ───────────────────────────────────────────────────────────────
   const togglePersonal = useCallback((id: string, elegible: boolean) => {
@@ -322,7 +350,7 @@ export default function AsignarPersonalModal({
         </div>
 
         {/* Cuerpo — lista */}
-        <div ref={listaRef} className="flex-1 overflow-y-auto">
+        <div ref={listaRef} onScroll={handleScrollLista} className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-[#3d5a72] text-[12px]">
               <IconLoader2 size={14} className="animate-spin" /> Cargando personal...
@@ -373,7 +401,7 @@ export default function AsignarPersonalModal({
                       </span>
                     )}
                   </button>
-                  {elegibles.map((p) => (
+                  {elegiblesVisibles.map((p) => (
                     <FilaTrabajador
                       key={p.personalId}
                       trabajador={p}
@@ -392,7 +420,7 @@ export default function AsignarPersonalModal({
                       No elegibles ({bloqueados.length})
                     </span>
                   </div>
-                  {bloqueados.map((p) => (
+                  {bloqueadosVisibles.map((p) => (
                     <FilaTrabajador
                       key={p.personalId}
                       trabajador={p}
@@ -400,6 +428,12 @@ export default function AsignarPersonalModal({
                       onToggle={togglePersonal}
                     />
                   ))}
+                </div>
+              )}
+
+              {hayMasPorRenderizar && (
+                <div className="flex items-center justify-center gap-2 py-3 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                  <IconLoader2 size={12} className="animate-spin" /> Cargando más...
                 </div>
               )}
             </>

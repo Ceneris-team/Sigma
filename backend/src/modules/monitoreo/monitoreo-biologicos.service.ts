@@ -14,10 +14,11 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
+import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_BIOLOGICOS = 'Biológicos';
@@ -27,7 +28,10 @@ const EMPRESA_BIOLOGICOS = 'San Martin Contratistas Generales';
 export class MonitoreoBiologicosService {
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    tipoBiologico: 'superficie' | 'aire' = 'superficie',
+  ): Promise<{ codigoCadena: string }> {
     const [proy] = await this.db
       .select({ codigo: proyectos.codigo })
       .from(proyectos)
@@ -36,7 +40,7 @@ export class MonitoreoBiologicosService {
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
     const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `SU-${codigoProy}-`;
+    const prefijo = `${tipoBiologico === 'aire' ? 'AI' : 'SU'}-${codigoProy}-`;
     const existentes = await this.db
       .select({ codigo: fichasMonitoreo.codigoCadena })
       .from(fichasMonitoreo)
@@ -129,23 +133,6 @@ export class MonitoreoBiologicosService {
     };
   }
 
-  private async resolverEquipoId(proyectoId: string, equipoId?: string): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(eq(proyectoEquipos.proyectoId, proyectoId), isNull(proyectoEquipos.fechaDevolucion)),
-      )
-      .limit(1);
-    if (!asig) {
-      throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha de biológicos.',
-      );
-    }
-    return asig.equipoId;
-  }
-
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaInicio >= horaFin) {
       throw new BadRequestException('La hora de fin debe ser posterior a la hora de inicio.');
@@ -173,21 +160,34 @@ export class MonitoreoBiologicosService {
   }
 
   async guardar(dto: GuardarFichaBiologicosDto, _usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+      omitir: Boolean(dto.datosAgente?.['colaboradorNoAplica']),
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
 
-    const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
+    const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
-    if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
-    }
-
-    const datos = dto.datosAgente ?? {};
+    const datos = { ...(dto.datosAgente ?? {}), equipoNoAplica: true };
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
+    const tipoBiologico: 'superficie' | 'aire' = datos['tipoBiologico'] === 'aire' ? 'aire' : 'superficie';
+    const prefijoEsperado = tipoBiologico === 'aire' ? 'AI-' : 'SU-';
+
+    let codigoCadena = dto.codigoCadena?.trim() || '';
+    const esFichaNueva = !dto.fichaId;
+    if (
+      !codigoCadena ||
+      codigoCadena.length > 30 ||
+      (esFichaNueva && !codigoCadena.startsWith(prefijoEsperado))
+    ) {
+      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId, tipoBiologico)).codigoCadena;
+    }
 
     const valores = {
       proyectoId: dto.proyectoId,

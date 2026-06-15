@@ -14,6 +14,7 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { DB } from '../../db/tokens';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import {
   calcularPromedioUva,
   catalogoRadiacionUv,
@@ -270,6 +271,13 @@ export class MonitoreoRadiacionUvService {
   }
 
   async guardar(dto: GuardarFichaRadiacionUvDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);

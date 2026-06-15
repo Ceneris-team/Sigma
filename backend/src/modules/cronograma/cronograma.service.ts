@@ -196,14 +196,16 @@ export class CronogramaService {
       const fechas = this.expandirBloqueAFechas(bloque.fecha_inicio, bloque.fecha_fin);
       if (fechas.length === 0) continue;
 
-      // Verificar cuáles ya existen (no pisar)
+      // Verificar cuáles ya existen (no pisar) — HU-49: NO insertar si ya hay
+      // cualquier día (de cualquier tipo) en esa fecha para este proyecto,
+      // porque los días manuales (registrados por la líder) tienen prioridad
+      // sobre los días automáticos generados por los bloques.
       const existentes = await tx
         .select({ fecha: cronogramaDias.fecha })
         .from(cronogramaDias)
         .where(
           and(
             eq(cronogramaDias.proyectoId, proyectoId),
-            eq(cronogramaDias.tipoDia, tipoDia),
             inArray(cronogramaDias.fecha, fechas),
           ),
         );
@@ -2303,7 +2305,29 @@ export class CronogramaService {
       .where(eq(cronogramaDias.proyectoId, proyectoId))
       .orderBy(cronogramaDias.fecha);
 
-    const dias: DiaConsolidado[] = diasRaw.map((r) => ({
+    // HU-49 fix: dedup por fecha — en teoria solo debe haber 1 fila por fecha
+    // (gracias a poblarDiasDesdeBloques mejorado), pero por defensa adicional
+    // y posibles migraciones, consolidamos a 1 fila por fecha priorizando
+    // los días MANUALES (registradosPor !== null) sobre los AUTOMÁTICOS.
+    // Empate: conservar el primero encontrado.
+    const mapaDiasUnicos = new Map<string, (typeof diasRaw)[number]>();
+    for (const row of diasRaw) {
+      const fecha = String(row.dia.fecha);
+      const esManual = row.dia.registradoPor !== null;
+      const existente = mapaDiasUnicos.get(fecha);
+      if (!existente) {
+        mapaDiasUnicos.set(fecha, row);
+        continue;
+      }
+      const existenteEsManual = existente.dia.registradoPor !== null;
+      // Si el actual es manual y el existente NO, gana el actual.
+      if (esManual && !existenteEsManual) {
+        mapaDiasUnicos.set(fecha, row);
+      }
+      // Si ambos son manuales o ambos son automáticos, conservar el primero.
+    }
+
+    const dias: DiaConsolidado[] = Array.from(mapaDiasUnicos.values()).map((r) => ({
       id: r.dia.id,
       fecha: r.dia.fecha,
       tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
@@ -2379,7 +2403,7 @@ export class CronogramaService {
         clienteId: proyectos.clienteId,
       })
       .from(proyectos)
-      .where(conditions.reduce((a, b) => (a as any).and(b)))
+      .where(and(...conditions))
       .orderBy(proyectos.fechaInicio);
 
     if (proyectosRaw.length === 0) {
