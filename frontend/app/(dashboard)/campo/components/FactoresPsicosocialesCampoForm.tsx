@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -250,7 +250,6 @@ export function FactoresPsicosocialesCampoForm() {
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
   const [tareasPuesto, setTareasPuesto] = useState<TareaPuestoRow[]>(() => tareasPuestoVacias());
   const [apartado1, setApartado1] = useState<Record<string, EscalaFrecuencia>>({});
@@ -359,31 +358,25 @@ export function FactoresPsicosocialesCampoForm() {
     [limpiarTrabajador],
   );
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -578,17 +571,17 @@ export function FactoresPsicosocialesCampoForm() {
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
-          <input readOnly value={nombre} placeholder="Nombre" className={inputReadonly} />
+          <input readOnly value={dni} placeholder="DNI" className={inputReadonly} />
           <input readOnly value={puesto} placeholder="Puesto de trabajo" className={inputReadonly} />
           <input readOnly value={area} placeholder="Área a la que pertenece" className={inputReadonly} />
         </div>

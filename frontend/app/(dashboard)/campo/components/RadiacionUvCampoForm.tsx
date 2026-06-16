@@ -8,8 +8,8 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -95,7 +95,6 @@ export function RadiacionUvCampoForm() {
   const [horarioTrabajo, setHorarioTrabajo] = useState('07:00 - 19:00');
   const [zonaLabora, setZonaLabora] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
@@ -263,31 +262,25 @@ export function RadiacionUvCampoForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   const limpiarEquipo = useCallback(() => {
     setEquipoId('');
@@ -509,19 +502,19 @@ export function RadiacionUvCampoForm() {
           <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
         </label>
         <div className="md:col-span-2">
-          <DniTrabajadorBuscador
+          <NombreTrabajadorBuscador
             proyectoId={proyectoId}
-            dni={dni}
-            onDniChange={setDni}
+            nombre={nombre}
+            onNombreChange={setNombre}
+            onSeleccionar={seleccionarTrabajador}
             onLimpiar={limpiarTrabajador}
-            onBuscar={(d) => void buscarTrabajador(d)}
-            errorDni={errorDni}
-            buscando={buscandoTrabajador}
+            errorNombre={errorDni}
+            roster={getRosterProyectoCached(proyectoId)}
           />
         </div>
         <label className="block text-[10px] text-gray-500">
-          Apellidos y nombres
-          <input value={nombre} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
+          DNI
+          <input value={dni} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
         </label>
         <label className="block text-[10px] text-gray-500">
           Puesto de trabajo
@@ -553,6 +546,8 @@ export function RadiacionUvCampoForm() {
             setErrorEquipo('');
             limpiarEquipo();
           }}
+          proyectoId={proyectoId}
+          onSerieSelect={(s) => void buscarEquipo(s)}
           onBlur={() => {
             if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}

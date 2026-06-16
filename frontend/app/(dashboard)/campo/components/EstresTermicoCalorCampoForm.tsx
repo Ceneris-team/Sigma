@@ -7,8 +7,8 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -202,7 +202,6 @@ export function EstresTermicoCalorCampoForm() {
   const [zonaLabora, setZonaLabora] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
@@ -281,31 +280,14 @@ export function EstresTermicoCalorCampoForm() {
     }
   }, [limpiarTrabajador]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+  }, []);
 
   const limpiarEquipo = useCallback(() => {
     setEquipoId('');
@@ -582,17 +564,17 @@ export function EstresTermicoCalorCampoForm() {
           <input readOnly value={EMPRESA_DEFAULT} className={inputReadonly} />
           <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
-          <input readOnly value={nombre} placeholder="Nombre" className={inputReadonly} />
+          <input readOnly value={dni} placeholder="DNI" className={inputReadonly} />
           <input readOnly value={puesto} placeholder="Puesto" className={inputReadonly} />
           <input readOnly value={area} placeholder="Área" className={inputReadonly} />
           <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} placeholder="Zona donde labora" className={inputCls} />
@@ -617,6 +599,8 @@ export function EstresTermicoCalorCampoForm() {
             setErrorEquipo('');
             limpiarEquipo();
           }}
+          proyectoId={proyectoId}
+          onSerieSelect={(s) => void buscarEquipo(s)}
           onBlur={() => {
             if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}

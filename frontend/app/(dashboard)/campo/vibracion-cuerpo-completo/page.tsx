@@ -13,8 +13,8 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { SerieBuscador } from '../components/SerieBuscador';
-import { DniTrabajadorBuscador } from '../components/DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -189,7 +189,6 @@ function VibracionCuerpoCompletoForm() {
   const [zonaLabora, setZonaLabora] = useState('');
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [horarioTrabajo, setHorarioTrabajo] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
   const [serieVibrometro, setSerieVibrometro] = useState('');
@@ -305,31 +304,25 @@ function VibracionCuerpoCompletoForm() {
     }
   }, [limpiarTrabajador]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => {
     void (async () => {
@@ -691,19 +684,19 @@ function VibracionCuerpoCompletoForm() {
             />
           </div>
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
-            <input readOnly value={nombre} className={inputReadonly} />
+            <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
+            <input readOnly value={dni} className={inputReadonly} />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Puesto</label>
@@ -764,6 +757,9 @@ function VibracionCuerpoCompletoForm() {
             setErrorVibrometro('');
             limpiarVibrometro();
           }}
+          proyectoId={proyectoId}
+          filtroTipo="vibr"
+          onSerieSelect={(s) => void buscarEquipo(s)}
           onBlur={() => {
             if (serieVibrometro.trim()) void buscarEquipo(serieVibrometro);
           }}

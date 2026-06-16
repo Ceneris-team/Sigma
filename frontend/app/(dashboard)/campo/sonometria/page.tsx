@@ -556,6 +556,9 @@ function SonometriaForm() {
               setErrorSonometro('');
               limpiarSonometro();
             }}
+            proyectoId={proyectoId}
+            filtroTipo="sonom"
+            onSerieSelect={(s) => void buscarEquipo(s, 'sonometro')}
             onBlur={() => {
               if (serieSonometro.trim()) void buscarEquipo(serieSonometro, 'sonometro');
             }}
@@ -573,6 +576,9 @@ function SonometriaForm() {
               setErrorCalibrador('');
               limpiarCalibrador();
             }}
+            proyectoId={proyectoId}
+            filtroTipo="calibr"
+            onSerieSelect={(s) => void buscarEquipo(s, 'calibrador')}
             onBlur={() => {
               if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}

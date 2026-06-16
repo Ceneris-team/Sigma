@@ -12,9 +12,9 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { SerieBuscador } from '../components/SerieBuscador';
-import { DniTrabajadorBuscador } from '../components/DniTrabajadorBuscador';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -79,7 +79,6 @@ function DosimetriaForm() {
   const [puesto, setPuesto] = useState('');
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
   const [serieDosimetro, setSerieDosimetro] = useState('');
@@ -208,28 +207,25 @@ function DosimetriaForm() {
     }
   }, [limpiarTrabajador]);
 
-  const buscarTrabajador = useCallback(async (dniVal?: string) => {
-    const d = (dniVal ?? dni).trim();
-    if (!d) {
-      limpiarTrabajador();
-      return;
-    }
-    setBuscandoTrabajador(true);
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
     setErrorDni('');
-    try {
-      if (!proyectoId) {
-        setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-        return;
-      }
-      await cargarPrefill(proyectoId, d);
-    } catch {
-      limpiarTrabajador();
-      setDni(d);
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-    } finally {
-      setBuscandoTrabajador(false);
-    }
-  }, [dni, proyectoId, cargarPrefill, limpiarTrabajador]);
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId: proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -556,23 +552,23 @@ function DosimetriaForm() {
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
           </div>
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
+            <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
             <input
               type="text"
               readOnly
-              value={nombre}
-              placeholder="Se autocompleta con el DNI"
+              value={dni}
+              placeholder="Se autocompleta al seleccionar trabajador"
               className={inputReadonly}
             />
           </div>
@@ -582,7 +578,7 @@ function DosimetriaForm() {
               type="text"
               readOnly
               value={puesto}
-              placeholder="Se autocompleta con el DNI"
+              placeholder="Se autocompleta al seleccionar trabajador"
               className={inputReadonly}
             />
           </div>
@@ -592,7 +588,7 @@ function DosimetriaForm() {
               type="text"
               readOnly
               value={area}
-              placeholder="Se autocompleta con el DNI"
+              placeholder="Se autocompleta al seleccionar trabajador"
               className={inputReadonly}
             />
           </div>
@@ -646,6 +642,9 @@ function DosimetriaForm() {
               setErrorDosimetro('');
               limpiarDosimetro();
             }}
+            proyectoId={proyectoId}
+            filtroTipo="dosimet"
+            onSerieSelect={(s) => void buscarEquipo(s, 'dosimetro')}
             onBlur={() => {
               if (serieDosimetro.trim()) void buscarEquipo(serieDosimetro, 'dosimetro');
             }}
@@ -664,6 +663,9 @@ function DosimetriaForm() {
               setErrorCalibrador('');
               limpiarCalibrador();
             }}
+            proyectoId={proyectoId}
+            filtroTipo="calibr"
+            onSerieSelect={(s) => void buscarEquipo(s, 'calibrador')}
             onBlur={() => {
               if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}

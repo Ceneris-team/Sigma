@@ -450,6 +450,8 @@ export function IluminacionCampoForm() {
             setErrorLux('');
             limpiarLux();
           }}
+          proyectoId={proyectoId}
+          onSerieSelect={(s) => void buscarLuxometro(s)}
           onBlur={() => {
             if (serieLuxometro.trim()) void buscarLuxometro(serieLuxometro);
           }}
