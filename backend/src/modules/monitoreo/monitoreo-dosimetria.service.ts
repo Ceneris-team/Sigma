@@ -261,10 +261,19 @@ export class MonitoreoDosimetriaService {
     req('ponderacion', 'Ponderación');
     req('precalibracionDb', 'Pre-calibración dB(A)');
     req('postcalibracionDb', 'Post-calibración dB(A)');
-    req('periodoEvaluacion', 'Período de evaluación');
-    req('estrategiaMuestreo', 'Estrategia de muestreo');
-    req('actividadesMedicion', 'Actividades durante la medición');
-    req('fuentesRuido', 'Fuentes de ruido');
+    req('periodoEvaluacion', 'Horas de exposición');
+    req('estrategiaMuestreo', 'Tiempo de evaluación');
+    const tareas = d['tareasMonitoreo'];
+    const tieneTareas =
+      Array.isArray(tareas) &&
+      (tareas as Record<string, unknown>[]).some(
+        (t) => t['descripcion'] || t['fuente'],
+      );
+    if (!tieneTareas && !d['actividadesMedicion'] && !d['fuentesRuido']) {
+      throw new BadRequestException(
+        'Ingrese al menos una tarea de monitoreo para generar la cadena.',
+      );
+    }
     if (dto.limitePermisible == null && d['lmp'] == null) {
       throw new BadRequestException('Límite máximo permisible (LMP) es obligatorio.');
     }

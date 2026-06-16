@@ -16,6 +16,7 @@ export type PlantillaFichaCampo =
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
+    plantilla === 'dosimetria' ||
     plantilla === 'agentes_quimicos' ||
     plantilla === 'humos_metalicos' ||
     plantilla === 'gases' ||

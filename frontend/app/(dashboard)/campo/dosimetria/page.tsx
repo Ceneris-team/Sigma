@@ -28,6 +28,8 @@ const inputReadonly =
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
+type TareaRow = { hora: string; descripcion: string; ubicacion: string; fuente: string };
+const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
 function categoriaEquipo(tipoNombre: string): 'dosimetro' | 'calibrador' | 'otro' {
   const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (n.includes('dosimet')) return 'dosimetro';
@@ -113,8 +115,12 @@ function DosimetriaForm() {
   const [twa12DbA, setTwa12DbA] = useState('');
   const [lpAeqT, setLpAeqT] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [actividades, setActividades] = useState('');
-  const [fuentesRuido, setFuentesRuido] = useState('');
+  const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
+    Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
+  );
+  const setTareaField = useCallback((i: number, field: keyof TareaRow, val: string) => {
+    setTareasRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, [field]: val } : row)));
+  }, []);
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [puestosLaboresConjuntas, setPuestosLaboresConjuntas] = useState('');
   const [informacionAdicional, setInformacionAdicional] = useState('');
@@ -390,8 +396,9 @@ function DosimetriaForm() {
       dosisPorcentaje: dosisPorcentaje ? Number(dosisPorcentaje) : undefined,
       twa12DbA: twa12DbA ? Number(twa12DbA) : undefined,
       lpAeqT: lpAeqT ? Number(lpAeqT) : undefined,
-      actividadesMedicion: actividades,
-      fuentesRuido,
+      tareasMonitoreo: tareasRows
+        .map((r, i) => ({ numero: i + 1, hora: r.hora, descripcion: r.descripcion, ubicacion: r.ubicacion, fuente: r.fuente }))
+        .filter((r) => r.hora || r.descripcion || r.fuente || r.ubicacion),
       ubicacion: ubicacion || undefined,
       descripcionAmbiente: descripcionAmbiente || undefined,
       puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
@@ -706,13 +713,15 @@ function DosimetriaForm() {
           </div>
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Período de evaluación</label>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Horas de exposición</label>
           <input value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}
+            placeholder="Ej. 12h"
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Estrategia de muestreo</label>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de evaluación</label>
           <input value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}
+            placeholder="Ej. 2h"
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
       </section>
@@ -738,16 +747,41 @@ function DosimetriaForm() {
           ))}
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Tareas monitoreadas (tabla PDF)</label>
-          <textarea value={actividades} onChange={(e) => setActividades(e.target.value)} rows={3}
-            placeholder="Una tarea por línea. Formato: HORA | Descripción | Ubicación | Fuente de ruido"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
-        </div>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Fuentes de ruido (alternativo)</label>
-          <textarea value={fuentesRuido} onChange={(e) => setFuentesRuido(e.target.value)} rows={2}
-            placeholder="Opcional si no usa el formato con | en tareas"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          <label className="text-[10.5px] text-gray-500 block mb-2">Descripción de tareas durante la medición</label>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="bg-gray-100 dark:bg-[#0a1828]">
+                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuentes de ruido'].map((h) => (
+                    <th key={h} className="px-2 py-1.5 text-left font-semibold text-gray-600 dark:text-gray-400 border border-black/[0.1] dark:border-white/[0.08] whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {tareasRows.map((row, i) => (
+                  <tr key={i}>
+                    <td className="px-2 py-1 border border-black/[0.1] dark:border-white/[0.08] text-center text-gray-500 w-8">{i + 1}</td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input type="time" value={row.hora} onChange={(e) => setTareaField(i, 'hora', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px]" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.ubicacion} onChange={(e) => setTareaField(i, 'ubicacion', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.fuente} onChange={(e) => setTareaField(i, 'fuente', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
