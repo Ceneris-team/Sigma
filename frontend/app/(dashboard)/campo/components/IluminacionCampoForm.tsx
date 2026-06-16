@@ -7,9 +7,10 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from './SerieBuscador';
+import { SerieBuscador } from './SerieBuscador';
 import { SignaturePad } from './SignaturePad';
 import { getApiUrl } from '@/lib/api-url';
+import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 function urlUpload(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -31,6 +32,11 @@ const ESTADO_CAL_LABEL: Record<string, string> = {
 interface Proyecto {
   id: string;
   codigo: string | null;
+  nombre: string;
+}
+
+interface Agente {
+  id: string;
   nombre: string;
 }
 
@@ -76,6 +82,8 @@ export function IluminacionCampoForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [area, setArea] = useState('');
@@ -90,9 +98,6 @@ export function IluminacionCampoForm() {
   const [estadoCalLux, setEstadoCalLux] = useState('');
   const [errorLux, setErrorLux] = useState('');
   const [buscandoLux, setBuscandoLux] = useState(false);
-  const [listaLuxAbierta, setListaLuxAbierta] = useState(false);
-  const [sugerenciasLux, setSugerenciasLux] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasLux, setCargandoSugerenciasLux] = useState(false);
 
   const [resultados, setResultados] = useState<ResultadoRow[]>([]);
   const [puestosArea, setPuestosArea] = useState<PuestoRow[]>([]);
@@ -152,12 +157,27 @@ export function IluminacionCampoForm() {
     setGraficoReferencialImagen(null);
   }, []);
 
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
+
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const ilum = agentes.find((a) => a.nombre === 'Iluminación');
+        if (ilum) setAgenteId(ilum.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
@@ -210,32 +230,31 @@ export function IluminacionCampoForm() {
         setModeloLux(eq.modelo ?? '');
         setEstadoCalLux(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
       } catch (e) {
-        setErrorLux(getErrorMessage(e, 'Equipo no encontrado.'));
-        limpiarLux();
+        const cached = buscarEquipoCacheado(proyectoId, s);
+        if (cached) {
+          if (!esLuxometro(cached.tipoNombre)) {
+            setErrorLux('El equipo no es un luxómetro.');
+            limpiarLux();
+          } else {
+            const avisos: string[] = [];
+            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado de calibración vigente.');
+            setErrorLux(avisos.join(' ') || '');
+            setEquipoId(cached.id);
+            setMarcaLux(cached.marca ?? '');
+            setModeloLux(cached.modelo ?? '');
+            setEstadoCalLux(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+          }
+        } else {
+          setErrorLux(getErrorMessage(e, 'Equipo no encontrado.'));
+          limpiarLux();
+        }
       } finally {
         setBuscandoLux(false);
       }
     },
     [proyectoId, limpiarLux],
   );
-
-  const cargarSugerenciasLux = useCallback(async (q: string) => {
-    if (!q.trim()) {
-      setSugerenciasLux([]);
-      return;
-    }
-    setCargandoSugerenciasLux(true);
-    try {
-      const rows = await apiFetch<EquipoCatalogoSerie[]>(
-        `/monitoreo/equipos?q=${encodeURIComponent(q.trim())}`,
-      );
-      setSugerenciasLux(rows.filter((r) => esLuxometro(r.tipoNombre)).slice(0, 20));
-    } catch {
-      setSugerenciasLux([]);
-    } finally {
-      setCargandoSugerenciasLux(false);
-    }
-  }, []);
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
@@ -289,6 +308,28 @@ export function IluminacionCampoForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!equipoId) {
+        setError('Registre el luxómetro por número de serie antes de guardar sin conexión.');
+        return;
+      }
+      if (!area.trim() && !zonaEvaluacion.trim()) {
+        setError('Indique el área o la zona de evaluación antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(
+        construirFichaOfflinePendiente({
+          ...buildPayload(accion),
+          areaEvaluado: area || zonaEvaluacion || undefined,
+          puntoMonitoreo: zonaEvaluacion || area || undefined,
+        }),
+      );
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{
@@ -321,7 +362,18 @@ export function IluminacionCampoForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-4 space-y-3">
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Iluminación</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Iluminación</h1>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
+        </div>
         <p className="text-[12px] text-gray-500">
           Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-08</span>
@@ -331,8 +383,16 @@ export function IluminacionCampoForm() {
           onChange={(e) => {
             const id = e.target.value;
             setProyectoId(id);
-            if (id) void cargarPrefill(id);
-            else setCodigoCadena('');
+            if (id) {
+              void cargarPrefill(id);
+              void precargarRosterProyecto(
+                id,
+                () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${id}`),
+                () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${id}`),
+              );
+            } else {
+              setCodigoCadena('');
+            }
           }}
           className={inputCls}
         >
@@ -383,21 +443,15 @@ export function IluminacionCampoForm() {
           marca={marcaLux}
           modelo={modeloLux}
           estadoCal={estadoCalLux}
-          listaAbierta={listaLuxAbierta}
-          sugerencias={sugerenciasLux}
-          cargandoLista={cargandoSugerenciasLux}
           validando={buscandoLux}
           error={errorLux}
           onSerieChange={(v) => {
             setSerieLuxometro(v);
-            void cargarSugerenciasLux(v);
+            setErrorLux('');
+            limpiarLux();
           }}
-          onFocus={() => setListaLuxAbierta(true)}
-          onBlur={() => setTimeout(() => setListaLuxAbierta(false), 150)}
-          onSeleccionar={(s) => {
-            setSerieLuxometro(s);
-            setListaLuxAbierta(false);
-            void buscarLuxometro(s);
+          onBlur={() => {
+            if (serieLuxometro.trim()) void buscarLuxometro(serieLuxometro);
           }}
         />
       </section>
@@ -571,6 +625,19 @@ export function IluminacionCampoForm() {
           else if (v === null) setGraficoReferencialUrl(null);
         }}
       />
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button

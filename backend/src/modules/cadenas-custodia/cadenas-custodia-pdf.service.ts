@@ -3344,7 +3344,7 @@ export class CadenasCustodiaPdfService {
     p: ProteccionRespiratoriaPdf,
   ): number {
     y = this._drawProteccionRespiratoria(doc, y, p);
-    const checkSiNo = (si: boolean) => (si ? '☑ SI    ☐ NO' : '☐ SI    ☑ NO');
+    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
     y = this._drawRow1(
       doc,
       y,
@@ -3374,7 +3374,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
-    const checkSiNo = (si: boolean) => (si ? '☑ SI    ☐ NO' : '☐ SI    ☑ NO');
+    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
 
     y = this._drawRow1(
       doc,

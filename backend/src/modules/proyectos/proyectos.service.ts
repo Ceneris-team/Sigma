@@ -292,7 +292,7 @@ export class ProyectosService {
       .select()
       .from(proyectos)
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
-      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .leftJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .where(eq(proyectos.id, id))
       .limit(1);
 
@@ -1381,27 +1381,29 @@ export class ProyectosService {
   private _mapearProyectoCompleto(
     proyecto: typeof proyectos.$inferSelect,
     cliente: typeof clientes.$inferSelect,
-    sede: typeof sedesMineras.$inferSelect,
+    sede: typeof sedesMineras.$inferSelect | null,
   ): ProyectoResponseDto {
     return {
       id: proyecto.id,
       codigo: proyecto.codigo,
       nombre: proyecto.nombre,
-      sedeMineraId: sede.id,
+      sedeMineraId: sede?.id ?? proyecto.sedeMineraId ?? '',
       cliente: {
         id: cliente.id,
         razonSocial: cliente.razonSocial,
         ruc: cliente.ruc,
       },
-      headcount: proyecto.headcount ?? sede.headcount,
-      sede: {
-        id: sede.id,
-        nombre: sede.nombre,
-        ubicacion: sede.ubicacion,
-        headcount: sede.headcount,
-        diasTraslado: proyecto.diasTraslado ?? sede.diasTraslado,
-        diasInduccion: proyecto.diasInduccion ?? sede.diasInduccion,
-      },
+      headcount: proyecto.headcount ?? sede?.headcount ?? 0,
+      sede: sede
+        ? {
+            id: sede.id,
+            nombre: sede.nombre,
+            ubicacion: sede.ubicacion,
+            headcount: sede.headcount,
+            diasTraslado: proyecto.diasTraslado ?? sede.diasTraslado,
+            diasInduccion: proyecto.diasInduccion ?? sede.diasInduccion,
+          }
+        : null,
       tipoServicio: proyecto.tipoServicio,
       fechaInicio: proyecto.fechaInicio,
       fechaFin: proyecto.fechaFin,

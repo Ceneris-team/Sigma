@@ -12,7 +12,9 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from '../components/SerieBuscador';
+import { SerieBuscador } from '../components/SerieBuscador';
+import { DniTrabajadorBuscador } from '../components/DniTrabajadorBuscador';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -28,7 +30,6 @@ const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
-const DNI_MAX_DIGITOS = 8;
 const MAX_FILAS = 3;
 
 interface Proyecto {
@@ -40,17 +41,6 @@ interface Proyecto {
 interface Agente {
   id: string;
   nombre: string;
-}
-
-interface PersonalResult {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  nombreCompleto?: string;
-  puestoReal?: string | null;
-  area?: string | null;
 }
 
 interface EquipoSerie {
@@ -185,6 +175,8 @@ function VibracionManoBrazoForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [dni, setDni] = useState('');
@@ -195,9 +187,6 @@ function VibracionManoBrazoForm() {
   const [zonaLabora, setZonaLabora] = useState('');
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [horarioTrabajo, setHorarioTrabajo] = useState('');
-  const [dniListaAbierta, setDniListaAbierta] = useState(false);
-  const [sugerenciasDni, setSugerenciasDni] = useState<PersonalResult[]>([]);
-  const [cargandoSugerenciasDni, setCargandoSugerenciasDni] = useState(false);
   const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
@@ -208,9 +197,6 @@ function VibracionManoBrazoForm() {
   const [estadoCalVibrometro, setEstadoCalVibrometro] = useState('');
   const [errorVibrometro, setErrorVibrometro] = useState('');
   const [buscandoVibrometro, setBuscandoVibrometro] = useState(false);
-  const [serieVibrometroListaAbierta, setSerieVibrometroListaAbierta] = useState(false);
-  const [sugerenciasVibrometro, setSugerenciasVibrometro] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasVibrometro, setCargandoSugerenciasVibrometro] = useState(false);
 
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [horaFin, setHoraFin] = useState('17:00');
@@ -240,44 +226,6 @@ function VibracionManoBrazoForm() {
     [horaInicio, horaFin],
   );
 
-  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
-    if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-    const data = await apiFetch<{
-      agente: Agente;
-      empresa: string;
-      fechaCampo: string;
-      codigoCadena: string;
-      monitorista: { nombre: string } | null;
-      trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/vibracion-mano-brazo/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
-    if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setErrorDni('');
-    } else if (dniVal?.trim()) {
-      setPersonalId('');
-      setNombre('');
-      setPuesto('');
-      setArea('');
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-    }
-  }, []);
-
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
     setNombre('');
@@ -285,6 +233,71 @@ function VibracionManoBrazoForm() {
     setArea('');
     setErrorDni('');
   }, []);
+
+  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
+    if (!pid) return;
+    const qs = new URLSearchParams({ proyecto_id: pid });
+    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
+    try {
+      const data = await apiFetch<{
+        agente: Agente;
+        empresa: string;
+        fechaCampo: string;
+        codigoCadena: string;
+        monitorista: { nombre: string } | null;
+        trabajador: {
+          personalId: string;
+          dni: string;
+          nombre: string;
+          puesto: string | null;
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/vibracion-mano-brazo/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+      if (data.trabajador) {
+        setPersonalId(data.trabajador.personalId);
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombre);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setErrorDni('');
+        cachePersonal({
+          id: data.trabajador.personalId,
+          dni: data.trabajador.dni,
+          nombres: data.trabajador.nombre,
+          apellidos: '',
+          cargo: data.trabajador.puesto,
+          nombreCompleto: data.trabajador.nombre,
+          puestoReal: data.trabajador.puesto,
+          area: data.trabajador.area,
+          proyectoId: pid,
+        });
+      } else if (dniVal?.trim()) {
+        setPersonalId('');
+        setNombre('');
+        setPuesto('');
+        setArea('');
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      if (!dniVal?.trim()) return;
+      const cached = getPersonalCached(dniVal.trim());
+      if (cached && cached.proyectoId === pid) {
+        setPersonalId(cached.id);
+        setDni(cached.dni);
+        setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+        setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+        setArea(cached.area ?? '');
+        setErrorDni('');
+      } else {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    }
+  }, [limpiarTrabajador]);
 
   const buscarTrabajador = useCallback(
     async (dniVal?: string) => {
@@ -301,7 +314,6 @@ function VibracionManoBrazoForm() {
           return;
         }
         await cargarPrefill(proyectoId, d);
-        setDniListaAbierta(false);
       } catch {
         limpiarTrabajador();
         setDni(d);
@@ -313,40 +325,25 @@ function VibracionManoBrazoForm() {
     [dni, proyectoId, cargarPrefill, limpiarTrabajador],
   );
 
-  const seleccionarDni = useCallback(
-    (dniSel: string) => {
-      setDni(dniSel);
-      setDniListaAbierta(false);
-      void buscarTrabajador(dniSel);
-    },
-    [buscarTrabajador],
-  );
-
-  useEffect(() => {
-    if (!dniListaAbierta || !dni.trim() || !proyectoId) {
-      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setCargandoSugerenciasDni(true);
-      const qs = new URLSearchParams({
-        q: dni.trim(),
-        proyecto_id: proyectoId,
-      });
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
-        .then(setSugerenciasDni)
-        .catch(() => setSugerenciasDni([]))
-        .finally(() => setCargandoSugerenciasDni(false));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [dni, dniListaAbierta, proyectoId]);
-
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const vmb = agentes.find((a) => a.nombre === 'Vibración Mano Brazo');
+        if (vmb) setAgenteId(vmb.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
@@ -396,8 +393,25 @@ function VibracionManoBrazoForm() {
         setModeloVibrometro(eq.modelo ?? '');
         setEstadoCalVibrometro(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
       } catch (e) {
-        setErrorVibrometro(getErrorMessage(e, 'Equipo no encontrado.'));
-        limpiarVibrometro();
+        const cached = buscarEquipoCacheado(pid, s);
+        if (cached) {
+          if (!esVibrometro(cached.tipoNombre)) {
+            setErrorVibrometro('El equipo no es un vibrómetro.');
+            limpiarVibrometro();
+          } else {
+            const avisos: string[] = [];
+            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
+            setErrorVibrometro(avisos.join(' ') || '');
+            setEquipoId(cached.id);
+            setMarcaVibrometro(cached.marca ?? '');
+            setModeloVibrometro(cached.modelo ?? '');
+            setEstadoCalVibrometro(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+          }
+        } else {
+          setErrorVibrometro(getErrorMessage(e, 'Equipo no encontrado.'));
+          limpiarVibrometro();
+        }
       } finally {
         setBuscandoVibrometro(false);
       }
@@ -405,31 +419,7 @@ function VibracionManoBrazoForm() {
     [proyectoId, limpiarVibrometro],
   );
 
-  const cargarSugerenciasSerie = useCallback(async (q: string) => {
-    if (!q.trim()) {
-      setSugerenciasVibrometro([]);
-      return;
-    }
-    setCargandoSugerenciasVibrometro(true);
-    try {
-      const rows = await apiFetch<EquipoCatalogoSerie[]>(
-        `/monitoreo/equipos?q=${encodeURIComponent(q.trim())}`,
-      );
-      setSugerenciasVibrometro(
-        rows.filter((r) => esVibrometro(r.tipoNombre)).slice(0, 20),
-      );
-    } catch {
-      setSugerenciasVibrometro([]);
-    } finally {
-      setCargandoSugerenciasVibrometro(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!serieVibrometroListaAbierta || !serieVibrometro.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasSerie(serieVibrometro.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieVibrometro, serieVibrometroListaAbierta, cargarSugerenciasSerie]);
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
 
   const actualizarFilaTarea = (idx: number, campo: keyof FilaTarea, valor: string) => {
     setFilasTareas((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
@@ -549,6 +539,18 @@ function VibracionManoBrazoForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
@@ -580,15 +582,26 @@ function VibracionManoBrazoForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
-        <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            Vibración Mano Brazo
-          </h1>
-          <p className="text-[12px] text-gray-500 mt-1">
-            Código de evaluación:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          </p>
-          <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-03</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Vibración Mano Brazo
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Código de evaluación:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+            <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-03</p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
         </div>
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
@@ -603,6 +616,13 @@ function VibracionManoBrazoForm() {
                 if (nextId) void cargarPrefill(nextId, dni);
                 else setCodigoCadena('');
                 if (nextId && serieVibrometro.trim()) void buscarEquipo(serieVibrometro, nextId);
+                if (nextId) {
+                  void precargarRosterProyecto(
+                    nextId,
+                    () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+                    () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+                  );
+                }
               }}
               className={inputCls}
             >
@@ -647,74 +667,15 @@ function VibracionManoBrazoForm() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-[10.5px] text-gray-500 block mb-1">DNI trabajador *</label>
-            {!proyectoId && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
-                Seleccione el proyecto para buscar trabajadores asignados a ese proyecto.
-              </p>
-            )}
-            <div className="relative">
-              <input
-                value={dni}
-                disabled={!proyectoId}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
-                  setDni(val);
-                  setDniListaAbierta(true);
-                  setErrorDni('');
-                  if (!val) {
-                    limpiarTrabajador();
-                    setSugerenciasDni([]);
-                  }
-                }}
-                onFocus={() => setDniListaAbierta(true)}
-                onBlur={() => {
-                  window.setTimeout(() => setDniListaAbierta(false), 200);
-                  if (dni.trim().length >= 1 && !personalId) {
-                    void buscarTrabajador();
-                  }
-                }}
-                placeholder="Escriba y seleccione de la lista"
-                maxLength={DNI_MAX_DIGITOS}
-                className={inputCls}
-              />
-              {(buscandoTrabajador || cargandoSugerenciasDni) && (
-                <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
-              )}
-            </div>
-            {errorDni && <p className="text-[10px] text-red-500 mt-1">{errorDni}</p>}
-            {dniListaAbierta && dni.trim() && (
-              <div className="mt-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
-                <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:bg-[#0e1c2f]">
-                  DNIs encontrados ({sugerenciasDni.length})
-                </p>
-                <ul className="max-h-36 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                  {cargandoSugerenciasDni ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Buscando…</li>
-                  ) : sugerenciasDni.length === 0 ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Sin coincidencias</li>
-                  ) : (
-                    sugerenciasDni.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            seleccionarDni(p.dni);
-                          }}
-                          className="w-full text-left px-3 py-2 text-[12px] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        >
-                          <span className="font-mono font-semibold text-[#185FA5]">{p.dni}</span>
-                          <span className="ml-2 text-gray-600 dark:text-gray-400">
-                            {p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            )}
+            <DniTrabajadorBuscador
+              proyectoId={proyectoId}
+              dni={dni}
+              onDniChange={setDni}
+              onLimpiar={limpiarTrabajador}
+              onBuscar={(d) => void buscarTrabajador(d)}
+              errorDni={errorDni}
+              buscando={buscandoTrabajador}
+            />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
@@ -772,25 +733,15 @@ function VibracionManoBrazoForm() {
           marca={marcaVibrometro}
           modelo={modeloVibrometro}
           estadoCal={estadoCalVibrometro}
-          listaAbierta={serieVibrometroListaAbierta}
-          sugerencias={sugerenciasVibrometro}
-          cargandoLista={cargandoSugerenciasVibrometro}
           validando={buscandoVibrometro}
           error={errorVibrometro}
           onSerieChange={(v) => {
             setSerieVibrometro(v);
-            setSerieVibrometroListaAbierta(true);
+            setErrorVibrometro('');
             limpiarVibrometro();
           }}
-          onFocus={() => setSerieVibrometroListaAbierta(true)}
           onBlur={() => {
-            window.setTimeout(() => setSerieVibrometroListaAbierta(false), 200);
-            if (serieVibrometro.trim() && !equipoId) void buscarEquipo(serieVibrometro);
-          }}
-          onSeleccionar={(s) => {
-            setSerieVibrometro(s);
-            setSerieVibrometroListaAbierta(false);
-            void buscarEquipo(s);
+            if (serieVibrometro.trim()) void buscarEquipo(serieVibrometro);
           }}
         />
       </section>
@@ -1118,6 +1069,19 @@ function VibracionManoBrazoForm() {
           <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → Vibración Mano Brazo → Fichas de campo PDF.
         </p>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
         <button

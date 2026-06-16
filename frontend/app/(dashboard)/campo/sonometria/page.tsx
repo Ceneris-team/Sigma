@@ -12,7 +12,8 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from '../components/SerieBuscador';
+import { SerieBuscador } from '../components/SerieBuscador';
+import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -111,6 +112,8 @@ function SonometriaForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [areaEvaluada, setAreaEvaluada] = useState('');
@@ -124,9 +127,6 @@ function SonometriaForm() {
   const [estadoCalSonometro, setEstadoCalSonometro] = useState('');
   const [errorSonometro, setErrorSonometro] = useState('');
   const [buscandoSonometro, setBuscandoSonometro] = useState(false);
-  const [serieSonometroListaAbierta, setSerieSonometroListaAbierta] = useState(false);
-  const [sugerenciasSonometro, setSugerenciasSonometro] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasSonometro, setCargandoSugerenciasSonometro] = useState(false);
 
   const [serieCalibrador, setSerieCalibrador] = useState('');
   const [calibradorId, setCalibradorId] = useState('');
@@ -135,9 +135,6 @@ function SonometriaForm() {
   const [estadoCalCalibrador, setEstadoCalCalibrador] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
   const [buscandoCalibrador, setBuscandoCalibrador] = useState(false);
-  const [serieCalibradorListaAbierta, setSerieCalibradorListaAbierta] = useState(false);
-  const [sugerenciasCalibrador, setSugerenciasCalibrador] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasCalibrador, setCargandoSugerenciasCalibrador] = useState(false);
 
   const [tasaCambio, setTasaCambio] = useState('3');
   const [ponderacion, setPonderacion] = useState('A');
@@ -169,26 +166,43 @@ function SonometriaForm() {
 
   const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    const data = await apiFetch<{
-      agente: Agente;
-      empresa: string;
-      fechaCampo: string;
-      codigoCadena: string;
-      monitorista: { nombre: string } | null;
-    }>(`/monitoreo/sonometria/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+    try {
+      const qs = new URLSearchParams({ proyecto_id: pid });
+      const data = await apiFetch<{
+        agente: Agente;
+        empresa: string;
+        fechaCampo: string;
+        codigoCadena: string;
+        monitorista: { nombre: string } | null;
+      }>(`/monitoreo/sonometria/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+    } catch {
+      /* Sin conexión: agenteId ya se resolvió desde el catálogo cacheado. */
+    }
   }, []);
 
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const son = agentes.find((a) => a.nombre === 'Sonometría');
+        if (son) setAgenteId(son.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
@@ -260,9 +274,36 @@ function SonometriaForm() {
           setEstadoCalCalibrador(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
         }
       } catch (e) {
-        setErr(getErrorMessage(e, 'Equipo no encontrado.'));
-        if (tipo === 'sonometro') limpiarSonometro();
-        else limpiarCalibrador();
+        const cached = buscarEquipoCacheado(pid, s);
+        if (cached) {
+          if (tipo === 'sonometro' && !esSonometro(cached.tipoNombre)) {
+            setErr('El equipo no es un sonómetro.');
+            limpiarSonometro();
+          } else if (tipo === 'calibrador' && !esCalibrador(cached.tipoNombre)) {
+            setErr('El equipo no es un calibrador.');
+            limpiarCalibrador();
+          } else {
+            const avisos: string[] = [];
+            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado de calibración vigente.');
+            setErr(avisos.join(' ') || '');
+            if (tipo === 'sonometro') {
+              setEquipoId(cached.id);
+              setMarcaSonometro(cached.marca ?? '');
+              setModeloSonometro(cached.modelo ?? '');
+              setEstadoCalSonometro(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+            } else {
+              setCalibradorId(cached.id);
+              setMarcaCalibrador(cached.marca ?? '');
+              setModeloCalibrador(cached.modelo ?? '');
+              setEstadoCalCalibrador(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+            }
+          }
+        } else {
+          setErr(getErrorMessage(e, 'Equipo no encontrado.'));
+          if (tipo === 'sonometro') limpiarSonometro();
+          else limpiarCalibrador();
+        }
       } finally {
         setBuscando(false);
       }
@@ -270,41 +311,7 @@ function SonometriaForm() {
     [proyectoId, limpiarSonometro, limpiarCalibrador],
   );
 
-  const cargarSugerenciasSerie = useCallback(async (q: string, tipo: 'sonometro' | 'calibrador') => {
-    const setLista = tipo === 'sonometro' ? setSugerenciasSonometro : setSugerenciasCalibrador;
-    const setCargando = tipo === 'sonometro' ? setCargandoSugerenciasSonometro : setCargandoSugerenciasCalibrador;
-    if (!q.trim()) {
-      setLista([]);
-      return;
-    }
-    setCargando(true);
-    try {
-      const rows = await apiFetch<EquipoCatalogoSerie[]>(
-        `/monitoreo/equipos?q=${encodeURIComponent(q.trim())}`,
-      );
-      setLista(
-        rows
-          .filter((r) => (tipo === 'sonometro' ? esSonometro(r.tipoNombre) : esCalibrador(r.tipoNombre)))
-          .slice(0, 20),
-      );
-    } catch {
-      setLista([]);
-    } finally {
-      setCargando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!serieSonometroListaAbierta || !serieSonometro.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasSerie(serieSonometro.trim(), 'sonometro'), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieSonometro, serieSonometroListaAbierta, cargarSugerenciasSerie]);
-
-  useEffect(() => {
-    if (!serieCalibradorListaAbierta || !serieCalibrador.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasSerie(serieCalibrador.trim(), 'calibrador'), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieCalibrador, serieCalibradorListaAbierta, cargarSugerenciasSerie]);
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
 
   const actualizarFilaEvaluacion = (idx: number, campo: keyof FilaEvaluacion, valor: string) => {
     setFilasEvaluacion((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
@@ -387,6 +394,18 @@ function SonometriaForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!areaEvaluada.trim()) {
+        setError('El área evaluada es obligatoria para guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
@@ -418,15 +437,26 @@ function SonometriaForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
-        <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            Sonometría de Ruido
-          </h1>
-          <p className="text-[12px] text-gray-500 mt-1">
-            Código de evaluación:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          </p>
-          <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-02</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Sonometría de Ruido
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Código de evaluación:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+            <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-02</p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
         </div>
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
@@ -442,6 +472,13 @@ function SonometriaForm() {
                 else setCodigoCadena('');
                 if (nextId && serieSonometro.trim()) void buscarEquipo(serieSonometro, 'sonometro', nextId);
                 if (nextId && serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador', nextId);
+                if (nextId) {
+                  void precargarRosterProyecto(
+                    nextId,
+                    () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+                    () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+                  );
+                }
               }}
               className={inputCls}
             >
@@ -512,25 +549,15 @@ function SonometriaForm() {
             marca={marcaSonometro}
             modelo={modeloSonometro}
             estadoCal={estadoCalSonometro}
-            listaAbierta={serieSonometroListaAbierta}
-            sugerencias={sugerenciasSonometro}
-            cargandoLista={cargandoSugerenciasSonometro}
             validando={buscandoSonometro}
             error={errorSonometro}
             onSerieChange={(v) => {
               setSerieSonometro(v);
-              setSerieSonometroListaAbierta(true);
+              setErrorSonometro('');
               limpiarSonometro();
             }}
-            onFocus={() => setSerieSonometroListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieSonometroListaAbierta(false), 200);
-              if (serieSonometro.trim() && !equipoId) void buscarEquipo(serieSonometro, 'sonometro');
-            }}
-            onSeleccionar={(s) => {
-              setSerieSonometro(s);
-              setSerieSonometroListaAbierta(false);
-              void buscarEquipo(s, 'sonometro');
+              if (serieSonometro.trim()) void buscarEquipo(serieSonometro, 'sonometro');
             }}
           />
           <SerieBuscador
@@ -539,25 +566,15 @@ function SonometriaForm() {
             marca={marcaCalibrador}
             modelo={modeloCalibrador}
             estadoCal={estadoCalCalibrador}
-            listaAbierta={serieCalibradorListaAbierta}
-            sugerencias={sugerenciasCalibrador}
-            cargandoLista={cargandoSugerenciasCalibrador}
             validando={buscandoCalibrador}
             error={errorCalibrador}
             onSerieChange={(v) => {
               setSerieCalibrador(v);
-              setSerieCalibradorListaAbierta(true);
+              setErrorCalibrador('');
               limpiarCalibrador();
             }}
-            onFocus={() => setSerieCalibradorListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieCalibradorListaAbierta(false), 200);
-              if (serieCalibrador.trim() && !calibradorId) void buscarEquipo(serieCalibrador, 'calibrador');
-            }}
-            onSeleccionar={(s) => {
-              setSerieCalibrador(s);
-              setSerieCalibradorListaAbierta(false);
-              void buscarEquipo(s, 'calibrador');
+              if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}
           />
         </div>
@@ -818,6 +835,19 @@ function SonometriaForm() {
           <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → Sonometría → Fichas de campo PDF.
         </p>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
         <button
