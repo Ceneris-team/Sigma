@@ -238,15 +238,36 @@ export function getFichasPendientes(): Record<string, unknown>[] {
   return readJson<Record<string, unknown>[]>(CACHE_KEYS.pendientes) ?? [];
 }
 
-/** Solo envía datos de campo; nombre/puesto los resuelve el servidor por DNI al sincronizar. */
+/**
+ * Prepara fichas pendientes para enviar al endpoint de sync.
+ * - Quita campos que el servidor resuelve por DNI (nombreEvaluado, puestoEvaluado, personalId).
+ * - Mueve campos que solo aceptan endpoints especializados (calibradorEquipoId) a datosAgente,
+ *   donde el backend los almacena de todas formas. Esto garantiza compatibilidad con fichas
+ *   guardadas offline antes de esta corrección.
+ */
 export function prepararFichasParaSync(
   fichas: Record<string, unknown>[],
 ): Record<string, unknown>[] {
+  const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
+
   return fichas.map((ficha) => {
     const copia = { ...ficha };
     delete copia.nombreEvaluado;
     delete copia.puestoEvaluado;
     delete copia.personalId;
+
+    for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
+      if (copia[campo] !== undefined) {
+        copia.datosAgente = {
+          ...(typeof copia.datosAgente === 'object' && copia.datosAgente !== null
+            ? (copia.datosAgente as Record<string, unknown>)
+            : {}),
+          [campo]: copia[campo],
+        };
+        delete copia[campo];
+      }
+    }
+
     return copia;
   });
 }
@@ -265,6 +286,10 @@ const CAMPOS_FICHA_NO_PERMITIDOS = ['accion', 'fichaId', 'codigoCadena'] as cons
  * Convierte el payload de guardado de un formulario de ficha de campo (cualquier
  * agente de higiene) en un objeto válido para `guardarFichaPendiente` / sync:
  * quita campos que CrearFichaDto rechaza y marca `pendienteOffline: true`.
+ *
+ * Campos como `calibradorEquipoId` no existen en CrearFichaDto pero sí en los
+ * endpoints especializados (dosimetría, silice, sonometría). Se mueven dentro de
+ * `datosAgente` para que el sync genérico los conserve en la BD como JSONB.
  */
 export function construirFichaOfflinePendiente(
   datos: Record<string, unknown>,
@@ -272,6 +297,22 @@ export function construirFichaOfflinePendiente(
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
   for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
   if (!ficha.personalId) delete ficha.personalId;
+
+  // Mover campos top-level que solo aceptan endpoints especializados
+  // al interior de datosAgente (donde el backend los almacena de todas formas)
+  const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
+  for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
+    if (ficha[campo] !== undefined) {
+      ficha.datosAgente = {
+        ...(typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
+          ? (ficha.datosAgente as Record<string, unknown>)
+          : {}),
+        [campo]: ficha[campo],
+      };
+      delete ficha[campo];
+    }
+  }
+
   return ficha;
 }
 
