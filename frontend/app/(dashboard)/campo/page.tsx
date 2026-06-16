@@ -14,17 +14,21 @@ import {
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import {
+  buscarEquipoCacheado,
   CACHE_KEYS,
   cachePersonal,
   getFichasPendientes,
   getPersonalCached,
   guardarFichaPendiente,
   limpiarFichasPendientes,
+  precargarRosterProyecto,
   prepararFichasParaSync,
   pingApi,
   readCatalogoCache,
   subscribeConnectivity,
   writeCatalogoCache,
+  type EquipoProyectoCache,
+  type RosterPersonalProyecto,
 } from './campo-offline';
 
 interface Agente {
@@ -100,8 +104,20 @@ const ESTADO_CALIBRACION_LABEL: Record<string, { label: string; color: string }>
 function catalogoOfflineIncompleto(): boolean {
   const agentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
   const proyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
-  const equipos = readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos);
-  return !agentes?.length || !proyectos?.length || !equipos?.length;
+  return !agentes?.length || !proyectos?.length;
+}
+
+function equipoCacheToEquipo(eq: EquipoProyectoCache): Equipo {
+  return {
+    id: eq.id,
+    numeroSerie: eq.numeroSerie,
+    marca: eq.marca ?? '',
+    modelo: eq.modelo ?? '',
+    tipoEquipoId: eq.tipoEquipoId ?? '',
+    tipoNombre: eq.tipoNombre,
+    estadoCalibracion: eq.estadoCalibracion,
+    fechaProximaCalibracion: eq.fechaProximaCalibracion ?? null,
+  };
 }
 
 interface FichaCreada {
@@ -112,7 +128,6 @@ function CampoPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [agentes, setAgentes] = useState<Agente[]>([]);
-  const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
   const [tipoEquipoId, setTipoEquipoId] = useState('');
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
@@ -136,9 +151,6 @@ function CampoPageContent() {
   const [areaEvaluado, setAreaEvaluado] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [buscandoPersonal, setBuscandoPersonal] = useState(false);
-  const [dniListaAbierta, setDniListaAbierta] = useState(false);
-  const [sugerenciasDni, setSugerenciasDni] = useState<PersonalResult[]>([]);
-  const [cargandoSugerenciasDni, setCargandoSugerenciasDni] = useState(false);
   const [errorDni, setErrorDni] = useState<string | null>(null);
 
   const [horaInicio, setHoraInicio] = useState('');
@@ -149,7 +161,6 @@ function CampoPageContent() {
   const [valorTwa, setValorTwa] = useState('');
   const [puntoMonitoreo, setPuntoMonitoreo] = useState('');
   const [serieEquipo, setSerieEquipo] = useState('');
-  const [serieListaAbierta, setSerieListaAbierta] = useState(false);
   const [buscandoSerie, setBuscandoSerie] = useState(false);
   const [errorSerie, setErrorSerie] = useState<string | null>(null);
   const [errorHoras, setErrorHoras] = useState<string | null>(null);
@@ -189,23 +200,19 @@ function CampoPageContent() {
     personalIdRef.current = personalId;
   }, [dniEvaluado, personalId]);
 
-  const equiposSugeridos = useMemo(() => {
-    const q = serieEquipo.trim().toLowerCase();
-    const list = q
-      ? equipos.filter((e) => e.numeroSerie.toLowerCase().includes(q))
-      : equipos;
-    return list.slice(0, 40);
-  }, [equipos, serieEquipo]);
+  useEffect(() => {
+    if (!proyectoId) return;
+    void precargarRosterProyecto(
+      proyectoId,
+      () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoId}`),
+      () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoId}`),
+    );
+  }, [proyectoId]);
 
   const tipoEquipoLabel = useMemo(() => {
     if (equipoSeleccionado?.tipoNombre) return equipoSeleccionado.tipoNombre;
     return tiposEquipo.find((t) => t.id === tipoEquipoId)?.nombre ?? '';
   }, [tipoEquipoId, tiposEquipo, equipoSeleccionado]);
-
-  const sugerenciasDniVisibles = useMemo(() => {
-    if (!apiOnline || !dniListaAbierta || esSinHeadcount) return [];
-    return sugerenciasDni;
-  }, [apiOnline, dniListaAbierta, esSinHeadcount, sugerenciasDni]);
 
   const puedeGuardar =
     !!agenteId &&
@@ -244,7 +251,6 @@ function CampoPageContent() {
       setProyectoHeadcount(cached.proyecto ?? '');
       setPersonalId(cached.id);
       setErrorDni(null);
-      setDniListaAbierta(false);
       return cached;
     }
 
@@ -270,7 +276,6 @@ function CampoPageContent() {
       setPersonalId(p.id);
       cachePersonal(p);
       setErrorDni(null);
-      setDniListaAbierta(false);
       return p;
     } catch {
       setNombreEvaluado('');
@@ -289,7 +294,6 @@ function CampoPageContent() {
     setTipoEquipoId('');
     setEquipoSeleccionado(null);
     setErrorSerie(null);
-    setSerieListaAbierta(false);
   }, []);
 
   const handleAgenteChange = useCallback(
@@ -495,41 +499,12 @@ function CampoPageContent() {
     queueMicrotask(() => setAgenteId(ag.id));
   }, [slugAgenteUrl, agentes, proyectoId, router]);
 
-  useEffect(() => {
-    if (!apiOnline || !dniListaAbierta || esSinHeadcount || !proyectoId) {
-      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
-      return;
-    }
-    const q = dniEvaluado.trim();
-    if (!q) return;
-
-    const timer = window.setTimeout(() => {
-      setCargandoSugerenciasDni(true);
-      const qs = new URLSearchParams({ q, proyecto_id: proyectoId });
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
-        .then(setSugerenciasDni)
-        .catch(() => setSugerenciasDni([]))
-        .finally(() => setCargandoSugerenciasDni(false));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [dniEvaluado, apiOnline, dniListaAbierta, esSinHeadcount, proyectoId]);
-
-  const seleccionarPersonalDni = useCallback(
-    (dni: string) => {
-      setDniEvaluado(dni);
-      setDniListaAbierta(false);
-      void buscarPersonal(dni);
-    },
-    [buscarPersonal],
-  );
-
   const seleccionarEquipo = useCallback((eq: Equipo) => {
     setEquipoId(eq.id);
     setSerieEquipo(eq.numeroSerie);
     setEquipoSeleccionado(eq);
     if (eq.tipoEquipoId) setTipoEquipoId(eq.tipoEquipoId);
     setErrorSerie(null);
-    setSerieListaAbierta(false);
   }, []);
 
   const limpiarEquipoPorSerie = () => {
@@ -544,14 +519,16 @@ function CampoPageContent() {
       setErrorSerie('Ingrese el número de serie');
       return;
     }
-    if (!apiOnline) {
-      setErrorSerie('Búsqueda por serie requiere conexión');
+    if (!proyectoId) {
+      setErrorSerie('Seleccione el proyecto antes de buscar el equipo.');
       return;
     }
     setBuscandoSerie(true);
     setErrorSerie(null);
     try {
-      const eq = await apiFetch<EquipoPorSerie>(`/equipos/serie/${encodeURIComponent(s)}`);
+      const eq = await apiFetch<EquipoPorSerie>(
+        `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${encodeURIComponent(proyectoId)}`,
+      );
       const tipoMatch = tiposEquipo.find((t) => t.nombre === eq.tipo);
       if (tipoMatch) setTipoEquipoId(tipoMatch.id);
       seleccionarEquipo({
@@ -564,32 +541,24 @@ function CampoPageContent() {
         estadoCalibracion: eq.estadoCalibracion,
         fechaProximaCalibracion: eq.fechaProximaCalibracion,
       });
-      const enLista = equipos.some((e) => e.id === eq.id);
-      if (!enLista) {
-        const tipoId = tipoMatch?.id ?? '';
-        setEquipos((prev) => [
-          ...prev,
-          {
-            id: eq.id,
-            numeroSerie: eq.numeroSerie,
-            marca: eq.marca ?? '',
-            modelo: eq.modelo ?? '',
-            tipoEquipoId: tipoId,
-            tipoNombre: eq.tipo,
-            estadoCalibracion: eq.estadoCalibracion,
-            fechaProximaCalibracion: eq.fechaProximaCalibracion,
-          },
-        ]);
-      }
     } catch {
-      setEquipoId('');
-      setTipoEquipoId('');
-      setEquipoSeleccionado(null);
-      setErrorSerie('Equipo no encontrado con esa serie');
+      const cached = buscarEquipoCacheado(proyectoId, s);
+      if (cached) {
+        const tipoMatch = cached.tipoEquipoId
+          ? tiposEquipo.find((t) => t.id === cached.tipoEquipoId)
+          : tiposEquipo.find((t) => t.nombre === cached.tipoNombre);
+        if (tipoMatch) setTipoEquipoId(tipoMatch.id);
+        seleccionarEquipo(equipoCacheToEquipo(cached));
+      } else {
+        setEquipoId('');
+        setTipoEquipoId('');
+        setEquipoSeleccionado(null);
+        setErrorSerie('Equipo no encontrado o no asignado al proyecto.');
+      }
     } finally {
       setBuscandoSerie(false);
     }
-  }, [serieEquipo, apiOnline, equipos, tiposEquipo, seleccionarEquipo]);
+  }, [serieEquipo, proyectoId, tiposEquipo, seleccionarEquipo]);
 
   const handleDniChange = (value: string) => {
     const next = normalizarDniInput(value);
@@ -600,8 +569,6 @@ function CampoPageContent() {
     setPersonalId('');
     setSubAreaEvaluado('');
     setProyectoHeadcount('');
-    setSugerenciasDni([]);
-    if (apiOnline && next.length > 0) setDniListaAbierta(true);
   };
 
   const sincronizarPendientes = useCallback(async () => {
@@ -639,19 +606,16 @@ function CampoPageContent() {
     if (!ok) return false;
     setErrorCatalogo(null);
     try {
-      const [a, e, p, tipos] = await Promise.all([
+      const [a, p, tipos] = await Promise.all([
         apiFetch<Agente[]>('/monitoreo/agentes'),
-        apiFetch<Equipo[]>('/monitoreo/equipos'),
         apiFetch<Proyecto[]>('/monitoreo/proyectos'),
         apiFetch<TipoEquipo[]>('/equipos/tipos'),
       ]);
       setAgentes(a);
-      setEquipos(e);
       setProyectos(p);
       setTiposEquipo(tipos);
       writeCatalogoCache(CACHE_KEYS.agentes, a);
       writeCatalogoCache(CACHE_KEYS.proyectos, p);
-      writeCatalogoCache(CACHE_KEYS.equipos, e);
       writeCatalogoCache(CACHE_KEYS.tiposEquipo, tipos);
       try {
         const demo = await apiFetch<PersonalResult>(`/monitoreo/personal/${DNI_DEMO_CAMPO}`);
@@ -668,11 +632,9 @@ function CampoPageContent() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const cachedAgentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
-      const cachedEquipos = readCatalogoCache<Equipo[]>(CACHE_KEYS.equipos);
       const cachedProyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
       const cachedTipos = readCatalogoCache<TipoEquipo[]>(CACHE_KEYS.tiposEquipo);
       if (cachedAgentes?.length) setAgentes(cachedAgentes);
-      if (cachedEquipos?.length) setEquipos(cachedEquipos);
       if (cachedProyectos?.length) setProyectos(cachedProyectos);
       if (cachedTipos?.length) setTiposEquipo(cachedTipos);
       setPendientesCount(getFichasPendientes().length);
@@ -831,8 +793,6 @@ function CampoPageContent() {
     setAreaEvaluado('');
     setErrorDni(null);
     setPersonalId('');
-    setDniListaAbierta(false);
-    setSugerenciasDni([]);
     setHoraInicio('');
     setHoraFin('');
     setErrorHoras(null);
@@ -842,7 +802,6 @@ function CampoPageContent() {
     setValorTwa('');
     setPuntoMonitoreo('');
     setSerieEquipo('');
-    setSerieListaAbierta(false);
     setTipoEquipoId('');
     setLmp('');
     setDescripcionTarea('');
@@ -936,7 +895,17 @@ function CampoPageContent() {
             </label>
             <select
               value={proyectoId}
-              onChange={(e) => setProyectoId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setProyectoId(nextId);
+                setDniEvaluado('');
+                setNombreEvaluado('');
+                setPuestoEvaluado('');
+                setAreaEvaluado('');
+                setPersonalId('');
+                setErrorDni(null);
+                limpiarEquipoAlCambiarAgente();
+              }}
               required
               form="ficha-campo-form"
               className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
@@ -1053,19 +1022,12 @@ function CampoPageContent() {
                     disabled={!proyectoId}
                     value={dniEvaluado}
                     onChange={(e) => handleDniChange(e.target.value)}
-                    onFocus={() => {
-                      if (apiOnline) setDniListaAbierta(true);
-                    }}
-                    onClick={() => {
-                      if (apiOnline) setDniListaAbierta(true);
-                    }}
                     onBlur={() => {
-                      window.setTimeout(() => setDniListaAbierta(false), 200);
-                      if (apiOnline && DNI_REGEX.test(dniEvaluado) && !personalId) {
+                      if (DNI_REGEX.test(dniEvaluado) && !personalId) {
                         void buscarPersonal(dniEvaluado);
                       }
                     }}
-                    placeholder={DNI_DEMO_CAMPO}
+                    placeholder="Ingrese el DNI del trabajador"
                     maxLength={DNI_MAX_DIGITOS}
                     pattern="\d{1,8}"
                     title="DNI numérico de hasta 8 dígitos"
@@ -1075,7 +1037,7 @@ function CampoPageContent() {
                   <button
                     type="button"
                     onClick={() => void buscarPersonal()}
-                    disabled={buscandoPersonal || !apiOnline}
+                    disabled={buscandoPersonal || !proyectoId}
                     title={apiOnline ? 'Buscar trabajador' : 'Disponible con conexión'}
                     className="px-3 py-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700/50 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
@@ -1085,51 +1047,8 @@ function CampoPageContent() {
                 {errorDni && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errorDni}</p>
                 )}
-                {apiOnline && dniListaAbierta && !personalId && (
-                  <div className="mt-2 rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden">
-                    <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-900/40">
-                      DNIs encontrados ({sugerenciasDniVisibles.length})
-                    </p>
-                    <ul className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
-                      {cargandoSugerenciasDni ? (
-                        <li className="px-3 py-2 text-xs text-gray-500">Buscando…</li>
-                      ) : sugerenciasDniVisibles.length === 0 ? (
-                        <li className="px-3 py-2 text-xs text-gray-500">
-                          {dniEvaluado.trim() ? 'Sin coincidencias' : 'Escriba para filtrar'}
-                        </li>
-                      ) : (
-                        sugerenciasDniVisibles.map((p) => (
-                          <li key={p.id}>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                seleccionarPersonalDni(p.dni);
-                              }}
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-800 dark:text-gray-200"
-                            >
-                              <span className="font-mono font-semibold text-blue-800 dark:text-blue-300">
-                                {p.dni}
-                              </span>
-                              <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">
-                                {p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`}
-                              </span>
-                            </button>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  </div>
-                )}
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {apiOnline ? (
-                    <>
-                      Escriba el DNI y elija de la lista, o complete los 8 dígitos (ej.{' '}
-                      <span className="font-mono">{DNI_DEMO_CAMPO}</span>).
-                    </>
-                  ) : (
-                    <>Offline: ingrese solo el DNI. Nombre y puesto se cargarán al sincronizar.</>
-                  )}
+                  Ingrese el DNI y salga del campo (o pulse buscar) para cargar nombre y puesto.
                 </p>
               </div>
               {apiOnline && (
@@ -1191,30 +1110,30 @@ function CampoPageContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">N° de serie *</label>
+                {!proyectoId && (
+                  <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
+                    Seleccione el proyecto para buscar equipos asignados a ese proyecto.
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={serieEquipo}
-                    onFocus={() => setSerieListaAbierta(true)}
-                    onClick={() => setSerieListaAbierta(true)}
+                    disabled={!proyectoId}
                     onChange={(e) => {
                       setSerieEquipo(e.target.value);
                       setErrorSerie(null);
                       limpiarEquipoPorSerie();
-                      setSerieListaAbierta(true);
                     }}
                     onBlur={() => {
-                      window.setTimeout(() => setSerieListaAbierta(false), 200);
-                      if (apiOnline && serieEquipo.trim()) {
-                        void buscarEquipoPorSerie();
-                      }
+                      if (serieEquipo.trim()) void buscarEquipoPorSerie();
                     }}
                     placeholder="Escanear o escribir serie"
                     className="flex-1 border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                     type="button"
-                    disabled={buscandoSerie || !apiOnline}
+                    disabled={buscandoSerie || !proyectoId}
                     onClick={() => void buscarEquipoPorSerie()}
                     className="px-3 py-2 text-xs font-medium rounded-xl border border-blue-200 text-blue-700 dark:border-blue-700/50 dark:text-blue-300 disabled:opacity-40"
                   >
@@ -1222,35 +1141,6 @@ function CampoPageContent() {
                   </button>
                 </div>
                 {errorSerie && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errorSerie}</p>}
-                {serieListaAbierta && (
-                  <div className="mt-2 rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden">
-                    <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-900/40">
-                      Series disponibles ({equiposSugeridos.length})
-                    </p>
-                    <ul className="max-h-36 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
-                      {equiposSugeridos.length === 0 ? (
-                        <li className="px-3 py-2 text-xs text-gray-500">Sin coincidencias</li>
-                      ) : (
-                        equiposSugeridos.map((eq) => (
-                          <li key={eq.id}>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                seleccionarEquipo(eq);
-                              }}
-                              className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-blue-900/20 ${
-                                equipoId === eq.id ? 'bg-blue-50 dark:bg-blue-900/30 font-semibold text-blue-800 dark:text-blue-300' : 'text-gray-800 dark:text-gray-200'
-                              }`}
-                            >
-                              <span className="font-mono">{eq.numeroSerie}</span>
-                            </button>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  </div>
-                )}
               </div>
               <div>
                 <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Tipo de equipo</label>

@@ -12,6 +12,9 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { SerieBuscador } from '../components/SerieBuscador';
+import { DniTrabajadorBuscador } from '../components/DniTrabajadorBuscador';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -25,141 +28,13 @@ const inputReadonly =
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
-interface PersonalResult {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  nombreCompleto?: string;
-  puestoReal?: string | null;
-  area?: string | null;
-}
-
-const DNI_MAX_DIGITOS = 8;
-
-interface EquipoCatalogo {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipoNombre: string;
-  estadoCalibracion: string;
-}
-
+type TareaRow = { hora: string; descripcion: string; ubicacion: string; fuente: string };
+const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
 function categoriaEquipo(tipoNombre: string): 'dosimetro' | 'calibrador' | 'otro' {
   const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (n.includes('dosimet')) return 'dosimetro';
   if (n.includes('calibr')) return 'calibrador';
   return 'otro';
-}
-
-interface SerieBuscadorProps {
-  titulo: string;
-  requerido?: boolean;
-  serie: string;
-  marca: string;
-  modelo: string;
-  estadoCal: string;
-  listaAbierta: boolean;
-  sugerencias: EquipoCatalogo[];
-  cargandoLista: boolean;
-  validando: boolean;
-  error: string;
-  onSerieChange: (v: string) => void;
-  onFocus: () => void;
-  onBlur: () => void;
-  onSeleccionar: (serie: string) => void;
-}
-
-function SerieBuscador({
-  titulo,
-  requerido,
-  serie,
-  marca,
-  modelo,
-  estadoCal,
-  listaAbierta,
-  sugerencias,
-  cargandoLista,
-  validando,
-  error,
-  onSerieChange,
-  onFocus,
-  onBlur,
-  onSeleccionar,
-}: SerieBuscadorProps) {
-  return (
-    <div className="space-y-1.5">
-      <label className="text-[10.5px] text-gray-500 block">
-        {titulo}{requerido && ' *'}
-      </label>
-      <div className="relative">
-        <input
-          value={serie}
-          onChange={(e) => onSerieChange(e.target.value)}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          placeholder="Escriba y seleccione de la lista"
-          className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
-        />
-        {(validando || cargandoLista) && (
-          <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
-        )}
-      </div>
-      {listaAbierta && serie.trim() && (
-        <div className="rounded-lg border border-black/[0.08] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
-          <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:bg-[#0e1c2f]">
-            Series encontradas ({sugerencias.length})
-          </p>
-          <ul className="max-h-32 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-            {cargandoLista ? (
-              <li className="px-3 py-2 text-[11px] text-gray-500">Buscando…</li>
-            ) : sugerencias.length === 0 ? (
-              <li className="px-3 py-2 text-[11px] text-gray-500">Sin coincidencias</li>
-            ) : (
-              sugerencias.map((eq) => (
-                <li key={eq.id}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onSeleccionar(eq.numeroSerie);
-                    }}
-                    className="w-full text-left px-3 py-2 text-[12px] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                  >
-                    <span className="font-mono font-semibold text-[#185FA5]">{eq.numeroSerie}</span>
-                    <span className="ml-2 text-gray-500 dark:text-gray-400">
-                      {[eq.marca, eq.modelo].filter(Boolean).join(' ')}
-                    </span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
-      {error && (
-        <p className={`text-[10px] ${error.includes('Seleccione') ? 'text-amber-600' : 'text-red-500'}`}>
-          {error}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-2 pt-1">
-        <div>
-          <label className="text-[10px] text-gray-400 block mb-0.5">Marca</label>
-          <input type="text" readOnly value={marca} placeholder="—" className={inputReadonly} />
-        </div>
-        <div>
-          <label className="text-[10px] text-gray-400 block mb-0.5">Modelo</label>
-          <input type="text" readOnly value={modelo} placeholder="—" className={inputReadonly} />
-        </div>
-        <div className="col-span-2">
-          <label className="text-[10px] text-gray-400 block mb-0.5">Estado de calibración</label>
-          <input type="text" readOnly value={estadoCal} placeholder="—" className={inputReadonly} />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 interface EquipoSerie {
@@ -193,6 +68,8 @@ function DosimetriaForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('08:00');
@@ -202,9 +79,6 @@ function DosimetriaForm() {
   const [puesto, setPuesto] = useState('');
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
-  const [dniListaAbierta, setDniListaAbierta] = useState(false);
-  const [sugerenciasDni, setSugerenciasDni] = useState<PersonalResult[]>([]);
-  const [cargandoSugerenciasDni, setCargandoSugerenciasDni] = useState(false);
   const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
@@ -215,9 +89,6 @@ function DosimetriaForm() {
   const [estadoCalDosimetro, setEstadoCalDosimetro] = useState('');
   const [errorDosimetro, setErrorDosimetro] = useState('');
   const [buscandoDosimetro, setBuscandoDosimetro] = useState(false);
-  const [serieDosimetroListaAbierta, setSerieDosimetroListaAbierta] = useState(false);
-  const [sugerenciasDosimetro, setSugerenciasDosimetro] = useState<EquipoCatalogo[]>([]);
-  const [cargandoSugerenciasDosimetro, setCargandoSugerenciasDosimetro] = useState(false);
 
   const [serieCalibrador, setSerieCalibrador] = useState('');
   const [calibradorId, setCalibradorId] = useState('');
@@ -226,9 +97,6 @@ function DosimetriaForm() {
   const [estadoCalCalibrador, setEstadoCalCalibrador] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
   const [buscandoCalibrador, setBuscandoCalibrador] = useState(false);
-  const [serieCalibradorListaAbierta, setSerieCalibradorListaAbierta] = useState(false);
-  const [sugerenciasCalibrador, setSugerenciasCalibrador] = useState<EquipoCatalogo[]>([]);
-  const [cargandoSugerenciasCalibrador, setCargandoSugerenciasCalibrador] = useState(false);
 
   const [respuesta, setRespuesta] = useState<'SLOW' | 'FAST'>('SLOW');
   const [tasaCambio, setTasaCambio] = useState('1');
@@ -247,8 +115,12 @@ function DosimetriaForm() {
   const [twa12DbA, setTwa12DbA] = useState('');
   const [lpAeqT, setLpAeqT] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [actividades, setActividades] = useState('');
-  const [fuentesRuido, setFuentesRuido] = useState('');
+  const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
+    Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
+  );
+  const setTareaField = useCallback((i: number, field: keyof TareaRow, val: string) => {
+    setTareasRows((prev) => prev.map((row, idx) => (idx === i ? { ...row, [field]: val } : row)));
+  }, []);
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [puestosLaboresConjuntas, setPuestosLaboresConjuntas] = useState('');
   const [informacionAdicional, setInformacionAdicional] = useState('');
@@ -260,47 +132,6 @@ function DosimetriaForm() {
   const [protNrr, setProtNrr] = useState('');
   const [protUsoConstante, setProtUsoConstante] = useState(false);
 
-  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
-    if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-    const data = await apiFetch<{
-      agente: Agente;
-      proyecto: Proyecto;
-      sede: { nombre: string };
-      fechaCampo: string;
-      codigoCadena: string;
-      monitorista: { nombre: string } | null;
-      trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/dosimetria/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.monitorista?.nombre) {
-      setMonitoristaPrefill(data.monitorista.nombre);
-    }
-    if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setErrorDni('');
-    } else if (dniVal?.trim()) {
-      setPersonalId('');
-      setNombre('');
-      setPuesto('');
-      setArea('');
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-    }
-  }, []);
-
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
     setNombre('');
@@ -308,6 +139,74 @@ function DosimetriaForm() {
     setArea('');
     setErrorDni('');
   }, []);
+
+  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
+    if (!pid) return;
+    const qs = new URLSearchParams({ proyecto_id: pid });
+    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
+    try {
+      const data = await apiFetch<{
+        agente: Agente;
+        proyecto: Proyecto;
+        sede: { nombre: string };
+        fechaCampo: string;
+        codigoCadena: string;
+        monitorista: { nombre: string } | null;
+        trabajador: {
+          personalId: string;
+          dni: string;
+          nombre: string;
+          puesto: string | null;
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/dosimetria/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.monitorista?.nombre) {
+        setMonitoristaPrefill(data.monitorista.nombre);
+      }
+      if (data.trabajador) {
+        setPersonalId(data.trabajador.personalId);
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombre);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setErrorDni('');
+        cachePersonal({
+          id: data.trabajador.personalId,
+          dni: data.trabajador.dni,
+          nombres: data.trabajador.nombre,
+          apellidos: '',
+          cargo: data.trabajador.puesto,
+          nombreCompleto: data.trabajador.nombre,
+          puestoReal: data.trabajador.puesto,
+          area: data.trabajador.area,
+          proyectoId: pid,
+        });
+      } else if (dniVal?.trim()) {
+        setPersonalId('');
+        setNombre('');
+        setPuesto('');
+        setArea('');
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      if (!dniVal?.trim()) return;
+      const cached = getPersonalCached(dniVal.trim());
+      if (cached && cached.proyectoId === pid) {
+        setPersonalId(cached.id);
+        setDni(cached.dni);
+        setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+        setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+        setArea(cached.area ?? '');
+        setErrorDni('');
+      } else {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    }
+  }, [limpiarTrabajador]);
 
   const buscarTrabajador = useCallback(async (dniVal?: string) => {
     const d = (dniVal ?? dni).trim();
@@ -323,7 +222,6 @@ function DosimetriaForm() {
         return;
       }
       await cargarPrefill(proyectoId, d);
-      setDniListaAbierta(false);
     } catch {
       limpiarTrabajador();
       setDni(d);
@@ -333,43 +231,27 @@ function DosimetriaForm() {
     }
   }, [dni, proyectoId, cargarPrefill, limpiarTrabajador]);
 
-  const seleccionarDni = useCallback(
-    (dniSel: string) => {
-      setDni(dniSel);
-      setDniListaAbierta(false);
-      void buscarTrabajador(dniSel);
-    },
-    [buscarTrabajador],
-  );
-
-  useEffect(() => {
-    if (!dniListaAbierta || !dni.trim() || !proyectoId) {
-      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
-      return;
-    }
-    const q = dni.trim();
-    const timer = window.setTimeout(() => {
-      setCargandoSugerenciasDni(true);
-      const qs = new URLSearchParams({ q, proyecto_id: proyectoId });
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
-        .then(setSugerenciasDni)
-        .catch(() => setSugerenciasDni([]))
-        .finally(() => setCargandoSugerenciasDni(false));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [dni, dniListaAbierta, proyectoId]);
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [proys, agentes] = await Promise.all([
-          apiFetch<Proyecto[]>('/monitoreo/proyectos'),
-          apiFetch<Agente[]>('/monitoreo/agentes'),
-        ]);
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
         const dos = agentes.find((a) => a.nombre === 'Dosimetría');
         if (dos) setAgenteId(dos.id);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(e instanceof ApiError ? e.message : 'Error al cargar datos.');
       } finally {
@@ -444,72 +326,41 @@ function DosimetriaForm() {
         setEstadoCalCalibrador(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
       }
     } catch (e) {
-      setErr(e instanceof ApiError ? e.message : 'Equipo no encontrado.');
-      if (tipo === 'dosimetro') limpiarDosimetro();
-      else limpiarCalibrador();
+      const cached = buscarEquipoCacheado(pid, s);
+      if (cached) {
+        const cat = categoriaEquipo(cached.tipoNombre);
+        if (tipo === 'dosimetro' && cat !== 'dosimetro') {
+          setErr('El equipo no es un dosímetro.');
+          limpiarDosimetro();
+        } else if (tipo === 'calibrador' && cat !== 'calibrador') {
+          setErr('El equipo no es un calibrador.');
+          limpiarCalibrador();
+        } else {
+          const avisos: string[] = [];
+          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado de calibración vigente.');
+          setErr(avisos.join(' ') || '');
+          if (tipo === 'dosimetro') {
+            setEquipoId(cached.id);
+            setMarcaDosimetro(cached.marca ?? '');
+            setModeloDosimetro(cached.modelo ?? '');
+            setEstadoCalDosimetro(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+          } else {
+            setCalibradorId(cached.id);
+            setMarcaCalibrador(cached.marca ?? '');
+            setModeloCalibrador(cached.modelo ?? '');
+            setEstadoCalCalibrador(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+          }
+        }
+      } else {
+        setErr(e instanceof ApiError ? e.message : 'Equipo no encontrado.');
+        if (tipo === 'dosimetro') limpiarDosimetro();
+        else limpiarCalibrador();
+      }
     } finally {
       setBuscando(false);
     }
   }, [proyectoId, limpiarDosimetro, limpiarCalibrador]);
-
-  const cargarSugerenciasSerie = useCallback(
-    async (q: string, tipo: 'dosimetro' | 'calibrador') => {
-      const setLista = tipo === 'dosimetro' ? setSugerenciasDosimetro : setSugerenciasCalibrador;
-      const setCargando = tipo === 'dosimetro' ? setCargandoSugerenciasDosimetro : setCargandoSugerenciasCalibrador;
-      if (!q.trim()) {
-        setLista([]);
-        return;
-      }
-      setCargando(true);
-      try {
-        const rows = await apiFetch<EquipoCatalogo[]>(
-          `/monitoreo/equipos?q=${encodeURIComponent(q.trim())}`,
-        );
-        setLista(rows.filter((r) => categoriaEquipo(r.tipoNombre) === tipo).slice(0, 20));
-      } catch {
-        setLista([]);
-      } finally {
-        setCargando(false);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!serieDosimetroListaAbierta || !serieDosimetro.trim()) return;
-    const q = serieDosimetro.trim();
-    const timer = window.setTimeout(() => {
-      void cargarSugerenciasSerie(q, 'dosimetro');
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [serieDosimetro, serieDosimetroListaAbierta, cargarSugerenciasSerie]);
-
-  useEffect(() => {
-    if (!serieCalibradorListaAbierta || !serieCalibrador.trim()) return;
-    const q = serieCalibrador.trim();
-    const timer = window.setTimeout(() => {
-      void cargarSugerenciasSerie(q, 'calibrador');
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [serieCalibrador, serieCalibradorListaAbierta, cargarSugerenciasSerie]);
-
-  const seleccionarSerieDosimetro = useCallback(
-    (s: string) => {
-      setSerieDosimetro(s);
-      setSerieDosimetroListaAbierta(false);
-      void buscarEquipo(s, 'dosimetro');
-    },
-    [buscarEquipo],
-  );
-
-  const seleccionarSerieCalibrador = useCallback(
-    (s: string) => {
-      setSerieCalibrador(s);
-      setSerieCalibradorListaAbierta(false);
-      void buscarEquipo(s, 'calibrador');
-    },
-    [buscarEquipo],
-  );
 
   const buildPayload = (accion: 'borrador' | 'generar') => ({
     accion,
@@ -545,8 +396,9 @@ function DosimetriaForm() {
       dosisPorcentaje: dosisPorcentaje ? Number(dosisPorcentaje) : undefined,
       twa12DbA: twa12DbA ? Number(twa12DbA) : undefined,
       lpAeqT: lpAeqT ? Number(lpAeqT) : undefined,
-      actividadesMedicion: actividades,
-      fuentesRuido,
+      tareasMonitoreo: tareasRows
+        .map((r, i) => ({ numero: i + 1, hora: r.hora, descripcion: r.descripcion, ubicacion: r.ubicacion, fuente: r.fuente }))
+        .filter((r) => r.hora || r.descripcion || r.fuente || r.ubicacion),
       ubicacion: ubicacion || undefined,
       descripcionAmbiente: descripcionAmbiente || undefined,
       puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
@@ -568,6 +420,18 @@ function DosimetriaForm() {
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{
@@ -612,14 +476,25 @@ function DosimetriaForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
-        <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            Dosimetría de Ruido
-          </h1>
-          <p className="text-[12px] text-gray-500 mt-1">
-            Cadena de custodia:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Dosimetría de Ruido
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Cadena de custodia:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
         </div>
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
@@ -641,6 +516,13 @@ function DosimetriaForm() {
                 }
                 if (nextId && serieCalibrador.trim()) {
                   void buscarEquipo(serieCalibrador, 'calibrador', nextId);
+                }
+                if (nextId) {
+                  void precargarRosterProyecto(
+                    nextId,
+                    () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+                    () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+                  );
                 }
               }}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
@@ -674,74 +556,15 @@ function DosimetriaForm() {
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-[10.5px] text-gray-500 block mb-1">DNI trabajador</label>
-            {!proyectoId && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
-                Seleccione el proyecto para buscar trabajadores asignados a ese proyecto.
-              </p>
-            )}
-            <div className="relative">
-              <input
-                value={dni}
-                disabled={!proyectoId}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
-                  setDni(val);
-                  setDniListaAbierta(true);
-                  setErrorDni('');
-                  if (!val) {
-                    limpiarTrabajador();
-                    setSugerenciasDni([]);
-                  }
-                }}
-                onFocus={() => setDniListaAbierta(true)}
-                onBlur={() => {
-                  window.setTimeout(() => setDniListaAbierta(false), 200);
-                  if (dni.trim().length >= 1 && !personalId) {
-                    void buscarTrabajador();
-                  }
-                }}
-                placeholder="Escriba y seleccione de la lista"
-                maxLength={DNI_MAX_DIGITOS}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
-              />
-              {(buscandoTrabajador || cargandoSugerenciasDni) && (
-                <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
-              )}
-            </div>
-            {errorDni && <p className="text-[10px] text-red-500 mt-1">{errorDni}</p>}
-            {dniListaAbierta && dni.trim() && (
-              <div className="mt-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
-                <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:bg-[#0e1c2f]">
-                  DNIs encontrados ({sugerenciasDni.length})
-                </p>
-                <ul className="max-h-36 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                  {cargandoSugerenciasDni ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Buscando…</li>
-                  ) : sugerenciasDni.length === 0 ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Sin coincidencias</li>
-                  ) : (
-                    sugerenciasDni.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            seleccionarDni(p.dni);
-                          }}
-                          className="w-full text-left px-3 py-2 text-[12px] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        >
-                          <span className="font-mono font-semibold text-[#185FA5]">{p.dni}</span>
-                          <span className="ml-2 text-gray-600 dark:text-gray-400">
-                            {p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            )}
+            <DniTrabajadorBuscador
+              proyectoId={proyectoId}
+              dni={dni}
+              onDniChange={setDni}
+              onLimpiar={limpiarTrabajador}
+              onBuscar={(d) => void buscarTrabajador(d)}
+              errorDni={errorDni}
+              buscando={buscandoTrabajador}
+            />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
@@ -816,26 +639,16 @@ function DosimetriaForm() {
             marca={marcaDosimetro}
             modelo={modeloDosimetro}
             estadoCal={estadoCalDosimetro}
-            listaAbierta={serieDosimetroListaAbierta}
-            sugerencias={sugerenciasDosimetro}
-            cargandoLista={cargandoSugerenciasDosimetro}
             validando={buscandoDosimetro}
             error={errorDosimetro}
             onSerieChange={(v) => {
               setSerieDosimetro(v);
-              setSerieDosimetroListaAbierta(true);
               setErrorDosimetro('');
               limpiarDosimetro();
-              if (!v.trim()) setSugerenciasDosimetro([]);
             }}
-            onFocus={() => setSerieDosimetroListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieDosimetroListaAbierta(false), 200);
-              if (serieDosimetro.trim() && !equipoId) {
-                void buscarEquipo(serieDosimetro, 'dosimetro');
-              }
+              if (serieDosimetro.trim()) void buscarEquipo(serieDosimetro, 'dosimetro');
             }}
-            onSeleccionar={seleccionarSerieDosimetro}
           />
           <SerieBuscador
             titulo="Calibrador — N° de serie"
@@ -844,26 +657,16 @@ function DosimetriaForm() {
             marca={marcaCalibrador}
             modelo={modeloCalibrador}
             estadoCal={estadoCalCalibrador}
-            listaAbierta={serieCalibradorListaAbierta}
-            sugerencias={sugerenciasCalibrador}
-            cargandoLista={cargandoSugerenciasCalibrador}
             validando={buscandoCalibrador}
             error={errorCalibrador}
             onSerieChange={(v) => {
               setSerieCalibrador(v);
-              setSerieCalibradorListaAbierta(true);
               setErrorCalibrador('');
               limpiarCalibrador();
-              if (!v.trim()) setSugerenciasCalibrador([]);
             }}
-            onFocus={() => setSerieCalibradorListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieCalibradorListaAbierta(false), 200);
-              if (serieCalibrador.trim() && !calibradorId) {
-                void buscarEquipo(serieCalibrador, 'calibrador');
-              }
+              if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}
-            onSeleccionar={seleccionarSerieCalibrador}
           />
         </div>
       </section>
@@ -910,13 +713,15 @@ function DosimetriaForm() {
           </div>
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Período de evaluación</label>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Horas de exposición</label>
           <input value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}
+            placeholder="Ej. 12h"
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Estrategia de muestreo</label>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de evaluación</label>
           <input value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}
+            placeholder="Ej. 2h"
             className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
         </div>
       </section>
@@ -942,16 +747,41 @@ function DosimetriaForm() {
           ))}
         </div>
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Tareas monitoreadas (tabla PDF)</label>
-          <textarea value={actividades} onChange={(e) => setActividades(e.target.value)} rows={3}
-            placeholder="Una tarea por línea. Formato: HORA | Descripción | Ubicación | Fuente de ruido"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
-        </div>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Fuentes de ruido (alternativo)</label>
-          <textarea value={fuentesRuido} onChange={(e) => setFuentesRuido(e.target.value)} rows={2}
-            placeholder="Opcional si no usa el formato con | en tareas"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          <label className="text-[10.5px] text-gray-500 block mb-2">Descripción de tareas durante la medición</label>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="bg-gray-100 dark:bg-[#0a1828]">
+                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuentes de ruido'].map((h) => (
+                    <th key={h} className="px-2 py-1.5 text-left font-semibold text-gray-600 dark:text-gray-400 border border-black/[0.1] dark:border-white/[0.08] whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {tareasRows.map((row, i) => (
+                  <tr key={i}>
+                    <td className="px-2 py-1 border border-black/[0.1] dark:border-white/[0.08] text-center text-gray-500 w-8">{i + 1}</td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input type="time" value={row.hora} onChange={(e) => setTareaField(i, 'hora', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px]" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.ubicacion} onChange={(e) => setTareaField(i, 'ubicacion', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                    </td>
+                    <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
+                      <input value={row.fuente} onChange={(e) => setTareaField(i, 'fuente', e.target.value)}
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1021,6 +851,19 @@ function DosimetriaForm() {
           <strong>Fichas de campo PDF</strong> en la tarjeta Dosimetría.
         </p>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
         <button type="button" onClick={cancelar}

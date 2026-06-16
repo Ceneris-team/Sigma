@@ -31,8 +31,11 @@ export class CrearFichaDto {
   @IsObject()
   datosAgente?: Record<string, unknown>;
 
+  /** Opcional: agentes sin instrumento físico (p.ej. Biológicos, Psicosociales)
+   *  no lo envían y el servidor asigna el equipo "Sin equipo (cuestionario)". */
+  @IsOptional()
   @IsUUID()
-  equipoId: string;
+  equipoId?: string;
 
   @IsUUID()
   agenteId: string;

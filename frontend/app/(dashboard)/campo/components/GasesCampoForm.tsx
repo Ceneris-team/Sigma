@@ -7,8 +7,9 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from './SerieBuscador';
+import { SerieBuscador } from './SerieBuscador';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -45,8 +46,18 @@ interface FilaAgente {
   resultado: string;
 }
 
+interface FilaTarea {
+  ubicacion: string;
+  descripcion: string;
+  duracion: string;
+}
+
 function filasAgenteVacias(): FilaAgente[] {
   return Array.from({ length: 4 }, () => ({ agenteEvaluado: '', resultado: '' }));
+}
+
+function filasTareasVacias(): FilaTarea[] {
+  return Array.from({ length: 3 }, () => ({ ubicacion: '', descripcion: '', duracion: '' }));
 }
 
 function SiNoOpciones({
@@ -96,6 +107,8 @@ export function GasesCampoForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -116,9 +129,6 @@ export function GasesCampoForm() {
   const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
   const [buscandoEquipo, setBuscandoEquipo] = useState(false);
-  const [serieListaAbierta, setSerieListaAbierta] = useState(false);
-  const [sugerenciasEquipo, setSugerenciasEquipo] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasEquipo, setCargandoSugerenciasEquipo] = useState(false);
 
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
@@ -128,11 +138,9 @@ export function GasesCampoForm() {
     filas[0] = { ...filas[0], agenteEvaluado: agenteEvaluadoDefault };
     return filas;
   });
+  const [filaTareas, setFilaTareas] = useState<FilaTarea[]>(filasTareasVacias());
   const [materialCompuesto, setMaterialCompuesto] = useState('');
   const [frecuenciaTiempoUso, setFrecuenciaTiempoUso] = useState('');
-  const [ubicacionMonitoreo, setUbicacionMonitoreo] = useState('');
-  const [descripcionTareasMonitoreo, setDescripcionTareasMonitoreo] = useState('');
-  const [duracionFrecuenciaTarea, setDuracionFrecuenciaTarea] = useState('');
   const [descripcionActividadesPuesto, setDescripcionActividadesPuesto] = useState('');
   const [descripcionAreaZona, setDescripcionAreaZona] = useState('');
 
@@ -162,33 +170,60 @@ export function GasesCampoForm() {
     if (!pid) return;
     const qs = new URLSearchParams({ proyecto_id: pid, agente: agenteSlug });
     if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-    const data = await apiFetch<{
-      agente: Agente;
-      fechaCampo: string;
-      codigoCadena: string;
-      monitorista: { nombre: string } | null;
-      trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/gases/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
-    if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setErrorDni('');
-    } else if (dniVal?.trim()) {
-      limpiarTrabajador();
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+    try {
+      const data = await apiFetch<{
+        agente: Agente;
+        fechaCampo: string;
+        codigoCadena: string;
+        monitorista: { nombre: string } | null;
+        trabajador: {
+          personalId: string;
+          dni: string;
+          nombre: string;
+          puesto: string | null;
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/gases/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+      if (data.trabajador) {
+        setPersonalId(data.trabajador.personalId);
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombre);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setErrorDni('');
+        cachePersonal({
+          id: data.trabajador.personalId,
+          dni: data.trabajador.dni,
+          nombres: data.trabajador.nombre,
+          apellidos: '',
+          cargo: data.trabajador.puesto,
+          nombreCompleto: data.trabajador.nombre,
+          puestoReal: data.trabajador.puesto,
+          area: data.trabajador.area,
+          proyectoId: pid,
+        });
+      } else if (dniVal?.trim()) {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      if (!dniVal?.trim()) return;
+      const cached = getPersonalCached(dniVal.trim());
+      if (cached && cached.proyectoId === pid) {
+        setPersonalId(cached.id);
+        setDni(cached.dni);
+        setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+        setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+        setArea(cached.area ?? '');
+        setErrorDni('');
+      } else {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
     }
   }, [limpiarTrabajador, agenteSlug]);
 
@@ -218,19 +253,34 @@ export function GasesCampoForm() {
     [dni, proyectoId, cargarPrefill, limpiarTrabajador],
   );
 
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
+
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const ag = agentes.find((a) => a.nombre === (esCov ? 'COV' : 'Gases'));
+        if (ag) setAgenteId(ag.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, esCov]);
 
   const limpiarEquipo = useCallback(() => {
     setEquipoId('');
@@ -267,8 +317,20 @@ export function GasesCampoForm() {
         setModeloEquipo(eq.modelo ?? '');
         setEstadoCalEquipo(eq.estadoCalibracion);
       } catch (e) {
-        setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-        limpiarEquipo();
+        const cached = buscarEquipoCacheado(proyectoId, s);
+        if (cached) {
+          const avisos: string[] = [];
+          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
+          setErrorEquipo(avisos.join(' ') || '');
+          setEquipoId(cached.id);
+          setMarcaEquipo(cached.marca ?? '');
+          setModeloEquipo(cached.modelo ?? '');
+          setEstadoCalEquipo(cached.estadoCalibracion);
+        } else {
+          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
+          limpiarEquipo();
+        }
       } finally {
         setBuscandoEquipo(false);
       }
@@ -276,26 +338,12 @@ export function GasesCampoForm() {
     [proyectoId, limpiarEquipo],
   );
 
-  useEffect(() => {
-    if (!serieListaAbierta || !serieEquipo.trim()) return;
-    const timer = window.setTimeout(async () => {
-      setCargandoSugerenciasEquipo(true);
-      try {
-        const rows = await apiFetch<EquipoCatalogoSerie[]>(
-          `/monitoreo/equipos?q=${encodeURIComponent(serieEquipo.trim())}`,
-        );
-        setSugerenciasEquipo(rows.slice(0, 20));
-      } catch {
-        setSugerenciasEquipo([]);
-      } finally {
-        setCargandoSugerenciasEquipo(false);
-      }
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [serieEquipo, serieListaAbierta]);
-
   const actualizarFilaAgente = (idx: number, campo: keyof FilaAgente, valor: string) => {
     setFilasAgentes((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
+  };
+
+  const actualizarFilaTarea = (idx: number, campo: keyof FilaTarea, valor: string) => {
+    setFilaTareas((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
@@ -328,9 +376,14 @@ export function GasesCampoForm() {
       })),
       materialCompuesto: materialCompuesto || undefined,
       frecuenciaTiempoUso: frecuenciaTiempoUso || undefined,
-      ubicacionMonitoreo: ubicacionMonitoreo || ubicacion || undefined,
-      descripcionTareasMonitoreo: descripcionTareasMonitoreo || undefined,
-      duracionFrecuenciaTarea: duracionFrecuenciaTarea || undefined,
+      ubicacionMonitoreo: filaTareas[0]?.ubicacion.trim() || ubicacion || undefined,
+      descripcionTareasMonitoreo: filaTareas[0]?.descripcion.trim() || undefined,
+      duracionFrecuenciaTarea: filaTareas[0]?.duracion.trim() || undefined,
+      filasCaracterizacion: filaTareas.map((f) => ({
+        ubicacion: f.ubicacion.trim() || undefined,
+        descripcion: f.descripcion.trim() || undefined,
+        duracion: f.duracion.trim() || undefined,
+      })),
       descripcionActividadesPuesto: descripcionActividadesPuesto || undefined,
       descripcionAreaZona: descripcionAreaZona || undefined,
       proteccionRespiratoria: {
@@ -374,6 +427,18 @@ export function GasesCampoForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
@@ -405,14 +470,25 @@ export function GasesCampoForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
-        <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            COV&apos;s y Gases — Lectura directa
-          </h1>
-          <p className="text-[12px] text-gray-500 mt-1">
-            Código de evaluación:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              COV&apos;s y Gases — Lectura directa
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Código de evaluación:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
         </div>
         <div className="pt-2 border-t border-black/[0.06] space-y-3">
           <div>
@@ -426,6 +502,13 @@ export function GasesCampoForm() {
                 setProyectoId(nextId);
                 if (nextId) void cargarPrefill(nextId, dni);
                 else setCodigoCadena('');
+                if (nextId) {
+                  void precargarRosterProyecto(
+                    nextId,
+                    () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+                    () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+                  );
+                }
               }}
               className={inputCls}
             >
@@ -464,7 +547,7 @@ export function GasesCampoForm() {
               dni={dni}
               onDniChange={setDni}
               onLimpiar={limpiarTrabajador}
-              onSeleccionar={(p) => void buscarTrabajador(p.dni)}
+              onBuscar={(d) => void buscarTrabajador(d)}
               errorDni={errorDni}
               buscando={buscandoTrabajador}
             />
@@ -509,25 +592,15 @@ export function GasesCampoForm() {
           marca={marcaEquipo}
           modelo={modeloEquipo}
           estadoCal={estadoCalEquipo}
-          listaAbierta={serieListaAbierta}
-          sugerencias={sugerenciasEquipo}
-          cargandoLista={cargandoSugerenciasEquipo}
           validando={buscandoEquipo}
           error={errorEquipo}
           onSerieChange={(v) => {
             setSerieEquipo(v);
-            setSerieListaAbierta(true);
+            setErrorEquipo('');
             limpiarEquipo();
           }}
-          onFocus={() => setSerieListaAbierta(true)}
           onBlur={() => {
-            window.setTimeout(() => setSerieListaAbierta(false), 200);
-            if (serieEquipo.trim() && !equipoId) void buscarEquipo(serieEquipo);
-          }}
-          onSeleccionar={(s) => {
-            setSerieEquipo(s);
-            setSerieListaAbierta(false);
-            void buscarEquipo(s);
+            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}
         />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -592,22 +665,49 @@ export function GasesCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas y área de trabajo</h2>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Ubicación</label>
-          <input
-            value={ubicacionMonitoreo}
-            onChange={(e) => setUbicacionMonitoreo(e.target.value)}
-            placeholder={ubicacion || 'Zona de monitoreo'}
-            className={inputCls}
-          />
-        </div>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de tareas del puesto durante monitoreo</label>
-          <textarea value={descripcionTareasMonitoreo} onChange={(e) => setDescripcionTareasMonitoreo(e.target.value)} rows={2} className={inputCls} />
-        </div>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Duración y frecuencia de tarea</label>
-          <input value={duracionFrecuenciaTarea} onChange={(e) => setDuracionFrecuenciaTarea(e.target.value)} className={inputCls} />
+        <div className="overflow-x-auto pt-2">
+          <table className="w-full min-w-[700px] text-[11px] border-collapse">
+            <thead>
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                <th className="p-2 border border-black/[0.08] w-10">N°</th>
+                <th className="p-2 border border-black/[0.08] min-w-[180px]">Ubicación</th>
+                <th className="p-2 border border-black/[0.08] min-w-[300px]">Descripción de tareas</th>
+                <th className="p-2 border border-black/[0.08] min-w-[150px]">Duración y frecuencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filaTareas.map((fila, idx) => (
+                <tr key={idx}>
+                  <td className="p-2 border border-black/[0.08] text-center font-semibold">{idx + 1}</td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.ubicacion}
+                      onChange={(e) => actualizarFilaTarea(idx, 'ubicacion', e.target.value)}
+                      placeholder="Zona de monitoreo"
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <textarea
+                      value={fila.descripcion}
+                      onChange={(e) => actualizarFilaTarea(idx, 'descripcion', e.target.value)}
+                      placeholder="Descripción de tareas del puesto durante monitoreo"
+                      rows={1}
+                      className={inputCls + ' resize-none'}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.duracion}
+                      onChange={(e) => actualizarFilaTarea(idx, 'duracion', e.target.value)}
+                      placeholder="Ej. 8 horas diarias"
+                      className={inputCls}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción general de actividades del puesto</label>
@@ -686,6 +786,19 @@ export function GasesCampoForm() {
           <textarea value={medidasControl} onChange={(e) => setMedidasControl(e.target.value)} rows={2} className={inputCls} />
         </div>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button

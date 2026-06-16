@@ -22,7 +22,7 @@ import {
   informeVersiones,
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
-import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/equipos';
+import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -56,6 +56,7 @@ import {
 } from './monitoreo-validacion-trabajador.util';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
+import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 
 @Injectable()
 export class MonitoreoService {
@@ -125,7 +126,7 @@ export class MonitoreoService {
     return agente.tipoReferencia as TipoReferenciaAgente;
   }
 
-  async buscarEquipos(query?: string, tipoEquipoId?: string) {
+  async buscarEquipos(query?: string, tipoEquipoId?: string, proyectoId?: string) {
     const conditions = [eq(equipos.activo, true)];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
@@ -140,6 +141,33 @@ export class MonitoreoService {
           ilike(tiposEquipo.nombre, termino),
         )!,
       );
+    }
+
+    if (proyectoId?.trim()) {
+      return this.db
+        .select({
+          id: equipos.id,
+          numeroSerie: equipos.numeroSerie,
+          marca: equipos.marca,
+          modelo: equipos.nombreModelo,
+          tipoEquipoId: equipos.tipoEquipoId,
+          tipoNombre: tiposEquipo.nombre,
+          estadoCalibracion: equipos.estadoCalibracion,
+          fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+        })
+        .from(equipos)
+        .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+        .innerJoin(
+          proyectoEquipos,
+          and(
+            eq(proyectoEquipos.equipoId, equipos.id),
+            eq(proyectoEquipos.proyectoId, proyectoId),
+            isNull(proyectoEquipos.fechaDevolucion),
+          ),
+        )
+        .where(and(...conditions))
+        .orderBy(equipos.numeroSerie)
+        .limit(100);
     }
 
     return this.db
@@ -225,19 +253,10 @@ export class MonitoreoService {
       .orderBy(personal.dni)
       .limit(25);
 
-    const fechaRef = fechaCampo?.trim() || new Date().toISOString().slice(0, 10);
-    const permitidos = await filtrarPersonalIdsSinAusenciaEnFecha(
-      this.db,
-      rows.map((r) => r.id),
-      fechaRef,
-    );
-
-    return rows
-      .filter((r) => permitidos.has(r.id))
-      .map((r) => ({
-        ...r,
-        nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
-      }));
+    return rows.map((r) => ({
+      ...r,
+      nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+    }));
   }
 
   async buscarPersonalPorDni(
@@ -369,6 +388,33 @@ export class MonitoreoService {
       .orderBy(proyectos.nombre);
   }
 
+  /** Roster de personal asignado a un proyecto, usado para precargar el caché
+   *  offline de fichas de campo (búsqueda de trabajador por DNI sin conexión). */
+  async listarPersonalProyecto(proyectoId: string) {
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        area: personal.areaNombre,
+      })
+      .from(personal)
+      .innerJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .where(eq(personal.activo, true))
+      .orderBy(personal.dni);
+
+    return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
+  }
+
   async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
     const datosAgente = dto.datosAgente ?? {};
     const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
@@ -402,6 +448,8 @@ export class MonitoreoService {
       superaLimite = true;
     }
 
+    const equipoId = dto.equipoId ?? (await obtenerEquipoIdNoAplicaMonitoreo(this.db));
+
     const [ficha] = await this.db
       .insert(fichasMonitoreo)
       .values({
@@ -409,7 +457,7 @@ export class MonitoreoService {
         personalId: personalIdEvaluado,
         vinculacionTipo: vinculacion,
         datosAgente,
-        equipoId: dto.equipoId,
+        equipoId,
         agenteId: dto.agenteId,
         fechaCampo: dto.fechaCampo,
         horaInicio: dto.horaInicio,

@@ -65,6 +65,18 @@ const ESTADO_COLOR: Record<string, string> = {
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+/** Lee la respuesta como JSON; si la API no responde (offline) o devuelve un
+ *  cuerpo no-JSON (p.ej. error 500 de proxy), retorna [] sin lanzar excepción. */
+async function fetchJsonArray<T>(res: Response): Promise<T[]> {
+  if (!res.ok) return [];
+  try {
+    const data = await res.json();
+    return Array.isArray(data) ? (data as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 type TabId = 'en_curso' | 'en_planificacion' | 'completados';
 
 const TABS: { id: TabId; label: string }[] = [
@@ -103,8 +115,8 @@ const proyectoStore = (() => {
     setState({ loading: true });
     try {
       const res = await fetch(`${API}/proyectos`);
-      const data = await res.json();
-      setState({ proyectos: Array.isArray(data) ? data : [], loading: false });
+      const data = await fetchJsonArray<Proyecto>(res);
+      setState({ proyectos: data, loading: false });
     } catch (error) {
       console.error(error);
       setState({ loading: false });
@@ -148,10 +160,10 @@ export default function CronogramaPage() {
           fetch(`${API}/proyectos/completados`),
           fetch(`${API}/sedes-mineras`),
         ]);
-        const data = await resCompletados.json();
-        const dataSedes = await resSedes.json();
-        setCompletados(Array.isArray(data) ? data : []);
-        setSedes(Array.isArray(dataSedes) ? dataSedes : []);
+        const data = await fetchJsonArray<ProyectoCompletado>(resCompletados);
+        const dataSedes = await fetchJsonArray<Sede>(resSedes);
+        setCompletados(data);
+        setSedes(dataSedes);
       } catch (e) {
         console.error(e);
         setCompletados([]);
@@ -164,11 +176,11 @@ export default function CronogramaPage() {
   const cargarDropdowns = async () => {
     try {
       const [rc, rs] = await Promise.all([
-        fetch(`${API}/clientes`).then(r => r.json()),
-        fetch(`${API}/sedes-mineras`).then(r => r.json()),
+        fetch(`${API}/clientes`).then((r) => fetchJsonArray<Cliente>(r)),
+        fetch(`${API}/sedes-mineras`).then((r) => fetchJsonArray<Sede>(r)),
       ]);
-      setClientes(Array.isArray(rc) ? rc : []);
-      setSedes(Array.isArray(rs) ? rs : []);
+      setClientes(rc);
+      setSedes(rs);
     } catch (e) { console.error(e); }
   };
 

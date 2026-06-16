@@ -99,7 +99,7 @@ export function CapturaFirmasPanel({
       setNombreMonitorista(
         monOk
           ? (mon?.nombreFirmante ?? '')
-          : (seleccionado?.nombreCompleto ?? ''),
+          : (seleccionado?.nombreCompleto ?? data.ficha.monitoristaNombre ?? ''),
       );
       setFirmaTrabajador(null);
       setFirmaMonitorista(null);

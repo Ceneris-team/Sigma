@@ -595,7 +595,11 @@ export class CadenasCustodiaService {
       firmas: firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
-          f.rolFirmante === 'trabajador_evaluado' ? 'Colaborador' : 'Responsable SOMA',
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Monitorista'
+              : 'Jefe SSOMAC / Supervisor',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),

@@ -7,8 +7,9 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from './SerieBuscador';
+import { SerieBuscador } from './SerieBuscador';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -20,6 +21,11 @@ const CODIGO_DOC = 'GLO-PY-PR-01-F-07';
 interface Proyecto {
   id: string;
   codigo: string | null;
+  nombre: string;
+}
+
+interface Agente {
+  id: string;
   nombre: string;
 }
 
@@ -74,6 +80,8 @@ export function RadiacionUvCampoForm() {
   const [proyectoId, setProyectoId] = useState(proyectoIdParam);
   const [codigoCadena, setCodigoCadena] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -96,9 +104,6 @@ export function RadiacionUvCampoForm() {
   const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
   const [buscandoEquipo, setBuscandoEquipo] = useState(false);
-  const [listaEquipoAbierta, setListaEquipoAbierta] = useState(false);
-  const [sugerenciasEquipo, setSugerenciasEquipo] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasEquipo, setCargandoSugerenciasEquipo] = useState(false);
 
   const [mediciones, setMediciones] = useState<MedicionesUva>({
     n1: '',
@@ -143,71 +148,113 @@ export function RadiacionUvCampoForm() {
   const cargarPrefill = useCallback(async (pid: string, dniParam?: string) => {
     const qs = new URLSearchParams({ proyecto_id: pid });
     if (dniParam?.trim()) qs.set('dni', dniParam.trim());
-    const data = await apiFetch<{
-      agente: { id: string };
-      fechaCampo: string;
-      codigoCadena: string;
-      datosPorDefecto: {
-        horarioTrabajo: string;
-        medicionesUva: MedicionesUva;
-        antiguedadPuesto: string;
-        tiempoExpDiaria: string;
-        horaEvaluacion: string;
-        descripcionAmbiente: { ubicacion: string; superficie: string; nubosidad: string };
-        exposicion: {
-          tareas: string;
-          partesExpuestas: string;
-          zonaDescanso: string;
-          zonaIngesta: string;
+    try {
+      const data = await apiFetch<{
+        agente: { id: string };
+        fechaCampo: string;
+        codigoCadena: string;
+        datosPorDefecto: {
+          horarioTrabajo: string;
+          medicionesUva: MedicionesUva;
+          antiguedadPuesto: string;
+          tiempoExpDiaria: string;
+          horaEvaluacion: string;
+          descripcionAmbiente: { ubicacion: string; superficie: string; nubosidad: string };
+          exposicion: {
+            tareas: string;
+            partesExpuestas: string;
+            zonaDescanso: string;
+            zonaIngesta: string;
+          };
+          medidasProteccion: { filtroSolar: string; prendas: string };
         };
-        medidasProteccion: { filtroSolar: string; prendas: string };
-      };
-      trabajador?: {
-        personalId: string;
-        dni: string;
-        nombreCompleto: string;
-        puesto: string | null;
-        area: string | null;
-      };
-    }>(`/monitoreo/radiacion-uv/prefill?${qs}`);
+        trabajador?: {
+          personalId: string;
+          dni: string;
+          nombreCompleto: string;
+          puesto: string | null;
+          area: string | null;
+        };
+      }>(`/monitoreo/radiacion-uv/prefill?${qs}`);
 
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    setHorarioTrabajo(data.datosPorDefecto.horarioTrabajo);
-    setMediciones(data.datosPorDefecto.medicionesUva);
-    setAntiguedadPuesto(data.datosPorDefecto.antiguedadPuesto);
-    setTiempoExpDiaria(data.datosPorDefecto.tiempoExpDiaria);
-    setHoraEvaluacion(data.datosPorDefecto.horaEvaluacion);
-    setUbicacion(data.datosPorDefecto.descripcionAmbiente.ubicacion);
-    setSuperficie(data.datosPorDefecto.descripcionAmbiente.superficie);
-    setNubosidad(data.datosPorDefecto.descripcionAmbiente.nubosidad);
-    setTareas(data.datosPorDefecto.exposicion.tareas);
-    setPartesExpuestas(data.datosPorDefecto.exposicion.partesExpuestas);
-    setZonaDescanso(data.datosPorDefecto.exposicion.zonaDescanso);
-    setZonaIngesta(data.datosPorDefecto.exposicion.zonaIngesta);
-    setFiltroSolar(data.datosPorDefecto.medidasProteccion.filtroSolar);
-    setPrendas(data.datosPorDefecto.medidasProteccion.prendas);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      setHorarioTrabajo(data.datosPorDefecto.horarioTrabajo);
+      setMediciones(data.datosPorDefecto.medicionesUva);
+      setAntiguedadPuesto(data.datosPorDefecto.antiguedadPuesto);
+      setTiempoExpDiaria(data.datosPorDefecto.tiempoExpDiaria);
+      setHoraEvaluacion(data.datosPorDefecto.horaEvaluacion);
+      setUbicacion(data.datosPorDefecto.descripcionAmbiente.ubicacion);
+      setSuperficie(data.datosPorDefecto.descripcionAmbiente.superficie);
+      setNubosidad(data.datosPorDefecto.descripcionAmbiente.nubosidad);
+      setTareas(data.datosPorDefecto.exposicion.tareas);
+      setPartesExpuestas(data.datosPorDefecto.exposicion.partesExpuestas);
+      setZonaDescanso(data.datosPorDefecto.exposicion.zonaDescanso);
+      setZonaIngesta(data.datosPorDefecto.exposicion.zonaIngesta);
+      setFiltroSolar(data.datosPorDefecto.medidasProteccion.filtroSolar);
+      setPrendas(data.datosPorDefecto.medidasProteccion.prendas);
 
-    if (data.trabajador) {
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombreCompleto);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setPersonalId(data.trabajador.personalId);
-      setErrorDni('');
-    } else if (dniParam?.trim()) {
-      limpiarTrabajador();
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      if (data.trabajador) {
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombreCompleto);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setPersonalId(data.trabajador.personalId);
+        setErrorDni('');
+        cachePersonal({
+          id: data.trabajador.personalId,
+          dni: data.trabajador.dni,
+          nombres: data.trabajador.nombreCompleto,
+          apellidos: '',
+          cargo: data.trabajador.puesto,
+          nombreCompleto: data.trabajador.nombreCompleto,
+          puestoReal: data.trabajador.puesto,
+          area: data.trabajador.area,
+          proyectoId: pid,
+        });
+      } else if (dniParam?.trim()) {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      if (!dniParam?.trim()) return;
+      const cached = getPersonalCached(dniParam.trim());
+      if (cached && cached.proyectoId === pid) {
+        setDni(cached.dni);
+        setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+        setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+        setArea(cached.area ?? '');
+        setPersonalId(cached.id);
+        setErrorDni('');
+      } else {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
     }
   }, [limpiarTrabajador]);
+
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
 
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const ruv = agentes.find((a) => a.nombre === 'Radiación UV');
+        if (ruv) setAgenteId(ruv.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
@@ -286,46 +333,30 @@ export function RadiacionUvCampoForm() {
         setModeloEquipo(eq.modelo ?? '');
         setEstadoCalEquipo(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
       } catch (e) {
-        setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-        limpiarEquipo();
+        const cached = buscarEquipoCacheado(proyectoId, s);
+        if (cached) {
+          if (!esMedidorUv(cached.tipoNombre)) {
+            setErrorEquipo('El equipo no es un medidor de radiación UV.');
+            limpiarEquipo();
+          } else {
+            const avisos: string[] = [];
+            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+            setErrorEquipo(avisos.join(' ') || '');
+            setEquipoId(cached.id);
+            setMarcaEquipo(cached.marca ?? '');
+            setModeloEquipo(cached.modelo ?? '');
+            setEstadoCalEquipo(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+          }
+        } else {
+          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
+          limpiarEquipo();
+        }
       } finally {
         setBuscandoEquipo(false);
       }
     },
     [proyectoId, limpiarEquipo],
   );
-
-  const cargarSugerenciasEquipo = useCallback(
-    async (q: string) => {
-      if (!q.trim() || !proyectoId) {
-        setSugerenciasEquipo([]);
-        if (!proyectoId && q.trim()) {
-          setErrorEquipo('Seleccione el proyecto antes de buscar equipos.');
-        }
-        return;
-      }
-      setCargandoSugerenciasEquipo(true);
-      try {
-        const qs = new URLSearchParams({
-          proyecto_id: proyectoId,
-          q: q.trim(),
-        });
-        const rows = await apiFetch<EquipoCatalogoSerie[]>(`/monitoreo/radiacion-uv/equipos?${qs}`);
-        setSugerenciasEquipo(rows.slice(0, 20));
-      } catch {
-        setSugerenciasEquipo([]);
-      } finally {
-        setCargandoSugerenciasEquipo(false);
-      }
-    },
-    [proyectoId],
-  );
-
-  useEffect(() => {
-    if (!listaEquipoAbierta || !serieEquipo.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasEquipo(serieEquipo), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieEquipo, listaEquipoAbierta, cargarSugerenciasEquipo]);
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
@@ -372,6 +403,18 @@ export function RadiacionUvCampoForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
@@ -403,7 +446,18 @@ export function RadiacionUvCampoForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-4 space-y-3">
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Radiación UV</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Radiación UV</h1>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
+        </div>
         <p className="text-[12px] text-gray-500">
           Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
           <span className="ml-3 text-[10px]">{CODIGO_DOC}</span>
@@ -419,6 +473,13 @@ export function RadiacionUvCampoForm() {
             setErrorEquipo('');
             if (id) void cargarPrefill(id, dni || undefined);
             else setCodigoCadena('');
+            if (id) {
+              void precargarRosterProyecto(
+                id,
+                () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${id}`),
+                () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${id}`),
+              );
+            }
           }}
           className={inputCls}
         >
@@ -453,7 +514,7 @@ export function RadiacionUvCampoForm() {
             dni={dni}
             onDniChange={setDni}
             onLimpiar={limpiarTrabajador}
-            onSeleccionar={(p) => void buscarTrabajador(p.dni)}
+            onBuscar={(d) => void buscarTrabajador(d)}
             errorDni={errorDni}
             buscando={buscandoTrabajador}
           />
@@ -485,33 +546,15 @@ export function RadiacionUvCampoForm() {
           marca={marcaEquipo}
           modelo={modeloEquipo}
           estadoCal={estadoCalEquipo}
-          listaAbierta={listaEquipoAbierta}
-          sugerencias={sugerenciasEquipo}
-          cargandoLista={cargandoSugerenciasEquipo}
           validando={buscandoEquipo}
           error={errorEquipo}
           onSerieChange={(v) => {
             setSerieEquipo(v);
-            setListaEquipoAbierta(true);
+            setErrorEquipo('');
             limpiarEquipo();
-            void cargarSugerenciasEquipo(v);
-          }}
-          onFocus={() => {
-            if (!proyectoId) {
-              setErrorEquipo('Seleccione el proyecto antes de buscar equipos.');
-              return;
-            }
-            setListaEquipoAbierta(true);
-            if (serieEquipo.trim()) void cargarSugerenciasEquipo(serieEquipo);
           }}
           onBlur={() => {
-            window.setTimeout(() => setListaEquipoAbierta(false), 200);
-            if (serieEquipo.trim() && !equipoId) void buscarEquipo(serieEquipo);
-          }}
-          onSeleccionar={(s) => {
-            setSerieEquipo(s);
-            setListaEquipoAbierta(false);
-            void buscarEquipo(s);
+            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}
         />
       </section>
@@ -598,6 +641,19 @@ export function RadiacionUvCampoForm() {
           <textarea value={prendas} onChange={(e) => setPrendas(e.target.value)} className={`${textareaCls} mt-1`} />
         </label>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button

@@ -7,6 +7,7 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -42,6 +43,11 @@ type OpcionTrabajoDomestico =
 interface Proyecto {
   id: string;
   codigo: string | null;
+  nombre: string;
+}
+
+interface Agente {
+  id: string;
   nombre: string;
 }
 
@@ -232,6 +238,8 @@ export function FactoresPsicosocialesCampoForm() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('06:30');
@@ -268,57 +276,84 @@ export function FactoresPsicosocialesCampoForm() {
       if (!pid) return;
       const qs = new URLSearchParams({ proyecto_id: pid });
       if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-      const data = await apiFetch<{
-        agente: { id: string };
-        fechaCampo: string;
-        codigoCadena: string;
-        catalogo: CatalogoPsicosocial;
-        datosPorDefecto: {
-          tareasPuesto: TareaPuestoRow[];
-          apartado1: Record<string, EscalaFrecuencia>;
-          apartado2: Record<string, EscalaFrecuencia>;
-          apartado3: Record<string, EscalaPreocupacion>;
-          apartado4: Record<string, EscalaFrecuencia>;
-          apartado5TrabajoDomestico: OpcionTrabajoDomestico;
-          apartado5: Record<string, EscalaFrecuencia>;
-          apartado6: Record<string, EscalaFrecuencia>;
-          cambiosPuesto: string;
-          observacionesCuestionario: string;
-        };
-        trabajador: {
-          personalId: string;
-          dni: string;
-          nombre: string;
-          puesto: string | null;
-          area: string | null;
-        } | null;
-      }>(`/monitoreo/psicosocial/prefill?${qs}`);
+      try {
+        const data = await apiFetch<{
+          agente: { id: string };
+          fechaCampo: string;
+          codigoCadena: string;
+          catalogo: CatalogoPsicosocial;
+          datosPorDefecto: {
+            tareasPuesto: TareaPuestoRow[];
+            apartado1: Record<string, EscalaFrecuencia>;
+            apartado2: Record<string, EscalaFrecuencia>;
+            apartado3: Record<string, EscalaPreocupacion>;
+            apartado4: Record<string, EscalaFrecuencia>;
+            apartado5TrabajoDomestico: OpcionTrabajoDomestico;
+            apartado5: Record<string, EscalaFrecuencia>;
+            apartado6: Record<string, EscalaFrecuencia>;
+            cambiosPuesto: string;
+            observacionesCuestionario: string;
+          };
+          trabajador: {
+            personalId: string;
+            dni: string;
+            nombre: string;
+            puesto: string | null;
+            area: string | null;
+          } | null;
+        }>(`/monitoreo/psicosocial/prefill?${qs}`);
 
-      setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
-      setFechaCampo(data.fechaCampo);
-      setCatalogo(data.catalogo);
-      setTareasPuesto(data.datosPorDefecto.tareasPuesto);
-      setApartado1(data.datosPorDefecto.apartado1);
-      setApartado2(data.datosPorDefecto.apartado2);
-      setApartado3(data.datosPorDefecto.apartado3);
-      setApartado4(data.datosPorDefecto.apartado4);
-      setApartado5TrabajoDomestico(data.datosPorDefecto.apartado5TrabajoDomestico);
-      setApartado5(data.datosPorDefecto.apartado5);
-      setApartado6(data.datosPorDefecto.apartado6);
-      setCambiosPuesto(data.datosPorDefecto.cambiosPuesto);
-      setObservacionesCuestionario(data.datosPorDefecto.observacionesCuestionario);
+        setAgenteId(data.agente.id);
+        setCodigoCadena(data.codigoCadena);
+        setFechaCampo(data.fechaCampo);
+        setCatalogo(data.catalogo);
+        setTareasPuesto(data.datosPorDefecto.tareasPuesto);
+        setApartado1(data.datosPorDefecto.apartado1);
+        setApartado2(data.datosPorDefecto.apartado2);
+        setApartado3(data.datosPorDefecto.apartado3);
+        setApartado4(data.datosPorDefecto.apartado4);
+        setApartado5TrabajoDomestico(data.datosPorDefecto.apartado5TrabajoDomestico);
+        setApartado5(data.datosPorDefecto.apartado5);
+        setApartado6(data.datosPorDefecto.apartado6);
+        setCambiosPuesto(data.datosPorDefecto.cambiosPuesto);
+        setObservacionesCuestionario(data.datosPorDefecto.observacionesCuestionario);
 
-      if (data.trabajador) {
-        setPersonalId(data.trabajador.personalId);
-        setDni(data.trabajador.dni);
-        setNombre(data.trabajador.nombre);
-        setPuesto(data.trabajador.puesto ?? '');
-        setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
-        setErrorDni('');
-      } else if (dniVal?.trim()) {
-        limpiarTrabajador();
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+        if (data.trabajador) {
+          setPersonalId(data.trabajador.personalId);
+          setDni(data.trabajador.dni);
+          setNombre(data.trabajador.nombre);
+          setPuesto(data.trabajador.puesto ?? '');
+          setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+          setErrorDni('');
+          cachePersonal({
+            id: data.trabajador.personalId,
+            dni: data.trabajador.dni,
+            nombres: data.trabajador.nombre,
+            apellidos: '',
+            cargo: data.trabajador.puesto,
+            nombreCompleto: data.trabajador.nombre,
+            puestoReal: data.trabajador.puesto,
+            area: data.trabajador.area,
+            proyectoId: pid,
+          });
+        } else if (dniVal?.trim()) {
+          limpiarTrabajador();
+          setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+        }
+      } catch {
+        if (!dniVal?.trim()) return;
+        const cached = getPersonalCached(dniVal.trim());
+        if (cached && cached.proyectoId === pid) {
+          setPersonalId(cached.id);
+          setDni(cached.dni);
+          setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+          setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+          setArea(cached.area ?? '');
+          setErrorDni('');
+        } else {
+          limpiarTrabajador();
+          setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+        }
       }
     },
     [limpiarTrabajador],
@@ -350,12 +385,27 @@ export function FactoresPsicosocialesCampoForm() {
     [dni, proyectoId, cargarPrefill, limpiarTrabajador],
   );
 
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
+
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const fp = agentes.find((a) => a.nombre === 'F. Psicosociales');
+        if (fp) setAgenteId(fp.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
@@ -414,6 +464,18 @@ export function FactoresPsicosocialesCampoForm() {
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
@@ -446,9 +508,20 @@ export function FactoresPsicosocialesCampoForm() {
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-          Factores Psicosociales (versión corta)
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Factores Psicosociales (versión corta)
+          </h1>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
+        </div>
         <p className="text-[12px] text-gray-500">
           Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-16</span>
@@ -459,8 +532,16 @@ export function FactoresPsicosocialesCampoForm() {
             onChange={(e) => {
               const id = e.target.value;
               setProyectoId(id);
-              if (id) void cargarPrefill(id);
-              else setCodigoCadena('');
+              if (id) {
+                void cargarPrefill(id);
+                void precargarRosterProyecto(
+                  id,
+                  () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${id}`),
+                  () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${id}`),
+                );
+              } else {
+                setCodigoCadena('');
+              }
             }}
             className={inputCls}
           >
@@ -502,7 +583,7 @@ export function FactoresPsicosocialesCampoForm() {
               dni={dni}
               onDniChange={setDni}
               onLimpiar={limpiarTrabajador}
-              onSeleccionar={(t) => void buscarTrabajador(t.dni)}
+              onBuscar={(d) => void buscarTrabajador(d)}
               errorDni={errorDni}
               buscando={buscandoTrabajador}
             />
@@ -667,6 +748,19 @@ export function FactoresPsicosocialesCampoForm() {
           />
         </label>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button

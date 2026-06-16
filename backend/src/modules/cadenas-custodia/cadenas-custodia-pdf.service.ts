@@ -3344,7 +3344,7 @@ export class CadenasCustodiaPdfService {
     p: ProteccionRespiratoriaPdf,
   ): number {
     y = this._drawProteccionRespiratoria(doc, y, p);
-    const checkSiNo = (si: boolean) => (si ? '☑ SI    ☐ NO' : '☐ SI    ☑ NO');
+    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
     y = this._drawRow1(
       doc,
       y,
@@ -3374,7 +3374,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
-    const checkSiNo = (si: boolean) => (si ? '☑ SI    ☐ NO' : '☐ SI    ☑ NO');
+    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
 
     y = this._drawRow1(
       doc,
@@ -3844,14 +3844,16 @@ export class CadenasCustodiaPdfService {
     maxBottom: number,
   ): number {
     y += 8;
-    const colW = USABLE_W / 2;
+    const colW = USABLE_W / 3;
     const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
     const soma = d.firmas.find((f) => f.rol === 'soma');
 
     const bloques = [
       { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? d.nombreColaborador, url: trabajador?.firmaImagenUrl },
+      { titulo: 'MONITORISTA', nombre: monitorista?.nombre ?? d.monitorista, url: monitorista?.firmaImagenUrl },
       { titulo: 'JEFE SSOMAC / SUPERVISOR', nombre: soma?.nombre, url: soma?.firmaImagenUrl },
     ];
 

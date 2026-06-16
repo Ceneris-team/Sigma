@@ -84,8 +84,9 @@ export class MonitoreoController {
   buscarEquipos(
     @Query('q') query?: string,
     @Query('tipo_equipo_id') tipoEquipoId?: string,
+    @Query('proyecto_id') proyectoId?: string,
   ) {
-    return this.monitoreoService.buscarEquipos(query, tipoEquipoId);
+    return this.monitoreoService.buscarEquipos(query, tipoEquipoId, proyectoId);
   }
 
   @Get('personal/buscar')
@@ -119,6 +120,11 @@ export class MonitoreoController {
   @Get('proyectos')
   listarProyectos() {
     return this.monitoreoService.listarProyectos();
+  }
+
+  @Get('personal-proyecto')
+  listarPersonalProyecto(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
+    return this.monitoreoService.listarPersonalProyecto(proyectoId);
   }
 
   @Get('dosimetria/codigo-cadena')
