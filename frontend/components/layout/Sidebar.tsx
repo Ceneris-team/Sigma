@@ -17,6 +17,8 @@ import {
   IconAlertTriangle,
   IconMail,
   IconClock,
+  IconBriefcase,
+  IconChartDots,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -53,6 +55,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Cronograma',
         subItems: [
           { label: 'Proyectos', href: '/cronograma' },
+          { label: 'Vista general', href: '/cronograma/vista-general' },
         ],
       },
     ],
@@ -82,6 +85,19 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: 'Comercial',
+    items: [
+      {
+        icon: <IconBriefcase size={17} />,
+        label: 'Comercial',
+        subItems: [
+          { label: 'Pipeline de oportunidades', href: '/comercial/pipeline' },
+          { label: 'Alcance de servicio', href: '/comercial' },
+        ],
+      },
+    ],
+  },
+  {
     title: 'Operaciones',
     items: [
       {
@@ -96,6 +112,7 @@ const NAV_SECTIONS: NavSection[] = [
       { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
       { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
       { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
+      { icon: <IconChartDots size={17} />, label: 'Reportes de Campo', href: '/reportes-campo' },
       { icon: <IconFileAnalytics size={17} />, label: 'Informes', href: '/informes' },
       { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
     ],
@@ -161,7 +178,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -172,11 +191,16 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     if (href === '/cronograma') {
       return (
         pathname === '/cronograma' ||
-        (/^\/cronograma\/[^/]+/.test(pathname) && !pathname.startsWith('/cronograma/sedes'))
+        (/^\/cronograma\/[^/]+/.test(pathname) &&
+          !pathname.startsWith('/cronograma/sedes') &&
+          !pathname.startsWith('/cronograma/vista-general'))
       );
     }
     if (href === '/cronograma/sedes') {
       return pathname === '/cronograma/sedes' || pathname.startsWith('/cronograma/sedes/');
+    }
+    if (href === '/cronograma/vista-general') {
+      return pathname === '/cronograma/vista-general';
     }
     if (href === '/personal') {
       return pathname === '/personal';
@@ -189,6 +213,15 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
     }
     if (href === '/emergencias/ausencias') {
       return pathname === '/emergencias/ausencias';
+    }
+    if (href === '/comercial') {
+      return (
+        pathname === '/comercial' ||
+        (/^\/comercial\/[^/]+$/.test(pathname) && !pathname.startsWith('/comercial/pipeline'))
+      );
+    }
+    if (href === '/comercial/pipeline') {
+      return pathname === '/comercial/pipeline' || pathname.startsWith('/comercial/pipeline/');
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };

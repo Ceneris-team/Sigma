@@ -20,7 +20,7 @@ export class ProyectoResponseDto {
   sedeMineraId: string;
   headcount: number;
   cliente: ClienteResumenDto;
-  sede: SedeResumenDto;
+  sede: SedeResumenDto | null;
   tipoServicio: string | null;
   fechaInicio: string;
   fechaFin: string;

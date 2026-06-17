@@ -7,7 +7,10 @@ export interface AgentesQuimicosCampoConfig {
   informesAgenteLabel: string;
   variant?: 'standard' | 'humos_metalicos';
   requiereLmp?: boolean;
-  muestraTwa?: boolean;
+  /** Etiqueta corta en PDF (ej. P.I, P.R.) */
+  agenteEvaluadoCorto?: string;
+  /** Flujo de evaluación por defecto (L/min) */
+  defaultFlujo?: string;
 }
 
 export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
@@ -19,7 +22,19 @@ export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
   informesAgenteLabel: 'Sílice',
   variant: 'standard',
   requiereLmp: true,
-  muestraTwa: true,
+};
+
+export const CONFIG_PARTICULAS_INHALABLES: AgentesQuimicosCampoConfig = {
+  agenteNombre: 'Partículas Inhalables',
+  titulo: 'Agentes Químicos — Partículas Inhalables',
+  defaultLmp: '5',
+  prefillEndpoint: '/monitoreo/particulas-inhalables/prefill',
+  saveEndpoint: '/monitoreo/fichas/particulas-inhalables',
+  informesAgenteLabel: 'Partículas Inhalables',
+  variant: 'standard',
+  requiereLmp: true,
+  agenteEvaluadoCorto: 'P.I',
+  defaultFlujo: '1',
 };
 
 export const CONFIG_PARTICULAS_RESPIRABLES: AgentesQuimicosCampoConfig = {
@@ -31,7 +46,7 @@ export const CONFIG_PARTICULAS_RESPIRABLES: AgentesQuimicosCampoConfig = {
   informesAgenteLabel: 'Partículas Respirables',
   variant: 'standard',
   requiereLmp: true,
-  muestraTwa: true,
+  agenteEvaluadoCorto: 'P.R.',
 };
 
 export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {
@@ -43,5 +58,4 @@ export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {
   informesAgenteLabel: 'Humos Metálicos',
   variant: 'humos_metalicos',
   requiereLmp: false,
-  muestraTwa: false,
 };

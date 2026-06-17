@@ -30,7 +30,7 @@ async function main() {
     SELECT EXISTS (
       SELECT 1 FROM pg_enum e
       JOIN pg_type t ON e.enumtypid = t.oid
-      WHERE t.typname = 'ubicacion_equipo' AND e.enumlabel = 'OFICINA'
+      WHERE t.typname = 'ubicacion_equipo' AND e.enumlabel = 'en_oficina'
     ) AS exists
   `;
 

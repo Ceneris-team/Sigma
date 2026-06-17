@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, ilike, isNull, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
@@ -18,9 +18,14 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
-const AGENTE_GASES = 'Gases';
 const EMPRESA_GASES = 'San Martin Contratistas Generales';
+
+function esAgenteCov(slug?: string): boolean {
+  return (slug ?? '').toLowerCase().includes('cov');
+}
 
 @Injectable()
 export class MonitoreoGasesService {
@@ -51,10 +56,39 @@ export class MonitoreoGasesService {
     return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
   }
 
+  private async resolverAgenteGasesCov(agenteSlug?: string) {
+    const cov = esAgenteCov(agenteSlug);
+    const nombresExactos = cov ? ['COV', 'COVs'] : ['Gases', 'Gases y Vapores'];
+    for (const nombre of nombresExactos) {
+      const [agente] = await this.db
+        .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+        .from(agentesMonitoreo)
+        .where(eq(agentesMonitoreo.nombre, nombre))
+        .limit(1);
+      if (agente) return agente;
+    }
+    const [agente] = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(
+        cov
+          ? or(ilike(agentesMonitoreo.nombre, '%cov%'), ilike(agentesMonitoreo.nombre, '%voc%'))
+          : ilike(agentesMonitoreo.nombre, '%gas%'),
+      )
+      .limit(1);
+    if (!agente) {
+      throw new NotFoundException(
+        cov ? 'Agente COV no configurado' : 'Agente Gases no configurado',
+      );
+    }
+    return agente;
+  }
+
   async obtenerPrefill(
     proyectoId: string,
     dni?: string,
     usuarioId?: string | null,
+    agenteSlug?: string,
   ) {
     const [row] = await this.db
       .select({
@@ -70,12 +104,7 @@ export class MonitoreoGasesService {
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
-    const [agente] = await this.db
-      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
-      .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.nombre, AGENTE_GASES))
-      .limit(1);
-    if (!agente) throw new NotFoundException('Agente Gases no configurado');
+    const agente = await this.resolverAgenteGasesCov(agenteSlug);
 
     let monitorista: { nombre: string } | null = null;
     if (usuarioId) {
@@ -103,10 +132,7 @@ export class MonitoreoGasesService {
         .limit(1);
       if (p) {
         const [asig] = await this.db
-          .select({
-            id: proyectoPersonal.id,
-            rolEnProyecto: proyectoPersonal.rolEnProyecto,
-          })
+          .select({ id: proyectoPersonal.id })
           .from(proyectoPersonal)
           .where(
             and(
@@ -121,7 +147,7 @@ export class MonitoreoGasesService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: asig?.rolEnProyecto ?? p.cargo,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }
@@ -234,6 +260,13 @@ export class MonitoreoGasesService {
   }
 
   async guardar(dto: GuardarFichaGasesDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);

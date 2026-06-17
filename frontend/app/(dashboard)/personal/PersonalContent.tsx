@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { fetchPersonalList, fetchSedes, fetchResumen } from '@/modules/personal/api';
+import { fetchPersonalList, fetchSedes, fetchResumen, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
+import { nombrePersonalDisplay, inicialesPersonal } from '@/modules/personal/format';
+import { useDebounce } from '@/lib/use-debounce';
 import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
 import PersonalDetailDrawer from '@/components/personal/PersonalDetailDrawer';
 import {
@@ -12,6 +14,8 @@ import {
   IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList,
   IconHeartRateMonitor, IconX as IconClose, IconExternalLink,
   IconClipboardList,
+  IconDownload,
+  IconUpload,
 } from '@tabler/icons-react';
 
 function fmtFechaProyecto(d: string | null | undefined) {
@@ -106,8 +110,8 @@ const STAT_CARDS: Array<{ key: StateKey | 'inactivo_bd'; label: string; pill: st
 
 const ITEMS_PER_PAGE = 20;
 
-function getInitials(nombres = '', apellidos = '') {
-  return `${nombres.charAt(0)}${apellidos.charAt(0)}`.toUpperCase();
+function getInitials(w: PersonalItem) {
+  return inicialesPersonal(w);
 }
 
 interface EmoItem {
@@ -129,6 +133,7 @@ interface ModalEmosData {
 
 export default function PersonalContent() {
   const sedesLoadedRef = useRef(false);
+  const inputImportRef = useRef<HTMLInputElement>(null);
 
   const [personal, setPersonal]   = useState<PersonalItem[]>([]);
   const [sedes, setSedes]         = useState<SedeMinera[]>([]);
@@ -157,6 +162,8 @@ export default function PersonalContent() {
   const [modalEmosOpen, setModalEmosOpen]     = useState(false);
   const [modalEmosData, setModalEmosData]       = useState<ModalEmosData | null>(null);
   const [modalEmosLoading, setModalEmosLoading] = useState(false);
+  const [exportando, setExportando]             = useState(false);
+  const [importando, setImportando]             = useState(false);
 
   // Auth: cookie HttpOnly — AuthGuard ya verificó la sesión en el layout.
 
@@ -204,17 +211,18 @@ export default function PersonalContent() {
     void load();
   }, [filtroDisp, filtroSede]);
 
-  // Filtro local por búsqueda de texto
+  // Filtro local por búsqueda de texto (con debounce para no recalcular en cada tecla)
+  const busquedaDebounced = useDebounce(busqueda, 250);
+
   const displayed = useMemo(() => {
-    if (!busqueda.trim()) return personal;
-    const q = busqueda.toLowerCase();
+    if (!busquedaDebounced.trim()) return personal;
+    const q = busquedaDebounced.toLowerCase();
     return personal.filter(w =>
-      w.nombres?.toLowerCase().includes(q) ||
-      w.apellidos?.toLowerCase().includes(q) ||
+      nombrePersonalDisplay(w).toLowerCase().includes(q) ||
       w.cargo?.toLowerCase().includes(q) ||
       w.dni?.toLowerCase().includes(q),
     );
-  }, [personal, busqueda]);
+  }, [personal, busquedaDebounced]);
 
 
   const totalPages  = Math.max(1, Math.ceil(displayed.length / ITEMS_PER_PAGE));
@@ -252,6 +260,59 @@ export default function PersonalContent() {
     }
   };
 
+  const exportarExcel = async () => {
+    setExportando(true);
+    try {
+      const blob = await descargarPersonalActivosExcel();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `personal-activos-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Error al exportar personal');
+    } finally {
+      setExportando(false);
+    }
+  };
+
+  const recargarPersonal = async () => {
+    const data = await fetchPersonalList({
+      disponibilidad: (filtroDisp !== 'inactivo_bd' ? filtroDisp as DisponibilidadPersonal : undefined) || undefined,
+      sedeId: filtroSede || undefined,
+      soloInactivos: filtroDisp === 'inactivo_bd',
+    });
+    setPersonal(data);
+    const resumenData = await fetchResumen();
+    setResumen(resumenData);
+  };
+
+  const importarExcel = async (file: File) => {
+    setImportando(true);
+    setError('');
+    try {
+      const res = await importarPersonalDesdeExcel(file);
+      await recargarPersonal();
+      alert(
+        `Importación completada.\n` +
+          `Total filas: ${res.total}\n` +
+          `Nuevos: ${res.creados}\n` +
+          `Actualizados: ${res.actualizados}\n` +
+          `Omitidos: ${res.omitidos}`,
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Error al importar personal';
+      setError(msg);
+      alert(msg);
+    } finally {
+      setImportando(false);
+      if (inputImportRef.current) inputImportRef.current.value = '';
+    }
+  };
+
   // Rango de páginas a mostrar (máx 5)
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -273,6 +334,34 @@ export default function PersonalContent() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <input
+            ref={inputImportRef}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void importarExcel(file);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => inputImportRef.current?.click()}
+            disabled={importando}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/10 disabled:opacity-60 transition-colors"
+          >
+            {importando ? <IconLoader2 size={14} className="animate-spin" /> : <IconUpload size={14} />}
+            Importar Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportarExcel()}
+            disabled={exportando}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a85] disabled:opacity-60 transition-colors"
+          >
+            {exportando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDownload size={14} />}
+            Exportar Excel
+          </button>
           <Link
             href="/personal/emos"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors border border-rose-200 dark:border-rose-800"
@@ -444,11 +533,11 @@ export default function PersonalContent() {
                   {/* Avatar + nombre */}
                   <div className="flex items-center gap-3 mb-3">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 ${cfg.avatar}`}>
-                      {getInitials(w.nombres, w.apellidos)}
+                      {getInitials(w)}
                     </div>
                     <div className="min-w-0">
                       <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] leading-tight truncate">
-                        {w.nombres} {w.apellidos}
+                        {nombrePersonalDisplay(w)}
                       </p>
                       {w.cargo && (
                         <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">{w.cargo}</p>
@@ -531,11 +620,11 @@ export default function PersonalContent() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold shrink-0 ${cfg.avatar}`}>
-                          {getInitials(w.nombres, w.apellidos)}
+                          {getInitials(w)}
                         </div>
                         <div>
                           <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-                            {w.nombres} {w.apellidos}
+                            {nombrePersonalDisplay(w)}
                           </p>
                           <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">DNI {w.dni || '—'}</p>
                         </div>

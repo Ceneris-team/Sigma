@@ -18,6 +18,8 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 
 const EMPRESA_AGENTES_QUIMICOS = 'San Martin Contratistas Generales';
 
@@ -114,10 +116,7 @@ export class MonitoreoSiliceService {
         .limit(1);
       if (p) {
         const [asig] = await this.db
-          .select({
-            id: proyectoPersonal.id,
-            rolEnProyecto: proyectoPersonal.rolEnProyecto,
-          })
+          .select({ id: proyectoPersonal.id })
           .from(proyectoPersonal)
           .where(
             and(
@@ -132,7 +131,7 @@ export class MonitoreoSiliceService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: asig?.rolEnProyecto ?? p.cargo,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }
@@ -260,6 +259,13 @@ export class MonitoreoSiliceService {
   }
 
   async guardar(dto: GuardarFichaSiliceDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const [agenteRow] = await this.db
       .select({ nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)

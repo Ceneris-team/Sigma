@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -170,6 +170,7 @@ export const proyectosHistorial = pgTable("proyectos_historial", {
 	estadoNuevo: varchar("estado_nuevo", { length: 50 }),
 	fechaInicioAnterior: date("fecha_inicio_anterior"),
 	fechaFinAnterior: date("fecha_fin_anterior"),
+	snapshotOriginal: jsonb("snapshot_original"),
 	registradoPor: uuid("registrado_por"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -235,20 +236,21 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 	tipoDia: tipoDiaCronograma("tipo_dia").notNull(),
 	notas: text(),
 	registradoPor: uuid("registrado_por"),
+	regimenId: uuid("regimen_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_cronograma_dias_proy").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.tipoDia.asc().nullsLast().op("date_ops"), table.fecha.asc().nullsLast().op("date_ops")),
 	foreignKey({
-		columns: [table.proyectoId],
-		foreignColumns: [proyectos.id],
-		name: "cronograma_dias_proyecto_id_fkey"
-	}).onDelete("cascade"),
+			columns: [table.proyectoId],
+			foreignColumns: [proyectos.id],
+			name: "cronograma_dias_proyecto_id_fkey"
+		}).onDelete("cascade"),
 	foreignKey({
-		columns: [table.registradoPor],
-		foreignColumns: [usuarios.id],
-		name: "cronograma_dias_registrado_por_fkey"
-	}).onDelete("set null"),
+			columns: [table.registradoPor],
+			foreignColumns: [usuarios.id],
+			name: "cronograma_dias_registrado_por_fkey"
+		}).onDelete("set null"),
 	unique("cronograma_dias_proyecto_id_fecha_tipo_dia_key").on(table.fecha, table.proyectoId, table.tipoDia),
 ]);
 
@@ -271,4 +273,19 @@ export const proyectoSustentos = pgTable("proyecto_sustentos", {
 		foreignColumns: [usuarios.id],
 		name: "proyecto_sustentos_registrado_por_fkey"
 	}).onDelete("set null"),
+]);
+
+// ─── HU-19: Catálogo de regimenes laborales (14x7, 21x7, etc.) ────────
+export const regimenesLaborales = pgTable("regimenes_laborales", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codigo: varchar({ length: 20 }).notNull(),
+	nombre: varchar({ length: 100 }).notNull(),
+	diasTrabajo: smallint("dias_trabajo").notNull(),
+	diasDescanso: smallint("dias_descanso").notNull(),
+	descripcion: text(),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("regimenes_laborales_codigo_key").on(table.codigo),
 ]);

@@ -21,7 +21,10 @@ import { InformesModule } from './modules/informes/informes.module';
 import { MonitoreoModule } from './modules/monitoreo/monitoreo.module';
 import { CadenasCustodiaModule } from './modules/cadenas-custodia/cadenas-custodia.module';
 import { HorasExtraModule } from './modules/horas-extra/horas-extra.module';
+import { ComercialModule } from './modules/comercial/comercial.module';
+import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
+import { HeadcountsModule } from './modules/headcounts/headcounts.module';
 
 @Module({
   imports: [
@@ -45,7 +48,10 @@ import { PushNotificationsModule } from './modules/push-notifications/push-notif
     MonitoreoModule,
     CadenasCustodiaModule,
     HorasExtraModule,
+    ComercialModule,
+    ReportesCampoModule,
     PushNotificationsModule,
+    HeadcountsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -144,3 +144,42 @@ export async function registrarAjusteDescanso(
     body: payload,
   });
 }
+
+/** Descarga Excel de personal activo (hoja «Activos»). */
+export async function descargarPersonalActivosExcel(): Promise<Blob> {
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const res = await fetch(`${API_URL}/personal/export`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(text || 'Error al exportar personal');
+  }
+  return res.blob();
+}
+
+export interface ImportarPersonalResult {
+  total: number;
+  creados: number;
+  actualizados: number;
+  omitidos: number;
+}
+
+/** Sube Excel de personal (hoja «Activos») y sincroniza trabajadores por DNI. */
+export async function importarPersonalDesdeExcel(archivo: File): Promise<ImportarPersonalResult> {
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const form = new FormData();
+  form.append('archivo', archivo);
+  const res = await fetch(`${API_URL}/personal/import`, {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const msg = (data as { message?: string | string[] }).message;
+    throw new Error(Array.isArray(msg) ? msg.join(', ') : (msg ?? 'Error al importar personal'));
+  }
+  return res.json();
+}

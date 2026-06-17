@@ -18,7 +18,9 @@ import { certificadosCalibracion, equipos, proyectoEquipos, tiposEquipo } from '
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -116,7 +118,7 @@ export class MonitoreoDosimetriaService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: p.area,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }
@@ -259,10 +261,19 @@ export class MonitoreoDosimetriaService {
     req('ponderacion', 'Ponderación');
     req('precalibracionDb', 'Pre-calibración dB(A)');
     req('postcalibracionDb', 'Post-calibración dB(A)');
-    req('periodoEvaluacion', 'Período de evaluación');
-    req('estrategiaMuestreo', 'Estrategia de muestreo');
-    req('actividadesMedicion', 'Actividades durante la medición');
-    req('fuentesRuido', 'Fuentes de ruido');
+    req('periodoEvaluacion', 'Horas de exposición');
+    req('estrategiaMuestreo', 'Tiempo de evaluación');
+    const tareas = d['tareasMonitoreo'];
+    const tieneTareas =
+      Array.isArray(tareas) &&
+      (tareas as Record<string, unknown>[]).some(
+        (t) => t['descripcion'] || t['fuente'],
+      );
+    if (!tieneTareas && !d['actividadesMedicion'] && !d['fuentesRuido']) {
+      throw new BadRequestException(
+        'Ingrese al menos una tarea de monitoreo para generar la cadena.',
+      );
+    }
     if (dto.limitePermisible == null && d['lmp'] == null) {
       throw new BadRequestException('Límite máximo permisible (LMP) es obligatorio.');
     }
@@ -272,6 +283,13 @@ export class MonitoreoDosimetriaService {
   }
 
   async guardar(dto: GuardarFichaDosimetriaDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
 

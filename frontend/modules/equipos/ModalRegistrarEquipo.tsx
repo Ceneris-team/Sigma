@@ -89,7 +89,7 @@ export function ModalRegistrarEquipo({ onClose, onRegistrado }: Props) {
     nombreModelo:       '',
     marca:              '',
     estadoOperatividad: 'operativo',
-    ubicacion:          'OFICINA',
+    ubicacion:          'en_oficina',
   });
 
   // Cargar tipos de equipo al abrir el modal

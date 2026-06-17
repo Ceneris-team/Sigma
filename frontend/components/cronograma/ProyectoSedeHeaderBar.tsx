@@ -31,6 +31,31 @@ function aplicarProyectoSede(data: ProyectoSedeApi) {
   return { sedeId: id, estado: data.estado ?? '', sede: data.sede };
 }
 
+const SEDE_CACHE_KEY = 'campo_cache_v1_sede_proyecto';
+
+type SedeCacheEntry = { sedeId: string; sedeNombre: string; estado: string };
+
+function readSedeCache(): Record<string, SedeCacheEntry> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(SEDE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, SedeCacheEntry>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSedeCache(proyectoId: string, entry: SedeCacheEntry): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const map = readSedeCache();
+    map[proyectoId] = entry;
+    localStorage.setItem(SEDE_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    /* quota / modo privado */
+  }
+}
+
 export function ProyectoSedeHeaderBar({
   proyectoId,
   label = 'Sede San Martín',
@@ -46,8 +71,9 @@ export function ProyectoSedeHeaderBar({
   const [exito, setExito] = useState('');
 
   useEffect(() => {
+    if (soloLectura) return;
     void fetchSedesCatalogo().then(setSedesCatalogo).catch(() => setSedesCatalogo([]));
-  }, []);
+  }, [soloLectura]);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -65,9 +91,22 @@ export function ProyectoSedeHeaderBar({
         setSedeNombre(next.sede?.nombre ?? '');
         setProyectoEstado(next.estado);
         setError('');
+        writeSedeCache(proyectoId, {
+          sedeId: next.sedeId,
+          sedeNombre: next.sede?.nombre ?? '',
+          estado: next.estado,
+        });
         onActualizado?.(next.sede);
       } catch (e) {
         if (cancelled) return;
+        const cached = readSedeCache()[proyectoId];
+        if (cached) {
+          setSedeId(cached.sedeId);
+          setSedeNombre(cached.sedeNombre);
+          setProyectoEstado(cached.estado);
+          setError('');
+          return;
+        }
         setError(e instanceof Error ? e.message : 'Error al cargar sede.');
       }
     })();

@@ -117,16 +117,15 @@ export default function ActivarCronogramaPage({
   const router = useRouter();
 
   const [proyecto, setProyecto]         = useState<Proyecto | null>(null);
-  const [preview, setPreview]           = useState<PreviewResponse | null>(null);
   const [loadingProyecto, setLoadingP]  = useState(true);
-  const [loadingPreview, setLoadingPv]  = useState(false);
-  const [previewError, setPreviewError] = useState('');
 
   // Form state
   const [fechaInicio, setFechaInicio]   = useState('');
   const [fechaFin, setFechaFin]         = useState('');
-  const [diasTraslado, setDiasTraslado] = useState(0);
-  const [diasInduccion, setDiasInduccion] = useState(0);
+  // Días de traslado/inducción: ahora SIEMPRE 0 (HU-49).
+  // El usuario registra los días manualmente desde los modales Traslado/Inducción.
+  const DIAS_TRASLADO_INICIAL = 0;
+  const DIAS_INDUCCION_INICIAL = 0;
   const [pdfFile, setPdfFile]           = useState<File | null>(null);
   const [pdfUrl, setPdfUrl]             = useState('');
   const [pdfNombre, setPdfNombre]       = useState('');
@@ -156,8 +155,6 @@ export default function ActivarCronogramaPage({
         setProyecto(data);
         setFechaInicio(data.fechaInicio?.substring(0, 10) ?? '');
         setFechaFin(data.fechaFin?.substring(0, 10) ?? '');
-        setDiasTraslado(data.sede?.diasTraslado ?? 0);
-        setDiasInduccion(data.sede?.diasInduccion ?? 0);
         setCronogramaActivado(activado);
 
         if (activado || data.sustentoDocUrl) {
@@ -178,50 +175,6 @@ export default function ActivarCronogramaPage({
     };
     void load();
   }, [proyectoId]);
-
-  // ── Preview en tiempo real (debounce 400ms) ─────────────────────────────────
-  const fetchPreview = useCallback(async (
-    sedeId: string,
-    inicio: string,
-    fin: string,
-    traslado: number,
-    induccion: number,
-  ) => {
-    if (!sedeId || !inicio || !fin || fin < inicio) return;
-    setLoadingPv(true);
-    setPreviewError('');
-    try {
-      const qs = new URLSearchParams({
-        sede_id: sedeId,
-        fecha_inicio: inicio,
-        fecha_fin: fin,
-        dias_traslado: String(traslado),
-        dias_induccion: String(induccion),
-      });
-      const url = `${API}/cronograma/preview-bloques?${qs}`;
-      const res = await fetch(url, { credentials: 'include' });
-      if (!res.ok) {
-        const err = await res.json();
-        setPreviewError(err.message ?? 'Error al calcular bloques.');
-        setPreview(null);
-        return;
-      }
-      const data: PreviewResponse = await res.json();
-      setPreview(data);
-    } catch {
-      setPreviewError('No se pudo calcular la proyección.');
-    } finally {
-      setLoadingPv(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!proyecto || !fechaInicio || !fechaFin) return;
-    const timeout = setTimeout(() => {
-      fetchPreview(proyecto.sedeMineraId, fechaInicio, fechaFin, diasTraslado, diasInduccion);
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [fechaInicio, fechaFin, diasTraslado, diasInduccion, proyecto, fetchPreview]);
 
   // ── Subir PDF ───────────────────────────────────────────────────────────────
   const handlePdfChange = async (file: File) => {
@@ -261,33 +214,61 @@ export default function ActivarCronogramaPage({
     const e: Record<string, string> = {};
 
     if (cronogramaActivado) {
-      if (!pdfUrl) {
-        e.pdf = 'Selecciona un PDF nuevo para actualizar el sustento documental.';
-      }
+      // Si está subiendo el PDF en este momento, no proceder aún
+      if (uploadingPdf) return;
+
       setErrors(e);
       if (Object.keys(e).length > 0) return;
 
       setSaving(true);
       setApiError('');
       try {
-        const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustento`, {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            sustento_doc_url:    pdfUrl,
-            sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
-          }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          setApiError(
-            Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al actualizar el sustento.',
-          );
-          return;
+        // Actualizar sustento solo si el usuario seleccionó un PDF nuevo
+        if (pdfUrl) {
+          const resSustento = await fetch(`${API}/cronograma/proyectos/${proyectoId}/sustento`, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              sustento_doc_url:    pdfUrl,
+              sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
+            }),
+          });
+          if (!resSustento.ok) {
+            const err = await resSustento.json();
+            setApiError(
+              Array.isArray(err.message) ? err.message.join(' · ') : err.message ?? 'Error al actualizar el sustento.',
+            );
+            return;
+          }
+          const dataS: SustentosResponse = await resSustento.json();
+          setSustentos(dataS);
         }
-        const data: SustentosResponse = await res.json();
-        setSustentos(data);
+
+        // Siempre actualizar bloques (fechas + días)
+        if (proyecto && fechaInicio && fechaFin) {
+          const resBloques = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              fecha_inicio:   fechaInicio,
+              fecha_fin:      fechaFin,
+              dias_traslado:  DIAS_TRASLADO_INICIAL,
+              dias_induccion: DIAS_INDUCCION_INICIAL,
+              motivo:         'Activación inicial del cronograma (traslado/inducción = 0)',
+            }),
+          });
+          if (!resBloques.ok) {
+            const err = await resBloques.json().catch(() => ({}));
+            const msg = (err as { message?: string | string[] }).message;
+            setApiError(
+              Array.isArray(msg) ? msg.join(' · ') : msg ?? 'No se pudieron actualizar los bloques.',
+            );
+            return;
+          }
+        }
+
         setPdfFile(null);
         setPdfUrl('');
         setPdfNombre('');
@@ -319,8 +300,8 @@ export default function ActivarCronogramaPage({
           fecha_fin:           fechaFin,
           sustento_doc_url:    pdfUrl,
           sustento_doc_nombre: pdfNombre || pdfFile?.name || 'sustento.pdf',
-          dias_traslado:       diasTraslado,
-          dias_induccion:      diasInduccion,
+           dias_traslado:       DIAS_TRASLADO_INICIAL,
+           dias_induccion:      DIAS_INDUCCION_INICIAL,
         }),
       });
       if (!res.ok) {
@@ -424,8 +405,8 @@ export default function ActivarCronogramaPage({
         <div className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 mb-5">
           <IconAlertTriangle size={14} className="text-blue-500 mt-0.5 flex-shrink-0" />
           <p className="text-[11.5px] text-blue-700 dark:text-blue-400">
-            Este proyecto ya tiene cronograma activado. Puedes adjuntar un nuevo sustento documental;
-            el anterior quedará en el historial y el nuevo será el vigente.
+            Este proyecto ya tiene cronograma activado. Puedes ajustar las fechas y los días de traslado
+            e inducción sin necesidad de subir un nuevo PDF. Si adjuntas un nuevo sustento, el anterior quedará en el historial.
           </p>
         </div>
       )}
@@ -464,76 +445,11 @@ export default function ActivarCronogramaPage({
           )}
         </Section>
 
-        {/* ── Días de traslado e inducción ───────────────────────────────────── */}
-        <Section title="Días de traslado e inducción" icon={IconTruck}>
-          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
-            Define los días de traslado e inducción para este proyecto en{' '}
-            <span className="font-medium text-gray-500 dark:text-[#5a7a95]">{proyecto.sede.nombre}</span>.
-            Los valores por defecto provienen de la configuración de la sede.
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Días de traslado">
-              <input
-                type="number"
-                min={0}
-                value={diasTraslado}
-                onChange={e => setDiasTraslado(Math.max(0, Number(e.target.value) || 0))}
-                className={inputCls(false)}
-              />
-            </Field>
-            <Field label="Días de inducción">
-              <input
-                type="number"
-                min={0}
-                value={diasInduccion}
-                onChange={e => setDiasInduccion(Math.max(0, Number(e.target.value) || 0))}
-                className={inputCls(false)}
-              />
-            </Field>
-          </div>
-        </Section>
-
-        {/* ── Calendario visual de bloques ──────────────────────────────────── */}
-        <Section title="Proyección automática de bloques" icon={IconCalendar}>
-          {loadingPreview ? (
-            <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
-              <IconLoader2 size={14} className="animate-spin" /> Calculando bloques...
-            </div>
-          ) : previewError ? (
-            <div className="py-4 text-center text-[12px] text-red-500 dark:text-red-400">
-              {previewError}
-            </div>
-          ) : preview ? (
-            <>
-              <CalendarioBloques bloques={preview.bloques} />
-              <div className="mt-3 flex items-center gap-4 text-[11px] text-gray-400 dark:text-[#3d5a72]">
-                <span>
-                  <span className="font-medium text-gray-500 dark:text-[#5a7a95]">Traslado:</span>{' '}
-                  {preview.sede.dias_traslado} día{preview.sede.dias_traslado !== 1 ? 's' : ''}
-                </span>
-                <span className="w-[1px] h-3 bg-gray-200 dark:bg-white/10" />
-                <span>
-                  <span className="font-medium text-gray-500 dark:text-[#5a7a95]">Inducción:</span>{' '}
-                  {preview.sede.dias_induccion} día{preview.sede.dias_induccion !== 1 ? 's' : ''}
-                </span>
-                <span className="w-[1px] h-3 bg-gray-200 dark:bg-white/10" />
-                <span className="text-gray-400 dark:text-[#3d5a72]">
-                  Sede: <span className="font-medium text-gray-500 dark:text-[#5a7a95]">{preview.sede.nombre}</span>
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="py-6 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
-              Completa las fechas para ver la proyección automática.
-            </div>
-          )}
-        </Section>
-
         {/* ── Sustento documental ───────────────────────────────────────────── */}
         <Section title="Sustento documental" icon={IconUpload}>
           <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
             {yaActivado
-              ? 'Adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
+              ? 'Opcional: adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
               : 'Adjunta el acta o requerimiento del cliente en formato PDF (máx. 10 MB).'}
           </p>
 
@@ -574,7 +490,7 @@ export default function ActivarCronogramaPage({
               </div>
               <div className="text-center">
                 <p className="text-[12px] font-medium text-gray-600 dark:text-[#5a7a95]">
-                  {yaActivado ? 'Haz clic para adjuntar un nuevo PDF' : 'Haz clic para seleccionar un PDF'}
+                  {yaActivado ? 'Haz clic para adjuntar un nuevo PDF (opcional)' : 'Haz clic para seleccionar un PDF'}
                 </p>
                 <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
                   Solo PDF · Máximo 10 MB
@@ -674,13 +590,13 @@ export default function ActivarCronogramaPage({
           </button>
           <button
             onClick={handleGuardar}
-            disabled={saving || uploadingPdf || (yaActivado && !pdfUrl)}
+            disabled={saving || uploadingPdf}
             className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
           >
             {saving && <IconLoader2 size={13} className="animate-spin" />}
             {saving
-              ? (yaActivado ? 'Actualizando...' : 'Activando...')
-              : (yaActivado ? 'Actualizar sustento documental' : 'Guardar y activar cronograma')}
+              ? (yaActivado ? 'Guardando...' : 'Activando...')
+              : (yaActivado ? 'Guardar sustento y días' : 'Guardar y activar cronograma')}
           </button>
         </div>
 

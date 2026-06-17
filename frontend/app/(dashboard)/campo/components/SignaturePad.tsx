@@ -7,9 +7,26 @@ interface SignaturePadProps {
   value: string | null;
   onChange: (dataUrl: string | null) => void;
   disabled?: boolean;
+  placeholder?: string;
+  clearLabel?: string;
+  heightClass?: string;
+  icon?: string | null;
+  lineWidth?: number;
+  strokeColor?: string;
 }
 
-export function SignaturePad({ label, value, onChange, disabled }: SignaturePadProps) {
+export function SignaturePad({
+  label,
+  value,
+  onChange,
+  disabled,
+  placeholder = 'Firme aquí con el dedo o lápiz óptico',
+  clearLabel = 'Limpiar y volver a firmar',
+  heightClass = 'h-52',
+  icon = '👤',
+  lineWidth = 2,
+  strokeColor = '#0B2341',
+}: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const hasStrokeRef = useRef(false);
@@ -31,8 +48,8 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.scale(ratio, ratio);
-    ctx.strokeStyle = '#0B2341';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     if (value) {
@@ -45,7 +62,7 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
       };
       img.src = value;
     }
-  }, [value]);
+  }, [value, strokeColor, lineWidth]);
 
   useEffect(() => {
     resizeCanvas();
@@ -108,8 +125,8 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
 
   return (
     <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] p-4 shadow-sm">
-      <p className="text-sm font-semibold text-gray-800 dark:text-[#8ab4cc] mb-3 flex items-center gap-2">
-        <span aria-hidden>👤</span>
+      <p className="text-sm font-semibold text-gray-800 dark:text-[#8ab4cc] mb-3 flex items-center gap-2 min-h-[2.5rem]">
+        {icon ? <span aria-hidden>{icon}</span> : null}
         {label}
       </p>
       <div
@@ -119,7 +136,7 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
       >
         <canvas
           ref={canvasRef}
-          className="w-full h-52 touch-none cursor-crosshair block"
+          className={`w-full ${heightClass} touch-none cursor-crosshair block`}
           onPointerDown={startDraw}
           onPointerMove={draw}
           onPointerUp={endDraw}
@@ -128,7 +145,7 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
         />
         {!preview && !disabled && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-gray-400 dark:text-gray-500 px-4 text-center">
-            Firme aquí con el dedo o lápiz óptico
+            {placeholder}
           </p>
         )}
       </div>
@@ -139,7 +156,7 @@ export function SignaturePad({ label, value, onChange, disabled }: SignaturePadP
           disabled={disabled || !preview}
           className="text-xs text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-cyan-400 disabled:opacity-40"
         >
-          🔄 Limpiar y volver a firmar
+          🔄 {clearLabel}
         </button>
         {preview && (
           <span className="text-[10px] text-gray-400 dark:text-gray-500">Vista previa lista</span>

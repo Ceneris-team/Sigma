@@ -21,15 +21,10 @@ export interface SerieBuscadorProps {
   marca: string;
   modelo: string;
   estadoCal: string;
-  listaAbierta: boolean;
-  sugerencias: EquipoCatalogoSerie[];
-  cargandoLista: boolean;
   validando: boolean;
   error: string;
   onSerieChange: (v: string) => void;
-  onFocus: () => void;
   onBlur: () => void;
-  onSeleccionar: (serie: string) => void;
 }
 
 export function SerieBuscador({
@@ -39,15 +34,10 @@ export function SerieBuscador({
   marca,
   modelo,
   estadoCal,
-  listaAbierta,
-  sugerencias,
-  cargandoLista,
   validando,
   error,
   onSerieChange,
-  onFocus,
   onBlur,
-  onSeleccionar,
 }: SerieBuscadorProps) {
   return (
     <div className="space-y-1.5">
@@ -59,47 +49,20 @@ export function SerieBuscador({
         <input
           value={serie}
           onChange={(e) => onSerieChange(e.target.value)}
-          onFocus={onFocus}
           onBlur={onBlur}
-          placeholder="Escriba y seleccione de la lista"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && serie.trim()) {
+              e.preventDefault();
+              onBlur();
+            }
+          }}
+          placeholder="Escanear o escribir número de serie"
           className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
         />
-        {(validando || cargandoLista) && (
+        {validando && (
           <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
         )}
       </div>
-      {listaAbierta && serie.trim() && (
-        <div className="rounded-lg border border-black/[0.08] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
-          <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:bg-[#0e1c2f]">
-            Series encontradas ({sugerencias.length})
-          </p>
-          <ul className="max-h-32 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-            {cargandoLista ? (
-              <li className="px-3 py-2 text-[11px] text-gray-500">Buscando…</li>
-            ) : sugerencias.length === 0 ? (
-              <li className="px-3 py-2 text-[11px] text-gray-500">Sin coincidencias</li>
-            ) : (
-              sugerencias.map((eq) => (
-                <li key={eq.id}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onSeleccionar(eq.numeroSerie);
-                    }}
-                    className="w-full text-left px-3 py-2 text-[12px] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                  >
-                    <span className="font-mono font-semibold text-[#185FA5]">{eq.numeroSerie}</span>
-                    <span className="ml-2 text-gray-500 dark:text-gray-400">
-                      {[eq.marca, eq.modelo].filter(Boolean).join(' ')}
-                    </span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
-      )}
       {error && (
         <p className={`text-[10px] ${error.includes('Seleccione') ? 'text-amber-600' : 'text-red-500'}`}>
           {error}

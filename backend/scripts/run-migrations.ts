@@ -38,6 +38,15 @@ const MIGRATION_FILES = [
   '0025_reasignar_sedes_proyectos_activos.sql',
   '0026_ficha_codigo_cadena.sql',
   '0027_proyecto_headcount.sql',
+  '0028_proyecto_dias_gabinete.sql',
+  '0029_personal_campos_rrhh.sql',
+  '0029_dias_descanso_regimenes.sql',
+  '0030_backfill_personal_area_nombre.sql',
+  '0031_oportunidades_comerciales.sql',
+  '0032_cotizacion_conversion.sql',
+  '0033_hu49_reprogramaciones.sql', // HU-49: enum cambio_estado, snapshot_original, índice
+  '0033_proyecto_headcounts.sql',
+  '0034_proyecto_headcounts_import_info.sql',
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -541,7 +541,7 @@ export class EquiposService {
         marca:              dto.marca ?? null,
         estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
         estadoCalibracion:  'sin_certificado',
-        ubicacion:          dto.ubicacion ?? TipoUbicacion.OFICINA,
+        ubicacion:          dto.ubicacion ?? TipoUbicacion.EN_OFICINA,
         activo:             true,
       })
       .returning();
@@ -803,7 +803,7 @@ export class EquiposService {
     }
 
     // 5. Insertar asignaciones y actualizar ubicación física
-    const ubicacionAsignacion = dto.ubicacion ?? TipoUbicacion.CAMPO;
+    const ubicacionAsignacion = dto.ubicacion ?? TipoUbicacion.ASIGNADO_PROYECTO;
 
     const registros = dto.equipoIds.map((equipoId) => ({
       proyectoId,

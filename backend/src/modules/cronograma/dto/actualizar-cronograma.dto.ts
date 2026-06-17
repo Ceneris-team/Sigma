@@ -1,7 +1,9 @@
-import { IsDateString, IsInt, IsNotEmpty, IsOptional, Min } from 'class-validator';
+import { IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 /**
  * DTO para reprogramar bloques de ejecución de un proyecto con cronograma activado.
+ * HU-49: motivo obligatorio para trazabilidad.
  */
 export class ActualizarCronogramaDto {
   @IsNotEmpty({ message: 'La fecha de inicio es obligatoria.' })
@@ -26,4 +28,10 @@ export class ActualizarCronogramaDto {
   @IsInt({ message: 'headcount debe ser un número entero.' })
   @Min(0, { message: 'headcount no puede ser negativo.' })
   headcount?: number;
+
+  @IsString({ message: 'El motivo es obligatorio.' })
+  @MinLength(5, { message: 'El motivo debe tener al menos 5 caracteres.' })
+  @MaxLength(500, { message: 'El motivo no puede superar los 500 caracteres.' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  motivo!: string;
 }

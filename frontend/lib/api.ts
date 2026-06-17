@@ -81,9 +81,17 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
+    const raw = await res.text().catch(() => '');
+    let data: { message?: unknown } = {};
+    if (raw) {
+      try {
+        data = JSON.parse(raw) as { message?: unknown };
+      } catch {
+        data = { message: raw.trim().slice(0, 200) || `Error del servidor (${res.status})` };
+      }
+    }
     if (res.status === 401) handleUnauthorized();
-    throw new ApiError(res.status, data?.message ?? 'Error del servidor');
+    throw new ApiError(res.status, data?.message ?? `Error del servidor (${res.status})`);
   }
 
   if (res.status === 204) return undefined as T;

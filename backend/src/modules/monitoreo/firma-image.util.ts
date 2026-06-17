@@ -4,16 +4,18 @@ import { join } from 'path';
 import { randomBytes } from 'crypto';
 
 const FIRMAS_DIR = join(process.cwd(), 'uploads', 'firmas');
+const CAMPO_GRAFICOS_DIR = join(process.cwd(), 'uploads', 'campo-graficos');
 
-export function guardarImagenFirmaPng(
+function guardarPngBase64(
   imagenBase64: string,
-  fichaId: string,
-  rolFirmante: string,
+  dir: string,
+  filename: string,
+  etiquetaError: string,
 ): string {
   const match = /^data:image\/png;base64,(.+)$/i.exec(imagenBase64.trim());
   if (!match) {
     throw new BadRequestException(
-      'La firma debe enviarse como imagen PNG en base64 (data:image/png;base64,...).',
+      `${etiquetaError} debe enviarse como imagen PNG en base64 (data:image/png;base64,...).`,
     );
   }
 
@@ -21,16 +23,32 @@ export function guardarImagenFirmaPng(
   try {
     buffer = Buffer.from(match[1], 'base64');
   } catch {
-    throw new BadRequestException('Imagen de firma inválida.');
+    throw new BadRequestException(`Imagen de ${etiquetaError.toLowerCase()} inválida.`);
   }
 
-  if (buffer.length < 32 || buffer.length > 2 * 1024 * 1024) {
-    throw new BadRequestException('Tamaño de imagen de firma no válido.');
+  if (buffer.length < 32 || buffer.length > 4 * 1024 * 1024) {
+    throw new BadRequestException(`Tamaño de imagen de ${etiquetaError.toLowerCase()} no válido.`);
   }
 
-  mkdirSync(FIRMAS_DIR, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, filename), buffer);
+  return filename;
+}
+
+export function guardarImagenFirmaPng(
+  imagenBase64: string,
+  fichaId: string,
+  rolFirmante: string,
+): string {
   const unique = randomBytes(6).toString('hex');
   const filename = `${fichaId}_${rolFirmante}_${Date.now()}_${unique}.png`;
-  writeFileSync(join(FIRMAS_DIR, filename), buffer);
+  guardarPngBase64(imagenBase64, FIRMAS_DIR, filename, 'La firma');
   return `/uploads/firmas/${filename}`;
+}
+
+export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: string): string {
+  const unique = randomBytes(6).toString('hex');
+  const filename = `${fichaId}_grafico_iluminacion_${Date.now()}_${unique}.png`;
+  guardarPngBase64(imagenBase64, CAMPO_GRAFICOS_DIR, filename, 'El gráfico referencial');
+  return `/uploads/campo-graficos/${filename}`;
 }

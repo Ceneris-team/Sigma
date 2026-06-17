@@ -10,10 +10,11 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador, type EquipoCatalogoSerie } from './SerieBuscador';
+import { SerieBuscador } from './SerieBuscador';
+import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.config';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const ESTADO_CAL_LABEL: Record<string, string> = {
   vigente: 'Vigente',
@@ -30,16 +31,6 @@ const inputCls =
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
-interface PersonalResult {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  nombreCompleto?: string;
-  puestoReal?: string | null;
-  area?: string | null;
-}
 
 interface EquipoSerie {
   id: string;
@@ -63,29 +54,39 @@ interface CassetteRow {
 }
 
 interface TareaRow {
-  hora: string;
   horaInicio: string;
   horaFin: string;
   descripcion: string;
-  mayorGeneracion: string;
   ubicacion: string;
+}
+
+const CAMPO_TAREA_VACIO = '---';
+
+function formatoHoraTarea(horaInicio: string, horaFin: string): string {
+  const hi = horaInicio.trim();
+  const hf = horaFin.trim();
+  if (hi && hf) return `${hi} - ${hf}`;
+  return CAMPO_TAREA_VACIO;
+}
+
+function textoTareaOpcional(valor: string): string {
+  const v = valor.trim();
+  return v || CAMPO_TAREA_VACIO;
 }
 
 function filasCassetteVacias(cantidad = 1): CassetteRow[] {
   return Array.from({ length: cantidad }, () => ({
     codigo: '',
-    horaInicio: '07:00',
-    horaFin: '19:00',
+    horaInicio: '',
+    horaFin: '',
   }));
 }
 
 function filasTareaVacias(): TareaRow[] {
   return Array.from({ length: MAX_TAREAS }, () => ({
-    hora: '',
     horaInicio: '',
     horaFin: '',
     descripcion: '',
-    mayorGeneracion: '',
     ubicacion: '',
   }));
 }
@@ -152,32 +153,24 @@ function promedioFlujo(...vals: string[]): string | undefined {
   return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3);
 }
 
-const DNI_MAX_DIGITOS = 8;
-
 export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCampoConfig }) {
   const esHumos = config.variant === 'humos_metalicos';
   const requiereLmp = config.requiereLmp !== false;
-  const muestraTwa = config.muestraTwa !== false;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
   const [proyectoId, setProyectoId] = useState(proyectoIdParam);
   const [codigoCadena, setCodigoCadena] = useState('');
-  const [monitoristaPrefill, setMonitoristaPrefill] = useState('');
-  const monitoristaNombre = useMemo(() => {
-    if (monitoristaPrefill) return monitoristaPrefill;
-    if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
-    return '';
-  }, [monitoristaPrefill, usuario]);
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -188,9 +181,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [dniListaAbierta, setDniListaAbierta] = useState(false);
-  const [sugerenciasDni, setSugerenciasDni] = useState<PersonalResult[]>([]);
-  const [cargandoSugerenciasDni, setCargandoSugerenciasDni] = useState(false);
   const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
@@ -201,9 +191,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [estadoCalBomba, setEstadoCalBomba] = useState('');
   const [errorBomba, setErrorBomba] = useState('');
   const [buscandoBomba, setBuscandoBomba] = useState(false);
-  const [serieBombaListaAbierta, setSerieBombaListaAbierta] = useState(false);
-  const [sugerenciasBomba, setSugerenciasBomba] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasBomba, setCargandoSugerenciasBomba] = useState(false);
 
   const [serieCalibrador, setSerieCalibrador] = useState('');
   const [calibradorId, setCalibradorId] = useState('');
@@ -212,12 +199,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [estadoCalCalibrador, setEstadoCalCalibrador] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
   const [buscandoCalibrador, setBuscandoCalibrador] = useState(false);
-  const [serieCalibradorListaAbierta, setSerieCalibradorListaAbierta] = useState(false);
-  const [sugerenciasCalibrador, setSugerenciasCalibrador] = useState<EquipoCatalogoSerie[]>([]);
-  const [cargandoSugerenciasCalibrador, setCargandoSugerenciasCalibrador] = useState(false);
 
   const [lmp, setLmp] = useState(config.defaultLmp);
-  const [flujoEvaluacion, setFlujoEvaluacion] = useState('2.5');
+  const [flujoEvaluacion, setFlujoEvaluacion] = useState(config.defaultFlujo ?? '2.5');
   const [tiempoExposicion, setTiempoExposicion] = useState('12h');
   const [cassettes, setCassettes] = useState<CassetteRow[]>(() => filasCassetteVacias());
   const [flujoPre1, setFlujoPre1] = useState('');
@@ -227,6 +211,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [flujoPost2, setFlujoPost2] = useState('');
   const [flujoPost3, setFlujoPost3] = useState('');
   const [tareas, setTareas] = useState<TareaRow[]>(() => filasTareaVacias());
+  const [filaMayorGeneracion, setFilaMayorGeneracion] = useState<number | null>(null);
 
   const [materialAporte, setMaterialAporte] = useState('');
   const [metalBase, setMetalBase] = useState('');
@@ -247,9 +232,8 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
 
   const [fuenteExposicion, setFuenteExposicion] = useState('');
   const [medidasControl, setMedidasControl] = useState('');
-  const [valorTwa, setValorTwa] = useState('');
 
-  const horario = `${horaInicio} / ${horaFin}`;
+  const horario = `${horaInicio} - ${horaFin}`;
 
   const cassettesValidos = useMemo(
     () => cassettes.filter((c) => c.codigo.trim() || c.horaInicio.trim() || c.horaFin.trim()),
@@ -274,18 +258,18 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
 
   const armarTareasPayload = () =>
     tareas.map((t, i) => {
-      const horaRango =
-        t.horaInicio.trim() && t.horaFin.trim()
-          ? `${t.horaInicio} - ${t.horaFin}`
-          : t.hora || horario;
+      const numero = i + 1;
+      const horaRango = formatoHoraTarea(t.horaInicio, t.horaFin);
+      const esMayor = !esHumos && filaMayorGeneracion === numero;
       return {
-        numero: i + 1,
-        hora: esHumos ? horaRango : t.hora || horario,
-        horaInicio: t.horaInicio || undefined,
-        horaFin: t.horaFin || undefined,
-        descripcion: t.descripcion || '—',
-        mayorGeneracion: esHumos ? undefined : t.mayorGeneracion.trim() || '—',
-        ubicacion: t.ubicacion || ubicacion || '—',
+        numero,
+        hora: horaRango,
+        horaInicio: t.horaInicio.trim() || undefined,
+        horaFin: t.horaFin.trim() || undefined,
+        descripcion: textoTareaOpcional(t.descripcion),
+        esMayorGeneracion: esMayor,
+        mayorGeneracion: esMayor ? 'SI' : CAMPO_TAREA_VACIO,
+        ubicacion: textoTareaOpcional(t.ubicacion),
       };
     });
 
@@ -293,36 +277,64 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     if (!pid) return;
     const qs = new URLSearchParams({ proyecto_id: pid });
     if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-    const data = await apiFetch<{
-      agente: Agente;
-      fechaCampo: string;
-      codigoCadena: string;
-      monitorista: { nombre: string } | null;
-      trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
-        area: string | null;
-      } | null;
-    }>(`${config.prefillEndpoint}?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
-    if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setErrorDni('');
-    } else if (dniVal?.trim()) {
-      setPersonalId('');
-      setNombre('');
-      setPuesto('');
-      setArea('');
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+    try {
+      const data = await apiFetch<{
+        agente: Agente;
+        fechaCampo: string;
+        codigoCadena: string;
+        trabajador: {
+          personalId: string;
+          dni: string;
+          nombre: string;
+          puesto: string | null;
+          area: string | null;
+        } | null;
+      }>(`${config.prefillEndpoint}?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.trabajador) {
+        setPersonalId(data.trabajador.personalId);
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombre);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setErrorDni('');
+        cachePersonal({
+          id: data.trabajador.personalId,
+          dni: data.trabajador.dni,
+          nombres: data.trabajador.nombre,
+          apellidos: '',
+          cargo: data.trabajador.puesto,
+          nombreCompleto: data.trabajador.nombre,
+          puestoReal: data.trabajador.puesto,
+          area: data.trabajador.area,
+          proyectoId: pid,
+        });
+      } else if (dniVal?.trim()) {
+        setPersonalId('');
+        setNombre('');
+        setPuesto('');
+        setArea('');
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      if (!dniVal?.trim()) return;
+      const cached = getPersonalCached(dniVal.trim());
+      if (cached && cached.proyectoId === pid) {
+        setPersonalId(cached.id);
+        setDni(cached.dni);
+        setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+        setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+        setArea(cached.area ?? '');
+        setErrorDni('');
+      } else {
+        setPersonalId('');
+        setNombre('');
+        setPuesto('');
+        setArea('');
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
     }
   }, [config.prefillEndpoint]);
 
@@ -349,7 +361,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           return;
         }
         await cargarPrefill(proyectoId, d);
-        setDniListaAbierta(false);
       } catch {
         limpiarTrabajador();
         setDni(d);
@@ -361,47 +372,34 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     [dni, proyectoId, cargarPrefill, limpiarTrabajador],
   );
 
-  const seleccionarDni = useCallback(
-    (dniSel: string) => {
-      setDni(dniSel);
-      setDniListaAbierta(false);
-      void buscarTrabajador(dniSel);
-    },
-    [buscarTrabajador],
-  );
-
-  useEffect(() => {
-    if (!dniListaAbierta || !dni.trim() || !proyectoId) {
-      if (!proyectoId) queueMicrotask(() => setSugerenciasDni([]));
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setCargandoSugerenciasDni(true);
-      const qs = new URLSearchParams({
-        q: dni.trim(),
-        proyecto_id: proyectoId,
-      });
-      void apiFetch<PersonalResult[]>(`/monitoreo/personal/buscar?${qs}`)
-        .then(setSugerenciasDni)
-        .catch(() => setSugerenciasDni([]))
-        .finally(() => setCargandoSugerenciasDni(false));
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [dni, dniListaAbierta, proyectoId]);
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
 
   useEffect(() => {
     void (async () => {
       try {
-        const proys = await apiFetch<Proyecto[]>('/monitoreo/proyectos');
+        const { proyectos: proys, agentes, offline } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
         setProyectos(proys);
-        if (proyectoIdParam) await cargarPrefill(proyectoIdParam);
+        const ag = agentes.find((a) => a.nombre === config.agenteNombre);
+        if (ag) setAgenteId(ag.id);
+        if (proyectoIdParam) {
+          if (offline) setProyectoId(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
       } catch (e) {
         setError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, config.agenteNombre]);
 
   const limpiarBomba = useCallback(() => {
     setEquipoId('');
@@ -469,51 +467,42 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           setEstadoCalCalibrador(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
         }
       } catch (e) {
-        setErr(getErrorMessage(e, 'Equipo no encontrado.'));
-        if (tipo === 'bomba') limpiarBomba();
-        else limpiarCalibrador();
+        const cached = buscarEquipoCacheado(pid, s);
+        if (cached) {
+          if (tipo === 'bomba' && !esBombaMuestreo(cached.tipoNombre)) {
+            setErr('El equipo no es una bomba de muestreo.');
+            limpiarBomba();
+          } else if (tipo === 'calibrador' && !esCalibrador(cached.tipoNombre)) {
+            setErr('El equipo no es un calibrador.');
+            limpiarCalibrador();
+          } else {
+            const avisos: string[] = [];
+            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
+            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
+            setErr(avisos.join(' ') || '');
+            if (tipo === 'bomba') {
+              setEquipoId(cached.id);
+              setMarcaBomba(cached.marca ?? '');
+              setModeloBomba(cached.modelo ?? '');
+              setEstadoCalBomba(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+            } else {
+              setCalibradorId(cached.id);
+              setMarcaCalibrador(cached.marca ?? '');
+              setModeloCalibrador(cached.modelo ?? '');
+              setEstadoCalCalibrador(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
+            }
+          }
+        } else {
+          setErr(getErrorMessage(e, 'Equipo no encontrado.'));
+          if (tipo === 'bomba') limpiarBomba();
+          else limpiarCalibrador();
+        }
       } finally {
         setBuscando(false);
       }
     },
     [proyectoId, limpiarBomba, limpiarCalibrador],
   );
-
-  const cargarSugerenciasSerie = useCallback(async (q: string, tipo: 'bomba' | 'calibrador') => {
-    const setLista = tipo === 'bomba' ? setSugerenciasBomba : setSugerenciasCalibrador;
-    const setCargando = tipo === 'bomba' ? setCargandoSugerenciasBomba : setCargandoSugerenciasCalibrador;
-    if (!q.trim()) {
-      setLista([]);
-      return;
-    }
-    setCargando(true);
-    try {
-      const rows = await apiFetch<EquipoCatalogoSerie[]>(
-        `/monitoreo/equipos?q=${encodeURIComponent(q.trim())}`,
-      );
-      setLista(
-        rows
-          .filter((r) => (tipo === 'bomba' ? esBombaMuestreo(r.tipoNombre) : esCalibrador(r.tipoNombre)))
-          .slice(0, 20),
-      );
-    } catch {
-      setLista([]);
-    } finally {
-      setCargando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!serieBombaListaAbierta || !serieBomba.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasSerie(serieBomba.trim(), 'bomba'), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieBomba, serieBombaListaAbierta, cargarSugerenciasSerie]);
-
-  useEffect(() => {
-    if (!serieCalibradorListaAbierta || !serieCalibrador.trim()) return;
-    const timer = window.setTimeout(() => void cargarSugerenciasSerie(serieCalibrador.trim(), 'calibrador'), 250);
-    return () => window.clearTimeout(timer);
-  }, [serieCalibrador, serieCalibradorListaAbierta, cargarSugerenciasSerie]);
 
   const buildPayload = (accion: 'borrador' | 'firmas') => {
     const preProm = promedioFlujo(flujoPre1, flujoPre2, flujoPre3);
@@ -540,14 +529,14 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       puestoEvaluado: puesto,
       areaEvaluado: area,
       puntoMonitoreo: ubicacion || undefined,
-      valorTwa: valorTwa ? Number(valorTwa) : undefined,
       limitePermisible: lmp ? Number(lmp) : undefined,
       notasCampo: medidasControl || undefined,
       datosAgente: {
         empresa: EMPRESA_DEFAULT,
-        monitorista: monitoristaNombre,
         ubicacion: ubicacion || undefined,
         variant: config.variant ?? 'standard',
+        agenteEvaluadoCorto: config.agenteEvaluadoCorto,
+        horarioTrabajo: horario,
         ...(requiereLmp && lmp ? { lmp: Number(lmp) } : {}),
         ...(esHumos
           ? {
@@ -556,7 +545,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               tareaMonitoreo: tareaMonitoreo || undefined,
             }
           : {}),
-        flujoEvaluacion: `${flujoEvaluacion} l/min`,
+        flujoEvaluacion: `${flujoEvaluacion} L/min`,
         flujoMuestreo: flujoEvaluacion,
         tiempoExposicion,
         cassettes: cassettesValidos.map((c) => ({
@@ -622,6 +611,18 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       return;
     }
     setError('');
+
+    if (!apiOnline) {
+      if (!dni.trim()) {
+        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        return;
+      }
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      setGuardadoOffline(true);
+      setTimeout(() => setGuardadoOffline(false), 8000);
+      return;
+    }
+
     setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
@@ -653,14 +654,25 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </Link>
 
       <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
-        <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            {config.titulo}
-          </h1>
-          <p className="text-[12px] text-gray-500 mt-1">
-            Código de evaluación:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              {config.titulo}
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Código de evaluación:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
         </div>
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
@@ -674,6 +686,13 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                 setProyectoId(nextId);
                 if (nextId) void cargarPrefill(nextId, dni);
                 else setCodigoCadena('');
+                if (nextId) {
+                  void precargarRosterProyecto(
+                    nextId,
+                    () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+                    () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+                  );
+                }
               }}
               className={inputCls}
             >
@@ -710,74 +729,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-[10.5px] text-gray-500 block mb-1">DNI trabajador *</label>
-            {!proyectoId && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-400 mb-1">
-                Seleccione el proyecto para buscar trabajadores asignados a ese proyecto.
-              </p>
-            )}
-            <div className="relative">
-              <input
-                value={dni}
-                disabled={!proyectoId}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
-                  setDni(val);
-                  setDniListaAbierta(true);
-                  setErrorDni('');
-                  if (!val) {
-                    limpiarTrabajador();
-                    setSugerenciasDni([]);
-                  }
-                }}
-                onFocus={() => setDniListaAbierta(true)}
-                onBlur={() => {
-                  window.setTimeout(() => setDniListaAbierta(false), 200);
-                  if (dni.trim().length >= 1 && !personalId) {
-                    void buscarTrabajador();
-                  }
-                }}
-                placeholder="Escriba y seleccione de la lista"
-                maxLength={DNI_MAX_DIGITOS}
-                className={inputCls}
-              />
-              {(buscandoTrabajador || cargandoSugerenciasDni) && (
-                <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
-              )}
-            </div>
-            {errorDni && <p className="text-[10px] text-red-500 mt-1">{errorDni}</p>}
-            {dniListaAbierta && dni.trim() && (
-              <div className="mt-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
-                <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 dark:bg-[#0e1c2f]">
-                  DNIs encontrados ({sugerenciasDni.length})
-                </p>
-                <ul className="max-h-36 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                  {cargandoSugerenciasDni ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Buscando…</li>
-                  ) : sugerenciasDni.length === 0 ? (
-                    <li className="px-3 py-2 text-[11px] text-gray-500">Sin coincidencias</li>
-                  ) : (
-                    sugerenciasDni.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            seleccionarDni(p.dni);
-                          }}
-                          className="w-full text-left px-3 py-2 text-[12px] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        >
-                          <span className="font-mono font-semibold text-[#185FA5]">{p.dni}</span>
-                          <span className="ml-2 text-gray-600 dark:text-gray-400">
-                            {p.nombreCompleto ?? `${p.nombres} ${p.apellidos}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            )}
+            <DniTrabajadorBuscador
+              proyectoId={proyectoId}
+              dni={dni}
+              onDniChange={setDni}
+              onLimpiar={limpiarTrabajador}
+              onBuscar={(d) => void buscarTrabajador(d)}
+              errorDni={errorDni}
+              buscando={buscandoTrabajador}
+            />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
@@ -791,21 +751,22 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             <label className="text-[10.5px] text-gray-500 block mb-1">Área a la que pertenece (rol)</label>
             <input readOnly value={area} className={inputReadonly} />
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Monitorista</label>
-            <input readOnly value={monitoristaNombre} className={inputReadonly} />
-          </div>
           <div className="sm:col-span-2">
             <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
             <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio</label>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio (jornada)</label>
             <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin</label>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin (jornada)</label>
             <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <p className="text-[10px] text-gray-400">
+              Horario de trabajo: <span className="font-medium text-gray-600 dark:text-gray-300">{horario}</span>
+            </p>
           </div>
         </div>
       </section>
@@ -821,25 +782,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             marca={marcaBomba}
             modelo={modeloBomba}
             estadoCal={estadoCalBomba}
-            listaAbierta={serieBombaListaAbierta}
-            sugerencias={sugerenciasBomba}
-            cargandoLista={cargandoSugerenciasBomba}
             validando={buscandoBomba}
             error={errorBomba}
             onSerieChange={(v) => {
               setSerieBomba(v);
-              setSerieBombaListaAbierta(true);
+              setErrorBomba('');
               limpiarBomba();
             }}
-            onFocus={() => setSerieBombaListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieBombaListaAbierta(false), 200);
-              if (serieBomba.trim() && !equipoId) void buscarEquipo(serieBomba, 'bomba');
-            }}
-            onSeleccionar={(s) => {
-              setSerieBomba(s);
-              setSerieBombaListaAbierta(false);
-              void buscarEquipo(s, 'bomba');
+              if (serieBomba.trim()) void buscarEquipo(serieBomba, 'bomba');
             }}
           />
           <SerieBuscador
@@ -848,25 +799,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             marca={marcaCalibrador}
             modelo={modeloCalibrador}
             estadoCal={estadoCalCalibrador}
-            listaAbierta={serieCalibradorListaAbierta}
-            sugerencias={sugerenciasCalibrador}
-            cargandoLista={cargandoSugerenciasCalibrador}
             validando={buscandoCalibrador}
             error={errorCalibrador}
             onSerieChange={(v) => {
               setSerieCalibrador(v);
-              setSerieCalibradorListaAbierta(true);
+              setErrorCalibrador('');
               limpiarCalibrador();
             }}
-            onFocus={() => setSerieCalibradorListaAbierta(true)}
             onBlur={() => {
-              window.setTimeout(() => setSerieCalibradorListaAbierta(false), 200);
-              if (serieCalibrador.trim() && !calibradorId) void buscarEquipo(serieCalibrador, 'calibrador');
-            }}
-            onSeleccionar={(s) => {
-              setSerieCalibrador(s);
-              setSerieCalibradorListaAbierta(false);
-              void buscarEquipo(s, 'calibrador');
+              if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}
           />
         </div>
@@ -892,6 +833,12 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               </div>
             </>
           )}
+          {config.agenteEvaluadoCorto && (
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">Agente evaluado</label>
+              <input readOnly value={config.agenteEvaluadoCorto} className={inputReadonly} />
+            </div>
+          )}
           {requiereLmp && (
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">L.M.P. (mg/m³) *</label>
@@ -899,8 +846,19 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             </div>
           )}
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Flujo evaluación (l/min)</label>
-            <input type="number" step="0.1" value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} className={inputCls} />
+            <label className="text-[10.5px] text-gray-500 block mb-1">Flujo de evaluación</label>
+            <div className="flex rounded-lg border border-black/[0.1] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
+              <input
+                type="number"
+                step="0.1"
+                value={flujoEvaluacion}
+                onChange={(e) => setFlujoEvaluacion(e.target.value)}
+                className="flex-1 min-w-0 px-3 py-2 text-[12px] border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+              />
+              <span className="px-3 py-2 text-[11px] font-medium text-gray-500 bg-gray-50 dark:bg-[#0e1c2f] border-l border-black/[0.08] dark:border-white/[0.08] shrink-0">
+                L/min
+              </span>
+            </div>
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">
@@ -912,12 +870,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             <div className="sm:col-span-2">
               <label className="text-[10.5px] text-gray-500 block mb-1">Tarea</label>
               <input value={tareaMonitoreo} onChange={(e) => setTareaMonitoreo(e.target.value)} className={inputCls} />
-            </div>
-          )}
-          {muestraTwa && (
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">TWA / resultado (mg/m³)</label>
-              <input type="number" step="0.001" value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} className={inputCls} />
             </div>
           )}
         </div>
@@ -1008,25 +960,19 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas del puesto monitoreado</h2>
         <p className="text-[10px] text-gray-400">
-          {esHumos
-            ? 'Complete las 4 tareas con hora de inicio y fin.'
-            : 'Complete las 4 tareas. Indique mayor generación como texto (ej. 7-12, 13-18).'}
+          Complete las 4 tareas con hora de inicio y fin. Marque con ✓ la fila de mayor generación.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-[11px] border-collapse">
             <thead>
               <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
-                {esHumos ? (
-                  <>
-                    <th className="p-2 border border-black/[0.08] w-24">Inicio</th>
-                    <th className="p-2 border border-black/[0.08] w-24">Fin</th>
-                  </>
-                ) : (
-                  <th className="p-2 border border-black/[0.08] w-24">Hora</th>
-                )}
+                <th className="p-2 border border-black/[0.08] w-24">Hora inicio</th>
+                <th className="p-2 border border-black/[0.08] w-24">Hora fin</th>
                 <th className="p-2 border border-black/[0.08]">Descripción</th>
-                {!esHumos && <th className="p-2 border border-black/[0.08] w-32">Mayor generación</th>}
+                {!esHumos && (
+                  <th className="p-2 border border-black/[0.08] w-28 text-center">Mayor generación</th>
+                )}
                 <th className="p-2 border border-black/[0.08] w-36">Zona / ubicación</th>
               </tr>
             </thead>
@@ -1036,35 +982,22 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                 return (
                   <tr key={numero}>
                     <td className="p-2 border border-black/[0.08] text-center font-semibold">{String(numero).padStart(2, '0')}</td>
-                    {esHumos ? (
-                      <>
-                        <td className="p-1 border border-black/[0.08]">
-                          <input
-                            type="time"
-                            value={tarea.horaInicio}
-                            onChange={(e) => actualizarTarea(idx, 'horaInicio', e.target.value)}
-                            className={inputCls}
-                          />
-                        </td>
-                        <td className="p-1 border border-black/[0.08]">
-                          <input
-                            type="time"
-                            value={tarea.horaFin}
-                            onChange={(e) => actualizarTarea(idx, 'horaFin', e.target.value)}
-                            className={inputCls}
-                          />
-                        </td>
-                      </>
-                    ) : (
-                      <td className="p-1 border border-black/[0.08]">
-                        <input
-                          type="time"
-                          value={tarea.hora}
-                          onChange={(e) => actualizarTarea(idx, 'hora', e.target.value)}
-                          className={inputCls}
-                        />
-                      </td>
-                    )}
+                    <td className="p-1 border border-black/[0.08]">
+                      <input
+                        type="time"
+                        value={tarea.horaInicio}
+                        onChange={(e) => actualizarTarea(idx, 'horaInicio', e.target.value)}
+                        className={inputCls}
+                      />
+                    </td>
+                    <td className="p-1 border border-black/[0.08]">
+                      <input
+                        type="time"
+                        value={tarea.horaFin}
+                        onChange={(e) => actualizarTarea(idx, 'horaFin', e.target.value)}
+                        className={inputCls}
+                      />
+                    </td>
                     <td className="p-1 border border-black/[0.08]">
                       <input
                         value={tarea.descripcion}
@@ -1074,12 +1007,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                       />
                     </td>
                     {!esHumos && (
-                      <td className="p-1 border border-black/[0.08]">
+                      <td className="p-1 border border-black/[0.08] text-center">
                         <input
-                          value={tarea.mayorGeneracion}
-                          onChange={(e) => actualizarTarea(idx, 'mayorGeneracion', e.target.value)}
-                          placeholder="Ej. 7-12"
-                          className={inputCls}
+                          type="checkbox"
+                          checked={filaMayorGeneracion === numero}
+                          onChange={() =>
+                            setFilaMayorGeneracion((prev) => (prev === numero ? null : numero))
+                          }
+                          className="h-4 w-4 cursor-pointer"
+                          title={`Marcar fila ${numero} como mayor generación`}
                         />
                       </td>
                     )}
@@ -1191,6 +1127,19 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → {config.informesAgenteLabel} → Fichas de campo PDF.
         </p>
       </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
+              Firmas pendientes
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
         <button

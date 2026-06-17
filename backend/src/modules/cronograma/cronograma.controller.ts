@@ -20,21 +20,24 @@ import { ActivarCronogramaDto } from './dto/activar-cronograma.dto';
 import { ActualizarCronogramaDto } from './dto/actualizar-cronograma.dto';
 import { ActualizarSustentoDto } from './dto/actualizar-sustento.dto';
 import { PreviewBloquesQueryDto } from './dto/preview-bloques-query.dto';
+import { PreviewReprogramacionDto } from './dto/preview-reprogramacion.dto';
 import { RegistrarDiasCampoDto } from './dto/registrar-dias-campo.dto';
 import { RegistrarDiasTrasladoDto } from './dto/registrar-dias-traslado.dto';
 import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
+import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
+import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 // import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
-@Public()
 @Controller('cronograma')
 export class CronogramaController {
   constructor(private readonly cronogramaService: CronogramaService) {}
 
   // ─── HU-47: Preview bloques ────────────────────────────────────────────────
 
+  @Public()
   @Get('preview-bloques')
   // @RequierePermiso('proyectos', 'ver')
   @HttpCode(HttpStatus.OK)
@@ -75,6 +78,20 @@ export class CronogramaController {
   ) {
     const usuarioId = req?.user?.sub ?? null;
     return this.cronogramaService.actualizarCronograma(proyectoId, dto, usuarioId);
+  }
+
+  /**
+   * HU-49: POST /cronograma/proyectos/:proyectoId/preview-reprogramacion
+   * Previsualiza los bloques resultantes y los conflictos detectados sin
+   * guardar nada.
+   */
+  @Post('proyectos/:proyectoId/preview-reprogramacion')
+  @HttpCode(HttpStatus.OK)
+  previewReprogramacion(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: PreviewReprogramacionDto,
+  ) {
+    return this.cronogramaService.previewReprogramacion(proyectoId, dto);
   }
 
   // ─── Sustento documental ───────────────────────────────────────────────────
@@ -199,5 +216,107 @@ export class CronogramaController {
     @Param('diaId', ParseUUIDPipe) diaId: string,
   ) {
     return this.cronogramaService.eliminarDiaInduccion(proyectoId, diaId);
+  }
+
+  // ─── HU-18: Registrar días de gabinete (bulk) ──────────────────────────────
+
+  @Post('proyectos/:proyectoId/dias-gabinete')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasGabinete(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasGabineteDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasGabinete(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-18: Listar días de gabinete ────────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-gabinete')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasGabinete(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasGabinete(proyectoId);
+  }
+
+  // ─── HU-18: Eliminar un día de gabinete ────────────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-gabinete/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaGabinete(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaGabinete(proyectoId, diaId);
+  }
+
+  // ─── HU-19: Listar regimenes laborales ────────────────────────────────
+
+  @Public()
+  @Get('regimenes-laborales')
+  // @RequierePermiso('cronograma', 'ver')
+  @HttpCode(HttpStatus.OK)
+  listarRegimenes() {
+    return this.cronogramaService.listarRegimenes();
+  }
+
+  // ─── HU-19: Registrar días de descanso (bulk) ─────────────────────────
+
+  @Post('proyectos/:proyectoId/dias-descanso')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.CREATED)
+  registrarDiasDescanso(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: RegistrarDiasDescansoDto,
+    @Req() req: Request & { user?: any },
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.cronogramaService.registrarDiasDescanso(proyectoId, dto, usuarioId);
+  }
+
+  // ─── HU-19: Listar días de descanso ────────────────────────────────────
+
+  @Get('proyectos/:proyectoId/dias-descanso')
+  // @RequierePermiso('proyectos', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getDiasDescanso(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getDiasDescanso(proyectoId);
+  }
+
+  // ─── HU-19: Eliminar un día de descanso ────────────────────────────────
+
+  @Delete('proyectos/:proyectoId/dias-descanso/:diaId')
+  // @RequierePermiso('cronograma', 'registrar_dias')
+  @HttpCode(HttpStatus.OK)
+  eliminarDiaDescanso(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Param('diaId', ParseUUIDPipe) diaId: string,
+  ) {
+    return this.cronogramaService.eliminarDiaDescanso(proyectoId, diaId);
+  }
+
+  // ─── HU-20: Vista general de cronogramas ─────────────────────────────
+
+  @Get('proyectos/:proyectoId/cronograma-completo')
+  // @RequierePermiso('cronograma', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getConsolidado(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.cronogramaService.getConsolidadoByProyecto(proyectoId);
+  }
+
+  @Get('vista-general')
+  // @RequierePermiso('cronograma', 'ver')
+  @HttpCode(HttpStatus.OK)
+  getVistaGeneral(
+    @Query('sedeId') sedeId?: string,
+    @Query('clienteId') clienteId?: string,
+  ) {
+    return this.cronogramaService.getConsolidadoProyectosActivos({
+      sedeId,
+      clienteId,
+    });
   }
 }

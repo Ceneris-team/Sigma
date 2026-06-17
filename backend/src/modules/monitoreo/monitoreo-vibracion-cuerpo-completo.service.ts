@@ -18,6 +18,8 @@ import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/e
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
+import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
 const AGENTE_VIBRACION = 'Vibración Cuerpo Completo';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -99,10 +101,7 @@ export class MonitoreoVibracionCuerpoCompletoService {
         .limit(1);
       if (p) {
         const [asig] = await this.db
-          .select({
-            id: proyectoPersonal.id,
-            rolEnProyecto: proyectoPersonal.rolEnProyecto,
-          })
+          .select({ id: proyectoPersonal.id })
           .from(proyectoPersonal)
           .where(
             and(
@@ -117,7 +116,7 @@ export class MonitoreoVibracionCuerpoCompletoService {
           dni: p.dni,
           nombre: `${p.nombres} ${p.apellidos}`.trim(),
           puesto: p.cargo,
-          area: asig?.rolEnProyecto ?? p.cargo,
+          area: resolverAreaPersonal(p.area),
           asignadoAlProyecto: asig ? 'si' : 'no',
         };
       }
@@ -197,6 +196,13 @@ export class MonitoreoVibracionCuerpoCompletoService {
   }
 
   async guardar(dto: GuardarFichaVibracionCuerpoCompletoDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
     else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);

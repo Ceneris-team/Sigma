@@ -21,7 +21,7 @@ export interface AgenteConFichas {
   } | null;
   /** Agente con plantilla FICHA DE CAMPO (p. ej. dosimetría, sílice). */
   soportaFichaCampo?: boolean;
-  plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'sonometria' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
+  plantillaFichaCampo?: 'dosimetria' | 'agentes_quimicos' | 'humos_metalicos' | 'gases' | 'biologicos' | 'estres_termico_calor' | 'sonometria' | 'iluminacion' | 'radiacion_uv' | 'factores_disergonomicos' | 'factores_psicosociales' | 'vibracion_mano_brazo' | 'vibracion_cuerpo_completo' | null;
   fichasCampo?: FichaCampoResumen[];
 }
 

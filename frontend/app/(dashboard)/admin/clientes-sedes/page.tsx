@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   IconBuilding,
   IconLoader2,
@@ -183,7 +183,7 @@ function ClientesTab({ busqueda }: { busqueda: string }) {
         </div>
       ) : items.length === 0 ? (
         <div className="py-12 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
-          {mostrarInactivos ? 'No hay clientes registrados.' : 'No hay clientes activos. Crea el primero con "Nuevo cliente".'}
+          {mostrarInactivos ? 'No hay clientes registrados.' : 'No hay clientes activos. Crea el primero con &quot;Nuevo cliente&quot;.'}
         </div>
       ) : (
         <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-hidden">
@@ -514,9 +514,9 @@ function SedesTab({ busqueda }: { busqueda: string }) {
           <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando...
         </div>
       ) : items.length === 0 ? (
-        <div className="py-12 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
-          No hay sedes registradas. Crea la primera con "Nueva sede".
-        </div>
+          <div className="py-12 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+            No hay sedes registradas. Crea la primera con &quot;Nueva sede&quot;.
+          </div>
       ) : (
         <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-hidden">
           <table className="w-full text-[12px]">

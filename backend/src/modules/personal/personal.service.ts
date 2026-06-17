@@ -1,6 +1,7 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
@@ -17,6 +18,9 @@ import {
   etiquetaTipoAusencia,
   fechasSolapan,
 } from './personal-disponibilidad.util';
+import { parsearExcelPersonal, parseNombresCompletos, parseFechaIngresoDb } from './personal-excel.parser';
+import type { FilaPersonalExcel } from './personal-excel.parser';
+import { normalizarAreaPersonal } from './personal-areas.constants';
 
 export type CategoriaDisponibilidadPeriodo = 'disponible' | 'advertencia' | 'no_disponible';
 
@@ -124,8 +128,18 @@ export class PersonalService {
         dni: personal.dni,
         nombres: personal.nombres,
         apellidos: personal.apellidos,
+        nombresCompletos: personal.nombresCompletos,
         cargo: personal.cargo,
         areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
+        fechaIngreso: personal.fechaIngreso,
+        subAreaNombre: personal.subAreaNombre,
+        guardiaSap: personal.guardiaSap,
+        frente: personal.frente,
+        proyectoRrhh: personal.proyectoRrhh,
+        turno: personal.turno,
+        grupo: personal.grupo,
+        grupo2: personal.grupo2,
         disponibilidad: personal.disponibilidad,
         diasDescansoAcumulados: personal.diasDescansoAcumulados,
         fechaRetornoEstimada: personal.fechaRetornoEstimada,
@@ -937,7 +951,18 @@ export class PersonalService {
         dni: personal.dni,
         nombres: personal.nombres,
         apellidos: personal.apellidos,
+        nombresCompletos: personal.nombresCompletos,
         cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
+        fechaIngreso: personal.fechaIngreso,
+        subAreaNombre: personal.subAreaNombre,
+        guardiaSap: personal.guardiaSap,
+        frente: personal.frente,
+        proyectoRrhh: personal.proyectoRrhh,
+        turno: personal.turno,
+        grupo: personal.grupo,
+        grupo2: personal.grupo2,
         disponibilidad: personal.disponibilidad,
         diasDescansoAcumulados: personal.diasDescansoAcumulados,
         saldoVacaciones: personal.saldoVacaciones,
@@ -1003,6 +1028,234 @@ export class PersonalService {
       ...persona,
       emo,
       proyecto: asignacion ?? null,
+    };
+  }
+
+  /** Exporta todos los trabajadores activos a Excel (hoja «Activos»). */
+  async exportarActivosExcel(): Promise<{ buffer: Buffer; filename: string; count: number }> {
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        nombresCompletos: personal.nombresCompletos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
+        fechaIngreso: personal.fechaIngreso,
+        subAreaNombre: personal.subAreaNombre,
+        guardiaSap: personal.guardiaSap,
+        frente: personal.frente,
+        proyectoRrhh: personal.proyectoRrhh,
+        turno: personal.turno,
+        grupo: personal.grupo,
+        grupo2: personal.grupo2,
+        sedeNombre: sedesMineras.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        rolEnProyecto: proyectoPersonal.rolEnProyecto,
+      })
+      .from(personal)
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(eq(personal.activo, true))
+      .orderBy(personal.apellidos, personal.nombres);
+
+    const vistos = new Set<string>();
+    const trabajadores = rows.filter((row) => {
+      if (vistos.has(row.id)) return false;
+      vistos.add(row.id);
+      return true;
+    });
+
+    const cenerisPorDni = new Map<
+      string,
+      { nombreCompleto: string; cargo: string | null; fechaIngreso: string | null; areaNombre: string | null; centroCostoId: string | null }
+    >();
+    try {
+      const [cenerisTrabajadores, areas] = await Promise.all([
+        this.cenerisDbService.getTrabajadores(true),
+        this.cenerisDbService.getAreas(),
+      ]);
+      for (const t of cenerisTrabajadores) {
+        cenerisPorDni.set(t.dni, {
+          nombreCompleto: t.nombreCompleto,
+          cargo: t.cargo,
+          fechaIngreso: t.fechaIngreso,
+          areaNombre: t.areaId ? (areas.get(t.areaId) ?? null) : null,
+          centroCostoId: t.centroCostoId,
+        });
+      }
+    } catch {
+      /* Sin Ceneris: se exporta solo con datos de SIGMA */
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Activos');
+
+    sheet.columns = [
+      { header: 'N°', key: 'numero', width: 6 },
+      { header: 'GRUPO', key: 'grupo', width: 14 },
+      { header: 'Cod SAP', key: 'codSap', width: 14 },
+      { header: 'Nombres Completos', key: 'nombresCompletos', width: 38 },
+      { header: 'DNI', key: 'dni', width: 12 },
+      { header: 'CARGO ACTUALIZADO CON EE', key: 'cargo', width: 28 },
+      { header: 'Fecha ingreso', key: 'fechaIngreso', width: 14 },
+      { header: 'AREA', key: 'area', width: 22 },
+      { header: 'SUB AREA', key: 'subArea', width: 22 },
+      { header: 'GUARDIA SAP', key: 'guardiaSap', width: 14 },
+      { header: 'FRENTE', key: 'frente', width: 14 },
+      { header: 'PROYECTO', key: 'proyecto', width: 28 },
+      { header: 'TURNO', key: 'turno', width: 14 },
+      { header: 'GRUPO', key: 'grupo2', width: 14 },
+    ];
+
+    trabajadores.forEach((w, idx) => {
+      const ext = cenerisPorDni.get(w.dni);
+      const nombresCompletos =
+        w.nombresCompletos?.trim() ||
+        ext?.nombreCompleto ||
+        `${w.apellidos} ${w.nombres}`.trim();
+      const cargo = (w.cargo ?? ext?.cargo ?? '').trim();
+      const area = (w.areaNombre ?? ext?.areaNombre ?? '').trim();
+      const codSap = (w.codSap ?? ext?.centroCostoId ?? w.proyectoCodigo ?? '').trim();
+
+      sheet.addRow({
+        numero: idx + 1,
+        grupo: (w.grupo ?? '').trim(),
+        codSap,
+        nombresCompletos,
+        dni: w.dni,
+        cargo,
+        fechaIngreso: this._fmtFechaExport(w.fechaIngreso ?? ext?.fechaIngreso),
+        area,
+        subArea: (w.subAreaNombre ?? w.proyectoNombre ?? w.sedeNombre ?? '').trim(),
+        guardiaSap: (w.guardiaSap ?? '').trim(),
+        frente: (w.frente ?? '').trim(),
+        proyecto: (w.proyectoRrhh ?? w.proyectoNombre ?? '').trim(),
+        turno: (w.turno ?? w.rolEnProyecto ?? '').trim(),
+        grupo2: (w.grupo2 ?? '').trim(),
+      });
+    });
+
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF185FA5' } };
+    sheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    sheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const fecha = new Date().toISOString().slice(0, 10);
+    return {
+      buffer,
+      filename: `personal-activos-${fecha}.xlsx`,
+      count: trabajadores.length,
+    };
+  }
+
+  private _fmtFechaExport(val: string | Date | number | null | undefined): string {
+    if (val == null) return '';
+    if (val instanceof Date) {
+      if (Number.isNaN(val.getTime())) return '';
+      return val.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+    if (typeof val === 'number' && val > 30000 && val < 60000) {
+      const d = new Date((val - 25569) * 86400 * 1000);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+    }
+    const iso = String(val).trim();
+    if (!iso) return '';
+    const normalizado = iso.includes('T') ? iso : `${iso}T12:00:00`;
+    const d = new Date(normalizado);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  /** Importa trabajadores desde Excel (hoja «Activos»). Actualiza por DNI o crea nuevos. */
+  async importarDesdeExcel(buffer: Buffer): Promise<{
+    total: number;
+    creados: number;
+    actualizados: number;
+    omitidos: number;
+  }> {
+    const filas = await parsearExcelPersonal(buffer);
+
+    const existentes = await this.db
+      .select({ id: personal.id, dni: personal.dni })
+      .from(personal);
+    const porDni = new Map(existentes.map((p) => [p.dni, p.id]));
+
+    let creados = 0;
+    let actualizados = 0;
+    let omitidos = 0;
+
+    for (const fila of filas) {
+      const datos = this._datosRrhhDesdeFila(fila);
+      if (!datos.nombres && !datos.apellidos && !datos.nombresCompletos) {
+        omitidos++;
+        continue;
+      }
+
+      const idExistente = porDni.get(fila.dni);
+
+      if (idExistente) {
+        await this.db
+          .update(personal)
+          .set({
+            ...datos,
+            activo: true,
+            updatedAt: sql`now()`,
+          })
+          .where(eq(personal.id, idExistente));
+        actualizados++;
+      } else {
+        const [insertado] = await this.db
+          .insert(personal)
+          .values({
+            dni: fila.dni,
+            ...datos,
+            activo: true,
+            disponibilidad: 'disponible',
+          })
+          .returning({ id: personal.id });
+        if (insertado) {
+          porDni.set(fila.dni, insertado.id);
+          creados++;
+        } else {
+          omitidos++;
+        }
+      }
+    }
+
+    return { total: filas.length, creados, actualizados, omitidos };
+  }
+
+  private _datosRrhhDesdeFila(fila: FilaPersonalExcel) {
+    const { nombres, apellidos } = parseNombresCompletos(fila.nombresCompletos);
+    return {
+      nombres: nombres.slice(0, 100),
+      apellidos: apellidos.slice(0, 100),
+      nombresCompletos: fila.nombresCompletos.trim().slice(0, 200) || null,
+      cargo: (fila.cargo || '').slice(0, 100) || null,
+      areaNombre: normalizarAreaPersonal(fila.area)?.slice(0, 150) || null,
+      subAreaNombre: (fila.subArea || '').slice(0, 150) || null,
+      codSap: (fila.codSap || '').slice(0, 50) || null,
+      fechaIngreso: parseFechaIngresoDb(fila.fechaIngreso),
+      guardiaSap: (fila.guardiaSap || '').slice(0, 100) || null,
+      frente: (fila.frente || '').slice(0, 100) || null,
+      proyectoRrhh: (fila.proyecto || '').slice(0, 300) || null,
+      turno: (fila.turno || '').slice(0, 100) || null,
+      grupo: (fila.grupo || '').slice(0, 100) || null,
+      grupo2: (fila.grupo2 || '').slice(0, 100) || null,
     };
   }
 }

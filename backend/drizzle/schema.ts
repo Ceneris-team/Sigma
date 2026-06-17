@@ -18,7 +18,7 @@ export const tipoBloqueCronograma = pgEnum("tipo_bloque_cronograma", ['traslado'
 export const tipoCambioProyecto = pgEnum("tipo_cambio_proyecto", ['edicion_basica', 'reprogramacion'])
 export const tipoDiaCronograma = pgEnum("tipo_dia_cronograma", ['campo', 'traslado', 'induccion', 'gabinete', 'descanso'])
 export const tipoInforme = pgEnum("tipo_informe", ['tecnico_campo', 'reporte_mensual'])
-export const ubicacionEquipo = pgEnum("ubicacion_equipo", ['OFICINA', 'LABORATORIO', 'ALMACEN', 'PLANTA', 'CAMPO', 'CLIENTE', 'REMOTO'])
+export const ubicacionEquipo = pgEnum("ubicacion_equipo", ['en_oficina', 'asignado_proyecto', 'en_mantenimiento', 'extraviado'])
 
 
 export const roles = pgTable("roles", {
@@ -359,7 +359,7 @@ export const equipos = pgTable("equipos", {
 	estadoCalibracion: estadoCalibracion("estado_calibracion").default('sin_certificado').notNull(),
 	fechaProximaCalibracion: date("fecha_proxima_calibracion"),
 	estadoOperatividad: estadoOperatividad("estado_operatividad").default('operativo').notNull(),
-	ubicacion: ubicacionEquipo().default('OFICINA').notNull(),
+	ubicacion: ubicacionEquipo().default('en_oficina').notNull(),
 	proyectoAsignadoId: uuid("proyecto_asignado_id"),
 	fechaRetornoEstimada: date("fecha_retorno_estimada"),
 	activo: boolean().default(true).notNull(),
@@ -516,6 +516,7 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 	tipoDia: tipoDiaCronograma("tipo_dia").notNull(),
 	notas: text(),
 	registradoPor: uuid("registrado_por"),
+	regimenId: uuid("regimen_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -530,7 +531,26 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 			foreignColumns: [usuarios.id],
 			name: "cronograma_dias_registrado_por_fkey"
 		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.regimenId],
+			foreignColumns: [regimenesLaborales.id],
+			name: "cronograma_dias_regimen_id_fkey"
+		}).onDelete("set null"),
 	unique("cronograma_dias_proyecto_id_fecha_tipo_dia_key").on(table.fecha, table.proyectoId, table.tipoDia),
+]);
+
+export const regimenesLaborales = pgTable("regimenes_laborales", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codigo: varchar({ length: 20 }).notNull(),
+	nombre: varchar({ length: 100 }).notNull(),
+	diasTrabajo: smallint("dias_trabajo").notNull(),
+	diasDescanso: smallint("dias_descanso").notNull(),
+	descripcion: text(),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("regimenes_laborales_codigo_key").on(table.codigo),
 ]);
 
 export const proyectoMetasMonitoreo = pgTable("proyecto_metas_monitoreo", {
