@@ -12,10 +12,12 @@ import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-c
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
+import { MonitoreoEstresTermicoFrioService } from './monitoreo-estres-termico-frio.service';
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
 import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
+import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 
 @Module({
   imports: [DrizzleModule, forwardRef(() => InformesModule), forwardRef(() => CadenasCustodiaModule)],
@@ -30,10 +32,12 @@ import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
+    MonitoreoEstresTermicoFrioService,
     MonitoreoDisergonomicosService,
     MonitoreoPsicosocialService,
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
+    MonitoreoUsoPantallasService,
   ],
   exports: [
     MonitoreoService,
@@ -45,10 +49,12 @@ import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
+    MonitoreoEstresTermicoFrioService,
     MonitoreoDisergonomicosService,
     MonitoreoPsicosocialService,
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
+    MonitoreoUsoPantallasService,
   ],
 })
 export class MonitoreoModule {}

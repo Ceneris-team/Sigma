@@ -35,8 +35,12 @@ import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.servi
 import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
+import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
+import { MonitoreoEstresTermicoFrioService } from './monitoreo-estres-termico-frio.service';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
+import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
+import { GuardarFichaEstresTermicoFrioDto } from './dto/guardar-ficha-estres-termico-frio.dto';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
 import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
 import { GuardarFichaIluminacionDto } from './dto/guardar-ficha-iluminacion.dto';
@@ -72,6 +76,8 @@ export class MonitoreoController {
     private readonly psicosocialService: MonitoreoPsicosocialService,
     private readonly iluminacionService: MonitoreoIluminacionService,
     private readonly radiacionUvService: MonitoreoRadiacionUvService,
+    private readonly usoPantallasService: MonitoreoUsoPantallasService,
+    private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
@@ -287,6 +293,29 @@ export class MonitoreoController {
     return this.estresTermicoCalorService.guardar(dto, usuarioId);
   }
 
+  @Get('estres-termico-frio/catalogos')
+  catalogosEstresTermicoFrio() {
+    return this.estresTermicoFrioService.obtenerCatalogos();
+  }
+
+  @Get('estres-termico-frio/prefill')
+  prefillEstresTermicoFrio(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.estresTermicoFrioService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/estres-termico-frio')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaEstresTermicoFrio(
+    @Body() dto: GuardarFichaEstresTermicoFrioDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.estresTermicoFrioService.guardar(dto, usuarioId);
+  }
+
   @Get('disergonomicos/catalogo')
   catalogoDisergonomicos() {
     return this.disergonomicosService.obtenerCatalogo();
@@ -305,6 +334,21 @@ export class MonitoreoController {
   guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
     return this.disergonomicosService.guardar(dto, usuarioId);
+  }
+
+  @Get('uso-pantallas/prefill')
+  prefillUsoPantallas(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Query('dni') dni: string | undefined,
+  ) {
+    return this.usoPantallasService.obtenerPrefill(proyectoId, dni);
+  }
+
+  @Post('fichas/uso-pantallas')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaUsoPantallas(@Body() dto: GuardarFichaUsoPantallasDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.usoPantallasService.guardar(dto, usuarioId);
   }
 
   @Get('psicosocial/catalogo')

@@ -670,19 +670,31 @@ export function FactoresDisergonomicosCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">3. Manipulación manual de carga</h2>
-        <div className="grid md:grid-cols-2 gap-2">
-          {CAMPOS_MANIPULACION.map((c) => (
-            <label key={c.key} className="block">
-              <span className="text-[9px] text-gray-500 uppercase">{c.label}</span>
-              <input
-                value={manipulacionCarga[c.key] ?? ''}
-                onChange={(e) =>
-                  setManipulacionCarga((prev) => ({ ...prev, [c.key]: e.target.value }))
-                }
-                className={inputCls}
-              />
-            </label>
-          ))}
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            {CAMPOS_MANIPULACION.map((c) => (
+              <label key={c.key} className="block">
+                <span className="text-[9px] text-gray-500 uppercase">{c.label}</span>
+                <input
+                  value={manipulacionCarga[c.key] ?? ''}
+                  onChange={(e) =>
+                    setManipulacionCarga((prev) => ({ ...prev, [c.key]: e.target.value }))
+                  }
+                  className={inputCls}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-col items-center justify-center">
+            <img
+              src="/images/imagen_ficha_factores_disergonomicos.jpeg"
+              alt="Croquis biomecánico de manipulación manual de carga"
+              className="max-h-[320px] w-auto object-contain border rounded-lg"
+            />
+            <span className="text-[9px] text-gray-400 mt-1 text-center">
+              Referencia biomecánica: Hi, Vi, Hf, Vf
+            </span>
+          </div>
         </div>
       </section>
 

@@ -469,7 +469,6 @@ export function RadiacionUvCampoForm() {
             setProyectoId(id);
             limpiarEquipo();
             setSerieEquipo('');
-            setSugerenciasEquipo([]);
             setErrorEquipo('');
             if (id) void cargarPrefill(id, dni || undefined);
             else setCodigoCadena('');
