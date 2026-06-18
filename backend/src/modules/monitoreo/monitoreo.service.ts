@@ -1586,9 +1586,13 @@ export class MonitoreoService {
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
+    const clienteFirma = firmas.cliente;
     const capT =
       trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
-    const capS = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
+    // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
+    const capS =
+      (soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl) ||
+      (clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma.firmaImagenUrl);
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
     let completo: boolean;
@@ -1622,11 +1626,13 @@ export class MonitoreoService {
       this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
     );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+    // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
+    const tieneJefe = roles.has('soma') || roles.has('cliente');
     if (sinColaborador && requiereMonitorista) {
-      return roles.has('soma') && roles.has('monitorista');
+      return tieneJefe && roles.has('monitorista');
     }
-    if (sinColaborador) return roles.has('soma');
-    const base = roles.has('trabajador_evaluado') && roles.has('soma');
+    if (sinColaborador) return tieneJefe;
+    const base = roles.has('trabajador_evaluado') && tieneJefe;
     return requiereMonitorista ? base && roles.has('monitorista') : base;
   }
 
