@@ -1568,6 +1568,16 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+
+    if (plantilla === 'factores_disergonomicos') {
+      const capT = firmas.trabajador_evaluado?.estadoFirma === 'capturada' && !!firmas.trabajador_evaluado.firmaImagenUrl;
+      const capM = firmas.monitorista?.estadoFirma === 'capturada' && !!firmas.monitorista.firmaImagenUrl;
+      const capC = firmas.cliente?.estadoFirma === 'capturada' && !!firmas.cliente.firmaImagenUrl;
+      if (capT && capM && capC) return 'capturada' as const;
+      if (capT || capM || capC) return 'parcial' as const;
+      return 'pendiente' as const;
+    }
+
     const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
       plantilla,
       this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
@@ -1601,12 +1611,17 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+    const roles = new Set(capturadas.map((f) => f.rol));
+
+    if (plantilla === 'factores_disergonomicos') {
+      return roles.has('trabajador_evaluado') && roles.has('monitorista') && roles.has('cliente');
+    }
+
     const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
       plantilla,
       this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
     );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
-    const roles = new Set(capturadas.map((f) => f.rol));
     if (sinColaborador && requiereMonitorista) {
       return roles.has('soma') && roles.has('monitorista');
     }
@@ -2002,24 +2017,30 @@ export class MonitoreoService {
       });
     }
 
-    pendientes.push({
-      rolFirmante: 'soma',
-      nombreFirmante: dto.nombreSoma?.trim() || null,
-      dniFirmante: null,
-    });
-
-    pendientes.push({
-      rolFirmante: 'cliente',
-      nombreFirmante: clienteNombre,
-      dniFirmante: null,
-    });
-
-    if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
+    if (plantillaPend === 'factores_disergonomicos') {
       pendientes.push({
         rolFirmante: 'monitorista',
         nombreFirmante: monitoristaNombre,
         dniFirmante: null,
       });
+      pendientes.push({
+        rolFirmante: 'cliente',
+        nombreFirmante: clienteNombre,
+        dniFirmante: null,
+      });
+    } else {
+      pendientes.push({
+        rolFirmante: 'soma',
+        nombreFirmante: dto.nombreSoma?.trim() || null,
+        dniFirmante: null,
+      });
+      if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
+        pendientes.push({
+          rolFirmante: 'monitorista',
+          nombreFirmante: monitoristaNombre,
+          dniFirmante: null,
+        });
+      }
     }
 
     for (const p of pendientes) {

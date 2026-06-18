@@ -72,8 +72,10 @@ function RolBadge({ rol, firma }: { rol: string; firma?: FirmaRolResumen }) {
     rol === 'trabajador_evaluado'
       ? 'Trabajador'
       : rol === 'monitorista'
-        ? 'Monitorista'
-        : 'SOMA';
+        ? 'Proyectista'
+        : rol === 'cliente'
+          ? 'Cliente'
+          : 'SOMA';
   const ok = firma?.estadoFirma === 'capturada' && !!firma.firmaImagenUrl;
   return (
     <span
@@ -150,7 +152,10 @@ function FichaCard({
               item.agenteNombre.toLowerCase().includes('sonomet')) && (
               <RolBadge rol="monitorista" firma={item.firmas.monitorista} />
             )}
-            <RolBadge rol="soma" firma={item.firmas.soma} />
+            {item.firmas.cliente
+              ? <RolBadge rol="cliente" firma={item.firmas.cliente} />
+              : <RolBadge rol="soma" firma={item.firmas.soma} />
+            }
           </div>
         </div>
         {!esCapturada && (

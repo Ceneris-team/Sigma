@@ -4874,7 +4874,7 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, true);
+    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, false, 'PROYECTISTA', 'CLIENTE', 'cliente');
   }
 
   /** Firmas con altura fija para no desbordar la hoja 3. */
@@ -4886,6 +4886,9 @@ export class CadenasCustodiaPdfService {
     fixedBlockH?: number,
     colaboradorNoAplica = false,
     monitoristaNoAplica = false,
+    bloque2Titulo?: string,
+    bloque3Titulo?: string,
+    bloque3Rol?: string,
   ): number {
     const colW = USABLE_W / 3;
     const blockH = fixedBlockH ?? Math.min(95, Math.max(72, maxBottom - y - 4));
@@ -4893,6 +4896,9 @@ export class CadenasCustodiaPdfService {
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const soma = d.firmas.find((f) => f.rol === 'soma');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    const firmaBloque3 = bloque3Rol
+      ? d.firmas.find((f) => f.rol === bloque3Rol)
+      : soma;
 
     const bloques = [
       {
@@ -4902,16 +4908,16 @@ export class CadenasCustodiaPdfService {
         url: colaboradorNoAplica ? undefined : trabajador?.firmaImagenUrl,
       },
       {
-        titulo: 'MONITORISTA',
+        titulo: bloque2Titulo ?? 'MONITORISTA',
         noAplica: monitoristaNoAplica,
         nombre: monitoristaNoAplica ? 'NO APLICA' : (monitorista?.nombre ?? d.monitorista),
         url: monitoristaNoAplica ? undefined : monitorista?.firmaImagenUrl,
       },
       {
-        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        titulo: bloque3Titulo ?? 'JEFE SSOMAC / SUPERVISOR',
         noAplica: false,
-        nombre: soma?.nombre,
-        url: soma?.firmaImagenUrl,
+        nombre: firmaBloque3?.nombre,
+        url: firmaBloque3?.firmaImagenUrl,
       },
     ];
 
