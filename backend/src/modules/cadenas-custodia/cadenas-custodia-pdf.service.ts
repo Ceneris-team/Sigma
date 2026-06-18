@@ -4784,122 +4784,27 @@ export class CadenasCustodiaPdfService {
     const figH = totalH - (ry - y) - 4;
     const figX = rx + 4;
     const figW = colW - 8;
-    this._drawFiguraManipulacionCarga(doc, figX, figY, figW, figH);
+    const figPath = this._figuraManipulacionCargaPath();
+    if (figPath) {
+      try {
+        doc.image(figPath, figX, figY, { width: figW, height: figH, fit: [figW, figH] });
+      } catch { /* imagen no disponible */ }
+    }
 
     return y + totalH;
   }
 
-  /** Diagrama esquemático de referencia biomecánica para manipulación manual de carga. */
-  private _drawFiguraManipulacionCarga(
-    doc: PDFKit.PDFDocument,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ): void {
-    const c = COLORS.text;
-    const thin = 0.4;
-    const ground = y + h - 8;
-
-    // ── suelo ──
-    doc.moveTo(x, ground).lineTo(x + w, ground).lineWidth(0.5).stroke(c);
-    // hachuras del suelo
-    for (let i = 0; i < 8; i++) {
-      const sx = x + 2 + i * (w / 8);
-      doc.moveTo(sx, ground).lineTo(sx - 3, ground + 4).lineWidth(0.3).stroke(c);
+  private _figuraManipulacionCargaPath(): string | null {
+    const candidates = [
+      join(process.cwd(), 'assets', 'imagen_ficha_factores_disergonomicos.png'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.png'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.jpg'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.jpeg'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) return p;
     }
-
-    // ── mesa / superficie de trabajo ──
-    const tableTop = y + h * 0.42;
-    const tableX = x + w * 0.34;
-    const tableW = w * 0.52;
-    doc.rect(tableX, tableTop, tableW, 2).fill(c);
-    // patas de la mesa
-    doc.moveTo(tableX + 4, tableTop + 2).lineTo(tableX + 4, ground).lineWidth(0.5).stroke(c);
-    doc.moveTo(tableX + tableW - 4, tableTop + 2).lineTo(tableX + tableW - 4, ground).lineWidth(0.5).stroke(c);
-
-    // ── caja sobre la mesa ──
-    const boxW = tableW * 0.38;
-    const boxH = h * 0.13;
-    const boxX = tableX + tableW * 0.3;
-    const boxY = tableTop - boxH;
-    doc.rect(boxX, boxY, boxW, boxH).lineWidth(0.5).stroke(c);
-    // líneas de la caja (decorativas)
-    doc.moveTo(boxX + 2, boxY).lineTo(boxX + boxW + 2, boxY - 2).lineWidth(0.3).stroke(c);
-    doc.moveTo(boxX + boxW, boxY).lineTo(boxX + boxW + 2, boxY - 2).lineWidth(0.3).stroke(c);
-
-    // ── figura humana (esquemática) ──
-    const personX = x + w * 0.16;
-    const headR = Math.max(4, h * 0.07);
-    const headCY = tableTop - headR * 1.1;
-    // cabeza
-    doc.circle(personX, headCY, headR).lineWidth(0.5).stroke(c);
-    // cuerpo
-    const shoulderY = headCY + headR;
-    const hipY = ground - h * 0.18;
-    doc.moveTo(personX, shoulderY).lineTo(personX, hipY).lineWidth(0.5).stroke(c);
-    // brazos hacia la caja
-    const armY = shoulderY + (hipY - shoulderY) * 0.15;
-    doc.moveTo(personX - 2, armY).lineTo(tableX, tableTop - 1).lineWidth(0.5).stroke(c);
-    doc.moveTo(personX + 2, armY).lineTo(boxX, boxY + boxH / 2).lineWidth(0.5).stroke(c);
-    // piernas
-    doc.moveTo(personX, hipY).lineTo(personX - 4, ground).lineWidth(0.5).stroke(c);
-    doc.moveTo(personX, hipY).lineTo(personX + 4, ground).lineWidth(0.5).stroke(c);
-
-    // ── cotas y etiquetas ──
-    doc.font('Helvetica-Bold').fontSize(4).fillColor(c);
-
-    // Hf — distancia horizontal en alto (desde eje persona a caja)
-    const hfY = boxY - 3;
-    const hfStart = personX;
-    const hfEnd = boxX + boxW / 2;
-    doc.moveTo(hfStart, hfY).lineTo(hfEnd, hfY).lineWidth(thin).stroke(c);
-    doc.moveTo(hfStart, hfY - 2).lineTo(hfStart, hfY + 2).lineWidth(thin).stroke(c);
-    doc.moveTo(hfEnd, hfY - 2).lineTo(hfEnd, hfY + 2).lineWidth(thin).stroke(c);
-    doc.text('Hf', (hfStart + hfEnd) / 2 - 4, hfY - 6, { width: 10, lineBreak: false });
-
-    // Hi — distancia horizontal en suelo
-    const hiY = ground + 1;
-    const hiStart = personX;
-    const hiEnd = tableX + tableW * 0.5;
-    doc.moveTo(hiStart, hiY + 1).lineTo(hiEnd, hiY + 1).lineWidth(thin).stroke(c);
-    doc.moveTo(hiStart, hiY - 1).lineTo(hiStart, hiY + 3).lineWidth(thin).stroke(c);
-    doc.moveTo(hiEnd, hiY - 1).lineTo(hiEnd, hiY + 3).lineWidth(thin).stroke(c);
-    doc.text('Hi', (hiStart + hiEnd) / 2 - 3, hiY + 3, { width: 10, lineBreak: false });
-
-    // Vf — altura final (desde suelo a caja)
-    const vfX = x + w - 14;
-    doc.moveTo(vfX, boxY).lineTo(vfX, ground).lineWidth(thin).stroke(c);
-    doc.moveTo(vfX - 2, boxY).lineTo(vfX + 2, boxY).lineWidth(thin).stroke(c);
-    doc.moveTo(vfX - 2, ground).lineTo(vfX + 2, ground).lineWidth(thin).stroke(c);
-    const vfMid = (boxY + ground) / 2;
-    doc.text('Vf', vfX + 2, vfMid - 3, { width: 12, lineBreak: false });
-
-    // Vi — altura inicial (desde suelo a superficie de la mesa)
-    const viX = vfX - 10;
-    doc.moveTo(viX, tableTop).lineTo(viX, ground).lineWidth(thin).stroke(c);
-    doc.moveTo(viX - 2, tableTop).lineTo(viX + 2, tableTop).lineWidth(thin).stroke(c);
-    doc.moveTo(viX - 2, ground).lineTo(viX + 2, ground).lineWidth(thin).stroke(c);
-    const viMid = (tableTop + ground) / 2;
-    doc.text('Vi', viX + 2, viMid - 3, { width: 12, lineBreak: false });
-
-    // D — distancia entre posición inicial y final de la carga
-    const dStartX = personX + 2;
-    const dStartY = armY;
-    const dEndX = boxX + boxW / 2;
-    const dEndY = boxY + boxH / 2;
-    doc.moveTo(dStartX, dStartY).lineTo(dEndX, dEndY).lineWidth(thin).stroke(c);
-    doc.text('D', (dStartX + dEndX) / 2 + 2, (dStartY + dEndY) / 2 - 4, { width: 8, lineBreak: false });
-
-    // nota inferior
-    doc.font('Helvetica').fontSize(3).fillColor('#666');
-    doc.text('Referencia biomecánica: Hi, Vi, Hf, Vf', x, ground + 5, {
-      width: w,
-      align: 'center',
-      lineBreak: false,
-    });
-
-    doc.lineWidth(1).fillColor(COLORS.text);
+    return null;
   }
 
   private _drawTablaMobiliarioFd(
