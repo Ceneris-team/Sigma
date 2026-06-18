@@ -2060,9 +2060,6 @@ export class MonitoreoService {
           set: {
             nombreFirmante: p.nombreFirmante,
             dniFirmante: p.dniFirmante,
-            firmaImagenUrl: null,
-            estadoFirma: 'pendiente',
-            firmadoEn: null,
           },
         });
     }
