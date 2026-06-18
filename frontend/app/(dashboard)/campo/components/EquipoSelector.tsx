@@ -56,16 +56,15 @@ export function EquipoSelector({
   const onChangeRef = useRef(onChange);
   useEffect(() => { onChangeRef.current = onChange; });
 
-  // Load equipment when project changes
+  // Load equipment when project changes — always fetch fresh; use cache as offline fallback
   useEffect(() => {
     if (!proyectoId) return;
     let cancelled = false;
     void (async () => {
+      // Show cached data immediately while the network request is in flight
       const cached = getEquiposProyectoCached(proyectoId);
-      if (cached.length > 0) {
-        if (!cancelled) setAllEquipos(cached);
-        return;
-      }
+      if (cached.length > 0 && !cancelled) setAllEquipos(cached);
+
       if (!cancelled) setCargando(true);
       try {
         const data = await apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoId}`);
@@ -74,7 +73,7 @@ export function EquipoSelector({
           setAllEquipos(data);
         }
       } catch {
-        // leave allEquipos as-is; EquipoSelector shows empty state
+        // Network failed — keep showing cached data if available
       } finally {
         if (!cancelled) setCargando(false);
       }
