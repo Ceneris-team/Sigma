@@ -18,10 +18,13 @@ export const tipoCambioProyecto = pgEnum("tipo_cambio_proyecto", ['edicion_basic
 export const tipoDiaCronograma = pgEnum("tipo_dia_cronograma", ['campo', 'traslado', 'induccion', 'gabinete', 'descanso'])
 export const tipoInforme = pgEnum("tipo_informe", ['tecnico_campo', 'reporte_mensual'])
 export const ubicacionEquipo = pgEnum("ubicacion_equipo", [
-  'en_oficina',
-  'asignado_proyecto',
-  'en_mantenimiento',
-  'extraviado',
+  'OFICINA',
+  'LABORATORIO',
+  'ALMACEN',
+  'PLANTA',
+  'CAMPO',
+  'CLIENTE',
+  'REMOTO',
 ])
 export const estadoDevolucionEquipo = pgEnum("estado_devolucion_equipo", ['devuelto_operativo', 'devuelto_con_observaciones'])
 export const estadoHabilitacion = pgEnum("estado_habilitacion", ['vigente', 'por_vencer', 'vencida', 'sin_documento'])

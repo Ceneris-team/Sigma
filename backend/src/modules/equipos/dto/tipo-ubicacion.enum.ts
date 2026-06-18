@@ -1,8 +1,11 @@
 export const TipoUbicacion = {
-  EN_OFICINA:        'en_oficina',
-  ASIGNADO_PROYECTO: 'asignado_proyecto',
-  EN_MANTENIMIENTO:  'en_mantenimiento',
-  EXTRAVIADO:        'extraviado',
+  OFICINA:       'OFICINA',
+  LABORATORIO:   'LABORATORIO',
+  ALMACEN:       'ALMACEN',
+  PLANTA:        'PLANTA',
+  CAMPO:         'CAMPO',
+  CLIENTE:       'CLIENTE',
+  REMOTO:        'REMOTO',
 } as const;
 
 export type TipoUbicacion = (typeof TipoUbicacion)[keyof typeof TipoUbicacion];
