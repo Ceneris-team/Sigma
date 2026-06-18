@@ -1642,14 +1642,19 @@ export class CadenasCustodiaService {
     const mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }> = Array.isArray(rawMediciones)
       ? rawMediciones.map((m, i) => {
           const row = m as Record<string, unknown>;
+          // tasaMetabolica puede venir como valor numérico resuelto (campo nuevo) o como descripción
+          const tasaMetabolica =
+            row['tasaMetabolica'] != null && String(row['tasaMetabolica']).trim() !== ''
+              ? String(row['tasaMetabolica'])
+              : '';
           return {
             item: String(row['item'] ?? i + 1),
-            actividad: String(row['actividad'] ?? '—'),
-            tasaMetabolica: String(row['tasaMetabolica'] ?? '—'),
-            ta: String(row['ta'] ?? '—'),
-            tg: String(row['tg'] ?? '—'),
-            v: String(row['v'] ?? '—'),
-            hr: String(row['hr'] ?? '—'),
+            actividad: String(row['actividad'] ?? ''),
+            tasaMetabolica,
+            ta: String(row['ta'] ?? ''),
+            tg: String(row['tg'] ?? ''),
+            v: String(row['v'] ?? ''),
+            hr: String(row['hr'] ?? ''),
           };
         })
       : [];
@@ -1688,7 +1693,7 @@ export class CadenasCustodiaService {
       horaInicioMonitoreo: fmtHora(String(datos['horaInicioMonitoreo'] ?? '')),
       horaFinMonitoreo: fmtHora(String(datos['horaFinMonitoreo'] ?? '')),
       tasaMetabolicaWm2: String(datos['tasaMetabolicaWm2'] ?? '—'),
-      icl: String(datos['icl'] ?? '—'),
+      icl: String(datos['icl'] ?? datos['iclValor'] ?? '—'),
       condicionesAtmosfericas: String(datos['condicionesAtmosfericas'] ?? '—'),
       lugarActividad: String(datos['lugarActividad'] ?? '—'),
       condicionTecho: String(datos['condicionTecho'] ?? '—'),
