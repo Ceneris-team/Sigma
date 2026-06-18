@@ -48,7 +48,9 @@ export function NombreTrabajadorBuscador({
 
   useEffect(() => {
     if (!nombre.trim()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSugerencias([]);
+       
       setAbierto(false);
       return;
     }
@@ -85,7 +87,7 @@ export function NombreTrabajadorBuscador({
 
     setSugerencias(filtradas.slice(0, 15));
     setAbierto(filtradas.length > 0);
-  }, [nombre, roster]);
+  }, [nombre, roster, seleccionado]);
 
   // Cerrar menú al hacer click fuera
   useEffect(() => {

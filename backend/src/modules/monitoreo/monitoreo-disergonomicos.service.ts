@@ -44,8 +44,8 @@ export class MonitoreoDisergonomicosService {
       .limit(1);
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
 
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `FD-${codigoProy}-`;
+    const anio = new Date().getFullYear();
+    const prefijo = `SM-FD-`;
     const existentes = await this.db
       .select({ codigo: fichasMonitoreo.codigoCadena })
       .from(fichasMonitoreo)
@@ -53,12 +53,15 @@ export class MonitoreoDisergonomicosService {
 
     const nums = existentes
       .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
+      .filter((c): c is string => !!c && c.startsWith(prefijo) && c.endsWith(`-${anio}`))
+      .map((c) => {
+        const match = c.match(new RegExp(`^${prefijo}([0-9]+)-${anio}$`));
+        return match ? parseInt(match[1], 10) : NaN;
+      })
       .filter((n) => !Number.isNaN(n));
 
     const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+    return { codigoCadena: `${prefijo}${String(siguiente).padStart(3, '0')}-${anio}` };
   }
 
   async obtenerPrefill(proyectoId: string, dni?: string) {

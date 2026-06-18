@@ -57,7 +57,9 @@ export function SerieBuscador({
 
   useEffect(() => {
     if (!proyectoId || !serie.trim()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSugerencias([]);
+       
       setAbierto(false);
       return;
     }

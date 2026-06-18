@@ -511,6 +511,72 @@ export interface DisergonomicosFichaPdfData {
   generadoPor?: string;
 }
 
+export interface UsoPantallasFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  tareasPuesto: Array<{ item: string; descripcion: string; duracion: string }>;
+  condicionesMobiliario: string;
+  observaciones: string;
+  evaluacion: Array<{
+    categoria: string;
+    items: Array<{ texto: string; respuesta: 'si' | 'no' | null; observacion: string }>;
+  }>;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
+export interface EstresTermicoFrioFichaPdfData {
+  codigoDocumento: string;
+  versionDocumento: string;
+  fechaDocumento: string;
+  codigoEvaluacion: string;
+  empresa: string;
+  sede: string;
+  fechaCampo: string;
+  puestoTrabajo: string | null;
+  dni: string | null;
+  nombreColaborador: string | null;
+  area: string | null;
+  zonaLabora: string | null;
+  horarioTrabajo: string;
+  equipo1: { marcaModelo: string; serie: string } | null;
+  equipo2: { marcaModelo: string; serie: string } | null;
+  horaInicioMonitoreo: string;
+  horaFinMonitoreo: string;
+  tasaMetabolicaWm2: string;
+  icl: string;
+  condicionesAtmosfericas: string;
+  lugarActividad: string;
+  condicionTecho: string;
+  calefaccionTipo: string;
+  calefaccionFrecuencia: string;
+  descripcionPrenda: string;
+  partesNoCubiertas: string;
+  prendaExteriorExterior: string;
+  actividadesRealizadas: string;
+  mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }>;
+  observaciones: string;
+  monitorista: string | null;
+  firmas: FirmaPdfData[];
+  valoresDesdeArchivo: boolean;
+  generadoEn: string;
+  generadoPor?: string;
+}
+
 export interface AgentesQuimicosFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -915,6 +981,25 @@ export class CadenasCustodiaPdfService {
     });
   }
 
+  async generarEstresTermicoFrio(data: EstresTermicoFrioFichaPdfData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderEstresTermicoFrioPagina1(doc, data);
+        doc.addPage();
+        this._renderEstresTermicoFrioPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
   async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
@@ -937,6 +1022,26 @@ export class CadenasCustodiaPdfService {
       }
     });
     return this._trimPdfToMaxPages(raw, 3);
+  }
+
+  async generarUsoPantallas(data: UsoPantallasFichaPdfData): Promise<Buffer> {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        this._renderUsoPantallasPagina1(doc, data);
+        doc.addPage();
+        this._renderUsoPantallasPagina2(doc, data);
+        doc.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+    return this._trimPdfToMaxPages(raw, 2);
   }
 
   async generarPsicosocial(data: PsicosocialFichaPdfData): Promise<Buffer> {
@@ -2474,6 +2579,162 @@ export class CadenasCustodiaPdfService {
     this._drawPiePagina2(doc, d);
   }
 
+  private _renderEstresTermicoFrioPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawBanner2(doc, y, 'ESTRÉS TÉRMICO POR FRÍO (<+10 °C)', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2ClipFd(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
+    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
+    y = this._drawRow2ClipFd(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
+    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow2ClipFd(doc, y, 'EQUIPO 1 (MARCA / MODELO)', d.equipo1?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo1?.serie ?? '—');
+    y = this._drawRow2ClipFd(doc, y, 'EQUIPO 2 (MARCA / MODELO)', d.equipo2?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo2?.serie ?? '—');
+    y = this._drawRow2ClipFd(doc, y, 'HORA DE INICIO MONITOREO', d.horaInicioMonitoreo, 'HORA DE FIN MONITOREO', d.horaFinMonitoreo);
+    y = this._drawRow1ClipFd(doc, y, 'TASA METABÓLICA (W/m²)', d.tasaMetabolicaWm2);
+    y = this._drawRow1ClipFd(doc, y, 'ICL (Índice de Aislamiento de la Ropa)', d.icl);
+    y = this._drawTituloSeccion(doc, y, 'CONDICIONES DEL AMBIENTE DE TRABAJO');
+    y = this._drawRow2ClipFd(doc, y, 'CONDICIONES ATMOSFÉRICAS', d.condicionesAtmosfericas, 'LUGAR', d.lugarActividad);
+    y = this._drawRow2ClipFd(doc, y, 'CONDICIÓN DEL TECHO', d.condicionTecho, 'CALEFACCIÓN (Tipo / Frecuencia)', `${d.calefaccionTipo} / ${d.calefaccionFrecuencia}`);
+    y = this._drawTituloSeccion(doc, y, 'VESTIMENTA / PRENDAS DE PROTECCIÓN');
+    y = this._drawRow1ClipFd(doc, y, 'DESCRIPCIÓN DE LA PRENDA', d.descripcionPrenda);
+    y = this._drawRow1ClipFd(doc, y, 'PARTES DEL CUERPO NO CUBIERTAS', d.partesNoCubiertas);
+    y = this._drawRow1ClipFd(doc, y, 'PRENDA EXTERIOR (Exterior / Impermeable)', d.prendaExteriorExterior);
+    this._drawPaginaNumero(doc, 1, 2);
+  }
+
+  private _renderEstresTermicoFrioPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y += 4;
+    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE ACTIVIDADES REALIZADAS', d.actividadesRealizadas, 32, 48);
+    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES');
+    y = this._drawTablaMedicionesEstresTermicoFrio(doc, y, d.mediciones);
+    y = this._drawRow1(doc, y, 'OBSERVACIONES', d.observaciones, 32, 48);
+    y = this._drawFirmasEstresTermicoFrio(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumero(doc, 2, 2);
+  }
+
+  private _drawTablaMedicionesEstresTermicoFrio(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }>,
+  ): number {
+    const headers = ['N°', 'ACTIVIDAD', 'TASA METABÓLICA', 'TA (°C)', 'TG (°C)', 'V (m/s)', 'HR (%)'];
+    const widths = [22, USABLE_W - 22 - 52 - 52 - 52 - 52 - 52, 52, 52, 52, 52, 52];
+    const headerH = 18;
+    const rowH = 18;
+    const filasCount = 6;
+    const rows = mediciones.length >= filasCount
+      ? mediciones.slice(0, filasCount)
+      : [
+          ...mediciones,
+          ...Array.from({ length: filasCount - mediciones.length }, (_, i) => ({
+            item: String(mediciones.length + i + 1),
+            actividad: '',
+            tasaMetabolica: '',
+            ta: '',
+            tg: '',
+            v: '',
+            hr: '',
+          })),
+        ];
+    const totalH = headerH + rowH * filasCount;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    doc.font('Helvetica').fontSize(6);
+    rows.forEach((row) => {
+      const cells = [
+        row.item || '—',
+        row.actividad || '—',
+        row.tasaMetabolica || '—',
+        row.ta || '—',
+        row.tg || '—',
+        row.v || '—',
+        row.hr || '—',
+      ];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c, x + 2, y + 5, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left', lineBreak: false });
+        x += widths[i];
+      });
+      y += rowH;
+    });
+    return y + 4;
+  }
+
+  private _drawFirmasEstresTermicoFrio(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: EstresTermicoFrioFichaPdfData,
+    maxBottom: number,
+  ): number {
+    const adaptado: AgentesQuimicosFichaPdfData = {
+      codigoDocumento: d.codigoDocumento,
+      versionDocumento: d.versionDocumento,
+      fechaDocumento: d.fechaDocumento,
+      codigoEvaluacion: d.codigoEvaluacion,
+      agenteEvaluado: '—',
+      empresa: d.empresa,
+      sede: d.sede,
+      fechaCampo: d.fechaCampo,
+      puestoTrabajo: d.puestoTrabajo,
+      dni: d.dni,
+      nombreColaborador: d.nombreColaborador,
+      area: d.area,
+      zonaLabora: d.zonaLabora,
+      horarioTrabajo: d.horarioTrabajo,
+      bombaMarcaModelo: '—',
+      bombaSerie: '—',
+      calibradorMarcaModelo: '—',
+      calibradorSerie: '—',
+      lmp: null,
+      flujoEvaluacion: '—',
+      tiempoExposicion: '—',
+      cassettes: [],
+      codigoCassette: '—',
+      horaInicio: '—',
+      horaFin: '—',
+      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
+      flujoPromedio: '—',
+      tareas: [],
+      proteccionRespiratoria: {
+        cuentaRespirador: false,
+        marcaModeloSerie: '—',
+        frecuenciaCambio: '—',
+        cuentaFiltro: false,
+        filtroTipo: '—',
+        filtroCodigo: '—',
+        filtroFrecuencia: '—',
+        cuentaMascarilla: false,
+        mascarillaModelo: '—',
+        mascarillaFrecuencia: '—',
+      },
+      fuenteExposicion: '—',
+      medidasControl: '—',
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+      valoresDesdeArchivo: d.valoresDesdeArchivo,
+      generadoEn: d.generadoEn,
+      generadoPor: d.generadoPor,
+    };
+    return this._drawFirmasTres(doc, y, adaptado, maxBottom);
+  }
+
   private _drawTituloSeccion(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
     const h = 16;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
@@ -3498,12 +3759,12 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string): number {
+  private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string): number {
     const logoSize = 52;
-    const logoPath = this._sigmaLogoPath();
-    if (logoPath) {
+    const resolvedLogo = logoPath ?? this._sigmaLogoPath();
+    if (resolvedLogo) {
       try {
-        doc.image(logoPath, PAGE.margin, y, { width: logoSize, height: logoSize, fit: [logoSize, logoSize] });
+        doc.image(resolvedLogo, PAGE.margin, y, { width: logoSize, height: logoSize, fit: [logoSize, logoSize] });
       } catch {
         /* sin logo */
       }
@@ -3936,6 +4197,17 @@ export class CadenasCustodiaPdfService {
     return null;
   }
 
+  private _globalGroupLogoPath(): string | null {
+    const candidates = [
+      join(process.cwd(), 'assets', 'global_group.png'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'global_group.png'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) return p;
+    }
+    return null;
+  }
+
   private _resolveUploadPath(url: string): string {
     return join(process.cwd(), url.replace(/^\//, ''));
   }
@@ -4008,7 +4280,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina1(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
     y = this._drawBanner2(
       doc,
       y,
@@ -4185,7 +4457,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina2(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
     y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
@@ -4317,7 +4589,7 @@ export class CadenasCustodiaPdfService {
     const contentMax = firmasY - 6;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
     y += 4;
     y = this._drawTituloSeccion(doc, y, '2. TAREAS REPETITIVAS');
     y = this._drawTablaTareasRepetitivasFd(doc, y, d.tareasRepetitivas);
@@ -5693,5 +5965,145 @@ export class CadenasCustodiaPdfService {
       lineBreak: false,
     });
     doc.fillColor(COLORS.text);
+  }
+
+  /* ── USO DE PANTALLAS DE VISUALIZACIÓN — 2 páginas ──────────────────── */
+
+  private _renderUsoPantallasPagina1(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawBanner2(
+      doc,
+      y,
+      'USO DE PANTALLAS DE VISUALIZACIÓN',
+      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+    );
+    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 26);
+    y = this._drawRow2ClipFd(
+      doc,
+      y,
+      'ÁREA A LA QUE PERTENECE',
+      d.area ?? '—',
+      'ZONA DONDE LABORA',
+      d.zonaLabora ?? '—',
+    );
+    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 22);
+    y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
+    y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'CONDICIONES DE MOBILIARIO');
+    y = this._drawRow1ClipFd(doc, y, 'CONDICIONES DE MOBILIARIO', d.condicionesMobiliario || '—', 36);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'OBSERVACIONES');
+    this._drawRow1ClipFd(doc, y, 'OBSERVACIONES', d.observaciones || '—', 36);
+    this._drawPaginaNumero(doc, 1, 2);
+  }
+
+  private _renderUsoPantallasPagina2(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+    const firmasY = pieTop - FD_FIRMAS_H - 4;
+    const contentMax = firmasY - 6;
+
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y += 4;
+    y = this._drawTituloSeccion(doc, y, 'EVALUACIÓN ERGONÓMICA DE PUESTO DE TRABAJO');
+    y = this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, contentMax);
+    this._drawFirmasUsoPantallas(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumero(doc, 2, 2);
+  }
+
+  private _drawTablaEvaluacionUsoPantallas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    evaluacion: UsoPantallasFichaPdfData['evaluacion'],
+    maxBottom: number,
+  ): number {
+    const consW = USABLE_W * 0.58;
+    const obsW = USABLE_W * 0.26;
+    const markW = (USABLE_W - consW - obsW) / 2;
+    const headerH = 14;
+    const pad = 3;
+    const markSize = 7;
+
+    const totalRows = evaluacion.reduce((acc, cat) => acc + 1 + cat.items.length, 0);
+    const bodyRows = Math.max(totalRows, 1);
+    const availableH = maxBottom - y - headerH;
+    const rowH = Math.max(10, Math.min(14, Math.floor(availableH / bodyRows)));
+    const tableH = headerH + rowH * bodyRows;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+    doc.text('CONSIDERACIÓN', PAGE.margin + pad, y + 3, { width: consW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('SÍ', PAGE.margin + consW + pad, y + 3, { width: markW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('NO', PAGE.margin + consW + markW + pad, y + 3, { width: markW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('OBSERVACIONES', PAGE.margin + consW + markW * 2 + pad, y + 3, { width: obsW - pad * 2, align: 'center', lineBreak: false });
+
+    const bodyY = y + headerH;
+    let currentY = bodyY;
+    for (const cat of evaluacion) {
+      const catRows = 1 + cat.items.length;
+      const catH = catRows * rowH;
+      if (currentY + catH > maxBottom) break;
+
+      doc.fillColor('#E8E8E8').rect(PAGE.margin + 1, currentY + 0.5, USABLE_W - 2, rowH - 1).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
+      doc.text(cat.categoria.toUpperCase(), PAGE.margin + pad, currentY + 3, { width: consW - pad * 2, lineBreak: false });
+      currentY += rowH;
+
+      for (const item of cat.items) {
+        if (currentY + rowH > maxBottom) break;
+        if (currentY > bodyY) {
+          doc.strokeColor(COLORS.border).moveTo(PAGE.margin, currentY).lineTo(PAGE.margin + USABLE_W, currentY).stroke();
+        }
+        doc.save();
+        doc.rect(PAGE.margin + pad, currentY + 1, consW - pad * 2, rowH - 2).clip();
+        doc.fillColor(COLORS.text).font('Helvetica').fontSize(4.5);
+        doc.text(item.texto, PAGE.margin + pad, currentY + 2, { width: consW - pad * 2, height: rowH - 4, lineBreak: true });
+        doc.restore();
+
+        const markXSi = PAGE.margin + consW + (markW - markSize) / 2;
+        const markXNo = PAGE.margin + consW + markW + (markW - markSize) / 2;
+        const markY = currentY + (rowH - markSize) / 2;
+        this._drawFactorMarkSymbol(doc, markXSi, markY, item.respuesta === 'si' ? 'si' : null, markSize);
+        this._drawFactorMarkSymbol(doc, markXNo, markY, item.respuesta === 'no' ? 'no' : null, markSize);
+
+        doc.font('Helvetica').fontSize(4.5);
+        doc.text(item.observacion || '', PAGE.margin + consW + markW * 2 + pad, currentY + 2, { width: obsW - pad * 2, height: rowH - 4, ellipsis: true, lineBreak: false });
+
+        currentY += rowH;
+      }
+    }
+
+    doc.strokeColor(COLORS.border);
+    doc.moveTo(PAGE.margin + consW, bodyY).lineTo(PAGE.margin + consW, currentY).stroke();
+    doc.moveTo(PAGE.margin + consW + markW, bodyY).lineTo(PAGE.margin + consW + markW, currentY).stroke();
+    doc.moveTo(PAGE.margin + consW + markW * 2, bodyY).lineTo(PAGE.margin + consW + markW * 2, currentY).stroke();
+
+    return y + tableH;
+  }
+
+  private _drawFirmasUsoPantallas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: UsoPantallasFichaPdfData,
+  ): number {
+    const adaptado = {
+      nombreColaborador: d.nombreColaborador,
+      monitorista: d.monitorista,
+      firmas: d.firmas,
+    } as unknown as AgentesQuimicosFichaPdfData;
+    return this._drawFirmasTres(doc, y, adaptado, y + FD_FIRMAS_H);
   }
 }

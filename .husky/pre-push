@@ -1,3 +1,5 @@
+#!/usr/bin/env sh
+
 echo "Building Next.js..."
 # Evita types corruptos si next dev y next build compiten por .next/
 rm -rf frontend/.next

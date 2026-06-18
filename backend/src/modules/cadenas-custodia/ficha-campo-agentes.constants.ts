@@ -12,7 +12,9 @@ export type PlantillaFichaCampo =
   | 'factores_disergonomicos'
   | 'factores_psicosociales'
   | 'iluminacion'
-  | 'radiacion_uv';
+  | 'radiacion_uv'
+  | 'uso_pantallas'
+  | 'estres_termico_frio';
 
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
@@ -27,7 +29,9 @@ export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo
     plantilla === 'vibracion_cuerpo_completo' ||
     plantilla === 'factores_psicosociales' ||
     plantilla === 'iluminacion' ||
-    plantilla === 'radiacion_uv'
+    plantilla === 'radiacion_uv' ||
+    plantilla === 'uso_pantallas' ||
+    plantilla === 'estres_termico_frio'
   );
 }
 
@@ -73,6 +77,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   if (n.includes('estres termico') && n.includes('calor')) {
     return 'estres_termico_calor';
   }
+  if (n.includes('estres termico') && (n.includes('frio') || n.includes('frío'))) {
+    return 'estres_termico_frio';
+  }
   if (n.includes('disergon')) {
     return 'factores_disergonomicos';
   }
@@ -84,6 +91,9 @@ export function plantillaFichaCampoPorAgente(nombre: string): PlantillaFichaCamp
   }
   if (n.includes('radiacion') && n.includes('uv')) {
     return 'radiacion_uv';
+  }
+  if (n.includes('pantalla') || n.includes('pantallas')) {
+    return 'uso_pantallas';
   }
   if (
     n.includes('silice') ||
