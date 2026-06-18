@@ -1974,11 +1974,15 @@ export class MonitoreoService {
       dto.nombreMonitorista?.trim() ||
       (datosAgente['monitorista'] as string | undefined)?.trim() ||
       null;
+    const clienteNombre =
+      dto.nombreCliente?.trim() ||
+      (datosAgente['cliente'] as string | undefined)?.trim() ||
+      null;
 
     const plantillaPend = plantillaFichaCampoPorAgente(fichaRow.agenteNombre ?? '');
 
     const pendientes: Array<{
-      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista';
+      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista' | 'cliente';
       nombreFirmante: string | null;
       dniFirmante: string | null;
     }> = [];
@@ -2001,6 +2005,12 @@ export class MonitoreoService {
     pendientes.push({
       rolFirmante: 'soma',
       nombreFirmante: dto.nombreSoma?.trim() || null,
+      dniFirmante: null,
+    });
+
+    pendientes.push({
+      rolFirmante: 'cliente',
+      nombreFirmante: clienteNombre,
       dniFirmante: null,
     });
 

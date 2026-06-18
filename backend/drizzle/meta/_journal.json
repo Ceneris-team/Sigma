@@ -57,6 +57,13 @@
       "when": 1780353332708,
       "tag": "0007_shocking_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1781792728314,
+      "tag": "0008_smart_jazinda",
+      "breakpoints": true
     }
   ]
 }

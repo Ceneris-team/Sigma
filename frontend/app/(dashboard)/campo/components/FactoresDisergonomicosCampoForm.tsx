@@ -67,6 +67,17 @@ const CAMPOS_MANIPULACION = [
   { key: 'estaturaPersona', label: 'Estatura de la Persona' },
 ] as const;
 
+const CAMPOS_TAREAS_REPETITIVAS_LABELS: Record<string, string> = {
+  extension: 'Extension',
+  flexion: 'Flexion',
+  torsion: 'Torsión',
+  inclinacionLateral: 'Inclinación Lateral',
+  supinacionPronacion: 'Supinación / Pronación',
+  tareaLigera: 'Tarea Ligera',
+  tareaDura: 'Tarea Dura',
+  casiMaximo: 'Casi Máximo',
+};
+
 function tareasPuestoVacias(): TareaPuestoRow[] {
   return Array.from({ length: 5 }, (_, i) => ({
     item: String(i + 1).padStart(2, '0'),
@@ -642,7 +653,7 @@ export function FactoresDisergonomicosCampoForm() {
               <div className="p-2 space-y-1">
                 {campos.map((campo) => (
                   <label key={campo} className="flex items-center gap-2 text-[10px]">
-                    <span className="w-32 shrink-0 uppercase text-gray-500">{campo}</span>
+                    <span className="w-32 shrink-0 uppercase text-gray-500">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
                     <input
                       value={(tareasRepetitivas[key] as Record<string, string>)[campo] ?? ''}
                       onChange={(e) =>
