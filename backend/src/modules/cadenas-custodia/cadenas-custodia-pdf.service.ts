@@ -4706,57 +4706,200 @@ export class CadenasCustodiaPdfService {
     doc: PDFKit.PDFDocument,
     y: number,
     data: Record<string, string>,
-    maxHeight = 120,
+    maxHeight = 140,
   ): number {
-    const labels: Array<{ key: string; label: string }> = [
+    const leftLabels: Array<{ key: string; label: string }> = [
       { key: 'pesoCarga', label: 'Peso de carga' },
       { key: 'fuerzaInicial', label: 'Fuerza inicial (empuje, arrastre)' },
       { key: 'fuerzaSostenida', label: 'Fuerza sostenida (empuje, arrastre)' },
       { key: 'distanciaRecorrido', label: 'Distancia de recorrido' },
-      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal Hi' },
-      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical Vi' },
-      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal Hf' },
-      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical Vf' },
-      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|' },
+      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal  Hi:' },
+      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical  Vi:' },
+      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal  Hf:' },
+      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical  Vf:' },
+      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|:' },
       { key: 'tipoAgarre', label: 'Tipo de agarre (bueno, regular, malo)' },
+    ];
+    const rightDataLabels: Array<{ key: string; label: string }> = [
       { key: 'frecuencia', label: 'Frecuencia (traslado, empuje, arrastre / min)' },
       { key: 'alturaAgarre', label: 'Altura de agarre (cadera, hombros)' },
       { key: 'anguloAsimetria', label: 'Ángulo de asimetría' },
       { key: 'estaturaPersona', label: 'Estatura de la Persona' },
     ];
-    const half = Math.ceil(labels.length / 2);
-    const leftLabels = labels.slice(0, half);
-    const rightLabels = labels.slice(half);
+
     const colW = USABLE_W / 2;
-    const rowH = Math.max(10, Math.min(12, Math.floor(maxHeight / half)));
-    const totalH = rowH * half;
+    const nLeft = leftLabels.length;
+    const rowH = Math.max(11, Math.min(13, Math.floor(maxHeight / nLeft)));
+    const totalH = rowH * nLeft;
+
+    // Outer border
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    // Vertical divider
     doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+
+    // ── Left column ──
     doc.font('Helvetica').fontSize(4.5);
+    let cy = y;
+    for (const item of leftLabels) {
+      doc.moveTo(PAGE.margin, cy).lineTo(PAGE.margin + colW, cy).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).text(item.label, PAGE.margin + 2, cy + 2, {
+        width: colW * 0.54 - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(String(data[item.key] ?? '').trim() || '—', PAGE.margin + colW * 0.54 + 2, cy + 2, {
+        width: colW * 0.44 - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      cy += rowH;
+    }
 
-    const drawCol = (items: typeof labels, startX: number) => {
-      let cy = y;
-      for (const item of items) {
-        doc.moveTo(startX, cy).lineTo(startX + colW, cy).stroke(COLORS.border);
-        doc.text(item.label, startX + 2, cy + 2, {
-          width: colW * 0.52 - 4,
-          height: rowH - 3,
-          ellipsis: true,
-          lineBreak: false,
-        });
-        doc.text(String(data[item.key] ?? '').trim() || '—', startX + colW * 0.52 + 2, cy + 2, {
-          width: colW * 0.46 - 4,
-          height: rowH - 3,
-          ellipsis: true,
-          lineBreak: false,
-        });
-        cy += rowH;
-      }
-    };
+    // ── Right column: 4 data rows ──
+    const rx = PAGE.margin + colW;
+    const dataRowH = rowH;
+    let ry = y;
+    doc.font('Helvetica').fontSize(4.5);
+    for (const item of rightDataLabels) {
+      doc.moveTo(rx, ry).lineTo(rx + colW, ry).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).text(item.label, rx + 2, ry + 2, {
+        width: colW * 0.54 - 4,
+        height: dataRowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(String(data[item.key] ?? '').trim() || '—', rx + colW * 0.54 + 2, ry + 2, {
+        width: colW * 0.44 - 4,
+        height: dataRowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += dataRowH;
+    }
 
-    drawCol(leftLabels, PAGE.margin);
-    drawCol(rightLabels, PAGE.margin + colW);
+    // ── Right column: reference figure (remaining space) ──
+    const figY = ry + 2;
+    const figH = totalH - (ry - y) - 4;
+    const figX = rx + 4;
+    const figW = colW - 8;
+    this._drawFiguraManipulacionCarga(doc, figX, figY, figW, figH);
+
     return y + totalH;
+  }
+
+  /** Diagrama esquemático de referencia biomecánica para manipulación manual de carga. */
+  private _drawFiguraManipulacionCarga(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ): void {
+    const c = COLORS.text;
+    const thin = 0.4;
+    const ground = y + h - 8;
+
+    // ── suelo ──
+    doc.moveTo(x, ground).lineTo(x + w, ground).lineWidth(0.5).stroke(c);
+    // hachuras del suelo
+    for (let i = 0; i < 8; i++) {
+      const sx = x + 2 + i * (w / 8);
+      doc.moveTo(sx, ground).lineTo(sx - 3, ground + 4).lineWidth(0.3).stroke(c);
+    }
+
+    // ── mesa / superficie de trabajo ──
+    const tableTop = y + h * 0.42;
+    const tableX = x + w * 0.34;
+    const tableW = w * 0.52;
+    doc.rect(tableX, tableTop, tableW, 2).fill(c);
+    // patas de la mesa
+    doc.moveTo(tableX + 4, tableTop + 2).lineTo(tableX + 4, ground).lineWidth(0.5).stroke(c);
+    doc.moveTo(tableX + tableW - 4, tableTop + 2).lineTo(tableX + tableW - 4, ground).lineWidth(0.5).stroke(c);
+
+    // ── caja sobre la mesa ──
+    const boxW = tableW * 0.38;
+    const boxH = h * 0.13;
+    const boxX = tableX + tableW * 0.3;
+    const boxY = tableTop - boxH;
+    doc.rect(boxX, boxY, boxW, boxH).lineWidth(0.5).stroke(c);
+    // líneas de la caja (decorativas)
+    doc.moveTo(boxX + 2, boxY).lineTo(boxX + boxW + 2, boxY - 2).lineWidth(0.3).stroke(c);
+    doc.moveTo(boxX + boxW, boxY).lineTo(boxX + boxW + 2, boxY - 2).lineWidth(0.3).stroke(c);
+
+    // ── figura humana (esquemática) ──
+    const personX = x + w * 0.16;
+    const headR = Math.max(4, h * 0.07);
+    const headCY = tableTop - headR * 1.1;
+    // cabeza
+    doc.circle(personX, headCY, headR).lineWidth(0.5).stroke(c);
+    // cuerpo
+    const shoulderY = headCY + headR;
+    const hipY = ground - h * 0.18;
+    doc.moveTo(personX, shoulderY).lineTo(personX, hipY).lineWidth(0.5).stroke(c);
+    // brazos hacia la caja
+    const armY = shoulderY + (hipY - shoulderY) * 0.15;
+    doc.moveTo(personX - 2, armY).lineTo(tableX, tableTop - 1).lineWidth(0.5).stroke(c);
+    doc.moveTo(personX + 2, armY).lineTo(boxX, boxY + boxH / 2).lineWidth(0.5).stroke(c);
+    // piernas
+    doc.moveTo(personX, hipY).lineTo(personX - 4, ground).lineWidth(0.5).stroke(c);
+    doc.moveTo(personX, hipY).lineTo(personX + 4, ground).lineWidth(0.5).stroke(c);
+
+    // ── cotas y etiquetas ──
+    doc.font('Helvetica-Bold').fontSize(4).fillColor(c);
+
+    // Hf — distancia horizontal en alto (desde eje persona a caja)
+    const hfY = boxY - 3;
+    const hfStart = personX;
+    const hfEnd = boxX + boxW / 2;
+    doc.moveTo(hfStart, hfY).lineTo(hfEnd, hfY).lineWidth(thin).stroke(c);
+    doc.moveTo(hfStart, hfY - 2).lineTo(hfStart, hfY + 2).lineWidth(thin).stroke(c);
+    doc.moveTo(hfEnd, hfY - 2).lineTo(hfEnd, hfY + 2).lineWidth(thin).stroke(c);
+    doc.text('Hf', (hfStart + hfEnd) / 2 - 4, hfY - 6, { width: 10, lineBreak: false });
+
+    // Hi — distancia horizontal en suelo
+    const hiY = ground + 1;
+    const hiStart = personX;
+    const hiEnd = tableX + tableW * 0.5;
+    doc.moveTo(hiStart, hiY + 1).lineTo(hiEnd, hiY + 1).lineWidth(thin).stroke(c);
+    doc.moveTo(hiStart, hiY - 1).lineTo(hiStart, hiY + 3).lineWidth(thin).stroke(c);
+    doc.moveTo(hiEnd, hiY - 1).lineTo(hiEnd, hiY + 3).lineWidth(thin).stroke(c);
+    doc.text('Hi', (hiStart + hiEnd) / 2 - 3, hiY + 3, { width: 10, lineBreak: false });
+
+    // Vf — altura final (desde suelo a caja)
+    const vfX = x + w - 14;
+    doc.moveTo(vfX, boxY).lineTo(vfX, ground).lineWidth(thin).stroke(c);
+    doc.moveTo(vfX - 2, boxY).lineTo(vfX + 2, boxY).lineWidth(thin).stroke(c);
+    doc.moveTo(vfX - 2, ground).lineTo(vfX + 2, ground).lineWidth(thin).stroke(c);
+    const vfMid = (boxY + ground) / 2;
+    doc.text('Vf', vfX + 2, vfMid - 3, { width: 12, lineBreak: false });
+
+    // Vi — altura inicial (desde suelo a superficie de la mesa)
+    const viX = vfX - 10;
+    doc.moveTo(viX, tableTop).lineTo(viX, ground).lineWidth(thin).stroke(c);
+    doc.moveTo(viX - 2, tableTop).lineTo(viX + 2, tableTop).lineWidth(thin).stroke(c);
+    doc.moveTo(viX - 2, ground).lineTo(viX + 2, ground).lineWidth(thin).stroke(c);
+    const viMid = (tableTop + ground) / 2;
+    doc.text('Vi', viX + 2, viMid - 3, { width: 12, lineBreak: false });
+
+    // D — distancia entre posición inicial y final de la carga
+    const dStartX = personX + 2;
+    const dStartY = armY;
+    const dEndX = boxX + boxW / 2;
+    const dEndY = boxY + boxH / 2;
+    doc.moveTo(dStartX, dStartY).lineTo(dEndX, dEndY).lineWidth(thin).stroke(c);
+    doc.text('D', (dStartX + dEndX) / 2 + 2, (dStartY + dEndY) / 2 - 4, { width: 8, lineBreak: false });
+
+    // nota inferior
+    doc.font('Helvetica').fontSize(3).fillColor('#666');
+    doc.text('Referencia biomecánica: Hi, Vi, Hf, Vf', x, ground + 5, {
+      width: w,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    doc.lineWidth(1).fillColor(COLORS.text);
   }
 
   private _drawTablaMobiliarioFd(
