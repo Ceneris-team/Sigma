@@ -127,7 +127,10 @@ export class MonitoreoService {
   }
 
   async buscarEquipos(query?: string, tipoEquipoId?: string, proyectoId?: string) {
-    const conditions = [eq(equipos.activo, true)];
+    const conditions = [
+      eq(equipos.activo, true),
+      eq(equipos.estadoOperatividad, 'operativo'),
+    ];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
@@ -153,6 +156,7 @@ export class MonitoreoService {
           tipoEquipoId: equipos.tipoEquipoId,
           tipoNombre: tiposEquipo.nombre,
           estadoCalibracion: equipos.estadoCalibracion,
+          estadoOperatividad: equipos.estadoOperatividad,
           fechaProximaCalibracion: equipos.fechaProximaCalibracion,
         })
         .from(equipos)
@@ -179,6 +183,7 @@ export class MonitoreoService {
         tipoEquipoId: equipos.tipoEquipoId,
         tipoNombre: tiposEquipo.nombre,
         estadoCalibracion: equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
       })
       .from(equipos)

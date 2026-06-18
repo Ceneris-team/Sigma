@@ -73,6 +73,7 @@ export type EquipoProyectoCache = {
   tipoEquipoId?: string;
   tipoNombre: string;
   estadoCalibracion: string;
+  estadoOperatividad?: string;
   fechaProximaCalibracion?: string | null;
 };
 

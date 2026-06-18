@@ -7,9 +7,9 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
+import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -28,17 +28,6 @@ interface Proyecto {
 interface Agente {
   id: string;
   nombre: string;
-}
-
-interface EquipoSerie {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipo: string;
-  categoria: string;
-  estadoCalibracion: string;
-  asignadoAlProyecto?: boolean;
 }
 
 interface FilaAgente {
@@ -123,11 +112,7 @@ export function GasesCampoForm() {
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaEquipo, setMarcaEquipo] = useState('');
-  const [modeloEquipo, setModeloEquipo] = useState('');
-  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
-  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
 
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
@@ -274,62 +259,6 @@ export function GasesCampoForm() {
       }
     })();
   }, [proyectoIdParam, cargarPrefill, esCov]);
-
-  const limpiarEquipo = useCallback(() => {
-    setEquipoId('');
-    setMarcaEquipo('');
-    setModeloEquipo('');
-    setEstadoCalEquipo('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorEquipo('');
-        limpiarEquipo();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorEquipo('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoEquipo(true);
-      setErrorEquipo('');
-      try {
-        const eq = await apiFetch<EquipoSerie>(
-          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`,
-        );
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorEquipo(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaEquipo(eq.marca ?? '');
-        setModeloEquipo(eq.modelo ?? '');
-        setEstadoCalEquipo(eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          const avisos: string[] = [];
-          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-          setErrorEquipo(avisos.join(' ') || '');
-          setEquipoId(cached.id);
-          setMarcaEquipo(cached.marca ?? '');
-          setModeloEquipo(cached.modelo ?? '');
-          setEstadoCalEquipo(cached.estadoCalibracion);
-        } else {
-          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarEquipo();
-        }
-      } finally {
-        setBuscandoEquipo(false);
-      }
-    },
-    [proyectoId, limpiarEquipo],
-  );
 
   const actualizarFilaAgente = (idx: number, campo: keyof FilaAgente, valor: string) => {
     setFilasAgentes((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
@@ -578,24 +507,17 @@ export function GasesCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo y medición</h2>
-        <SerieBuscador
-          titulo="Equipo (marca / modelo) — N° serie"
+        <EquipoSelector
+          titulo="Detector de gases"
           requerido
-          serie={serieEquipo}
-          marca={marcaEquipo}
-          modelo={modeloEquipo}
-          estadoCal={estadoCalEquipo}
-          validando={buscandoEquipo}
-          error={errorEquipo}
-          onSerieChange={(v) => {
-            setSerieEquipo(v);
-            setErrorEquipo('');
-            limpiarEquipo();
-          }}
           proyectoId={proyectoId}
-          onSerieSelect={(s) => void buscarEquipo(s)}
-          onBlur={() => {
-            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
+          filtroTipo="gas"
+          value={equipoId}
+          error={errorEquipo}
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
+            setSerieEquipo(eq?.numeroSerie ?? '');
+            setErrorEquipo('');
           }}
         />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

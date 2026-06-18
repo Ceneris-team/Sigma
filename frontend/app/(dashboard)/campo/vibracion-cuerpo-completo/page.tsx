@@ -12,22 +12,14 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from '../components/SerieBuscador';
+import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
-
-const ESTADO_CAL_LABEL: Record<string, string> = {
-  vigente: 'Vigente',
-  por_vencer: 'Por vencer',
-  vencida: 'Vencida',
-  sin_certificado: 'Sin certificado',
-};
-
-const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+const inputReadonly =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 const MAX_FILAS = 3;
@@ -43,16 +35,6 @@ interface Agente {
   nombre: string;
 }
 
-interface EquipoSerie {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipo: string;
-  categoria: string;
-  estadoCalibracion: string;
-  asignadoAlProyecto?: boolean;
-}
 
 interface FilaTarea {
   horaInicio: string;
@@ -79,11 +61,6 @@ interface EquipoTrabajo {
   fechaFuncionamiento: string;
   frecMantenimiento: string;
   fechaUltMantenimiento: string;
-}
-
-function esVibrometro(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return n.includes('vibrom') || n.includes('vibrac');
 }
 
 function filasTareaVacias(): FilaTarea[] {
@@ -193,11 +170,7 @@ function VibracionCuerpoCompletoForm() {
 
   const [serieVibrometro, setSerieVibrometro] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaVibrometro, setMarcaVibrometro] = useState('');
-  const [modeloVibrometro, setModeloVibrometro] = useState('');
-  const [estadoCalVibrometro, setEstadoCalVibrometro] = useState('');
   const [errorVibrometro, setErrorVibrometro] = useState('');
-  const [buscandoVibrometro, setBuscandoVibrometro] = useState(false);
 
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [horaFin, setHoraFin] = useState('17:00');
@@ -351,72 +324,6 @@ function VibracionCuerpoCompletoForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
-  const limpiarVibrometro = useCallback(() => {
-    setEquipoId('');
-    setMarcaVibrometro('');
-    setModeloVibrometro('');
-    setEstadoCalVibrometro('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string, proyectoOverride?: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorVibrometro('');
-        limpiarVibrometro();
-        return;
-      }
-      const pid = proyectoOverride ?? proyectoId;
-      if (!pid) {
-        setErrorVibrometro('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoVibrometro(true);
-      setErrorVibrometro('');
-      try {
-        const eq = await apiFetch<EquipoSerie>(
-          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${pid}`,
-        );
-        if (!esVibrometro(eq.tipo)) {
-          setErrorVibrometro('El equipo no es un vibrómetro.');
-          limpiarVibrometro();
-          return;
-        }
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorVibrometro(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaVibrometro(eq.marca ?? '');
-        setModeloVibrometro(eq.modelo ?? '');
-        setEstadoCalVibrometro(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(pid, s);
-        if (cached) {
-          if (!esVibrometro(cached.tipoNombre)) {
-            setErrorVibrometro('El equipo no es un vibrómetro.');
-            limpiarVibrometro();
-          } else {
-            const avisos: string[] = [];
-            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-            setErrorVibrometro(avisos.join(' ') || '');
-            setEquipoId(cached.id);
-            setMarcaVibrometro(cached.marca ?? '');
-            setModeloVibrometro(cached.modelo ?? '');
-            setEstadoCalVibrometro(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-          }
-        } else {
-          setErrorVibrometro(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarVibrometro();
-        }
-      } finally {
-        setBuscandoVibrometro(false);
-      }
-    },
-    [proyectoId, limpiarVibrometro],
-  );
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -632,7 +539,7 @@ function VibracionCuerpoCompletoForm() {
                 setProyectoId(nextId);
                 if (nextId) void cargarPrefill(nextId, dni);
                 else setCodigoCadena('');
-                if (nextId && serieVibrometro.trim()) void buscarEquipo(serieVibrometro, nextId);
+                if (!nextId) { setEquipoId(''); setSerieVibrometro(''); }
                 if (nextId) {
                   void precargarRosterProyecto(
                     nextId,
@@ -738,30 +645,17 @@ function VibracionCuerpoCompletoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Vibrómetro</h2>
-        {!proyectoId && (
-          <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-lg px-3 py-2">
-            Seleccione el proyecto arriba antes de buscar equipos por serie.
-          </p>
-        )}
-        <SerieBuscador
-          titulo="Vibrómetro — N° serie"
+        <EquipoSelector
+          titulo="Vibrómetro"
           requerido
-          serie={serieVibrometro}
-          marca={marcaVibrometro}
-          modelo={modeloVibrometro}
-          estadoCal={estadoCalVibrometro}
-          validando={buscandoVibrometro}
-          error={errorVibrometro}
-          onSerieChange={(v) => {
-            setSerieVibrometro(v);
-            setErrorVibrometro('');
-            limpiarVibrometro();
-          }}
           proyectoId={proyectoId}
           filtroTipo="vibr"
-          onSerieSelect={(s) => void buscarEquipo(s)}
-          onBlur={() => {
-            if (serieVibrometro.trim()) void buscarEquipo(serieVibrometro);
+          value={equipoId}
+          error={errorVibrometro}
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
+            setSerieVibrometro(eq?.numeroSerie ?? '');
+            setErrorVibrometro('');
           }}
         />
       </section>

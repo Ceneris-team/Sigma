@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
+import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -205,11 +205,7 @@ export function EstresTermicoCalorCampoForm() {
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaEquipo, setMarcaEquipo] = useState('');
-  const [modeloEquipo, setModeloEquipo] = useState('');
-  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
-  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
 
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
@@ -288,66 +284,6 @@ export function EstresTermicoCalorCampoForm() {
     setArea(trabajador.area ?? '');
     setErrorDni('');
   }, []);
-
-  const limpiarEquipo = useCallback(() => {
-    setEquipoId('');
-    setMarcaEquipo('');
-    setModeloEquipo('');
-    setEstadoCalEquipo('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorEquipo('');
-        limpiarEquipo();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorEquipo('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoEquipo(true);
-      setErrorEquipo('');
-      try {
-        const eq = await apiFetch<{
-          id: string;
-          marca: string | null;
-          modelo: string | null;
-          estadoCalibracion: string;
-          asignadoAlProyecto?: boolean;
-        }>(`/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`);
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorEquipo(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaEquipo(eq.marca ?? '');
-        setModeloEquipo(eq.modelo ?? '');
-        setEstadoCalEquipo(eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          const avisos: string[] = [];
-          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-          setErrorEquipo(avisos.join(' ') || '');
-          setEquipoId(cached.id);
-          setMarcaEquipo(cached.marca ?? '');
-          setModeloEquipo(cached.modelo ?? '');
-          setEstadoCalEquipo(cached.estadoCalibracion);
-        } else {
-          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarEquipo();
-        }
-      } finally {
-        setBuscandoEquipo(false);
-      }
-    },
-    [proyectoId, limpiarEquipo],
-  );
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -585,24 +521,16 @@ export function EstresTermicoCalorCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo de medición</h2>
-        <SerieBuscador
-          titulo="Equipo (marca / modelo) — N° serie"
+        <EquipoSelector
+          titulo="Equipo de medición"
           requerido
-          serie={serieEquipo}
-          marca={marcaEquipo}
-          modelo={modeloEquipo}
-          estadoCal={estadoCalEquipo}
-          validando={buscandoEquipo}
-          error={errorEquipo}
-          onSerieChange={(v) => {
-            setSerieEquipo(v);
-            setErrorEquipo('');
-            limpiarEquipo();
-          }}
           proyectoId={proyectoId}
-          onSerieSelect={(s) => void buscarEquipo(s)}
-          onBlur={() => {
-            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
+          value={equipoId}
+          error={errorEquipo}
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
+            setSerieEquipo(eq?.numeroSerie ?? '');
+            setErrorEquipo('');
           }}
         />
       </section>
