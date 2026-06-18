@@ -87,3 +87,8 @@ pids
 **/build
 **/.next
 **/out
+
+#################################
+# LOCAL DEVELOPMENT TOOLS
+#################################
+.claude
