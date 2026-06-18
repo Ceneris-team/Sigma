@@ -351,6 +351,11 @@ function CampoPageContent() {
         router.push(`/campo/estres-termico-calor${qs}`);
         return;
       }
+      if (ag?.nombre === 'Estrés Térmico por Frío (<+10 °C)') {
+        const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+        router.push(`/campo/estres-termico-frio${qs}`);
+        return;
+      }
       if (ag?.nombre === 'F. Disergonómicos') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/factores-disergonomicos${qs}`);
@@ -453,6 +458,12 @@ function CampoPageContent() {
       slugAgenteAplicadoRef.current = slugAgenteUrl;
       const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
       router.push(`/campo/estres-termico-calor${qs}`);
+      return;
+    }
+    if (slugAgenteUrl === 'estres-termico-frio') {
+      slugAgenteAplicadoRef.current = slugAgenteUrl;
+      const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
+      router.push(`/campo/estres-termico-frio${qs}`);
       return;
     }
     if (slugAgenteUrl === 'factores-disergonomicos') {
