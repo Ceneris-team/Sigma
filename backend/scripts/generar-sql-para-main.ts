@@ -398,7 +398,7 @@ async function main() {
   for (const e of equiposUnicos) {
     lines.push(
       `INSERT INTO equipos (tipo_equipo_id, numero_serie, nombre_modelo, marca, estado_calibracion, estado_operatividad, ubicacion, activo) ` +
-      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'sin_certificado', 'operativo', 'OFICINA', true ` +
+      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'vigente', 'operativo', 'OFICINA', true ` +
       `FROM temp_tipos_equipo t WHERE t.nombre = ${sqlString(e.tipoNombre)} ` +
       `ON CONFLICT (numero_serie) DO UPDATE SET tipo_equipo_id = EXCLUDED.tipo_equipo_id, nombre_modelo = EXCLUDED.nombre_modelo, marca = EXCLUDED.marca, estado_calibracion = EXCLUDED.estado_calibracion, estado_operatividad = EXCLUDED.estado_operatividad, ubicacion = EXCLUDED.ubicacion, activo = EXCLUDED.activo;`
     );
