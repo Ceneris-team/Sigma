@@ -442,17 +442,21 @@ export class EquiposService {
         .where(eq(equipos.id, equipoId));
     }
 
-    await this.db.insert(auditoriaAcciones).values({
-      usuarioId,
-      accion:        'certificado_calibracion.cargar',
-      tablaAfectada: 'certificados_calibracion',
-      registroId:    nuevoCert.id,
-      datosDespues: {
-        equipoId,
-        numeroCertificado: dto.numeroCertificado,
-        fechaVencimiento:  dto.fechaVencimiento,
-      },
-    });
+    try {
+      await this.db.insert(auditoriaAcciones).values({
+        usuarioId,
+        accion:        'certificado_calibracion.cargar',
+        tablaAfectada: 'certificados_calibracion',
+        registroId:    nuevoCert.id,
+        datosDespues: {
+          equipoId,
+          numeroCertificado: dto.numeroCertificado,
+          fechaVencimiento:  dto.fechaVencimiento,
+        },
+      });
+    } catch {
+      // La auditoría es secundaria; no revertir el certificado ya cargado.
+    }
 
     await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
     return this.obtenerPorId(equipoId);
@@ -541,18 +545,22 @@ export class EquiposService {
         marca:              dto.marca ?? null,
         estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
         estadoCalibracion:  'sin_certificado',
-        ubicacion:          dto.ubicacion ?? TipoUbicacion.EN_OFICINA,
+        ubicacion:          dto.ubicacion ?? TipoUbicacion.OFICINA,
         activo:             true,
       })
       .returning();
 
-    await this.db.insert(auditoriaAcciones).values({
-      usuarioId,
-      accion:        'equipo.crear',
-      tablaAfectada: 'equipos',
-      registroId:    nuevo.id,
-      datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
-    });
+    try {
+      await this.db.insert(auditoriaAcciones).values({
+        usuarioId,
+        accion:        'equipo.crear',
+        tablaAfectada: 'equipos',
+        registroId:    nuevo.id,
+        datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
+      });
+    } catch {
+      // La auditoría es secundaria; no revertir el equipo ya creado.
+    }
 
     return { ...nuevo, tipo: { id: tipo.id, nombre: tipo.nombre }, certificadoVigente: null };
   }
@@ -803,7 +811,7 @@ export class EquiposService {
     }
 
     // 5. Insertar asignaciones y actualizar ubicación física
-    const ubicacionAsignacion = dto.ubicacion ?? TipoUbicacion.ASIGNADO_PROYECTO;
+    const ubicacionAsignacion = dto.ubicacion ?? TipoUbicacion.CAMPO;
 
     const registros = dto.equipoIds.map((equipoId) => ({
       proyectoId,

@@ -30,41 +30,32 @@ import {
   respuestasFrecuenciaVacias,
   respuestasPreocupacionVacias,
 } from './psicosocial-cuestionario.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_PSICOSOCIAL = 'F. Psicosociales';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoPsicosocialService {
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
   obtenerCatalogo() {
     return catalogoPsicosocial();
   }
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `PS-${codigoProy}-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    agenteId: string,
+  ): Promise<{ codigoCadena: string }> {
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      AGENTE_PSICOSOCIAL,
+    );
+    return { codigoCadena };
   }
 
   async obtenerPrefill(proyectoId: string, dni?: string) {
@@ -87,7 +78,8 @@ export class MonitoreoPsicosocialService {
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.nombre, AGENTE_PSICOSOCIAL))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente F. Psicosociales no configurado');
+    if (!agente)
+      throw new NotFoundException('Agente F. Psicosociales no configurado');
 
     let trabajador: Record<string, string | null> | null = null;
     if (dni?.trim()) {
@@ -126,7 +118,10 @@ export class MonitoreoPsicosocialService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     const frecuencia = {
@@ -172,14 +167,18 @@ export class MonitoreoPsicosocialService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
   }
 
   private validarFirmas(dto: GuardarFichaPsicosocialDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('DNI y nombre del trabajador son obligatorios.');
+      throw new BadRequestException(
+        'DNI y nombre del trabajador son obligatorios.',
+      );
     }
     if (!dto.areaEvaluado?.trim()) {
       throw new BadRequestException('El área del trabajador es obligatoria.');
@@ -196,15 +195,19 @@ export class MonitoreoPsicosocialService {
 
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
     if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
+      ).codigoCadena;
     }
 
     const datosAgente = {
@@ -249,7 +252,10 @@ export class MonitoreoPsicosocialService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)

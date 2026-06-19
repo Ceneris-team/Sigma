@@ -68,6 +68,27 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	check("fichas_monitoreo_check", sql`hora_fin > hora_inicio`),
 ]);
 
+export const contadoresCodigoFicha = pgTable("contadores_codigo_ficha", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	proyectoId: uuid("proyecto_id").notNull(),
+	agenteId: uuid("agente_id").notNull(),
+	subtipo: varchar({ length: 10 }).default('').notNull(),
+	contador: integer().default(0).notNull(),
+	actualizadoEn: timestamp("actualizado_en", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("contadores_codigo_ficha_unq").on(table.proyectoId, table.agenteId, table.subtipo),
+	foreignKey({
+		columns: [table.proyectoId],
+		foreignColumns: [proyectos.id],
+		name: "contadores_codigo_ficha_proyecto_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.agenteId],
+		foreignColumns: [agentesMonitoreo.id],
+		name: "contadores_codigo_ficha_agente_id_fkey"
+	}).onDelete("cascade"),
+]);
+
 export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	fichaId: uuid("ficha_id").notNull(),

@@ -43,7 +43,7 @@ export async function obtenerEquipoIdNoAplicaMonitoreo(
       marca: '—',
       estadoCalibracion: 'sin_certificado',
       estadoOperatividad: 'operativo',
-      ubicacion: 'en_oficina',
+      ubicacion: 'OFICINA',
       activo: true,
     })
     .returning({ id: equipos.id });

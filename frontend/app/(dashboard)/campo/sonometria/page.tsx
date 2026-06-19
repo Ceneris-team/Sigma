@@ -12,21 +12,13 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from '../components/SerieBuscador';
-import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
-
-const ESTADO_CAL_LABEL: Record<string, string> = {
-  vigente: 'Vigente',
-  por_vencer: 'Por vencer',
-  vencida: 'Vencida',
-  sin_certificado: 'Sin certificado',
-};
-
-const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+import { EquipoSelector } from '../components/EquipoSelector';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+const inputReadonly =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
@@ -41,16 +33,6 @@ interface Agente {
   nombre: string;
 }
 
-interface EquipoSerie {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipo: string;
-  categoria: string;
-  estadoCalibracion: string;
-  asignadoAlProyecto?: boolean;
-}
 
 interface FilaEvaluacion {
   puesto: string;
@@ -66,15 +48,6 @@ interface FilaFuente {
   jornada: string;
 }
 
-function esSonometro(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return n.includes('sonomet') || n.includes('decibel') || n.includes('ruido');
-}
-
-function esCalibrador(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return n.includes('calibr');
-}
 
 function filasEvaluacionVacias(): FilaEvaluacion[] {
   return Array.from({ length: 4 }, () => ({ puesto: '', proteccionAuditiva: '' }));
@@ -122,19 +95,11 @@ function SonometriaForm() {
 
   const [serieSonometro, setSerieSonometro] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaSonometro, setMarcaSonometro] = useState('');
-  const [modeloSonometro, setModeloSonometro] = useState('');
-  const [estadoCalSonometro, setEstadoCalSonometro] = useState('');
   const [errorSonometro, setErrorSonometro] = useState('');
-  const [buscandoSonometro, setBuscandoSonometro] = useState(false);
 
   const [serieCalibrador, setSerieCalibrador] = useState('');
   const [calibradorId, setCalibradorId] = useState('');
-  const [marcaCalibrador, setMarcaCalibrador] = useState('');
-  const [modeloCalibrador, setModeloCalibrador] = useState('');
-  const [estadoCalCalibrador, setEstadoCalCalibrador] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
-  const [buscandoCalibrador, setBuscandoCalibrador] = useState(false);
 
   const [tasaCambio, setTasaCambio] = useState('3');
   const [ponderacion, setPonderacion] = useState('A');
@@ -211,105 +176,14 @@ function SonometriaForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
-  const limpiarSonometro = useCallback(() => {
+  const limpiarEquipos = useCallback(() => {
     setEquipoId('');
-    setMarcaSonometro('');
-    setModeloSonometro('');
-    setEstadoCalSonometro('');
-  }, []);
-
-  const limpiarCalibrador = useCallback(() => {
+    setSerieSonometro('');
     setCalibradorId('');
-    setMarcaCalibrador('');
-    setModeloCalibrador('');
-    setEstadoCalCalibrador('');
+    setSerieCalibrador('');
+    setErrorSonometro('');
+    setErrorCalibrador('');
   }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string, tipo: 'sonometro' | 'calibrador', proyectoOverride?: string) => {
-      const setErr = tipo === 'sonometro' ? setErrorSonometro : setErrorCalibrador;
-      const setBuscando = tipo === 'sonometro' ? setBuscandoSonometro : setBuscandoCalibrador;
-      const s = serie.trim();
-      if (!s) {
-        setErr('');
-        if (tipo === 'sonometro') limpiarSonometro();
-        else limpiarCalibrador();
-        return;
-      }
-      const pid = proyectoOverride ?? proyectoId;
-      if (!pid) {
-        setErr('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscando(true);
-      setErr('');
-      try {
-        const eq = await apiFetch<EquipoSerie>(
-          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${pid}`,
-        );
-        if (tipo === 'sonometro' && !esSonometro(eq.tipo) && eq.categoria === 'calibrador') {
-          setErr('El equipo no es un sonómetro.');
-          limpiarSonometro();
-          return;
-        }
-        if (tipo === 'calibrador' && eq.categoria !== 'calibrador' && !esCalibrador(eq.tipo)) {
-          setErr('El equipo no es un calibrador.');
-          limpiarCalibrador();
-          return;
-        }
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErr(avisos.join(' ') || '');
-        if (tipo === 'sonometro') {
-          setEquipoId(eq.id);
-          setMarcaSonometro(eq.marca ?? '');
-          setModeloSonometro(eq.modelo ?? '');
-          setEstadoCalSonometro(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-        } else {
-          setCalibradorId(eq.id);
-          setMarcaCalibrador(eq.marca ?? '');
-          setModeloCalibrador(eq.modelo ?? '');
-          setEstadoCalCalibrador(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-        }
-      } catch (e) {
-        const cached = buscarEquipoCacheado(pid, s);
-        if (cached) {
-          if (tipo === 'sonometro' && !esSonometro(cached.tipoNombre)) {
-            setErr('El equipo no es un sonómetro.');
-            limpiarSonometro();
-          } else if (tipo === 'calibrador' && !esCalibrador(cached.tipoNombre)) {
-            setErr('El equipo no es un calibrador.');
-            limpiarCalibrador();
-          } else {
-            const avisos: string[] = [];
-            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado de calibración vigente.');
-            setErr(avisos.join(' ') || '');
-            if (tipo === 'sonometro') {
-              setEquipoId(cached.id);
-              setMarcaSonometro(cached.marca ?? '');
-              setModeloSonometro(cached.modelo ?? '');
-              setEstadoCalSonometro(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-            } else {
-              setCalibradorId(cached.id);
-              setMarcaCalibrador(cached.marca ?? '');
-              setModeloCalibrador(cached.modelo ?? '');
-              setEstadoCalCalibrador(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-            }
-          }
-        } else {
-          setErr(getErrorMessage(e, 'Equipo no encontrado.'));
-          if (tipo === 'sonometro') limpiarSonometro();
-          else limpiarCalibrador();
-        }
-      } finally {
-        setBuscando(false);
-      }
-    },
-    [proyectoId, limpiarSonometro, limpiarCalibrador],
-  );
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -470,8 +344,7 @@ function SonometriaForm() {
                 setProyectoId(nextId);
                 if (nextId) void cargarPrefill(nextId);
                 else setCodigoCadena('');
-                if (nextId && serieSonometro.trim()) void buscarEquipo(serieSonometro, 'sonometro', nextId);
-                if (nextId && serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador', nextId);
+                limpiarEquipos();
                 if (nextId) {
                   void precargarRosterProyecto(
                     nextId,
@@ -536,45 +409,30 @@ function SonometriaForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipos</h2>
-        {!proyectoId && (
-          <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-lg px-3 py-2">
-            Seleccione el proyecto arriba antes de buscar equipos por serie.
-          </p>
-        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SerieBuscador
-            titulo="Sonómetro — N° serie"
+          <EquipoSelector
+            titulo="Sonómetro"
             requerido
-            serie={serieSonometro}
-            marca={marcaSonometro}
-            modelo={modeloSonometro}
-            estadoCal={estadoCalSonometro}
-            validando={buscandoSonometro}
+            proyectoId={proyectoId}
+            filtroTipo="sonom"
+            value={equipoId}
             error={errorSonometro}
-            onSerieChange={(v) => {
-              setSerieSonometro(v);
+            onChange={(eq) => {
+              setEquipoId(eq?.id ?? '');
+              setSerieSonometro(eq?.numeroSerie ?? '');
               setErrorSonometro('');
-              limpiarSonometro();
-            }}
-            onBlur={() => {
-              if (serieSonometro.trim()) void buscarEquipo(serieSonometro, 'sonometro');
             }}
           />
-          <SerieBuscador
-            titulo="Calibrador — N° serie"
-            serie={serieCalibrador}
-            marca={marcaCalibrador}
-            modelo={modeloCalibrador}
-            estadoCal={estadoCalCalibrador}
-            validando={buscandoCalibrador}
+          <EquipoSelector
+            titulo="Calibrador"
+            proyectoId={proyectoId}
+            filtroTipo="calibr"
+            value={calibradorId}
             error={errorCalibrador}
-            onSerieChange={(v) => {
-              setSerieCalibrador(v);
+            onChange={(eq) => {
+              setCalibradorId(eq?.id ?? '');
+              setSerieCalibrador(eq?.numeroSerie ?? '');
               setErrorCalibrador('');
-              limpiarCalibrador();
-            }}
-            onBlur={() => {
-              if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}
           />
         </div>

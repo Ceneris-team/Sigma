@@ -11,17 +11,20 @@ export const estadoOperatividad = pgEnum("estado_operatividad", ['operativo', 'i
 export const estadoProyecto = pgEnum("estado_proyecto", ['en_planificacion', 'activo', 'reprogramado', 'completado', 'cerrado'])
 export const estadoSync = pgEnum("estado_sync", ['pendiente', 'procesado', 'error', 'descartado'])
 export const fuenteEmo = pgEnum("fuente_emo", ['manual', 'sistema_externo'])
-export const rolFirmante = pgEnum("rol_firmante", ['trabajador_evaluado', 'soma', 'monitorista'])
+export const rolFirmante = pgEnum("rol_firmante", ['trabajador_evaluado', 'soma', 'monitorista', 'cliente'])
 export const tipoAusencia = pgEnum("tipo_ausencia", ['permiso', 'enfermedad', 'vacaciones', 'emergencia'])
 export const tipoBloqueCronograma = pgEnum("tipo_bloque_cronograma", ['traslado', 'induccion', 'campo', 'gabinete'])
 export const tipoCambioProyecto = pgEnum("tipo_cambio_proyecto", ['edicion_basica', 'reprogramacion', 'cambio_estado', 'reactivacion'])
 export const tipoDiaCronograma = pgEnum("tipo_dia_cronograma", ['campo', 'traslado', 'induccion', 'gabinete', 'descanso'])
 export const tipoInforme = pgEnum("tipo_informe", ['tecnico_campo', 'reporte_mensual'])
 export const ubicacionEquipo = pgEnum("ubicacion_equipo", [
-  'en_oficina',
-  'asignado_proyecto',
-  'en_mantenimiento',
-  'extraviado',
+  'OFICINA',
+  'LABORATORIO',
+  'ALMACEN',
+  'PLANTA',
+  'CAMPO',
+  'CLIENTE',
+  'REMOTO',
 ])
 export const estadoDevolucionEquipo = pgEnum("estado_devolucion_equipo", ['devuelto_operativo', 'devuelto_con_observaciones'])
 export const estadoHabilitacion = pgEnum("estado_habilitacion", ['vigente', 'por_vencer', 'vencida', 'sin_documento'])

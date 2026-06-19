@@ -990,9 +990,17 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
+        // Pág 1: Datos generales, equipos, entorno y vestimenta
         this._renderEstresTermicoFrioPagina1(doc, data);
+        // Pág 2: Tabla N° 07 ICL — referencia estática
         doc.addPage();
-        this._renderEstresTermicoFrioPagina2(doc, data);
+        this._renderEstresTermicoFrioPagina2TablaIcl(doc, data);
+        // Pág 3: Tabla N° 06 Tasa Metabólica — referencia estática
+        doc.addPage();
+        this._renderEstresTermicoFrioPagina3TasaMetabolica(doc, data);
+        // Pág 4: Resultados de mediciones, observaciones y firmas
+        doc.addPage();
+        this._renderEstresTermicoFrioPagina4(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
@@ -2586,34 +2594,269 @@ export class CadenasCustodiaPdfService {
     y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2ClipFd(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2ClipFd(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow2ClipFd(doc, y, 'EQUIPO 1 (MARCA / MODELO)', d.equipo1?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo1?.serie ?? '—');
-    y = this._drawRow2ClipFd(doc, y, 'EQUIPO 2 (MARCA / MODELO)', d.equipo2?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo2?.serie ?? '—');
-    y = this._drawRow2ClipFd(doc, y, 'HORA DE INICIO MONITOREO', d.horaInicioMonitoreo, 'HORA DE FIN MONITOREO', d.horaFinMonitoreo);
-    y = this._drawRow1ClipFd(doc, y, 'TASA METABÓLICA (W/m²)', d.tasaMetabolicaWm2);
-    y = this._drawRow1ClipFd(doc, y, 'ICL (Índice de Aislamiento de la Ropa)', d.icl);
-    y = this._drawTituloSeccion(doc, y, 'CONDICIONES DEL AMBIENTE DE TRABAJO');
-    y = this._drawRow2ClipFd(doc, y, 'CONDICIONES ATMOSFÉRICAS', d.condicionesAtmosfericas, 'LUGAR', d.lugarActividad);
-    y = this._drawRow2ClipFd(doc, y, 'CONDICIÓN DEL TECHO', d.condicionTecho, 'CALEFACCIÓN (Tipo / Frecuencia)', `${d.calefaccionTipo} / ${d.calefaccionFrecuencia}`);
-    y = this._drawTituloSeccion(doc, y, 'VESTIMENTA / PRENDAS DE PROTECCIÓN');
-    y = this._drawRow1ClipFd(doc, y, 'DESCRIPCIÓN DE LA PRENDA', d.descripcionPrenda);
-    y = this._drawRow1ClipFd(doc, y, 'PARTES DEL CUERPO NO CUBIERTAS', d.partesNoCubiertas);
-    y = this._drawRow1ClipFd(doc, y, 'PRENDA EXTERIOR (Exterior / Impermeable)', d.prendaExteriorExterior);
-    this._drawPaginaNumero(doc, 1, 2);
+    // ÁREA a la izquierda + HORARIO DE TRABAJO a la derecha (como en la ficha física)
+    y = this._drawRow2ClipFd(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow1ClipFd(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
+    y = this._drawRow2ClipFd(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipo1?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo1?.serie ?? '—');
+    y = this._drawRow2ClipFd(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipo2?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo2?.serie ?? '—');
+    // Bloque HORA DE INICIO / FINALIZACIÓN con CONSIDERACIÓN (Tasa Metabólica + Icl) a la derecha
+    y = this._drawEtFrioHorasConsideracion(doc, y, d);
+    // Sección: DESCRIPCIÓN DEL LUGAR DE TRABAJO
+    y = this._drawTituloSeccionFrio(doc, y, 'DESCRIPCIÓN DEL LUGAR DE TRABAJO', '(si es necesario, use el reverso de esta página para hacer un dibujo del lugar)');
+    y = this._drawRow1ClipFd(doc, y, 'CONDICIONES ATMOSFÉRICAS EXTERNAS', d.condicionesAtmosfericas, 36);
+    y = this._drawLugarCalefaccionFrio(doc, y, d);
+    // Sección: TIPO DE PRENDA
+    y = this._drawTituloSeccionFrio(doc, y, 'TIPO DE PRENDA DE TRAJE UTILIZADA DURANTE EVALUACIÓN', '(Ver Tabla N° 07 de CEN-PY-PR-06-I-01)');
+    y = this._drawRow1ClipFd(doc, y, 'Descripción detallada (indicar material)', d.descripcionPrenda, 36);
+    y = this._drawPrendaIclFrio(doc, y, d);
+    this._drawPaginaNumero(doc, 1, 4);
   }
 
-  private _renderEstresTermicoFrioPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
+  /** Bloque con HORA INICIO / HORA FINALIZACIÓN a la izquierda y CONSIDERACIÓN (Tasa + Icl) a la derecha. */
+  private _drawEtFrioHorasConsideracion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const cellH = 24;
+    const leftW = USABLE_W * 0.35;
+    const rightW = USABLE_W - leftW;
+    // Dos filas de HORA a la izquierda, bloque CONSIDERACIÓN a la derecha
+    const totalH = cellH * 2;
+
+    // Columna izquierda: dos celdas apiladas
+    doc.rect(PAGE.margin, y, leftW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, leftW, 'HORA DE INICIO', d.horaInicioMonitoreo || '—', cellH);
+    doc.rect(PAGE.margin, y + cellH, leftW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y + cellH, leftW, 'HORA DE FINALIZACIÓN', d.horaFinMonitoreo || '—', cellH);
+
+    // Columna derecha: bloque CONSIDERACIÓN con dos sub-celdas
+    const cx = PAGE.margin + leftW;
+    doc.rect(cx, y, rightW, totalH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center' });
+    // Sub-línea divisoria central horizontal
+    const midY = y + totalH / 2;
+    doc.moveTo(cx, midY).lineTo(cx + rightW, midY).stroke(COLORS.border);
+    // Sub-celdas derecha: Tasa metabólica y Icl
+    const halfRW = rightW / 2;
+    doc.moveTo(cx + halfRW, y).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
+    doc.font('Helvetica').fontSize(5.5);
+    doc.text('Tasa metabólica (W/m²)', cx + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(7);
+    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+    doc.font('Helvetica').fontSize(5.5);
+    doc.text('Icl (clo)', cx + halfRW + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(7);
+    doc.text(d.icl || '—', cx + halfRW + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+
+    return y + totalH;
+  }
+
+  /** Título de sección con subtítulo en paréntesis — estilo ficha Estrés Frío. */
+  private _drawTituloSeccionFrio(doc: PDFKit.PDFDocument, y: number, titulo: string, subtitulo: string): number {
+    const h = 22;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text(titulo, PAGE.margin + 4, y + 3, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    doc.font('Helvetica').fontSize(5.5);
+    doc.text(subtitulo, PAGE.margin + 4, y + 12, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    return y + h;
+  }
+
+  /** Fila con LUGAR + checkboxes BAJO TECHO / AL AIRE LIBRE + CALEFACCIÓN Tipo y Frecuencia. */
+  private _drawLugarCalefaccionFrio(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const cellH = 28;
+    const lugarW = USABLE_W * 0.38;
+    const techoW = USABLE_W * 0.25;
+    const calW = USABLE_W - lugarW - techoW;
+
+    // Columna 1: Lugar
+    doc.rect(PAGE.margin, y, lugarW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, lugarW, 'LUGAR DONDE REALIZA LA ACTIVIDAD', d.lugarActividad || '—', cellH);
+
+    // Columna 2: BAJO TECHO / AL AIRE LIBRE
+    const tx = PAGE.margin + lugarW;
+    doc.rect(tx, y, techoW, cellH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    const bajoCk = d.condicionTecho === 'bajo_techo';
+    const aireCk = d.condicionTecho === 'al_aire_libre';
+    const ckSize = 6;
+    const row1Y = y + 5;
+    const row2Y = y + 15;
+    this._drawCheckboxSymbol(doc, tx + 4, row1Y, bajoCk, ckSize);
+    doc.text('BAJO TECHO', tx + 12, row1Y + 0.5, { width: techoW - 16, lineBreak: false });
+    this._drawCheckboxSymbol(doc, tx + 4, row2Y, aireCk, ckSize);
+    doc.text('AL AIRE LIBRE', tx + 12, row2Y + 0.5, { width: techoW - 16, lineBreak: false });
+
+    // Columna 3: CALEFACCIÓN
+    const cx = tx + techoW;
+    doc.rect(cx, y, calW, cellH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('CALEFACCIÓN', cx + 3, y + 3, { width: calW - 6, align: 'center', lineBreak: false });
+    const halfCalH = (cellH - 10) / 2;
+    doc.moveTo(cx, y + 10).lineTo(cx + calW, y + 10).stroke(COLORS.border);
+    doc.moveTo(cx, y + 10 + halfCalH).lineTo(cx + calW, y + 10 + halfCalH).stroke(COLORS.border);
+    doc.font('Helvetica').fontSize(5.5);
+    doc.text(`TIPO: ${d.calefaccionTipo || '—'}`, cx + 3, y + 12, { width: calW - 6, lineBreak: false });
+    doc.text(`FRECUENCIA: ${d.calefaccionFrecuencia || '—'}`, cx + 3, y + 12 + halfCalH, { width: calW - 6, lineBreak: false });
+
+    return y + cellH;
+  }
+
+  /** Fila de ICL + Partes no cubiertas + Prenda exterior. */
+  private _drawPrendaIclFrio(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const cellH = 26;
+    const iclW = USABLE_W * 0.20;
+    const partesW = USABLE_W * 0.42;
+    const prendaW = USABLE_W - iclW - partesW;
+
+    // Código ICL
+    doc.rect(PAGE.margin, y, iclW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin, y, iclW, 'Código para Icl', d.icl || '—', cellH);
+
+    // Partes no cubiertas
+    doc.rect(PAGE.margin + iclW, y, partesW, cellH).stroke(COLORS.border);
+    this._labelValueClip(doc, PAGE.margin + iclW, y, partesW, 'PARTES DEL CUERPO NO CUBIERTAS POR PRENDAS', d.partesNoCubiertas || '—', cellH);
+
+    // Prenda exterior
+    const px = PAGE.margin + iclW + partesW;
+    doc.rect(px, y, prendaW, cellH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('¿Prenda externa diseñada para uso en exterior?', px + 3, y + 3, { width: prendaW - 6, lineBreak: true });
+    const siCk = d.prendaExteriorExterior === 'si';
+    const noCk = d.prendaExteriorExterior === 'no';
+    this._drawCheckboxSymbol(doc, px + 4, y + 14, siCk, 6);
+    doc.font('Helvetica').fontSize(5.5);
+    doc.text('SÍ', px + 12, y + 14.5, { lineBreak: false });
+    this._drawCheckboxSymbol(doc, px + 26, y + 14, noCk, 6);
+    doc.text('NO', px + 34, y + 14.5, { lineBreak: false });
+
+    return y + cellH;
+  }
+
+  /** Página 2: Tabla N° 07 — Icl (conjunto de ropa). */
+  private _renderEstresTermicoFrioPagina2TablaIcl(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y += 4;
+
+    // Título de la tabla
+    const titleH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('Tabla N° 07 DEL CEN-PY-PR-06-I-01', PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    y += titleH;
+
+    const codW = 60;
+    const descW = USABLE_W - codW;
+    const headerH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
+    doc.moveTo(PAGE.margin + codW, y).lineTo(PAGE.margin + codW, y + headerH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('Código para Icl', PAGE.margin + 2, y + 4, { width: codW - 4, align: 'center', lineBreak: false });
+    doc.text('Conjunto de ropa utilizada por el trabajador', PAGE.margin + codW + 2, y + 4, { width: descW - 4, align: 'center', lineBreak: false });
+    y += headerH;
+
+    const ICL_ROWS = [
+      { icl: '0.5',    desc: 'Calzoncillos, camisa de manga corta, pantalones ajustados, calcetines hasta la pantorrilla, zapatos.' },
+      { icl: '0.6',    desc: 'Calzoncillos, camisa, pantalones ajustados, calcetines, zapatos.' },
+      { icl: '0.7',    desc: 'Calzoncillos, overoles, calcetines, zapatos.' },
+      { icl: '0.8',    desc: 'Calzoncillos, camisa, overol, calcetines, zapatos.' },
+      { icl: '0.9',    desc: 'Calzoncillos, camisa, pantalones, bata, calcetines, zapatos.' },
+      { icl: '1.0',    desc: 'Calzoncillos, camiseta, calzoncillos, camisa, overoles, calcetines hasta la pantorrilla, zapatos.' },
+      { icl: '1.1',    desc: 'Calzoncillos, camiseta, camisa, pantalones, chaleco, calcetines, zapatos.' },
+      { icl: '1.3',    desc: 'Calzoncillos, camisa, pantalones, chaqueta, overoles, calcetines, zapatos.' },
+      { icl: '1.4',    desc: 'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, calcetines, zapatos.' },
+      { icl: '1.5',    desc: 'Calzoncillos, camiseta, camisa, pantalones ajustados, overoles aislantes, calcetines hasta la pantorrilla, zapatos.' },
+      { icl: '1.6',    desc: 'Calzoncillos, camiseta, camisa, pantalones, chaqueta, sobrecamisa, gorro, guantes, calcetines, zapatos.' },
+      { icl: '1.9',    desc: 'Calzoncillos, camiseta, camisa, pantalones, chaqueta, sobrecamisa, sobrepantalones, calcetines, Zapatos.' },
+      { icl: '2.0',    desc: 'Calzoncillos, camiseta, camisa, chaqueta, sobrecamisa, sobrepantalones, calcetines, zapatos, sombrero, guantes.' },
+      { icl: '2.2',    desc: 'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, sobrepantalones, sobrechaqueta, calcetines, zapatos.' },
+      { icl: '2.6',    desc: 'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, sobrepantalones, sobrechaqueta, calcetines, zapatos, gorro, guantes.' },
+      { icl: '3 a 4.5', desc: 'Sistemas de vestimenta ártica.' },
+      { icl: '3 a 9',  desc: 'Sacos de dormir.' },
+    ];
+
+    doc.font('Helvetica').fontSize(6.5);
+    for (const row of ICL_ROWS) {
+      const textH = doc.heightOfString(row.desc, { width: descW - 8 });
+      const rowH = Math.max(14, textH + 6);
+      doc.rect(PAGE.margin, y, codW, rowH).stroke(COLORS.border);
+      doc.rect(PAGE.margin + codW, y, descW, rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(row.icl, PAGE.margin + 2, y + rowH / 2 - 4, { width: codW - 4, align: 'center', lineBreak: false });
+      doc.font('Helvetica').fontSize(6.5);
+      doc.text(row.desc, PAGE.margin + codW + 4, y + 4, { width: descW - 8, align: 'justify' });
+      y += rowH;
+    }
+
+    this._drawPaginaNumero(doc, 2, 4);
+  }
+
+  /** Página 3: Tabla N° 06 — Tasa Metabólica. */
+  private _renderEstresTermicoFrioPagina3TasaMetabolica(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y += 4;
+
+    const titleH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('Tabla N° 06 DEL CEN-PY-PR-06-I-01', PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
+    y += titleH;
+
+    const tasaW = 70;
+    const tipoW = USABLE_W - tasaW;
+    const headerH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
+    doc.moveTo(PAGE.margin + tasaW, y).lineTo(PAGE.margin + tasaW, y + headerH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('Tasa Metabólica (W.m-2)', PAGE.margin + 2, y + 4, { width: tasaW - 4, align: 'center', lineBreak: false });
+    doc.text('Tipo de Actividad', PAGE.margin + tasaW + 2, y + 4, { width: tipoW - 4, align: 'center', lineBreak: false });
+    y += headerH;
+
+    const TASA_ROWS = [
+      { valor: '65',  desc: 'Descansando, sentado.' },
+      { valor: '80',  desc: 'Trabajo manual ligero (escritura, mecanografía, dibujo); inspección, montaje o clasificación de materiales muy ligeros.' },
+      { valor: '100', desc: 'Trabajo manual (pequeñas herramientas de banco); trabajo de brazos (conducción del vehículo en condiciones normales, funcionamiento del interruptor de pie o pedal); mecanizado con herramientas de baja potencia; paseo ligero.' },
+      { valor: '140', desc: 'Trabajo de manos y brazos a ritmo moderado; montaje y ensamble de piezas de material ligero.' },
+      { valor: '165', desc: 'Trabajo sostenido de manos y brazos (martillar clavos, limar); trabajar con equipos y herramientas ligeros; trabajo de brazos y piernas (operación todoterreno de camiones, tractores o equipos de construcción).' },
+      { valor: '175', desc: 'Trabajo de brazos y tronco; trabajar con martillo neumático; manipulación intermitente de material moderadamente pesado; empujar o tirar de carros o carretillas de peso ligero; caminar a una velocidad de 4 km/h a 5 km/h; conducción de motos de nieve.' },
+      { valor: '230', desc: 'Trabajo intenso de brazos y tronco; llevar material pesado; palear trabajo con mazo; tala de árboles con motosierra; cortar el césped a mano; excavación; caminar a una velocidad de 5 km/h a 6 km/h 6 km/h; empujar o tirar de carros de mano o carretillas muy cargados; astillado de piezas fundidas; colocación de bloques de hormigón; moto de nieve en terreno pesado.' },
+      { valor: '290', desc: 'Actividad muy intensa a ritmo rápido al máximo; trabajando con un hacha; palear o cavar intensamente; subir escaleras, rampas o escaleras; caminar rápidamente con pequeños pasos; corriendо; caminar a una velocidad superior a 6 km/h; caminando en nieve profunda y suelta.' },
+      { valor: '400', desc: 'Actividad muy intensa sostenida sin interrupciones; Trabajos de emergencia y rescate de alta intensidad.' },
+    ];
+
+    doc.font('Helvetica').fontSize(6.5);
+    for (const row of TASA_ROWS) {
+      const textH = doc.heightOfString(row.desc, { width: tipoW - 8 });
+      const rowH = Math.max(16, textH + 8);
+      doc.rect(PAGE.margin, y, tasaW, rowH).stroke(COLORS.border);
+      doc.rect(PAGE.margin + tasaW, y, tipoW, rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+      doc.text(row.valor, PAGE.margin + 2, y + rowH / 2 - 4, { width: tasaW - 4, align: 'center', lineBreak: false });
+      doc.font('Helvetica').fontSize(6.5);
+      doc.text(row.desc, PAGE.margin + tasaW + 4, y + 4, { width: tipoW - 8, align: 'justify' });
+      y += rowH;
+    }
+
+    this._drawPaginaNumero(doc, 3, 4);
+  }
+
+  /** Página 4: Resultados de mediciones, observaciones y firmas. */
+  private _renderEstresTermicoFrioPagina4(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE ACTIVIDADES REALIZADAS', d.actividadesRealizadas, 32, 48);
     y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES');
     y = this._drawTablaMedicionesEstresTermicoFrio(doc, y, d.mediciones);
-    y = this._drawRow1(doc, y, 'OBSERVACIONES', d.observaciones, 32, 48);
+    y = this._drawRow1(doc, y, 'OBSERVACIONES Y/O COMENTARIOS', d.observaciones, 36, 56);
     y = this._drawFirmasEstresTermicoFrio(doc, y, d, PAGE2_CONTENT_BOTTOM);
-    this._drawPiePagina2(doc, d);
-    this._drawPaginaNumero(doc, 2, 2);
+    this._drawPieFichaCampoFrio(doc);
+    this._drawPaginaNumero(doc, 4, 4);
   }
 
   private _drawTablaMedicionesEstresTermicoFrio(
@@ -2621,9 +2864,17 @@ export class CadenasCustodiaPdfService {
     y: number,
     mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }>,
   ): number {
-    const headers = ['N°', 'ACTIVIDAD', 'TASA METABÓLICA', 'TA (°C)', 'TG (°C)', 'V (m/s)', 'HR (%)'];
-    const widths = [22, USABLE_W - 22 - 52 - 52 - 52 - 52 - 52, 52, 52, 52, 52, 52];
-    const headerH = 18;
+    const headers = [
+      'N°',
+      'ACTIVIDADES',
+      'Código de Tasa Metabólica\n(ver Tabla 6)',
+      'Temperatura del aire\nTA (°C)',
+      'Temperatura de globo\nTG (°C)',
+      'Velocidad del aire\nV (m/s)',
+      'Humedad Relativa\nHR (%)',
+    ];
+    const widths = [22, USABLE_W - 22 - 60 - 50 - 50 - 50 - 50, 60, 50, 50, 50, 50];
+    const headerH = 26;
     const rowH = 18;
     const filasCount = 6;
     const rows = mediciones.length >= filasCount
@@ -2733,6 +2984,27 @@ export class CadenasCustodiaPdfService {
       generadoPor: d.generadoPor,
     };
     return this._drawFirmasTres(doc, y, adaptado, maxBottom);
+  }
+
+  /** Pie de página de la Ficha de Campo - Estrés Térmico por Frío (foto 5). */
+  private _drawPieFichaCampoFrio(doc: PDFKit.PDFDocument): void {
+    const lineH = 8.5;
+    const startY = PAGE.h - PAGE.margin - lineH * 3 - 6;
+    doc.strokeColor('#BBBBBB').lineWidth(0.4);
+    doc.moveTo(PAGE.margin, startY - 3).lineTo(PAGE.margin + USABLE_W, startY - 3).stroke();
+    doc.fillColor(COLORS.muted).font('Helvetica').fontSize(5.5);
+    doc.text(
+      '*Las firmas en el presente registro dan conformidad y veracidad de la actividad evaluada.',
+      PAGE.margin, startY, { width: USABLE_W, lineBreak: false },
+    );
+    doc.text(
+      '**GLOBAL GROUP S.A.C. no se responsabiliza por la omisión de información una vez validado el registro.',
+      PAGE.margin, startY + lineH, { width: USABLE_W, lineBreak: false },
+    );
+    doc.text(
+      '***La firma del colaborador podrá ser exclusiva dependiendo la disponibilidad y accesibilidad a este.',
+      PAGE.margin, startY + lineH * 2, { width: USABLE_W, lineBreak: false },
+    );
   }
 
   private _drawTituloSeccion(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
@@ -4706,57 +4978,105 @@ export class CadenasCustodiaPdfService {
     doc: PDFKit.PDFDocument,
     y: number,
     data: Record<string, string>,
-    maxHeight = 120,
+    maxHeight = 140,
   ): number {
-    const labels: Array<{ key: string; label: string }> = [
+    const leftLabels: Array<{ key: string; label: string }> = [
       { key: 'pesoCarga', label: 'Peso de carga' },
       { key: 'fuerzaInicial', label: 'Fuerza inicial (empuje, arrastre)' },
       { key: 'fuerzaSostenida', label: 'Fuerza sostenida (empuje, arrastre)' },
       { key: 'distanciaRecorrido', label: 'Distancia de recorrido' },
-      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal Hi' },
-      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical Vi' },
-      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal Hf' },
-      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical Vf' },
-      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|' },
+      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal  Hi:' },
+      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical  Vi:' },
+      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal  Hf:' },
+      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical  Vf:' },
+      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|:' },
       { key: 'tipoAgarre', label: 'Tipo de agarre (bueno, regular, malo)' },
+    ];
+    const rightDataLabels: Array<{ key: string; label: string }> = [
       { key: 'frecuencia', label: 'Frecuencia (traslado, empuje, arrastre / min)' },
       { key: 'alturaAgarre', label: 'Altura de agarre (cadera, hombros)' },
       { key: 'anguloAsimetria', label: 'Ángulo de asimetría' },
       { key: 'estaturaPersona', label: 'Estatura de la Persona' },
     ];
-    const half = Math.ceil(labels.length / 2);
-    const leftLabels = labels.slice(0, half);
-    const rightLabels = labels.slice(half);
+
     const colW = USABLE_W / 2;
-    const rowH = Math.max(10, Math.min(12, Math.floor(maxHeight / half)));
-    const totalH = rowH * half;
+    const nLeft = leftLabels.length;
+    const rowH = Math.max(11, Math.min(13, Math.floor(maxHeight / nLeft)));
+    const totalH = rowH * nLeft;
+
+    // Outer border
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    // Vertical divider
     doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+
+    // ── Left column ──
     doc.font('Helvetica').fontSize(4.5);
+    let cy = y;
+    for (const item of leftLabels) {
+      doc.moveTo(PAGE.margin, cy).lineTo(PAGE.margin + colW, cy).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).text(item.label, PAGE.margin + 2, cy + 2, {
+        width: colW * 0.54 - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(String(data[item.key] ?? '').trim() || '—', PAGE.margin + colW * 0.54 + 2, cy + 2, {
+        width: colW * 0.44 - 4,
+        height: rowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      cy += rowH;
+    }
 
-    const drawCol = (items: typeof labels, startX: number) => {
-      let cy = y;
-      for (const item of items) {
-        doc.moveTo(startX, cy).lineTo(startX + colW, cy).stroke(COLORS.border);
-        doc.text(item.label, startX + 2, cy + 2, {
-          width: colW * 0.52 - 4,
-          height: rowH - 3,
-          ellipsis: true,
-          lineBreak: false,
-        });
-        doc.text(String(data[item.key] ?? '').trim() || '—', startX + colW * 0.52 + 2, cy + 2, {
-          width: colW * 0.46 - 4,
-          height: rowH - 3,
-          ellipsis: true,
-          lineBreak: false,
-        });
-        cy += rowH;
-      }
-    };
+    // ── Right column: 4 data rows ──
+    const rx = PAGE.margin + colW;
+    const dataRowH = rowH;
+    let ry = y;
+    doc.font('Helvetica').fontSize(4.5);
+    for (const item of rightDataLabels) {
+      doc.moveTo(rx, ry).lineTo(rx + colW, ry).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).text(item.label, rx + 2, ry + 2, {
+        width: colW * 0.54 - 4,
+        height: dataRowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      doc.text(String(data[item.key] ?? '').trim() || '—', rx + colW * 0.54 + 2, ry + 2, {
+        width: colW * 0.44 - 4,
+        height: dataRowH - 3,
+        ellipsis: true,
+        lineBreak: false,
+      });
+      ry += dataRowH;
+    }
 
-    drawCol(leftLabels, PAGE.margin);
-    drawCol(rightLabels, PAGE.margin + colW);
+    // ── Right column: reference figure (remaining space) ──
+    const figY = ry + 2;
+    const figH = totalH - (ry - y) - 4;
+    const figX = rx + 4;
+    const figW = colW - 8;
+    const figPath = this._figuraManipulacionCargaPath();
+    if (figPath) {
+      try {
+        doc.image(figPath, figX, figY, { width: figW, height: figH, fit: [figW, figH] });
+      } catch { /* imagen no disponible */ }
+    }
+
     return y + totalH;
+  }
+
+  private _figuraManipulacionCargaPath(): string | null {
+    const candidates = [
+      join(process.cwd(), 'assets', 'imagen_ficha_factores_disergonomicos.png'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.png'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.jpg'),
+      join(process.cwd(), '..', 'frontend', 'public', 'images', 'imagen_ficha_factores_disergonomicos.jpeg'),
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) return p;
+    }
+    return null;
   }
 
   private _drawTablaMobiliarioFd(
@@ -4874,7 +5194,7 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, true);
+    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, false, 'PROYECTISTA', 'CLIENTE', 'cliente');
   }
 
   /** Firmas con altura fija para no desbordar la hoja 3. */
@@ -4886,6 +5206,9 @@ export class CadenasCustodiaPdfService {
     fixedBlockH?: number,
     colaboradorNoAplica = false,
     monitoristaNoAplica = false,
+    bloque2Titulo?: string,
+    bloque3Titulo?: string,
+    bloque3Rol?: string,
   ): number {
     const colW = USABLE_W / 3;
     const blockH = fixedBlockH ?? Math.min(95, Math.max(72, maxBottom - y - 4));
@@ -4893,6 +5216,9 @@ export class CadenasCustodiaPdfService {
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const soma = d.firmas.find((f) => f.rol === 'soma');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    const firmaBloque3 = bloque3Rol
+      ? d.firmas.find((f) => f.rol === bloque3Rol)
+      : soma;
 
     const bloques = [
       {
@@ -4902,16 +5228,16 @@ export class CadenasCustodiaPdfService {
         url: colaboradorNoAplica ? undefined : trabajador?.firmaImagenUrl,
       },
       {
-        titulo: 'MONITORISTA',
+        titulo: bloque2Titulo ?? 'MONITORISTA',
         noAplica: monitoristaNoAplica,
         nombre: monitoristaNoAplica ? 'NO APLICA' : (monitorista?.nombre ?? d.monitorista),
         url: monitoristaNoAplica ? undefined : monitorista?.firmaImagenUrl,
       },
       {
-        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        titulo: bloque3Titulo ?? 'JEFE SSOMAC / SUPERVISOR',
         noAplica: false,
-        nombre: soma?.nombre,
-        url: soma?.firmaImagenUrl,
+        nombre: firmaBloque3?.nombre,
+        url: firmaBloque3?.firmaImagenUrl,
       },
     ];
 

@@ -24,44 +24,32 @@ import {
   FACTORES_DISERGONOMICOS,
   respuestasFactoresVacias,
 } from './disergonomicos-factores.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_DISERGONOMICOS = 'F. Disergonómicos';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoDisergonomicosService {
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
   obtenerCatalogo() {
     return { factores: FACTORES_DISERGONOMICOS };
   }
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const anio = new Date().getFullYear();
-    const prefijo = `SM-FD-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo) && c.endsWith(`-${anio}`))
-      .map((c) => {
-        const match = c.match(new RegExp(`^${prefijo}([0-9]+)-${anio}$`));
-        return match ? parseInt(match[1], 10) : NaN;
-      })
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(3, '0')}-${anio}` };
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    agenteId: string,
+  ): Promise<{ codigoCadena: string }> {
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      AGENTE_DISERGONOMICOS,
+    );
+    return { codigoCadena };
   }
 
   async obtenerPrefill(proyectoId: string, dni?: string) {
@@ -84,7 +72,8 @@ export class MonitoreoDisergonomicosService {
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.nombre, AGENTE_DISERGONOMICOS))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente F. Disergonómicos no configurado');
+    if (!agente)
+      throw new NotFoundException('Agente F. Disergonómicos no configurado');
 
     let trabajador: Record<string, string | null> | null = null;
     if (dni?.trim()) {
@@ -123,7 +112,10 @@ export class MonitoreoDisergonomicosService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -152,7 +144,12 @@ export class MonitoreoDisergonomicosService {
           tiempo: '',
         })),
         tareasRepetitivas: {
-          cuello: { extension: '', flexion: '', torsion: '', inclinacionLateral: '' },
+          cuello: {
+            extension: '',
+            flexion: '',
+            torsion: '',
+            inclinacionLateral: '',
+          },
           brazo: { extension: '', flexion: '' },
           muneca: { extension: '', flexion: '', supinacionPronacion: '' },
           esfuerzoMano: { tareaLigera: '', tareaDura: '', casiMaximo: '' },
@@ -166,13 +163,19 @@ export class MonitoreoDisergonomicosService {
     };
   }
 
-  private async resolverEquipoId(proyectoId: string, equipoId?: string): Promise<string> {
+  private async resolverEquipoId(
+    proyectoId: string,
+    equipoId?: string,
+  ): Promise<string> {
     if (equipoId) return equipoId;
     const [asig] = await this.db
       .select({ equipoId: proyectoEquipos.equipoId })
       .from(proyectoEquipos)
       .where(
-        and(eq(proyectoEquipos.proyectoId, proyectoId), isNull(proyectoEquipos.fechaDevolucion)),
+        and(
+          eq(proyectoEquipos.proyectoId, proyectoId),
+          isNull(proyectoEquipos.fechaDevolucion),
+        ),
       )
       .limit(1);
     if (!asig) {
@@ -185,14 +188,18 @@ export class MonitoreoDisergonomicosService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
   }
 
   private validarFirmas(dto: GuardarFichaDisergonomicosDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('DNI y nombre del trabajador son obligatorios.');
+      throw new BadRequestException(
+        'DNI y nombre del trabajador son obligatorios.',
+      );
     }
     if (!dto.areaEvaluado?.trim()) {
       throw new BadRequestException('El área del trabajador es obligatoria.');
@@ -209,15 +216,19 @@ export class MonitoreoDisergonomicosService {
 
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
     if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
+      ).codigoCadena;
     }
 
     const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
@@ -258,7 +269,10 @@ export class MonitoreoDisergonomicosService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)

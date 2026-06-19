@@ -1,13 +1,8 @@
 import {
-
   BadRequestException,
-
   Inject,
-
   Injectable,
-
   NotFoundException,
-
 } from '@nestjs/common';
 
 import { and, eq } from 'drizzle-orm';
@@ -18,9 +13,17 @@ import * as schema from '../../db/schema';
 
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
 
-import { agentesMonitoreo, proyectos, sedesMineras } from '../../db/schema/proyectos';
+import {
+  agentesMonitoreo,
+  proyectos,
+  sedesMineras,
+} from '../../db/schema/proyectos';
 
-import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/equipos';
+import {
+  certificadosCalibracion,
+  equipos,
+  tiposEquipo,
+} from '../../db/schema/equipos';
 
 import { usuarios } from '../../db/schema/auth';
 
@@ -28,99 +31,46 @@ import { DB } from '../../db/tokens';
 
 import { GuardarFichaIluminacionDto } from './dto/guardar-ficha-iluminacion.dto';
 import { guardarImagenGraficoCampoPng } from './firma-image.util';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 import {
-
   catalogoIluminacion,
-
   puestosIluminacionVacios,
-
   resultadosIluminacionVacios,
-
   tiposLuminariaVacios,
-
 } from './iluminacion.constants';
-
-
 
 const AGENTE_ILUMINACION = 'Iluminación';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
-
-
 @Injectable()
-
 export class MonitoreoIluminacionService {
-
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
-
-
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
   obtenerCatalogo() {
-
     return catalogoIluminacion();
-
   }
 
-
-
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
-
-    const [proy] = await this.db
-
-      .select({ codigo: proyectos.codigo })
-
-      .from(proyectos)
-
-      .where(eq(proyectos.id, proyectoId))
-
-      .limit(1);
-
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-
-
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-
-    const prefijo = `IL-${codigoProy}-`;
-
-    const existentes = await this.db
-
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-
-      .from(fichasMonitoreo)
-
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-
-
-    const nums = existentes
-
-      .map((r) => r.codigo)
-
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-
-      .filter((n) => !Number.isNaN(n));
-
-
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
-
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    agenteId: string,
+  ): Promise<{ codigoCadena: string }> {
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      AGENTE_ILUMINACION,
+    );
+    return { codigoCadena };
   }
-
-
 
   async obtenerPrefill(proyectoId: string, usuarioId?: string | null) {
-
     const [row] = await this.db
 
       .select({
-
         proyectoId: proyectos.id,
 
         proyectoCodigo: proyectos.codigo,
@@ -130,7 +80,6 @@ export class MonitoreoIluminacionService {
         sedeId: sedesMineras.id,
 
         sedeNombre: sedesMineras.nombre,
-
       })
 
       .from(proyectos)
@@ -143,8 +92,6 @@ export class MonitoreoIluminacionService {
 
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
-
-
     const [agente] = await this.db
 
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
@@ -155,14 +102,12 @@ export class MonitoreoIluminacionService {
 
       .limit(1);
 
-    if (!agente) throw new NotFoundException('Agente Iluminación no configurado');
-
-
+    if (!agente)
+      throw new NotFoundException('Agente Iluminación no configurado');
 
     let monitorista: { nombre: string } | null = null;
 
     if (usuarioId) {
-
       const [u] = await this.db
 
         .select({ nombres: usuarios.nombres, apellidos: usuarios.apellidos })
@@ -174,19 +119,16 @@ export class MonitoreoIluminacionService {
         .limit(1);
 
       if (u) monitorista = { nombre: `${u.nombres} ${u.apellidos}`.trim() };
-
     }
 
-
-
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+    );
 
     const hoy = new Date().toISOString().slice(0, 10);
 
-
-
     return {
-
       agente,
 
       empresa: EMPRESA_DEFAULT,
@@ -194,13 +136,11 @@ export class MonitoreoIluminacionService {
       catalogo: catalogoIluminacion(),
 
       proyecto: {
-
         id: row.proyectoId,
 
         codigo: row.proyectoCodigo,
 
         nombre: row.proyectoNombre,
-
       },
 
       sede: { id: row.sedeId, nombre: row.sedeNombre },
@@ -212,7 +152,6 @@ export class MonitoreoIluminacionService {
       monitorista,
 
       datosPorDefecto: {
-
         area: '',
 
         zonaEvaluacion: '',
@@ -228,7 +167,6 @@ export class MonitoreoIluminacionService {
         tiposLuminaria: tiposLuminariaVacios(),
 
         descripcionAmbiente: {
-
           pared: '',
 
           ventana: '',
@@ -236,21 +174,14 @@ export class MonitoreoIluminacionService {
           puerta: '',
 
           observaciones: '',
-
         },
 
         graficoReferencialUrl: null,
-
       },
-
     };
-
   }
 
-
-
   private esLuxometro(tipoNombre: string): boolean {
-
     const n = tipoNombre
 
       .toLowerCase()
@@ -260,17 +191,12 @@ export class MonitoreoIluminacionService {
       .replace(/[\u0300-\u036f]/g, '');
 
     return n.includes('lux') || n.includes('ilumin');
-
   }
 
-
-
   async validarEquipo(equipoId: string) {
-
     const [row] = await this.db
 
       .select({
-
         id: equipos.id,
 
         numeroSerie: equipos.numeroSerie,
@@ -282,7 +208,6 @@ export class MonitoreoIluminacionService {
         estadoCalibracion: equipos.estadoCalibracion,
 
         tipoNombre: tiposEquipo.nombre,
-
       })
 
       .from(equipos)
@@ -293,48 +218,35 @@ export class MonitoreoIluminacionService {
 
       .limit(1);
 
-
-
     if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
 
     if (!this.esLuxometro(row.tipoNombre)) {
-
-      throw new BadRequestException(`El equipo ${row.numeroSerie} no es un luxómetro.`);
-
+      throw new BadRequestException(
+        `El equipo ${row.numeroSerie} no es un luxómetro.`,
+      );
     }
-
-
 
     const [cert] = await this.db
 
       .select({
-
         numeroCertificado: certificadosCalibracion.numeroCertificado,
 
         fechaVencimiento: certificadosCalibracion.fechaVencimiento,
-
       })
 
       .from(certificadosCalibracion)
 
       .where(
-
         and(
-
           eq(certificadosCalibracion.equipoId, equipoId),
 
           eq(certificadosCalibracion.vigente, true),
-
         ),
-
       )
 
       .limit(1);
 
-
-
     return {
-
       id: row.id,
 
       numeroSerie: row.numeroSerie,
@@ -348,73 +260,57 @@ export class MonitoreoIluminacionService {
       estadoCalibracion: row.estadoCalibracion,
 
       certificadoVigente: cert ?? null,
-
     };
-
   }
-
-
 
   private validarHoras(horaInicio: string, horaFin: string) {
-
     if (horaFin <= horaInicio) {
-
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
-
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
-
   }
 
-
-
   private validarFirmas(dto: GuardarFichaIluminacionDto) {
-
     this.validarHoras(dto.horaInicio, dto.horaFin);
 
     if (!dto.equipoId) {
-
-      throw new BadRequestException('Debe registrar el luxómetro por número de serie.');
-
+      throw new BadRequestException(
+        'Debe registrar el luxómetro por número de serie.',
+      );
     }
 
     const area = String(dto.datosAgente?.['area'] ?? '').trim();
 
-    const zona = (dto.puntoMonitoreo ?? String(dto.datosAgente?.['zonaEvaluacion'] ?? '')).trim();
+    const zona = (
+      dto.puntoMonitoreo ?? String(dto.datosAgente?.['zonaEvaluacion'] ?? '')
+    ).trim();
 
     if (!area) throw new BadRequestException('El área es obligatoria.');
 
-    if (!zona) throw new BadRequestException('La zona de evaluación es obligatoria.');
-
+    if (!zona)
+      throw new BadRequestException('La zona de evaluación es obligatoria.');
   }
-
-
 
   async guardar(dto: GuardarFichaIluminacionDto, usuarioId?: string | null) {
     const estricto = dto.accion === 'firmas';
 
     if (estricto) this.validarFirmas(dto);
-
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
-
-
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     if (dto.equipoId) await this.validarEquipo(dto.equipoId);
 
-
-
     let codigoCadena =
-
       dto.codigoCadena?.trim() ||
-
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
 
     if (codigoCadena.length > 30) {
-
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
-
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
+      ).codigoCadena;
     }
-
-
 
     const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
 
@@ -426,74 +322,67 @@ export class MonitoreoIluminacionService {
 
     delete datosAgente['graficoReferencialNotas'];
 
+    const resultados = datosAgente['resultados'] as
+      | Array<{ max?: string; min?: string; avg?: string }>
+      | undefined;
 
+    const valoresMax = resultados
+      ?.map((r) => parseFloat(String(r.max ?? '')))
+      .filter((n) => !Number.isNaN(n));
 
-    const resultados = datosAgente['resultados'] as Array<{ max?: string; min?: string; avg?: string }> | undefined;
+    const valoresMin = resultados
+      ?.map((r) => parseFloat(String(r.min ?? '')))
+      .filter((n) => !Number.isNaN(n));
 
-    const valoresMax = resultados?.map((r) => parseFloat(String(r.max ?? ''))).filter((n) => !Number.isNaN(n));
+    const valoresAvg = resultados
+      ?.map((r) => parseFloat(String(r.avg ?? '')))
+      .filter((n) => !Number.isNaN(n));
 
-    const valoresMin = resultados?.map((r) => parseFloat(String(r.min ?? ''))).filter((n) => !Number.isNaN(n));
+    const valorMin =
+      dto.valorMin ??
+      (valoresMin?.length ? Math.min(...valoresMin) : undefined);
 
-    const valoresAvg = resultados?.map((r) => parseFloat(String(r.avg ?? ''))).filter((n) => !Number.isNaN(n));
-
-
-
-    const valorMin = dto.valorMin ?? (valoresMin?.length ? Math.min(...valoresMin) : undefined);
-
-    const valorMax = dto.valorMax ?? (valoresMax?.length ? Math.max(...valoresMax) : undefined);
+    const valorMax =
+      dto.valorMax ??
+      (valoresMax?.length ? Math.max(...valoresMax) : undefined);
 
     const valorTwa =
-
       dto.valorTwa ??
-
       (valoresAvg?.length
-
         ? valoresAvg.reduce((a, b) => a + b, 0) / valoresAvg.length
-
         : undefined);
-
-
 
     const lmpFromDatos = datosAgente['lmp'];
 
     const limiteNum =
-
       dto.limitePermisible ??
-
       (typeof lmpFromDatos === 'number'
-
         ? lmpFromDatos
-
         : typeof lmpFromDatos === 'string'
-
           ? Number(lmpFromDatos)
-
           : undefined);
-
-
 
     let superaLimite = dto.superaLimite ?? false;
 
     const valorRef = valorTwa ?? valorMax;
 
-    if (limiteNum != null && !Number.isNaN(limiteNum) && valorRef != null && valorRef < limiteNum) {
-
+    if (
+      limiteNum != null &&
+      !Number.isNaN(limiteNum) &&
+      valorRef != null &&
+      valorRef < limiteNum
+    ) {
       superaLimite = true;
-
     }
 
-
-
     const zona =
-
-      (dto.puntoMonitoreo ?? String(datosAgente['zonaEvaluacion'] ?? '')).trim() || null;
+      (
+        dto.puntoMonitoreo ?? String(datosAgente['zonaEvaluacion'] ?? '')
+      ).trim() || null;
 
     const area = String(datosAgente['area'] ?? '').trim() || null;
 
-
-
     const valores = {
-
       proyectoId: dto.proyectoId,
 
       personalId: null,
@@ -528,11 +417,15 @@ export class MonitoreoIluminacionService {
 
       valorPico: dto.valorPico?.toString() ?? null,
 
-      valorTwa: valorTwa != null ? String(Math.round(valorTwa * 10) / 10) : null,
+      valorTwa:
+        valorTwa != null ? String(Math.round(valorTwa * 10) / 10) : null,
 
       unidad: 'lux',
 
-      limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
+      limitePermisible:
+        limiteNum != null && !Number.isNaN(limiteNum)
+          ? String(limiteNum)
+          : null,
 
       superaLimite,
 
@@ -543,15 +436,11 @@ export class MonitoreoIluminacionService {
       estado: 'borrador' as const,
 
       updatedAt: new Date().toISOString(),
-
     };
-
-
 
     let fichaId = dto.fichaId;
 
     if (fichaId) {
-
       const [existente] = await this.db
 
         .select({ id: fichasMonitoreo.id })
@@ -564,14 +453,15 @@ export class MonitoreoIluminacionService {
 
       if (!existente) throw new NotFoundException('Ficha no encontrada');
 
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
-
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
-
       if (!dto.equipoId) {
-
-        throw new BadRequestException('Debe registrar el luxómetro para crear la ficha.');
-
+        throw new BadRequestException(
+          'Debe registrar el luxómetro para crear la ficha.',
+        );
       }
 
       const [nueva] = await this.db
@@ -579,7 +469,6 @@ export class MonitoreoIluminacionService {
         .insert(fichasMonitoreo)
 
         .values({
-
           ...valores,
 
           equipoId: dto.equipoId,
@@ -587,59 +476,48 @@ export class MonitoreoIluminacionService {
           creadoPor: usuarioId ?? null,
 
           pendienteOffline: false,
-
         })
 
         .returning({ id: fichasMonitoreo.id });
 
       fichaId = nueva.id;
-
     }
-
-
 
     let graficoReferencialUrl: string | null | undefined;
 
     if (graficoImagenRaw === null) {
-
       graficoReferencialUrl = null;
-
     } else if (
-
       typeof graficoImagenRaw === 'string' &&
-
       /^data:image\/png;base64,/i.test(graficoImagenRaw)
-
     ) {
-
-      graficoReferencialUrl = guardarImagenGraficoCampoPng(graficoImagenRaw, fichaId);
-
-    } else if (typeof graficoUrlEnviada === 'string' && graficoUrlEnviada.startsWith('/uploads/')) {
-
+      graficoReferencialUrl = guardarImagenGraficoCampoPng(
+        graficoImagenRaw,
+        fichaId,
+      );
+    } else if (
+      typeof graficoUrlEnviada === 'string' &&
+      graficoUrlEnviada.startsWith('/uploads/')
+    ) {
       graficoReferencialUrl = graficoUrlEnviada;
-
     }
 
-
-
     if (graficoReferencialUrl !== undefined) {
-
       const datosActualizados = { ...datosAgente, graficoReferencialUrl };
 
       await this.db
 
         .update(fichasMonitoreo)
 
-        .set({ datosAgente: datosActualizados, updatedAt: new Date().toISOString() })
+        .set({
+          datosAgente: datosActualizados,
+          updatedAt: new Date().toISOString(),
+        })
 
         .where(eq(fichasMonitoreo.id, fichaId));
-
     }
 
-
-
     return {
-
       fichaId,
 
       codigoCadena,
@@ -647,11 +525,6 @@ export class MonitoreoIluminacionService {
       siguientePaso: estricto ? 'firmas' : 'borrador',
 
       ...(graficoReferencialUrl !== undefined ? { graficoReferencialUrl } : {}),
-
     };
-
   }
-
 }
-
-

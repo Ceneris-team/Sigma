@@ -1,7 +1,7 @@
 import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
 
 const OPERATIVIDADES = ['operativo', 'inoperativo', 'en_mantenimiento'] as const;
-const UBICACIONES    = ['en_oficina', 'asignado_proyecto', 'en_mantenimiento', 'extraviado'] as const;
+const UBICACIONES    = ['OFICINA', 'LABORATORIO', 'ALMACEN', 'PLANTA', 'CAMPO', 'CLIENTE', 'REMOTO'] as const;
 
 export class ActualizarEstadoDto {
   @IsOptional()

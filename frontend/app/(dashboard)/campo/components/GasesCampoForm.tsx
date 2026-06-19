@@ -7,9 +7,9 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { EquipoSelector } from './EquipoSelector';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -28,17 +28,6 @@ interface Proyecto {
 interface Agente {
   id: string;
   nombre: string;
-}
-
-interface EquipoSerie {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipo: string;
-  categoria: string;
-  estadoCalibracion: string;
-  asignadoAlProyecto?: boolean;
 }
 
 interface FilaAgente {
@@ -119,16 +108,11 @@ export function GasesCampoForm() {
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaEquipo, setMarcaEquipo] = useState('');
-  const [modeloEquipo, setModeloEquipo] = useState('');
-  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
-  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
 
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
@@ -227,31 +211,25 @@ export function GasesCampoForm() {
     }
   }, [limpiarTrabajador, agenteSlug]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -281,62 +259,6 @@ export function GasesCampoForm() {
       }
     })();
   }, [proyectoIdParam, cargarPrefill, esCov]);
-
-  const limpiarEquipo = useCallback(() => {
-    setEquipoId('');
-    setMarcaEquipo('');
-    setModeloEquipo('');
-    setEstadoCalEquipo('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorEquipo('');
-        limpiarEquipo();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorEquipo('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoEquipo(true);
-      setErrorEquipo('');
-      try {
-        const eq = await apiFetch<EquipoSerie>(
-          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`,
-        );
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorEquipo(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaEquipo(eq.marca ?? '');
-        setModeloEquipo(eq.modelo ?? '');
-        setEstadoCalEquipo(eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          const avisos: string[] = [];
-          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-          setErrorEquipo(avisos.join(' ') || '');
-          setEquipoId(cached.id);
-          setMarcaEquipo(cached.marca ?? '');
-          setModeloEquipo(cached.modelo ?? '');
-          setEstadoCalEquipo(cached.estadoCalibracion);
-        } else {
-          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarEquipo();
-        }
-      } finally {
-        setBuscandoEquipo(false);
-      }
-    },
-    [proyectoId, limpiarEquipo],
-  );
 
   const actualizarFilaAgente = (idx: number, campo: keyof FilaAgente, valor: string) => {
     setFilasAgentes((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
@@ -542,19 +464,19 @@ export function GasesCampoForm() {
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
           </div>
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
-            <input readOnly value={nombre} className={inputReadonly} />
+            <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
+            <input readOnly value={dni} className={inputReadonly} />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Puesto</label>
@@ -585,22 +507,17 @@ export function GasesCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo y medición</h2>
-        <SerieBuscador
-          titulo="Equipo (marca / modelo) — N° serie"
+        <EquipoSelector
+          titulo="Detector de gases"
           requerido
-          serie={serieEquipo}
-          marca={marcaEquipo}
-          modelo={modeloEquipo}
-          estadoCal={estadoCalEquipo}
-          validando={buscandoEquipo}
+          proyectoId={proyectoId}
+          filtroTipo="gas"
+          value={equipoId}
           error={errorEquipo}
-          onSerieChange={(v) => {
-            setSerieEquipo(v);
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
+            setSerieEquipo(eq?.numeroSerie ?? '');
             setErrorEquipo('');
-            limpiarEquipo();
-          }}
-          onBlur={() => {
-            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}
         />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

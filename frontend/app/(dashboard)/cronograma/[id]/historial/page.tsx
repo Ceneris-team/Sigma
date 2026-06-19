@@ -16,7 +16,6 @@ import {
   IconUser,
   IconCalendar,
   IconArrowsExchange,
-  IconCheck,
   IconRefresh,
 } from '@tabler/icons-react';
 import {
@@ -72,8 +71,8 @@ function tryParseJson(s: string | null) {
 
 interface DetalleItemProps {
   label: string;
-  anterior: any;
-  nuevo: any;
+  anterior: string | null;
+  nuevo: string | null;
 }
 
 function DetalleItem({ label, anterior, nuevo }: DetalleItemProps) {
@@ -148,7 +147,7 @@ function Item({ item, defaultOpen = false }: ItemProps) {
         </div>
         {item.motivo && (
           <p className="mt-1.5 text-[11.5px] text-gray-500 dark:text-[#5a7a95] italic">
-            "{item.motivo}"
+            &quot;{item.motivo}&quot;
           </p>
         )}
         <div className="mt-1 flex items-center gap-2 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
@@ -174,9 +173,9 @@ function Item({ item, defaultOpen = false }: ItemProps) {
                 Foto del cronograma original ({item.snapshotOriginal.bloques.length} bloque(s))
               </p>
               <ul className="text-[11px] text-gray-600 dark:text-[#5a7a95] space-y-0.5">
-                {item.snapshotOriginal.bloques.map((b: any, i: number) => (
+                {item.snapshotOriginal.bloques.map((b: Record<string, unknown>, i: number) => (
                   <li key={i}>
-                    {b.tipoBloque ?? b.tipo_bloque}: {fmtFecha(b.fechaInicio)} → {fmtFecha(b.fechaFin)}
+                    {(b.tipoBloque as string) ?? (b.tipo_bloque as string)}: {fmtFecha(b.fechaInicio as string)} → {fmtFecha(b.fechaFin as string)}
                   </li>
                 ))}
               </ul>
@@ -224,6 +223,7 @@ export default function HistorialProyectoPage({
   }, [proyectoId, limit, page, tipoFiltro]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void cargar(1, tipoFiltro);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipoFiltro, proyectoId]);

@@ -14,12 +14,17 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { certificadosCalibracion, equipos, tiposEquipo } from '../../db/schema/equipos';
+import {
+  certificadosCalibracion,
+  equipos,
+  tiposEquipo,
+} from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const EMPRESA_GASES = 'San Martin Contratistas Generales';
 
@@ -29,31 +34,22 @@ function esAgenteCov(slug?: string): boolean {
 
 @Injectable()
 export class MonitoreoGasesService {
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `CG-${codigoProy}-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    agenteId: string,
+    agenteNombre: string,
+  ): Promise<{ codigoCadena: string }> {
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      agenteNombre,
+    );
+    return { codigoCadena };
   }
 
   private async resolverAgenteGasesCov(agenteSlug?: string) {
@@ -72,7 +68,10 @@ export class MonitoreoGasesService {
       .from(agentesMonitoreo)
       .where(
         cov
-          ? or(ilike(agentesMonitoreo.nombre, '%cov%'), ilike(agentesMonitoreo.nombre, '%voc%'))
+          ? or(
+              ilike(agentesMonitoreo.nombre, '%cov%'),
+              ilike(agentesMonitoreo.nombre, '%voc%'),
+            )
           : ilike(agentesMonitoreo.nombre, '%gas%'),
       )
       .limit(1);
@@ -153,7 +152,11 @@ export class MonitoreoGasesService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+      agente.nombre,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -240,22 +243,30 @@ export class MonitoreoGasesService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
   }
 
   private validarFirmas(dto: GuardarFichaGasesDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
-    const monIni = String(dto.datosAgente?.['horaMonitoreoInicio'] ?? '').trim();
+    const monIni = String(
+      dto.datosAgente?.['horaMonitoreoInicio'] ?? '',
+    ).trim();
     const monFin = String(dto.datosAgente?.['horaMonitoreoFin'] ?? '').trim();
     if (monIni && monFin && monFin <= monIni) {
-      throw new BadRequestException('La hora de fin de monitoreo debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin de monitoreo debe ser posterior a la de inicio.',
+      );
     }
     if (!dto.equipoId) {
       throw new BadRequestException('Debe registrar el detector de gases.');
     }
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('DNI y nombre del trabajador son obligatorios.');
+      throw new BadRequestException(
+        'DNI y nombre del trabajador son obligatorios.',
+      );
     }
   }
 
@@ -269,17 +280,36 @@ export class MonitoreoGasesService {
 
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     if (dto.equipoId) {
       await this.validarEquipo(dto.equipoId);
     }
 
+    const [agenteRow] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, dto.agenteId))
+      .limit(1);
+
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (
+        await this.generarCodigoEvaluacion(
+          dto.proyectoId,
+          dto.agenteId,
+          agenteRow?.nombre ?? '',
+        )
+      ).codigoCadena;
     if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(
+          dto.proyectoId,
+          dto.agenteId,
+          agenteRow?.nombre ?? '',
+        )
+      ).codigoCadena;
     }
 
     const datosAgente = { ...dto.datosAgente };
@@ -320,10 +350,15 @@ export class MonitoreoGasesService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       if (!dto.equipoId) {
-        throw new BadRequestException('Debe registrar el detector de gases para crear la ficha.');
+        throw new BadRequestException(
+          'Debe registrar el detector de gases para crear la ficha.',
+        );
       }
       const [nueva] = await this.db
         .insert(fichasMonitoreo)

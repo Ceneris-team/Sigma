@@ -63,7 +63,7 @@ export interface HistorialItem {
   estadoNuevo: string | null;
   fechaInicioAnterior: string | null;
   fechaFinAnterior: string | null;
-  snapshotOriginal: { bloques: any[]; dias: any[] } | null;
+  snapshotOriginal: { bloques: Record<string, unknown>[]; dias: Record<string, unknown>[] } | null;
   registradoPor: string | null;
   registradoPorUsuario: {
     id: string;
@@ -127,7 +127,7 @@ interface FetchOptions {
 
 async function unwrap<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    let body: any = null;
+    let body: Record<string, unknown> | null = null;
     try {
       body = await res.json();
     } catch {
@@ -135,9 +135,9 @@ async function unwrap<T>(res: Response): Promise<T> {
     }
     if (res.status === 409 && body?.conflictos) {
       throw new ConflictoReprogramacionError(
-        body.message ?? 'Conflicto de reprogramación',
-        body.conflictos,
-        body.motivo_registrado ?? '',
+        (body.message as string | undefined) ?? 'Conflicto de reprogramación',
+        body.conflictos as ConflictosReprogramacion,
+        (body.motivo_registrado as string | undefined) ?? '',
       );
     }
     const msg = (body?.message as string | string[] | undefined) ?? `Error ${res.status}`;
@@ -169,7 +169,7 @@ export async function cambiarEstadoProyecto(
   proyectoId: string,
   dto: ChangeEstadoDto,
   opts: FetchOptions = {},
-): Promise<any> {
+): Promise<Record<string, unknown>> {
   const res = await fetch(`${API}/proyectos/${proyectoId}/estado`, {
     method: 'PATCH',
     credentials: 'include',
@@ -177,7 +177,7 @@ export async function cambiarEstadoProyecto(
     body: JSON.stringify(dto),
     signal: opts.signal,
   });
-  return unwrap<any>(res);
+  return unwrap<Record<string, unknown>>(res);
 }
 
 export async function previewReprogramacion(
@@ -202,7 +202,7 @@ export async function reprogramarProyecto(
   proyectoId: string,
   dto: ReprogramarConMotivoDto,
   opts: FetchOptions = {},
-): Promise<any> {
+): Promise<Record<string, unknown>> {
   const res = await fetch(`${API}/cronograma/proyectos/${proyectoId}/bloques`, {
     method: 'PATCH',
     credentials: 'include',
@@ -210,7 +210,7 @@ export async function reprogramarProyecto(
     body: JSON.stringify(dto),
     signal: opts.signal,
   });
-  return unwrap<any>(res);
+  return unwrap<Record<string, unknown>>(res);
 }
 
 export const ESTADO_LABEL: Record<EstadoProyecto, string> = {

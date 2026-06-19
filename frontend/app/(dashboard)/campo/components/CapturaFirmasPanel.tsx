@@ -70,9 +70,9 @@ export function CapturaFirmasPanel({
   const [guardando, setGuardando] = useState(false);
   const [firmaTrabajador, setFirmaTrabajador] = useState<string | null>(null);
   const [firmaMonitorista, setFirmaMonitorista] = useState<string | null>(null);
-  const [firmaSoma, setFirmaSoma] = useState<string | null>(null);
-  const [nombreSoma, setNombreSoma] = useState('');
+  const [firmaCliente, setFirmaCliente] = useState<string | null>(null);
   const [nombreMonitorista, setNombreMonitorista] = useState('');
+  const [nombreCliente, setNombreCliente] = useState('');
   const [monitoristaPersonalId, setMonitoristaPersonalId] = useState('');
 
   const cargar = useCallback(async () => {
@@ -81,29 +81,27 @@ export function CapturaFirmasPanel({
     try {
       const data = await apiFetch<ContextoFirmas>(`/monitoreo/fichas/${fichaId}/firmas/contexto`);
       setContexto(data);
-      const soma = data.firmas.find((f) => f.rolFirmante === 'soma');
       const mon = data.firmas.find((f) => f.rolFirmante === 'monitorista');
-      const somaOk = soma?.estadoFirma === 'capturada' && !!soma?.firmaImagenUrl;
+      const clienteFirma = data.firmas.find((f) => f.rolFirmante === 'cliente');
       const monOk = mon?.estadoFirma === 'capturada' && !!mon?.firmaImagenUrl;
-      setNombreSoma(somaOk ? (soma?.nombreFirmante ?? '') : '');
+      const clienteOk = clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma?.firmaImagenUrl;
 
+      setNombreCliente(clienteOk ? (clienteFirma?.nombreFirmante ?? '') : '');
+
+      // Solo pre-poblar monitorista si ya está asignado en la ficha (no auto-seleccionar)
+      const pid = data.ficha.monitoristaPersonalId ?? '';
       const listaMon = data.monitoristasProyecto ?? [];
-      let pid = data.ficha.monitoristaPersonalId ?? '';
-      if (!pid && data.ficha.dniEvaluado) {
-        const evaluadoMon = listaMon.find((m) => m.dni === data.ficha.dniEvaluado);
-        if (evaluadoMon) pid = evaluadoMon.personalId;
-      }
-      if (!pid && listaMon.length === 1) pid = listaMon[0].personalId;
       const seleccionado = listaMon.find((m) => m.personalId === pid);
       setMonitoristaPersonalId(pid);
       setNombreMonitorista(
         monOk
           ? (mon?.nombreFirmante ?? '')
-          : (seleccionado?.nombreCompleto ?? data.ficha.monitoristaNombre ?? ''),
+          : (seleccionado?.nombreCompleto ?? ''),
       );
+
       setFirmaTrabajador(null);
       setFirmaMonitorista(null);
-      setFirmaSoma(null);
+      setFirmaCliente(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'No se pudo cargar la ficha');
     } finally {
@@ -118,46 +116,45 @@ export function CapturaFirmasPanel({
     return () => window.clearTimeout(timer);
   }, [cargar]);
 
-  const requiereMonitorista = contexto?.ficha.requiereFirmaMonitorista ?? false;
   const esColaboradorNoAplica =
     contexto?.ficha.plantillaFichaCampo === 'sonometria' ||
     Boolean(contexto?.ficha.colaboradorNoAplica);
 
   const trabajador = contexto?.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado');
   const monitorista = contexto?.firmas.find((f) => f.rolFirmante === 'monitorista');
-  const soma = contexto?.firmas.find((f) => f.rolFirmante === 'soma');
+  const clienteFirma = contexto?.firmas.find((f) => f.rolFirmante === 'cliente');
 
   const trabajadorCapturada =
     trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
   const monitoristaCapturada =
     monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
-  const somaCapturada = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
+  const clienteCapturada =
+    clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma.firmaImagenUrl;
 
   const necesitaTrabajador = !esColaboradorNoAplica && !trabajadorCapturada;
-  const necesitaMonitorista = requiereMonitorista && !monitoristaCapturada;
-  const necesitaSoma = !somaCapturada;
+  const necesitaMonitorista = !monitoristaCapturada;
+  const necesitaCliente = !clienteCapturada;
 
   const puedeGuardar =
     (necesitaTrabajador ? !!firmaTrabajador : true) &&
     (necesitaMonitorista ? !!firmaMonitorista : true) &&
-    (necesitaSoma ? !!firmaSoma : true) &&
-    (necesitaTrabajador || necesitaMonitorista || necesitaSoma);
+    (necesitaCliente ? !!firmaCliente : true) &&
+    (necesitaTrabajador || necesitaMonitorista || necesitaCliente);
 
   const firmasCompletas = (data: ContextoFirmas) => {
     const tOk =
       data.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado')?.estadoFirma === 'capturada' &&
       !!data.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado')?.firmaImagenUrl;
-    const sOk =
-      data.firmas.find((f) => f.rolFirmante === 'soma')?.estadoFirma === 'capturada' &&
-      !!data.firmas.find((f) => f.rolFirmante === 'soma')?.firmaImagenUrl;
-    const mOk = !data.ficha.requiereFirmaMonitorista
-      ? true
-      : data.firmas.find((f) => f.rolFirmante === 'monitorista')?.estadoFirma === 'capturada' &&
-        !!data.firmas.find((f) => f.rolFirmante === 'monitorista')?.firmaImagenUrl;
+    const mOk =
+      data.firmas.find((f) => f.rolFirmante === 'monitorista')?.estadoFirma === 'capturada' &&
+      !!data.firmas.find((f) => f.rolFirmante === 'monitorista')?.firmaImagenUrl;
+    const cOk =
+      data.firmas.find((f) => f.rolFirmante === 'cliente')?.estadoFirma === 'capturada' &&
+      !!data.firmas.find((f) => f.rolFirmante === 'cliente')?.firmaImagenUrl;
     const sinColaborador =
       data.ficha.plantillaFichaCampo === 'sonometria' || Boolean(data.ficha.colaboradorNoAplica);
-    if (sinColaborador) return sOk && mOk;
-    return tOk && sOk && mOk;
+    if (sinColaborador) return mOk && cOk;
+    return tOk && mOk && cOk;
   };
 
   const guardarFirmas = async () => {
@@ -194,11 +191,11 @@ export function CapturaFirmasPanel({
         nombreFirmante: nombreMonitorista.trim() || undefined,
       });
     }
-    if (necesitaSoma && firmaSoma) {
+    if (necesitaCliente && firmaCliente) {
       firmas.push({
-        rolFirmante: 'soma',
-        imagenBase64: firmaSoma,
-        nombreFirmante: nombreSoma.trim() || undefined,
+        rolFirmante: 'cliente',
+        imagenBase64: firmaCliente,
+        nombreFirmante: nombreCliente.trim() || undefined,
       });
     }
     setGuardando(true);
@@ -217,7 +214,7 @@ export function CapturaFirmasPanel({
       setContexto(actualizado);
       setFirmaTrabajador(null);
       setFirmaMonitorista(null);
-      setFirmaSoma(null);
+      setFirmaCliente(null);
       onActualizado?.();
       if (firmasCompletas(actualizado)) onCompletado?.();
     } catch (e) {
@@ -234,8 +231,8 @@ export function CapturaFirmasPanel({
       await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/pendiente`, {
         method: 'POST',
         body: {
-          nombreSoma: nombreSoma.trim() || undefined,
           nombreMonitorista: nombreMonitorista.trim() || undefined,
+          nombreCliente: nombreCliente.trim() || undefined,
         },
       });
       onCompletado?.();
@@ -253,11 +250,10 @@ export function CapturaFirmasPanel({
     return <p className="text-sm text-red-600">{error ?? 'Ficha no encontrada'}</p>;
   }
 
-  const gridCols = requiereMonitorista ? 'md:grid-cols-3' : 'md:grid-cols-2';
   const todasCapturadas =
     (esColaboradorNoAplica || trabajadorCapturada) &&
-    somaCapturada &&
-    (!requiereMonitorista || monitoristaCapturada);
+    monitoristaCapturada &&
+    clienteCapturada;
 
   const inputNombreCls =
     'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white';
@@ -271,32 +267,34 @@ export function CapturaFirmasPanel({
           {error}
         </div>
       )}
-      {requiereMonitorista &&
-        (contexto.monitoristasProyecto?.length ?? 0) > 0 &&
-        !monitoristaCapturada && (
-          <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
-            Monitorista del proyecto (Reportes de Campo)
-            <select
-              value={monitoristaPersonalId}
-              onChange={(e) => {
-                const id = e.target.value;
-                setMonitoristaPersonalId(id);
-                const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
-                if (m) setNombreMonitorista(m.nombreCompleto);
-              }}
-              className={inputNombreCls}
-            >
-              <option value="">Seleccione monitorista…</option>
-              {contexto.monitoristasProyecto!.map((m) => (
-                <option key={m.personalId} value={m.personalId}>
-                  {m.nombreCompleto}
-                  {m.dni ? ` · DNI ${m.dni}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      <div className={`grid grid-cols-1 ${gridCols} gap-5 mb-6`}>
+
+      {/* Selector de monitorista — visible cuando no está capturada y hay lista */}
+      {(contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
+        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
+          Monitorista del proyecto (Reportes de Campo)
+          <select
+            value={monitoristaPersonalId}
+            onChange={(e) => {
+              const id = e.target.value;
+              setMonitoristaPersonalId(id);
+              const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
+              setNombreMonitorista(m?.nombreCompleto ?? '');
+            }}
+            className={inputNombreCls}
+          >
+            <option value="">Seleccione monitorista…</option>
+            {contexto.monitoristasProyecto!.map((m) => (
+              <option key={m.personalId} value={m.personalId}>
+                {m.nombreCompleto}
+                {m.dni ? ` · DNI ${m.dni}` : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+        {/* ── 1. COLABORADOR ── */}
         <div className="flex flex-col h-full min-h-[320px]">
           {esColaboradorNoAplica ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-slate-900/30 p-4 min-h-[320px] justify-center">
@@ -351,76 +349,30 @@ export function CapturaFirmasPanel({
           )}
         </div>
 
-        {requiereMonitorista && (
-          <div className="flex flex-col h-full min-h-[320px]">
-            {monitoristaCapturada && monitorista?.firmaImagenUrl ? (
-              <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
-                <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                  ✓ Monitorista — Capturada
-                </p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={urlFirma(monitorista.firmaImagenUrl) ?? ''}
-                  alt="Firma monitorista"
-                  className="max-h-32 mx-auto border border-gray-200 rounded bg-white flex-1 object-contain"
-                />
-                <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
-                  Apellidos y nombres: {monitorista.nombreFirmante || '—'}
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex-1">
-                  <SignaturePad
-                    label="Firma: Monitorista"
-                    value={firmaMonitorista}
-                    onChange={setFirmaMonitorista}
-                    disabled={guardando}
-                  />
-                </div>
-                <label className={`block text-xs text-gray-500 dark:text-gray-400 ${pieFirmaCls}`}>
-                  Apellidos y nombres:
-                  <input
-                    type="text"
-                    value={nombreMonitorista}
-                    onChange={(e) => setNombreMonitorista(e.target.value)}
-                    placeholder="Responsable Monitorista"
-                    readOnly={(contexto.monitoristasProyecto?.length ?? 0) > 0}
-                    className={
-                      (contexto.monitoristasProyecto?.length ?? 0) > 0
-                        ? inputNombreReadonlyCls
-                        : inputNombreCls
-                    }
-                  />
-                </label>
-              </>
-            )}
-          </div>
-        )}
-
+        {/* ── 2. MONITORISTA / PROYECTISTA ── */}
         <div className="flex flex-col h-full min-h-[320px]">
-          {somaCapturada && soma?.firmaImagenUrl ? (
+          {monitoristaCapturada && monitorista?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                ✓ Jefe SSOMAC / Supervisor — Capturada
+                ✓ Proyectista — Capturada
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={urlFirma(soma.firmaImagenUrl) ?? ''}
-                alt="Firma SOMA"
+                src={urlFirma(monitorista.firmaImagenUrl) ?? ''}
+                alt="Firma monitorista"
                 className="max-h-32 mx-auto border border-gray-200 rounded bg-white flex-1 object-contain"
               />
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
-                Apellidos y nombres: {soma.nombreFirmante ?? '—'}
+                Apellidos y nombres: {monitorista.nombreFirmante || '—'}
               </p>
             </div>
           ) : (
             <>
               <div className="flex-1">
                 <SignaturePad
-                  label="Firma: Jefe SSOMAC / Supervisor"
-                  value={firmaSoma}
-                  onChange={setFirmaSoma}
+                  label="Firma: Proyectista"
+                  value={firmaMonitorista}
+                  onChange={setFirmaMonitorista}
                   disabled={guardando}
                 />
               </div>
@@ -428,9 +380,55 @@ export function CapturaFirmasPanel({
                 Apellidos y nombres:
                 <input
                   type="text"
-                  value={nombreSoma}
-                  onChange={(e) => setNombreSoma(e.target.value)}
-                  placeholder="Responsable SOMA"
+                  value={nombreMonitorista}
+                  onChange={(e) => setNombreMonitorista(e.target.value)}
+                  placeholder="Seleccionar responsable..."
+                  readOnly={(contexto.monitoristasProyecto?.length ?? 0) > 0}
+                  className={
+                    (contexto.monitoristasProyecto?.length ?? 0) > 0
+                      ? inputNombreReadonlyCls
+                      : inputNombreCls
+                  }
+                />
+              </label>
+            </>
+          )}
+        </div>
+
+        {/* ── 3. CLIENTE ── */}
+        <div className="flex flex-col h-full min-h-[320px]">
+          {clienteCapturada && clienteFirma?.firmaImagenUrl ? (
+            <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
+              <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
+                ✓ Cliente — Capturada
+              </p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={urlFirma(clienteFirma.firmaImagenUrl) ?? ''}
+                alt="Firma cliente"
+                className="max-h-32 mx-auto border border-gray-200 rounded bg-white flex-1 object-contain"
+              />
+              <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
+                Apellidos y nombres: {clienteFirma.nombreFirmante || '—'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex-1">
+                <SignaturePad
+                  label="Firma: Cliente"
+                  value={firmaCliente}
+                  onChange={setFirmaCliente}
+                  disabled={guardando}
+                />
+              </div>
+              <label className={`block text-xs text-gray-500 dark:text-gray-400 ${pieFirmaCls}`}>
+                Apellidos y nombres:
+                <input
+                  type="text"
+                  value={nombreCliente}
+                  onChange={(e) => setNombreCliente(e.target.value)}
+                  placeholder="Nombre del cliente"
                   className={inputNombreCls}
                 />
               </label>
@@ -438,8 +436,9 @@ export function CapturaFirmasPanel({
           )}
         </div>
       </div>
+
       <div className="space-y-3 max-w-2xl mx-auto">
-        {(necesitaTrabajador || necesitaMonitorista || necesitaSoma) && (
+        {(necesitaTrabajador || necesitaMonitorista || necesitaCliente) && (
           <button
             type="button"
             onClick={() => void guardarFirmas()}
@@ -449,7 +448,7 @@ export function CapturaFirmasPanel({
             {guardando ? 'Guardando…' : 'Guardar firmas'}
           </button>
         )}
-        {!compact && (necesitaTrabajador || necesitaMonitorista || necesitaSoma) && (
+        {!compact && (necesitaTrabajador || necesitaMonitorista || necesitaCliente) && (
           <button
             type="button"
             onClick={() => void guardarPendiente()}
