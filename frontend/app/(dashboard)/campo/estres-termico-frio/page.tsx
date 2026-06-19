@@ -168,7 +168,6 @@ function EstresTermicoFrioForm() {
         setAgenteId(data.agente.id);
         setCodigoCadena(data.codigoCadena);
         setFechaCampo(data.fechaCampo);
-        if (data.monitorista?.nombre) setMonitoristaNombre(data.monitorista.nombre);
         if (data.catalogos?.iclRopa) setCatalogoIcl(data.catalogos.iclRopa);
         if (data.catalogos?.tasaMetabolica) setCatalogoTasa(data.catalogos.tasaMetabolica);
         if (data.trabajador) {
