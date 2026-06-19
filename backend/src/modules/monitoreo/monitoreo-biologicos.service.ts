@@ -20,40 +20,31 @@ import { GuardarFichaBiologicosDto } from './dto/guardar-ficha-biologicos.dto';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_BIOLOGICOS = 'Biológicos';
 const EMPRESA_BIOLOGICOS = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoBiologicosService {
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
   async generarCodigoEvaluacion(
     proyectoId: string,
+    agenteId: string,
     tipoBiologico: 'superficie' | 'aire' = 'superficie',
   ): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `${tipoBiologico === 'aire' ? 'AI' : 'SU'}-${codigoProy}-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+    const subtipo = tipoBiologico === 'aire' ? 'AMB' : 'SUP';
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      AGENTE_BIOLOGICOS,
+      subtipo,
+    );
+    return { codigoCadena };
   }
 
   async obtenerPrefill(proyectoId: string, dni?: string) {
@@ -76,7 +67,8 @@ export class MonitoreoBiologicosService {
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.nombre, AGENTE_BIOLOGICOS))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente Biológicos no configurado');
+    if (!agente)
+      throw new NotFoundException('Agente Biológicos no configurado');
 
     let trabajador: Record<string, string | null> | null = null;
     if (dni?.trim()) {
@@ -115,7 +107,10 @@ export class MonitoreoBiologicosService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -135,7 +130,9 @@ export class MonitoreoBiologicosService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaInicio >= horaFin) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la hora de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la hora de inicio.',
+      );
     }
   }
 
@@ -144,10 +141,14 @@ export class MonitoreoBiologicosService {
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
     if (!colaboradorNoAplica) {
       if (!dto.dniEvaluado?.trim()) {
-        throw new BadRequestException('Ingrese el DNI del colaborador o marque No aplica.');
+        throw new BadRequestException(
+          'Ingrese el DNI del colaborador o marque No aplica.',
+        );
       }
       if (!dto.nombreEvaluado?.trim()) {
-        throw new BadRequestException('Indique el nombre del colaborador o marque No aplica.');
+        throw new BadRequestException(
+          'Indique el nombre del colaborador o marque No aplica.',
+        );
       }
     }
     if (!String(datos['area'] ?? dto.areaEvaluado ?? '').trim()) {
@@ -170,28 +171,36 @@ export class MonitoreoBiologicosService {
 
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     const equipoId = await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     const datos = { ...(dto.datosAgente ?? {}), equipoNoAplica: true };
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
-    const tipoBiologico: 'superficie' | 'aire' = datos['tipoBiologico'] === 'aire' ? 'aire' : 'superficie';
-    const prefijoEsperado = tipoBiologico === 'aire' ? 'AI-' : 'SU-';
+    const tipoBiologico: 'superficie' | 'aire' =
+      datos['tipoBiologico'] === 'aire' ? 'aire' : 'superficie';
+    const siglaEsperada = tipoBiologico === 'aire' ? '-BIO-AMB-' : '-BIO-SUP-';
 
     let codigoCadena = dto.codigoCadena?.trim() || '';
     const esFichaNueva = !dto.fichaId;
     if (
       !codigoCadena ||
       codigoCadena.length > 30 ||
-      (esFichaNueva && !codigoCadena.startsWith(prefijoEsperado))
+      (esFichaNueva && !codigoCadena.includes(siglaEsperada))
     ) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId, tipoBiologico)).codigoCadena;
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(
+          dto.proyectoId,
+          dto.agenteId,
+          tipoBiologico,
+        )
+      ).codigoCadena;
     }
 
     const valores = {
       proyectoId: dto.proyectoId,
-      personalId: colaboradorNoAplica ? null : dto.personalId ?? null,
+      personalId: colaboradorNoAplica ? null : (dto.personalId ?? null),
       vinculacionTipo: 'punto_fisico' as const,
       datosAgente: datos,
       equipoId,
@@ -200,10 +209,17 @@ export class MonitoreoBiologicosService {
       horaInicio: dto.horaInicio,
       horaFin: dto.horaFin,
       dniEvaluado: colaboradorNoAplica ? null : dto.dniEvaluado?.trim() || null,
-      nombreEvaluado: colaboradorNoAplica ? null : dto.nombreEvaluado?.trim() || null,
-      puestoEvaluado: colaboradorNoAplica ? null : dto.puestoEvaluado?.trim() || null,
-      areaEvaluado: String(datos['area'] ?? dto.areaEvaluado ?? '').trim() || null,
-      puntoMonitoreo: String(datos['zonaEvaluada'] ?? dto.puntoMonitoreo ?? '').trim() || null,
+      nombreEvaluado: colaboradorNoAplica
+        ? null
+        : dto.nombreEvaluado?.trim() || null,
+      puestoEvaluado: colaboradorNoAplica
+        ? null
+        : dto.puestoEvaluado?.trim() || null,
+      areaEvaluado:
+        String(datos['area'] ?? dto.areaEvaluado ?? '').trim() || null,
+      puntoMonitoreo:
+        String(datos['zonaEvaluada'] ?? dto.puntoMonitoreo ?? '').trim() ||
+        null,
       valorMin: null,
       valorMax: null,
       valorPico: null,
@@ -211,7 +227,8 @@ export class MonitoreoBiologicosService {
       unidad: 'UFC',
       limitePermisible: null,
       superaLimite: false,
-      notasCampo: dto.notasCampo ?? (String(datos['observaciones'] ?? '') || null),
+      notasCampo:
+        dto.notasCampo ?? (String(datos['observaciones'] ?? '') || null),
       codigoCadena,
       estado: 'borrador' as const,
       updatedAt: new Date().toISOString(),
@@ -225,7 +242,10 @@ export class MonitoreoBiologicosService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -233,7 +253,10 @@ export class MonitoreoBiologicosService {
           ...valores,
           createdAt: new Date().toISOString(),
         })
-        .returning({ id: fichasMonitoreo.id, codigoCadena: fichasMonitoreo.codigoCadena });
+        .returning({
+          id: fichasMonitoreo.id,
+          codigoCadena: fichasMonitoreo.codigoCadena,
+        });
       fichaId = nueva.id;
       codigoCadena = nueva.codigoCadena ?? codigoCadena;
     }

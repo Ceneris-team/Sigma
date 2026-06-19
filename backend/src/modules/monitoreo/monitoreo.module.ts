@@ -18,12 +18,18 @@ import { MonitoreoPsicosocialService } from './monitoreo-psicosocial.service';
 import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 @Module({
-  imports: [DrizzleModule, forwardRef(() => InformesModule), forwardRef(() => CadenasCustodiaModule)],
+  imports: [
+    DrizzleModule,
+    forwardRef(() => InformesModule),
+    forwardRef(() => CadenasCustodiaModule),
+  ],
   controllers: [MonitoreoController],
   providers: [
     MonitoreoService,
+    CodigosFichaService,
     MonitoreoDosimetriaService,
     MonitoreoSiliceService,
     MonitoreoSonometriaService,
@@ -41,6 +47,7 @@ import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service'
   ],
   exports: [
     MonitoreoService,
+    CodigosFichaService,
     MonitoreoDosimetriaService,
     MonitoreoSiliceService,
     MonitoreoSonometriaService,
