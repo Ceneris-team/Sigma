@@ -219,7 +219,7 @@ export function BiologicosCampoForm() {
     };
   };
 
-  const validar = (): string | null => {
+  const validar = (_accion: 'borrador' | 'firmas'): string | null => {
     if (!proyectoId) return 'Seleccione un proyecto.';
     if (!agenteId) return 'No se pudo cargar el agente Biológicos.';
     if (!fechaCampo) return 'Indique la fecha de campo.';
