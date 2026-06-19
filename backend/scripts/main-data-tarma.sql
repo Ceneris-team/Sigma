@@ -1,5 +1,5 @@
 -- SQL generado para cargar data real de Tarma en main
--- Fecha generación: 2026-06-19T19:56:06.697Z
+-- Fecha generación: 2026-06-19T20:00:37.844Z
 BEGIN;
 
 -- 1. Sedes mineras
@@ -21,13 +21,16 @@ INSERT INTO sedes_mineras (id, nombre, ubicacion, headcount, dias_traslado, dias
 -- 2. Cliente de prueba
 INSERT INTO clientes (id, razon_social, ruc, contacto, email, telefono, activo) VALUES ('c5c5c5c5-c5c5-45c5-a5c5-c5c5c5c5c5c5', 'Cliente de Prueba', '00000000000', 'Contacto de prueba', 'cliente@prueba.pe', '000000000', true) ON CONFLICT (id) DO UPDATE SET razon_social = EXCLUDED.razon_social, activo = EXCLUDED.activo;
 
--- 2b. Roles (por si no existen en main)
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('829e4cd4-f199-4ab3-b6fb-49edf81f7127', 'administrador', 'Administrador', 'Rol: Administrador', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('91ff14cf-18ca-4831-a31b-6a76c15e4d4f', 'lider_proyecto', 'Líder de Proyecto', 'Rol: Líder de Proyecto', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', 'monitorista', 'Monitorista de Campo', 'Rol: Monitorista de Campo', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('bd334289-c176-461f-b2aa-e5bae514a2e6', 'gabinete', 'Analista de Gabinete', 'Rol: Analista de Gabinete', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('9680a9b1-848e-4a6c-8e65-a559768ae597', 'soporte_tecnico', 'Soporte Técnico', 'Rol: Soporte Técnico', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
-INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('08a5ea31-7bdd-4865-9b55-a2ddcc3abadd', 'solo_lectura', 'Solo Lectura', 'Rol: Solo Lectura', true) ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+-- 2b. Roles (asegurar que existan, sin forzar IDs)
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('administrador', 'Administrador', 'Rol: Administrador', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('lider_proyecto', 'Líder de Proyecto', 'Rol: Líder de Proyecto', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('monitorista', 'Monitorista de Campo', 'Rol: Monitorista de Campo', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('gabinete', 'Analista de Gabinete', 'Rol: Analista de Gabinete', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('soporte_tecnico', 'Soporte Técnico', 'Rol: Soporte Técnico', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ('solo_lectura', 'Solo Lectura', 'Rol: Solo Lectura', true) ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;
+
+DROP TABLE IF EXISTS temp_roles;
+CREATE TEMP TABLE temp_roles AS SELECT nombre, id FROM roles WHERE nombre IN ('administrador', 'lider_proyecto', 'monitorista', 'gabinete', 'soporte_tecnico', 'solo_lectura');
 
 -- 3. Usuarios (Liliana + monitoristas)
 -- Contraseñas planas (solo para entrega, luego eliminar):
@@ -35,10 +38,10 @@ INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ('08a5ea31-
 --   monitorista2@sigma.pe: M0n1t0r2st@2026!Tarma
 --   monitorista3@sigma.pe: M0n1t0r3st@2026!Tarma
 --   liliana@sigma.pe: L1l1@n@2026!Sigma
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ('071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f', '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', 'Monitorista', 'Uno', 'monitorista1@sigma.pe', '$2b$10$FJ/SEbcP6.g7RxWMMBeUPuRdusuY7JhmMiVDTclOecoz0r0Gb.1HK', true, 0) ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ('dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a', '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', 'Monitorista', 'Dos', 'monitorista2@sigma.pe', '$2b$10$p2KcH3x242E4vNkAFtjNWOR33vkbVBq0uAZCsiBjrD/HttK8JEkRq', true, 0) ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ('f801ad35-ee31-407d-9103-3c7acd687045', '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', 'Monitorista', 'Tres', 'monitorista3@sigma.pe', '$2b$10$/V.0EbDkFyreP65Q30nKu.9XNOihUN3tsIfVFgjWtGVGJ0bk4lkCW', true, 0) ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ('55555555-5555-4555-a555-555555555555', '91ff14cf-18ca-4831-a31b-6a76c15e4d4f', 'Liliana', 'Ingeniera', 'liliana@sigma.pe', '$2b$10$T5dGGPc1beh9vKFP4Jf3KeHa0dFXtgZnUV9D7kyDv6qbeZJmkMiLW', true, 0) ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f', r.id, 'Monitorista', 'Uno', 'monitorista1@sigma.pe', '$2b$10$nng3j7MNQ7x1nBJQrHeVoezkqymAXECnTY6fMTnfY.UgSpUfGo0Fm', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a', r.id, 'Monitorista', 'Dos', 'monitorista2@sigma.pe', '$2b$10$f7EsQHjKr6Nj2eavsjsSueZAU.lsX5HtM.3wrec87sfejaMhLj6ca', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'f801ad35-ee31-407d-9103-3c7acd687045', r.id, 'Monitorista', 'Tres', 'monitorista3@sigma.pe', '$2b$10$8ykCHplnGw0hoi4QHPAFr.WpNiwKzOmx1VSVbTOgfajluFd3c8U0a', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '55555555-5555-4555-a555-555555555555', r.id, 'Liliana', 'Ingeniera', 'liliana@sigma.pe', '$2b$10$vngWMG84GkvQV1MqZnQBSejFSnIjuOxEHhJLLtw8N1jDA7YUlBd4e', true, 0 FROM temp_roles r WHERE r.nombre = 'lider_proyecto' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
 
 -- 4. Tipos de equipo
 INSERT INTO tipos_equipo (nombre, descripcion) VALUES

@@ -56,7 +56,7 @@ const USUARIOS: Array<{
   email: string;
   nombres: string;
   apellidos: string;
-  rolId: string;
+  rolNombre: string;
   password: string;
   passwordHash?: string;
 }> = [
@@ -65,7 +65,7 @@ const USUARIOS: Array<{
     email: 'monitorista1@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Uno',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r1st@2026!Tarma',
   },
   {
@@ -73,7 +73,7 @@ const USUARIOS: Array<{
     email: 'monitorista2@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Dos',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r2st@2026!Tarma',
   },
   {
@@ -81,7 +81,7 @@ const USUARIOS: Array<{
     email: 'monitorista3@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Tres',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r3st@2026!Tarma',
   },
   {
@@ -89,7 +89,7 @@ const USUARIOS: Array<{
     email: 'liliana@sigma.pe',
     nombres: 'Liliana',
     apellidos: 'Ingeniera',
-    rolId: ROL_LIDER_ID,
+    rolNombre: 'lider_proyecto',
     password: 'L1l1@n@2026!Sigma',
   },
 ];
@@ -305,22 +305,25 @@ async function main() {
   lines.push('');
 
   // Roles
-  lines.push('-- 2b. Roles (por si no existen en main)');
+  lines.push('-- 2b. Roles (asegurar que existan, sin forzar IDs)');
   const ROLES = [
-    { id: '829e4cd4-f199-4ab3-b6fb-49edf81f7127', nombre: 'administrador', etiqueta: 'Administrador' },
-    { id: '91ff14cf-18ca-4831-a31b-6a76c15e4d4f', nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto' },
-    { id: '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', nombre: 'monitorista', etiqueta: 'Monitorista de Campo' },
-    { id: 'bd334289-c176-461f-b2aa-e5bae514a2e6', nombre: 'gabinete', etiqueta: 'Analista de Gabinete' },
-    { id: '9680a9b1-848e-4a6c-8e65-a559768ae597', nombre: 'soporte_tecnico', etiqueta: 'Soporte Técnico' },
-    { id: '08a5ea31-7bdd-4865-9b55-a2ddcc3abadd', nombre: 'solo_lectura', etiqueta: 'Solo Lectura' },
+    { nombre: 'administrador', etiqueta: 'Administrador' },
+    { nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto' },
+    { nombre: 'monitorista', etiqueta: 'Monitorista de Campo' },
+    { nombre: 'gabinete', etiqueta: 'Analista de Gabinete' },
+    { nombre: 'soporte_tecnico', etiqueta: 'Soporte Técnico' },
+    { nombre: 'solo_lectura', etiqueta: 'Solo Lectura' },
   ];
   for (const r of ROLES) {
     lines.push(
-      `INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ` +
-      `(${sqlString(r.id)}, ${sqlString(r.nombre)}, ${sqlString(r.etiqueta)}, ${sqlString(`Rol: ${r.etiqueta}`)}, true) ` +
-      `ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;`
+      `INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ` +
+      `(${sqlString(r.nombre)}, ${sqlString(r.etiqueta)}, ${sqlString(`Rol: ${r.etiqueta}`)}, true) ` +
+      `ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;`
     );
   }
+  lines.push('');
+  lines.push('DROP TABLE IF EXISTS temp_roles;');
+  lines.push('CREATE TEMP TABLE temp_roles AS SELECT nombre, id FROM roles WHERE nombre IN (' + ROLES.map(r => sqlString(r.nombre)).join(', ') + ');');
   lines.push('');
 
   // Usuarios
@@ -331,8 +334,9 @@ async function main() {
   }
   for (const u of USUARIOS) {
     lines.push(
-      `INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ` +
-      `(${sqlString(u.id)}, ${sqlString(u.rolId)}, ${sqlString(u.nombres)}, ${sqlString(u.apellidos)}, ${sqlString(u.email)}, ${sqlString(u.passwordHash!)}, true, 0) ` +
+      `INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) ` +
+      `SELECT ${sqlString(u.id)}, r.id, ${sqlString(u.nombres)}, ${sqlString(u.apellidos)}, ${sqlString(u.email)}, ${sqlString(u.passwordHash!)}, true, 0 ` +
+      `FROM temp_roles r WHERE r.nombre = ${sqlString(u.rolNombre)} ` +
       `ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;`
     );
   }
