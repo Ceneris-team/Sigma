@@ -304,6 +304,25 @@ async function main() {
   );
   lines.push('');
 
+  // Roles
+  lines.push('-- 2b. Roles (por si no existen en main)');
+  const ROLES = [
+    { id: '829e4cd4-f199-4ab3-b6fb-49edf81f7127', nombre: 'administrador', etiqueta: 'Administrador' },
+    { id: '91ff14cf-18ca-4831-a31b-6a76c15e4d4f', nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto' },
+    { id: '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11', nombre: 'monitorista', etiqueta: 'Monitorista de Campo' },
+    { id: 'bd334289-c176-461f-b2aa-e5bae514a2e6', nombre: 'gabinete', etiqueta: 'Analista de Gabinete' },
+    { id: '9680a9b1-848e-4a6c-8e65-a559768ae597', nombre: 'soporte_tecnico', etiqueta: 'Soporte Técnico' },
+    { id: '08a5ea31-7bdd-4865-9b55-a2ddcc3abadd', nombre: 'solo_lectura', etiqueta: 'Solo Lectura' },
+  ];
+  for (const r of ROLES) {
+    lines.push(
+      `INSERT INTO roles (id, nombre, etiqueta, descripcion, activo) VALUES ` +
+      `(${sqlString(r.id)}, ${sqlString(r.nombre)}, ${sqlString(r.etiqueta)}, ${sqlString(`Rol: ${r.etiqueta}`)}, true) ` +
+      `ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;`
+    );
+  }
+  lines.push('');
+
   // Usuarios
   lines.push('-- 3. Usuarios (Liliana + monitoristas)');
   lines.push('-- Contraseñas planas (solo para entrega, luego eliminar):');
