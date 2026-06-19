@@ -32,6 +32,7 @@ const CLIENTE_PRUEBA_ID = 'c5c5c5c5-c5c5-45c5-a5c5-c5c5c5c5c5c5';
 const ADMIN_USER_ID = '7a33df59-f017-4412-afd0-94a9c3db2401';
 const ROL_LIDER_ID = '91ff14cf-18ca-4831-a31b-6a76c15e4d4f';
 const ROL_MONITORISTA_ID = '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11';
+const SEDE_TARMA_ID = '8c607cd7-f5e1-4109-9ed3-1c506a585d29';
 
 // IDs de sedes (fijos de la BD local)
 const SEDES = [
@@ -280,7 +281,7 @@ async function main() {
 
   const lines: string[] = [];
   lines.push('-- SQL generado para cargar data real de Tarma en main');
-  lines.push('-- NOTA: Compatible con el schema actual de main (sin nombres_completos/cod_sap/fecha_ingreso/grupo en personal, y ubicacion OFICINA)');
+  lines.push('-- NOTA: Compatible con schema de jos/main migrado (incluye nombres_completos, cod_sap, fecha_ingreso, grupo, sede_id, ubicacion OFICINA)');
   lines.push('-- Fecha generación: ' + new Date().toISOString());
   lines.push('BEGIN;');
   lines.push('');
@@ -358,13 +359,13 @@ async function main() {
   lines.push('-- 5. Limpieza de asignaciones anteriores del proyecto Tarma');
   lines.push(`DELETE FROM proyecto_personal WHERE proyecto_id = ${sqlString(PROYECTO_TARMA_ID)};`);
   lines.push('');
-  lines.push('-- 6. Personal de Tarma (UPSERT por DNI)');
+  lines.push('-- 6. Personal de Tarma (UPSERT por DNI, con campos RRHH del schema jos)');
   for (const p of personalList) {
     const { nombres, apellidos } = separarNombresApellidos(p.nombresCompletos);
     lines.push(
-      `INSERT INTO personal (dni, nombres, apellidos, cargo, area_nombre, disponibilidad, activo) VALUES ` +
-      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', 'disponible', true) ` +
-      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
+      `INSERT INTO personal (dni, nombres, apellidos, nombres_completos, cargo, area_nombre, cod_sap, fecha_ingreso, sub_area_nombre, guardia_sap, frente, proyecto_rrhh, turno, grupo, grupo_2, sede_id, disponibilidad, activo) VALUES ` +
+      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.nombresCompletos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', ${sqlString(p.codigo)}, ${sqlString(p.fechaIngreso)}, NULL, NULL, NULL, NULL, NULL, ${sqlString(p.grupo || null)}, NULL, ${sqlString(SEDE_TARMA_ID)}, 'disponible', true) ` +
+      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, nombres_completos = EXCLUDED.nombres_completos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, cod_sap = EXCLUDED.cod_sap, fecha_ingreso = EXCLUDED.fecha_ingreso, grupo = EXCLUDED.grupo, sede_id = EXCLUDED.sede_id, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
     );
   }
   lines.push('');

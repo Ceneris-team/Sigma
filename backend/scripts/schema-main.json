@@ -1,0 +1,3236 @@
+{
+  "tables": {
+    "_manual_migrations": [
+      {
+        "column_name": "filename",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "applied_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "agentes_monitoreo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "descripcion",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "meta_puntos_por_dia",
+        "data_type": "n",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_referencia",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "ajustes_descanso": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_ajuste",
+        "data_type": "n",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "alertas_emo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_entidad",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "entidad_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_anticipacion",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "enviada_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "leida",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "alertas_vencimiento": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_entidad",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "entidad_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_alerta",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "enviada_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "email_destino",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "leida",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "leida_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "auditoria_acciones": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "usuario_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "accion",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tabla_afectada",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registro_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "datos_antes",
+        "data_type": "j",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "datos_despues",
+        "data_type": "j",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "ip_origen",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "ausencias": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_inicio",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_fin",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "solicitado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "validado_lider_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "validado_lider_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_rrhh_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_rrhh_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo_rechazo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "documento_respaldo_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "documento_respaldo_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fuente",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ref_externa_rrhh",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notificacion_push_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "notificacion_push_error",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "cadena_custodia_items": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "cadena_custodia_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ficha_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "numero_muestra",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_muestra",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "hora_muestra",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dni_trabajador",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre_trabajador",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puesto_trabajador",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "area_trabajador",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "punto_monitoreo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_medido",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_twa",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "unidad",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "limite_permisible",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "supera_limite",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "numero_serie_equipo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "cadenas_custodia": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "agente_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "sede_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "periodo_inicio",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "periodo_fin",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "codigo",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "total_fichas",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "total_muestras",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "generado_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "generado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "firmado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "firmado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "hash_documento",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "certificados_calibracion": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "numero_certificado",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "laboratorio",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_emision",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_vencimiento",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_url",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "vigente",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "subido_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "clientes": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "razon_social",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ruc",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "contacto",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "email",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "telefono",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "cronograma_bloques": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_bloque",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_inicio",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_fin",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "orden",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notas",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "cronograma_dias": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_dia",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notas",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "emos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_emision",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_vencimiento",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_aptitud",
+        "data_type": "p",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "restricciones",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_emo",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "vigente",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fuente_origen",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ref_externa_id",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "staging_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "emos_staging": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ref_externa_id",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dni_personal",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_emision",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_vencimiento",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_aptitud_raw",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "restricciones_raw",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "datos_clinicos_json",
+        "data_type": "j",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_sync",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "error_mensaje",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "procesado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "sync_log_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "emos_sync_log": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "mecanismo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "iniciado_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "finalizado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "total_recibidos",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "total_procesados",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "total_errores",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "total_descartados",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "observaciones",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "ejecutado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "equipos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "numero_serie",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre_modelo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "marca",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_calibracion",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_proxima_calibracion",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_operatividad",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ubicacion",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_asignado_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_retorno_estimada",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "equipos_historial_estado": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "campo_modificado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_anterior",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_nuevo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "ficha_archivos_equipo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ficha_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_url",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "formato",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "extraccion_ok",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_min_extraido",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_max_extraido",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_twa_extraido",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "grafica_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "alerta_limite",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "error_extraccion",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "subido_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "ficha_firmas": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ficha_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "rol_firmante",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre_firmante",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dni_firmante",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "firma_imagen_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_firma",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "firmado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "ficha_fotos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ficha_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_campo",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "foto_url",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "foto_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "orden",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "incluir_informe",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "subido_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "fichas_monitoreo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "agente_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_campo",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "hora_inicio",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "hora_fin",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dni_evaluado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre_evaluado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puesto_evaluado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "area_evaluado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_min",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_max",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_pico",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_twa",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "unidad",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "limite_permisible",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "supera_limite",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "punto_monitoreo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "pendiente_offline",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notas_campo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "creado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "vinculacion_tipo",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "datos_agente",
+        "data_type": "j",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "codigo_cadena",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "cadena_custodia_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "horas_extra_solicitudes": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_trabajo",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "horas_solicitadas",
+        "data_type": "n",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "costo_estimado",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "justificacion",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "solicitado_por",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "solicitado_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_jefe_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_jefe_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_jefe_comentario",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_gerencia_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_gerencia_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_gerencia_comentario",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "rechazado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "rechazado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "rechazo_motivo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "notificado_comercial_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "ref_externa_rrhh",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "informe_versiones": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "informe_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "numero_version",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_url",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "formato",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notas_revision",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "generado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "informes": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_informe",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "titulo",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "periodo_inicio",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "periodo_fin",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "version_actual",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "aprobado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "generado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "jornadas_campo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "horas_jornada",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "genera_descanso",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "notas",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "permisos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "modulo",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "accion",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "descripcion",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "personal": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dni",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombres",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "apellidos",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "cargo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "sede_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "disponibilidad",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_descanso_acumulados",
+        "data_type": "n",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "saldo_vacaciones",
+        "data_type": "n",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_retorno_estimada",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "area_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "personal_habilitaciones": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_habilitacion_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_emision",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_vencimiento",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "archivo_pdf_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "vigente",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "personal_historial_disponibilidad": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "disponibilidad_anterior",
+        "data_type": "p",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "disponibilidad_nueva",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "proyecto_equipos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "equipo_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_asignacion",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_devolucion",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "asignado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_devolucion",
+        "data_type": "p",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "observacion_devolucion",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_devolucion_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "proyecto_metas_monitoreo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "agente_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "puntos_requeridos",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "meta_puntos_por_dia",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_campo_estimados",
+        "data_type": "n",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "proyecto_personal": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "rol_en_proyecto",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_asignacion",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_desasignacion",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "asignado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "proyecto_sustentos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "doc_url",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "doc_nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "proyectos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "codigo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "cliente_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "sede_minera_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_servicio",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_inicio",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_fin",
+        "data_type": "d",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "estado",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "sustento_doc_url",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "sustento_doc_nombre",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "alerta_facturacion",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "puntos_totales_monitoreo",
+        "data_type": "s",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "creado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "encargado_personal_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_traslado",
+        "data_type": "s",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_induccion",
+        "data_type": "s",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "headcount",
+        "data_type": "i",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puntaje_lider",
+        "data_type": "s",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puntaje_lider_registrado_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puntaje_lider_comentario",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "puntaje_lider_registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "proyectos_historial": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "proyecto_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "tipo_cambio",
+        "data_type": "p",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "campo_modificado",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_anterior",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "valor_nuevo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "motivo",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_anterior",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "estado_nuevo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_inicio_anterior",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "fecha_fin_anterior",
+        "data_type": "d",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "registrado_por",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "push_tokens": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "usuario_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "token",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "plataforma",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dispositivo",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ultimo_envio_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "roles": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "etiqueta",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "descripcion",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "roles_permisos": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "rol_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "permiso_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "sedes_config_mensual": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "sede_minera_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "anio_mes",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "headcount",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_traslado",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_induccion",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "sedes_mineras": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ubicacion",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_traslado",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_induccion",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "activa",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "headcount",
+        "data_type": "i",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "sesiones": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "usuario_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "token_hash",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ip_origen",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "user_agent",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activa",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "expira_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "creada_en",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "cerrada_en",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ],
+    "tipos_equipo": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "descripcion",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "tipos_habilitacion": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "sede_minera_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombre",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "descripcion",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "dias_validez",
+        "data_type": "s",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "obligatorio",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "usuarios": [
+      {
+        "column_name": "id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "rol_id",
+        "data_type": "u",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "nombres",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "apellidos",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "email",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "password_hash",
+        "data_type": "c",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "activo",
+        "data_type": "b",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "ultimo_acceso",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "intentos_fallidos",
+        "data_type": "s",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "bloqueado_hasta",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "token_reset",
+        "data_type": "c",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "token_reset_expira",
+        "data_type": "t",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "column_name": "created_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "updated_at",
+        "data_type": "t",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "column_name": "personal_id",
+        "data_type": "u",
+        "is_nullable": "YES",
+        "column_default": null
+      }
+    ]
+  },
+  "enums": {
+    "disponibilidad_personal": [
+      "disponible",
+      "asignado",
+      "gabinete",
+      "descanso",
+      "vacaciones",
+      "ausente",
+      "inactivo"
+    ],
+    "estado_aptitud": [
+      "apto",
+      "apto_con_restricciones",
+      "no_apto"
+    ],
+    "estado_ausencia": [
+      "pendiente",
+      "aprobado_lider",
+      "pendiente_rrhh",
+      "aprobada",
+      "rechazada"
+    ],
+    "estado_calibracion": [
+      "vigente",
+      "por_vencer",
+      "vencida",
+      "sin_certificado"
+    ],
+    "estado_devolucion_equipo": [
+      "devuelto_operativo",
+      "devuelto_con_observaciones"
+    ],
+    "estado_emo": [
+      "vigente",
+      "por_vencer",
+      "vencido"
+    ],
+    "estado_ficha": [
+      "borrador",
+      "completa",
+      "sincronizada",
+      "con_incidencia"
+    ],
+    "estado_habilitacion": [
+      "vigente",
+      "por_vencer",
+      "vencida",
+      "sin_documento"
+    ],
+    "estado_horas_extra": [
+      "solicitada",
+      "aprobada_jefe",
+      "aprobada_gerencia",
+      "rechazada",
+      "ejecutada",
+      "cancelada"
+    ],
+    "estado_informe": [
+      "borrador",
+      "en_revision",
+      "aprobado"
+    ],
+    "estado_operatividad": [
+      "operativo",
+      "inoperativo",
+      "en_mantenimiento",
+      "pendiente_revision"
+    ],
+    "estado_proyecto": [
+      "en_planificacion",
+      "activo",
+      "reprogramado",
+      "completado",
+      "cerrado"
+    ],
+    "estado_sync": [
+      "pendiente",
+      "procesado",
+      "error",
+      "descartado"
+    ],
+    "fuente_ausencia": [
+      "manual",
+      "sync_rrhh"
+    ],
+    "fuente_emo": [
+      "manual",
+      "sistema_externo"
+    ],
+    "rol_firmante": [
+      "trabajador_evaluado",
+      "soma",
+      "monitorista"
+    ],
+    "tipo_alerta_vencimiento": [
+      "30_dias",
+      "15_dias",
+      "vencida",
+      "por_vencer"
+    ],
+    "tipo_ausencia": [
+      "permiso",
+      "enfermedad",
+      "vacaciones",
+      "emergencia"
+    ],
+    "tipo_bloque_cronograma": [
+      "traslado",
+      "induccion",
+      "campo",
+      "gabinete"
+    ],
+    "tipo_cambio_proyecto": [
+      "edicion_basica",
+      "reprogramacion"
+    ],
+    "tipo_dia_cronograma": [
+      "campo",
+      "traslado",
+      "induccion",
+      "gabinete",
+      "descanso"
+    ],
+    "tipo_informe": [
+      "tecnico_campo",
+      "reporte_mensual"
+    ],
+    "tipo_referencia_agente": [
+      "puesto",
+      "area",
+      "fuente"
+    ],
+    "ubicacion_equipo": [
+      "OFICINA",
+      "LABORATORIO",
+      "ALMACEN",
+      "PLANTA",
+      "CAMPO",
+      "CLIENTE",
+      "REMOTO"
+    ]
+  }
+}
