@@ -3511,7 +3511,70 @@ export class CadenasCustodiaPdfService {
     d: GasesFichaPdfData,
     maxBottom: number,
   ): number {
-    return this._drawFirmasTres(doc, y, d as unknown as AgentesQuimicosFichaPdfData, maxBottom);
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    // Acepta 'soma' (flujo antiguo) o 'cliente' (panel de firmas unificado actual).
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 
   private _drawMuestreoQuimico(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
@@ -5715,7 +5778,18 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, y + FD_FIRMAS_H, FD_FIRMAS_H, true);
+    return this._drawFirmasTresFd(
+      doc,
+      y,
+      adaptado,
+      y + FD_FIRMAS_H,
+      FD_FIRMAS_H,
+      true,
+      false,
+      undefined,
+      undefined,
+      'cliente',
+    );
   }
 
   private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
