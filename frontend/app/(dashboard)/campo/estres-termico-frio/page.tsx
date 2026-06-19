@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -12,7 +12,6 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import {
   cachePersonal,
@@ -39,7 +38,7 @@ const selectCls = inputCls + ' cursor-pointer';
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
-interface CatalogoIcl { id: string; descripcion: string; valor: number; }
+interface CatalogoIcl { id: string; descripcion: string; valor: number | string; }
 interface CatalogoTasa { id: string; descripcion: string; valor: number; }
 
 interface MedicionRow {
@@ -73,19 +72,13 @@ function Label({ children }: { children: React.ReactNode }) {
 function EstresTermicoFrioForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
   const [proyectoId, setProyectoId] = useState(proyectoIdParam);
   const [codigoCadena, setCodigoCadena] = useState('');
-  const [monitoristaPrefill, setMonitoristaPrefill] = useState('');
-  const monitoristaNombre = useMemo(() => {
-    if (monitoristaPrefill) return monitoristaPrefill;
-    if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
-    return '';
-  }, [monitoristaPrefill, usuario]);
+  const [monitoristaNombre, setMonitoristaNombre] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -130,6 +123,9 @@ function EstresTermicoFrioForm() {
   const [partesNoCubiertas, setPartesNoCubiertas] = useState('');
   const [prendaExteriorExterior, setPrendaExteriorExterior] = useState<'si' | 'no' | ''>('');
 
+  // Monitoreo — tasa metabólica general
+  const [tasaMetabolicaId, setTasaMetabolicaId] = useState<string | null>(null);
+
   // Actividades y mediciones
   const [actividadesRealizadas, setActividadesRealizadas] = useState('');
   const [mediciones, setMediciones] = useState<MedicionRow[]>(() => medicionesVacias());
@@ -137,11 +133,9 @@ function EstresTermicoFrioForm() {
 
   // Derivados
   const iclValor = catalogoIcl.find((c) => c.id === iclId)?.valor ?? '';
-  const tasaMetabolicaWm2 = (() => {
-    const row = mediciones.find((m) => m.tasaMetabolicaId);
-    if (!row) return '';
-    return String(catalogoTasa.find((c) => c.id === row.tasaMetabolicaId)?.valor ?? '');
-  })();
+  const tasaMetabolicaWm2 = String(
+    catalogoTasa.find((c) => c.id === tasaMetabolicaId)?.valor ?? '',
+  );
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -175,7 +169,7 @@ function EstresTermicoFrioForm() {
         setAgenteId(data.agente.id);
         setCodigoCadena(data.codigoCadena);
         setFechaCampo(data.fechaCampo);
-        if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+        if (data.monitorista?.nombre) setMonitoristaNombre(data.monitorista.nombre);
         if (data.catalogos?.iclRopa) setCatalogoIcl(data.catalogos.iclRopa);
         if (data.catalogos?.tasaMetabolica) setCatalogoTasa(data.catalogos.tasaMetabolica);
         if (data.trabajador) {
@@ -303,6 +297,7 @@ function EstresTermicoFrioForm() {
       horaInicioMonitoreo,
       horaFinMonitoreo,
       tasaMetabolicaWm2,
+      tasaMetabolicaId,
       icl: String(iclValor),
       iclId,
       condicionesAtmosfericas,
@@ -477,7 +472,12 @@ function EstresTermicoFrioForm() {
           </div>
           <div className="sm:col-span-2">
             <Label>Monitorista</Label>
-            <input value={monitoristaNombre} readOnly placeholder="Se autocompleta al cargar" className={inputReadonly} />
+            <input
+              value={monitoristaNombre}
+              onChange={(e) => setMonitoristaNombre(e.target.value)}
+              placeholder="Ingrese el nombre del monitorista"
+              className={inputCls}
+            />
           </div>
         </div>
       </section>
@@ -500,7 +500,7 @@ function EstresTermicoFrioForm() {
             onChange={(e) => setEquipo2(e?.id !== equipo?.id ? e : null)}
           />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-black/[0.06]">
+        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06]">
           <div>
             <Label>Hora inicio monitoreo</Label>
             <input type="time" value={horaInicioMonitoreo} onChange={(e) => setHoraInicioMonitoreo(e.target.value)} className={inputCls} />
@@ -509,13 +509,27 @@ function EstresTermicoFrioForm() {
             <Label>Hora fin monitoreo</Label>
             <input type="time" value={horaFinMonitoreo} onChange={(e) => setHoraFinMonitoreo(e.target.value)} className={inputCls} />
           </div>
-          <div>
-            <Label>Tasa metabólica W/m²</Label>
-            <input readOnly value={tasaMetabolicaWm2} placeholder="Autocompletado" className={inputReadonly} />
-          </div>
+        </div>
+        <div>
+          <Label>Tasa Metabólica (W.m-2) — Tabla N° 06</Label>
+          <select
+            value={tasaMetabolicaId ?? ''}
+            onChange={(e) => setTasaMetabolicaId(e.target.value || null)}
+            className={selectCls}
+          >
+            <option value="">Seleccionar tasa metabólica...</option>
+            {catalogoTasa.map((c) => (
+              <option key={c.id} value={c.id}>{c.valor} W/m² — {c.descripcion}</option>
+            ))}
+          </select>
+          {tasaMetabolicaWm2 !== '' && (
+            <p className="text-[11px] text-[#185FA5] font-medium mt-1">Tasa metabólica: <strong>{tasaMetabolicaWm2} W/m²</strong></p>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>Icl (clo)</Label>
-            <input readOnly value={iclValor} placeholder="Autocompletado" className={inputReadonly} />
+            <input readOnly value={iclValor} placeholder="Autocompletado (ver sección Prenda)" className={inputReadonly} />
           </div>
         </div>
       </section>
