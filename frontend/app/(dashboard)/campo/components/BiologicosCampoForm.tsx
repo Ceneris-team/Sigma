@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -430,22 +430,29 @@ export function BiologicosCampoForm() {
         </label>
         {!colaboradorNoAplica && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              requerido={false}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={(t: DniTrabajadorResult) => {
+                setPersonalId(t.id);
+                setDni(t.dni);
+                setNombre(`${t.apellidos} ${t.nombres}`.trim());
+                setPuesto(t.cargo ?? '');
+                setArea((prev) => (prev.trim() ? prev : t.area ?? ''));
+              }}
               onLimpiar={() => {
                 setPersonalId('');
                 setDni('');
                 setNombre('');
                 setPuesto('');
               }}
-              onBuscar={(d) => void cargarPrefill(proyectoId, d)}
+              requerido={false}
+              roster={getRosterProyectoCached(proyectoId)}
             />
             <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
-              <input readOnly value={nombre} className={inputReadonly} />
+              <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
+              <input readOnly value={dni} className={inputReadonly} />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Puesto de trabajo</label>

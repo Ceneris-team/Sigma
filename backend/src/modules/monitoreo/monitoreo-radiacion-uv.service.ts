@@ -8,8 +8,18 @@ import { and, eq, ilike, isNull, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, proyectoPersonal, proyectos, sedesMineras } from '../../db/schema/proyectos';
-import { certificadosCalibracion, equipos, proyectoEquipos, tiposEquipo } from '../../db/schema/equipos';
+import {
+  agentesMonitoreo,
+  proyectoPersonal,
+  proyectos,
+  sedesMineras,
+} from '../../db/schema/proyectos';
+import {
+  certificadosCalibracion,
+  equipos,
+  proyectoEquipos,
+  tiposEquipo,
+} from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { DB } from '../../db/tokens';
@@ -25,13 +35,17 @@ import {
   medidasProteccionUvVacias,
   type MedicionesUva,
 } from './radiacion-uv.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_RADIACION_UV = 'Radiación UV';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
 @Injectable()
 export class MonitoreoRadiacionUvService {
-  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
 
   obtenerCatalogo() {
     return catalogoRadiacionUv();
@@ -76,32 +90,23 @@ export class MonitoreoRadiacionUvService {
     return rows.filter((r) => esMedidorUvTipoNombre(r.tipoNombre));
   }
 
-  async generarCodigoEvaluacion(proyectoId: string): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const codigoProy = (proy.codigo ?? 'SM').slice(0, 22);
-    const prefijo = `UV-${codigoProy}-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+  async generarCodigoEvaluacion(
+    proyectoId: string,
+    agenteId: string,
+  ): Promise<{ codigoCadena: string }> {
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      AGENTE_RADIACION_UV,
+    );
+    return { codigoCadena };
   }
 
-  async obtenerPrefill(proyectoId: string, dni?: string, usuarioId?: string | null) {
+  async obtenerPrefill(
+    proyectoId: string,
+    dni?: string,
+    usuarioId?: string | null,
+  ) {
     const [row] = await this.db
       .select({
         proyectoId: proyectos.id,
@@ -121,7 +126,8 @@ export class MonitoreoRadiacionUvService {
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.nombre, AGENTE_RADIACION_UV))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente Radiación UV no configurado');
+    if (!agente)
+      throw new NotFoundException('Agente Radiación UV no configurado');
 
     let monitorista: { nombre: string } | null = null;
     if (usuarioId) {
@@ -170,7 +176,10 @@ export class MonitoreoRadiacionUvService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(proyectoId);
+    const { codigoCadena } = await this.generarCodigoEvaluacion(
+      proyectoId,
+      agente.id,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -217,7 +226,9 @@ export class MonitoreoRadiacionUvService {
 
     if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
     if (!esMedidorUvTipoNombre(row.tipoNombre)) {
-      throw new BadRequestException(`El equipo ${row.numeroSerie} no es un medidor de radiación UV.`);
+      throw new BadRequestException(
+        `El equipo ${row.numeroSerie} no es un medidor de radiación UV.`,
+      );
     }
 
     const [cert] = await this.db
@@ -247,7 +258,9 @@ export class MonitoreoRadiacionUvService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
   }
 
@@ -257,7 +270,9 @@ export class MonitoreoRadiacionUvService {
       throw new BadRequestException('Debe registrar el equipo de medición UV.');
     }
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('DNI y nombre del colaborador son obligatorios.');
+      throw new BadRequestException(
+        'DNI y nombre del colaborador son obligatorios.',
+      );
     }
     if (!dto.puestoEvaluado?.trim()) {
       throw new BadRequestException('El puesto de trabajo es obligatorio.');
@@ -280,15 +295,19 @@ export class MonitoreoRadiacionUvService {
 
     const estricto = dto.accion === 'firmas';
     if (estricto) this.validarFirmas(dto);
-    else if (dto.horaInicio && dto.horaFin) this.validarHoras(dto.horaInicio, dto.horaFin);
+    else if (dto.horaInicio && dto.horaFin)
+      this.validarHoras(dto.horaInicio, dto.horaFin);
 
     if (dto.equipoId) await this.validarEquipo(dto.equipoId);
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
     if (codigoCadena.length > 30) {
-      codigoCadena = (await this.generarCodigoEvaluacion(dto.proyectoId)).codigoCadena;
+      codigoCadena = (
+        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
+      ).codigoCadena;
     }
 
     const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
@@ -336,10 +355,15 @@ export class MonitoreoRadiacionUvService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       if (!dto.equipoId) {
-        throw new BadRequestException('Debe registrar el equipo UV para crear la ficha.');
+        throw new BadRequestException(
+          'Debe registrar el equipo UV para crear la ficha.',
+        );
       }
       const [nueva] = await this.db
         .insert(fichasMonitoreo)

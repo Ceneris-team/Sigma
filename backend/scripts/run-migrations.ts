@@ -47,6 +47,8 @@ const MIGRATION_FILES = [
   '0033_hu49_reprogramaciones.sql', // HU-49: enum cambio_estado, snapshot_original, índice
   '0033_proyecto_headcounts.sql',
   '0034_proyecto_headcounts_import_info.sql',
+  '0035_add_cliente_role.sql', // enum rol_firmante + valor 'cliente'
+  '0036_contadores_codigo_ficha.sql', // contador atómico para código de evaluación de fichas
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

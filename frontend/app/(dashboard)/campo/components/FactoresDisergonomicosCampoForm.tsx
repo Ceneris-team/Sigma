@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -65,6 +66,17 @@ const CAMPOS_MANIPULACION = [
   { key: 'anguloAsimetria', label: 'Ángulo de asimetría' },
   { key: 'estaturaPersona', label: 'Estatura de la Persona' },
 ] as const;
+
+const CAMPOS_TAREAS_REPETITIVAS_LABELS: Record<string, string> = {
+  extension: 'Extension',
+  flexion: 'Flexion',
+  torsion: 'Torsión',
+  inclinacionLateral: 'Inclinación Lateral',
+  supinacionPronacion: 'Supinación / Pronación',
+  tareaLigera: 'Tarea Ligera',
+  tareaDura: 'Tarea Dura',
+  casiMaximo: 'Casi Máximo',
+};
 
 function tareasPuestoVacias(): TareaPuestoRow[] {
   return Array.from({ length: 5 }, (_, i) => ({
@@ -163,7 +175,6 @@ export function FactoresDisergonomicosCampoForm() {
   const [zonaLabora, setZonaLabora] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
   const [factoresRiesgo, setFactoresRiesgo] = useState<Record<string, RespuestaFactor>>({});
   const [tareasPuesto, setTareasPuesto] = useState<TareaPuestoRow[]>(() => tareasPuestoVacias());
@@ -260,31 +271,25 @@ export function FactoresDisergonomicosCampoForm() {
     }
   }, [limpiarTrabajador]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -481,17 +486,17 @@ export function FactoresDisergonomicosCampoForm() {
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
-          <input readOnly value={nombre} placeholder="Nombre" className={inputReadonly} />
+          <input readOnly value={dni} placeholder="DNI" className={inputReadonly} />
           <input readOnly value={puesto} placeholder="Puesto" className={inputReadonly} />
           <input readOnly value={area} placeholder="Área" className={inputReadonly} />
         </div>
@@ -648,7 +653,7 @@ export function FactoresDisergonomicosCampoForm() {
               <div className="p-2 space-y-1">
                 {campos.map((campo) => (
                   <label key={campo} className="flex items-center gap-2 text-[10px]">
-                    <span className="w-32 shrink-0 uppercase text-gray-500">{campo}</span>
+                    <span className="w-32 shrink-0 uppercase text-gray-500">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
                     <input
                       value={(tareasRepetitivas[key] as Record<string, string>)[campo] ?? ''}
                       onChange={(e) =>
@@ -670,19 +675,33 @@ export function FactoresDisergonomicosCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">3. Manipulación manual de carga</h2>
-        <div className="grid md:grid-cols-2 gap-2">
-          {CAMPOS_MANIPULACION.map((c) => (
-            <label key={c.key} className="block">
-              <span className="text-[9px] text-gray-500 uppercase">{c.label}</span>
-              <input
-                value={manipulacionCarga[c.key] ?? ''}
-                onChange={(e) =>
-                  setManipulacionCarga((prev) => ({ ...prev, [c.key]: e.target.value }))
-                }
-                className={inputCls}
-              />
-            </label>
-          ))}
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            {CAMPOS_MANIPULACION.map((c) => (
+              <label key={c.key} className="block">
+                <span className="text-[9px] text-gray-500 uppercase">{c.label}</span>
+                <input
+                  value={manipulacionCarga[c.key] ?? ''}
+                  onChange={(e) =>
+                    setManipulacionCarga((prev) => ({ ...prev, [c.key]: e.target.value }))
+                  }
+                  className={inputCls}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-col items-center justify-center">
+            <Image
+              src="/images/imagen_ficha_factores_disergonomicos.jpeg"
+              alt="Croquis biomecánico de manipulación manual de carga"
+              width={500}
+              height={320}
+              className="max-h-[320px] w-auto object-contain border rounded-lg"
+            />
+            <span className="text-[9px] text-gray-400 mt-1 text-center">
+              Referencia biomecánica: Hi, Vi, Hf, Vf
+            </span>
+          </div>
         </div>
       </section>
 

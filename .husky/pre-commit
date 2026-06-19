@@ -1,3 +1,4 @@
+#!/usr/bin/env sh
 
 echo "Linting Next.js..."
 npx lint-staged

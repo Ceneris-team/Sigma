@@ -14,13 +14,19 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { certificadosCalibracion, equipos, proyectoEquipos, tiposEquipo } from '../../db/schema/equipos';
+import {
+  certificadosCalibracion,
+  equipos,
+  proyectoEquipos,
+  tiposEquipo,
+} from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -29,33 +35,37 @@ export class MonitoreoDosimetriaService {
   constructor(
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly cadenasService: CadenasCustodiaService,
+    private readonly codigosFichaService: CodigosFichaService,
   ) {}
 
-  async generarCodigoCadena(proyectoId: string): Promise<{ codigoCadena: string }> {
-    const [proy] = await this.db
-      .select({ codigo: proyectos.codigo })
-      .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
-      .limit(1);
-    if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    const prefijo = `DOS-${proy.codigo ?? 'SM'}-`;
-    const existentes = await this.db
-      .select({ codigo: fichasMonitoreo.codigoCadena })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.proyectoId, proyectoId));
-
-    const nums = existentes
-      .map((r) => r.codigo)
-      .filter((c): c is string => !!c && c.startsWith(prefijo))
-      .map((c) => parseInt(c.replace(prefijo, ''), 10))
-      .filter((n) => !Number.isNaN(n));
-
-    const siguiente = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return { codigoCadena: `${prefijo}${String(siguiente).padStart(4, '0')}` };
+  async generarCodigoCadena(
+    proyectoId: string,
+    agenteId?: string,
+  ): Promise<{ codigoCadena: string }> {
+    let id = agenteId;
+    if (!id) {
+      const [agente] = await this.db
+        .select({ id: agentesMonitoreo.id })
+        .from(agentesMonitoreo)
+        .where(eq(agentesMonitoreo.nombre, AGENTE_DOSIMETRIA))
+        .limit(1);
+      if (!agente)
+        throw new NotFoundException('Agente Dosimetría no configurado');
+      id = agente.id;
+    }
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      id,
+      AGENTE_DOSIMETRIA,
+    );
+    return { codigoCadena };
   }
 
-  async obtenerPrefill(proyectoId: string, dni?: string, usuarioId?: string | null) {
+  async obtenerPrefill(
+    proyectoId: string,
+    dni?: string,
+    usuarioId?: string | null,
+  ) {
     const [row] = await this.db
       .select({
         proyectoId: proyectos.id,
@@ -75,7 +85,8 @@ export class MonitoreoDosimetriaService {
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.nombre, AGENTE_DOSIMETRIA))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente Dosimetría no configurado');
+    if (!agente)
+      throw new NotFoundException('Agente Dosimetría no configurado');
 
     let monitorista: { nombre: string } | null = null;
     if (usuarioId) {
@@ -124,7 +135,10 @@ export class MonitoreoDosimetriaService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoCadena(proyectoId);
+    const { codigoCadena } = await this.generarCodigoCadena(
+      proyectoId,
+      agente.id,
+    );
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -186,7 +200,9 @@ export class MonitoreoDosimetriaService {
         errores.push(`Calibración vencida del equipo ${row.numeroSerie}.`);
       }
       if (row.estadoCalibracion === 'sin_certificado') {
-        errores.push(`El equipo ${row.numeroSerie} no tiene certificado de calibración vigente.`);
+        errores.push(
+          `El equipo ${row.numeroSerie} no tiene certificado de calibración vigente.`,
+        );
       }
 
       const [asig] = await this.db
@@ -201,7 +217,9 @@ export class MonitoreoDosimetriaService {
         )
         .limit(1);
       if (!asig) {
-        errores.push(`El equipo ${row.numeroSerie} no está asignado al proyecto seleccionado.`);
+        errores.push(
+          `El equipo ${row.numeroSerie} no está asignado al proyecto seleccionado.`,
+        );
       }
     }
 
@@ -237,23 +255,31 @@ export class MonitoreoDosimetriaService {
 
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
     }
   }
 
   private validarGenerar(dto: GuardarFichaDosimetriaDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
     if (!dto.equipoId) {
-      throw new BadRequestException('Debe registrar el dosímetro para generar la cadena.');
+      throw new BadRequestException(
+        'Debe registrar el dosímetro para generar la cadena.',
+      );
     }
     if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException('DNI y nombre del trabajador son obligatorios para generar la cadena.');
+      throw new BadRequestException(
+        'DNI y nombre del trabajador son obligatorios para generar la cadena.',
+      );
     }
     const d = dto.datosAgente ?? {};
     const req = (k: string, label: string) => {
       const v = d[k];
       if (v === undefined || v === null || v === '') {
-        throw new BadRequestException(`${label} es obligatorio para generar la cadena.`);
+        throw new BadRequestException(
+          `${label} es obligatorio para generar la cadena.`,
+        );
       }
     };
     req('respuesta', 'Respuesta (SLOW/FAST)');
@@ -275,10 +301,14 @@ export class MonitoreoDosimetriaService {
       );
     }
     if (dto.limitePermisible == null && d['lmp'] == null) {
-      throw new BadRequestException('Límite máximo permisible (LMP) es obligatorio.');
+      throw new BadRequestException(
+        'Límite máximo permisible (LMP) es obligatorio.',
+      );
     }
     if (dto.valorTwa == null && dto.valorMax == null) {
-      throw new BadRequestException('Ingrese al menos TWA o L máx para generar el reporte.');
+      throw new BadRequestException(
+        'Ingrese al menos TWA o L máx para generar el reporte.',
+      );
     }
   }
 
@@ -294,15 +324,26 @@ export class MonitoreoDosimetriaService {
     if (estricto) this.validarGenerar(dto);
 
     if (dto.equipoId) {
-      await this.validarEquipo(dto.equipoId, dto.proyectoId, 'dosimetro', estricto);
+      await this.validarEquipo(
+        dto.equipoId,
+        dto.proyectoId,
+        'dosimetro',
+        estricto,
+      );
     }
     if (dto.calibradorEquipoId) {
-      await this.validarEquipo(dto.calibradorEquipoId, dto.proyectoId, 'calibrador', estricto);
+      await this.validarEquipo(
+        dto.calibradorEquipoId,
+        dto.proyectoId,
+        'calibrador',
+        estricto,
+      );
     }
 
     const codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoCadena(dto.proyectoId)).codigoCadena;
+      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
 
     const datosAgente = {
       ...dto.datosAgente,
@@ -321,7 +362,12 @@ export class MonitoreoDosimetriaService {
 
     let superaLimite = dto.superaLimite ?? false;
     const valorRef = dto.valorTwa ?? dto.valorMax;
-    if (limiteNum != null && !Number.isNaN(limiteNum) && valorRef != null && valorRef > limiteNum) {
+    if (
+      limiteNum != null &&
+      !Number.isNaN(limiteNum) &&
+      valorRef != null &&
+      valorRef > limiteNum
+    ) {
       superaLimite = true;
     }
 
@@ -345,7 +391,10 @@ export class MonitoreoDosimetriaService {
       valorPico: dto.valorPico?.toString() ?? null,
       valorTwa: dto.valorTwa?.toString() ?? null,
       unidad: 'dB(A)',
-      limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
+      limitePermisible:
+        limiteNum != null && !Number.isNaN(limiteNum)
+          ? String(limiteNum)
+          : null,
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
@@ -366,7 +415,10 @@ export class MonitoreoDosimetriaService {
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
-      await this.db.update(fichasMonitoreo).set(valores).where(eq(fichasMonitoreo.id, fichaId));
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -379,15 +431,23 @@ export class MonitoreoDosimetriaService {
       fichaId = nueva.id;
     }
 
-    let cadena: Awaited<ReturnType<CadenasCustodiaService['generarDesdeFicha']>> | null = null;
+    let cadena: Awaited<
+      ReturnType<CadenasCustodiaService['generarDesdeFicha']>
+    > | null = null;
     if (fichaId && cadenaCustodiaIdExistente) {
       await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
       cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
     } else if (estricto && fichaId) {
-      cadena = await this.cadenasService.generarDesdeFicha(fichaId, usuarioId ?? '');
+      cadena = await this.cadenasService.generarDesdeFicha(
+        fichaId,
+        usuarioId ?? '',
+      );
       await this.db
         .update(fichasMonitoreo)
-        .set({ cadenaCustodiaId: cadena.id, updatedAt: new Date().toISOString() })
+        .set({
+          cadenaCustodiaId: cadena.id,
+          updatedAt: new Date().toISOString(),
+        })
         .where(eq(fichasMonitoreo.id, fichaId));
     }
 

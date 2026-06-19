@@ -7,10 +7,10 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
+import { EquipoSelector } from './EquipoSelector';
 import { SignaturePad } from './SignaturePad';
 import { getApiUrl } from '@/lib/api-url';
-import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 function urlUpload(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -21,13 +21,6 @@ function urlUpload(path: string | null | undefined): string | null {
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
-
-const ESTADO_CAL_LABEL: Record<string, string> = {
-  vigente: 'Vigente',
-  por_vencer: 'Por vencer',
-  vencida: 'Vencida',
-  sin_certificado: 'Sin certificado',
-};
 
 interface Proyecto {
   id: string;
@@ -63,10 +56,6 @@ interface TipoLuminariaRow {
   especificar: string;
 }
 
-function esLuxometro(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return n.includes('lux') || n.includes('ilumin');
-}
 
 export function IluminacionCampoForm() {
   const router = useRouter();
@@ -91,13 +80,8 @@ export function IluminacionCampoForm() {
   const [horaInicio, setHoraInicio] = useState('07:00');
   const [horaFin, setHoraFin] = useState('19:00');
 
-  const [serieLuxometro, setSerieLuxometro] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaLux, setMarcaLux] = useState('');
-  const [modeloLux, setModeloLux] = useState('');
-  const [estadoCalLux, setEstadoCalLux] = useState('');
   const [errorLux, setErrorLux] = useState('');
-  const [buscandoLux, setBuscandoLux] = useState(false);
 
   const [resultados, setResultados] = useState<ResultadoRow[]>([]);
   const [puestosArea, setPuestosArea] = useState<PuestoRow[]>([]);
@@ -186,75 +170,6 @@ export function IluminacionCampoForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
-  const limpiarLux = useCallback(() => {
-    setEquipoId('');
-    setMarcaLux('');
-    setModeloLux('');
-    setEstadoCalLux('');
-  }, []);
-
-  const buscarLuxometro = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorLux('');
-        limpiarLux();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorLux('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoLux(true);
-      setErrorLux('');
-      try {
-        const eq = await apiFetch<{
-          id: string;
-          marca: string | null;
-          modelo: string | null;
-          tipo: string;
-          estadoCalibracion: string;
-          asignadoAlProyecto?: boolean;
-        }>(`/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`);
-        if (!esLuxometro(eq.tipo)) {
-          setErrorLux('El equipo no es un luxómetro.');
-          limpiarLux();
-          return;
-        }
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorLux(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaLux(eq.marca ?? '');
-        setModeloLux(eq.modelo ?? '');
-        setEstadoCalLux(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          if (!esLuxometro(cached.tipoNombre)) {
-            setErrorLux('El equipo no es un luxómetro.');
-            limpiarLux();
-          } else {
-            const avisos: string[] = [];
-            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado de calibración vigente.');
-            setErrorLux(avisos.join(' ') || '');
-            setEquipoId(cached.id);
-            setMarcaLux(cached.marca ?? '');
-            setModeloLux(cached.modelo ?? '');
-            setEstadoCalLux(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-          }
-        } else {
-          setErrorLux(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarLux();
-        }
-      } finally {
-        setBuscandoLux(false);
-      }
-    },
-    [proyectoId, limpiarLux],
-  );
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
@@ -436,22 +351,16 @@ export function IluminacionCampoForm() {
             <input value={zonaEvaluacion} onChange={(e) => setZonaEvaluacion(e.target.value)} className={inputCls} />
           </label>
         </div>
-        <SerieBuscador
-          titulo="Luxómetro (marca / modelo) — N° de serie"
+        <EquipoSelector
+          titulo="Luxómetro"
           requerido
-          serie={serieLuxometro}
-          marca={marcaLux}
-          modelo={modeloLux}
-          estadoCal={estadoCalLux}
-          validando={buscandoLux}
+          proyectoId={proyectoId}
+          filtroTipo="lux"
+          value={equipoId}
           error={errorLux}
-          onSerieChange={(v) => {
-            setSerieLuxometro(v);
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
             setErrorLux('');
-            limpiarLux();
-          }}
-          onBlur={() => {
-            if (serieLuxometro.trim()) void buscarLuxometro(serieLuxometro);
           }}
         />
       </section>

@@ -7,9 +7,9 @@ import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-reac
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { EquipoSelector } from './EquipoSelector';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -37,27 +37,6 @@ interface MedicionesUva {
   n5: string;
   n6: string;
   promedio: string;
-}
-
-const ESTADO_CAL_LABEL: Record<string, string> = {
-  vigente: 'Vigente',
-  vencida: 'Vencida',
-  sin_certificado: 'Sin certificado',
-  proximo_vencer: 'Próximo a vencer',
-};
-
-function esMedidorUv(tipo: string): boolean {
-  const n = tipo
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  return (
-    n.includes('uv') ||
-    n.includes('radiacion') ||
-    n.includes('radiomet') ||
-    n.includes('ultraviolet') ||
-    n.includes('solar')
-  );
 }
 
 function calcPromedio(m: MedicionesUva): string {
@@ -95,15 +74,9 @@ export function RadiacionUvCampoForm() {
   const [horarioTrabajo, setHorarioTrabajo] = useState('07:00 - 19:00');
   const [zonaLabora, setZonaLabora] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
-  const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaEquipo, setMarcaEquipo] = useState('');
-  const [modeloEquipo, setModeloEquipo] = useState('');
-  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
-  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
 
   const [mediciones, setMediciones] = useState<MedicionesUva>({
     n1: '',
@@ -263,100 +236,25 @@ export function RadiacionUvCampoForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
-
-  const limpiarEquipo = useCallback(() => {
-    setEquipoId('');
-    setMarcaEquipo('');
-    setModeloEquipo('');
-    setEstadoCalEquipo('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorEquipo('');
-        limpiarEquipo();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorEquipo('Seleccione el proyecto.');
-        return;
-      }
-      setBuscandoEquipo(true);
-      setErrorEquipo('');
-      try {
-        const eq = await apiFetch<{
-          id: string;
-          marca: string | null;
-          modelo: string | null;
-          tipo: string;
-          estadoCalibracion: string;
-          asignadoAlProyecto?: boolean;
-        }>(`/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`);
-        if (!esMedidorUv(eq.tipo)) {
-          setErrorEquipo('El equipo no es un medidor de radiación UV.');
-          limpiarEquipo();
-          return;
-        }
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorEquipo(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaEquipo(eq.marca ?? '');
-        setModeloEquipo(eq.modelo ?? '');
-        setEstadoCalEquipo(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          if (!esMedidorUv(cached.tipoNombre)) {
-            setErrorEquipo('El equipo no es un medidor de radiación UV.');
-            limpiarEquipo();
-          } else {
-            const avisos: string[] = [];
-            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-            setErrorEquipo(avisos.join(' ') || '');
-            setEquipoId(cached.id);
-            setMarcaEquipo(cached.marca ?? '');
-            setModeloEquipo(cached.modelo ?? '');
-            setEstadoCalEquipo(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-          }
-        } else {
-          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarEquipo();
-        }
-      } finally {
-        setBuscandoEquipo(false);
-      }
-    },
-    [proyectoId, limpiarEquipo],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
@@ -467,9 +365,7 @@ export function RadiacionUvCampoForm() {
           onChange={(e) => {
             const id = e.target.value;
             setProyectoId(id);
-            limpiarEquipo();
-            setSerieEquipo('');
-            setSugerenciasEquipo([]);
+            setEquipoId('');
             setErrorEquipo('');
             if (id) void cargarPrefill(id, dni || undefined);
             else setCodigoCadena('');
@@ -509,19 +405,19 @@ export function RadiacionUvCampoForm() {
           <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
         </label>
         <div className="md:col-span-2">
-          <DniTrabajadorBuscador
+          <NombreTrabajadorBuscador
             proyectoId={proyectoId}
-            dni={dni}
-            onDniChange={setDni}
+            nombre={nombre}
+            onNombreChange={setNombre}
+            onSeleccionar={seleccionarTrabajador}
             onLimpiar={limpiarTrabajador}
-            onBuscar={(d) => void buscarTrabajador(d)}
-            errorDni={errorDni}
-            buscando={buscandoTrabajador}
+            errorNombre={errorDni}
+            roster={getRosterProyectoCached(proyectoId)}
           />
         </div>
         <label className="block text-[10px] text-gray-500">
-          Apellidos y nombres
-          <input value={nombre} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
+          DNI
+          <input value={dni} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
         </label>
         <label className="block text-[10px] text-gray-500">
           Puesto de trabajo
@@ -539,22 +435,16 @@ export function RadiacionUvCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo de medición</h2>
-        <SerieBuscador
-          titulo="Equipo (marca / modelo) — N° de serie"
+        <EquipoSelector
+          titulo="Equipo de medición UV"
           requerido
-          serie={serieEquipo}
-          marca={marcaEquipo}
-          modelo={modeloEquipo}
-          estadoCal={estadoCalEquipo}
-          validando={buscandoEquipo}
+          proyectoId={proyectoId}
+          filtroTipo="uv"
+          value={equipoId}
           error={errorEquipo}
-          onSerieChange={(v) => {
-            setSerieEquipo(v);
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
             setErrorEquipo('');
-            limpiarEquipo();
-          }}
-          onBlur={() => {
-            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}
         />
       </section>

@@ -1,0 +1,759 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  IconArrowLeft,
+  IconDeviceFloppy,
+  IconLoader2,
+  IconPlus,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
+import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
+import {
+  cachePersonal,
+  cargarCatalogosCampo,
+  construirFichaOfflinePendiente,
+  type EquipoProyectoCache,
+  getPersonalCached,
+  getRosterProyectoCached,
+  guardarFichaPendiente,
+  precargarRosterProyecto,
+  type RosterPersonalProyecto,
+  subscribeConnectivity,
+} from '../campo-offline';
+import { EquipoSelector } from '../components/EquipoSelector';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
+
+const inputCls =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+const inputReadonly =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+const textareaCls =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] min-h-[64px] resize-y';
+const selectCls = inputCls + ' cursor-pointer';
+
+interface Proyecto { id: string; codigo: string | null; nombre: string; }
+interface Agente { id: string; nombre: string; }
+interface CatalogoIcl { id: string; descripcion: string; valor: number; }
+interface CatalogoTasa { id: string; descripcion: string; valor: number; }
+
+interface MedicionRow {
+  item: string;
+  actividad: string;
+  tasaMetabolicaId: string | null;
+  ta: string;
+  tg: string;
+  v: string;
+  hr: string;
+}
+
+function medicionesVacias(): MedicionRow[] {
+  return Array.from({ length: 5 }, (_, i) => ({
+    item: String(i + 1).padStart(2, '0'),
+    actividad: '',
+    tasaMetabolicaId: null,
+    ta: '',
+    tg: '',
+    v: '',
+    hr: '',
+  }));
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <label className="text-[10.5px] text-gray-500 block mb-1">{children}</label>
+  );
+}
+
+function EstresTermicoFrioForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { usuario } = useAuth();
+  const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [agenteId, setAgenteId] = useState('');
+  const [proyectoId, setProyectoId] = useState(proyectoIdParam);
+  const [codigoCadena, setCodigoCadena] = useState('');
+  const [monitoristaPrefill, setMonitoristaPrefill] = useState('');
+  const monitoristaNombre = useMemo(() => {
+    if (monitoristaPrefill) return monitoristaPrefill;
+    if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
+    return '';
+  }, [monitoristaPrefill, usuario]);
+  const [loading, setLoading] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [apiOnline, setApiOnline] = useState(true);
+  const [guardadoOffline, setGuardadoOffline] = useState(false);
+
+  // Datos del trabajador
+  const [fechaCampo, setFechaCampo] = useState('');
+  const [horaInicio, setHoraInicio] = useState('07:00');
+  const [horaFin, setHoraFin] = useState('19:00');
+  const [dni, setDni] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [puesto, setPuesto] = useState('');
+  const [area, setArea] = useState('');
+  const [zonaLabora, setZonaLabora] = useState('');
+  const [personalId, setPersonalId] = useState('');
+  const [errorNombre, setErrorNombre] = useState('');
+
+  // Equipos
+  const [equipo, setEquipo] = useState<EquipoProyectoCache | null>(null);
+  const [equipo2, setEquipo2] = useState<EquipoProyectoCache | null>(null);
+
+  // Monitoreo
+  const [horaInicioMonitoreo, setHoraInicioMonitoreo] = useState('');
+  const [horaFinMonitoreo, setHoraFinMonitoreo] = useState('');
+
+  // Catálogos
+  const [catalogoIcl, setCatalogoIcl] = useState<CatalogoIcl[]>([]);
+  const [catalogoTasa, setCatalogoTasa] = useState<CatalogoTasa[]>([]);
+
+  // Lugar
+  const [condicionesAtmosfericas, setCondicionesAtmosfericas] = useState('');
+  const [lugarActividad, setLugarActividad] = useState('');
+  const [condicionTecho, setCondicionTecho] = useState<'bajo_techo' | 'al_aire_libre' | ''>('');
+  const [calefaccionTipo, setCalefaccionTipo] = useState('');
+  const [calefaccionFrecuencia, setCalefaccionFrecuencia] = useState('');
+
+  // Prenda
+  const [descripcionPrenda, setDescripcionPrenda] = useState('');
+  const [iclId, setIclId] = useState<string | null>(null);
+  const [partesNoCubiertas, setPartesNoCubiertas] = useState('');
+  const [prendaExteriorExterior, setPrendaExteriorExterior] = useState<'si' | 'no' | ''>('');
+
+  // Actividades y mediciones
+  const [actividadesRealizadas, setActividadesRealizadas] = useState('');
+  const [mediciones, setMediciones] = useState<MedicionRow[]>(() => medicionesVacias());
+  const [observaciones, setObservaciones] = useState('');
+
+  // Derivados
+  const iclValor = catalogoIcl.find((c) => c.id === iclId)?.valor ?? '';
+  const tasaMetabolicaWm2 = (() => {
+    const row = mediciones.find((m) => m.tasaMetabolicaId);
+    if (!row) return '';
+    return String(catalogoTasa.find((c) => c.id === row.tasaMetabolicaId)?.valor ?? '');
+  })();
+
+  const limpiarTrabajador = useCallback(() => {
+    setPersonalId('');
+    setNombre('');
+    setDni('');
+    setPuesto('');
+    setArea('');
+    setErrorNombre('');
+  }, []);
+
+  const cargarPrefill = useCallback(
+    async (pid: string, dniVal?: string) => {
+      if (!pid) return;
+      const qs = new URLSearchParams({ proyecto_id: pid });
+      if (dniVal?.trim()) qs.set('dni', dniVal.trim());
+      try {
+        const data = await apiFetch<{
+          agente: { id: string };
+          fechaCampo: string;
+          codigoCadena: string;
+          monitorista?: { nombre: string } | null;
+          trabajador: {
+            personalId: string;
+            dni: string;
+            nombre: string;
+            puesto: string | null;
+            area: string | null;
+          } | null;
+          catalogos: { iclRopa: CatalogoIcl[]; tasaMetabolica: CatalogoTasa[] };
+        }>(`/monitoreo/estres-termico-frio/prefill?${qs}`);
+        setAgenteId(data.agente.id);
+        setCodigoCadena(data.codigoCadena);
+        setFechaCampo(data.fechaCampo);
+        if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
+        if (data.catalogos?.iclRopa) setCatalogoIcl(data.catalogos.iclRopa);
+        if (data.catalogos?.tasaMetabolica) setCatalogoTasa(data.catalogos.tasaMetabolica);
+        if (data.trabajador) {
+          setPersonalId(data.trabajador.personalId);
+          setDni(data.trabajador.dni);
+          setNombre(data.trabajador.nombre);
+          setPuesto(data.trabajador.puesto ?? '');
+          setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+          setErrorNombre('');
+          cachePersonal({
+            id: data.trabajador.personalId,
+            dni: data.trabajador.dni,
+            nombres: data.trabajador.nombre,
+            apellidos: '',
+            cargo: data.trabajador.puesto,
+            nombreCompleto: data.trabajador.nombre,
+            puestoReal: data.trabajador.puesto,
+            area: data.trabajador.area,
+            proyectoId: pid,
+          });
+        }
+      } catch {
+        if (!dniVal?.trim()) return;
+        const cached = getPersonalCached(dniVal.trim());
+        if (cached && cached.proyectoId === pid) {
+          setPersonalId(cached.id);
+          setDni(cached.dni);
+          setNombre(cached.nombreCompleto ?? `${cached.nombres} ${cached.apellidos}`.trim());
+          setPuesto(cached.puestoReal ?? cached.cargo ?? '');
+          setArea(cached.area ?? '');
+          setErrorNombre('');
+        }
+      }
+    },
+    [],
+  );
+
+  const seleccionarTrabajador = useCallback(
+    (t: DniTrabajadorResult) => {
+      setPersonalId(t.id);
+      setDni(t.dni);
+      setNombre(`${t.apellidos} ${t.nombres}`.trim());
+      setPuesto(t.cargo ?? '');
+      setArea(t.area ?? '');
+      setErrorNombre('');
+      cachePersonal({
+        id: t.id,
+        dni: t.dni,
+        nombres: t.nombres,
+        apellidos: t.apellidos,
+        cargo: t.cargo,
+        nombreCompleto: `${t.apellidos} ${t.nombres}`.trim(),
+        puestoReal: t.cargo,
+        area: t.area,
+        proyectoId,
+      });
+    },
+    [proyectoId],
+  );
+
+  useEffect(() => subscribeConnectivity(setApiOnline), []);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { proyectos: proys, agentes } = await cargarCatalogosCampo<Proyecto, Agente>(
+          () => apiFetch<Proyecto[]>('/monitoreo/proyectos'),
+          () => apiFetch<Agente[]>('/monitoreo/agentes'),
+        );
+        setProyectos(proys);
+        const ag = agentes.find((a) => a.nombre === 'Estrés Térmico por Frío');
+        if (ag) setAgenteId(ag.id);
+        if (proyectoIdParam) {
+          await cargarPrefill(proyectoIdParam);
+          void precargarRosterProyecto(
+            proyectoIdParam,
+            () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+            () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${proyectoIdParam}`),
+          );
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Error al cargar datos.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [proyectoIdParam, cargarPrefill]);
+
+  const handleProyectoChange = (nextId: string) => {
+    setProyectoId(nextId);
+    setEquipo(null);
+    setEquipo2(null);
+    limpiarTrabajador();
+    if (nextId) {
+      void cargarPrefill(nextId);
+      void precargarRosterProyecto(
+        nextId,
+        () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${nextId}`),
+        () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${nextId}`),
+      );
+    } else {
+      setCodigoCadena('');
+    }
+  };
+
+  const buildPayload = (accion: 'borrador' | 'firmas') => ({
+    accion,
+    fichaId,
+    codigoCadena,
+    proyectoId,
+    personalId: personalId || undefined,
+    agenteId,
+    fechaCampo,
+    horaInicio,
+    horaFin,
+    dniEvaluado: dni || undefined,
+    nombreEvaluado: nombre || undefined,
+    puestoEvaluado: puesto || undefined,
+    areaEvaluado: area || undefined,
+    puntoMonitoreo: zonaLabora || undefined,
+    notasCampo: observaciones || undefined,
+    equipoId: equipo?.id || undefined,
+    equipoId2: equipo2?.id || undefined,
+    datosAgente: {
+      horaInicioMonitoreo,
+      horaFinMonitoreo,
+      tasaMetabolicaWm2,
+      icl: String(iclValor),
+      iclId,
+      condicionesAtmosfericas,
+      lugarActividad,
+      condicionTecho,
+      calefaccionTipo,
+      calefaccionFrecuencia,
+      descripcionPrenda,
+      partesNoCubiertas,
+      prendaExteriorExterior,
+      actividadesRealizadas,
+      mediciones: mediciones.map((m) => ({
+        item: m.item,
+        actividad: m.actividad,
+        tasaMetabolicaId: m.tasaMetabolicaId,
+        tasaMetabolica: m.tasaMetabolicaId
+          ? String(catalogoTasa.find((c) => c.id === m.tasaMetabolicaId)?.valor ?? '')
+          : '',
+        ta: m.ta,
+        tg: m.tg,
+        v: m.v,
+        hr: m.hr,
+      })),
+      observaciones,
+    },
+  });
+
+  const guardar = async (accion: 'borrador' | 'firmas') => {
+    if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
+    setGuardando(true);
+    setError('');
+    try {
+      if (!apiOnline) {
+        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+        setGuardadoOffline(true);
+        setGuardando(false);
+        return;
+      }
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+        '/monitoreo/fichas/estres-termico-frio',
+        { method: 'POST', body: buildPayload(accion) },
+      );
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al guardar.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const agregarFila = () =>
+    setMediciones((prev) => [
+      ...prev,
+      { item: String(prev.length + 1).padStart(2, '0'), actividad: '', tasaMetabolicaId: null, ta: '', tg: '', v: '', hr: '' },
+    ]);
+
+  const eliminarFila = (idx: number) =>
+    setMediciones((prev) => prev.filter((_, i) => i !== idx));
+
+  const setMedicionField = <K extends keyof MedicionRow>(idx: number, field: K, val: MedicionRow[K]) =>
+    setMediciones((prev) => prev.map((r, i) => (i === idx ? { ...r, [field]: val } : r)));
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20 text-gray-400">
+        <IconLoader2 className="animate-spin mr-2" size={18} /> Cargando formulario...
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <Link href="/campo" className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-gray-600">
+        <IconArrowLeft size={13} /> Fichas de campo
+      </Link>
+
+      {/* Cabecera */}
+      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Estrés Térmico por Frío (&lt;+10 °C)
+            </h1>
+            <p className="text-[12px] text-gray-500 mt-1">
+              Cadena de custodia:{' '}
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            </p>
+          </div>
+          <span
+            className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
+              apiOnline
+                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+            }`}
+          >
+            ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
+          </span>
+        </div>
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+          <div>
+            <Label>Proyecto</Label>
+            <select
+              value={proyectoId}
+              onChange={(e) => handleProyectoChange(e.target.value)}
+              className={selectCls}
+            >
+              <option value="">Seleccionar proyecto...</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>{p.codigo} — {p.nombre}</option>
+              ))}
+            </select>
+          </div>
+          {proyectoId ? (
+            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
+          ) : (
+            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+              Seleccione un proyecto para ver la sede asignada.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
+      )}
+
+      {/* Sección 1 — Datos del colaborador */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Fecha de campo</Label>
+            <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <NombreTrabajadorBuscador
+              proyectoId={proyectoId}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
+              onLimpiar={limpiarTrabajador}
+              errorNombre={errorNombre}
+              roster={getRosterProyectoCached(proyectoId)}
+              label="Apellidos y nombres del colaborador"
+            />
+          </div>
+          <div>
+            <Label>DNI / Registro</Label>
+            <input type="text" readOnly value={dni} placeholder="Se autocompleta al seleccionar" className={inputReadonly} />
+          </div>
+          <div>
+            <Label>Puesto de trabajo</Label>
+            <input type="text" readOnly value={puesto} placeholder="Se autocompleta al seleccionar" className={inputReadonly} />
+          </div>
+          <div>
+            <Label>Área a la que pertenece</Label>
+            <input type="text" readOnly value={area} placeholder="Se autocompleta al seleccionar" className={inputReadonly} />
+          </div>
+          <div>
+            <Label>Zona donde labora</Label>
+            <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} placeholder="Ej. DMI" className={inputCls} />
+          </div>
+          <div>
+            <Label>Hora inicio (horario de trabajo)</Label>
+            <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <Label>Hora fin (horario de trabajo)</Label>
+            <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Monitorista</Label>
+            <input value={monitoristaNombre} readOnly placeholder="Se autocompleta al cargar" className={inputReadonly} />
+          </div>
+        </div>
+      </section>
+
+      {/* Sección 2 — Equipos utilizados */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo Utilizado</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <EquipoSelector
+            titulo="Equipo (Marca / Modelo)"
+            requerido
+            proyectoId={proyectoId}
+            value={equipo?.id ?? ''}
+            onChange={setEquipo}
+          />
+          <EquipoSelector
+            titulo="Equipo 2 (Marca / Modelo) — Opcional"
+            proyectoId={proyectoId}
+            value={equipo2?.id ?? ''}
+            onChange={(e) => setEquipo2(e?.id !== equipo?.id ? e : null)}
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-black/[0.06]">
+          <div>
+            <Label>Hora inicio monitoreo</Label>
+            <input type="time" value={horaInicioMonitoreo} onChange={(e) => setHoraInicioMonitoreo(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <Label>Hora fin monitoreo</Label>
+            <input type="time" value={horaFinMonitoreo} onChange={(e) => setHoraFinMonitoreo(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <Label>Tasa metabólica W/m²</Label>
+            <input readOnly value={tasaMetabolicaWm2} placeholder="Autocompletado" className={inputReadonly} />
+          </div>
+          <div>
+            <Label>Icl (clo)</Label>
+            <input readOnly value={iclValor} placeholder="Autocompletado" className={inputReadonly} />
+          </div>
+        </div>
+      </section>
+
+      {/* Sección 3 — Descripción del lugar de trabajo */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Descripción del lugar de trabajo</h2>
+          <p className="text-[10px] text-gray-400 mt-0.5">Si es necesario, use el reverso para hacer un dibujo del lugar.</p>
+        </div>
+        <div>
+          <Label>Condiciones atmosféricas externas</Label>
+          <textarea
+            value={condicionesAtmosfericas}
+            onChange={(e) => setCondicionesAtmosfericas(e.target.value)}
+            className={textareaCls}
+            placeholder="Ej. El personal realiza labores al aire libre, cielo despejado y ligera presencia de viento"
+          />
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Lugar donde realiza la actividad</Label>
+            <input value={lugarActividad} onChange={(e) => setLugarActividad(e.target.value)} className={inputCls} placeholder="Ej. DMI Depósito de material inadecuado" />
+          </div>
+          <div>
+            <Label>Condición del techo</Label>
+            <div className="flex gap-4 mt-1">
+              {(['bajo_techo', 'al_aire_libre'] as const).map((v) => (
+                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                  <input
+                    type="radio"
+                    name="condicionTecho"
+                    checked={condicionTecho === v}
+                    onChange={() => setCondicionTecho(v)}
+                  />
+                  {v === 'bajo_techo' ? 'BAJO TECHO' : 'AL AIRE LIBRE'}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <Label>Calefacción — Tipo</Label>
+            <input value={calefaccionTipo} onChange={(e) => setCalefaccionTipo(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <Label>Calefacción — Frecuencia</Label>
+            <input value={calefaccionFrecuencia} onChange={(e) => setCalefaccionFrecuencia(e.target.value)} className={inputCls} />
+          </div>
+        </div>
+      </section>
+
+      {/* Sección 4 — Tipo de prenda */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+            Tipo de prenda de traje utilizada durante evaluación
+          </h2>
+          <p className="text-[10px] text-gray-400 mt-0.5">Ver Tabla N° 07 de CEN-PY-PR-06-I-01</p>
+        </div>
+        <div>
+          <Label>Descripción detallada (indicar material)</Label>
+          <textarea
+            value={descripcionPrenda}
+            onChange={(e) => setDescripcionPrenda(e.target.value)}
+            className={textareaCls}
+            placeholder="Medias delgadas, polo manga larga, paso montaña, calentador grueso, pantalón térmico..."
+          />
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Código para Icl (Tabla 07)</Label>
+            <select value={iclId ?? ''} onChange={(e) => setIclId(e.target.value || null)} className={selectCls}>
+              <option value="">Seleccionar conjunto de ropa...</option>
+              {catalogoIcl.map((c) => (
+                <option key={c.id} value={c.id}>{c.valor} clo — {c.descripcion}</option>
+              ))}
+            </select>
+            {iclValor !== '' && (
+              <p className="text-[11px] text-[#185FA5] font-medium mt-1">Icl: <strong>{iclValor} clo</strong></p>
+            )}
+          </div>
+          <div>
+            <Label>Partes del cuerpo no cubiertas por prendas</Label>
+            <input value={partesNoCubiertas} onChange={(e) => setPartesNoCubiertas(e.target.value)} className={inputCls} placeholder="Rostro (medio)" />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>¿Prenda externa diseñada para uso en exterior?</Label>
+            <div className="flex gap-4 mt-1">
+              {(['si', 'no'] as const).map((v) => (
+                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                  <input
+                    type="radio"
+                    name="prendaExterior"
+                    checked={prendaExteriorExterior === v}
+                    onChange={() => setPrendaExteriorExterior(v)}
+                  />
+                  {v.toUpperCase()}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Sección 5 — Actividades realizadas */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+        <div>
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de actividades realizadas</h2>
+          <p className="text-[10px] text-gray-400 mt-0.5">Ver Tabla N° 06 de CEN-PY-PR-06-I-01</p>
+        </div>
+        <div>
+          <Label>Descripción detallada (indicar todas las actividades y su tiempo de exposición)</Label>
+          <textarea
+            value={actividadesRealizadas}
+            onChange={(e) => setActividadesRealizadas(e.target.value)}
+            className={textareaCls}
+            placeholder="Ej. Controlar la descarga de material inadecuado por parte de los volquetes (2 h)"
+          />
+        </div>
+      </section>
+
+      {/* Sección 6 — Resultados de mediciones */}
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados de mediciones</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-[11px] border-collapse">
+            <thead>
+              <tr className="bg-gray-100 dark:bg-[#0a1828] text-[9px] uppercase text-gray-600 dark:text-gray-400">
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-10">N°</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08]">Actividades</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-52">
+                  Código Tasa Metabólica<br />(ver Tabla 6)
+                </th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-20">TA (°C)</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-20">TG (°C)</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-20">V (m/s)</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-20">HR (%)</th>
+                <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-10"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {mediciones.map((row, idx) => (
+                <tr key={idx}>
+                  <td className="p-1.5 border border-black/[0.1] dark:border-white/[0.08] text-center font-mono text-gray-500">
+                    {row.item}
+                  </td>
+                  <td className="p-0.5 border border-black/[0.1] dark:border-white/[0.08]">
+                    <input value={row.actividad} onChange={(e) => setMedicionField(idx, 'actividad', e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none" />
+                  </td>
+                  <td className="p-0.5 border border-black/[0.1] dark:border-white/[0.08]">
+                    <select
+                      value={row.tasaMetabolicaId ?? ''}
+                      onChange={(e) => setMedicionField(idx, 'tasaMetabolicaId', e.target.value || null)}
+                      className="w-full px-1.5 py-1 text-[11px] bg-white dark:bg-[#0a1828] outline-none cursor-pointer"
+                    >
+                      <option value="">—</option>
+                      {catalogoTasa.map((c) => (
+                        <option key={c.id} value={c.id}>{c.valor} W/m² — {c.descripcion.slice(0, 40)}{c.descripcion.length > 40 ? '…' : ''}</option>
+                      ))}
+                    </select>
+                  </td>
+                  {(['ta', 'tg', 'v', 'hr'] as const).map((field) => (
+                    <td key={field} className="p-0.5 border border-black/[0.1] dark:border-white/[0.08]">
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={row[field]}
+                        onChange={(e) => setMedicionField(idx, field, e.target.value)}
+                        className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none text-center"
+                      />
+                    </td>
+                  ))}
+                  <td className="p-1 border border-black/[0.1] dark:border-white/[0.08] text-center">
+                    <button type="button" onClick={() => eliminarFila(idx)} className="text-red-400 hover:text-red-600">
+                      <IconTrash size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" onClick={agregarFila} className="flex items-center gap-1 text-[11px] text-[#185FA5] hover:underline">
+          <IconPlus size={13} /> Agregar fila
+        </button>
+        <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <Label>Observaciones y/o comentarios</Label>
+          <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} className={textareaCls} />
+        </div>
+      </section>
+
+      {guardadoOffline && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
+          <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
+          <p className="text-xs text-green-600 dark:text-green-500">
+            Se sincronizará cuando haya conexión. Completa las firmas en{' '}
+            <Link href="/campo/firmas-pendientes" className="underline font-semibold">Firmas pendientes</Link>.
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
+        <button
+          type="button"
+          onClick={() => { if (window.confirm('¿Descartar los cambios de esta ficha?')) router.push('/campo'); }}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] text-gray-500 border border-black/[0.08] hover:bg-gray-50"
+        >
+          <IconX size={14} /> Cancelar
+        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={guardando || !proyectoId}
+            onClick={() => void guardar('borrador')}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border border-black/[0.08] disabled:opacity-50"
+          >
+            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
+            Guardar borrador
+          </button>
+          <button
+            type="button"
+            disabled={guardando || !proyectoId || !equipo}
+            onClick={() => void guardar('firmas')}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+          >
+            {guardando && <IconLoader2 size={14} className="animate-spin" />}
+            Guardar y generar reporte
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function EstresTermicoFrioPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-gray-400">Cargando...</div>}>
+      <EstresTermicoFrioForm />
+    </Suspense>
+  );
+}

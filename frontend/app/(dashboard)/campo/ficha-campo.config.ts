@@ -193,6 +193,16 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     unidad: 'mg/m³',
     placeholder: '0.1',
   },
+  'Uso de Pantallas de Visualización': {
+    slug: 'uso-pantallas',
+    prioridad: 'secundario',
+    vinculacion: 'trabajador',
+    camposExtra: ['descripcionTarea', 'ubicacion'],
+    importarDataEquipo: false,
+    unidad: '—',
+    step: 0.1,
+    placeholder: '—',
+  },
 };
 
 export const TOTAL_AGENTES_MONITOREO = Object.keys(POR_NOMBRE).length;

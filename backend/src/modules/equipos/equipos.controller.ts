@@ -45,9 +45,7 @@ import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 // import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
 /** Usuario admin en BD (temporal hasta usar req.user.sub con JWT) */
-// FIX: UUID anterior no existía en BD. Usamos el ID de jos (cjjosmer@gmail.com)
-// que es el usuario principal del sistema según el dump SQL.
-const USUARIO_SISTEMA_ID = '57ac6c89-32d9-42de-9398-f8a563d26ef3';
+const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 

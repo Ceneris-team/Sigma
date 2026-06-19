@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { buscarEquipoCacheado, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { EquipoSelector } from './EquipoSelector';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -202,15 +202,10 @@ export function EstresTermicoCalorCampoForm() {
   const [zonaLabora, setZonaLabora] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [errorDni, setErrorDni] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
 
   const [serieEquipo, setSerieEquipo] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaEquipo, setMarcaEquipo] = useState('');
-  const [modeloEquipo, setModeloEquipo] = useState('');
-  const [estadoCalEquipo, setEstadoCalEquipo] = useState('');
   const [errorEquipo, setErrorEquipo] = useState('');
-  const [buscandoEquipo, setBuscandoEquipo] = useState(false);
 
   const [horaMonitoreoInicio, setHoraMonitoreoInicio] = useState('');
   const [horaMonitoreoFin, setHoraMonitoreoFin] = useState('');
@@ -281,91 +276,14 @@ export function EstresTermicoCalorCampoForm() {
     }
   }, [limpiarTrabajador]);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
-
-  const limpiarEquipo = useCallback(() => {
-    setEquipoId('');
-    setMarcaEquipo('');
-    setModeloEquipo('');
-    setEstadoCalEquipo('');
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
   }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string) => {
-      const s = serie.trim();
-      if (!s) {
-        setErrorEquipo('');
-        limpiarEquipo();
-        return;
-      }
-      if (!proyectoId) {
-        setErrorEquipo('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscandoEquipo(true);
-      setErrorEquipo('');
-      try {
-        const eq = await apiFetch<{
-          id: string;
-          marca: string | null;
-          modelo: string | null;
-          estadoCalibracion: string;
-          asignadoAlProyecto?: boolean;
-        }>(`/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${proyectoId}`);
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErrorEquipo(avisos.join(' ') || '');
-        setEquipoId(eq.id);
-        setMarcaEquipo(eq.marca ?? '');
-        setModeloEquipo(eq.modelo ?? '');
-        setEstadoCalEquipo(eq.estadoCalibracion);
-      } catch (e) {
-        const cached = buscarEquipoCacheado(proyectoId, s);
-        if (cached) {
-          const avisos: string[] = [];
-          if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-          if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-          setErrorEquipo(avisos.join(' ') || '');
-          setEquipoId(cached.id);
-          setMarcaEquipo(cached.marca ?? '');
-          setModeloEquipo(cached.modelo ?? '');
-          setEstadoCalEquipo(cached.estadoCalibracion);
-        } else {
-          setErrorEquipo(getErrorMessage(e, 'Equipo no encontrado.'));
-          limpiarEquipo();
-        }
-      } finally {
-        setBuscandoEquipo(false);
-      }
-    },
-    [proyectoId, limpiarEquipo],
-  );
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -582,17 +500,17 @@ export function EstresTermicoCalorCampoForm() {
           <input readOnly value={EMPRESA_DEFAULT} className={inputReadonly} />
           <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
-          <input readOnly value={nombre} placeholder="Nombre" className={inputReadonly} />
+          <input readOnly value={dni} placeholder="DNI" className={inputReadonly} />
           <input readOnly value={puesto} placeholder="Puesto" className={inputReadonly} />
           <input readOnly value={area} placeholder="Área" className={inputReadonly} />
           <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} placeholder="Zona donde labora" className={inputCls} />
@@ -603,22 +521,16 @@ export function EstresTermicoCalorCampoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo de medición</h2>
-        <SerieBuscador
-          titulo="Equipo (marca / modelo) — N° serie"
+        <EquipoSelector
+          titulo="Equipo de medición"
           requerido
-          serie={serieEquipo}
-          marca={marcaEquipo}
-          modelo={modeloEquipo}
-          estadoCal={estadoCalEquipo}
-          validando={buscandoEquipo}
+          proyectoId={proyectoId}
+          value={equipoId}
           error={errorEquipo}
-          onSerieChange={(v) => {
-            setSerieEquipo(v);
+          onChange={(eq) => {
+            setEquipoId(eq?.id ?? '');
+            setSerieEquipo(eq?.numeroSerie ?? '');
             setErrorEquipo('');
-            limpiarEquipo();
-          }}
-          onBlur={() => {
-            if (serieEquipo.trim()) void buscarEquipo(serieEquipo);
           }}
         />
       </section>

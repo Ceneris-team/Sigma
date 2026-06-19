@@ -11,17 +11,10 @@ import {
 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { SerieBuscador } from './SerieBuscador';
-import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
+import { EquipoSelector } from './EquipoSelector';
+import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.config';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
-
-const ESTADO_CAL_LABEL: Record<string, string> = {
-  vigente: 'Vigente',
-  por_vencer: 'Por vencer',
-  vencida: 'Vencida',
-  sin_certificado: 'Sin certificado',
-};
+import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -31,17 +24,6 @@ const inputCls =
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
-
-interface EquipoSerie {
-  id: string;
-  numeroSerie: string;
-  marca: string | null;
-  modelo: string | null;
-  tipo: string;
-  categoria: string;
-  estadoCalibracion: string;
-  asignadoAlProyecto?: boolean;
-}
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 const MAX_CASSETTES = 5;
@@ -128,22 +110,6 @@ function SiNoOpciones({
   );
 }
 
-function esBombaMuestreo(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return (
-    n.includes('bomba') ||
-    n.includes('muestreo') ||
-    n.includes('partic') ||
-    n.includes('ciclo') ||
-    n.includes('quim')
-  );
-}
-
-function esCalibrador(tipoNombre: string): boolean {
-  const n = tipoNombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return n.includes('calibr');
-}
-
 function promedioFlujo(...vals: string[]): string | undefined {
   const nums = vals
     .filter((val) => val.trim())
@@ -181,24 +147,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [area, setArea] = useState('');
   const [personalId, setPersonalId] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [buscandoTrabajador, setBuscandoTrabajador] = useState(false);
   const [errorDni, setErrorDni] = useState('');
 
   const [serieBomba, setSerieBomba] = useState('');
   const [equipoId, setEquipoId] = useState('');
-  const [marcaBomba, setMarcaBomba] = useState('');
-  const [modeloBomba, setModeloBomba] = useState('');
-  const [estadoCalBomba, setEstadoCalBomba] = useState('');
   const [errorBomba, setErrorBomba] = useState('');
-  const [buscandoBomba, setBuscandoBomba] = useState(false);
 
   const [serieCalibrador, setSerieCalibrador] = useState('');
   const [calibradorId, setCalibradorId] = useState('');
-  const [marcaCalibrador, setMarcaCalibrador] = useState('');
-  const [modeloCalibrador, setModeloCalibrador] = useState('');
-  const [estadoCalCalibrador, setEstadoCalCalibrador] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
-  const [buscandoCalibrador, setBuscandoCalibrador] = useState(false);
 
   const [lmp, setLmp] = useState(config.defaultLmp);
   const [flujoEvaluacion, setFlujoEvaluacion] = useState(config.defaultFlujo ?? '2.5');
@@ -346,31 +303,25 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     setErrorDni('');
   }, []);
 
-  const buscarTrabajador = useCallback(
-    async (dniVal?: string) => {
-      const d = (dniVal ?? dni).trim();
-      if (!d) {
-        limpiarTrabajador();
-        return;
-      }
-      setBuscandoTrabajador(true);
-      setErrorDni('');
-      try {
-        if (!proyectoId) {
-          setErrorDni('Seleccione el proyecto antes de buscar al trabajador.');
-          return;
-        }
-        await cargarPrefill(proyectoId, d);
-      } catch {
-        limpiarTrabajador();
-        setDni(d);
-        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
-      } finally {
-        setBuscandoTrabajador(false);
-      }
-    },
-    [dni, proyectoId, cargarPrefill, limpiarTrabajador],
-  );
+  const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
+    setPersonalId(trabajador.id);
+    setDni(trabajador.dni);
+    setNombre(`${trabajador.apellidos} ${trabajador.nombres}`.trim());
+    setPuesto(trabajador.cargo ?? '');
+    setArea(trabajador.area ?? '');
+    setErrorDni('');
+    cachePersonal({
+      id: trabajador.id,
+      dni: trabajador.dni,
+      nombres: trabajador.nombres,
+      apellidos: trabajador.apellidos,
+      cargo: trabajador.cargo,
+      nombreCompleto: `${trabajador.apellidos} ${trabajador.nombres}`.trim(),
+      puestoReal: trabajador.cargo,
+      area: trabajador.area,
+      proyectoId,
+    });
+  }, [proyectoId]);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -400,109 +351,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       }
     })();
   }, [proyectoIdParam, cargarPrefill, config.agenteNombre]);
-
-  const limpiarBomba = useCallback(() => {
-    setEquipoId('');
-    setMarcaBomba('');
-    setModeloBomba('');
-    setEstadoCalBomba('');
-  }, []);
-
-  const limpiarCalibrador = useCallback(() => {
-    setCalibradorId('');
-    setMarcaCalibrador('');
-    setModeloCalibrador('');
-    setEstadoCalCalibrador('');
-  }, []);
-
-  const buscarEquipo = useCallback(
-    async (serie: string, tipo: 'bomba' | 'calibrador', proyectoOverride?: string) => {
-      const setErr = tipo === 'bomba' ? setErrorBomba : setErrorCalibrador;
-      const setBuscando = tipo === 'bomba' ? setBuscandoBomba : setBuscandoCalibrador;
-      const s = serie.trim();
-      if (!s) {
-        setErr('');
-        if (tipo === 'bomba') limpiarBomba();
-        else limpiarCalibrador();
-        return;
-      }
-      const pid = proyectoOverride ?? proyectoId;
-      if (!pid) {
-        setErr('Seleccione el proyecto antes de buscar por número de serie.');
-        return;
-      }
-      setBuscando(true);
-      setErr('');
-      try {
-        const eq = await apiFetch<EquipoSerie>(
-          `/equipos/serie/${encodeURIComponent(s)}?proyecto_id=${pid}`,
-        );
-        if (tipo === 'bomba' && !esBombaMuestreo(eq.tipo) && eq.categoria === 'otro') {
-          /* aceptar otros equipos de muestreo por tipo */
-        }
-        if (tipo === 'bomba' && eq.categoria === 'dosimetro') {
-          setErr('El equipo no es una bomba de muestreo.');
-          limpiarBomba();
-          return;
-        }
-        if (tipo === 'calibrador' && eq.categoria !== 'calibrador' && !esCalibrador(eq.tipo)) {
-          setErr('El equipo no es un calibrador.');
-          limpiarCalibrador();
-          return;
-        }
-        const avisos: string[] = [];
-        if (eq.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-        if (eq.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-        if (eq.asignadoAlProyecto === false) avisos.push('No asignado al proyecto.');
-        setErr(avisos.join(' ') || '');
-        if (tipo === 'bomba') {
-          setEquipoId(eq.id);
-          setMarcaBomba(eq.marca ?? '');
-          setModeloBomba(eq.modelo ?? '');
-          setEstadoCalBomba(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-        } else {
-          setCalibradorId(eq.id);
-          setMarcaCalibrador(eq.marca ?? '');
-          setModeloCalibrador(eq.modelo ?? '');
-          setEstadoCalCalibrador(ESTADO_CAL_LABEL[eq.estadoCalibracion] ?? eq.estadoCalibracion);
-        }
-      } catch (e) {
-        const cached = buscarEquipoCacheado(pid, s);
-        if (cached) {
-          if (tipo === 'bomba' && !esBombaMuestreo(cached.tipoNombre)) {
-            setErr('El equipo no es una bomba de muestreo.');
-            limpiarBomba();
-          } else if (tipo === 'calibrador' && !esCalibrador(cached.tipoNombre)) {
-            setErr('El equipo no es un calibrador.');
-            limpiarCalibrador();
-          } else {
-            const avisos: string[] = [];
-            if (cached.estadoCalibracion === 'vencida') avisos.push('Calibración vencida.');
-            if (cached.estadoCalibracion === 'sin_certificado') avisos.push('Sin certificado vigente.');
-            setErr(avisos.join(' ') || '');
-            if (tipo === 'bomba') {
-              setEquipoId(cached.id);
-              setMarcaBomba(cached.marca ?? '');
-              setModeloBomba(cached.modelo ?? '');
-              setEstadoCalBomba(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-            } else {
-              setCalibradorId(cached.id);
-              setMarcaCalibrador(cached.marca ?? '');
-              setModeloCalibrador(cached.modelo ?? '');
-              setEstadoCalCalibrador(ESTADO_CAL_LABEL[cached.estadoCalibracion] ?? cached.estadoCalibracion);
-            }
-          }
-        } else {
-          setErr(getErrorMessage(e, 'Equipo no encontrado.'));
-          if (tipo === 'bomba') limpiarBomba();
-          else limpiarCalibrador();
-        }
-      } finally {
-        setBuscando(false);
-      }
-    },
-    [proyectoId, limpiarBomba, limpiarCalibrador],
-  );
 
   const buildPayload = (accion: 'borrador' | 'firmas') => {
     const preProm = promedioFlujo(flujoPre1, flujoPre2, flujoPre3);
@@ -729,19 +577,19 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} />
           </div>
           <div className="sm:col-span-2">
-            <DniTrabajadorBuscador
+            <NombreTrabajadorBuscador
               proyectoId={proyectoId}
-              dni={dni}
-              onDniChange={setDni}
+              nombre={nombre}
+              onNombreChange={setNombre}
+              onSeleccionar={seleccionarTrabajador}
               onLimpiar={limpiarTrabajador}
-              onBuscar={(d) => void buscarTrabajador(d)}
-              errorDni={errorDni}
-              buscando={buscandoTrabajador}
+              errorNombre={errorDni}
+              roster={getRosterProyectoCached(proyectoId)}
             />
           </div>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Nombre</label>
-            <input readOnly value={nombre} className={inputReadonly} />
+            <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
+            <input readOnly value={dni} className={inputReadonly} />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Puesto</label>
@@ -775,39 +623,29 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipos</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SerieBuscador
-            titulo="Bomba (marca / modelo) — N° serie"
+          <EquipoSelector
+            titulo="Bomba de muestreo"
             requerido
-            serie={serieBomba}
-            marca={marcaBomba}
-            modelo={modeloBomba}
-            estadoCal={estadoCalBomba}
-            validando={buscandoBomba}
+            proyectoId={proyectoId}
+            filtroTipo="bomb"
+            value={equipoId}
             error={errorBomba}
-            onSerieChange={(v) => {
-              setSerieBomba(v);
+            onChange={(eq) => {
+              setEquipoId(eq?.id ?? '');
+              setSerieBomba(eq?.numeroSerie ?? '');
               setErrorBomba('');
-              limpiarBomba();
-            }}
-            onBlur={() => {
-              if (serieBomba.trim()) void buscarEquipo(serieBomba, 'bomba');
             }}
           />
-          <SerieBuscador
-            titulo="Calibrador — N° serie"
-            serie={serieCalibrador}
-            marca={marcaCalibrador}
-            modelo={modeloCalibrador}
-            estadoCal={estadoCalCalibrador}
-            validando={buscandoCalibrador}
+          <EquipoSelector
+            titulo="Calibrador"
+            proyectoId={proyectoId}
+            filtroTipo="calibr"
+            value={calibradorId}
             error={errorCalibrador}
-            onSerieChange={(v) => {
-              setSerieCalibrador(v);
+            onChange={(eq) => {
+              setCalibradorId(eq?.id ?? '');
+              setSerieCalibrador(eq?.numeroSerie ?? '');
               setErrorCalibrador('');
-              limpiarCalibrador();
-            }}
-            onBlur={() => {
-              if (serieCalibrador.trim()) void buscarEquipo(serieCalibrador, 'calibrador');
             }}
           />
         </div>

@@ -34,7 +34,6 @@ import {
   IconHistory,
   IconLockOpen,
   IconLockFilled,
-  IconCircleCheck,
   IconArrowsRightLeft,
 } from '@tabler/icons-react';
 import dynamic from 'next/dynamic';
@@ -49,12 +48,10 @@ import CalendarioJornadasConsolidado, {
 } from '@/components/cronograma/CalendarioJornadasConsolidado';
 import {
   reprogramarProyecto,
-  previewReprogramacion,
   cambiarEstadoProyecto,
   ConflictoReprogramacionError,
   type EstadoProyecto,
-  type PreviewReprogramacionResult,
-  type ChangeEstadoDto,
+  type ConflictosReprogramacion,
 } from '@/modules/proyectos/historial.api';
 
 const AsignarEquiposModal = dynamic(
@@ -442,7 +439,7 @@ export default function DetalleProyectoPage({
   const [bloquesPreview,   setBloquesPreview]   = useState<BloqueProyectado[]>([]);
   const [loadingPreview,   setLoadingPreview]   = useState(false);
   const [previewError,     setPreviewError]     = useState('');
-  const [conflictosPreview, setConflictosPreview] = useState<any | null>(null);
+  const [conflictosPreview, setConflictosPreview] = useState<ConflictosReprogramacion | null>(null);
   const [guardandoBloques, setGuardandoBloques] = useState(false);
   const [errorBloques,     setErrorBloques]     = useState('');
   const [exitoBloques,     setExitoBloques]     = useState('');
@@ -550,7 +547,9 @@ export default function DetalleProyectoPage({
     }
   }, [proyectoId]);
 
-  cargarConsolidadoRef.current = cargarConsolidado;
+  useEffect(() => {
+    cargarConsolidadoRef.current = cargarConsolidado;
+  }, [cargarConsolidado]);
 
   useEffect(() => {
     if (!miniCronogramaAbierto) return;
@@ -1614,12 +1613,14 @@ export default function DetalleProyectoPage({
       if (rProy.ok) {
         setProyecto(await rProy.json());
       } else {
+        const dataTyped = data as Record<string, unknown> & { proyecto?: Record<string, unknown>; bloques?: unknown[] };
+        const proyecto = dataTyped.proyecto as Record<string, unknown>;
         setProyecto((prev) => prev ? {
           ...prev,
-          estado: data.proyecto.estado,
-          fechaInicio: data.proyecto.fecha_inicio,
-          fechaFin: data.proyecto.fecha_fin,
-          alertaFacturacion: data.proyecto.alerta_facturacion,
+          estado: (proyecto?.estado as string) ?? prev.estado,
+          fechaInicio: (proyecto?.fecha_inicio as string) ?? prev.fechaInicio,
+          fechaFin: (proyecto?.fecha_fin as string) ?? prev.fechaFin,
+          alertaFacturacion: (proyecto?.alerta_facturacion as boolean) ?? prev.alertaFacturacion,
           sede: prev.sede ? {
             ...prev.sede,
             diasTraslado: diasTrasladoEdit,
@@ -1627,7 +1628,7 @@ export default function DetalleProyectoPage({
           } : prev.sede,
         } : prev);
       }
-      setBloques(data.bloques ?? []);
+      setBloques(((data as Record<string, unknown> & { bloques?: unknown[] }).bloques ?? []) as BloqueProyectado[]);
       setEditandoBloques(false);
       setMotivoReprog('');
       setExitoBloques('Bloques de ejecución actualizados correctamente.');
@@ -2574,7 +2575,7 @@ export default function DetalleProyectoPage({
                 estado: modalCambioEstadoAbierto,
                 motivo,
               });
-              setProyecto(actualizado);
+              setProyecto((actualizado as unknown) as Proyecto ?? proyecto);
               setExitoBloques(`Estado actualizado a "${ESTADO_LABEL_MENU[modalCambioEstadoAbierto]}".`);
               setModalCambioEstadoAbierto(null);
               // refrescar consolidado

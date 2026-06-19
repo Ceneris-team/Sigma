@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-const ROLES_FIRMA = ['trabajador_evaluado', 'soma', 'monitorista'] as const;
+const ROLES_FIRMA = ['trabajador_evaluado', 'soma', 'monitorista', 'cliente'] as const;
 
 export class FirmaCapturaDto {
   @IsIn(ROLES_FIRMA)
@@ -53,4 +53,9 @@ export class FirmasPendienteDto {
   @IsString()
   @MaxLength(200)
   nombreMonitorista?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  nombreCliente?: string;
 }

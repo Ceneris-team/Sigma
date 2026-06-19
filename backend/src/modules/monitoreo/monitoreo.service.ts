@@ -127,7 +127,10 @@ export class MonitoreoService {
   }
 
   async buscarEquipos(query?: string, tipoEquipoId?: string, proyectoId?: string) {
-    const conditions = [eq(equipos.activo, true)];
+    const conditions = [
+      eq(equipos.activo, true),
+      eq(equipos.estadoOperatividad, 'operativo'),
+    ];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
@@ -153,6 +156,7 @@ export class MonitoreoService {
           tipoEquipoId: equipos.tipoEquipoId,
           tipoNombre: tiposEquipo.nombre,
           estadoCalibracion: equipos.estadoCalibracion,
+          estadoOperatividad: equipos.estadoOperatividad,
           fechaProximaCalibracion: equipos.fechaProximaCalibracion,
         })
         .from(equipos)
@@ -179,6 +183,7 @@ export class MonitoreoService {
         tipoEquipoId: equipos.tipoEquipoId,
         tipoNombre: tiposEquipo.nombre,
         estadoCalibracion: equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
       })
       .from(equipos)
@@ -1568,6 +1573,16 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+
+    if (plantilla === 'factores_disergonomicos') {
+      const capT = firmas.trabajador_evaluado?.estadoFirma === 'capturada' && !!firmas.trabajador_evaluado.firmaImagenUrl;
+      const capM = firmas.monitorista?.estadoFirma === 'capturada' && !!firmas.monitorista.firmaImagenUrl;
+      const capC = firmas.cliente?.estadoFirma === 'capturada' && !!firmas.cliente.firmaImagenUrl;
+      if (capT && capM && capC) return 'capturada' as const;
+      if (capT || capM || capC) return 'parcial' as const;
+      return 'pendiente' as const;
+    }
+
     const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
       plantilla,
       this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
@@ -1576,9 +1591,13 @@ export class MonitoreoService {
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
+    const clienteFirma = firmas.cliente;
     const capT =
       trabajador?.estadoFirma === 'capturada' && !!trabajador.firmaImagenUrl;
-    const capS = soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl;
+    // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
+    const capS =
+      (soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl) ||
+      (clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma.firmaImagenUrl);
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
     let completo: boolean;
@@ -1601,17 +1620,24 @@ export class MonitoreoService {
     datosAgente?: Record<string, unknown>,
   ): boolean {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
+    const roles = new Set(capturadas.map((f) => f.rol));
+
+    if (plantilla === 'factores_disergonomicos') {
+      return roles.has('trabajador_evaluado') && roles.has('monitorista') && roles.has('cliente');
+    }
+
     const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
       plantilla,
       this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
     );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
-    const roles = new Set(capturadas.map((f) => f.rol));
+    // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
+    const tieneJefe = roles.has('soma') || roles.has('cliente');
     if (sinColaborador && requiereMonitorista) {
-      return roles.has('soma') && roles.has('monitorista');
+      return tieneJefe && roles.has('monitorista');
     }
-    if (sinColaborador) return roles.has('soma');
-    const base = roles.has('trabajador_evaluado') && roles.has('soma');
+    if (sinColaborador) return tieneJefe;
+    const base = roles.has('trabajador_evaluado') && tieneJefe;
     return requiereMonitorista ? base && roles.has('monitorista') : base;
   }
 
@@ -1974,11 +2000,15 @@ export class MonitoreoService {
       dto.nombreMonitorista?.trim() ||
       (datosAgente['monitorista'] as string | undefined)?.trim() ||
       null;
+    const clienteNombre =
+      dto.nombreCliente?.trim() ||
+      (datosAgente['cliente'] as string | undefined)?.trim() ||
+      null;
 
     const plantillaPend = plantillaFichaCampoPorAgente(fichaRow.agenteNombre ?? '');
 
     const pendientes: Array<{
-      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista';
+      rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista' | 'cliente';
       nombreFirmante: string | null;
       dniFirmante: string | null;
     }> = [];
@@ -1998,18 +2028,30 @@ export class MonitoreoService {
       });
     }
 
-    pendientes.push({
-      rolFirmante: 'soma',
-      nombreFirmante: dto.nombreSoma?.trim() || null,
-      dniFirmante: null,
-    });
-
-    if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
+    if (plantillaPend === 'factores_disergonomicos') {
       pendientes.push({
         rolFirmante: 'monitorista',
         nombreFirmante: monitoristaNombre,
         dniFirmante: null,
       });
+      pendientes.push({
+        rolFirmante: 'cliente',
+        nombreFirmante: clienteNombre,
+        dniFirmante: null,
+      });
+    } else {
+      pendientes.push({
+        rolFirmante: 'soma',
+        nombreFirmante: dto.nombreSoma?.trim() || null,
+        dniFirmante: null,
+      });
+      if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
+        pendientes.push({
+          rolFirmante: 'monitorista',
+          nombreFirmante: monitoristaNombre,
+          dniFirmante: null,
+        });
+      }
     }
 
     for (const p of pendientes) {
@@ -2029,9 +2071,6 @@ export class MonitoreoService {
           set: {
             nombreFirmante: p.nombreFirmante,
             dniFirmante: p.dniFirmante,
-            firmaImagenUrl: null,
-            estadoFirma: 'pendiente',
-            firmadoEn: null,
           },
         });
     }
