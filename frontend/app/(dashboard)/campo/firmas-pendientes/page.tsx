@@ -72,9 +72,9 @@ function RolBadge({ rol, firma }: { rol: string; firma?: FirmaRolResumen }) {
     rol === 'trabajador_evaluado'
       ? 'Trabajador'
       : rol === 'monitorista'
-        ? 'Proyectista'
+        ? 'Monitorista'
         : rol === 'cliente'
-          ? 'Cliente'
+          ? 'Jefe SSOMAC / Supervisor'
           : 'SOMA';
   const ok = firma?.estadoFirma === 'capturada' && !!firma.firmaImagenUrl;
   return (
