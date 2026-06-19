@@ -382,10 +382,10 @@ async function main() {
   // Asignaciones personal
   lines.push('-- 7. Asignar personal al proyecto Tarma');
   lines.push(
-    `INSERT INTO proyecto_personal (proyecto_id, personal_id, rol_en_proyecto, fecha_asignacion, asignado_por)`
+    `INSERT INTO proyecto_personal (proyecto_id, personal_id, rol_en_proyecto, fecha_asignacion)`
   );
   lines.push(
-    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, id, 'Operativo', ${sqlString(FECHA_ASIGNACION)}, ${sqlString(ADMIN_USER_ID)}`
+    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, id, 'Operativo', ${sqlString(FECHA_ASIGNACION)}`
   );
   lines.push(`FROM personal WHERE dni IN (${personalList.map(p => sqlString(p.dni)).join(', ')});`);
   lines.push('');
@@ -408,10 +408,10 @@ async function main() {
   // Asignaciones equipos
   lines.push('-- 10. Asignar equipos al proyecto Tarma');
   lines.push(
-    `INSERT INTO proyecto_equipos (proyecto_id, equipo_id, fecha_asignacion, asignado_por)`
+    `INSERT INTO proyecto_equipos (proyecto_id, equipo_id, fecha_asignacion)`
   );
   lines.push(
-    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, e.id, ${sqlString(FECHA_ASIGNACION)}, ${sqlString(ADMIN_USER_ID)}`
+    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, e.id, ${sqlString(FECHA_ASIGNACION)}`
   );
   lines.push(`FROM equipos e WHERE e.numero_serie IN (${equiposUnicos.map(e => sqlString(e.numeroSerie.slice(0, 100))).join(', ')});`);
   lines.push('');
