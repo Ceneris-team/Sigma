@@ -32,7 +32,8 @@
     "db:seed:ausencias-solicitudes": "node scripts/apply-ausencias-solicitudes-demo.mjs",
     "db:seed:hu10-reemplazos": "node scripts/apply-hu10-reemplazos-parcial.mjs",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",
-    "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts"
+    "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts",
+    "db:cargar:tarma": "ts-node scripts/cargar-data-real-tarma.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
