@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
-import { SignaturePad } from './SignaturePad';
+import { FirmaImagenUpload } from './FirmaImagenUpload';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -329,7 +329,7 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
+                <FirmaImagenUpload
                   label="Firma: Colaborador"
                   value={firmaTrabajador}
                   onChange={setFirmaTrabajador}
@@ -369,7 +369,7 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
+                <FirmaImagenUpload
                   label="Firma: Monitorista"
                   value={firmaMonitorista}
                   onChange={setFirmaMonitorista}
@@ -415,7 +415,7 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
+                <FirmaImagenUpload
                   label="Firma: Jefe SSOMAC / Supervisor"
                   value={firmaCliente}
                   onChange={setFirmaCliente}
