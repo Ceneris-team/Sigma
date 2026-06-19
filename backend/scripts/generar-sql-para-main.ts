@@ -306,6 +306,15 @@ async function main() {
   );
   lines.push('');
 
+  // Proyecto Tarma
+  lines.push('-- 2a. Proyecto Tarma');
+  lines.push(
+    `INSERT INTO proyectos (id, codigo, nombre, cliente_id, sede_minera_id, tipo_servicio, fecha_inicio, fecha_fin, dias_traslado, dias_induccion, headcount, estado, alerta_facturacion) VALUES ` +
+    `(${sqlString(PROYECTO_TARMA_ID)}, 'SM-0008', 'tarma2026-2', ${sqlString(CLIENTE_PRUEBA_ID)}, ${sqlString(SEDE_TARMA_ID)}, 'Monitoreo ocupacional', '2026-01-01', '2026-12-31', 0, 0, ${personalList.length}, 'activo', false) ` +
+    `ON CONFLICT (id) DO UPDATE SET codigo = EXCLUDED.codigo, nombre = EXCLUDED.nombre, cliente_id = EXCLUDED.cliente_id, sede_minera_id = EXCLUDED.sede_minera_id, tipo_servicio = EXCLUDED.tipo_servicio, fecha_inicio = EXCLUDED.fecha_inicio, fecha_fin = EXCLUDED.fecha_fin, dias_traslado = EXCLUDED.dias_traslado, dias_induccion = EXCLUDED.dias_induccion, headcount = EXCLUDED.headcount, estado = EXCLUDED.estado, alerta_facturacion = EXCLUDED.alerta_facturacion;`
+  );
+  lines.push('');
+
   // Roles
   lines.push('-- 2b. Roles (asegurar que existan, sin forzar IDs)');
   const ROLES = [
