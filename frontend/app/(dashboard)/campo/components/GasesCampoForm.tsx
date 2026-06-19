@@ -486,10 +486,6 @@ export function GasesCampoForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Área</label>
             <input readOnly value={area} className={inputReadonly} />
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Monitorista</label>
-            <input readOnly value={monitoristaNombre} className={inputReadonly} />
-          </div>
           <div className="sm:col-span-2">
             <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
             <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} className={inputCls} />
