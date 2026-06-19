@@ -280,6 +280,7 @@ async function main() {
 
   const lines: string[] = [];
   lines.push('-- SQL generado para cargar data real de Tarma en main');
+  lines.push('-- NOTA: Compatible con el schema actual de main (sin nombres_completos/cod_sap/fecha_ingreso/grupo en personal, y ubicacion OFICINA)');
   lines.push('-- Fecha generación: ' + new Date().toISOString());
   lines.push('BEGIN;');
   lines.push('');
@@ -361,9 +362,9 @@ async function main() {
   for (const p of personalList) {
     const { nombres, apellidos } = separarNombresApellidos(p.nombresCompletos);
     lines.push(
-      `INSERT INTO personal (dni, nombres, apellidos, nombres_completos, cargo, area_nombre, cod_sap, fecha_ingreso, grupo, disponibilidad, activo) VALUES ` +
-      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.nombresCompletos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', ${sqlString(p.codigo)}, ${sqlString(p.fechaIngreso)}, ${sqlString(p.grupo)}, 'disponible', true) ` +
-      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, nombres_completos = EXCLUDED.nombres_completos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, cod_sap = EXCLUDED.cod_sap, fecha_ingreso = EXCLUDED.fecha_ingreso, grupo = EXCLUDED.grupo, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
+      `INSERT INTO personal (dni, nombres, apellidos, cargo, area_nombre, disponibilidad, activo) VALUES ` +
+      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', 'disponible', true) ` +
+      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
     );
   }
   lines.push('');
@@ -387,7 +388,7 @@ async function main() {
   for (const e of equiposUnicos) {
     lines.push(
       `INSERT INTO equipos (tipo_equipo_id, numero_serie, nombre_modelo, marca, estado_calibracion, estado_operatividad, ubicacion, activo) ` +
-      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'sin_certificado', 'operativo', 'en_oficina', true ` +
+      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'sin_certificado', 'operativo', 'OFICINA', true ` +
       `FROM temp_tipos_equipo t WHERE t.nombre = ${sqlString(e.tipoNombre)} ` +
       `ON CONFLICT (numero_serie) DO UPDATE SET tipo_equipo_id = EXCLUDED.tipo_equipo_id, nombre_modelo = EXCLUDED.nombre_modelo, marca = EXCLUDED.marca, estado_calibracion = EXCLUDED.estado_calibracion, estado_operatividad = EXCLUDED.estado_operatividad, ubicacion = EXCLUDED.ubicacion, activo = EXCLUDED.activo;`
     );
