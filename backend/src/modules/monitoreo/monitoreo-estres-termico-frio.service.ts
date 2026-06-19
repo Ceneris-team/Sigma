@@ -21,7 +21,7 @@ import { GuardarFichaEstresTermicoFrioDto } from './dto/guardar-ficha-estres-ter
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 
-const AGENTE_ET_FRIO = 'Estrés Térmico por Frío (<+10 °C)';
+const AGENTE_ET_FRIO = 'Estrés Térmico por Frío';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
 export const CATALOGO_ICL_ROPA = [

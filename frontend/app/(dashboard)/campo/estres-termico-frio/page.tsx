@@ -246,7 +246,7 @@ function EstresTermicoFrioForm() {
           () => apiFetch<Agente[]>('/monitoreo/agentes'),
         );
         setProyectos(proys);
-        const ag = agentes.find((a) => a.nombre === 'Estrés Térmico por Frío (<+10 °C)');
+        const ag = agentes.find((a) => a.nombre === 'Estrés Térmico por Frío');
         if (ag) setAgenteId(ag.id);
         if (proyectoIdParam) {
           await cargarPrefill(proyectoIdParam);

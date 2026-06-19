@@ -351,7 +351,7 @@ function CampoPageContent() {
         router.push(`/campo/estres-termico-calor${qs}`);
         return;
       }
-      if (ag?.nombre === 'Estrés Térmico por Frío (<+10 °C)') {
+      if (ag?.nombre === 'Estrés Térmico por Frío') {
         const qs = proyectoId ? `?proyecto_id=${proyectoId}` : '';
         router.push(`/campo/estres-termico-frio${qs}`);
         return;
