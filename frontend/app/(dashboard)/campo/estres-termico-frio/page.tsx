@@ -52,15 +52,15 @@ interface MedicionRow {
 }
 
 function medicionesVacias(): MedicionRow[] {
-  return Array.from({ length: 5 }, (_, i) => ({
-    item: String(i + 1).padStart(2, '0'),
+  return [{
+    item: '01',
     actividad: '',
     tasaMetabolicaId: null,
     ta: '',
     tg: '',
     v: '',
     hr: '',
-  }));
+  }];
 }
 
 function Label({ children }: { children: React.ReactNode }) {
@@ -78,7 +78,6 @@ function EstresTermicoFrioForm() {
   const [agenteId, setAgenteId] = useState('');
   const [proyectoId, setProyectoId] = useState(proyectoIdParam);
   const [codigoCadena, setCodigoCadena] = useState('');
-  const [monitoristaNombre, setMonitoristaNombre] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -353,7 +352,7 @@ function EstresTermicoFrioForm() {
   const agregarFila = () =>
     setMediciones((prev) => [
       ...prev,
-      { item: String(prev.length + 1).padStart(2, '0'), actividad: '', tasaMetabolicaId: null, ta: '', tg: '', v: '', hr: '' },
+      { item: String(prev.length + 1).padStart(2, '0'), actividad: '', tasaMetabolicaId, ta: '', tg: '', v: '', hr: '' },
     ]);
 
   const eliminarFila = (idx: number) =>
@@ -470,15 +469,6 @@ function EstresTermicoFrioForm() {
             <Label>Hora fin (horario de trabajo)</Label>
             <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} className={inputCls} />
           </div>
-          <div className="sm:col-span-2">
-            <Label>Monitorista</Label>
-            <input
-              value={monitoristaNombre}
-              onChange={(e) => setMonitoristaNombre(e.target.value)}
-              placeholder="Ingrese el nombre del monitorista"
-              className={inputCls}
-            />
-          </div>
         </div>
       </section>
 
@@ -525,12 +515,6 @@ function EstresTermicoFrioForm() {
           {tasaMetabolicaWm2 !== '' && (
             <p className="text-[11px] text-[#185FA5] font-medium mt-1">Tasa metabólica: <strong>{tasaMetabolicaWm2} W/m²</strong></p>
           )}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label>Icl (clo)</Label>
-            <input readOnly value={iclValor} placeholder="Autocompletado (ver sección Prenda)" className={inputReadonly} />
-          </div>
         </div>
       </section>
 

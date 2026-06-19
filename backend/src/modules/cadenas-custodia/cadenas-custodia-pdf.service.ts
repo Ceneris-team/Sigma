@@ -982,7 +982,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarEstresTermicoFrio(data: EstresTermicoFrioFichaPdfData): Promise<Buffer> {
-    return new Promise<Buffer>((resolve, reject) => {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
         const chunks: Buffer[] = [];
@@ -994,18 +994,22 @@ export class CadenasCustodiaPdfService {
         this._renderEstresTermicoFrioPagina1(doc, data);
         // Pág 2: Tabla N° 07 ICL — referencia estática
         doc.addPage();
+        doc.switchToPage(1);
         this._renderEstresTermicoFrioPagina2TablaIcl(doc, data);
         // Pág 3: Tabla N° 06 Tasa Metabólica — referencia estática
         doc.addPage();
+        doc.switchToPage(2);
         this._renderEstresTermicoFrioPagina3TasaMetabolica(doc, data);
         // Pág 4: Resultados de mediciones, observaciones y firmas
         doc.addPage();
+        doc.switchToPage(3);
         this._renderEstresTermicoFrioPagina4(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
+    return this._trimPdfToMaxPages(raw, 4);
   }
 
   async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
@@ -2055,23 +2059,13 @@ export class CadenasCustodiaPdfService {
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow3Clip(
+    y = this._drawRow2Clip(
       doc,
       y,
       'ÁREA',
       d.area ?? '—',
       'ZONA EVALUADA',
       d.zonaEvaluada ?? '—',
-      'HORARIO DE TRABAJO',
-      d.horarioTrabajo,
-    );
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'PUESTO DE TRABAJO',
-      d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
     );
     y = this._drawTablaMuestrasBiologicos(doc, y, d.muestras);
 
@@ -2190,23 +2184,13 @@ export class CadenasCustodiaPdfService {
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow3Clip(
+    y = this._drawRow2Clip(
       doc,
       y,
       'ÁREA',
       d.area ?? '—',
       'ZONA EVALUADA',
       d.zonaEvaluada ?? '—',
-      'HORARIO DE TRABAJO',
-      d.horarioTrabajo,
-    );
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'PUESTO DE TRABAJO',
-      d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
     );
     y = this._drawTablaMuestrasBiologicosAire(doc, y, d.muestras);
 
@@ -2413,7 +2397,12 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    // El panel de firmas unificado captura el tercer firmante bajo el rol 'cliente';
+    // 'soma' es el rol legacy con el que se crea el pendiente para esta plantilla.
+    const soma =
+      d.firmas.find((f) => f.rol === 'soma' && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'cliente' && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'soma');
 
     const bloques = [
       {
@@ -2614,7 +2603,7 @@ export class CadenasCustodiaPdfService {
 
   /** Bloque con HORA INICIO / HORA FINALIZACIÓN a la izquierda y CONSIDERACIÓN (Tasa + Icl) a la derecha. */
   private _drawEtFrioHorasConsideracion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
-    const cellH = 24;
+    const cellH = 32;
     const leftW = USABLE_W * 0.35;
     const rightW = USABLE_W - leftW;
     // Dos filas de HORA a la izquierda, bloque CONSIDERACIÓN a la derecha
@@ -2626,25 +2615,27 @@ export class CadenasCustodiaPdfService {
     doc.rect(PAGE.margin, y + cellH, leftW, cellH).stroke(COLORS.border);
     this._labelValueClip(doc, PAGE.margin, y + cellH, leftW, 'HORA DE FINALIZACIÓN', d.horaFinMonitoreo || '—', cellH);
 
-    // Columna derecha: bloque CONSIDERACIÓN con dos sub-celdas
+    // Columna derecha: bloque CONSIDERACIÓN — fila de título + fila de valores
     const cx = PAGE.margin + leftW;
     doc.rect(cx, y, rightW, totalH).stroke(COLORS.border);
+    const titleH = 12;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center' });
-    // Sub-línea divisoria central horizontal
-    const midY = y + totalH / 2;
-    doc.moveTo(cx, midY).lineTo(cx + rightW, midY).stroke(COLORS.border);
+    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center', lineBreak: false });
+    // Línea divisoria horizontal entre el título y la fila de valores
+    const valuesY = y + titleH;
+    doc.moveTo(cx, valuesY).lineTo(cx + rightW, valuesY).stroke(COLORS.border);
     // Sub-celdas derecha: Tasa metabólica y Icl
     const halfRW = rightW / 2;
-    doc.moveTo(cx + halfRW, y).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
+    doc.moveTo(cx + halfRW, valuesY).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
+    const valuesH = totalH - titleH;
     doc.font('Helvetica').fontSize(5.5);
-    doc.text('Tasa metabólica (W/m²)', cx + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.text('Tasa metabólica (W/m²)', cx + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica').fontSize(5.5);
-    doc.text('Icl (clo)', cx + halfRW + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.text('Icl (clo)', cx + halfRW + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.icl || '—', cx + halfRW + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+    doc.text(d.icl || '—', cx + halfRW + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
 
     return y + totalH;
   }
@@ -2806,7 +2797,7 @@ export class CadenasCustodiaPdfService {
     doc.text('Tabla N° 06 DEL CEN-PY-PR-06-I-01', PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
     y += titleH;
 
-    const tasaW = 70;
+    const tasaW = 100;
     const tipoW = USABLE_W - tasaW;
     const headerH = 14;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -2933,57 +2924,79 @@ export class CadenasCustodiaPdfService {
     d: EstresTermicoFrioFichaPdfData,
     maxBottom: number,
   ): number {
-    const adaptado: AgentesQuimicosFichaPdfData = {
-      codigoDocumento: d.codigoDocumento,
-      versionDocumento: d.versionDocumento,
-      fechaDocumento: d.fechaDocumento,
-      codigoEvaluacion: d.codigoEvaluacion,
-      agenteEvaluado: '—',
-      empresa: d.empresa,
-      sede: d.sede,
-      fechaCampo: d.fechaCampo,
-      puestoTrabajo: d.puestoTrabajo,
-      dni: d.dni,
-      nombreColaborador: d.nombreColaborador,
-      area: d.area,
-      zonaLabora: d.zonaLabora,
-      horarioTrabajo: d.horarioTrabajo,
-      bombaMarcaModelo: '—',
-      bombaSerie: '—',
-      calibradorMarcaModelo: '—',
-      calibradorSerie: '—',
-      lmp: null,
-      flujoEvaluacion: '—',
-      tiempoExposicion: '—',
-      cassettes: [],
-      codigoCassette: '—',
-      horaInicio: '—',
-      horaFin: '—',
-      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
-      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
-      flujoPromedio: '—',
-      tareas: [],
-      proteccionRespiratoria: {
-        cuentaRespirador: false,
-        marcaModeloSerie: '—',
-        frecuenciaCambio: '—',
-        cuentaFiltro: false,
-        filtroTipo: '—',
-        filtroCodigo: '—',
-        filtroFrecuencia: '—',
-        cuentaMascarilla: false,
-        mascarillaModelo: '—',
-        mascarillaFrecuencia: '—',
+    return this._drawFirmasEtFrio(doc, y, d, maxBottom);
+  }
+
+  /** Firmas específicas para Estrés Térmico por Frío: Colaborador, Proyectista, Cliente. */
+  private _drawFirmasEtFrio(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: EstresTermicoFrioFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const colaborador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const proyectista = d.firmas.find((f) => f.rol === 'monitorista');
+    const cliente = d.firmas.find((f) => f.rol === 'cliente');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: colaborador?.nombre ?? d.nombreColaborador,
+        url: colaborador?.firmaImagenUrl,
       },
-      fuenteExposicion: '—',
-      medidasControl: '—',
-      monitorista: d.monitorista,
-      firmas: d.firmas,
-      valoresDesdeArchivo: d.valoresDesdeArchivo,
-      generadoEn: d.generadoEn,
-      generadoPor: d.generadoPor,
-    };
-    return this._drawFirmasTres(doc, y, adaptado, maxBottom);
+      {
+        titulo: 'PROYECTISTA',
+        nombre: proyectista?.nombre ?? d.monitorista,
+        url: proyectista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'CLIENTE',
+        nombre: cliente?.nombre,
+        url: cliente?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 
   /** Pie de página de la Ficha de Campo - Estrés Térmico por Frío (foto 5). */
@@ -4032,8 +4045,8 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string): number {
-    const logoSize = 52;
-    const resolvedLogo = logoPath ?? this._sigmaLogoPath();
+    const logoSize = 100;
+    const resolvedLogo = logoPath ?? this._globalGroupLogoPath() ?? this._sigmaLogoPath();
     if (resolvedLogo) {
       try {
         doc.image(resolvedLogo, PAGE.margin, y, { width: logoSize, height: logoSize, fit: [logoSize, logoSize] });
