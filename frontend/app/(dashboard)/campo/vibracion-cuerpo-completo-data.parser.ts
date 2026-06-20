@@ -1,5 +1,6 @@
 export interface VibracionCuerpoCompletoDatosExtraidos {
   horaInicio: string | null;
+  horaFin: string | null;
   coefX: number | null;
   coefY: number | null;
   coefZ: number | null;
@@ -33,6 +34,48 @@ function horaDesdeTimestamp(raw: string): string | null {
   const m = /(\d{1,2}):(\d{2}):(\d{2})/.exec(raw);
   if (!m) return null;
   return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
+function minutosDesdeHora(hora: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function minutosDesdeDuracion(raw: string): number | null {
+  const m = /^(\d{1,2}):(\d{2}):(\d{2})/.exec(raw.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + parseInt(m[3], 10) / 60;
+}
+
+function sumarMinutos(horaInicio: string, minutos: number): string {
+  const total = (minutosDesdeHora(horaInicio) ?? 0) + minutos;
+  const totalMod = ((total % (24 * 60)) + 24 * 60) % (24 * 60);
+  const h = Math.floor(totalMod / 60);
+  const min = Math.round(totalMod % 60);
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+/**
+ * Busca la tabla "Historia del tiempo" (hoja/bloque separado del Resumen,
+ * con encabezado Fecha;Hora;x RMS;... y una fila por intervalo registrado)
+ * y devuelve la hora del último intervalo, si la tabla está presente.
+ */
+function horaFinDesdeHistoriaDelTiempo(lineas: string[], separador: string): string | null {
+  let horaUltimaFila: string | null = null;
+  let dentroHistoria = false;
+  for (const linea of lineas) {
+    if (!linea.trim()) continue;
+    const celdas = linea.split(separador).map((c) => c.trim());
+    if (celdas[0]?.toLowerCase() === 'fecha' && celdas[1]?.toLowerCase() === 'hora') {
+      dentroHistoria = true;
+      continue;
+    }
+    if (!dentroHistoria) continue;
+    const hora = horaDesdeTimestamp(celdas[1] ?? '');
+    if (hora) horaUltimaFila = hora;
+  }
+  return horaUltimaFila;
 }
 
 function detectarSeparador(contenido: string): string {
@@ -70,12 +113,22 @@ export function parsearCsvVibracionCuerpoCompleto(contenido: string): VibracionC
   };
 
   const tiempoInicioRaw = filas.get('tiempodeinicio')?.[0];
+  const horaInicio = tiempoInicioRaw ? horaDesdeTimestamp(tiempoInicioRaw) : null;
+
+  const claveDuracion = Array.from(filas.keys()).find((k) => k.includes('tiempo') && k.includes('ejecucion'));
+  const duracionRaw = claveDuracion ? filas.get(claveDuracion)?.[0] : undefined;
+  const duracionMin = duracionRaw ? minutosDesdeDuracion(duracionRaw) : null;
+
+  const horaFinHistoria = horaFinDesdeHistoriaDelTiempo(lineas, separador);
+  const horaFin =
+    horaFinHistoria ?? (horaInicio && duracionMin !== null ? sumarMinutos(horaInicio, duracionMin) : null);
 
   const claveSensibilidad = Array.from(filas.keys()).find((k) => k.includes('sensibilidad') && k.includes('mvms'));
   const claveFactores = Array.from(filas.keys()).find((k) => k.includes('factores') && k.includes('k'));
 
   const resultado: VibracionCuerpoCompletoDatosExtraidos = {
-    horaInicio: tiempoInicioRaw ? horaDesdeTimestamp(tiempoInicioRaw) : null,
+    horaInicio,
+    horaFin,
     coefX: claveSensibilidad ? obtenerValor(claveSensibilidad, 0) : null,
     coefY: claveSensibilidad ? obtenerValor(claveSensibilidad, 1) : null,
     coefZ: claveSensibilidad ? obtenerValor(claveSensibilidad, 2) : null,

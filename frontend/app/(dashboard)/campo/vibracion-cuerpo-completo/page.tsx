@@ -353,6 +353,7 @@ function VibracionCuerpoCompletoForm() {
       const contenido = await file.text();
       const datos = parsearCsvVibracionCuerpoCompleto(contenido);
       if (datos.horaInicio) setHoraInicio(datos.horaInicio);
+      if (datos.horaFin) setHoraFin(datos.horaFin);
       if (datos.coefX !== null) setCoefX(String(datos.coefX));
       if (datos.coefY !== null) setCoefY(String(datos.coefY));
       if (datos.coefZ !== null) setCoefZ(String(datos.coefZ));
@@ -715,7 +716,7 @@ function VibracionCuerpoCompletoForm() {
           {archivoHvmNombre && !errorArchivoHvm && (
             <p className="text-[10px] text-green-600">
               ✓ Datos cargados desde {archivoHvmNombre}. Se completaron automáticamente la hora
-              inicio, coeficientes de frecuencia, factores K y resultados de medición; puede
+              inicio/fin, coeficientes de frecuencia, factores K y resultados de medición; puede
               ajustarlos si lo necesita.
             </p>
           )}
