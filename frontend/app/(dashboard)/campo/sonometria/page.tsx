@@ -16,6 +16,7 @@ import { EquipoSelector } from '../components/EquipoSelector';
 import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
 import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { parsearCsvSonometria } from '../sonometria-data.parser';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -117,6 +118,10 @@ function SonometriaForm() {
   const [leq, setLeq] = useState('');
   const [twa12, setTwa12] = useState('');
 
+  const [archivoSonometriaNombre, setArchivoSonometriaNombre] = useState('');
+  const [cargandoArchivoSonometria, setCargandoArchivoSonometria] = useState(false);
+  const [errorArchivoSonometria, setErrorArchivoSonometria] = useState('');
+
   const [filasEvaluacion, setFilasEvaluacion] = useState<FilaEvaluacion[]>(() => filasEvaluacionVacias());
   const [filasFuente, setFilasFuente] = useState<FilaFuente[]>(() => filasFuenteVacias());
   const [descripcionFuente1, setDescripcionFuente1] = useState('');
@@ -195,6 +200,28 @@ function SonometriaForm() {
 
   const actualizarFilaFuente = (idx: number, campo: keyof FilaFuente, valor: string) => {
     setFilasFuente((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
+  };
+
+  const cargarDatosEquipoSonometria = async (file: File) => {
+    setErrorArchivoSonometria('');
+    setCargandoArchivoSonometria(true);
+    try {
+      const contenido = await file.text();
+      const datos = parsearCsvSonometria(contenido);
+      if (datos.leq !== null) setLeq(String(datos.leq));
+      if (datos.lMax !== null) setLMax(String(datos.lMax));
+      if (datos.lMin !== null) setLMin(String(datos.lMin));
+      if (datos.lPico !== null) setLPico(String(datos.lPico));
+      if (datos.dosis !== null) setDosis(String(datos.dosis));
+      if (datos.twa !== null) setTwa12(String(datos.twa));
+      if (datos.horaInicio) setHoraInicio(datos.horaInicio);
+      if (datos.horaFin) setHoraFin(datos.horaFin);
+      setArchivoSonometriaNombre(file.name);
+    } catch (e) {
+      setErrorArchivoSonometria(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    } finally {
+      setCargandoArchivoSonometria(false);
+    }
   };
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
@@ -506,6 +533,30 @@ function SonometriaForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados</h2>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Cargar datos de equipo (CSV/resumen del sonómetro)
+          </label>
+          <input
+            type="file"
+            accept=".csv,.txt"
+            disabled={cargandoArchivoSonometria}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void cargarDatosEquipoSonometria(file);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+          />
+          {cargandoArchivoSonometria && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+          {archivoSonometriaNombre && !errorArchivoSonometria && (
+            <p className="text-[10px] text-green-600">
+              ✓ Datos cargados desde {archivoSonometriaNombre}. Leq, L máx, L mín, L pico, DOSIS,
+              TWA(12) y horario se completaron automáticamente; puede ajustarlos si lo necesita.
+            </p>
+          )}
+          {errorArchivoSonometria && <p className="text-[10px] text-red-600">{errorArchivoSonometria}</p>}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Pre-calibración dB(A)</label>
