@@ -10,6 +10,7 @@ import {
   cadenaCustodiaItems,
   fichaArchivosEquipo,
   fichaFirmas,
+  fichaFotos,
   fichasMonitoreo,
 } from '../../db/schema/monitoreo';
 import { clientes, proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
@@ -53,6 +54,7 @@ import {
   type EquipoVibracionPdf,
   type VibracionCuerpoCompletoFichaPdfData,
   type ResultadosCuerpoCompletoPdf,
+  type EvidenciaVisualFotoPdf,
 } from './cadenas-custodia-pdf.service';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import {
@@ -540,6 +542,31 @@ export class CadenasCustodiaService {
     const horario = `${horaIni} – ${horaFin}`;
 
     const prot = (datos['proteccionAuditiva'] ?? {}) as Record<string, unknown>;
+    const buildProteccionItem = (
+      raw: unknown,
+      legacyActiva: boolean,
+    ): { descripcionUso: string; marca: string; modelo: string; nrr: string; usoConstante: boolean } => {
+      if (raw && typeof raw === 'object') {
+        const r = raw as Record<string, unknown>;
+        return {
+          descripcionUso: String(r['descripcionUso'] ?? '—'),
+          marca: String(r['marca'] ?? '—'),
+          modelo: String(r['modelo'] ?? '—'),
+          nrr: r['nrr'] != null ? `${r['nrr']} dB` : '—',
+          usoConstante: Boolean(r['usoConstante']),
+        };
+      }
+      if (!legacyActiva) {
+        return { descripcionUso: '—', marca: '—', modelo: '—', nrr: '—', usoConstante: false };
+      }
+      return {
+        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
+        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
+        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
+        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
+        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+      };
+    };
 
     return {
       codigoDocumento: 'SIGMA-PY-PR-01-F-01',
@@ -578,13 +605,14 @@ export class CadenasCustodiaService {
       valorTwa: ficha.valorTwa ? `${ficha.valorTwa} dB(A)` : '—',
       twa12: datos['twa12DbA'] != null ? `${datos['twa12DbA']} dB(A)` : '—',
       proteccionAuditiva: {
-        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
-        orejeras: Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
-        tapones: Boolean(prot['tapones'] ?? datos['proteccionTapones']),
-        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
-        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
-        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
-        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+        orejeras: buildProteccionItem(
+          prot['orejeras'],
+          Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
+        ),
+        tapones: buildProteccionItem(
+          prot['tapones'],
+          Boolean(prot['tapones'] ?? datos['proteccionTapones']),
+        ),
       },
       descripcionAmbiente:
         ficha.notasCampo ??
@@ -605,6 +633,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -622,6 +652,45 @@ export class CadenasCustodiaService {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+
+  /**
+   * Fotos de "Evidencia visual" marcadas para informe (sección opcional de
+   * los PDF de campo). Si la ficha no tiene fotos, devuelve un arreglo
+   * vacío y la sección no se dibuja en el PDF.
+   */
+  private async _obtenerEvidenciaVisual(fichaId: string): Promise<EvidenciaVisualFotoPdf[]> {
+    const fotos = await this.db
+      .select({ fotoUrl: fichaFotos.fotoUrl, fotoNombre: fichaFotos.fotoNombre })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.incluirInforme, true)))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+    return fotos.map((f) => ({ url: f.fotoUrl, nombre: f.fotoNombre }));
+  }
+
+  /**
+   * Gráfica del "Análisis gráfico (CSV)" opcional: reutiliza la imagen SVG
+   * ya generada al procesar el archivo del equipo (carga de data). Es
+   * opt-in: solo se incluye en el PDF si el usuario marcó
+   * `incluirGraficaInforme = true` para ese archivo (igual que las fotos
+   * de evidencia visual). Si no hay ninguno marcado, devuelve `null` y la
+   * sección no se dibuja en el PDF.
+   */
+  private async _obtenerGraficaCsv(fichaId: string): Promise<string | null> {
+    const [archivo] = await this.db
+      .select({ graficaUrl: fichaArchivosEquipo.graficaUrl })
+      .from(fichaArchivosEquipo)
+      .where(
+        and(
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+          eq(fichaArchivosEquipo.extraccionOk, true),
+          eq(fichaArchivosEquipo.incluirGraficaInforme, true),
+          sql`${fichaArchivosEquipo.graficaUrl} is not null`,
+        ),
+      )
+      .orderBy(desc(fichaArchivosEquipo.createdAt))
+      .limit(1);
+    return archivo?.graficaUrl ?? null;
   }
 
   /** Fecha del encabezado del PDF: fecha de campo registrada en la ficha. */
@@ -2526,6 +2595,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2606,6 +2677,11 @@ export class CadenasCustodiaService {
       return vacio(desc) ? '---' : desc;
     };
 
+    const fuenteTarea = (row: Record<string, unknown>): string => {
+      const f = String(row['fuente'] ?? '').trim();
+      return vacio(f) ? '---' : f;
+    };
+
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
@@ -2620,6 +2696,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: esMayor ? 'SI' : mayorTexto && !vacio(mayorTexto) ? mayorTexto : '---',
           esMayorGeneracion: esMayor,
           ubicacion: ubicacionTarea(row),
+          fuente: fuenteTarea(row),
         };
       });
     }
@@ -2634,6 +2711,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: '---',
           esMayorGeneracion: false,
           ubicacion: '---',
+          fuente: '---',
         },
       ];
     }
@@ -2646,6 +2724,7 @@ export class CadenasCustodiaService {
         mayorGeneracion: '---',
         esMayorGeneracion: false,
         ubicacion: '---',
+        fuente: '---',
       },
     ];
   }
@@ -2784,6 +2863,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2950,6 +3031,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -3121,6 +3204,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,

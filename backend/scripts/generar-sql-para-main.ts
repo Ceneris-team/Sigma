@@ -32,6 +32,7 @@ const CLIENTE_PRUEBA_ID = 'c5c5c5c5-c5c5-45c5-a5c5-c5c5c5c5c5c5';
 const ADMIN_USER_ID = '7a33df59-f017-4412-afd0-94a9c3db2401';
 const ROL_LIDER_ID = '91ff14cf-18ca-4831-a31b-6a76c15e4d4f';
 const ROL_MONITORISTA_ID = '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11';
+const SEDE_TARMA_ID = '8c607cd7-f5e1-4109-9ed3-1c506a585d29';
 
 // IDs de sedes (fijos de la BD local)
 const SEDES = [
@@ -56,7 +57,7 @@ const USUARIOS: Array<{
   email: string;
   nombres: string;
   apellidos: string;
-  rolId: string;
+  rolNombre: string;
   password: string;
   passwordHash?: string;
 }> = [
@@ -65,7 +66,7 @@ const USUARIOS: Array<{
     email: 'monitorista1@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Uno',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r1st@2026!Tarma',
   },
   {
@@ -73,7 +74,7 @@ const USUARIOS: Array<{
     email: 'monitorista2@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Dos',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r2st@2026!Tarma',
   },
   {
@@ -81,7 +82,7 @@ const USUARIOS: Array<{
     email: 'monitorista3@sigma.pe',
     nombres: 'Monitorista',
     apellidos: 'Tres',
-    rolId: ROL_MONITORISTA_ID,
+    rolNombre: 'monitorista',
     password: 'M0n1t0r3st@2026!Tarma',
   },
   {
@@ -89,7 +90,7 @@ const USUARIOS: Array<{
     email: 'liliana@sigma.pe',
     nombres: 'Liliana',
     apellidos: 'Ingeniera',
-    rolId: ROL_LIDER_ID,
+    rolNombre: 'lider_proyecto',
     password: 'L1l1@n@2026!Sigma',
   },
 ];
@@ -280,6 +281,7 @@ async function main() {
 
   const lines: string[] = [];
   lines.push('-- SQL generado para cargar data real de Tarma en main');
+  lines.push('-- NOTA: Compatible con schema de jos/main migrado (incluye nombres_completos, cod_sap, fecha_ingreso, grupo, sede_id, ubicacion OFICINA)');
   lines.push('-- Fecha generación: ' + new Date().toISOString());
   lines.push('BEGIN;');
   lines.push('');
@@ -304,6 +306,37 @@ async function main() {
   );
   lines.push('');
 
+  // Proyecto Tarma
+  lines.push('-- 2a. Proyecto Tarma');
+  lines.push(
+    `INSERT INTO proyectos (id, codigo, nombre, cliente_id, sede_minera_id, tipo_servicio, fecha_inicio, fecha_fin, dias_traslado, dias_induccion, headcount, estado, alerta_facturacion) VALUES ` +
+    `(${sqlString(PROYECTO_TARMA_ID)}, 'SM-0008', 'tarma2026-2', ${sqlString(CLIENTE_PRUEBA_ID)}, ${sqlString(SEDE_TARMA_ID)}, 'Monitoreo ocupacional', '2026-01-01', '2026-12-31', 0, 0, ${personalList.length}, 'activo', false) ` +
+    `ON CONFLICT (id) DO UPDATE SET codigo = EXCLUDED.codigo, nombre = EXCLUDED.nombre, cliente_id = EXCLUDED.cliente_id, sede_minera_id = EXCLUDED.sede_minera_id, tipo_servicio = EXCLUDED.tipo_servicio, fecha_inicio = EXCLUDED.fecha_inicio, fecha_fin = EXCLUDED.fecha_fin, dias_traslado = EXCLUDED.dias_traslado, dias_induccion = EXCLUDED.dias_induccion, headcount = EXCLUDED.headcount, estado = EXCLUDED.estado, alerta_facturacion = EXCLUDED.alerta_facturacion;`
+  );
+  lines.push('');
+
+  // Roles
+  lines.push('-- 2b. Roles (asegurar que existan, sin forzar IDs)');
+  const ROLES = [
+    { nombre: 'administrador', etiqueta: 'Administrador' },
+    { nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto' },
+    { nombre: 'monitorista', etiqueta: 'Monitorista de Campo' },
+    { nombre: 'gabinete', etiqueta: 'Analista de Gabinete' },
+    { nombre: 'soporte_tecnico', etiqueta: 'Soporte Técnico' },
+    { nombre: 'solo_lectura', etiqueta: 'Solo Lectura' },
+  ];
+  for (const r of ROLES) {
+    lines.push(
+      `INSERT INTO roles (nombre, etiqueta, descripcion, activo) VALUES ` +
+      `(${sqlString(r.nombre)}, ${sqlString(r.etiqueta)}, ${sqlString(`Rol: ${r.etiqueta}`)}, true) ` +
+      `ON CONFLICT (nombre) DO UPDATE SET etiqueta = EXCLUDED.etiqueta, activo = EXCLUDED.activo;`
+    );
+  }
+  lines.push('');
+  lines.push('DROP TABLE IF EXISTS temp_roles;');
+  lines.push('CREATE TEMP TABLE temp_roles AS SELECT nombre, id FROM roles WHERE nombre IN (' + ROLES.map(r => sqlString(r.nombre)).join(', ') + ');');
+  lines.push('');
+
   // Usuarios
   lines.push('-- 3. Usuarios (Liliana + monitoristas)');
   lines.push('-- Contraseñas planas (solo para entrega, luego eliminar):');
@@ -312,8 +345,9 @@ async function main() {
   }
   for (const u of USUARIOS) {
     lines.push(
-      `INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) VALUES ` +
-      `(${sqlString(u.id)}, ${sqlString(u.rolId)}, ${sqlString(u.nombres)}, ${sqlString(u.apellidos)}, ${sqlString(u.email)}, ${sqlString(u.passwordHash!)}, true, 0) ` +
+      `INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) ` +
+      `SELECT ${sqlString(u.id)}, r.id, ${sqlString(u.nombres)}, ${sqlString(u.apellidos)}, ${sqlString(u.email)}, ${sqlString(u.passwordHash!)}, true, 0 ` +
+      `FROM temp_roles r WHERE r.nombre = ${sqlString(u.rolNombre)} ` +
       `ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;`
     );
   }
@@ -334,13 +368,13 @@ async function main() {
   lines.push('-- 5. Limpieza de asignaciones anteriores del proyecto Tarma');
   lines.push(`DELETE FROM proyecto_personal WHERE proyecto_id = ${sqlString(PROYECTO_TARMA_ID)};`);
   lines.push('');
-  lines.push('-- 6. Personal de Tarma (UPSERT por DNI)');
+  lines.push('-- 6. Personal de Tarma (UPSERT por DNI, con campos RRHH del schema jos)');
   for (const p of personalList) {
     const { nombres, apellidos } = separarNombresApellidos(p.nombresCompletos);
     lines.push(
-      `INSERT INTO personal (dni, nombres, apellidos, nombres_completos, cargo, area_nombre, cod_sap, fecha_ingreso, grupo, disponibilidad, activo) VALUES ` +
-      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.nombresCompletos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', ${sqlString(p.codigo)}, ${sqlString(p.fechaIngreso)}, ${sqlString(p.grupo)}, 'disponible', true) ` +
-      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, nombres_completos = EXCLUDED.nombres_completos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, cod_sap = EXCLUDED.cod_sap, fecha_ingreso = EXCLUDED.fecha_ingreso, grupo = EXCLUDED.grupo, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
+      `INSERT INTO personal (dni, nombres, apellidos, nombres_completos, cargo, area_nombre, cod_sap, fecha_ingreso, sub_area_nombre, guardia_sap, frente, proyecto_rrhh, turno, grupo, grupo_2, sede_id, disponibilidad, activo) VALUES ` +
+      `(${sqlString(p.dni)}, ${sqlString(nombres)}, ${sqlString(apellidos)}, ${sqlString(p.nombresCompletos)}, ${sqlString(p.cargo || 'Personal de Tarma')}, 'SEDE TARMA', ${sqlString(p.codigo)}, ${sqlString(p.fechaIngreso)}, NULL, NULL, NULL, NULL, NULL, ${sqlString(p.grupo || null)}, NULL, ${sqlString(SEDE_TARMA_ID)}, 'disponible', true) ` +
+      `ON CONFLICT (dni) DO UPDATE SET nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, nombres_completos = EXCLUDED.nombres_completos, cargo = EXCLUDED.cargo, area_nombre = EXCLUDED.area_nombre, cod_sap = EXCLUDED.cod_sap, fecha_ingreso = EXCLUDED.fecha_ingreso, grupo = EXCLUDED.grupo, sede_id = EXCLUDED.sede_id, disponibilidad = EXCLUDED.disponibilidad, activo = EXCLUDED.activo;`
     );
   }
   lines.push('');
@@ -348,10 +382,10 @@ async function main() {
   // Asignaciones personal
   lines.push('-- 7. Asignar personal al proyecto Tarma');
   lines.push(
-    `INSERT INTO proyecto_personal (proyecto_id, personal_id, rol_en_proyecto, fecha_asignacion, asignado_por)`
+    `INSERT INTO proyecto_personal (proyecto_id, personal_id, rol_en_proyecto, fecha_asignacion)`
   );
   lines.push(
-    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, id, 'Operativo', ${sqlString(FECHA_ASIGNACION)}, ${sqlString(ADMIN_USER_ID)}`
+    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, id, 'Operativo', ${sqlString(FECHA_ASIGNACION)}`
   );
   lines.push(`FROM personal WHERE dni IN (${personalList.map(p => sqlString(p.dni)).join(', ')});`);
   lines.push('');
@@ -364,7 +398,7 @@ async function main() {
   for (const e of equiposUnicos) {
     lines.push(
       `INSERT INTO equipos (tipo_equipo_id, numero_serie, nombre_modelo, marca, estado_calibracion, estado_operatividad, ubicacion, activo) ` +
-      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'sin_certificado', 'operativo', 'en_oficina', true ` +
+      `SELECT t.id, ${sqlString(e.numeroSerie.slice(0, 100))}, ${sqlString(e.nombreModelo.slice(0, 150))}, ${sqlString(e.marca.slice(0, 100))}, 'vigente', 'operativo', 'OFICINA', true ` +
       `FROM temp_tipos_equipo t WHERE t.nombre = ${sqlString(e.tipoNombre)} ` +
       `ON CONFLICT (numero_serie) DO UPDATE SET tipo_equipo_id = EXCLUDED.tipo_equipo_id, nombre_modelo = EXCLUDED.nombre_modelo, marca = EXCLUDED.marca, estado_calibracion = EXCLUDED.estado_calibracion, estado_operatividad = EXCLUDED.estado_operatividad, ubicacion = EXCLUDED.ubicacion, activo = EXCLUDED.activo;`
     );
@@ -374,10 +408,10 @@ async function main() {
   // Asignaciones equipos
   lines.push('-- 10. Asignar equipos al proyecto Tarma');
   lines.push(
-    `INSERT INTO proyecto_equipos (proyecto_id, equipo_id, fecha_asignacion, asignado_por)`
+    `INSERT INTO proyecto_equipos (proyecto_id, equipo_id, fecha_asignacion)`
   );
   lines.push(
-    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, e.id, ${sqlString(FECHA_ASIGNACION)}, ${sqlString(ADMIN_USER_ID)}`
+    `SELECT ${sqlString(PROYECTO_TARMA_ID)}, e.id, ${sqlString(FECHA_ASIGNACION)}`
   );
   lines.push(`FROM equipos e WHERE e.numero_serie IN (${equiposUnicos.map(e => sqlString(e.numeroSerie.slice(0, 100))).join(', ')});`);
   lines.push('');

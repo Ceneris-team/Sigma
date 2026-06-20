@@ -375,6 +375,7 @@ export class InformesService {
           plantillaFicha === 'gases' ||
           plantillaFicha === 'biologicos' ||
           plantillaFicha === 'estres_termico_calor' ||
+          plantillaFicha === 'estres_termico_frio' ||
           plantillaFicha === 'factores_disergonomicos' ||
           plantillaFicha === 'factores_psicosociales' ||
           plantillaFicha === 'iluminacion' ||

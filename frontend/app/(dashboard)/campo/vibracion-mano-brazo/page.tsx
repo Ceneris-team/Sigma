@@ -13,8 +13,11 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
+import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
+import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -193,6 +196,10 @@ function VibracionManoBrazoForm() {
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [observaciones, setObservaciones] = useState('');
 
+  const [archivoHvmNombre, setArchivoHvmNombre] = useState('');
+  const [cargandoArchivoHvm, setCargandoArchivoHvm] = useState(false);
+  const [errorArchivoHvm, setErrorArchivoHvm] = useState('');
+
   const horarioTrabajoCalculado = useMemo(
     () => `${horaInicio} - ${horaFin}`,
     [horaInicio, horaFin],
@@ -331,6 +338,37 @@ function VibracionManoBrazoForm() {
 
   const actualizarEquipoVibracion = (campo: keyof EquipoVibracion, valor: string) => {
     setEquipoVibracion((prev) => ({ ...prev, [campo]: valor }));
+  };
+
+  const cargarDatosEquipoHvm = async (file: File) => {
+    setErrorArchivoHvm('');
+    setCargandoArchivoHvm(true);
+    try {
+      const contenido = await file.text();
+      const datos = parsearCsvVibracionManoBrazo(contenido);
+      if (datos.horaInicio) setHoraInicio(datos.horaInicio);
+      if (datos.coefX !== null) setCoefX(String(datos.coefX));
+      if (datos.coefY !== null) setCoefY(String(datos.coefY));
+      if (datos.coefZ !== null) setCoefZ(String(datos.coefZ));
+      if (datos.aeqX !== null || datos.aeqY !== null || datos.aeqZ !== null || datos.aeqT !== null) {
+        setFilasResultados((prev) => {
+          const next = [...prev];
+          next[0] = {
+            ...next[0],
+            aeqx: datos.aeqX !== null ? String(datos.aeqX) : next[0].aeqx,
+            aeqy: datos.aeqY !== null ? String(datos.aeqY) : next[0].aeqy,
+            aeqz: datos.aeqZ !== null ? String(datos.aeqZ) : next[0].aeqz,
+            aeqt: datos.aeqT !== null ? String(datos.aeqT) : next[0].aeqt,
+          };
+          return next;
+        });
+      }
+      setArchivoHvmNombre(file.name);
+    } catch (e) {
+      setErrorArchivoHvm(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    } finally {
+      setCargandoArchivoHvm(false);
+    }
   };
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
@@ -638,6 +676,31 @@ function VibracionManoBrazoForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Parámetros de medición</h2>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Cargar datos de equipo (CSV/resumen del medidor HVM)
+          </label>
+          <input
+            type="file"
+            accept=".csv,.txt"
+            disabled={cargandoArchivoHvm}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void cargarDatosEquipoHvm(file);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+          />
+          {cargandoArchivoHvm && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+          {archivoHvmNombre && !errorArchivoHvm && (
+            <p className="text-[10px] text-green-600">
+              ✓ Datos cargados desde {archivoHvmNombre}. Se completaron automáticamente la hora
+              inicio, coeficientes de frecuencia y la primera fila de resultados (Aeq X/Y/Z/T);
+              puede ajustarlos si lo necesita.
+            </p>
+          )}
+          {errorArchivoHvm && <p className="text-[10px] text-red-600">{errorArchivoHvm}</p>}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio</label>
@@ -959,6 +1022,10 @@ function VibracionManoBrazoForm() {
           <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → Vibración Mano Brazo → Fichas de campo PDF.
         </p>
       </section>
+
+      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

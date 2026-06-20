@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import PDFDocument = require('pdfkit');
 
@@ -44,6 +44,11 @@ interface FirmaPdfData {
   firmaImagenUrl: string | null;
 }
 
+export interface EvidenciaVisualFotoPdf {
+  url: string;
+  nombre: string | null;
+}
+
 export interface TareaMonitoreoPdf {
   numero: number;
   hora: string;
@@ -52,14 +57,17 @@ export interface TareaMonitoreoPdf {
   fuente: string;
 }
 
-export interface ProteccionAuditivaPdf {
+export interface ProteccionAuditivaItemPdf {
   descripcionUso: string;
-  orejeras: boolean;
-  tapones: boolean;
   marca: string;
   modelo: string;
   nrr: string;
   usoConstante: boolean;
+}
+
+export interface ProteccionAuditivaPdf {
+  orejeras: ProteccionAuditivaItemPdf;
+  tapones: ProteccionAuditivaItemPdf;
 }
 
 export interface FlujoCalibracionPdf {
@@ -76,6 +84,7 @@ export interface TareaQuimicoPdf {
   mayorGeneracion: string;
   ubicacion: string;
   esMayorGeneracion?: boolean;
+  fuente?: string;
 }
 
 export interface CassetteMuestreoPdf {
@@ -185,6 +194,8 @@ export interface GasesFichaPdfData {
   medidasControl: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -666,6 +677,8 @@ export interface SonometriaFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -734,6 +747,8 @@ export interface VibracionManoBrazoFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -786,6 +801,8 @@ export interface VibracionCuerpoCompletoFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -838,6 +855,8 @@ export interface DosimetriaFichaPdfData {
   informacionAdicional: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -982,7 +1001,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarEstresTermicoFrio(data: EstresTermicoFrioFichaPdfData): Promise<Buffer> {
-    return new Promise<Buffer>((resolve, reject) => {
+    const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
         const chunks: Buffer[] = [];
@@ -994,18 +1013,22 @@ export class CadenasCustodiaPdfService {
         this._renderEstresTermicoFrioPagina1(doc, data);
         // Pág 2: Tabla N° 07 ICL — referencia estática
         doc.addPage();
+        doc.switchToPage(1);
         this._renderEstresTermicoFrioPagina2TablaIcl(doc, data);
         // Pág 3: Tabla N° 06 Tasa Metabólica — referencia estática
         doc.addPage();
+        doc.switchToPage(2);
         this._renderEstresTermicoFrioPagina3TasaMetabolica(doc, data);
         // Pág 4: Resultados de mediciones, observaciones y firmas
         doc.addPage();
+        doc.switchToPage(3);
         this._renderEstresTermicoFrioPagina4(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
+    return this._trimPdfToMaxPages(raw, 4);
   }
 
   async generarDisergonomicos(data: DisergonomicosFichaPdfData): Promise<Buffer> {
@@ -1288,6 +1311,8 @@ export class CadenasCustodiaPdfService {
     );
     y = this._drawRow1(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 36, 48);
 
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasDos(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1307,7 +1332,11 @@ export class CadenasCustodiaPdfService {
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
     y = this._drawMuestreoQuimico(doc, y, d);
     y = this._drawFlujoCalibracion(doc, y, d);
-    this._drawTareasQuimico(doc, y, d.tareas);
+    const esParticulasRespirables = d.agenteEvaluado === 'P.R.';
+    this._drawTareasQuimico(doc, y, d.tareas, {
+      descripcionLabel: esParticulasRespirables ? 'TAREAS DEL PUESTO MONITOREADO' : undefined,
+      mostrarFuente: esParticulasRespirables,
+    });
   }
 
   private _renderHumosMetalicosPagina1(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
@@ -1376,6 +1405,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasVibracionCuerpo(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1468,6 +1499,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasVibracion(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1741,6 +1774,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasSonometria(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1953,7 +1988,7 @@ export class CadenasCustodiaPdfService {
       d.medidasControl,
       36,
     );
-    y = this._drawFirmasTres(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    y = this._drawFirmasQuimico(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
 
@@ -2055,23 +2090,13 @@ export class CadenasCustodiaPdfService {
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow3Clip(
+    y = this._drawRow2Clip(
       doc,
       y,
       'ÁREA',
       d.area ?? '—',
       'ZONA EVALUADA',
       d.zonaEvaluada ?? '—',
-      'HORARIO DE TRABAJO',
-      d.horarioTrabajo,
-    );
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'PUESTO DE TRABAJO',
-      d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
     );
     y = this._drawTablaMuestrasBiologicos(doc, y, d.muestras);
 
@@ -2190,23 +2215,13 @@ export class CadenasCustodiaPdfService {
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow3Clip(
+    y = this._drawRow2Clip(
       doc,
       y,
       'ÁREA',
       d.area ?? '—',
       'ZONA EVALUADA',
       d.zonaEvaluada ?? '—',
-      'HORARIO DE TRABAJO',
-      d.horarioTrabajo,
-    );
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'PUESTO DE TRABAJO',
-      d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
     );
     y = this._drawTablaMuestrasBiologicosAire(doc, y, d.muestras);
 
@@ -2413,7 +2428,12 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    // El panel de firmas unificado captura el tercer firmante bajo el rol 'cliente';
+    // 'soma' es el rol legacy con el que se crea el pendiente para esta plantilla.
+    const soma =
+      d.firmas.find((f) => f.rol === 'soma' && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'cliente' && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'soma');
 
     const bloques = [
       {
@@ -2614,7 +2634,7 @@ export class CadenasCustodiaPdfService {
 
   /** Bloque con HORA INICIO / HORA FINALIZACIÓN a la izquierda y CONSIDERACIÓN (Tasa + Icl) a la derecha. */
   private _drawEtFrioHorasConsideracion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
-    const cellH = 24;
+    const cellH = 32;
     const leftW = USABLE_W * 0.35;
     const rightW = USABLE_W - leftW;
     // Dos filas de HORA a la izquierda, bloque CONSIDERACIÓN a la derecha
@@ -2626,25 +2646,27 @@ export class CadenasCustodiaPdfService {
     doc.rect(PAGE.margin, y + cellH, leftW, cellH).stroke(COLORS.border);
     this._labelValueClip(doc, PAGE.margin, y + cellH, leftW, 'HORA DE FINALIZACIÓN', d.horaFinMonitoreo || '—', cellH);
 
-    // Columna derecha: bloque CONSIDERACIÓN con dos sub-celdas
+    // Columna derecha: bloque CONSIDERACIÓN — fila de título + fila de valores
     const cx = PAGE.margin + leftW;
     doc.rect(cx, y, rightW, totalH).stroke(COLORS.border);
+    const titleH = 12;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center' });
-    // Sub-línea divisoria central horizontal
-    const midY = y + totalH / 2;
-    doc.moveTo(cx, midY).lineTo(cx + rightW, midY).stroke(COLORS.border);
+    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center', lineBreak: false });
+    // Línea divisoria horizontal entre el título y la fila de valores
+    const valuesY = y + titleH;
+    doc.moveTo(cx, valuesY).lineTo(cx + rightW, valuesY).stroke(COLORS.border);
     // Sub-celdas derecha: Tasa metabólica y Icl
     const halfRW = rightW / 2;
-    doc.moveTo(cx + halfRW, y).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
+    doc.moveTo(cx + halfRW, valuesY).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
+    const valuesH = totalH - titleH;
     doc.font('Helvetica').fontSize(5.5);
-    doc.text('Tasa metabólica (W/m²)', cx + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.text('Tasa metabólica (W/m²)', cx + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica').fontSize(5.5);
-    doc.text('Icl (clo)', cx + halfRW + 3, y + 7, { width: halfRW - 6, lineBreak: false });
+    doc.text('Icl (clo)', cx + halfRW + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
     doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.icl || '—', cx + halfRW + 3, y + 14, { width: halfRW - 6, lineBreak: false });
+    doc.text(d.icl || '—', cx + halfRW + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
 
     return y + totalH;
   }
@@ -2806,7 +2828,7 @@ export class CadenasCustodiaPdfService {
     doc.text('Tabla N° 06 DEL CEN-PY-PR-06-I-01', PAGE.margin + 4, y + 4, { width: USABLE_W - 8, align: 'center', lineBreak: false });
     y += titleH;
 
-    const tasaW = 70;
+    const tasaW = 100;
     const tipoW = USABLE_W - tasaW;
     const headerH = 14;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -2933,57 +2955,79 @@ export class CadenasCustodiaPdfService {
     d: EstresTermicoFrioFichaPdfData,
     maxBottom: number,
   ): number {
-    const adaptado: AgentesQuimicosFichaPdfData = {
-      codigoDocumento: d.codigoDocumento,
-      versionDocumento: d.versionDocumento,
-      fechaDocumento: d.fechaDocumento,
-      codigoEvaluacion: d.codigoEvaluacion,
-      agenteEvaluado: '—',
-      empresa: d.empresa,
-      sede: d.sede,
-      fechaCampo: d.fechaCampo,
-      puestoTrabajo: d.puestoTrabajo,
-      dni: d.dni,
-      nombreColaborador: d.nombreColaborador,
-      area: d.area,
-      zonaLabora: d.zonaLabora,
-      horarioTrabajo: d.horarioTrabajo,
-      bombaMarcaModelo: '—',
-      bombaSerie: '—',
-      calibradorMarcaModelo: '—',
-      calibradorSerie: '—',
-      lmp: null,
-      flujoEvaluacion: '—',
-      tiempoExposicion: '—',
-      cassettes: [],
-      codigoCassette: '—',
-      horaInicio: '—',
-      horaFin: '—',
-      flujoPre: { f1: '—', f2: '—', f3: '—', promedio: '—' },
-      flujoPost: { f1: '—', f2: '—', f3: '—', promedio: '—' },
-      flujoPromedio: '—',
-      tareas: [],
-      proteccionRespiratoria: {
-        cuentaRespirador: false,
-        marcaModeloSerie: '—',
-        frecuenciaCambio: '—',
-        cuentaFiltro: false,
-        filtroTipo: '—',
-        filtroCodigo: '—',
-        filtroFrecuencia: '—',
-        cuentaMascarilla: false,
-        mascarillaModelo: '—',
-        mascarillaFrecuencia: '—',
+    return this._drawFirmasEtFrio(doc, y, d, maxBottom);
+  }
+
+  /** Firmas específicas para Estrés Térmico por Frío: Colaborador, Proyectista, Cliente. */
+  private _drawFirmasEtFrio(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: EstresTermicoFrioFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const colaborador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const proyectista = d.firmas.find((f) => f.rol === 'monitorista');
+    const cliente = d.firmas.find((f) => f.rol === 'cliente');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: colaborador?.nombre ?? d.nombreColaborador,
+        url: colaborador?.firmaImagenUrl,
       },
-      fuenteExposicion: '—',
-      medidasControl: '—',
-      monitorista: d.monitorista,
-      firmas: d.firmas,
-      valoresDesdeArchivo: d.valoresDesdeArchivo,
-      generadoEn: d.generadoEn,
-      generadoPor: d.generadoPor,
-    };
-    return this._drawFirmasTres(doc, y, adaptado, maxBottom);
+      {
+        titulo: 'PROYECTISTA',
+        nombre: proyectista?.nombre ?? d.monitorista,
+        url: proyectista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'CLIENTE',
+        nombre: cliente?.nombre,
+        url: cliente?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 
   /** Pie de página de la Ficha de Campo - Estrés Térmico por Frío (foto 5). */
@@ -3446,6 +3490,8 @@ export class CadenasCustodiaPdfService {
       d.medidasControl,
       36,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasGases(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -3498,7 +3544,70 @@ export class CadenasCustodiaPdfService {
     d: GasesFichaPdfData,
     maxBottom: number,
   ): number {
-    return this._drawFirmasTres(doc, y, d as unknown as AgentesQuimicosFichaPdfData, maxBottom);
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    // Acepta 'soma' (flujo antiguo) o 'cliente' (panel de firmas unificado actual).
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 
   private _drawMuestreoQuimico(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
@@ -3616,15 +3725,24 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawTareasQuimico(doc: PDFKit.PDFDocument, y: number, tareas: TareaQuimicoPdf[]): number {
+  private _drawTareasQuimico(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    tareas: TareaQuimicoPdf[],
+    opciones?: { descripcionLabel?: string; mostrarFuente?: boolean },
+  ): number {
+    const mostrarFuente = opciones?.mostrarFuente ?? false;
     const headers = [
       'N°',
       'HORA',
-      'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO',
+      opciones?.descripcionLabel ?? 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO',
       'MAYOR GENERACIÓN',
       'ZONA / UBICACIÓN',
+      ...(mostrarFuente ? ['FUENTES'] : []),
     ];
-    const widths = [22, 52, USABLE_W - 22 - 52 - 88 - 88, 88, 88];
+    const widths = mostrarFuente
+      ? [20, 46, USABLE_W - 20 - 46 - 70 - 70 - 70, 70, 70, 70]
+      : [22, 52, USABLE_W - 22 - 52 - 88 - 88, 88, 88];
     const headerH = 22;
     const filas = 4;
 
@@ -3650,6 +3768,7 @@ export class CadenasCustodiaPdfService {
             mayorGeneracion: '---',
             esMayorGeneracion: false,
             ubicacion: '---',
+            fuente: '---',
           })),
         ];
 
@@ -3671,6 +3790,7 @@ export class CadenasCustodiaPdfService {
         descCelda,
         mayorCelda,
         ubCelda,
+        ...(mostrarFuente ? [celdaVacia(row.fuente)] : []),
       ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
@@ -4031,9 +4151,81 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
+  private _drawFirmasQuimico(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+    // Acepta 'soma' (flujo antiguo) o 'cliente' (panel de firmas unificado actual).
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 18;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+          } catch {
+            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+        width: colW - 8,
+        height: 9,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
+  }
+
   private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string): number {
-    const logoSize = 52;
-    const resolvedLogo = logoPath ?? this._sigmaLogoPath();
+    const logoSize = 100;
+    const resolvedLogo = logoPath ?? this._globalGroupLogoPath() ?? this._sigmaLogoPath();
     if (resolvedLogo) {
       try {
         doc.image(resolvedLogo, PAGE.margin, y, { width: logoSize, height: logoSize, fit: [logoSize, logoSize] });
@@ -4238,7 +4430,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawTareasTable(doc: PDFKit.PDFDocument, y: number, tareas: TareaMonitoreoPdf[]): number {
-    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'UBICACIÓN', 'FUENTES DE RUIDO'];
+    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'UBICACIÓN', 'FUENTE'];
     const widths = [22, 58, USABLE_W - 22 - 58 - 95 - 95, 95, 95];
     const headerH = 22;
 
@@ -4323,22 +4515,23 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawProteccionAuditiva(doc: PDFKit.PDFDocument, y: number, p: ProteccionAuditivaPdf): number {
-    const descH = 22;
-    doc.rect(PAGE.margin, y, USABLE_W, descH).stroke(COLORS.border);
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, 12).fill();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    doc.text('DESCRIPCIÓN DE USO DEL PROTECTOR AUDITIVO (frecuencia de cambio)', PAGE.margin + 3, y + 2);
-    doc.font('Helvetica').fontSize(7);
-    doc.text(p.descripcionUso || '—', PAGE.margin + 3, y + 13, {
-      width: USABLE_W - 6,
-      height: 8,
-      ellipsis: true,
-    });
-    y += descH;
-
-    const headers = ['PROTECTOR AUDITIVO', 'MARCA', 'MODELO', 'NRR', 'USO CONSTANTE'];
-    const widths = [USABLE_W * 0.28, USABLE_W * 0.18, USABLE_W * 0.22, USABLE_W * 0.14, USABLE_W * 0.18];
-    const headerH = 14;
+    const headers = [
+      'DESCRIPCIÓN DE USO DEL PROTECTOR\nAUDITIVO (frecuencia de cambio)',
+      'PROTECTOR\nAUDITIVO',
+      'MARCA',
+      'MODELO',
+      'NRR',
+      'USO\nCONSTANTE',
+    ];
+    const widths = [
+      USABLE_W * 0.32,
+      USABLE_W * 0.14,
+      USABLE_W * 0.14,
+      USABLE_W * 0.16,
+      USABLE_W * 0.1,
+      USABLE_W * 0.14,
+    ];
+    const headerH = 20;
     let x = PAGE.margin;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
@@ -4350,19 +4543,33 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const filas: [string, string, string, string, string][] = [
-      ['OREJERAS', p.marca || '—', p.modelo || '—', p.nrr || '—', p.usoConstante && p.orejeras ? '☑' : '☐'],
-      ['TAPONES', p.marca || '—', p.modelo || '—', p.nrr || '—', p.usoConstante && p.tapones ? '☑' : '☐'],
+    const filas: [string, string, string, string, string, string][] = [
+      [
+        p.orejeras.descripcionUso || '—',
+        'OREJERAS',
+        p.orejeras.marca || '—',
+        p.orejeras.modelo || '—',
+        p.orejeras.nrr || '—',
+        p.orejeras.usoConstante ? '☑' : '☐',
+      ],
+      [
+        p.tapones.descripcionUso || '—',
+        'TAPONES',
+        p.tapones.marca || '—',
+        p.tapones.modelo || '—',
+        p.tapones.nrr || '—',
+        p.tapones.usoConstante ? '☑' : '☐',
+      ],
     ];
 
     for (const fila of filas) {
-      const rowH = 16;
+      const rowH = 18;
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       fila.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+        doc.text(v, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
         x += widths[i];
       });
       y += rowH;
@@ -4382,7 +4589,8 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma =
+      d.firmas.find((f) => f.rol === 'cliente') ?? d.firmas.find((f) => f.rol === 'soma');
 
     const bloques = [
       { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? d.nombreColaborador, url: trabajador?.firmaImagenUrl },
@@ -4482,6 +4690,161 @@ export class CadenasCustodiaPdfService {
 
   private _resolveUploadPath(url: string): string {
     return join(process.cwd(), url.replace(/^\//, ''));
+  }
+
+  /**
+   * Sección opcional "ANÁLISIS GRÁFICO (CSV)": redibuja con primitivas de
+   * PDFKit la gráfica SVG ya generada al procesar el archivo del equipo
+   * (mismo enfoque que `_drawGraficaExposicion` en el informe técnico). Si
+   * no hay gráfica disponible, no dibuja nada y devuelve `y` sin cambios.
+   */
+  private _drawGraficaCsv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    graficaUrl: string | null | undefined,
+    maxBottom: number,
+  ): number {
+    if (!graficaUrl) return y;
+
+    const filePath = this._resolveUploadPath(graficaUrl);
+    if (!existsSync(filePath)) return y;
+
+    const height = 130;
+    if (y + height + 24 > maxBottom) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+
+    const titleH = 16;
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('ANÁLISIS GRÁFICO (CSV)', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    try {
+      const svg = readFileSync(filePath, 'utf-8');
+      const pointsMatch = svg.match(/<polyline[^>]*points="([^"]+)"/);
+      if (!pointsMatch) return y;
+
+      const pts = pointsMatch[1]
+        .trim()
+        .split(/\s+/)
+        .map((pair) => pair.split(',').map(Number) as [number, number])
+        .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+
+      if (pts.length < 2) return y;
+
+      const pad = 8;
+      const x = PAGE.margin;
+      const plotX = x + pad;
+      const plotY = y + pad;
+      const plotW = USABLE_W - pad * 2;
+      const plotH = height - pad * 2;
+
+      doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const xMin = Math.min(...xs);
+      const xMax = Math.max(...xs);
+      let yMin = Math.min(...ys);
+      let yMax = Math.max(...ys);
+
+      const limiteMatch = svg.match(/Límite\s+([\d.]+)/);
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          yMin = Math.min(yMin, lim - 2);
+          yMax = Math.max(yMax, lim + 2);
+        }
+      }
+      if (yMax <= yMin) yMax = yMin + 10;
+
+      const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+      const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          const yL = toY(lim);
+          doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).dash(4, { space: 3 }).stroke('#ef4444');
+          doc.undash();
+        }
+      }
+
+      doc.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) {
+        doc.lineTo(toX(pts[i][0]), toY(pts[i][1]));
+      }
+      doc.lineWidth(1.5).stroke('#22d3ee');
+
+      return y + height + 6;
+    } catch {
+      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(7);
+      doc.text('No se pudo renderizar la gráfica.', PAGE.margin + 6, y);
+      return y + 14;
+    }
+  }
+
+  /**
+   * Sección opcional "EVIDENCIA VISUAL": si no hay fotos no dibuja nada y
+   * devuelve `y` sin cambios (no afecta el layout existente de fichas sin
+   * imágenes adjuntas).
+   */
+  private _drawEvidenciaVisual(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    fotos: EvidenciaVisualFotoPdf[] | undefined,
+    maxBottom: number,
+  ): number {
+    if (!fotos || fotos.length === 0) return y;
+
+    const cols = 3;
+    const gap = 6;
+    const cellW = (USABLE_W - gap * (cols - 1)) / cols;
+    const imgH = 70;
+    const captionH = 12;
+    const cellH = imgH + captionH + 6;
+    const titleH = 16;
+
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('EVIDENCIA VISUAL', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    fotos.forEach((foto, i) => {
+      const col = i % cols;
+      if (col === 0 && y + cellH > maxBottom) {
+        doc.addPage();
+        y = PAGE.margin;
+      }
+      const x = PAGE.margin + col * (cellW + gap);
+      const cellY = y;
+      doc.strokeColor(COLORS.border).rect(x, cellY, cellW, imgH).stroke();
+      const imgPath = this._resolveUploadPath(foto.url);
+      if (existsSync(imgPath)) {
+        try {
+          doc.image(imgPath, x + 2, cellY + 2, { width: cellW - 4, height: imgH - 4, fit: [cellW - 4, imgH - 4] });
+        } catch {
+          // imagen corrupta o formato no soportado: se deja el recuadro vacío
+        }
+      }
+      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(6);
+      doc.text(this._truncate(foto.nombre ?? '', 40) || '—', x, cellY + imgH + 2, {
+        width: cellW,
+        align: 'center',
+        lineBreak: false,
+      });
+      if (col === cols - 1 || i === fotos.length - 1) {
+        y = cellY + cellH;
+      }
+    });
+
+    return y;
   }
 
   private _fmtDate(iso: string): string {
@@ -5702,7 +6065,18 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, y + FD_FIRMAS_H, FD_FIRMAS_H, true);
+    return this._drawFirmasTresFd(
+      doc,
+      y,
+      adaptado,
+      y + FD_FIRMAS_H,
+      FD_FIRMAS_H,
+      true,
+      false,
+      undefined,
+      undefined,
+      'cliente',
+    );
   }
 
   private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {

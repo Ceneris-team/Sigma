@@ -8,8 +8,12 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
+import { AnalisisGraficoCsvPanel } from './AnalisisGraficoCsvPanel';
+import { EvidenciaVisualPanel } from './EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { parsearCsvCov } from '../cov-data.parser';
+import { parsearCsvGases } from '../gases-data.parser';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -142,6 +146,14 @@ export function GasesCampoForm() {
   const [fuenteExposicion, setFuenteExposicion] = useState('');
   const [medidasControl, setMedidasControl] = useState('');
 
+  const [archivoCovNombre, setArchivoCovNombre] = useState('');
+  const [cargandoArchivoCov, setCargandoArchivoCov] = useState(false);
+  const [errorArchivoCov, setErrorArchivoCov] = useState('');
+
+  const [archivoGasesNombre, setArchivoGasesNombre] = useState('');
+  const [cargandoArchivoGases, setCargandoArchivoGases] = useState(false);
+  const [errorArchivoGases, setErrorArchivoGases] = useState('');
+
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
     setNombre('');
@@ -268,6 +280,56 @@ export function GasesCampoForm() {
     setFilaTareas((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
+  const cargarDatosEquipoCov = async (file: File) => {
+    setErrorArchivoCov('');
+    setCargandoArchivoCov(true);
+    try {
+      const contenido = await file.text();
+      const datos = parsearCsvCov(contenido);
+      if (datos.promedioTvoc !== null) {
+        setFilasAgentes((prev) => {
+          const next = [...prev];
+          next[0] = {
+            agenteEvaluado: next[0].agenteEvaluado.trim() || agenteEvaluadoDefault,
+            resultado: `${datos.promedioTvoc!.toFixed(2)} ppm`,
+          };
+          return next;
+        });
+      }
+      if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
+      if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
+      if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+      setArchivoCovNombre(file.name);
+    } catch (e) {
+      setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    } finally {
+      setCargandoArchivoCov(false);
+    }
+  };
+
+  const cargarDatosEquipoGases = async (file: File) => {
+    setErrorArchivoGases('');
+    setCargandoArchivoGases(true);
+    try {
+      const contenido = await file.text();
+      const datos = parsearCsvGases(contenido);
+      setFilasAgentes(
+        datos.gases.map((g) => ({
+          agenteEvaluado: g.nombre,
+          resultado: `${g.promedio.toFixed(2)} ${g.unidad}`,
+        })),
+      );
+      if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
+      if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
+      if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+      setArchivoGasesNombre(file.name);
+    } catch (e) {
+      setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    } finally {
+      setCargandoArchivoGases(false);
+    }
+  };
+
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
     fichaId,
@@ -340,6 +402,27 @@ export function GasesCampoForm() {
       if (!nombre.trim()) return 'Busque y seleccione un trabajador válido por DNI.';
     }
     return null;
+  };
+
+  const guardarFichaBorrador = async (): Promise<string | null> => {
+    const validacion = validarAntesDeGuardar('borrador');
+    if (validacion) {
+      setError(validacion);
+      return null;
+    }
+    setError('');
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+        '/monitoreo/fichas/gases',
+        { method: 'POST', body: buildPayload('borrador') },
+      );
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      return res.fichaId;
+    } catch (e) {
+      setError(getErrorMessage(e, 'Error al guardar.'));
+      return null;
+    }
   };
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
@@ -486,10 +569,6 @@ export function GasesCampoForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Área</label>
             <input readOnly value={area} className={inputReadonly} />
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Monitorista</label>
-            <input readOnly value={monitoristaNombre} className={inputReadonly} />
-          </div>
           <div className="sm:col-span-2">
             <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
             <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} className={inputCls} />
@@ -520,6 +599,58 @@ export function GasesCampoForm() {
             setErrorEquipo('');
           }}
         />
+        {esCov && (
+          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+            <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+              Cargar datos de equipo (CSV del datalogger COV)
+            </label>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              disabled={cargandoArchivoCov}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void cargarDatosEquipoCov(file);
+                e.target.value = '';
+              }}
+              className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+            />
+            {cargandoArchivoCov && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+            {archivoCovNombre && !errorArchivoCov && (
+              <p className="text-[10px] text-green-600">
+                ✓ Datos cargados desde {archivoCovNombre}. Resultado, horario y tiempo de exposición se
+                completaron automáticamente; puede ajustarlos si lo necesita.
+              </p>
+            )}
+            {errorArchivoCov && <p className="text-[10px] text-red-600">{errorArchivoCov}</p>}
+          </div>
+        )}
+        {!esCov && (
+          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+            <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+              Cargar datos de equipo (CSV del detector multigas)
+            </label>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              disabled={cargandoArchivoGases}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void cargarDatosEquipoGases(file);
+                e.target.value = '';
+              }}
+              className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+            />
+            {cargandoArchivoGases && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+            {archivoGasesNombre && !errorArchivoGases && (
+              <p className="text-[10px] text-green-600">
+                ✓ Datos cargados desde {archivoGasesNombre}. Se completó la tabla de agentes
+                evaluados, el horario y el tiempo de exposición; puede ajustarlos si lo necesita.
+              </p>
+            )}
+            {errorArchivoGases && <p className="text-[10px] text-red-600">{errorArchivoGases}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio monitoreo</label>
@@ -703,6 +834,10 @@ export function GasesCampoForm() {
           <textarea value={medidasControl} onChange={(e) => setMedidasControl(e.target.value)} rows={2} className={inputCls} />
         </div>
       </section>
+
+      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

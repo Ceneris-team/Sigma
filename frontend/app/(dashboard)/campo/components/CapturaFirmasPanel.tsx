@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
-import { SignaturePad } from './SignaturePad';
+import { FirmaImagenUpload } from './FirmaImagenUpload';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -329,7 +329,7 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
+                <FirmaImagenUpload
                   label="Firma: Colaborador"
                   value={firmaTrabajador}
                   onChange={setFirmaTrabajador}
@@ -349,12 +349,12 @@ export function CapturaFirmasPanel({
           )}
         </div>
 
-        {/* ── 2. MONITORISTA / PROYECTISTA ── */}
+        {/* ── 2. MONITORISTA ── */}
         <div className="flex flex-col h-full min-h-[320px]">
           {monitoristaCapturada && monitorista?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                ✓ Proyectista — Capturada
+                ✓ Monitorista — Capturada
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -369,8 +369,8 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
-                  label="Firma: Proyectista"
+                <FirmaImagenUpload
+                  label="Firma: Monitorista"
                   value={firmaMonitorista}
                   onChange={setFirmaMonitorista}
                   disabled={guardando}
@@ -395,12 +395,12 @@ export function CapturaFirmasPanel({
           )}
         </div>
 
-        {/* ── 3. CLIENTE ── */}
+        {/* ── 3. JEFE SSOMAC / SUPERVISOR ── */}
         <div className="flex flex-col h-full min-h-[320px]">
           {clienteCapturada && clienteFirma?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                ✓ Cliente — Capturada
+                ✓ Jefe SSOMAC / Supervisor — Capturada
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -415,8 +415,8 @@ export function CapturaFirmasPanel({
           ) : (
             <>
               <div className="flex-1">
-                <SignaturePad
-                  label="Firma: Cliente"
+                <FirmaImagenUpload
+                  label="Firma: Jefe SSOMAC / Supervisor"
                   value={firmaCliente}
                   onChange={setFirmaCliente}
                   disabled={guardando}
@@ -428,7 +428,7 @@ export function CapturaFirmasPanel({
                   type="text"
                   value={nombreCliente}
                   onChange={(e) => setNombreCliente(e.target.value)}
-                  placeholder="Nombre del cliente"
+                  placeholder="Nombre del Jefe SSOMAC / Supervisor"
                   className={inputNombreCls}
                 />
               </label>
