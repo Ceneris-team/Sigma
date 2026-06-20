@@ -39,8 +39,8 @@ export const horasExtraSolicitudes = pgTable("horas_extra_solicitudes", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_horas_extra_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaTrabajo.desc().nullsFirst().op("date_ops")),
-	index("idx_horas_extra_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("enum_ops"), table.estado.asc().nullsLast().op("uuid_ops"), table.fechaTrabajo.asc().nullsLast().op("date_ops")),
-	index("idx_horas_extra_estado").using("btree", table.estado.asc().nullsLast().op("date_ops"), table.solicitadoEn.desc().nullsFirst().op("uuid_ops")),
+	index("idx_horas_extra_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops"), table.fechaTrabajo.asc().nullsLast().op("date_ops")),
+	index("idx_horas_extra_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops"), table.solicitadoEn.desc().nullsFirst().op("timestamptz_ops")),
 	foreignKey({
 		columns: [table.personalId],
 		foreignColumns: [personal.id],
@@ -119,7 +119,7 @@ export const ausencias = pgTable("ausencias", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("idx_ausencias_personal").using("btree", table.personalId.asc().nullsLast().op("date_ops"), table.fechaInicio.asc().nullsLast().op("date_ops"), table.fechaFin.asc().nullsLast().op("date_ops")),
+	index("idx_ausencias_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaInicio.asc().nullsLast().op("date_ops"), table.fechaFin.asc().nullsLast().op("date_ops")),
 	index("idx_ausencias_estado").using("btree", table.estado.asc().nullsLast().op("enum_ops"), table.personalId.asc().nullsLast().op("uuid_ops")).where(sql`(estado IN ('pendiente', 'aprobado_lider', 'pendiente_rrhh'))`),
 	foreignKey({
 		columns: [table.personalId],

@@ -38,8 +38,8 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
-	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops")),
-	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops"), table.agenteId.asc().nullsLast().op("date_ops")),
+	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),
+	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops"), table.agenteId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -188,7 +188,7 @@ export const informes = pgTable("informes", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("enum_ops"), table.tipoInforme.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops")),
+	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.tipoInforme.asc().nullsLast().op("enum_ops"), table.estado.asc().nullsLast().op("enum_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],

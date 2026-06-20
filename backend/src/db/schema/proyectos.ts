@@ -240,7 +240,7 @@ export const cronogramaDias = pgTable("cronograma_dias", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("idx_cronograma_dias_proy").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.tipoDia.asc().nullsLast().op("date_ops"), table.fecha.asc().nullsLast().op("date_ops")),
+	index("idx_cronograma_dias_proy").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.tipoDia.asc().nullsLast().op("enum_ops"), table.fecha.asc().nullsLast().op("date_ops")),
 	foreignKey({
 			columns: [table.proyectoId],
 			foreignColumns: [proyectos.id],
