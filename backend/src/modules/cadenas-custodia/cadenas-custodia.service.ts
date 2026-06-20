@@ -540,6 +540,31 @@ export class CadenasCustodiaService {
     const horario = `${horaIni} – ${horaFin}`;
 
     const prot = (datos['proteccionAuditiva'] ?? {}) as Record<string, unknown>;
+    const buildProteccionItem = (
+      raw: unknown,
+      legacyActiva: boolean,
+    ): { descripcionUso: string; marca: string; modelo: string; nrr: string; usoConstante: boolean } => {
+      if (raw && typeof raw === 'object') {
+        const r = raw as Record<string, unknown>;
+        return {
+          descripcionUso: String(r['descripcionUso'] ?? '—'),
+          marca: String(r['marca'] ?? '—'),
+          modelo: String(r['modelo'] ?? '—'),
+          nrr: r['nrr'] != null ? `${r['nrr']} dB` : '—',
+          usoConstante: Boolean(r['usoConstante']),
+        };
+      }
+      if (!legacyActiva) {
+        return { descripcionUso: '—', marca: '—', modelo: '—', nrr: '—', usoConstante: false };
+      }
+      return {
+        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
+        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
+        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
+        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
+        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+      };
+    };
 
     return {
       codigoDocumento: 'SIGMA-PY-PR-01-F-01',
@@ -578,13 +603,14 @@ export class CadenasCustodiaService {
       valorTwa: ficha.valorTwa ? `${ficha.valorTwa} dB(A)` : '—',
       twa12: datos['twa12DbA'] != null ? `${datos['twa12DbA']} dB(A)` : '—',
       proteccionAuditiva: {
-        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
-        orejeras: Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
-        tapones: Boolean(prot['tapones'] ?? datos['proteccionTapones']),
-        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
-        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
-        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
-        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+        orejeras: buildProteccionItem(
+          prot['orejeras'],
+          Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
+        ),
+        tapones: buildProteccionItem(
+          prot['tapones'],
+          Boolean(prot['tapones'] ?? datos['proteccionTapones']),
+        ),
       },
       descripcionAmbiente:
         ficha.notasCampo ??

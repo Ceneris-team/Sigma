@@ -52,14 +52,17 @@ export interface TareaMonitoreoPdf {
   fuente: string;
 }
 
-export interface ProteccionAuditivaPdf {
+export interface ProteccionAuditivaItemPdf {
   descripcionUso: string;
-  orejeras: boolean;
-  tapones: boolean;
   marca: string;
   modelo: string;
   nrr: string;
   usoConstante: boolean;
+}
+
+export interface ProteccionAuditivaPdf {
+  orejeras: ProteccionAuditivaItemPdf;
+  tapones: ProteccionAuditivaItemPdf;
 }
 
 export interface FlujoCalibracionPdf {
@@ -4471,22 +4474,23 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawProteccionAuditiva(doc: PDFKit.PDFDocument, y: number, p: ProteccionAuditivaPdf): number {
-    const descH = 22;
-    doc.rect(PAGE.margin, y, USABLE_W, descH).stroke(COLORS.border);
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, 12).fill();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    doc.text('DESCRIPCIÓN DE USO DEL PROTECTOR AUDITIVO (frecuencia de cambio)', PAGE.margin + 3, y + 2);
-    doc.font('Helvetica').fontSize(7);
-    doc.text(p.descripcionUso || '—', PAGE.margin + 3, y + 13, {
-      width: USABLE_W - 6,
-      height: 8,
-      ellipsis: true,
-    });
-    y += descH;
-
-    const headers = ['PROTECTOR AUDITIVO', 'MARCA', 'MODELO', 'NRR', 'USO CONSTANTE'];
-    const widths = [USABLE_W * 0.28, USABLE_W * 0.18, USABLE_W * 0.22, USABLE_W * 0.14, USABLE_W * 0.18];
-    const headerH = 14;
+    const headers = [
+      'DESCRIPCIÓN DE USO DEL PROTECTOR\nAUDITIVO (frecuencia de cambio)',
+      'PROTECTOR\nAUDITIVO',
+      'MARCA',
+      'MODELO',
+      'NRR',
+      'USO\nCONSTANTE',
+    ];
+    const widths = [
+      USABLE_W * 0.32,
+      USABLE_W * 0.14,
+      USABLE_W * 0.14,
+      USABLE_W * 0.16,
+      USABLE_W * 0.1,
+      USABLE_W * 0.14,
+    ];
+    const headerH = 20;
     let x = PAGE.margin;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
@@ -4498,19 +4502,33 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const filas: [string, string, string, string, string][] = [
-      ['OREJERAS', p.marca || '—', p.modelo || '—', p.nrr || '—', p.usoConstante && p.orejeras ? '☑' : '☐'],
-      ['TAPONES', p.marca || '—', p.modelo || '—', p.nrr || '—', p.usoConstante && p.tapones ? '☑' : '☐'],
+    const filas: [string, string, string, string, string, string][] = [
+      [
+        p.orejeras.descripcionUso || '—',
+        'OREJERAS',
+        p.orejeras.marca || '—',
+        p.orejeras.modelo || '—',
+        p.orejeras.nrr || '—',
+        p.orejeras.usoConstante ? '☑' : '☐',
+      ],
+      [
+        p.tapones.descripcionUso || '—',
+        'TAPONES',
+        p.tapones.marca || '—',
+        p.tapones.modelo || '—',
+        p.tapones.nrr || '—',
+        p.tapones.usoConstante ? '☑' : '☐',
+      ],
     ];
 
     for (const fila of filas) {
-      const rowH = 16;
+      const rowH = 18;
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       fila.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+        doc.text(v, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
         x += widths[i];
       });
       y += rowH;
@@ -4530,7 +4548,8 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma =
+      d.firmas.find((f) => f.rol === 'cliente') ?? d.firmas.find((f) => f.rol === 'soma');
 
     const bloques = [
       { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? d.nombreColaborador, url: trabajador?.firmaImagenUrl },
