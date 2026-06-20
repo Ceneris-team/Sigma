@@ -101,6 +101,7 @@ export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
 	valorMaxExtraido: numeric("valor_max_extraido", { precision: 10, scale: 4 }),
 	valorTwaExtraido: numeric("valor_twa_extraido", { precision: 10, scale: 4 }),
 	graficaUrl: varchar("grafica_url", { length: 500 }),
+	incluirGraficaInforme: boolean("incluir_grafica_informe").default(false).notNull(),
 	alertaLimite: boolean("alerta_limite").default(false).notNull(),
 	errorExtraccion: text("error_extraccion"),
 	subidoPor: uuid("subido_por"),

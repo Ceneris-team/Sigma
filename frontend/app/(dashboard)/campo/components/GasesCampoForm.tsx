@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
+import { AnalisisGraficoCsvPanel } from './AnalisisGraficoCsvPanel';
+import { EvidenciaVisualPanel } from './EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvCov } from '../cov-data.parser';
@@ -19,22 +21,6 @@ const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-
-function urlFotoGrafico(path: string | null | undefined): string | null {
-  if (!path) return null;
-  if (path.startsWith('http')) return path;
-  return `${API_URL}${path}`;
-}
-
-interface FotoFichaCov {
-  id: string;
-  fotoUrl: string;
-  fotoNombre: string | null;
-  orden: number;
-  createdAt: string;
-}
 
 interface Proyecto {
   id: string;
@@ -162,10 +148,6 @@ export function GasesCampoForm() {
   const [archivoCovNombre, setArchivoCovNombre] = useState('');
   const [cargandoArchivoCov, setCargandoArchivoCov] = useState(false);
   const [errorArchivoCov, setErrorArchivoCov] = useState('');
-
-  const [fotosGrafico, setFotosGrafico] = useState<FotoFichaCov[]>([]);
-  const [subiendoFotoGrafico, setSubiendoFotoGrafico] = useState(false);
-  const [errorFotoGrafico, setErrorFotoGrafico] = useState('');
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -317,55 +299,6 @@ export function GasesCampoForm() {
       setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
       setCargandoArchivoCov(false);
-    }
-  };
-
-  const cargarFotosGrafico = useCallback(async (id: string) => {
-    try {
-      const lista = await apiFetch<FotoFichaCov[]>(`/monitoreo/fichas/${id}/fotos`);
-      setFotosGrafico(lista);
-    } catch {
-      // si la ficha aún no existe o falla la carga, se deja la lista como está
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (fichaId) void cargarFotosGrafico(fichaId);
-  }, [fichaId, cargarFotosGrafico]);
-
-  const subirFotoGrafico = async (file: File) => {
-    setErrorFotoGrafico('');
-    if (!apiOnline) {
-      setErrorFotoGrafico('Sin conexión: no se pueden subir capturas en este momento.');
-      return;
-    }
-    setSubiendoFotoGrafico(true);
-    try {
-      const id = fichaId ?? (await guardarFichaBorrador());
-      if (!id) return;
-      const form = new FormData();
-      form.append('foto', file);
-      await apiFetch<FotoFichaCov>(`/monitoreo/fichas/${id}/fotos`, {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
-      await cargarFotosGrafico(id);
-    } catch (e) {
-      setErrorFotoGrafico(getErrorMessage(e, 'No se pudo subir la imagen.'));
-    } finally {
-      setSubiendoFotoGrafico(false);
-    }
-  };
-
-  const eliminarFotoGrafico = async (fotoId: string) => {
-    if (!fichaId) return;
-    try {
-      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
-      await cargarFotosGrafico(fichaId);
-    } catch (e) {
-      setErrorFotoGrafico(getErrorMessage(e, 'No se pudo eliminar la imagen.'));
     }
   };
 
@@ -724,72 +657,6 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      {esCov && (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
-          <h2 className="text-[13px] font-semibold uppercase text-gray-500">
-            Capturas del gráfico de datos (imágenes)
-          </h2>
-          <p className="text-[11px] text-gray-500">
-            Suba capturas de pantalla del gráfico generado por el software del datalogger. Quedarán
-            guardadas junto con la ficha y visibles al consultarla.
-          </p>
-          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
-            <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-              Subir imagen o captura
-            </label>
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              disabled={subiendoFotoGrafico}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void subirFotoGrafico(file);
-                e.target.value = '';
-              }}
-              className="block w-full text-[11px] text-gray-600 dark:text-gray-300 disabled:opacity-50"
-            />
-            {subiendoFotoGrafico && (
-              <p className="text-[10px] text-gray-400">
-                {fichaId ? 'Subiendo imagen…' : 'Guardando ficha y subiendo imagen…'}
-              </p>
-            )}
-            {errorFotoGrafico && <p className="text-[10px] text-red-600">{errorFotoGrafico}</p>}
-          </div>
-          {fotosGrafico.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-              {fotosGrafico.map((foto) => (
-                <div
-                  key={foto.id}
-                  className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
-                >
-                  <a href={urlFotoGrafico(foto.fotoUrl) ?? '#'} target="_blank" rel="noopener noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={urlFotoGrafico(foto.fotoUrl) ?? ''}
-                      alt={foto.fotoNombre ?? 'Captura del gráfico'}
-                      className="w-full h-28 object-cover"
-                    />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void eliminarFotoGrafico(foto.id)}
-                    className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                    title="Eliminar"
-                  >
-                    <IconTrash size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          {fichaId && fotosGrafico.length === 0 && !subiendoFotoGrafico && (
-            <p className="text-[10px] text-gray-400 flex items-center gap-1">
-              <IconPhoto size={13} /> Aún no se subieron capturas.
-            </p>
-          )}
-        </section>
-      )}
-
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas y área de trabajo</h2>
         <div className="overflow-x-auto pt-2">
@@ -913,6 +780,10 @@ export function GasesCampoForm() {
           <textarea value={medidasControl} onChange={(e) => setMedidasControl(e.target.value)} rows={2} className={inputCls} />
         </div>
       </section>
+
+      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

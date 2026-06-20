@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import PDFDocument = require('pdfkit');
 
@@ -42,6 +42,11 @@ interface FirmaPdfData {
   etiqueta: string;
   nombre: string | null;
   firmaImagenUrl: string | null;
+}
+
+export interface EvidenciaVisualFotoPdf {
+  url: string;
+  nombre: string | null;
 }
 
 export interface TareaMonitoreoPdf {
@@ -188,6 +193,8 @@ export interface GasesFichaPdfData {
   medidasControl: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -669,6 +676,8 @@ export interface SonometriaFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -737,6 +746,8 @@ export interface VibracionManoBrazoFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -789,6 +800,8 @@ export interface VibracionCuerpoCompletoFichaPdfData {
   observaciones: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -841,6 +854,8 @@ export interface DosimetriaFichaPdfData {
   informacionAdicional: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -1295,6 +1310,8 @@ export class CadenasCustodiaPdfService {
     );
     y = this._drawRow1(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 36, 48);
 
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasDos(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1383,6 +1400,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasVibracionCuerpo(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1475,6 +1494,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasVibracion(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -1748,6 +1769,8 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasSonometria(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -3462,6 +3485,8 @@ export class CadenasCustodiaPdfService {
       d.medidasControl,
       36,
     );
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasGases(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
@@ -4649,6 +4674,161 @@ export class CadenasCustodiaPdfService {
 
   private _resolveUploadPath(url: string): string {
     return join(process.cwd(), url.replace(/^\//, ''));
+  }
+
+  /**
+   * Sección opcional "ANÁLISIS GRÁFICO (CSV)": redibuja con primitivas de
+   * PDFKit la gráfica SVG ya generada al procesar el archivo del equipo
+   * (mismo enfoque que `_drawGraficaExposicion` en el informe técnico). Si
+   * no hay gráfica disponible, no dibuja nada y devuelve `y` sin cambios.
+   */
+  private _drawGraficaCsv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    graficaUrl: string | null | undefined,
+    maxBottom: number,
+  ): number {
+    if (!graficaUrl) return y;
+
+    const filePath = this._resolveUploadPath(graficaUrl);
+    if (!existsSync(filePath)) return y;
+
+    const height = 130;
+    if (y + height + 24 > maxBottom) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+
+    const titleH = 16;
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('ANÁLISIS GRÁFICO (CSV)', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    try {
+      const svg = readFileSync(filePath, 'utf-8');
+      const pointsMatch = svg.match(/<polyline[^>]*points="([^"]+)"/);
+      if (!pointsMatch) return y;
+
+      const pts = pointsMatch[1]
+        .trim()
+        .split(/\s+/)
+        .map((pair) => pair.split(',').map(Number) as [number, number])
+        .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+
+      if (pts.length < 2) return y;
+
+      const pad = 8;
+      const x = PAGE.margin;
+      const plotX = x + pad;
+      const plotY = y + pad;
+      const plotW = USABLE_W - pad * 2;
+      const plotH = height - pad * 2;
+
+      doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const xMin = Math.min(...xs);
+      const xMax = Math.max(...xs);
+      let yMin = Math.min(...ys);
+      let yMax = Math.max(...ys);
+
+      const limiteMatch = svg.match(/Límite\s+([\d.]+)/);
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          yMin = Math.min(yMin, lim - 2);
+          yMax = Math.max(yMax, lim + 2);
+        }
+      }
+      if (yMax <= yMin) yMax = yMin + 10;
+
+      const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+      const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      if (limiteMatch) {
+        const lim = parseFloat(limiteMatch[1]);
+        if (Number.isFinite(lim)) {
+          const yL = toY(lim);
+          doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).dash(4, { space: 3 }).stroke('#ef4444');
+          doc.undash();
+        }
+      }
+
+      doc.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) {
+        doc.lineTo(toX(pts[i][0]), toY(pts[i][1]));
+      }
+      doc.lineWidth(1.5).stroke('#22d3ee');
+
+      return y + height + 6;
+    } catch {
+      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(7);
+      doc.text('No se pudo renderizar la gráfica.', PAGE.margin + 6, y);
+      return y + 14;
+    }
+  }
+
+  /**
+   * Sección opcional "EVIDENCIA VISUAL": si no hay fotos no dibuja nada y
+   * devuelve `y` sin cambios (no afecta el layout existente de fichas sin
+   * imágenes adjuntas).
+   */
+  private _drawEvidenciaVisual(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    fotos: EvidenciaVisualFotoPdf[] | undefined,
+    maxBottom: number,
+  ): number {
+    if (!fotos || fotos.length === 0) return y;
+
+    const cols = 3;
+    const gap = 6;
+    const cellW = (USABLE_W - gap * (cols - 1)) / cols;
+    const imgH = 70;
+    const captionH = 12;
+    const cellH = imgH + captionH + 6;
+    const titleH = 16;
+
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('EVIDENCIA VISUAL', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    fotos.forEach((foto, i) => {
+      const col = i % cols;
+      if (col === 0 && y + cellH > maxBottom) {
+        doc.addPage();
+        y = PAGE.margin;
+      }
+      const x = PAGE.margin + col * (cellW + gap);
+      const cellY = y;
+      doc.strokeColor(COLORS.border).rect(x, cellY, cellW, imgH).stroke();
+      const imgPath = this._resolveUploadPath(foto.url);
+      if (existsSync(imgPath)) {
+        try {
+          doc.image(imgPath, x + 2, cellY + 2, { width: cellW - 4, height: imgH - 4, fit: [cellW - 4, imgH - 4] });
+        } catch {
+          // imagen corrupta o formato no soportado: se deja el recuadro vacío
+        }
+      }
+      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(6);
+      doc.text(this._truncate(foto.nombre ?? '', 40) || '—', x, cellY + imgH + 2, {
+        width: cellW,
+        align: 'center',
+        lineBreak: false,
+      });
+      if (col === cols - 1 || i === fotos.length - 1) {
+        y = cellY + cellH;
+      }
+    });
+
+    return y;
   }
 
   private _fmtDate(iso: string): string {

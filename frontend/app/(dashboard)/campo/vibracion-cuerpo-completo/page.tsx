@@ -13,6 +13,8 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
+import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
+import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
@@ -1050,6 +1052,10 @@ function VibracionCuerpoCompletoForm() {
           {' '}→ Vibración Cuerpo Completo → Fichas de campo PDF.
         </p>
       </section>
+
+      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

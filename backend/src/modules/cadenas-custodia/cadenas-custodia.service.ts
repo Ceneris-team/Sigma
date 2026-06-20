@@ -10,6 +10,7 @@ import {
   cadenaCustodiaItems,
   fichaArchivosEquipo,
   fichaFirmas,
+  fichaFotos,
   fichasMonitoreo,
 } from '../../db/schema/monitoreo';
 import { clientes, proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
@@ -53,6 +54,7 @@ import {
   type EquipoVibracionPdf,
   type VibracionCuerpoCompletoFichaPdfData,
   type ResultadosCuerpoCompletoPdf,
+  type EvidenciaVisualFotoPdf,
 } from './cadenas-custodia-pdf.service';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import {
@@ -631,6 +633,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -648,6 +652,45 @@ export class CadenasCustodiaService {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+
+  /**
+   * Fotos de "Evidencia visual" marcadas para informe (sección opcional de
+   * los PDF de campo). Si la ficha no tiene fotos, devuelve un arreglo
+   * vacío y la sección no se dibuja en el PDF.
+   */
+  private async _obtenerEvidenciaVisual(fichaId: string): Promise<EvidenciaVisualFotoPdf[]> {
+    const fotos = await this.db
+      .select({ fotoUrl: fichaFotos.fotoUrl, fotoNombre: fichaFotos.fotoNombre })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.incluirInforme, true)))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+    return fotos.map((f) => ({ url: f.fotoUrl, nombre: f.fotoNombre }));
+  }
+
+  /**
+   * Gráfica del "Análisis gráfico (CSV)" opcional: reutiliza la imagen SVG
+   * ya generada al procesar el archivo del equipo (carga de data). Es
+   * opt-in: solo se incluye en el PDF si el usuario marcó
+   * `incluirGraficaInforme = true` para ese archivo (igual que las fotos
+   * de evidencia visual). Si no hay ninguno marcado, devuelve `null` y la
+   * sección no se dibuja en el PDF.
+   */
+  private async _obtenerGraficaCsv(fichaId: string): Promise<string | null> {
+    const [archivo] = await this.db
+      .select({ graficaUrl: fichaArchivosEquipo.graficaUrl })
+      .from(fichaArchivosEquipo)
+      .where(
+        and(
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+          eq(fichaArchivosEquipo.extraccionOk, true),
+          eq(fichaArchivosEquipo.incluirGraficaInforme, true),
+          sql`${fichaArchivosEquipo.graficaUrl} is not null`,
+        ),
+      )
+      .orderBy(desc(fichaArchivosEquipo.createdAt))
+      .limit(1);
+    return archivo?.graficaUrl ?? null;
   }
 
   /** Fecha del encabezado del PDF: fecha de campo registrada en la ficha. */
@@ -2552,6 +2595,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2810,6 +2855,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2976,6 +3023,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -3147,6 +3196,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
