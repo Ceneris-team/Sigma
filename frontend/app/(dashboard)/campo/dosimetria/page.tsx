@@ -771,7 +771,7 @@ function DosimetriaForm() {
             <table className="w-full text-[11px] border-collapse">
               <thead>
                 <tr className="bg-gray-100 dark:bg-[#0a1828]">
-                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuentes de ruido'].map((h) => (
+                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuente'].map((h) => (
                     <th key={h} className="px-2 py-1.5 text-left font-semibold text-gray-600 dark:text-gray-400 border border-black/[0.1] dark:border-white/[0.08] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>

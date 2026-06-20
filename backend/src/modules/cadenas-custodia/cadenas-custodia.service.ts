@@ -2677,6 +2677,11 @@ export class CadenasCustodiaService {
       return vacio(desc) ? '---' : desc;
     };
 
+    const fuenteTarea = (row: Record<string, unknown>): string => {
+      const f = String(row['fuente'] ?? '').trim();
+      return vacio(f) ? '---' : f;
+    };
+
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
@@ -2691,6 +2696,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: esMayor ? 'SI' : mayorTexto && !vacio(mayorTexto) ? mayorTexto : '---',
           esMayorGeneracion: esMayor,
           ubicacion: ubicacionTarea(row),
+          fuente: fuenteTarea(row),
         };
       });
     }
@@ -2705,6 +2711,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: '---',
           esMayorGeneracion: false,
           ubicacion: '---',
+          fuente: '---',
         },
       ];
     }
@@ -2717,6 +2724,7 @@ export class CadenasCustodiaService {
         mayorGeneracion: '---',
         esMayorGeneracion: false,
         ubicacion: '---',
+        fuente: '---',
       },
     ];
   }

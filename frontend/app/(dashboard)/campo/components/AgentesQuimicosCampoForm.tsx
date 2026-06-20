@@ -40,6 +40,7 @@ interface TareaRow {
   horaFin: string;
   descripcion: string;
   ubicacion: string;
+  fuente: string;
 }
 
 const CAMPO_TAREA_VACIO = '---';
@@ -70,6 +71,7 @@ function filasTareaVacias(): TareaRow[] {
     horaFin: '',
     descripcion: '',
     ubicacion: '',
+    fuente: '',
   }));
 }
 
@@ -227,6 +229,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         esMayorGeneracion: esMayor,
         mayorGeneracion: esMayor ? 'SI' : CAMPO_TAREA_VACIO,
         ubicacion: textoTareaOpcional(t.ubicacion),
+        fuente: textoTareaOpcional(t.fuente),
       };
     });
 
@@ -807,11 +810,14 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08] w-24">Hora inicio</th>
                 <th className="p-2 border border-black/[0.08] w-24">Hora fin</th>
-                <th className="p-2 border border-black/[0.08]">Descripción</th>
+                <th className="p-2 border border-black/[0.08]">{config.columnaTareaLabel ?? 'Descripción'}</th>
                 {!esHumos && (
                   <th className="p-2 border border-black/[0.08] w-28 text-center">Mayor generación</th>
                 )}
                 <th className="p-2 border border-black/[0.08] w-36">Zona / ubicación</th>
+                {config.incluirColumnaFuente && (
+                  <th className="p-2 border border-black/[0.08] w-36">Fuentes</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -865,6 +871,16 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                         className={inputCls}
                       />
                     </td>
+                    {config.incluirColumnaFuente && (
+                      <td className="p-1 border border-black/[0.08]">
+                        <input
+                          value={tarea.fuente}
+                          onChange={(e) => actualizarTarea(idx, 'fuente', e.target.value)}
+                          placeholder="Fuente"
+                          className={inputCls}
+                        />
+                      </td>
+                    )}
                   </tr>
                 );
               })}

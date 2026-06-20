@@ -11,6 +11,10 @@ export interface AgentesQuimicosCampoConfig {
   agenteEvaluadoCorto?: string;
   /** Flujo de evaluación por defecto (L/min) */
   defaultFlujo?: string;
+  /** Etiqueta de la columna de descripción en la tabla de tareas (por defecto "Descripción") */
+  columnaTareaLabel?: string;
+  /** Muestra una columna adicional de texto libre "Fuentes" en la tabla de tareas */
+  incluirColumnaFuente?: boolean;
 }
 
 export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
@@ -47,6 +51,8 @@ export const CONFIG_PARTICULAS_RESPIRABLES: AgentesQuimicosCampoConfig = {
   variant: 'standard',
   requiereLmp: true,
   agenteEvaluadoCorto: 'P.R.',
+  columnaTareaLabel: 'Tareas',
+  incluirColumnaFuente: true,
 };
 
 export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {

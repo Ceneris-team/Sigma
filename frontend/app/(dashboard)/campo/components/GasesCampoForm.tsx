@@ -13,6 +13,7 @@ import { EvidenciaVisualPanel } from './EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvCov } from '../cov-data.parser';
+import { parsearCsvGases } from '../gases-data.parser';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -148,6 +149,10 @@ export function GasesCampoForm() {
   const [archivoCovNombre, setArchivoCovNombre] = useState('');
   const [cargandoArchivoCov, setCargandoArchivoCov] = useState(false);
   const [errorArchivoCov, setErrorArchivoCov] = useState('');
+
+  const [archivoGasesNombre, setArchivoGasesNombre] = useState('');
+  const [cargandoArchivoGases, setCargandoArchivoGases] = useState(false);
+  const [errorArchivoGases, setErrorArchivoGases] = useState('');
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -299,6 +304,29 @@ export function GasesCampoForm() {
       setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
       setCargandoArchivoCov(false);
+    }
+  };
+
+  const cargarDatosEquipoGases = async (file: File) => {
+    setErrorArchivoGases('');
+    setCargandoArchivoGases(true);
+    try {
+      const contenido = await file.text();
+      const datos = parsearCsvGases(contenido);
+      setFilasAgentes(
+        datos.gases.map((g) => ({
+          agenteEvaluado: g.nombre,
+          resultado: `${g.promedio.toFixed(2)} ${g.unidad}`,
+        })),
+      );
+      if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
+      if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
+      if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+      setArchivoGasesNombre(file.name);
+    } catch (e) {
+      setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    } finally {
+      setCargandoArchivoGases(false);
     }
   };
 
@@ -595,6 +623,32 @@ export function GasesCampoForm() {
               </p>
             )}
             {errorArchivoCov && <p className="text-[10px] text-red-600">{errorArchivoCov}</p>}
+          </div>
+        )}
+        {!esCov && (
+          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+            <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+              Cargar datos de equipo (CSV del detector multigas)
+            </label>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              disabled={cargandoArchivoGases}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void cargarDatosEquipoGases(file);
+                e.target.value = '';
+              }}
+              className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+            />
+            {cargandoArchivoGases && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+            {archivoGasesNombre && !errorArchivoGases && (
+              <p className="text-[10px] text-green-600">
+                ✓ Datos cargados desde {archivoGasesNombre}. Se completó la tabla de agentes
+                evaluados, el horario y el tiempo de exposición; puede ajustarlos si lo necesita.
+              </p>
+            )}
+            {errorArchivoGases && <p className="text-[10px] text-red-600">{errorArchivoGases}</p>}
           </div>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

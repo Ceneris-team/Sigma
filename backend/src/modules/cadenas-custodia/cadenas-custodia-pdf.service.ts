@@ -84,6 +84,7 @@ export interface TareaQuimicoPdf {
   mayorGeneracion: string;
   ubicacion: string;
   esMayorGeneracion?: boolean;
+  fuente?: string;
 }
 
 export interface CassetteMuestreoPdf {
@@ -1331,7 +1332,11 @@ export class CadenasCustodiaPdfService {
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
     y = this._drawMuestreoQuimico(doc, y, d);
     y = this._drawFlujoCalibracion(doc, y, d);
-    this._drawTareasQuimico(doc, y, d.tareas);
+    const esParticulasRespirables = d.agenteEvaluado === 'P.R.';
+    this._drawTareasQuimico(doc, y, d.tareas, {
+      descripcionLabel: esParticulasRespirables ? 'TAREAS DEL PUESTO MONITOREADO' : undefined,
+      mostrarFuente: esParticulasRespirables,
+    });
   }
 
   private _renderHumosMetalicosPagina1(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
@@ -3720,15 +3725,24 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawTareasQuimico(doc: PDFKit.PDFDocument, y: number, tareas: TareaQuimicoPdf[]): number {
+  private _drawTareasQuimico(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    tareas: TareaQuimicoPdf[],
+    opciones?: { descripcionLabel?: string; mostrarFuente?: boolean },
+  ): number {
+    const mostrarFuente = opciones?.mostrarFuente ?? false;
     const headers = [
       'N°',
       'HORA',
-      'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO',
+      opciones?.descripcionLabel ?? 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO',
       'MAYOR GENERACIÓN',
       'ZONA / UBICACIÓN',
+      ...(mostrarFuente ? ['FUENTES'] : []),
     ];
-    const widths = [22, 52, USABLE_W - 22 - 52 - 88 - 88, 88, 88];
+    const widths = mostrarFuente
+      ? [20, 46, USABLE_W - 20 - 46 - 70 - 70 - 70, 70, 70, 70]
+      : [22, 52, USABLE_W - 22 - 52 - 88 - 88, 88, 88];
     const headerH = 22;
     const filas = 4;
 
@@ -3754,6 +3768,7 @@ export class CadenasCustodiaPdfService {
             mayorGeneracion: '---',
             esMayorGeneracion: false,
             ubicacion: '---',
+            fuente: '---',
           })),
         ];
 
@@ -3775,6 +3790,7 @@ export class CadenasCustodiaPdfService {
         descCelda,
         mayorCelda,
         ubCelda,
+        ...(mostrarFuente ? [celdaVacia(row.fuente)] : []),
       ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
@@ -4414,7 +4430,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawTareasTable(doc: PDFKit.PDFDocument, y: number, tareas: TareaMonitoreoPdf[]): number {
-    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'UBICACIÓN', 'FUENTES DE RUIDO'];
+    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'UBICACIÓN', 'FUENTE'];
     const widths = [22, 58, USABLE_W - 22 - 58 - 95 - 95, 95, 95];
     const headerH = 22;
 
