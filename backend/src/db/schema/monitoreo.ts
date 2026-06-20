@@ -248,7 +248,7 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	sedeId: uuid("sede_id").notNull(),
 	periodoInicio: date("periodo_inicio").notNull(),
 	periodoFin: date("periodo_fin").notNull(),
-	codigo: varchar({ length: 20 }).notNull(),
+	codigo: varchar({ length: 30 }).notNull(),
 	totalFichas: integer("total_fichas").notNull().default(0),
 	totalMuestras: integer("total_muestras").notNull().default(0),
 	estado: varchar({ length: 20 }).notNull().default('emitida'),

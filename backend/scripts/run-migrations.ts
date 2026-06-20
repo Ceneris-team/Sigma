@@ -49,6 +49,7 @@ const MIGRATION_FILES = [
   '0034_proyecto_headcounts_import_info.sql',
   '0035_add_cliente_role.sql', // enum rol_firmante + valor 'cliente'
   '0036_contadores_codigo_ficha.sql', // contador atómico para código de evaluación de fichas
+  '0037_cadenas_custodia_codigo_varchar30.sql', // codigo cadena podía superar varchar(20)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
