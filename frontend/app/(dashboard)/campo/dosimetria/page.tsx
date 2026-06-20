@@ -7,6 +7,7 @@ import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
+  IconUpload,
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
@@ -23,6 +24,100 @@ interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
 type TareaRow = { hora: string; descripcion: string; ubicacion: string; fuente: string };
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
+
+const SECCIONES_DOSIMETRO = new Set([
+  'General Information',
+  'Results',
+  'Statistics',
+  'Settings',
+  'Time History',
+]);
+
+interface DatosDosimetroExtraidos {
+  serialNumber?: string;
+  respuesta?: 'SLOW' | 'FAST';
+  tasaCambio?: string;
+  ponderacion?: string;
+  lmp?: string;
+  periodoEvaluacion?: string;
+  estrategiaMuestreo?: string;
+  valorMin?: string;
+  valorMax?: string;
+  valorPico?: string;
+  valorTwa?: string;
+  twa12DbA?: string;
+  lpAeqT?: string;
+  dosisPorcentaje?: string;
+}
+
+function horasDesdeDuracion(hhmmss: string): string | undefined {
+  const m = hhmmss.match(/^(\d+):(\d+):(\d+)/);
+  if (!m) return undefined;
+  const horas = Number(m[1]) + Number(m[2]) / 60 + Number(m[3]) / 3600;
+  return `${Number(horas.toFixed(1))}h`;
+}
+
+/** Parsea el export CSV de un dosímetro (formato 3M/Quest: General Information, Results, Settings, Time History). */
+function parsearCsvDosimetro(contenido: string): DatosDosimetroExtraidos {
+  const lineas = contenido
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  let seccion = '';
+  const datos: DatosDosimetroExtraidos = {};
+
+  for (const linea of lineas) {
+    const cols = linea.split(',').map((c) => c.trim());
+    if (SECCIONES_DOSIMETRO.has(cols[0])) {
+      seccion = cols[0];
+      continue;
+    }
+    const key = cols[0];
+    const valores = cols.slice(1).filter((v) => v !== '');
+    if (!key || valores.length === 0) continue;
+
+    if (seccion === 'General Information') {
+      if (key === 'Serial Number') datos.serialNumber = valores[0];
+      else if (key === 'Run Time') {
+        const horas = horasDesdeDuracion(valores[0]);
+        if (horas) {
+          datos.periodoEvaluacion = horas;
+          datos.estrategiaMuestreo = horas;
+        }
+      }
+    } else if (seccion === 'Results') {
+      if (key === 'Dose') datos.dosisPorcentaje = valores[0];
+      else if (key === 'Leq') datos.lpAeqT = valores[0];
+      else if (key === 'TWA') datos.valorTwa = valores[0];
+      else if (key === 'TWA (12)') datos.twa12DbA = valores[0];
+      else if (key === 'Lmax') datos.valorMax = valores[0];
+      else if (key === 'LPeak') datos.valorPico = valores[0];
+      else if (key === 'Lmin') datos.valorMin = valores[0];
+    } else if (seccion === 'Settings') {
+      if (key === 'Exch. Rate') datos.tasaCambio = valores[0];
+      else if (key === 'Criterion') datos.lmp = valores[0];
+      else if (key === 'RMS Weight') {
+        const m = valores[0].match(/^([A-Za-z])/);
+        if (m) datos.ponderacion = m[1].toUpperCase();
+      } else if (key === 'Detector') {
+        const v = valores[0].toUpperCase();
+        if (v === 'SLOW' || v === 'FAST') datos.respuesta = v;
+      }
+    }
+  }
+
+  if (
+    datos.serialNumber === undefined &&
+    datos.valorMin === undefined &&
+    datos.valorMax === undefined &&
+    datos.valorTwa === undefined
+  ) {
+    throw new Error('No se reconocieron datos de dosímetro en el archivo (verifique el formato CSV).');
+  }
+
+  return datos;
+}
 
 function DosimetriaForm() {
   const router = useRouter();
@@ -65,14 +160,14 @@ function DosimetriaForm() {
   const [calibradorId, setCalibradorId] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
 
-  const [respuesta, setRespuesta] = useState<'SLOW' | 'FAST'>('SLOW');
-  const [tasaCambio, setTasaCambio] = useState('1');
-  const [ponderacion, setPonderacion] = useState('A');
+  const [respuesta, setRespuesta] = useState<'' | 'SLOW' | 'FAST'>('');
+  const [tasaCambio, setTasaCambio] = useState('');
+  const [ponderacion, setPonderacion] = useState('');
   const [precalibracionDb, setPrecalibracionDb] = useState('');
   const [postcalibracionDb, setPostcalibracionDb] = useState('');
   const [periodoEvaluacion, setPeriodoEvaluacion] = useState('');
   const [estrategiaMuestreo, setEstrategiaMuestreo] = useState('');
-  const [lmp, setLmp] = useState('85');
+  const [lmp, setLmp] = useState('');
 
   const [valorMin, setValorMin] = useState('');
   const [valorMax, setValorMax] = useState('');
@@ -81,6 +176,8 @@ function DosimetriaForm() {
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
   const [lpAeqT, setLpAeqT] = useState('');
+  const [errorArchivoEquipo, setErrorArchivoEquipo] = useState('');
+  const [mensajeArchivoEquipo, setMensajeArchivoEquipo] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
     Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
@@ -232,6 +329,42 @@ function DosimetriaForm() {
     setErrorDosimetro('');
     setErrorCalibrador('');
   }, []);
+
+  const cargarArchivoEquipo = useCallback((file: File | undefined | null) => {
+    if (!file) return;
+    setErrorArchivoEquipo('');
+    setMensajeArchivoEquipo('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      try {
+        const datos = parsearCsvDosimetro(reader.result);
+        if (datos.serialNumber && serieDosimetro && datos.serialNumber !== serieDosimetro) {
+          setErrorArchivoEquipo(
+            `El N° de serie del archivo (${datos.serialNumber}) no coincide con el dosímetro seleccionado (${serieDosimetro}).`,
+          );
+          return;
+        }
+        if (datos.respuesta) setRespuesta(datos.respuesta);
+        if (datos.tasaCambio) setTasaCambio(datos.tasaCambio);
+        if (datos.ponderacion) setPonderacion(datos.ponderacion);
+        if (datos.lmp) setLmp(datos.lmp);
+        if (datos.periodoEvaluacion) setPeriodoEvaluacion(datos.periodoEvaluacion);
+        if (datos.estrategiaMuestreo) setEstrategiaMuestreo(datos.estrategiaMuestreo);
+        if (datos.valorMin) setValorMin(datos.valorMin);
+        if (datos.valorMax) setValorMax(datos.valorMax);
+        if (datos.valorPico) setValorPico(datos.valorPico);
+        if (datos.valorTwa) setValorTwa(datos.valorTwa);
+        if (datos.twa12DbA) setTwa12DbA(datos.twa12DbA);
+        if (datos.lpAeqT) setLpAeqT(datos.lpAeqT);
+        if (datos.dosisPorcentaje) setDosisPorcentaje(datos.dosisPorcentaje);
+        setMensajeArchivoEquipo('Datos del dosímetro cargados. Revise los campos antes de guardar.');
+      } catch (e) {
+        setErrorArchivoEquipo(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+      }
+    };
+    reader.readAsText(file);
+  }, [serieDosimetro]);
 
   const buildPayload = (accion: 'borrador' | 'generar') => ({
     accion,
@@ -523,12 +656,34 @@ function DosimetriaForm() {
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
+          <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-600 dark:text-cyan-400 cursor-pointer hover:underline">
+            <IconUpload size={14} />
+            Cargar desde archivo del equipo (.csv)
+            <input
+              type="file"
+              accept=".csv,.txt"
+              className="hidden"
+              onChange={(e) => {
+                cargarArchivoEquipo(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        {errorArchivoEquipo && (
+          <p className="text-[11px] text-red-600 dark:text-red-400">{errorArchivoEquipo}</p>
+        )}
+        {mensajeArchivoEquipo && (
+          <p className="text-[11px] text-green-600 dark:text-green-400">{mensajeArchivoEquipo}</p>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
-            <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as 'SLOW' | 'FAST')}
+            <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as '' | 'SLOW' | 'FAST')}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              <option value="">— Seleccionar —</option>
               <option value="SLOW">SLOW</option>
               <option value="FAST">FAST</option>
             </select>
@@ -542,6 +697,7 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Ponderación</label>
             <select value={ponderacion} onChange={(e) => setPonderacion(e.target.value)}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              <option value="">— Seleccionar —</option>
               <option value="A">A</option>
               <option value="C">C</option>
               <option value="Z">Z</option>
