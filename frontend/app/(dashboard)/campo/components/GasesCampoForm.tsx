@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
@@ -99,7 +99,12 @@ export function GasesCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
@@ -373,7 +378,7 @@ export function GasesCampoForm() {
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
-    fichaId,
+    fichaId: fichaIdRef.current,
     codigoCadena,
     proyectoId,
     personalId: personalId || undefined,
@@ -446,6 +451,7 @@ export function GasesCampoForm() {
   };
 
   const guardarFichaBorrador = async (): Promise<string | null> => {
+    if (fichaIdRef.current) return fichaIdRef.current;
     const validacion = validarAntesDeGuardar('borrador');
     if (validacion) {
       setError(validacion);

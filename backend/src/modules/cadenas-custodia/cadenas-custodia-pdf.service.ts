@@ -4727,6 +4727,14 @@ export class CadenasCustodiaPdfService {
     try {
       const svg = readFileSync(filePath, 'utf-8');
 
+      // Archivos sin serie minuto a minuto (p. ej. dosímetro SIGMA con solo
+      // resumen Mín/Máx/Pico/TWA) se generan como gráfico de barras: se
+      // detecta y dibuja aparte, con ejes categóricos en vez de tiempo.
+      const resumenMatch = svg.match(/<desc id="resumen-real"[^>]*data-unidad="([^"]*)"[^>]*data-limite="([^"]*)"[^>]*>([^<]*)<\/desc>/);
+      if (resumenMatch) {
+        return this._drawBarrasResumenCsv(doc, y, height, resumenMatch[1], resumenMatch[2], resumenMatch[3]);
+      }
+
       // Datos reales embebidos por generarGraficaExposicionSvg (minuto:nivel),
       // permiten dibujar ejes con valores numéricos exactos en vez de
       // re-derivar la escala a partir de coordenadas de pixeles ya
@@ -4837,6 +4845,90 @@ export class CadenasCustodiaPdfService {
       doc.text('No se pudo renderizar la gráfica.', PAGE.margin + 6, y);
       return y + 14;
     }
+  }
+
+  /**
+   * Gráfico de barras (Mín/Máx/Pico/TWA) para archivos de equipo sin serie
+   * minuto a minuto. `y` recibido ya incluye el título "ANÁLISIS GRÁFICO
+   * (CSV)" dibujado por `_drawGraficaCsv`.
+   */
+  private _drawBarrasResumenCsv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    height: number,
+    unidad: string,
+    limiteRaw: string,
+    datosRaw: string,
+  ): number {
+    const barras = datosRaw
+      .split(',')
+      .map((par) => {
+        const [label, valorStr] = par.split(':');
+        return { label, valor: Number(valorStr) };
+      })
+      .filter((b) => b.label && Number.isFinite(b.valor));
+
+    if (barras.length === 0) return y;
+
+    const limite = limiteRaw ? parseFloat(limiteRaw) : null;
+    const padL = 32;
+    const padR = 8;
+    const padT = 8;
+    const padB = 14;
+    const x = PAGE.margin;
+    const plotX = x + padL;
+    const plotY = y + padT;
+    const plotW = USABLE_W - padL - padR;
+    const plotH = height - padT - padB;
+
+    doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+    const valores = barras.map((b) => b.valor);
+    let yMin = Math.min(0, ...valores);
+    let yMax = Math.max(...valores);
+    if (limite !== null && Number.isFinite(limite)) yMax = Math.max(yMax, limite + 5);
+    yMax = Math.ceil(yMax + 2);
+    if (yMax <= yMin) yMax = yMin + 10;
+
+    const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+    const slot = plotW / barras.length;
+    const barW = slot * 0.5;
+
+    if (unidad) {
+      doc.font('Helvetica-Bold').fontSize(6).fillColor('#94a3b8');
+      doc.text(unidad, x + USABLE_W - 28, y + 2, { width: 26, align: 'right', lineBreak: false });
+    }
+
+    const yTicks = 4;
+    doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + ((yMax - yMin) * i) / yTicks;
+      const yPx = toY(val);
+      doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
+      const labelY = i === yTicks ? yPx + 1 : yPx - 3;
+      doc.text(val.toFixed(1), x + 1, labelY, { width: padL - 4, align: 'left', lineBreak: false });
+    }
+
+    if (limite !== null && Number.isFinite(limite)) {
+      const yL = toY(limite);
+      doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).lineWidth(1).dash(4, { space: 3 }).stroke('#ef4444');
+      doc.undash();
+      doc.fillColor('#ef4444').fontSize(5.5);
+      doc.text(`Límite ${limite}`, plotX + plotW - 40, yL - 8, { width: 40, align: 'right', lineBreak: false });
+    }
+
+    barras.forEach((b, i) => {
+      const bx = plotX + i * slot + (slot - barW) / 2;
+      const yTop = toY(b.valor);
+      const yBase = toY(Math.max(yMin, 0));
+      doc.fillColor('#22d3ee').rect(bx, yTop, barW, yBase - yTop).fill();
+      doc.fillColor('#e2e8f0').font('Helvetica-Bold').fontSize(6);
+      doc.text(String(b.valor), bx, yTop - 8, { width: barW, align: 'center', lineBreak: false });
+      doc.fillColor('#94a3b8').font('Helvetica').fontSize(6);
+      doc.text(b.label, bx, y + height - padB + 3, { width: barW, align: 'center', lineBreak: false });
+    });
+
+    return y + height + 6;
   }
 
   /**

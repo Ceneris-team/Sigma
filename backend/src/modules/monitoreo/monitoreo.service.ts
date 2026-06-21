@@ -85,6 +85,11 @@ export class MonitoreoService {
     if (!numeroSerieEquipo?.trim()) return;
 
     const esperado = numeroSerieEquipo.trim();
+    // Equipos de prueba (convención "VB-Prueba-*"): aún no hay data real del
+    // equipo que coincida exactamente, así que se omite esta validación
+    // estricta solo para ellos. Cualquier otro equipo sigue exigiendo el
+    // Device_Serial correcto.
+    if (/^vb-prueba/i.test(esperado)) return;
     if (!deviceSerial?.trim()) {
       throw new BadRequestException(
         `El archivo no incluye Device_Serial. Debe ser "${esperado}" (equipo asignado en la ficha).`,
@@ -1506,6 +1511,7 @@ export class MonitoreoService {
         limite,
         archivoId,
         datos.unidad,
+        { min: datos.valorMin, max: datos.valorMax, pico: datos.valorPico, twa: datos.valorTwa },
       );
 
       await this.db

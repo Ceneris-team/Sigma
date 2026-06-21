@@ -24,7 +24,109 @@ function parseNumero(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Detecta el export del dosímetro SIGMA 703+: tiene sección "Time History"
+ * con cabecera "Number,Date,Time,Leq,..." y miles de lecturas por segundo.
+ */
+function esFormatoSigmaConHistorial(contenido: string): boolean {
+  return /^time history$/im.test(contenido) &&
+    /^number,date,time,leq/im.test(
+      contenido.split(/\r?\n/).find((l) => /^number,/i.test(l.trim())) ?? '',
+    );
+}
+
+/**
+ * Parsea el export SIGMA 703+ que incluye "Time History" con lecturas por
+ * segundo. Extrae resumen de la sección "Results" y agrega la serie temporal
+ * a partir de la sección "Time History", promediando las lecturas a intervalos
+ * de 1 minuto para no generar decenas de miles de puntos.
+ */
+function parsearContenidoSigma(contenido: string): DatosEquipoExtraidos {
+  const lineas = contenido.split(/\r?\n/).map((l) => l.trim());
+
+  let deviceSerial: string | null = null;
+  let valorMin: number | null = null;
+  let valorMax: number | null = null;
+  let valorPico: number | null = null;
+  let valorTwa: number | null = null;
+  let limitePermisible: number | null = null;
+
+  let seccion = '';
+  let horaBase: number | null = null;
+  const lecturasPorMinuto = new Map<number, number[]>();
+
+  for (const linea of lineas) {
+    const cols = linea.split(',').map((c) => c.trim());
+
+    if (cols.length === 1 && cols[0].length > 0 && !/^\d/.test(cols[0])) {
+      seccion = cols[0].toLowerCase();
+      continue;
+    }
+    if (cols.length < 2) continue;
+
+    const key = cols[0].toLowerCase();
+
+    if (key === 'serial number') {
+      deviceSerial = cols[1];
+      continue;
+    }
+    if (key === 'lmin') { valorMin = parseNumero(cols[1]); continue; }
+    if (key === 'lmax') { valorMax = parseNumero(cols[1]); continue; }
+    if (key === 'lpeak') { valorPico = parseNumero(cols[1]); continue; }
+    if (key === 'twa') { valorTwa = parseNumero(cols[1]); continue; }
+    if (key === 'criterion' && limitePermisible === null) {
+      limitePermisible = parseNumero(cols[1]);
+      continue;
+    }
+
+    if (seccion === 'time history' && /^\d+$/.test(cols[0]) && cols.length >= 4) {
+      const hora = cols[2];
+      const leq = parseNumero(cols[3]);
+      if (!hora || leq === null) continue;
+
+      const segs = horaASegundos(hora);
+      if (segs === null) continue;
+      if (horaBase === null) horaBase = segs;
+
+      let delta = segs - horaBase;
+      if (delta < 0) delta += 24 * 3600;
+      const minuto = Math.floor(delta / 60);
+
+      const arr = lecturasPorMinuto.get(minuto);
+      if (arr) arr.push(leq);
+      else lecturasPorMinuto.set(minuto, [leq]);
+    }
+  }
+
+  const serieTemporal: PuntoExposicion[] = [];
+  for (const [minuto, valores] of [...lecturasPorMinuto.entries()].sort((a, b) => a[0] - b[0])) {
+    const promedio = valores.reduce((s, v) => s + v, 0) / valores.length;
+    serieTemporal.push({ minuto, nivel: Math.round(promedio * 10) / 10 });
+  }
+
+  return {
+    deviceSerial,
+    unidad: 'dB(A)',
+    limitePermisible,
+    valorMin,
+    valorMax,
+    valorPico,
+    valorTwa,
+    serieTemporal,
+  };
+}
+
+function horaASegundos(hora: string): number | null {
+  const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(hora.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+}
+
 function parsearContenidoCsv(contenido: string): DatosEquipoExtraidos {
+  if (esFormatoSigmaConHistorial(contenido)) {
+    return parsearContenidoSigma(contenido);
+  }
+
   const lineas = contenido
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -48,7 +150,7 @@ function parsearContenidoCsv(contenido: string): DatosEquipoExtraidos {
     const [k, v] = cols;
     const key = k.toLowerCase();
 
-    if (key === 'device_serial') {
+    if (key === 'device_serial' || key === 'serial number') {
       deviceSerial = v;
       enSerieTemporal = false;
       continue;
@@ -88,7 +190,7 @@ function parsearContenidoCsv(contenido: string): DatosEquipoExtraidos {
     if (param === 'lmin') valorMin = val;
     else if (param === 'lmax') valorMax = val;
     else if (param === 'lpeak') valorPico = val;
-    else if (param === 'leq_twa_8h' || param === 'lex_8h') valorTwa = val;
+    else if (param === 'leq_twa_8h' || param === 'lex_8h' || param === 'twa') valorTwa = val;
   }
 
   if (valorMin === null && valorMax === null && valorTwa === null && serieTemporal.length === 0) {

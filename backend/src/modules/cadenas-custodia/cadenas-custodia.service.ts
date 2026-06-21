@@ -3,6 +3,10 @@ import { eq, and, desc, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
+import { existsSync } from 'fs';
+import { join } from 'path';
+import { parsearArchivoEquipo } from '../monitoreo/equipo-data.parser';
+import { generarGraficaExposicionSvg } from '../monitoreo/grafica-exposicion.util';
 import * as path from 'path';
 import * as schema from '../../db/schema';
 import {
@@ -669,28 +673,65 @@ export class CadenasCustodiaService {
   }
 
   /**
-   * Gráfica del "Análisis gráfico (CSV)" opcional: reutiliza la imagen SVG
-   * ya generada al procesar el archivo del equipo (carga de data). Es
-   * opt-in: solo se incluye en el PDF si el usuario marcó
-   * `incluirGraficaInforme = true` para ese archivo (igual que las fotos
-   * de evidencia visual). Si no hay ninguno marcado, devuelve `null` y la
-   * sección no se dibuja en el PDF.
+   * Gráfica del "Análisis gráfico (CSV)" opcional. Regenera el SVG a partir
+   * del archivo fuente para garantizar que siempre refleje el parser más
+   * reciente (p. ej. soporte de Time History en SIGMA 703+).
    */
   private async _obtenerGraficaCsv(fichaId: string): Promise<string | null> {
     const [archivo] = await this.db
-      .select({ graficaUrl: fichaArchivosEquipo.graficaUrl })
+      .select({
+        id: fichaArchivosEquipo.id,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        formato: fichaArchivosEquipo.formato,
+        graficaUrl: fichaArchivosEquipo.graficaUrl,
+      })
       .from(fichaArchivosEquipo)
       .where(
         and(
           eq(fichaArchivosEquipo.fichaId, fichaId),
           eq(fichaArchivosEquipo.extraccionOk, true),
           eq(fichaArchivosEquipo.incluirGraficaInforme, true),
-          sql`${fichaArchivosEquipo.graficaUrl} is not null`,
         ),
       )
       .orderBy(desc(fichaArchivosEquipo.createdAt))
       .limit(1);
-    return archivo?.graficaUrl ?? null;
+
+    if (!archivo) return null;
+
+    const rutaAbs = join(process.cwd(), archivo.archivoUrl.replace(/^\//, ''));
+    if (!existsSync(rutaAbs)) return archivo.graficaUrl ?? null;
+
+    try {
+      const [ficha] = await this.db
+        .select({ limitePermisible: fichasMonitoreo.limitePermisible })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .limit(1);
+
+      const datos = await parsearArchivoEquipo(rutaAbs, archivo.formato);
+      const limite =
+        datos.limitePermisible ??
+        (ficha?.limitePermisible ? Number(ficha.limitePermisible) : null);
+
+      const graficaUrl = generarGraficaExposicionSvg(
+        datos.serieTemporal,
+        limite,
+        archivo.id,
+        datos.unidad,
+        { min: datos.valorMin, max: datos.valorMax, pico: datos.valorPico, twa: datos.valorTwa },
+      );
+
+      if (graficaUrl && graficaUrl !== archivo.graficaUrl) {
+        await this.db
+          .update(fichaArchivosEquipo)
+          .set({ graficaUrl })
+          .where(eq(fichaArchivosEquipo.id, archivo.id));
+      }
+
+      return graficaUrl;
+    } catch {
+      return archivo.graficaUrl ?? null;
+    }
   }
 
   /** Fecha del encabezado del PDF: fecha de campo registrada en la ficha. */
