@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -9,14 +9,25 @@ import {
   IconLoader2,
   IconX,
 } from '@tabler/icons-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
 import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvSonometria } from '../sonometria-data.parser';
+import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -87,14 +98,19 @@ function SonometriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [areaEvaluada, setAreaEvaluada] = useState('');
-  const [horaInicio, setHoraInicio] = useState('08:00');
-  const [horaFin, setHoraFin] = useState('17:00');
+  const [horaInicio, setHoraInicio] = useState('');
+  const [horaFin, setHoraFin] = useState('');
 
   const [serieSonometro, setSerieSonometro] = useState('');
   const [equipoId, setEquipoId] = useState('');
@@ -104,10 +120,10 @@ function SonometriaForm() {
   const [calibradorId, setCalibradorId] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
 
-  const [tasaCambio, setTasaCambio] = useState('3');
-  const [ponderacion, setPonderacion] = useState('A');
-  const [respuesta, setRespuesta] = useState('Slow');
-  const [ambiente, setAmbiente] = useState<'cerro' | 'abierto' | 'semi abierto'>('abierto');
+  const [tasaCambio, setTasaCambio] = useState('');
+  const [ponderacion, setPonderacion] = useState('');
+  const [respuesta, setRespuesta] = useState('');
+  const [ambiente, setAmbiente] = useState<'cerro' | 'abierto' | 'semi abierto' | ''>('');
 
   const [precalibracion, setPrecalibracion] = useState('');
   const [postcalibracion, setPostcalibracion] = useState('');
@@ -121,6 +137,10 @@ function SonometriaForm() {
   const [archivoSonometriaNombre, setArchivoSonometriaNombre] = useState('');
   const [cargandoArchivoSonometria, setCargandoArchivoSonometria] = useState(false);
   const [errorArchivoSonometria, setErrorArchivoSonometria] = useState('');
+
+  const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
+  const [estadisticas, setEstadisticas] = useState<PuntoEstadistica[]>([]);
+  const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
 
   const [filasEvaluacion, setFilasEvaluacion] = useState<FilaEvaluacion[]>(() => filasEvaluacionVacias());
   const [filasFuente, setFilasFuente] = useState<FilaFuente[]>(() => filasFuenteVacias());
@@ -206,16 +226,37 @@ function SonometriaForm() {
     setErrorArchivoSonometria('');
     setCargandoArchivoSonometria(true);
     try {
-      const contenido = await file.text();
-      const datos = parsearCsvSonometria(contenido);
-      if (datos.leq !== null) setLeq(String(datos.leq));
-      if (datos.lMax !== null) setLMax(String(datos.lMax));
-      if (datos.lMin !== null) setLMin(String(datos.lMin));
-      if (datos.lPico !== null) setLPico(String(datos.lPico));
-      if (datos.dosis !== null) setDosis(String(datos.dosis));
-      if (datos.twa !== null) setTwa12(String(datos.twa));
-      if (datos.horaInicio) setHoraInicio(datos.horaInicio);
-      if (datos.horaFin) setHoraFin(datos.horaFin);
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      if (ext === 'xlsx' || ext === 'xls') {
+        const buf = await file.arrayBuffer();
+        const datos = parsearXlsxSonometria(buf);
+        if (datos.leq !== null) setLeq(String(datos.leq));
+        if (datos.lMax !== null) setLMax(String(datos.lMax));
+        if (datos.lMin !== null) setLMin(String(datos.lMin));
+        if (datos.lPico !== null) setLPico(String(datos.lPico));
+        if (datos.dosis !== null) setDosis(String(datos.dosis));
+        if (datos.twa !== null) setTwa12(String(datos.twa));
+        if (datos.horaInicio) setHoraInicio(datos.horaInicio);
+        if (datos.horaFin) setHoraFin(datos.horaFin);
+        if (datos.tasaCambio) setTasaCambio(datos.tasaCambio);
+        if (datos.ponderacion) setPonderacion(datos.ponderacion);
+        if (datos.respuesta) setRespuesta(datos.respuesta);
+        setSerieTemporal(datos.serieTemporal);
+        setEstadisticas(datos.estadisticas);
+      } else {
+        const contenido = await file.text();
+        const datos = parsearCsvSonometria(contenido);
+        if (datos.leq !== null) setLeq(String(datos.leq));
+        if (datos.lMax !== null) setLMax(String(datos.lMax));
+        if (datos.lMin !== null) setLMin(String(datos.lMin));
+        if (datos.lPico !== null) setLPico(String(datos.lPico));
+        if (datos.dosis !== null) setDosis(String(datos.dosis));
+        if (datos.twa !== null) setTwa12(String(datos.twa));
+        if (datos.horaInicio) setHoraInicio(datos.horaInicio);
+        if (datos.horaFin) setHoraFin(datos.horaFin);
+        setSerieTemporal([]);
+        setEstadisticas([]);
+      }
       setArchivoSonometriaNombre(file.name);
     } catch (e) {
       setErrorArchivoSonometria(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
@@ -226,7 +267,7 @@ function SonometriaForm() {
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
-    fichaId,
+    fichaId: fichaIdRef.current,
     codigoCadena,
     proyectoId,
     equipoId,
@@ -275,6 +316,9 @@ function SonometriaForm() {
       observaciones: observaciones || undefined,
       serieSonometro,
       serieCalibrador,
+      serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
+      estadisticas: estadisticas.length > 0 ? estadisticas : undefined,
+      incluirGraficaPdf,
     },
   });
 
@@ -288,6 +332,31 @@ function SonometriaForm() {
       return 'El área evaluada es obligatoria.';
     }
     return null;
+  };
+
+  const guardarFichaBorrador = async (): Promise<string | null> => {
+    if (fichaIdRef.current) return fichaIdRef.current;
+    if (!apiOnline) {
+      setError('Debe estar en línea para subir evidencia visual.');
+      return null;
+    }
+    const validacion = validarAntesDeGuardar('borrador');
+    if (validacion) {
+      setError(validacion);
+      return null;
+    }
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
+        '/monitoreo/fichas/sonometria',
+        { method: 'POST', body: buildPayload('borrador') },
+      );
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      return res.fichaId;
+    } catch (e) {
+      setError(getErrorMessage(e, 'Error al guardar.'));
+      return null;
+    }
   };
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
@@ -324,6 +393,34 @@ function SonometriaForm() {
       setGuardando(false);
     }
   };
+
+  const histogramaAgrupado = useMemo(() => {
+    if (estadisticas.length === 0) return [];
+    const niveles = estadisticas.map((e) => e.nivel);
+    const min = Math.min(...niveles);
+    const max = Math.max(...niveles);
+    if (max === min) return [{ rango: min.toFixed(1), cantidad: estadisticas.reduce((s, e) => s + e.conteo, 0) }];
+    const buckets = 8;
+    const ancho = (max - min) / buckets;
+    const conteos = new Array(buckets).fill(0);
+    for (const e of estadisticas) {
+      const idx = Math.min(buckets - 1, Math.floor((e.nivel - min) / ancho));
+      conteos[idx] += e.conteo;
+    }
+    return conteos.map((cantidad: number, i: number) => ({
+      rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
+      cantidad,
+    }));
+  }, [estadisticas]);
+
+  const barrasResumen = useMemo(() => {
+    const items: { nombre: string; valor: number }[] = [];
+    if (lMin) items.push({ nombre: 'Mín', valor: Number(lMin) });
+    if (lMax) items.push({ nombre: 'Máx', valor: Number(lMax) });
+    if (lPico) items.push({ nombre: 'Pico', valor: Number(lPico) });
+    if (twa12) items.push({ nombre: 'TWA', valor: Number(twa12) });
+    return items.filter((i) => Number.isFinite(i.valor));
+  }, [lMin, lMax, lPico, twa12]);
 
   if (loading) {
     return (
@@ -483,6 +580,7 @@ function SonometriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Ponderación</label>
             <select value={ponderacion} onChange={(e) => setPonderacion(e.target.value)} className={inputCls}>
+              <option value="">Seleccionar...</option>
               <option value="A">A</option>
               <option value="C">C</option>
               <option value="Z">Z</option>
@@ -491,6 +589,7 @@ function SonometriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
             <select value={respuesta} onChange={(e) => setRespuesta(e.target.value)} className={inputCls}>
+              <option value="">Seleccionar...</option>
               <option value="Slow">Slow</option>
               <option value="Fast">Fast</option>
               <option value="Impulse">Impulse</option>
@@ -504,6 +603,7 @@ function SonometriaForm() {
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Ambiente</label>
           <select value={ambiente} onChange={(e) => setAmbiente(e.target.value as typeof ambiente)} className={inputCls}>
+            <option value="">Seleccionar...</option>
             <option value="cerro">Cerro</option>
             <option value="abierto">Abierto</option>
             <option value="semi abierto">Semi abierto</option>
@@ -535,11 +635,11 @@ function SonometriaForm() {
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados</h2>
         <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-            Cargar datos de equipo (CSV/resumen del sonómetro)
+            Cargar datos de equipo (CSV / XLSX del sonómetro)
           </label>
           <input
             type="file"
-            accept=".csv,.txt"
+            accept=".csv,.txt,.xlsx,.xls"
             disabled={cargandoArchivoSonometria}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -652,7 +752,7 @@ function SonometriaForm() {
             <thead>
               <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
-                <th className="p-2 border border-black/[0.08]">Fuente(s) de ruido</th>
+                <th className="p-2 border border-black/[0.08]">Fuentes</th>
                 <th className="p-2 border border-black/[0.08]">Marca</th>
                 <th className="p-2 border border-black/[0.08]">Modelo</th>
                 <th className="p-2 border border-black/[0.08]">Serie</th>
@@ -747,9 +847,78 @@ function SonometriaForm() {
         </p>
       </section>
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+      {serieTemporal.length > 0 && (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
 
-      <EvidenciaVisualPanel fichaId={fichaId} />
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              Evolución temporal
+            </p>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieTemporal}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="minuto" tick={{ fontSize: 10 }} label={{ value: 'min', position: 'insideBottomRight', fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} unit=" dB(A)" width={60} />
+                  <Tooltip formatter={(v) => `${v} dB(A)`} labelFormatter={(m) => `Minuto ${m}`} />
+                  <Line type="monotone" dataKey="nivel" stroke="#185FA5" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {barrasResumen.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Resumen vs. límite permisible
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={barrasResumen}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} />
+                    <Tooltip formatter={(v) => `${v} dB(A)`} />
+                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {histogramaAgrupado.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Distribución de valores
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={histogramaAgrupado}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+            <input
+              type="checkbox"
+              checked={incluirGraficaPdf}
+              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-gray-300"
+            />
+            Incluir gráfico de evolución temporal en el PDF exportado
+          </label>
+        </section>
+      )}
+
+      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
