@@ -84,34 +84,32 @@ export class EmosSyncService {
       const apellidos = `${tra.apellidoPaterno} ${tra.apellidoMaterno}`.trim();
       const areaNombre = tra.areaId ? (areasMap.get(tra.areaId) ?? null) : null;
 
-      const [existing] = await db
-        .select({ id: personal.id })
-        .from(personal)
-        .where(eq(personal.dni, tra.dni))
-        .limit(1);
-
-      if (!existing) {
-        await db.insert(personal).values({
+      const [resultado] = await db
+        .insert(personal)
+        .values({
           dni: tra.dni,
           nombres: tra.nombres,
           apellidos,
           cargo: tra.cargo,
           areaNombre,
           activo: true,
-        });
-        headcountNuevos++;
-      } else {
-        await db
-          .update(personal)
-          .set({
+        })
+        .onConflictDoUpdate({
+          target: personal.dni,
+          set: {
             nombres: tra.nombres,
             apellidos,
             cargo: tra.cargo,
             areaNombre,
             activo: true,
             updatedAt: new Date().toISOString(),
-          })
-          .where(eq(personal.dni, tra.dni));
+          },
+        })
+        .returning({ creadoEn: personal.createdAt, actualizadoEn: personal.updatedAt });
+
+      if (resultado.creadoEn === resultado.actualizadoEn) {
+        headcountNuevos++;
+      } else {
         headcountActualizados++;
       }
     }
