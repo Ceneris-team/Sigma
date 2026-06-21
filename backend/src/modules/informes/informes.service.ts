@@ -346,6 +346,7 @@ export class InformesService {
           puntoMonitoreo: string | null;
           fechaCampo: string;
           codigoCadena: string | null;
+          createdAt: string;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -357,6 +358,7 @@ export class InformesService {
               puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
+              createdAt: fichasMonitoreo.createdAt,
             })
             .from(fichasMonitoreo)
             .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
@@ -368,7 +370,7 @@ export class InformesService {
                 isNotNull(cadenasCustodia.archivoPdfUrl),
               ),
             )
-            .orderBy(desc(fichasMonitoreo.fechaCampo));
+            .orderBy(desc(fichasMonitoreo.createdAt));
         } else if (
           plantillaFicha === 'agentes_quimicos' ||
           plantillaFicha === 'humos_metalicos' ||
@@ -392,12 +394,13 @@ export class InformesService {
               puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
+              createdAt: fichasMonitoreo.createdAt,
             })
             .from(fichasMonitoreo)
             .where(
               and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, ag.id)),
             )
-            .orderBy(desc(fichasMonitoreo.fechaCampo));
+            .orderBy(desc(fichasMonitoreo.createdAt));
         }
 
         return {

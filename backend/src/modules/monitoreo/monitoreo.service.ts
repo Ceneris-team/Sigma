@@ -5,7 +5,7 @@ import {
   BadRequestException,
   forwardRef,
 } from '@nestjs/common';
-import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, sql } from 'drizzle-orm';
+import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -1347,6 +1347,18 @@ export class MonitoreoService {
     const patch: Partial<typeof fichaArchivosEquipo.$inferInsert> = {};
     if (data.incluirGraficaInforme !== undefined) {
       patch.incluirGraficaInforme = data.incluirGraficaInforme;
+    }
+
+    // Solo un archivo por ficha puede estar marcado para el PDF a la vez:
+    // evita que un gráfico antiguo (marcado en una prueba anterior) quede
+    // incluido en el informe mientras el formulario ya muestra uno nuevo.
+    if (patch.incluirGraficaInforme === true) {
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({ incluirGraficaInforme: false })
+        .where(
+          and(eq(fichaArchivosEquipo.fichaId, fichaId), ne(fichaArchivosEquipo.id, archivoId)),
+        );
     }
 
     const [actualizado] = await this.db

@@ -41,8 +41,15 @@ export function generarGraficaExposicionSvg(
       <text x="${w - pad.r - 4}" y="${Number(yL) - 4}" text-anchor="end" fill="#ef4444" font-size="10">Límite ${limite}</text>`;
   }
 
+  // Datos reales (minuto:nivel) embebidos para que otros consumidores (p. ej.
+  // el render del PDF) puedan reconstruir un eje con valores numéricos
+  // exactos, en vez de re-derivar la escala a partir de coordenadas de
+  // pixeles ya proyectadas en el polyline.
+  const datosReales = puntos.map((p) => `${p.minuto}:${p.nivel}`).join(',');
+
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <desc id="datos-reales" data-unidad="${unidad}" data-limite="${limite ?? ''}">${datosReales}</desc>
   <rect width="100%" height="100%" fill="#0e1c2f"/>
   <text x="${pad.l}" y="12" fill="#94a3b8" font-size="11">Niveles de exposición (${unidad})</text>
   ${limiteLine}

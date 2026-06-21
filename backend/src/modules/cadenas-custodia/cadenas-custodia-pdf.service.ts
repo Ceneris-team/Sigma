@@ -3505,7 +3505,7 @@ export class CadenasCustodiaPdfService {
     const colW = USABLE_W / 2;
     const headerH = 20;
     const rowH = 20;
-    const rows = filas.length >= 4 ? filas.slice(0, 4) : [
+    const rows = filas.length >= 4 ? filas : [
       ...filas,
       ...Array.from({ length: 4 - filas.length }, () => ({ agenteEvaluado: '', resultado: '' })),
     ];
@@ -4725,23 +4725,52 @@ export class CadenasCustodiaPdfService {
 
     try {
       const svg = readFileSync(filePath, 'utf-8');
-      const pointsMatch = svg.match(/<polyline[^>]*points="([^"]+)"/);
-      if (!pointsMatch) return y;
 
-      const pts = pointsMatch[1]
-        .trim()
-        .split(/\s+/)
-        .map((pair) => pair.split(',').map(Number) as [number, number])
-        .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      // Datos reales embebidos por generarGraficaExposicionSvg (minuto:nivel),
+      // permiten dibujar ejes con valores numéricos exactos en vez de
+      // re-derivar la escala a partir de coordenadas de pixeles ya
+      // proyectadas en el polyline (lo que distorsionaba la forma del
+      // gráfico respecto al mostrado en el formulario).
+      const descMatch = svg.match(/<desc id="datos-reales"[^>]*data-unidad="([^"]*)"[^>]*data-limite="([^"]*)"[^>]*>([^<]*)<\/desc>/);
+
+      let pts: [number, number][];
+      let unidad = '';
+      let limite: number | null = null;
+
+      if (descMatch) {
+        unidad = descMatch[1];
+        limite = descMatch[2] ? parseFloat(descMatch[2]) : null;
+        pts = descMatch[3]
+          .split(',')
+          .map((par) => par.split(':').map(Number) as [number, number])
+          .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      } else {
+        // Compatibilidad con gráficas generadas antes de embeber los datos
+        // reales: usa las coordenadas de pixeles del polyline (sin escala
+        // numérica real, solo conserva la forma relativa).
+        const pointsMatch = svg.match(/<polyline[^>]*points="([^"]+)"/);
+        pts = pointsMatch
+          ? pointsMatch[1]
+              .trim()
+              .split(/\s+/)
+              .map((pair) => pair.split(',').map(Number) as [number, number])
+              .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+          : [];
+        const limiteMatch = svg.match(/Límite\s+([\d.]+)/);
+        limite = limiteMatch ? parseFloat(limiteMatch[1]) : null;
+      }
 
       if (pts.length < 2) return y;
 
-      const pad = 8;
+      const padL = 32;
+      const padR = 8;
+      const padT = 8;
+      const padB = 14;
       const x = PAGE.margin;
-      const plotX = x + pad;
-      const plotY = y + pad;
-      const plotW = USABLE_W - pad * 2;
-      const plotH = height - pad * 2;
+      const plotX = x + padL;
+      const plotY = y + padT;
+      const plotW = USABLE_W - padL - padR;
+      const plotH = height - padT - padB;
 
       doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
 
@@ -4752,26 +4781,43 @@ export class CadenasCustodiaPdfService {
       let yMin = Math.min(...ys);
       let yMax = Math.max(...ys);
 
-      const limiteMatch = svg.match(/Límite\s+([\d.]+)/);
-      if (limiteMatch) {
-        const lim = parseFloat(limiteMatch[1]);
-        if (Number.isFinite(lim)) {
-          yMin = Math.min(yMin, lim - 2);
-          yMax = Math.max(yMax, lim + 2);
-        }
+      if (limite !== null && Number.isFinite(limite)) {
+        yMin = Math.min(yMin, limite - 2);
+        yMax = Math.max(yMax, limite + 2);
       }
       if (yMax <= yMin) yMax = yMin + 10;
 
       const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
       const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
 
-      if (limiteMatch) {
-        const lim = parseFloat(limiteMatch[1]);
-        if (Number.isFinite(lim)) {
-          const yL = toY(lim);
-          doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).dash(4, { space: 3 }).stroke('#ef4444');
-          doc.undash();
-        }
+      // Ejes con valores numéricos (eje Y: nivel/unidad, eje X: minutos),
+      // igual al gráfico mostrado en el formulario.
+      const yTicks = 4;
+      doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
+      for (let i = 0; i <= yTicks; i++) {
+        const val = yMin + ((yMax - yMin) * i) / yTicks;
+        const yPx = toY(val);
+        doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
+        doc.text(val.toFixed(1), x + 1, yPx - 3, { width: padL - 4, align: 'left', lineBreak: false });
+      }
+      const xTicks = 5;
+      for (let i = 0; i <= xTicks; i++) {
+        const val = xMin + ((xMax - xMin) * i) / xTicks;
+        const xPx = toX(val);
+        const label = `${Math.round(val)}min`;
+        doc.text(label, xPx - 12, y + height - padB + 3, { width: 24, align: 'center', lineBreak: false });
+      }
+      if (unidad) {
+        doc.fillColor('#94a3b8').fontSize(6);
+        doc.text(unidad, x + 2, y + 2, { width: padL - 4, align: 'left', lineBreak: false });
+      }
+
+      if (limite !== null && Number.isFinite(limite)) {
+        const yL = toY(limite);
+        doc.moveTo(plotX, yL).lineTo(plotX + plotW, yL).lineWidth(1).dash(4, { space: 3 }).stroke('#ef4444');
+        doc.undash();
+        doc.fillColor('#ef4444').fontSize(5.5);
+        doc.text(`Límite ${limite}`, plotX + plotW - 40, yL - 8, { width: 40, align: 'right', lineBreak: false });
       }
 
       doc.moveTo(toX(pts[0][0]), toY(pts[0][1]));
