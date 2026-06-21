@@ -1921,6 +1921,12 @@ export class MonitoreoService {
         colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
         monitoristaPersonalId,
+        tipoDisergonomico:
+          plantilla === 'factores_disergonomicos'
+            ? datos['tipoDisergonomico'] === 'pantallas'
+              ? 'pantallas'
+              : 'general'
+            : null,
       },
       monitoristasProyecto: monitoristasProyecto.map((m) => ({
         personalId: m.personalId,
@@ -2205,6 +2211,7 @@ export class MonitoreoService {
         fechaCampo: fichasMonitoreo.fechaCampo,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
       })
       .from(fichaFirmas)
       .innerJoin(fichasMonitoreo, eq(fichaFirmas.fichaId, fichasMonitoreo.id))

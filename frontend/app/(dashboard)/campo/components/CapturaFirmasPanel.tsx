@@ -34,6 +34,7 @@ export interface ContextoFirmas {
     colaboradorNoAplica?: boolean;
     monitoristaNombre?: string | null;
     monitoristaPersonalId?: string | null;
+    tipoDisergonomico?: 'general' | 'pantallas' | null;
   };
   monitoristasProyecto?: Array<{
     personalId: string;
@@ -119,6 +120,13 @@ export function CapturaFirmasPanel({
   const esColaboradorNoAplica =
     contexto?.ficha.plantillaFichaCampo === 'sonometria' ||
     Boolean(contexto?.ficha.colaboradorNoAplica);
+
+  const esDisergonomicoPantallas =
+    contexto?.ficha.plantillaFichaCampo === 'factores_disergonomicos' &&
+    contexto?.ficha.tipoDisergonomico === 'pantallas';
+
+  const labelRolMonitorista = esDisergonomicoPantallas ? 'Proyectista' : 'Monitorista';
+  const labelRolCliente = esDisergonomicoPantallas ? 'Cliente' : 'Jefe SSOMAC / Supervisor';
 
   const trabajador = contexto?.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado');
   const monitorista = contexto?.firmas.find((f) => f.rolFirmante === 'monitorista');
@@ -271,7 +279,7 @@ export function CapturaFirmasPanel({
       {/* Selector de monitorista — visible cuando no está capturada y hay lista */}
       {(contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
-          Monitorista del proyecto (Reportes de Campo)
+          {labelRolMonitorista} del proyecto (Reportes de Campo)
           <select
             value={monitoristaPersonalId}
             onChange={(e) => {
@@ -349,17 +357,17 @@ export function CapturaFirmasPanel({
           )}
         </div>
 
-        {/* ── 2. MONITORISTA ── */}
+        {/* ── 2. MONITORISTA / PROYECTISTA ── */}
         <div className="flex flex-col h-full min-h-[320px]">
           {monitoristaCapturada && monitorista?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                ✓ Monitorista — Capturada
+                ✓ {labelRolMonitorista} — Capturada
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={urlFirma(monitorista.firmaImagenUrl) ?? ''}
-                alt="Firma monitorista"
+                alt={`Firma ${labelRolMonitorista.toLowerCase()}`}
                 className="max-h-32 mx-auto border border-gray-200 rounded bg-white flex-1 object-contain"
               />
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
@@ -370,7 +378,7 @@ export function CapturaFirmasPanel({
             <>
               <div className="flex-1">
                 <FirmaImagenUpload
-                  label="Firma: Monitorista"
+                  label={`Firma: ${labelRolMonitorista}`}
                   value={firmaMonitorista}
                   onChange={setFirmaMonitorista}
                   disabled={guardando}
@@ -395,12 +403,12 @@ export function CapturaFirmasPanel({
           )}
         </div>
 
-        {/* ── 3. JEFE SSOMAC / SUPERVISOR ── */}
+        {/* ── 3. JEFE SSOMAC / SUPERVISOR / CLIENTE ── */}
         <div className="flex flex-col h-full min-h-[320px]">
           {clienteCapturada && clienteFirma?.firmaImagenUrl ? (
             <div className="flex flex-col flex-1 rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/50 dark:bg-green-900/10 p-4 min-h-[320px]">
               <p className="text-sm font-semibold text-green-800 dark:text-green-400 mb-2">
-                ✓ Jefe SSOMAC / Supervisor — Capturada
+                ✓ {labelRolCliente} — Capturada
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -416,7 +424,7 @@ export function CapturaFirmasPanel({
             <>
               <div className="flex-1">
                 <FirmaImagenUpload
-                  label="Firma: Jefe SSOMAC / Supervisor"
+                  label={`Firma: ${labelRolCliente}`}
                   value={firmaCliente}
                   onChange={setFirmaCliente}
                   disabled={guardando}
@@ -428,7 +436,7 @@ export function CapturaFirmasPanel({
                   type="text"
                   value={nombreCliente}
                   onChange={(e) => setNombreCliente(e.target.value)}
-                  placeholder="Nombre del Jefe SSOMAC / Supervisor"
+                  placeholder={`Nombre del ${labelRolCliente}`}
                   className={inputNombreCls}
                 />
               </label>

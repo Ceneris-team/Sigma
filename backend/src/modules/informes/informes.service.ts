@@ -69,17 +69,21 @@ export class InformesService {
     const rows = await this.monitoreoService.listarFirmasInforme(proyectoId, agenteId);
     return rows
       .filter((r) => r.firmaImagenUrl)
-      .map((r) => ({
-        fichaId: r.fichaId,
-        rolFirmante: r.rolFirmante,
-        nombreFirmante: r.nombreFirmante,
-        dniFirmante: r.dniFirmante,
-        firmaImagenUrl: r.firmaImagenUrl!,
-        firmadoEn: r.firmadoEn ? String(r.firmadoEn) : null,
-        fechaCampo: String(r.fechaCampo),
-        nombreEvaluado: r.nombreEvaluado,
-        dniEvaluado: r.dniEvaluado,
-      }));
+      .map((r) => {
+        const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
+        return {
+          fichaId: r.fichaId,
+          rolFirmante: r.rolFirmante,
+          nombreFirmante: r.nombreFirmante,
+          dniFirmante: r.dniFirmante,
+          firmaImagenUrl: r.firmaImagenUrl!,
+          firmadoEn: r.firmadoEn ? String(r.firmadoEn) : null,
+          fechaCampo: String(r.fechaCampo),
+          nombreEvaluado: r.nombreEvaluado,
+          dniEvaluado: r.dniEvaluado,
+          tipoDisergonomico: datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' as const : null,
+        };
+      });
   }
 
   /** Fichas del informe con equipo, certificado vigente y archivo del dosímetro (HU-21). */

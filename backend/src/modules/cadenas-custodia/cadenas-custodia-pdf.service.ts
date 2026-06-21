@@ -5700,7 +5700,18 @@ export class CadenasCustodiaPdfService {
       generadoEn: d.generadoEn,
       generadoPor: d.generadoPor,
     };
-    return this._drawFirmasTresFd(doc, y, adaptado, maxBottom, fixedBlockH, false, false, 'PROYECTISTA', 'CLIENTE', 'cliente');
+    return this._drawFirmasTresFd(
+      doc,
+      y,
+      adaptado,
+      maxBottom,
+      fixedBlockH,
+      false,
+      false,
+      undefined,
+      undefined,
+      'cliente',
+    );
   }
 
   /** Firmas con altura fija para no desbordar la hoja 3. */
@@ -6947,6 +6958,6 @@ export class CadenasCustodiaPdfService {
       monitorista: d.monitorista,
       firmas: d.firmas,
     } as unknown as AgentesQuimicosFichaPdfData;
-    return this._drawFirmasTres(doc, y, adaptado, y + FD_FIRMAS_H);
+    return this._drawFirmasTresFd(doc, y, adaptado, y + FD_FIRMAS_H, undefined, false, false, 'PROYECTISTA', 'CLIENTE', 'cliente');
   }
 }
