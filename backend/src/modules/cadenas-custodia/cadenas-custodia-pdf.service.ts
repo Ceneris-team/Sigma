@@ -1067,12 +1067,14 @@ export class CadenasCustodiaPdfService {
         this._renderUsoPantallasPagina1(doc, data);
         doc.addPage();
         this._renderUsoPantallasPagina2(doc, data);
+        doc.addPage();
+        this._renderUsoPantallasPagina3(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
-    return this._trimPdfToMaxPages(raw, 2);
+    return this._trimPdfToMaxPages(raw, 3);
   }
 
   async generarPsicosocial(data: PsicosocialFichaPdfData): Promise<Buffer> {
@@ -6859,22 +6861,37 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'OBSERVACIONES');
     this._drawRow1ClipFd(doc, y, 'OBSERVACIONES', d.observaciones || '—', 36);
-    this._drawPaginaNumero(doc, 1, 2);
+    this._drawPaginaNumeroPvd(doc, 1, 3);
   }
 
   private _renderUsoPantallasPagina2(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
-    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
-    const firmasY = pieTop - FD_FIRMAS_H - 4;
-    const contentMax = firmasY - 6;
-
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'EVALUACIÓN ERGONÓMICA DE PUESTO DE TRABAJO');
-    y = this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, contentMax);
-    this._drawFirmasUsoPantallas(doc, firmasY, d);
+    this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, PAGE1_CONTENT_BOTTOM);
+    this._drawPaginaNumeroPvd(doc, 2, 3);
+  }
+
+  private _renderUsoPantallasPagina3(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y += 16;
+    y = this._drawTituloSeccion(doc, y, 'FIRMAS');
+    y += 4;
+    this._drawFirmasUsoPantallas(doc, y, d);
     this._drawPiePagina2(doc, d);
-    this._drawPaginaNumero(doc, 2, 2);
+    this._drawPaginaNumeroPvd(doc, 3, 3);
+  }
+
+  private _drawPaginaNumeroPvd(doc: PDFKit.PDFDocument, pagina: number, total: number): void {
+    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
+      width: USABLE_W,
+      height: 10,
+      align: 'right',
+      lineBreak: false,
+    });
   }
 
   private _drawTablaEvaluacionUsoPantallas(
@@ -6886,23 +6903,23 @@ export class CadenasCustodiaPdfService {
     const consW = USABLE_W * 0.58;
     const obsW = USABLE_W * 0.26;
     const markW = (USABLE_W - consW - obsW) / 2;
-    const headerH = 14;
-    const pad = 3;
-    const markSize = 7;
+    const headerH = 16;
+    const pad = 4;
+    const markSize = 8;
 
     const totalRows = evaluacion.reduce((acc, cat) => acc + 1 + cat.items.length, 0);
     const bodyRows = Math.max(totalRows, 1);
     const availableH = maxBottom - y - headerH;
-    const rowH = Math.max(10, Math.min(14, Math.floor(availableH / bodyRows)));
+    const rowH = Math.max(13, Math.min(18, Math.floor(availableH / bodyRows)));
     const tableH = headerH + rowH * bodyRows;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    doc.text('CONSIDERACIÓN', PAGE.margin + pad, y + 3, { width: consW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('SÍ', PAGE.margin + consW + pad, y + 3, { width: markW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('NO', PAGE.margin + consW + markW + pad, y + 3, { width: markW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('OBSERVACIONES', PAGE.margin + consW + markW * 2 + pad, y + 3, { width: obsW - pad * 2, align: 'center', lineBreak: false });
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('CONSIDERACIÓN', PAGE.margin + pad, y + 4, { width: consW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('SÍ', PAGE.margin + consW + pad, y + 4, { width: markW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('NO', PAGE.margin + consW + markW + pad, y + 4, { width: markW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('OBSERVACIONES', PAGE.margin + consW + markW * 2 + pad, y + 4, { width: obsW - pad * 2, align: 'center', lineBreak: false });
 
     const bodyY = y + headerH;
     let currentY = bodyY;
@@ -6912,8 +6929,8 @@ export class CadenasCustodiaPdfService {
       if (currentY + catH > maxBottom) break;
 
       doc.fillColor('#E8E8E8').rect(PAGE.margin + 1, currentY + 0.5, USABLE_W - 2, rowH - 1).fill();
-      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-      doc.text(cat.categoria.toUpperCase(), PAGE.margin + pad, currentY + 3, { width: consW - pad * 2, lineBreak: false });
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(cat.categoria.toUpperCase(), PAGE.margin + pad, currentY + (rowH - 6.5) / 2, { width: consW - pad * 2, lineBreak: false });
       currentY += rowH;
 
       for (const item of cat.items) {
@@ -6923,7 +6940,7 @@ export class CadenasCustodiaPdfService {
         }
         doc.save();
         doc.rect(PAGE.margin + pad, currentY + 1, consW - pad * 2, rowH - 2).clip();
-        doc.fillColor(COLORS.text).font('Helvetica').fontSize(4.5);
+        doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
         doc.text(item.texto, PAGE.margin + pad, currentY + 2, { width: consW - pad * 2, height: rowH - 4, lineBreak: true });
         doc.restore();
 
@@ -6933,7 +6950,7 @@ export class CadenasCustodiaPdfService {
         this._drawFactorMarkSymbol(doc, markXSi, markY, item.respuesta === 'si' ? 'si' : null, markSize);
         this._drawFactorMarkSymbol(doc, markXNo, markY, item.respuesta === 'no' ? 'no' : null, markSize);
 
-        doc.font('Helvetica').fontSize(4.5);
+        doc.font('Helvetica').fontSize(6.5);
         doc.text(item.observacion || '', PAGE.margin + consW + markW * 2 + pad, currentY + 2, { width: obsW - pad * 2, height: rowH - 4, ellipsis: true, lineBreak: false });
 
         currentY += rowH;
