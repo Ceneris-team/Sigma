@@ -2536,9 +2536,6 @@ export class CadenasCustodiaService {
           };
         })
       : [];
-    while (filasAgentes.length < 4) {
-      filasAgentes.push({ agenteEvaluado: '—', resultado: '—' });
-    }
 
     return {
       codigoDocumento: 'GLO-PY-PR-01-F-10',
@@ -2559,7 +2556,7 @@ export class CadenasCustodiaService {
       horaMonitoreoInicio: fmtHora(String(datos['horaMonitoreoInicio'] ?? '')),
       horaMonitoreoFin: fmtHora(String(datos['horaMonitoreoFin'] ?? '')),
       tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
-      filasAgentes: filasAgentes.slice(0, 4),
+      filasAgentes,
       materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
       frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
       ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? zona),

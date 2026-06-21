@@ -4224,7 +4224,9 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string): number {
-    const logoSize = 100;
+    const logoSize = 60;
+    const metaH = 54;
+    const headerH = Math.max(logoSize, metaH);
     const resolvedLogo = logoPath ?? this._globalGroupLogoPath() ?? this._sigmaLogoPath();
     if (resolvedLogo) {
       try {
@@ -4235,20 +4237,19 @@ export class CadenasCustodiaPdfService {
     }
 
     doc.fillColor(COLORS.navy).font('Helvetica-Bold').fontSize(16);
-    doc.text('FICHA DE CAMPO', PAGE.margin + logoSize + 8, y + 14, {
+    doc.text('FICHA DE CAMPO', PAGE.margin + logoSize + 8, y + headerH / 2 - 8, {
       width: USABLE_W - logoSize - 150,
       align: 'center',
     });
 
     const metaX = PAGE.w - PAGE.margin - 128;
     const metaW = 128;
-    const metaH = 54;
     doc.rect(metaX, y, metaW, metaH).stroke(COLORS.border);
     this._metaRow(doc, metaX, y, metaW, 'CÓDIGO', codigo);
     this._metaRow(doc, metaX, y + 18, metaW, 'VERSIÓN', version);
     this._metaRow(doc, metaX, y + 36, metaW, 'FECHA', this._fmtDate(fecha));
 
-    return y + logoSize + 6;
+    return y + headerH + 6;
   }
 
   private _metaRow(doc: PDFKit.PDFDocument, x: number, y: number, w: number, label: string, value: string) {
@@ -4792,13 +4793,21 @@ export class CadenasCustodiaPdfService {
 
       // Ejes con valores numéricos (eje Y: nivel/unidad, eje X: minutos),
       // igual al gráfico mostrado en el formulario.
+      if (unidad) {
+        doc.font('Helvetica-Bold').fontSize(6).fillColor('#94a3b8');
+        doc.text(unidad, x + USABLE_W - 28, y + 2, { width: 26, align: 'right', lineBreak: false });
+      }
+
       const yTicks = 4;
       doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
       for (let i = 0; i <= yTicks; i++) {
         const val = yMin + ((yMax - yMin) * i) / yTicks;
         const yPx = toY(val);
         doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
-        doc.text(val.toFixed(1), x + 1, yPx - 3, { width: padL - 4, align: 'left', lineBreak: false });
+        // El tick superior queda pegado al borde de la caja: se baja
+        // levemente para que no choque con la etiqueta de unidad.
+        const labelY = i === yTicks ? yPx + 1 : yPx - 3;
+        doc.text(val.toFixed(1), x + 1, labelY, { width: padL - 4, align: 'left', lineBreak: false });
       }
       const xTicks = 5;
       for (let i = 0; i <= xTicks; i++) {
@@ -4806,10 +4815,6 @@ export class CadenasCustodiaPdfService {
         const xPx = toX(val);
         const label = `${Math.round(val)}min`;
         doc.text(label, xPx - 12, y + height - padB + 3, { width: 24, align: 'center', lineBreak: false });
-      }
-      if (unidad) {
-        doc.fillColor('#94a3b8').fontSize(6);
-        doc.text(unidad, x + 2, y + 2, { width: padL - 4, align: 'left', lineBreak: false });
       }
 
       if (limite !== null && Number.isFinite(limite)) {
