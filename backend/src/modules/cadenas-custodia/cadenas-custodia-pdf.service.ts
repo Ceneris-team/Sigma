@@ -2958,7 +2958,7 @@ export class CadenasCustodiaPdfService {
     return this._drawFirmasEtFrio(doc, y, d, maxBottom);
   }
 
-  /** Firmas específicas para Estrés Térmico por Frío: Colaborador, Monitorista, Jefe SSOMAC / Supervisor. */
+  /** Firmas específicas para Estrés Térmico por Frío: Colaborador, Proyectista, Cliente. */
   private _drawFirmasEtFrio(
     doc: PDFKit.PDFDocument,
     y: number,
@@ -2970,8 +2970,8 @@ export class CadenasCustodiaPdfService {
     const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const colaborador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
-    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const jefeSsomac = d.firmas.find((f) => f.rol === 'cliente');
+    const proyectista = d.firmas.find((f) => f.rol === 'monitorista');
+    const cliente = d.firmas.find((f) => f.rol === 'cliente');
 
     const bloques = [
       {
@@ -2980,14 +2980,14 @@ export class CadenasCustodiaPdfService {
         url: colaborador?.firmaImagenUrl,
       },
       {
-        titulo: 'MONITORISTA',
-        nombre: monitorista?.nombre ?? d.monitorista,
-        url: monitorista?.firmaImagenUrl,
+        titulo: 'PROYECTISTA',
+        nombre: proyectista?.nombre ?? d.monitorista,
+        url: proyectista?.firmaImagenUrl,
       },
       {
-        titulo: 'JEFE SSOMAC / SUPERVISOR',
-        nombre: jefeSsomac?.nombre,
-        url: jefeSsomac?.firmaImagenUrl,
+        titulo: 'CLIENTE',
+        nombre: cliente?.nombre,
+        url: cliente?.firmaImagenUrl,
       },
     ];
 
