@@ -1696,7 +1696,7 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
       { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? d.nombreColaborador, url: trabajador?.firmaImagenUrl },
@@ -1934,7 +1934,7 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
       { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },
@@ -4091,7 +4091,7 @@ export class CadenasCustodiaPdfService {
     const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
 
     const bloques = [
@@ -6531,7 +6531,7 @@ export class CadenasCustodiaPdfService {
     const colW = USABLE_W / 3;
     const blockH = IL_FIRMAS_H;
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma');
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
       { titulo: 'COLABORADOR', noAplica: true, nombre: 'NO APLICA', url: null as string | null },
