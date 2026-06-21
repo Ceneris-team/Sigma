@@ -1391,7 +1391,9 @@ export class MonitoreoService {
     if (this.esFormatoParseable(extension) && equipo?.numeroSerie) {
       try {
         const datos = await parsearArchivoEquipo(rutaSubida, extension);
-        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+        if (!datos.omitirValidacionSerie) {
+          this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+        }
       } catch (err) {
         if (existsSync(rutaSubida)) {
           try {
@@ -1474,7 +1476,9 @@ export class MonitoreoService {
     try {
       const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
 
-      this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
+      if (!datos.omitirValidacionSerie) {
+        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
+      }
 
       const limite =
         datos.limitePermisible ??
@@ -1489,6 +1493,7 @@ export class MonitoreoService {
         datos.serieTemporal,
         limite,
         archivoId,
+        datos.unidad,
       );
 
       await this.db

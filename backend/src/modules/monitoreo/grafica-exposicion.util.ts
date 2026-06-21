@@ -6,6 +6,7 @@ export function generarGraficaExposicionSvg(
   puntos: PuntoExposicion[],
   limite: number | null,
   archivoId: string,
+  unidad: string = 'dB(A)',
 ): string | null {
   if (puntos.length < 2) return null;
 
@@ -43,7 +44,7 @@ export function generarGraficaExposicionSvg(
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="100%" height="100%" fill="#0e1c2f"/>
-  <text x="${pad.l}" y="12" fill="#94a3b8" font-size="11">Niveles de exposición (dB(A))</text>
+  <text x="${pad.l}" y="12" fill="#94a3b8" font-size="11">Niveles de exposición (${unidad})</text>
   ${limiteLine}
   <polyline fill="none" stroke="#22d3ee" stroke-width="2" points="${poly}"/>
   ${puntos.map((p) => `<circle cx="${toX(p.minuto).toFixed(1)}" cy="${toY(p.nivel).toFixed(1)}" r="2.5" fill="#06b6d4"/>`).join('')}

@@ -15,6 +15,8 @@ export interface DatosEquipoExtraidos {
   valorPico: number | null;
   valorTwa: number | null;
   serieTemporal: PuntoExposicion[];
+  /** true cuando el formato (p. ej. datalogger multigás/COV) no incluye Device_Serial por diseño. */
+  omitirValidacionSerie?: boolean;
 }
 
 function parseNumero(raw: string): number | null {
@@ -115,6 +117,110 @@ function parsearContenidoCsv(contenido: string): DatosEquipoExtraidos {
   };
 }
 
+function limpiarCeldaMultigas(raw: string): string {
+  return raw.replace(/^"+|"+$/g, '').trim();
+}
+
+/**
+ * Detecta el export del datalogger multigás/COV: CSV separado por ";" cuya
+ * primera línea no vacía empieza con "Date;Time" (p. ej. equipos TVOC/Ozono/
+ * CO2 usados en fichas de Gases y COV). Formato distinto al export SIGMA
+ * (que usa pares clave,valor con Device_Serial).
+ */
+function esFormatoMultigas(contenido: string): boolean {
+  const primeraLinea = contenido.split(/\r?\n/).find((l) => l.trim().length > 0) ?? '';
+  return /^date;time/i.test(primeraLinea.trim());
+}
+
+function minutosTranscurridosMultigas(
+  hora: string,
+  ampm: string,
+  horaBase: { hora: string; ampm: string },
+): number | null {
+  const aSegundos = (h: string, ap: string): number | null => {
+    const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(h.trim());
+    if (!m) return null;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const ss = parseInt(m[3], 10);
+    const upper = ap.trim().toUpperCase();
+    if (upper === 'PM' && hh !== 12) hh += 12;
+    if (upper === 'AM' && hh === 12) hh = 0;
+    return hh * 3600 + mm * 60 + ss;
+  };
+  const base = aSegundos(horaBase.hora, horaBase.ampm);
+  const actual = aSegundos(hora, ampm);
+  if (base === null || actual === null) return null;
+  const delta = actual >= base ? actual - base : actual + 24 * 3600 - base;
+  return delta / 60;
+}
+
+/**
+ * Parsea el export del datalogger multigás/COV (CSV separado por ";",
+ * columnas Date;Time;AM/PM;TVOC;...). Usa la columna TVOC (índice 3, ppm)
+ * como parámetro principal para la serie temporal y el resumen min/max/TWA.
+ * No incluye Device_Serial — se omite la validación de N° de serie.
+ */
+function parsearContenidoMultigas(contenido: string): DatosEquipoExtraidos {
+  const lineas = contenido
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  if (lineas.length < 2) {
+    throw new Error('El archivo no contiene lecturas.');
+  }
+
+  const filas = lineas.slice(1).map((l) => l.split(';').map(limpiarCeldaMultigas));
+
+  const serieTemporal: PuntoExposicion[] = [];
+  const tvocValores: number[] = [];
+  let promedioExplicito: number | null = null;
+  let horaBase: { hora: string; ampm: string } | null = null;
+
+  for (const cols of filas) {
+    const fecha = cols[0];
+    const hora = cols[1];
+    const ampm = cols[2];
+    const tvoc = parseNumero(cols[3] ?? '');
+
+    if (!fecha && tvoc !== null) {
+      // Fila de resumen del propio equipo (sin fecha), suele traer el promedio.
+      promedioExplicito = tvoc;
+      continue;
+    }
+    if (!fecha || !hora || !ampm || tvoc === null) continue;
+
+    if (!horaBase) horaBase = { hora, ampm };
+    const minuto = minutosTranscurridosMultigas(hora, ampm, horaBase);
+    if (minuto !== null) serieTemporal.push({ minuto, nivel: tvoc });
+    tvocValores.push(tvoc);
+  }
+
+  if (tvocValores.length === 0 && promedioExplicito === null) {
+    throw new Error('No se reconocieron lecturas de TVOC en el archivo.');
+  }
+
+  const valorMin = tvocValores.length > 0 ? Math.min(...tvocValores) : promedioExplicito;
+  const valorMax = tvocValores.length > 0 ? Math.max(...tvocValores) : promedioExplicito;
+  const valorPico = valorMax;
+  const valorTwa =
+    promedioExplicito ??
+    (tvocValores.length > 0 ? tvocValores.reduce((a, b) => a + b, 0) / tvocValores.length : null);
+
+  return {
+    deviceSerial: null,
+    unidad: 'ppm',
+    limitePermisible: null,
+    valorMin,
+    valorMax,
+    valorPico,
+    valorTwa,
+    serieTemporal,
+    omitirValidacionSerie: true,
+  };
+}
+
 async function leerXlsxComoCsv(filePath: string): Promise<string> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(filePath);
@@ -152,12 +258,12 @@ export async function parsearArchivoEquipo(
 
   if (ext === 'xlsx' || ext === 'xls') {
     const contenido = await leerXlsxComoCsv(filePath);
-    return parsearContenidoCsv(contenido);
+    return esFormatoMultigas(contenido) ? parsearContenidoMultigas(contenido) : parsearContenidoCsv(contenido);
   }
 
   if (ext === 'csv' || ext === 'txt') {
     const contenido = readFileSync(filePath, 'utf-8');
-    return parsearContenidoCsv(contenido);
+    return esFormatoMultigas(contenido) ? parsearContenidoMultigas(contenido) : parsearContenidoCsv(contenido);
   }
 
   throw new Error(
