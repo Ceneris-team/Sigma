@@ -7,15 +7,26 @@ import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
+  IconPhoto,
+  IconTrash,
   IconX,
 } from '@tabler/icons-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
-import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
 const inputReadonly =
@@ -34,6 +45,11 @@ const SECCIONES_DOSIMETRO = new Set([
   'Time History',
 ]);
 
+interface PuntoSerieTemporal {
+  minuto: number;
+  nivel: number;
+}
+
 interface DatosDosimetroExtraidos {
   serialNumber?: string;
   respuesta?: 'SLOW' | 'FAST';
@@ -49,6 +65,7 @@ interface DatosDosimetroExtraidos {
   twa12DbA?: string;
   lpAeqT?: string;
   dosisPorcentaje?: string;
+  serieTemporal: PuntoSerieTemporal[];
 }
 
 function horasDesdeDuracion(hhmmss: string): string | undefined {
@@ -58,22 +75,74 @@ function horasDesdeDuracion(hhmmss: string): string | undefined {
   return `${Number(horas.toFixed(1))}h`;
 }
 
-/** Parsea el export CSV de un dosímetro (formato 3M/Quest: General Information, Results, Settings, Time History). */
+/** Quita comas/espacios finales de una línea CSV (algunos exports dejan celdas vacías al final). */
+function normalizarLineaDosimetro(l: string): string {
+  return l.replace(/[,\s]+$/, '').trim();
+}
+
+function horaASegundosDosimetro(hora: string): number | null {
+  const m = /^(\d{1,2}):(\d{2}):(\d{2})(?:[.,]\d+)?$/.exec(hora.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+}
+
+/**
+ * Parsea el export CSV de un dosímetro (formato 3M/Quest: General Information,
+ * Results, Settings, Time History). La sección "Time History" se procesa
+ * ubicando las columnas "Time" y "Leq" por nombre en su encabezado (no por
+ * posición fija), para tolerar variaciones de columnas entre marcas/modelos,
+ * y se promedia a intervalos de 1 minuto para construir la serie temporal.
+ */
 function parsearCsvDosimetro(contenido: string): DatosDosimetroExtraidos {
   const lineas = contenido
     .split(/\r?\n/)
-    .map((l) => l.trim())
+    .map(normalizarLineaDosimetro)
     .filter((l) => l.length > 0);
 
   let seccion = '';
-  const datos: DatosDosimetroExtraidos = {};
+  const datos: DatosDosimetroExtraidos = { serieTemporal: [] };
+
+  let idxTime = -1;
+  let idxLeq = -1;
+  let horaBase: number | null = null;
+  const lecturasPorMinuto = new Map<number, number[]>();
 
   for (const linea of lineas) {
     const cols = linea.split(',').map((c) => c.trim());
     if (SECCIONES_DOSIMETRO.has(cols[0])) {
       seccion = cols[0];
+      idxTime = -1;
+      idxLeq = -1;
       continue;
     }
+
+    if (seccion === 'Time History') {
+      const colsLower = cols.map((c) => c.toLowerCase());
+      if (idxTime < 0 && colsLower.includes('time') && colsLower.includes('leq')) {
+        idxTime = colsLower.indexOf('time');
+        idxLeq = colsLower.indexOf('leq');
+        continue;
+      }
+      if (idxTime >= 0 && idxLeq >= 0 && cols.length > Math.max(idxTime, idxLeq)) {
+        const hora = cols[idxTime];
+        const leq = Number(cols[idxLeq].replace(',', '.'));
+        if (!hora || !Number.isFinite(leq)) continue;
+
+        const segs = horaASegundosDosimetro(hora);
+        if (segs === null) continue;
+        if (horaBase === null) horaBase = segs;
+
+        let delta = segs - horaBase;
+        if (delta < 0) delta += 24 * 3600;
+        const minuto = Math.floor(delta / 60);
+
+        const arr = lecturasPorMinuto.get(minuto);
+        if (arr) arr.push(leq);
+        else lecturasPorMinuto.set(minuto, [leq]);
+      }
+      continue;
+    }
+
     const key = cols[0];
     const valores = cols.slice(1).filter((v) => v !== '');
     if (!key || valores.length === 0) continue;
@@ -108,11 +177,17 @@ function parsearCsvDosimetro(contenido: string): DatosDosimetroExtraidos {
     }
   }
 
+  for (const [minuto, valores] of [...lecturasPorMinuto.entries()].sort((a, b) => a[0] - b[0])) {
+    const promedio = valores.reduce((s, v) => s + v, 0) / valores.length;
+    datos.serieTemporal.push({ minuto, nivel: Math.round(promedio * 10) / 10 });
+  }
+
   if (
     datos.serialNumber === undefined &&
     datos.valorMin === undefined &&
     datos.valorMax === undefined &&
-    datos.valorTwa === undefined
+    datos.valorTwa === undefined &&
+    datos.serieTemporal.length === 0
   ) {
     throw new Error('No se reconocieron datos de dosímetro en el archivo (verifique el formato CSV).');
   }
@@ -184,8 +259,8 @@ function DosimetriaForm() {
   const [lpAeqT, setLpAeqT] = useState('');
   const [errorArchivoEquipo, setErrorArchivoEquipo] = useState('');
   const [mensajeArchivoEquipo, setMensajeArchivoEquipo] = useState('');
-  const [avisoGraficoEquipo, setAvisoGraficoEquipo] = useState('');
-  const [analisisRefreshSignal, setAnalisisRefreshSignal] = useState(0);
+  const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
+  const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
   const [ubicacion, setUbicacion] = useState('');
   const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
     Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
@@ -372,15 +447,18 @@ function DosimetriaForm() {
         if (datos.twa12DbA) setTwa12DbA(datos.twa12DbA);
         if (datos.lpAeqT) setLpAeqT(datos.lpAeqT);
         if (datos.dosisPorcentaje) setDosisPorcentaje(datos.dosisPorcentaje);
+        setSerieTemporal(datos.serieTemporal);
         setMensajeArchivoEquipo(
-          avisoSerieNoCoincide || 'Datos del dosímetro cargados. Revise los campos antes de guardar.',
+          avisoSerieNoCoincide ||
+            (datos.serieTemporal.length > 1
+              ? 'Datos del dosímetro cargados, incluyendo el gráfico de evolución temporal. Revise los campos antes de guardar.'
+              : 'Datos del dosímetro cargados. Revise los campos antes de guardar.'),
         );
       } catch (e) {
         setErrorArchivoEquipo(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
       }
     };
     reader.readAsText(file);
-    void subirArchivoParaGrafico(file);
   };
 
   const buildPayload = (accion: 'borrador' | 'generar') => ({
@@ -443,66 +521,99 @@ function DosimetriaForm() {
       monitorista: monitoristaNombre,
       serieDosimetro,
       serieCalibrador,
+      serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
+      incluirGraficaPdf,
     },
   });
 
-  /**
-   * Guarda la ficha como borrador y devuelve su id. Usado por los paneles de
-   * "Análisis gráfico (CSV)" y "Evidencia visual" para poder subir archivos
-   * antes de que el usuario haya pulsado "Guardar borrador" manualmente.
-   */
-  const guardarFichaBorrador = async (): Promise<string | null> => {
-    if (fichaIdRef.current) return fichaIdRef.current;
-    if (!apiOnline) {
-      setError('Debe estar en línea para generar el gráfico o subir evidencia visual.');
-      return null;
-    }
+  // --- Prueba de evidencia de software de Blaze ---
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  interface ImagenLocal { id: string; file: File; previewUrl: string }
+  interface FotoServidor { id: string; fotoUrl: string; fotoNombre: string | null; orden: number; createdAt: string }
+  const [imagenesLocales, setImagenesLocales] = useState<ImagenLocal[]>([]);
+  const [fotosServidor, setFotosServidor] = useState<FotoServidor[]>([]);
+  const [subiendoBlaze, setSubiendoBlaze] = useState(false);
+  const [errorBlaze, setErrorBlaze] = useState('');
+  const imagenesLocalesRef = useRef<ImagenLocal[]>([]);
+
+  const urlFoto = (path: string | null | undefined) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${API_URL}${path}`;
+  };
+
+  const agregarImagenesBlaze = (files: FileList) => {
+    const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setImagenesLocales((prev) => {
+      const next = [...prev, ...nuevas];
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarImagenLocal = (id: string) => {
+    setImagenesLocales((prev) => {
+      const img = prev.find((i) => i.id === id);
+      if (img) URL.revokeObjectURL(img.previewUrl);
+      const next = prev.filter((i) => i.id !== id);
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarFotoServidor = async (fotoId: string) => {
+    if (!fichaId) return;
     try {
-      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>('/monitoreo/fichas/dosimetria', {
-        method: 'POST',
-        body: buildPayload('borrador'),
-      });
-      setFichaId(res.fichaId);
-      setCodigoCadena(res.codigoCadena);
-      return res.fichaId;
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
+      setFotosServidor((prev) => prev.filter((f) => f.id !== fotoId));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar.');
-      return null;
+      setErrorBlaze(getErrorMessage(e, 'No se pudo eliminar la imagen.'));
     }
   };
 
-  /**
-   * Sube el mismo CSV importado al backend (ficha_archivos_equipo) para que
-   * se genere automáticamente el gráfico de "Análisis gráfico (CSV)" y quede
-   * disponible para incluirse en el PDF exportado. No bloquea el llenado de
-   * campos del formulario (eso ya ocurrió vía el parser del cliente).
-   */
-  const subirArchivoParaGrafico = async (file: File) => {
-    setAvisoGraficoEquipo('');
-    try {
-      const id = await guardarFichaBorrador();
-      if (!id) {
-        setAvisoGraficoEquipo(
-          'Complete proyecto, equipo y trabajador, y guarde la ficha para generar el gráfico del CSV.',
-        );
-        return;
-      }
+  const subirImagenesPendientes = async (id: string) => {
+    const pendientes = imagenesLocalesRef.current;
+    if (pendientes.length === 0) return;
+    for (const img of pendientes) {
       const form = new FormData();
-      form.append('archivo', file);
-      const resultado = await apiFetch<{ extraccionOk: boolean; mensaje?: string }>(
-        `/monitoreo/fichas/${id}/archivos-equipo`,
-        { method: 'POST', body: form, isFormData: true },
-      );
-      setAnalisisRefreshSignal((n) => n + 1);
-      setAvisoGraficoEquipo(
-        resultado.extraccionOk
-          ? 'Gráfico generado — disponible en "Análisis gráfico (CSV)" más abajo.'
-          : (resultado.mensaje ?? 'Archivo cargado; revise "Análisis gráfico (CSV)" para más detalle.'),
-      );
-    } catch (e) {
-      setAvisoGraficoEquipo(getErrorMessage(e, 'No se pudo generar el gráfico a partir del CSV.'));
+      form.append('foto', img.file);
+      await apiFetch(`/monitoreo/fichas/${id}/fotos`, {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+      URL.revokeObjectURL(img.previewUrl);
     }
+    setImagenesLocales([]);
+    imagenesLocalesRef.current = [];
+    const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${id}/fotos`);
+    setFotosServidor(lista);
   };
+
+  useEffect(() => {
+    if (!fichaId) return;
+    void (async () => {
+      try {
+        const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${fichaId}/fotos`);
+        setFotosServidor(lista);
+      } catch { /* ignore */ }
+      if (imagenesLocalesRef.current.length > 0) {
+        setSubiendoBlaze(true);
+        try {
+          await subirImagenesPendientes(fichaId);
+        } catch (e) {
+          setErrorBlaze(getErrorMessage(e, 'Error al subir imágenes pendientes.'));
+        } finally {
+          setSubiendoBlaze(false);
+        }
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichaId]);
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
@@ -531,6 +642,9 @@ function DosimetriaForm() {
       });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      if (imagenesLocalesRef.current.length > 0) {
+        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+      }
       if (accion === 'generar') {
         router.push(`/campo/firmas/${res.fichaId}`);
       }
@@ -546,6 +660,35 @@ function DosimetriaForm() {
       router.push('/campo');
     }
   };
+
+  const histogramaAgrupado = useMemo(() => {
+    if (serieTemporal.length === 0) return [];
+    const niveles = serieTemporal.map((p) => p.nivel);
+    const min = Math.min(...niveles);
+    const max = Math.max(...niveles);
+    if (max === min) return [{ rango: min.toFixed(1), cantidad: niveles.length }];
+    const buckets = 8;
+    const ancho = (max - min) / buckets;
+    const conteos = new Array(buckets).fill(0);
+    niveles.forEach((n) => {
+      const idx = Math.min(buckets - 1, Math.floor((n - min) / ancho));
+      conteos[idx] += 1;
+    });
+    return conteos.map((cantidad: number, i: number) => ({
+      rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
+      cantidad,
+    }));
+  }, [serieTemporal]);
+
+  const barrasResumen = useMemo(() => {
+    const items: { nombre: string; valor: number }[] = [];
+    if (valorMin) items.push({ nombre: 'Mín', valor: Number(valorMin) });
+    if (valorMax) items.push({ nombre: 'Máx', valor: Number(valorMax) });
+    if (valorPico) items.push({ nombre: 'Pico', valor: Number(valorPico) });
+    if (valorTwa) items.push({ nombre: 'TWA', valor: Number(valorTwa) });
+    if (lmp) items.push({ nombre: 'Límite', valor: Number(lmp) });
+    return items.filter((i) => Number.isFinite(i.valor));
+  }, [valorMin, valorMax, valorPico, valorTwa, lmp]);
 
   if (loading) {
     return (
@@ -965,13 +1108,172 @@ function DosimetriaForm() {
         </p>
       </section>
 
-      {avisoGraficoEquipo && (
-        <p className="text-[11px] text-[#185FA5] -mt-2">{avisoGraficoEquipo}</p>
+      {serieTemporal.length > 0 && (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
+          <p className="text-[11px] text-gray-500">
+            Generado a partir del archivo del dosímetro recién cargado. Marque la casilla si desea
+            que este gráfico se incluya también en el PDF exportado.
+          </p>
+
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              Evolución temporal
+            </p>
+            <div className="relative h-56 rounded-lg overflow-hidden" style={{ backgroundColor: '#0e1c2f' }}>
+              <span className="absolute top-1.5 right-3 text-[9px] font-semibold text-[#94a3b8] z-10">
+                dB(A)
+              </span>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieTemporal} margin={{ top: 18, right: 14, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke="#1e2d40" vertical={false} />
+                  <XAxis
+                    dataKey="minuto"
+                    tick={{ fontSize: 9, fill: '#94a3b8' }}
+                    tickFormatter={(m) => `${m}min`}
+                    stroke="#1e2d40"
+                  />
+                  <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} width={36} stroke="#1e2d40" />
+                  <Tooltip
+                    formatter={(v) => `${v} dB(A)`}
+                    labelFormatter={(m) => `Minuto ${m}`}
+                    contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', fontSize: 11 }}
+                    labelStyle={{ color: '#94a3b8' }}
+                    itemStyle={{ color: '#22d3ee' }}
+                  />
+                  <Line type="linear" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {barrasResumen.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Resumen vs. límite permisible
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={barrasResumen}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} />
+                    <Tooltip formatter={(v) => `${v} dB(A)`} />
+                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {histogramaAgrupado.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Distribución de valores
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={histogramaAgrupado}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+            <input
+              type="checkbox"
+              checked={incluirGraficaPdf}
+              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-gray-300"
+            />
+            Incluir gráfico de evolución temporal en el PDF exportado
+          </label>
+        </section>
       )}
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} refreshSignal={analisisRefreshSignal} />
-
-      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
+        <p className="text-[11px] text-gray-500">
+          Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
+          incluirán en el PDF exportado. Las imágenes se subirán al servidor
+          automáticamente al guardar la ficha.
+        </p>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Subir imagen(es)
+          </label>
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            disabled={subiendoBlaze}
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files && files.length > 0) agregarImagenesBlaze(files);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300 disabled:opacity-50"
+          />
+          {subiendoBlaze && (
+            <p className="text-[10px] text-gray-400">Subiendo imagen(es) al servidor…</p>
+          )}
+          {errorBlaze && <p className="text-[10px] text-red-600">{errorBlaze}</p>}
+        </div>
+        {(imagenesLocales.length > 0 || fotosServidor.length > 0) && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+            {fotosServidor.map((foto) => (
+              <div
+                key={foto.id}
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urlFoto(foto.fotoUrl)} alt={foto.fotoNombre ?? 'Evidencia'} className="w-full h-28 object-cover" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void eliminarFotoServidor(foto.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Eliminar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+            {imagenesLocales.map((img) => (
+              <div
+                key={img.id}
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
+                <span className="absolute bottom-0 left-0 right-0 bg-amber-500/80 text-white text-[9px] text-center py-0.5">
+                  Pendiente de subir
+                </span>
+                <button
+                  type="button"
+                  onClick={() => eliminarImagenLocal(img.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Quitar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {imagenesLocales.length === 0 && fotosServidor.length === 0 && !subiendoBlaze && (
+          <p className="text-[10px] text-gray-400 flex items-center gap-1">
+            <IconPhoto size={13} /> Aún no se adjuntó evidencia.
+          </p>
+        )}
+      </section>
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

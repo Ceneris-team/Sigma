@@ -7,7 +7,10 @@ import {
 import { and, eq, ilike, isNull, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import { writeFileSync, mkdirSync } from 'fs';
+import { join } from 'path';
+import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import {
   agentesMonitoreo,
   proyectoPersonal,
@@ -312,7 +315,8 @@ export class MonitoreoGasesService {
       ).codigoCadena;
     }
 
-    const datosAgente = { ...dto.datosAgente };
+    const { graficaBase64: _graficaBase64, ...datosAgenteSinBlob } = (dto.datosAgente ?? {}) as Record<string, unknown>;
+    const datosAgente = datosAgenteSinBlob as typeof dto.datosAgente;
 
     const valores = {
       proyectoId: dto.proyectoId,
@@ -372,10 +376,126 @@ export class MonitoreoGasesService {
       fichaId = nueva.id;
     }
 
+    if (fichaId && dto.equipoId) {
+      await this.sincronizarGraficaSerieTemporal(
+        fichaId,
+        dto.equipoId,
+        dto.datosAgente as Record<string, unknown>,
+        dto.valorMin ?? null,
+        dto.valorMax ?? null,
+        dto.valorPico ?? null,
+        dto.valorTwa ?? null,
+        dto.limitePermisible ?? null,
+        usuarioId ?? null,
+      );
+    }
+
     return {
       fichaId,
       codigoCadena,
       siguientePaso: estricto ? 'firmas' : 'borrador',
     };
+  }
+
+  private async sincronizarGraficaSerieTemporal(
+    fichaId: string,
+    equipoId: string,
+    datosAgente: Record<string, unknown>,
+    valorMin: number | null,
+    valorMax: number | null,
+    valorPico: number | null,
+    valorTwa: number | null,
+    limitePermisible: number | null,
+    usuarioId: string | null,
+  ) {
+    const serie = datosAgente['serieTemporal'];
+    if (!Array.isArray(serie) || serie.length < 2) return;
+
+    const incluir = datosAgente['incluirGraficaPdf'] === true;
+    const unidad =
+      typeof datosAgente['serieTemporalUnidad'] === 'string'
+        ? (datosAgente['serieTemporalUnidad'] as string)
+        : 'ppm';
+
+    const puntos = serie
+      .filter(
+        (p: unknown): p is { minuto: number; nivel: number } =>
+          typeof p === 'object' &&
+          p !== null &&
+          typeof (p as Record<string, unknown>).minuto === 'number' &&
+          typeof (p as Record<string, unknown>).nivel === 'number',
+      )
+      .map((p) => ({ minuto: p.minuto, nivel: p.nivel }));
+
+    if (puntos.length < 2) return;
+
+    const [existente] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(
+        and(
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+          eq(fichaArchivosEquipo.archivoNombre, '_serie_xlsx_import'),
+        ),
+      )
+      .limit(1);
+
+    const archivoId = existente?.id ?? crypto.randomUUID();
+
+    const base64 = typeof datosAgente['graficaBase64'] === 'string'
+      ? (datosAgente['graficaBase64'] as string)
+      : null;
+
+    let graficaUrl: string | null;
+
+    if (base64) {
+      const dir = join(process.cwd(), 'uploads', 'monitoreo-graficas');
+      mkdirSync(dir, { recursive: true });
+      const filename = `${archivoId}.png`;
+      writeFileSync(join(dir, filename), Buffer.from(base64, 'base64'));
+      graficaUrl = `/uploads/monitoreo-graficas/${filename}`;
+    } else {
+      graficaUrl = generarGraficaExposicionSvg(
+        puntos,
+        limitePermisible,
+        archivoId,
+        unidad,
+        { min: valorMin, max: valorMax, pico: valorPico, twa: valorTwa },
+      );
+    }
+
+    if (existente) {
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: true,
+          valorMinExtraido: valorMin?.toString() ?? null,
+          valorMaxExtraido: valorMax?.toString() ?? null,
+          valorTwaExtraido: valorTwa?.toString() ?? null,
+          graficaUrl,
+          incluirGraficaInforme: incluir,
+          alertaLimite: false,
+          errorExtraccion: null,
+        })
+        .where(eq(fichaArchivosEquipo.id, existente.id));
+    } else {
+      await this.db.insert(fichaArchivosEquipo).values({
+        id: archivoId,
+        fichaId,
+        equipoId,
+        archivoUrl: '_generado_desde_xlsx',
+        archivoNombre: '_serie_xlsx_import',
+        formato: 'csv',
+        extraccionOk: true,
+        valorMinExtraido: valorMin?.toString() ?? null,
+        valorMaxExtraido: valorMax?.toString() ?? null,
+        valorTwaExtraido: valorTwa?.toString() ?? null,
+        graficaUrl,
+        incluirGraficaInforme: incluir,
+        alertaLimite: false,
+        errorExtraccion: null,
+        subidoPor: usuarioId,
+      });
+    }
   }
 }
