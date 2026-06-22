@@ -1335,8 +1335,9 @@ export class CadenasCustodiaPdfService {
     y = this._drawMuestreoQuimico(doc, y, d);
     y = this._drawFlujoCalibracion(doc, y, d);
     const esParticulasRespirables = d.agenteEvaluado === 'P.R.';
+    const esSilice = d.agenteEvaluado === 'Sílice';
     this._drawTareasQuimico(doc, y, d.tareas, {
-      descripcionLabel: esParticulasRespirables ? 'TAREAS DEL PUESTO MONITOREADO' : undefined,
+      descripcionLabel: esParticulasRespirables || esSilice ? 'TAREAS DEL PUESTO MONITOREADO' : undefined,
       mostrarFuente: esParticulasRespirables,
     });
   }
