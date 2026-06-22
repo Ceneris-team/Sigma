@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconPhoto, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 
@@ -40,6 +40,7 @@ export function EvidenciaVisualPanel({ fichaId, onRequiereGuardarFicha }: Eviden
   const [fotos, setFotos] = useState<FotoEvidenciaVisual[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState('');
+  const subiendoRef = useRef(false);
 
   const cargarFotos = useCallback(async (id: string) => {
     try {
@@ -51,8 +52,14 @@ export function EvidenciaVisualPanel({ fichaId, onRequiereGuardarFicha }: Eviden
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (fichaId) void cargarFotos(fichaId);
+    // No recargar la lista mientras hay una subida en curso: cuando
+    // onRequiereGuardarFicha crea la ficha, fichaId pasa de undefined a un
+    // valor real y este efecto se dispara EN PARALELO con la subida. Si la
+    // recarga (lista vacía, foto aún subiéndose) resuelve después de la
+    // recarga correcta que hace subirArchivos al terminar, pisaría el
+    // resultado correcto con una lista vacía. subirArchivos ya hace su
+    // propio cargarFotos al final, así que es seguro omitir esta recarga.
+    if (fichaId && !subiendoRef.current) void cargarFotos(fichaId);
   }, [fichaId, cargarFotos]);
 
   const subirArchivos = async (files: FileList) => {
@@ -62,6 +69,7 @@ export function EvidenciaVisualPanel({ fichaId, onRequiereGuardarFicha }: Eviden
       return;
     }
     setSubiendo(true);
+    subiendoRef.current = true;
     try {
       const id = fichaId ?? (await onRequiereGuardarFicha?.());
       if (!id) return;
@@ -76,8 +84,10 @@ export function EvidenciaVisualPanel({ fichaId, onRequiereGuardarFicha }: Eviden
       }
       await cargarFotos(id);
     } catch (e) {
+      console.error('Error al subir evidencia visual:', e);
       setError(getErrorMessage(e, 'No se pudo subir alguna imagen.'));
     } finally {
+      subiendoRef.current = false;
       setSubiendo(false);
     }
   };

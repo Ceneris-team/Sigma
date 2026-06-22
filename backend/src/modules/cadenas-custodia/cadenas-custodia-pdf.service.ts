@@ -4739,6 +4739,14 @@ export class CadenasCustodiaPdfService {
     try {
       const svg = readFileSync(filePath, 'utf-8');
 
+      // Series x/y/z/Sum sobre un eje categórico (p. ej. magnitudes de
+      // vibración aRMS/MTVV/aPEAK... cuando no hay serie minuto a minuto
+      // real): se detecta y dibuja aparte, con varias líneas y leyenda.
+      const perfilMatch = svg.match(/<desc id="perfil-magnitudes"[^>]*data-unidad="([^"]*)"[^>]*>([^<]*)<\/desc>/);
+      if (perfilMatch) {
+        return this._drawPerfilMagnitudesCsv(doc, y, height, perfilMatch[1], perfilMatch[2]);
+      }
+
       // Archivos sin serie minuto a minuto (p. ej. dosímetro SIGMA con solo
       // resumen Mín/Máx/Pico/TWA) se generan como gráfico de barras: se
       // detecta y dibuja aparte, con ejes categóricos en vez de tiempo.
@@ -4857,6 +4865,123 @@ export class CadenasCustodiaPdfService {
       doc.text('No se pudo renderizar la gráfica.', PAGE.margin + 6, y);
       return y + 14;
     }
+  }
+
+  /**
+   * Gráfico de líneas categórico x/y/z/Sum (p. ej. magnitudes de vibración
+   * aRMS/MTVV/aPEAK... cuando el archivo no trae serie minuto a minuto
+   * real). `y` recibido ya incluye el título "ANÁLISIS GRÁFICO (CSV)"
+   * dibujado por `_drawGraficaCsv`.
+   */
+  private _drawPerfilMagnitudesCsv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    height: number,
+    unidad: string,
+    datosRaw: string,
+  ): number {
+    const puntos = datosRaw
+      .split(',')
+      .map((par) => {
+        const [etiqueta, xs, ys, zs, sums] = par.split(':');
+        const num = (s: string | undefined) => (s ? parseFloat(s) : null);
+        return {
+          etiqueta,
+          x: num(xs),
+          y: num(ys),
+          z: num(zs),
+          sum: num(sums),
+        };
+      })
+      .filter((p) => p.etiqueta);
+
+    if (puntos.length < 2) return y;
+
+    const padL = 32;
+    const padR = 8;
+    const padT = 14;
+    const padB = 16;
+    const x = PAGE.margin;
+    const plotX = x + padL;
+    const plotY = y + padT;
+    const plotW = USABLE_W - padL - padR;
+    const plotH = height - padT - padB;
+
+    doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+    const series: { clave: 'x' | 'y' | 'z' | 'sum'; nombre: string; color: string; grosor: number }[] = [
+      { clave: 'x', nombre: 'x', color: '#e74c3c', grosor: 1 },
+      { clave: 'y', nombre: 'y', color: '#2ecc71', grosor: 1 },
+      { clave: 'z', nombre: 'z', color: '#f39c12', grosor: 1 },
+      { clave: 'sum', nombre: 'Sum', color: '#185FA5', grosor: 2 },
+    ];
+
+    const todosLosValores = puntos
+      .flatMap((p) => [p.x, p.y, p.z, p.sum])
+      .filter((v): v is number => v !== null && Number.isFinite(v));
+    if (todosLosValores.length === 0) return y;
+
+    let yMin = Math.min(0, ...todosLosValores);
+    let yMax = Math.max(...todosLosValores);
+    yMax = Math.ceil(yMax + (yMax - yMin) * 0.1 || 1);
+    if (yMax <= yMin) yMax = yMin + 10;
+
+    const n = puntos.length;
+    const toX = (i: number) => plotX + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+    const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    if (unidad) {
+      doc.font('Helvetica-Bold').fontSize(6).fillColor('#94a3b8');
+      doc.text(unidad, x + USABLE_W - 28, y + 2, { width: 26, align: 'right', lineBreak: false });
+    }
+
+    // Leyenda de colores por serie, junto al título de unidad.
+    let lx = x + 4;
+    doc.font('Helvetica').fontSize(5.5);
+    series.forEach((s) => {
+      doc.fillColor(s.color).rect(lx, y + 2, 5, 5).fill();
+      doc.fillColor('#94a3b8').text(s.nombre, lx + 7, y + 1, { width: 20, lineBreak: false });
+      lx += 26;
+    });
+
+    const yTicks = 4;
+    doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + ((yMax - yMin) * i) / yTicks;
+      const yPx = toY(val);
+      doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
+      const labelY = i === yTicks ? yPx + 1 : yPx - 3;
+      doc.text(val.toFixed(1), x + 1, labelY, { width: padL - 4, align: 'left', lineBreak: false });
+    }
+
+    puntos.forEach((p, i) => {
+      doc.fillColor('#94a3b8').font('Helvetica').fontSize(5.5);
+      doc.text(p.etiqueta, toX(i) - 18, y + height - padB + 3, { width: 36, align: 'center', lineBreak: false });
+    });
+
+    series.forEach((s) => {
+      const valores = puntos.map((p) => p[s.clave]);
+      let trazando = false;
+      valores.forEach((v, i) => {
+        if (v === null || !Number.isFinite(v)) {
+          trazando = false;
+          return;
+        }
+        if (!trazando) {
+          doc.moveTo(toX(i), toY(v));
+          trazando = true;
+        } else {
+          doc.lineTo(toX(i), toY(v));
+        }
+      });
+      doc.lineWidth(s.grosor).stroke(s.color);
+      valores.forEach((v, i) => {
+        if (v === null || !Number.isFinite(v)) return;
+        doc.circle(toX(i), toY(v), 1.6).fill(s.color);
+      });
+    });
+
+    return y + height + 6;
   }
 
   /**

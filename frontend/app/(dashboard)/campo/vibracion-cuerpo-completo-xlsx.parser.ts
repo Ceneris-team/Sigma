@@ -2,7 +2,19 @@ import * as XLSX from 'xlsx';
 
 export interface PuntoSerieTemporalVibracion {
   minuto: number;
-  nivel: number;
+  sum: number;
+  x: number | null;
+  y: number | null;
+  z: number | null;
+}
+
+export interface PuntoPerfilMagnitud {
+  metrica: string;
+  unidad: string;
+  x: number | null;
+  y: number | null;
+  z: number | null;
+  sum: number | null;
 }
 
 export interface VibracionCuerpoCompletoXlsxDatos {
@@ -21,6 +33,7 @@ export interface VibracionCuerpoCompletoXlsxDatos {
   vdv: number | null;
   mtvv: number | null;
   serieTemporal: PuntoSerieTemporalVibracion[];
+  perfilMagnitudes: PuntoPerfilMagnitud[];
 }
 
 function extraerTexto(celda: unknown): string {
@@ -78,11 +91,44 @@ function sumarMinutos(horaInicio: string, minutos: number): string {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
+/**
+ * La hoja "Resumen" no siempre trae una serie minuto a minuto (la hoja
+ * "Historia del tiempo" puede tener una sola fila si el equipo no exportó
+ * el detalle temporal). En ese caso, esta tabla de magnitudes por eje
+ * (aRMS, MTVV, aPEAK, aMIN, A(8)...) es la única fuente con varios puntos
+ * reales por eje (x/y/z/Sum) que permite trazar una curva en vez de un
+ * único punto.
+ */
+function parsePerfilMagnitudes(filas: unknown[][]): PuntoPerfilMagnitud[] {
+  const idxHeader = filas.findIndex(
+    (f) => Array.isArray(f) && f[1] === 'x' && f[2] === 'y' && f[3] === 'z' && f[4] === 'Sum',
+  );
+  if (idxHeader < 0) return [];
+
+  const perfil: PuntoPerfilMagnitud[] = [];
+  for (let i = idxHeader + 1; i < filas.length; i++) {
+    const fila = filas[i];
+    if (!Array.isArray(fila) || fila.length === 0 || !fila[0]) break;
+    const metrica = extraerTexto(fila[0]);
+    if (!metrica) break;
+    perfil.push({
+      metrica,
+      unidad: extraerTexto(fila[5]),
+      x: parseNumero(fila[1]),
+      y: parseNumero(fila[2]),
+      z: parseNumero(fila[3]),
+      sum: parseNumero(fila[4]),
+    });
+  }
+  return perfil;
+}
+
 function parseResumen(wb: XLSX.WorkBook): Omit<VibracionCuerpoCompletoXlsxDatos, 'serieTemporal'> {
   const ws = wb.Sheets['Resumen'];
   if (!ws) throw new Error('No se encontró la hoja "Resumen" en el Excel.');
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
+  const perfilMagnitudes = parsePerfilMagnitudes(filas);
 
   let horaInicio: string | null = null;
   let duracionMin: number | null = null;
@@ -144,7 +190,12 @@ function parseResumen(wb: XLSX.WorkBook): Omit<VibracionCuerpoCompletoXlsxDatos,
     aeqV,
     vdv,
     mtvv,
+    perfilMagnitudes,
   };
+}
+
+function buscarIndiceColumna(encabezado: unknown[], clave: string): number {
+  return encabezado.findIndex((h) => normalizarClave(extraerTexto(h)) === clave);
 }
 
 function parseHistoriaDelTiempo(wb: XLSX.WorkBook): PuntoSerieTemporalVibracion[] {
@@ -156,8 +207,13 @@ function parseHistoriaDelTiempo(wb: XLSX.WorkBook): PuntoSerieTemporalVibracion[
 
   const encabezado = filas[0];
   if (!Array.isArray(encabezado)) return [];
-  const idxSumRms = encabezado.findIndex((h) => normalizarClave(extraerTexto(h)) === 'sumrms');
+  const idxSumRms = buscarIndiceColumna(encabezado, 'sumrms');
   if (idxSumRms < 0) return [];
+  const idxXRms = buscarIndiceColumna(encabezado, 'xrms');
+  const idxYRms = buscarIndiceColumna(encabezado, 'yrms');
+  const idxZRms = buscarIndiceColumna(encabezado, 'zrms');
+  const idxFecha = buscarIndiceColumna(encabezado, 'fecha');
+  const idxHora = buscarIndiceColumna(encabezado, 'hora');
 
   const serie: PuntoSerieTemporalVibracion[] = [];
   let fechaBase: number | null = null;
@@ -166,11 +222,11 @@ function parseHistoriaDelTiempo(wb: XLSX.WorkBook): PuntoSerieTemporalVibracion[
     const fila = filas[i];
     if (!Array.isArray(fila) || fila.length <= idxSumRms) continue;
 
-    const nivel = parseNumero(fila[idxSumRms]);
-    if (nivel === null) continue;
+    const sum = parseNumero(fila[idxSumRms]);
+    if (sum === null) continue;
 
     let fecha: Date | null = null;
-    const rawFecha = fila[1] ?? fila[0];
+    const rawFecha = (idxHora >= 0 ? fila[idxHora] : undefined) ?? (idxFecha >= 0 ? fila[idxFecha] : undefined);
     if (rawFecha instanceof Date) {
       fecha = rawFecha;
     } else if (typeof rawFecha === 'string') {
@@ -183,7 +239,13 @@ function parseHistoriaDelTiempo(wb: XLSX.WorkBook): PuntoSerieTemporalVibracion[
     if (fechaBase === null) fechaBase = ts;
 
     const minuto = Math.round(((ts - fechaBase) / 60000) * 100) / 100;
-    serie.push({ minuto, nivel: Math.round(nivel * 1000) / 1000 });
+    serie.push({
+      minuto,
+      sum: Math.round(sum * 1000) / 1000,
+      x: idxXRms >= 0 ? parseNumero(fila[idxXRms]) : null,
+      y: idxYRms >= 0 ? parseNumero(fila[idxYRms]) : null,
+      z: idxZRms >= 0 ? parseNumero(fila[idxZRms]) : null,
+    });
   }
 
   return serie;
@@ -197,8 +259,11 @@ export function parsearXlsxVibracionCuerpoCompleto(
   const resumen = parseResumen(wb);
   const serieTemporal = parseHistoriaDelTiempo(wb);
 
+  const { perfilMagnitudes, ...resumenEscalar } = resumen;
   const tieneAlgunDato =
-    Object.values(resumen).some((v) => v !== null) || serieTemporal.length > 0;
+    Object.values(resumenEscalar).some((v) => v !== null) ||
+    serieTemporal.length > 0 ||
+    perfilMagnitudes.length > 0;
 
   if (!tieneAlgunDato) {
     throw new Error('No se reconocieron datos de vibración en el archivo Excel.');

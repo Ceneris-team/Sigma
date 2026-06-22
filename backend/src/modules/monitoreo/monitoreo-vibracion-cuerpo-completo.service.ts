@@ -25,7 +25,7 @@ import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibr
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
+import { generarGraficaExposicionSvg, generarGraficaPerfilMagnitudesSvg } from './grafica-exposicion.util';
 
 const AGENTE_VIBRACION = 'Vibración Cuerpo Completo';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -356,17 +356,36 @@ export class MonitoreoVibracionCuerpoCompletoService {
 
     const incluir = datosAgente['incluirGraficaPdf'] === true;
 
-    const puntos = serie
+    const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+
+    const puntosConEtiqueta = serie
       .filter(
-        (p: unknown): p is { minuto: number; nivel: number } =>
+        (p: unknown): p is { minuto: number; sum: number; etiqueta: string } =>
           typeof p === 'object' &&
           p !== null &&
           typeof (p as Record<string, unknown>).minuto === 'number' &&
-          typeof (p as Record<string, unknown>).nivel === 'number',
+          typeof (p as Record<string, unknown>).sum === 'number' &&
+          typeof (p as Record<string, unknown>).etiqueta === 'string',
       )
-      .map((p) => ({ minuto: p.minuto, nivel: p.nivel }));
+      .map((p) => ({
+        etiqueta: p.etiqueta,
+        x: numOrNull((p as unknown as Record<string, unknown>).x),
+        y: numOrNull((p as unknown as Record<string, unknown>).y),
+        z: numOrNull((p as unknown as Record<string, unknown>).z),
+        sum: p.sum,
+      }));
 
-    if (puntos.length < 2) return;
+    const puntos = serie
+      .filter(
+        (p: unknown): p is { minuto: number; sum: number } =>
+          typeof p === 'object' &&
+          p !== null &&
+          typeof (p as Record<string, unknown>).minuto === 'number' &&
+          typeof (p as Record<string, unknown>).sum === 'number',
+      )
+      .map((p) => ({ minuto: p.minuto, nivel: p.sum }));
+
+    if (puntosConEtiqueta.length < 2 && puntos.length < 2) return;
 
     const [existente] = await this.db
       .select({ id: fichaArchivosEquipo.id })
@@ -381,13 +400,20 @@ export class MonitoreoVibracionCuerpoCompletoService {
 
     const archivoId = existente?.id ?? crypto.randomUUID();
 
-    const graficaUrl = generarGraficaExposicionSvg(
-      puntos,
-      limitePermisible,
-      archivoId,
-      'm/s²',
-      { min: valorMin, max: valorMax, pico: valorPico, twa: valorTwa },
-    );
+    // Cuando el archivo no trae serie minuto a minuto, el formulario envía
+    // como respaldo el "perfil de magnitudes" (aRMS, MTVV, aPEAK...) con un
+    // eje categórico en vez de tiempo: se grafica con un trazado dedicado
+    // (líneas x/y/z/Sum + leyenda) en vez del gráfico de tiempo genérico.
+    const graficaUrl =
+      puntosConEtiqueta.length >= 2
+        ? generarGraficaPerfilMagnitudesSvg(puntosConEtiqueta, archivoId, 'm/s²')
+        : generarGraficaExposicionSvg(
+            puntos,
+            limitePermisible,
+            archivoId,
+            'm/s²',
+            { min: valorMin, max: valorMax, pico: valorPico, twa: valorTwa },
+          );
 
     if (existente) {
       await this.db
