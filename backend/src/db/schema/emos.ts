@@ -79,7 +79,7 @@ export const emos = pgTable("emos", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("idx_emos_personal").using("btree", table.personalId.asc().nullsLast().op("bool_ops"), table.vigente.asc().nullsLast().op("bool_ops")),
+	index("idx_emos_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.vigente.asc().nullsLast().op("bool_ops")),
 	index("idx_emos_vencimiento").using("btree", table.fechaVencimiento.asc().nullsLast().op("date_ops")).where(sql`(estado_emo <> 'vencido'::estado_emo)`),
 	foreignKey({
 		columns: [table.personalId],

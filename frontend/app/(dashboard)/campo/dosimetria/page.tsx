@@ -1,16 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
-  IconUpload,
   IconX,
 } from '@tabler/icons-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -140,7 +139,12 @@ function DosimetriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
@@ -180,6 +184,8 @@ function DosimetriaForm() {
   const [lpAeqT, setLpAeqT] = useState('');
   const [errorArchivoEquipo, setErrorArchivoEquipo] = useState('');
   const [mensajeArchivoEquipo, setMensajeArchivoEquipo] = useState('');
+  const [avisoGraficoEquipo, setAvisoGraficoEquipo] = useState('');
+  const [analisisRefreshSignal, setAnalisisRefreshSignal] = useState(0);
   const [ubicacion, setUbicacion] = useState('');
   const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
     Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
@@ -335,7 +341,7 @@ function DosimetriaForm() {
     setErrorCalibrador('');
   }, []);
 
-  const cargarArchivoEquipo = useCallback((file: File | undefined | null) => {
+  const cargarArchivoEquipo = (file: File | undefined | null) => {
     if (!file) return;
     setErrorArchivoEquipo('');
     setMensajeArchivoEquipo('');
@@ -344,12 +350,15 @@ function DosimetriaForm() {
       if (typeof reader.result !== 'string') return;
       try {
         const datos = parsearCsvDosimetro(reader.result);
-        if (datos.serialNumber && serieDosimetro && datos.serialNumber !== serieDosimetro) {
-          setErrorArchivoEquipo(
-            `El N° de serie del archivo (${datos.serialNumber}) no coincide con el dosímetro seleccionado (${serieDosimetro}).`,
-          );
-          return;
-        }
+        // Validación de N° de serie deshabilitada temporalmente: aún no se
+        // cuenta con equipos de prueba cuyo serial coincida exactamente con
+        // el dosímetro seleccionado. Se deja la comparación lista (solo como
+        // aviso informativo, sin bloquear la carga) para reactivarla cuando
+        // se tenga la data real del equipo.
+        const avisoSerieNoCoincide =
+          datos.serialNumber && serieDosimetro && datos.serialNumber !== serieDosimetro
+            ? `Aviso: el N° de serie del archivo (${datos.serialNumber}) no coincide con el dosímetro seleccionado (${serieDosimetro}). Se cargaron los datos igualmente.`
+            : '';
         if (datos.respuesta) setRespuesta(datos.respuesta);
         if (datos.tasaCambio) setTasaCambio(datos.tasaCambio);
         if (datos.ponderacion) setPonderacion(datos.ponderacion);
@@ -363,17 +372,20 @@ function DosimetriaForm() {
         if (datos.twa12DbA) setTwa12DbA(datos.twa12DbA);
         if (datos.lpAeqT) setLpAeqT(datos.lpAeqT);
         if (datos.dosisPorcentaje) setDosisPorcentaje(datos.dosisPorcentaje);
-        setMensajeArchivoEquipo('Datos del dosímetro cargados. Revise los campos antes de guardar.');
+        setMensajeArchivoEquipo(
+          avisoSerieNoCoincide || 'Datos del dosímetro cargados. Revise los campos antes de guardar.',
+        );
       } catch (e) {
         setErrorArchivoEquipo(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
       }
     };
     reader.readAsText(file);
-  }, [serieDosimetro]);
+    void subirArchivoParaGrafico(file);
+  };
 
   const buildPayload = (accion: 'borrador' | 'generar') => ({
     accion,
-    fichaId,
+    fichaId: fichaIdRef.current,
     codigoCadena,
     proyectoId,
     personalId: personalId || undefined,
@@ -433,6 +445,64 @@ function DosimetriaForm() {
       serieCalibrador,
     },
   });
+
+  /**
+   * Guarda la ficha como borrador y devuelve su id. Usado por los paneles de
+   * "Análisis gráfico (CSV)" y "Evidencia visual" para poder subir archivos
+   * antes de que el usuario haya pulsado "Guardar borrador" manualmente.
+   */
+  const guardarFichaBorrador = async (): Promise<string | null> => {
+    if (fichaIdRef.current) return fichaIdRef.current;
+    if (!apiOnline) {
+      setError('Debe estar en línea para generar el gráfico o subir evidencia visual.');
+      return null;
+    }
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>('/monitoreo/fichas/dosimetria', {
+        method: 'POST',
+        body: buildPayload('borrador'),
+      });
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      return res.fichaId;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      return null;
+    }
+  };
+
+  /**
+   * Sube el mismo CSV importado al backend (ficha_archivos_equipo) para que
+   * se genere automáticamente el gráfico de "Análisis gráfico (CSV)" y quede
+   * disponible para incluirse en el PDF exportado. No bloquea el llenado de
+   * campos del formulario (eso ya ocurrió vía el parser del cliente).
+   */
+  const subirArchivoParaGrafico = async (file: File) => {
+    setAvisoGraficoEquipo('');
+    try {
+      const id = await guardarFichaBorrador();
+      if (!id) {
+        setAvisoGraficoEquipo(
+          'Complete proyecto, equipo y trabajador, y guarde la ficha para generar el gráfico del CSV.',
+        );
+        return;
+      }
+      const form = new FormData();
+      form.append('archivo', file);
+      const resultado = await apiFetch<{ extraccionOk: boolean; mensaje?: string }>(
+        `/monitoreo/fichas/${id}/archivos-equipo`,
+        { method: 'POST', body: form, isFormData: true },
+      );
+      setAnalisisRefreshSignal((n) => n + 1);
+      setAvisoGraficoEquipo(
+        resultado.extraccionOk
+          ? 'Gráfico generado — disponible en "Análisis gráfico (CSV)" más abajo.'
+          : (resultado.mensaje ?? 'Archivo cargado; revise "Análisis gráfico (CSV)" para más detalle.'),
+      );
+    } catch (e) {
+      setAvisoGraficoEquipo(getErrorMessage(e, 'No se pudo generar el gráfico a partir del CSV.'));
+    }
+  };
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
@@ -668,28 +738,27 @@ function DosimetriaForm() {
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
-          <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-600 dark:text-cyan-400 cursor-pointer hover:underline">
-            <IconUpload size={14} />
-            Cargar desde archivo del equipo (.csv)
-            <input
-              type="file"
-              accept=".csv,.txt"
-              className="hidden"
-              onChange={(e) => {
-                cargarArchivoEquipo(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Cargar datos de equipo (CSV del datalogger de dosimetría)
           </label>
+          <input
+            type="file"
+            accept=".csv,.txt"
+            onChange={(e) => {
+              cargarArchivoEquipo(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+          />
+          {errorArchivoEquipo && (
+            <p className="text-[10px] text-red-600 dark:text-red-400">{errorArchivoEquipo}</p>
+          )}
+          {mensajeArchivoEquipo && (
+            <p className="text-[10px] text-green-600 dark:text-green-400">{mensajeArchivoEquipo}</p>
+          )}
         </div>
-        {errorArchivoEquipo && (
-          <p className="text-[11px] text-red-600 dark:text-red-400">{errorArchivoEquipo}</p>
-        )}
-        {mensajeArchivoEquipo && (
-          <p className="text-[11px] text-green-600 dark:text-green-400">{mensajeArchivoEquipo}</p>
-        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
@@ -896,9 +965,13 @@ function DosimetriaForm() {
         </p>
       </section>
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+      {avisoGraficoEquipo && (
+        <p className="text-[11px] text-[#185FA5] -mt-2">{avisoGraficoEquipo}</p>
+      )}
 
-      <EvidenciaVisualPanel fichaId={fichaId} />
+      <AnalisisGraficoCsvPanel fichaId={fichaId} refreshSignal={analisisRefreshSignal} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

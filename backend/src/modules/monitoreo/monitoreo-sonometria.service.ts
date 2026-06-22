@@ -7,7 +7,10 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  fichaArchivosEquipo,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import {
   agentesMonitoreo,
   proyectos,
@@ -22,6 +25,7 @@ import { usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 
 const AGENTE_SONOMETRIA = 'Sonometría';
 const EMPRESA_SONOMETRIA = 'San Martin Contratistas Generales';
@@ -302,10 +306,110 @@ export class MonitoreoSonometriaService {
       fichaId = nueva.id;
     }
 
+    if (!fichaId || !dto.equipoId) {
+      return { fichaId, codigoCadena, siguientePaso: estricto ? 'firmas' : 'borrador' };
+    }
+
+    await this.sincronizarGraficaSerieTemporal(
+      fichaId,
+      dto.equipoId,
+      datosAgente,
+      dto.valorMin ?? null,
+      dto.valorMax ?? null,
+      dto.valorPico ?? null,
+      dto.valorTwa ?? null,
+      limiteNum ?? null,
+      usuarioId ?? null,
+    );
+
     return {
       fichaId,
       codigoCadena,
       siguientePaso: estricto ? 'firmas' : 'borrador',
     };
+  }
+
+  private async sincronizarGraficaSerieTemporal(
+    fichaId: string,
+    equipoId: string,
+    datosAgente: Record<string, unknown>,
+    valorMin: number | null,
+    valorMax: number | null,
+    valorPico: number | null,
+    valorTwa: number | null,
+    limitePermisible: number | null,
+    usuarioId: string | null,
+  ) {
+    const serie = datosAgente['serieTemporal'];
+    if (!Array.isArray(serie) || serie.length < 2) return;
+
+    const incluir = datosAgente['incluirGraficaPdf'] === true;
+
+    const puntos = serie
+      .filter(
+        (p: unknown): p is { minuto: number; nivel: number } =>
+          typeof p === 'object' &&
+          p !== null &&
+          typeof (p as Record<string, unknown>).minuto === 'number' &&
+          typeof (p as Record<string, unknown>).nivel === 'number',
+      )
+      .map((p) => ({ minuto: p.minuto, nivel: p.nivel }));
+
+    if (puntos.length < 2) return;
+
+    const [existente] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(
+        and(
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+          eq(fichaArchivosEquipo.archivoNombre, '_serie_xlsx_import'),
+        ),
+      )
+      .limit(1);
+
+    const archivoId = existente?.id ?? crypto.randomUUID();
+
+    const graficaUrl = generarGraficaExposicionSvg(
+      puntos,
+      limitePermisible,
+      archivoId,
+      'dB(A)',
+      { min: valorMin, max: valorMax, pico: valorPico, twa: valorTwa },
+    );
+
+    if (existente) {
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({
+          extraccionOk: true,
+          valorMinExtraido: valorMin?.toString() ?? null,
+          valorMaxExtraido: valorMax?.toString() ?? null,
+          valorTwaExtraido: valorTwa?.toString() ?? null,
+          graficaUrl,
+          incluirGraficaInforme: incluir,
+          alertaLimite: false,
+          errorExtraccion: null,
+        })
+        .where(eq(fichaArchivosEquipo.id, existente.id));
+    } else {
+      await this.db.insert(fichaArchivosEquipo).values({
+        id: archivoId,
+        fichaId,
+        equipoId,
+        archivoUrl: '_generado_desde_xlsx',
+        archivoNombre: '_serie_xlsx_import',
+        formato: 'xlsx',
+        extraccionOk: true,
+        valorMinExtraido: valorMin?.toString() ?? null,
+        valorMaxExtraido: valorMax?.toString() ?? null,
+        valorTwaExtraido: valorTwa?.toString() ?? null,
+        graficaUrl,
+        incluirGraficaInforme: incluir,
+        alertaLimite: false,
+        errorExtraccion: null,
+        subidoPor: usuarioId,
+      });
+    }
   }
 }

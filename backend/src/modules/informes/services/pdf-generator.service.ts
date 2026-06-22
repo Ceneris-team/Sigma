@@ -61,6 +61,7 @@ export interface FirmaInformeData {
   fechaCampo: string;
   nombreEvaluado: string | null;
   dniEvaluado: string | null;
+  tipoDisergonomico?: 'pantallas' | null;
 }
 
 export interface InformePayload {
@@ -523,6 +524,8 @@ export class PdfGeneratorService {
     for (const [, grupo] of porFicha) {
       const ref = grupo[0];
       const trabajador = grupo.find((g) => g.rolFirmante === 'trabajador_evaluado');
+      const monitorista = grupo.find((g) => g.rolFirmante === 'monitorista');
+      const cliente = grupo.find((g) => g.rolFirmante === 'cliente');
       const soma = grupo.find((g) => g.rolFirmante === 'soma');
       const blockH = 130;
 
@@ -536,14 +539,23 @@ export class PdfGeneratorService {
       );
       y += 14;
 
-      const colW = (USABLE_W - 12) / 2;
-      const roles = [
-        { label: 'Trabajador evaluado', data: trabajador },
-        { label: 'Responsable SOMA', data: soma },
-      ];
+      const esPantallas = grupo.some((g) => g.tipoDisergonomico === 'pantallas');
+      const roles: Array<{ label: string; data: FirmaInformeData | undefined }> = [];
+      if (trabajador) roles.push({ label: 'Colaborador', data: trabajador });
+      if (monitorista) roles.push({ label: esPantallas ? 'Proyectista' : 'Monitorista', data: monitorista });
+      if (cliente) roles.push({ label: esPantallas ? 'Cliente' : 'Jefe SSOMAC / Supervisor', data: cliente });
+      if (soma) roles.push({ label: 'Responsable SOMA', data: soma });
+      if (roles.length === 0) {
+        roles.push({ label: 'Trabajador evaluado', data: trabajador });
+        roles.push({ label: 'Responsable SOMA', data: soma });
+      }
+
+      const colCount = Math.min(roles.length, 3);
+      const gapW = 6;
+      const colW = (USABLE_W - gapW * (colCount - 1)) / colCount;
 
       roles.forEach((rol, i) => {
-        const x = PAGE.margin + i * (colW + 12);
+        const x = PAGE.margin + i * (colW + gapW);
         doc.roundedRect(x, y, colW, blockH - 18, 3).stroke(COLORS.grayLight);
         doc.fillColor(COLORS.navy).fontSize(8).font('Helvetica-Bold');
         doc.text(rol.label, x + 8, y + 8, { width: colW - 16 });

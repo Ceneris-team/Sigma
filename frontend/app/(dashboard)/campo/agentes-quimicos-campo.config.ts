@@ -11,6 +11,8 @@ export interface AgentesQuimicosCampoConfig {
   agenteEvaluadoCorto?: string;
   /** Flujo de evaluación por defecto (L/min) */
   defaultFlujo?: string;
+  /** Tiempo de exposición por defecto (por defecto "12h") */
+  defaultTiempoExposicion?: string;
   /** Etiqueta de la columna de descripción en la tabla de tareas (por defecto "Descripción") */
   columnaTareaLabel?: string;
   /** Muestra una columna adicional de texto libre "Fuentes" en la tabla de tareas */
@@ -20,12 +22,15 @@ export interface AgentesQuimicosCampoConfig {
 export const CONFIG_SILICE: AgentesQuimicosCampoConfig = {
   agenteNombre: 'Sílice',
   titulo: 'Agentes Químicos — Sílice',
-  defaultLmp: '0.025',
+  defaultLmp: '',
   prefillEndpoint: '/monitoreo/silice/prefill',
   saveEndpoint: '/monitoreo/fichas/silice',
   informesAgenteLabel: 'Sílice',
   variant: 'standard',
   requiereLmp: true,
+  defaultFlujo: '',
+  defaultTiempoExposicion: '',
+  columnaTareaLabel: 'Tareas',
 };
 
 export const CONFIG_PARTICULAS_INHALABLES: AgentesQuimicosCampoConfig = {
@@ -64,4 +69,5 @@ export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {
   informesAgenteLabel: 'Humos Metálicos',
   variant: 'humos_metalicos',
   requiereLmp: false,
+  columnaTareaLabel: 'Tarea',
 };

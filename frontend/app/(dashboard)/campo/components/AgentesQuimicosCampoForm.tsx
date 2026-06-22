@@ -161,7 +161,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
 
   const [lmp, setLmp] = useState(config.defaultLmp);
   const [flujoEvaluacion, setFlujoEvaluacion] = useState(config.defaultFlujo ?? '2.5');
-  const [tiempoExposicion, setTiempoExposicion] = useState('12h');
+  const [tiempoExposicion, setTiempoExposicion] = useState(config.defaultTiempoExposicion ?? '12h');
   const [cassettes, setCassettes] = useState<CassetteRow[]>(() => filasCassetteVacias());
   const [flujoPre1, setFlujoPre1] = useState('');
   const [flujoPre2, setFlujoPre2] = useState('');

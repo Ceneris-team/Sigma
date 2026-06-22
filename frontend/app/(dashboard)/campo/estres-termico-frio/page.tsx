@@ -136,6 +136,13 @@ function EstresTermicoFrioForm() {
     catalogoTasa.find((c) => c.id === tasaMetabolicaId)?.valor ?? '',
   );
 
+  // La tasa metabólica del equipo utilizado y la de cada actividad son el mismo dato:
+  // al elegirla arriba, se replica en todas las filas de la tabla de resultados.
+  const cambiarTasaMetabolica = (id: string | null) => {
+    setTasaMetabolicaId(id);
+    setMediciones((prev) => prev.map((r) => ({ ...r, tasaMetabolicaId: id })));
+  };
+
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
     setNombre('');
@@ -503,7 +510,7 @@ function EstresTermicoFrioForm() {
           <Label>Tasa Metabólica (W.m-2) — Tabla N° 06</Label>
           <select
             value={tasaMetabolicaId ?? ''}
-            onChange={(e) => setTasaMetabolicaId(e.target.value || null)}
+            onChange={(e) => cambiarTasaMetabolica(e.target.value || null)}
             className={selectCls}
           >
             <option value="">Seleccionar tasa metabólica...</option>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -43,6 +43,13 @@ interface SerieArchivoEquipo {
 interface AnalisisGraficoCsvPanelProps {
   /** Ficha ya guardada. Si es `undefined`, el panel queda deshabilitado. */
   fichaId: string | undefined;
+  /**
+   * Cambiar este valor (p. ej. incrementando un contador) fuerza una
+   * recarga de la lista de archivos — útil cuando el propio formulario
+   * sube un archivo de equipo (p. ej. import de CSV de COV/Gases) y se
+   * necesita que el gráfico recién generado aparezca sin recargar la página.
+   */
+  refreshSignal?: number;
 }
 
 function construirHistograma(serie: PuntoExposicion[], buckets = 8): { rango: string; cantidad: number }[] {
@@ -70,7 +77,7 @@ function construirHistograma(serie: PuntoExposicion[], buckets = 8): { rango: st
  * modifica el flujo de importación ni los cálculos ya guardados en la
  * ficha: es exclusivamente una capa de visualización opcional.
  */
-export function AnalisisGraficoCsvPanel({ fichaId }: AnalisisGraficoCsvPanelProps) {
+export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraficoCsvPanelProps) {
   const [archivos, setArchivos] = useState<ArchivoEquipoResumen[]>([]);
   const [archivoId, setArchivoId] = useState('');
   const [serie, setSerie] = useState<SerieArchivoEquipo | null>(null);
@@ -79,13 +86,20 @@ export function AnalisisGraficoCsvPanel({ fichaId }: AnalisisGraficoCsvPanelProp
   const [guardandoToggle, setGuardandoToggle] = useState(false);
   const [error, setError] = useState('');
 
-  const cargarLista = useCallback(async (id: string) => {
+  const cargarLista = useCallback(async (id: string, forzarUltimo: boolean) => {
     setCargandoLista(true);
     try {
       const lista = await apiFetch<ArchivoEquipoResumen[]>(`/monitoreo/fichas/${id}/archivos-equipo`);
       const procesados = lista.filter((a) => a.extraccionOk);
       setArchivos(procesados);
-      if (procesados.length > 0) setArchivoId((prev) => prev || procesados[0].id);
+      if (procesados.length > 0) {
+        if (forzarUltimo) {
+          setArchivoId(procesados[0].id);
+          setSerie(null);
+        } else {
+          setArchivoId((prev) => prev || procesados[0].id);
+        }
+      }
     } catch {
       // si la ficha aún no tiene archivos, se deja la lista vacía
     } finally {
@@ -93,10 +107,15 @@ export function AnalisisGraficoCsvPanel({ fichaId }: AnalisisGraficoCsvPanelProp
     }
   }, []);
 
+  const refreshSignalPrevRef = useRef(refreshSignal);
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (fichaId) void cargarLista(fichaId);
-  }, [fichaId, cargarLista]);
+    if (!fichaId) return;
+    const forzarUltimo = refreshSignal !== undefined && refreshSignal !== refreshSignalPrevRef.current;
+    refreshSignalPrevRef.current = refreshSignal;
+     
+    void cargarLista(fichaId, forzarUltimo);
+  }, [fichaId, cargarLista, refreshSignal]);
 
   const generarAnalisis = useCallback(async () => {
     if (!fichaId || !archivoId) return;

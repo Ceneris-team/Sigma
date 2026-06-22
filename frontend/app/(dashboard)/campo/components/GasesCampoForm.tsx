@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
@@ -99,7 +99,12 @@ export function GasesCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
@@ -153,6 +158,11 @@ export function GasesCampoForm() {
   const [archivoGasesNombre, setArchivoGasesNombre] = useState('');
   const [cargandoArchivoGases, setCargandoArchivoGases] = useState(false);
   const [errorArchivoGases, setErrorArchivoGases] = useState('');
+
+  // Fuerza la recarga de AnalisisGraficoCsvPanel cuando se sube un archivo
+  // de equipo desde este formulario (import de CSV de COV/Gases).
+  const [analisisRefreshSignal, setAnalisisRefreshSignal] = useState(0);
+  const [avisoGraficoEquipo, setAvisoGraficoEquipo] = useState('');
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -280,6 +290,40 @@ export function GasesCampoForm() {
     setFilaTareas((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
+  /**
+   * Sube el mismo CSV importado al backend (ficha_archivos_equipo) para que
+   * se genere automáticamente el gráfico de "Análisis gráfico (CSV)" y quede
+   * disponible para incluirse en el PDF exportado. No bloquea el llenado de
+   * campos del formulario (eso ya ocurrió vía el parser del cliente); si
+   * falla, solo se muestra un aviso aparte.
+   */
+  const subirArchivoParaGrafico = async (file: File) => {
+    setAvisoGraficoEquipo('');
+    try {
+      const id = fichaId ?? (await guardarFichaBorrador());
+      if (!id) {
+        setAvisoGraficoEquipo(
+          'Complete proyecto, equipo y trabajador, y guarde la ficha para generar el gráfico del CSV.',
+        );
+        return;
+      }
+      const form = new FormData();
+      form.append('archivo', file);
+      const resultado = await apiFetch<{ extraccionOk: boolean; mensaje?: string }>(
+        `/monitoreo/fichas/${id}/archivos-equipo`,
+        { method: 'POST', body: form, isFormData: true },
+      );
+      setAnalisisRefreshSignal((n) => n + 1);
+      setAvisoGraficoEquipo(
+        resultado.extraccionOk
+          ? 'Gráfico generado — disponible en "Análisis gráfico (CSV)" más abajo.'
+          : (resultado.mensaje ?? 'Archivo cargado; revise "Análisis gráfico (CSV)" para más detalle.'),
+      );
+    } catch (e) {
+      setAvisoGraficoEquipo(getErrorMessage(e, 'No se pudo generar el gráfico a partir del CSV.'));
+    }
+  };
+
   const cargarDatosEquipoCov = async (file: File) => {
     setErrorArchivoCov('');
     setCargandoArchivoCov(true);
@@ -300,6 +344,7 @@ export function GasesCampoForm() {
       if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
       if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
       setArchivoCovNombre(file.name);
+      void subirArchivoParaGrafico(file);
     } catch (e) {
       setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
@@ -323,6 +368,7 @@ export function GasesCampoForm() {
       if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
       if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
       setArchivoGasesNombre(file.name);
+      void subirArchivoParaGrafico(file);
     } catch (e) {
       setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
@@ -332,7 +378,7 @@ export function GasesCampoForm() {
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,
-    fichaId,
+    fichaId: fichaIdRef.current,
     codigoCadena,
     proyectoId,
     personalId: personalId || undefined,
@@ -405,6 +451,7 @@ export function GasesCampoForm() {
   };
 
   const guardarFichaBorrador = async (): Promise<string | null> => {
+    if (fichaIdRef.current) return fichaIdRef.current;
     const validacion = validarAntesDeGuardar('borrador');
     if (validacion) {
       setError(validacion);
@@ -623,6 +670,7 @@ export function GasesCampoForm() {
               </p>
             )}
             {errorArchivoCov && <p className="text-[10px] text-red-600">{errorArchivoCov}</p>}
+            {avisoGraficoEquipo && <p className="text-[10px] text-[#185FA5]">{avisoGraficoEquipo}</p>}
           </div>
         )}
         {!esCov && (
@@ -649,6 +697,7 @@ export function GasesCampoForm() {
               </p>
             )}
             {errorArchivoGases && <p className="text-[10px] text-red-600">{errorArchivoGases}</p>}
+            {avisoGraficoEquipo && <p className="text-[10px] text-[#185FA5]">{avisoGraficoEquipo}</p>}
           </div>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -835,7 +884,7 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+      <AnalisisGraficoCsvPanel fichaId={fichaId} refreshSignal={analisisRefreshSignal} />
 
       <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 

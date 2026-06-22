@@ -143,7 +143,7 @@ export const sesiones = pgTable("sesiones", {
 	cerradaEn: timestamp("cerrada_en", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("idx_sesiones_expira").using("btree", table.expiraEn.asc().nullsLast().op("timestamptz_ops")).where(sql`(activa = true)`),
-	index("idx_sesiones_usuario").using("btree", table.usuarioId.asc().nullsLast().op("bool_ops"), table.activa.asc().nullsLast().op("bool_ops")),
+	index("idx_sesiones_usuario").using("btree", table.usuarioId.asc().nullsLast().op("uuid_ops"), table.activa.asc().nullsLast().op("bool_ops")),
 	foreignKey({
 		columns: [table.usuarioId],
 		foreignColumns: [usuarios.id],

@@ -43,11 +43,14 @@ export class MonitoreoDisergonomicosService {
   async generarCodigoEvaluacion(
     proyectoId: string,
     agenteId: string,
+    tipoDisergonomico: 'general' | 'pantallas' = 'general',
   ): Promise<{ codigoCadena: string }> {
+    const subtipo = tipoDisergonomico === 'pantallas' ? 'PVD' : '';
     const codigoCadena = await this.codigosFichaService.generarCodigo(
       proyectoId,
       agenteId,
       AGENTE_DISERGONOMICOS,
+      subtipo,
     );
     return { codigoCadena };
   }
@@ -221,13 +224,17 @@ export class MonitoreoDisergonomicosService {
 
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
 
+    const datos = (dto.datosAgente ?? {}) as Record<string, unknown>;
+    const tipoDisergonomico: 'general' | 'pantallas' =
+      datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' : 'general';
+
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
+      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId, tipoDisergonomico))
         .codigoCadena;
     if (codigoCadena.length > 30) {
       codigoCadena = (
-        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
+        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId, tipoDisergonomico)
       ).codigoCadena;
     }
 

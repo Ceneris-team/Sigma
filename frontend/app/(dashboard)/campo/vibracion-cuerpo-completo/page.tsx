@@ -1,23 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
+  IconPhoto,
+  IconTrash,
   IconX,
 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
-import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvVibracionCuerpoCompleto } from '../vibracion-cuerpo-completo-data.parser';
+import {
+  parsearXlsxVibracionCuerpoCompleto,
+  type PuntoPerfilMagnitud,
+  type PuntoSerieTemporalVibracion,
+} from '../vibracion-cuerpo-completo-xlsx.parser';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -156,7 +173,12 @@ function VibracionCuerpoCompletoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
@@ -205,6 +227,101 @@ function VibracionCuerpoCompletoForm() {
   const [archivoHvmNombre, setArchivoHvmNombre] = useState('');
   const [cargandoArchivoHvm, setCargandoArchivoHvm] = useState(false);
   const [errorArchivoHvm, setErrorArchivoHvm] = useState('');
+  const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporalVibracion[]>([]);
+  const [perfilMagnitudes, setPerfilMagnitudes] = useState<PuntoPerfilMagnitud[]>([]);
+  const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
+  const [mostrarEjeX, setMostrarEjeX] = useState(false);
+  const [mostrarEjeY, setMostrarEjeY] = useState(false);
+  const [mostrarEjeZ, setMostrarEjeZ] = useState(false);
+
+  // --- Prueba de evidencia de software de Blaze ---
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  interface ImagenLocal { id: string; file: File; previewUrl: string }
+  interface FotoServidor { id: string; fotoUrl: string; fotoNombre: string | null; orden: number; createdAt: string }
+  const [imagenesLocales, setImagenesLocales] = useState<ImagenLocal[]>([]);
+  const [fotosServidor, setFotosServidor] = useState<FotoServidor[]>([]);
+  const [subiendoBlaze, setSubiendoBlaze] = useState(false);
+  const [errorBlaze, setErrorBlaze] = useState('');
+  const imagenesLocalesRef = useRef<ImagenLocal[]>([]);
+
+  const urlFoto = (path: string | null | undefined) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${API_URL}${path}`;
+  };
+
+  const agregarImagenesBlaze = (files: FileList) => {
+    const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setImagenesLocales((prev) => {
+      const next = [...prev, ...nuevas];
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarImagenLocal = (id: string) => {
+    setImagenesLocales((prev) => {
+      const img = prev.find((i) => i.id === id);
+      if (img) URL.revokeObjectURL(img.previewUrl);
+      const next = prev.filter((i) => i.id !== id);
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarFotoServidor = async (fotoId: string) => {
+    if (!fichaId) return;
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
+      setFotosServidor((prev) => prev.filter((f) => f.id !== fotoId));
+    } catch (e) {
+      setErrorBlaze(getErrorMessage(e, 'No se pudo eliminar la imagen.'));
+    }
+  };
+
+  const subirImagenesPendientes = async (id: string) => {
+    const pendientes = imagenesLocalesRef.current;
+    if (pendientes.length === 0) return;
+    for (const img of pendientes) {
+      const form = new FormData();
+      form.append('foto', img.file);
+      await apiFetch(`/monitoreo/fichas/${id}/fotos`, {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+      URL.revokeObjectURL(img.previewUrl);
+    }
+    setImagenesLocales([]);
+    imagenesLocalesRef.current = [];
+    const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${id}/fotos`);
+    setFotosServidor(lista);
+  };
+
+  useEffect(() => {
+    if (!fichaId) return;
+    void (async () => {
+      try {
+        const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${fichaId}/fotos`);
+        setFotosServidor(lista);
+      } catch { /* ignore */ }
+      if (imagenesLocalesRef.current.length > 0) {
+        setSubiendoBlaze(true);
+        try {
+          await subirImagenesPendientes(fichaId);
+        } catch (e) {
+          setErrorBlaze(getErrorMessage(e, 'Error al subir imágenes pendientes.'));
+        } finally {
+          setSubiendoBlaze(false);
+        }
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichaId]);
 
   const horarioTrabajoCalculado = useMemo(
     () => `${horaInicio} - ${horaFin}`,
@@ -350,8 +467,35 @@ function VibracionCuerpoCompletoForm() {
     setErrorArchivoHvm('');
     setCargandoArchivoHvm(true);
     try {
-      const contenido = await file.text();
-      const datos = parsearCsvVibracionCuerpoCompleto(contenido);
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      let datos: {
+        horaInicio: string | null;
+        horaFin: string | null;
+        coefX: number | null;
+        coefY: number | null;
+        coefZ: number | null;
+        factorKX: number | null;
+        factorKY: number | null;
+        factorKZ: number | null;
+        aeqX: number | null;
+        aeqY: number | null;
+        aeqZ: number | null;
+        aeqV: number | null;
+        vdv: number | null;
+        mtvv: number | null;
+      };
+      if (ext === 'xlsx' || ext === 'xls') {
+        const buf = await file.arrayBuffer();
+        const datosXlsx = parsearXlsxVibracionCuerpoCompleto(buf);
+        datos = datosXlsx;
+        setSerieTemporal(datosXlsx.serieTemporal);
+        setPerfilMagnitudes(datosXlsx.perfilMagnitudes);
+      } else {
+        const contenido = await file.text();
+        datos = parsearCsvVibracionCuerpoCompleto(contenido);
+        setSerieTemporal([]);
+        setPerfilMagnitudes([]);
+      }
       if (datos.horaInicio) setHoraInicio(datos.horaInicio);
       if (datos.horaFin) setHoraFin(datos.horaFin);
       if (datos.coefX !== null) setCoefX(String(datos.coefX));
@@ -374,6 +518,31 @@ function VibracionCuerpoCompletoForm() {
     }
   };
 
+  const perfilMagnitudesMs2 = useMemo(
+    () => perfilMagnitudes.filter((p) => p.unidad === 'm/s²'),
+    [perfilMagnitudes],
+  );
+
+  // El backend solo genera/guarda la gráfica del PDF cuando recibe una serie
+  // con 2+ puntos. Si el archivo no trae serie minuto a minuto, se reusa la
+  // misma serie que se le muestra al usuario en el "Perfil de magnitudes"
+  // (índice de la métrica como eje, Sum/x/y/z como valores) para que el
+  // gráfico que ve en pantalla sea el mismo que se incluye en el PDF.
+  const serieTemporalParaPdf = useMemo(() => {
+    if (serieTemporal.length >= 2) return serieTemporal;
+    if (perfilMagnitudesMs2.length >= 2) {
+      return perfilMagnitudesMs2.map((p, i) => ({
+        minuto: i,
+        sum: p.sum ?? 0,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        etiqueta: p.metrica,
+      }));
+    }
+    return [];
+  }, [serieTemporal, perfilMagnitudesMs2]);
+
   const buildPayload = (accion: 'borrador' | 'firmas') => {
     const valorMin = parseNumero(resultados.aeqx);
     const valorMax = parseNumero(resultados.aeqv);
@@ -382,7 +551,7 @@ function VibracionCuerpoCompletoForm() {
 
     return {
       accion,
-      fichaId,
+      fichaId: fichaIdRef.current,
       codigoCadena,
       proyectoId,
       personalId: personalId || undefined,
@@ -474,6 +643,8 @@ function VibracionCuerpoCompletoForm() {
         descripcionAmbiente: descripcionAmbiente.trim() || undefined,
         observaciones: observaciones.trim() || undefined,
         serieVibrometro,
+        serieTemporal: serieTemporalParaPdf.length > 0 ? serieTemporalParaPdf : undefined,
+        incluirGraficaPdf,
       },
     };
   };
@@ -518,6 +689,9 @@ function VibracionCuerpoCompletoForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      if (imagenesLocalesRef.current.length > 0) {
+        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+      }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
@@ -525,6 +699,49 @@ function VibracionCuerpoCompletoForm() {
       setGuardando(false);
     }
   };
+
+  const duracionMedicionMin = useMemo(() => {
+    const [hi, mi] = horaInicio.split(':').map(Number);
+    const [hf, mf] = horaFin.split(':').map(Number);
+    if ([hi, mi, hf, mf].some((n) => !Number.isFinite(n))) return null;
+    const total = (hf * 60 + mf) - (hi * 60 + mi);
+    return total > 0 ? total : null;
+  }, [horaInicio, horaFin]);
+
+  const histogramaAgrupado = useMemo(() => {
+    if (serieTemporal.length === 0) return [];
+    const niveles = serieTemporal.map((p) => p.sum);
+    const min = Math.min(...niveles);
+    const max = Math.max(...niveles);
+    if (max === min) return [{ rango: min.toFixed(2), cantidad: niveles.length }];
+    const buckets = 8;
+    const ancho = (max - min) / buckets;
+    const conteos = new Array(buckets).fill(0);
+    for (const n of niveles) {
+      const idx = Math.min(buckets - 1, Math.floor((n - min) / ancho));
+      conteos[idx] += 1;
+    }
+    return conteos.map((cantidad: number, i: number) => ({
+      rango: `${(min + i * ancho).toFixed(2)}–${(min + (i + 1) * ancho).toFixed(2)}`,
+      cantidad,
+    }));
+  }, [serieTemporal]);
+
+  const barrasResumen = useMemo(() => {
+    const items: { nombre: string; valor: number }[] = [];
+    if (resultados.aeqx) items.push({ nombre: 'Aeq X', valor: Number(resultados.aeqx) });
+    if (resultados.aeqy) items.push({ nombre: 'Aeq Y', valor: Number(resultados.aeqy) });
+    if (resultados.aeqz) items.push({ nombre: 'Aeq Z', valor: Number(resultados.aeqz) });
+    if (resultados.aeqv) items.push({ nombre: 'Aeq V', valor: Number(resultados.aeqv) });
+    if (resultados.vdv) items.push({ nombre: 'VDV', valor: Number(resultados.vdv) });
+    if (resultados.mtvv) items.push({ nombre: 'MTVV', valor: Number(resultados.mtvv) });
+    return items.filter((i) => Number.isFinite(i.valor));
+  }, [resultados]);
+
+  const tieneEjesXyz = useMemo(
+    () => serieTemporal.some((p) => p.x !== null || p.y !== null || p.z !== null),
+    [serieTemporal],
+  );
 
   if (loading) {
     return (
@@ -699,11 +916,11 @@ function VibracionCuerpoCompletoForm() {
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Medición</h2>
         <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-            Cargar datos de equipo (CSV/resumen del medidor HVM)
+            Cargar datos de equipo (CSV/XLSX del medidor HVM)
           </label>
           <input
             type="file"
-            accept=".csv,.txt,.tsv"
+            accept=".csv,.txt,.tsv,.xlsx,.xls"
             disabled={cargandoArchivoHvm}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -718,6 +935,7 @@ function VibracionCuerpoCompletoForm() {
               ✓ Datos cargados desde {archivoHvmNombre}. Se completaron automáticamente la hora
               inicio/fin, coeficientes de frecuencia, factores K y resultados de medición; puede
               ajustarlos si lo necesita.
+              {serieTemporal.length > 0 && ' Se generó el análisis gráfico a partir del archivo.'}
             </p>
           )}
           {errorArchivoHvm && <p className="text-[10px] text-red-600">{errorArchivoHvm}</p>}
@@ -1111,9 +1329,267 @@ function VibracionCuerpoCompletoForm() {
         </p>
       </section>
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} />
+      {(serieTemporal.length > 0 || perfilMagnitudesMs2.length > 0) && (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
 
-      <EvidenciaVisualPanel fichaId={fichaId} />
+          {serieTemporal.length >= 2 ? (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Evolución temporal
+              </p>
+              {tieneEjesXyz && (
+                <div className="flex flex-wrap gap-3 mb-2 text-[10.5px] text-gray-600 dark:text-gray-300">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={mostrarEjeX} onChange={(e) => setMostrarEjeX(e.target.checked)} />
+                    Comparar eje X
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={mostrarEjeY} onChange={(e) => setMostrarEjeY(e.target.checked)} />
+                    Comparar eje Y
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={mostrarEjeZ} onChange={(e) => setMostrarEjeZ(e.target.checked)} />
+                    Comparar eje Z
+                  </label>
+                </div>
+              )}
+              <div className="h-[350px]">
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={serieTemporal}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="minuto"
+                      type="number"
+                      domain={['dataMin', 'dataMax']}
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'min', position: 'insideBottom' }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'm/s²', angle: -90, position: 'insideLeft' }}
+                      width={60}
+                    />
+                    <Tooltip formatter={(v) => `${v} m/s²`} labelFormatter={(m) => `Minuto ${m}`} />
+                    <Legend />
+                    {mostrarEjeX && (
+                      <Line type="monotone" dataKey="x" name="x" stroke="#e74c3c" strokeWidth={1.3} dot={false} connectNulls />
+                    )}
+                    {mostrarEjeY && (
+                      <Line type="monotone" dataKey="y" name="y" stroke="#2ecc71" strokeWidth={1.3} dot={false} connectNulls />
+                    )}
+                    {mostrarEjeZ && (
+                      <Line type="monotone" dataKey="z" name="z" stroke="#f39c12" strokeWidth={1.3} dot={false} connectNulls />
+                    )}
+                    <Line
+                      type="monotone"
+                      dataKey="sum"
+                      name="Sum"
+                      stroke="#185FA5"
+                      strokeWidth={2.6}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : perfilMagnitudesMs2.length > 0 ? (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Perfil de magnitudes por eje
+              </p>
+              <p className="text-[10px] text-amber-600 mb-1">
+                El archivo no exportó la serie minuto a minuto (&quot;Historia del tiempo&quot; trae
+                un solo registro). En su lugar se grafican las magnitudes en m/s² calculadas por el
+                equipo (aRMS, MTVV, aPEAK, aMIN, A(8)) para cada eje.
+              </p>
+              <div className="h-[350px]">
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={perfilMagnitudesMs2}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="metrica"
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'magnitud', position: 'insideBottom' }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'm/s²', angle: -90, position: 'insideLeft' }}
+                      width={60}
+                    />
+                    <Tooltip formatter={(v) => `${v} m/s²`} />
+                    <Legend />
+                    <Line type="monotone" dataKey="x" name="x" stroke="#e74c3c" strokeWidth={1.3} dot connectNulls />
+                    <Line type="monotone" dataKey="y" name="y" stroke="#2ecc71" strokeWidth={1.3} dot connectNulls />
+                    <Line type="monotone" dataKey="z" name="z" stroke="#f39c12" strokeWidth={1.3} dot connectNulls />
+                    <Line type="monotone" dataKey="sum" name="Sum" stroke="#185FA5" strokeWidth={2.6} dot connectNulls />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Evolución temporal
+              </p>
+              <p className="text-[10px] text-amber-600 mb-1">
+                El archivo solo registra un punto en &quot;Historia del tiempo&quot; (no exportó la
+                serie minuto a minuto); se muestra ubicado dentro de la ventana completa de la
+                medición.
+              </p>
+              <div className="h-[350px]">
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={serieTemporal}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="minuto"
+                      type="number"
+                      domain={[0, duracionMedicionMin ?? 'auto']}
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'min', position: 'insideBottom' }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'm/s²', angle: -90, position: 'insideLeft' }}
+                      width={60}
+                    />
+                    <Tooltip formatter={(v) => `${v} m/s²`} labelFormatter={(m) => `Minuto ${m}`} />
+                    <Legend />
+                    <Line type="monotone" dataKey="sum" name="Sum" stroke="#185FA5" strokeWidth={2.6} dot isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {barrasResumen.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Resumen vs. límite permisible
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={barrasResumen}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} />
+                    <Tooltip formatter={(v) => `${v} m/s²`} />
+                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {histogramaAgrupado.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Distribución de valores
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={histogramaAgrupado}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+            <input
+              type="checkbox"
+              checked={incluirGraficaPdf}
+              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-gray-300"
+            />
+            Incluir gráfico de evolución temporal en el PDF exportado
+          </label>
+        </section>
+      )}
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
+        <p className="text-[11px] text-gray-500">
+          Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
+          incluirán en el PDF exportado. Las imágenes se subirán al servidor
+          automáticamente al guardar la ficha.
+        </p>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Subir imagen(es)
+          </label>
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            disabled={subiendoBlaze}
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files && files.length > 0) agregarImagenesBlaze(files);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300 disabled:opacity-50"
+          />
+          {subiendoBlaze && (
+            <p className="text-[10px] text-gray-400">Subiendo imagen(es) al servidor…</p>
+          )}
+          {errorBlaze && <p className="text-[10px] text-red-600">{errorBlaze}</p>}
+        </div>
+        {(imagenesLocales.length > 0 || fotosServidor.length > 0) && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+            {fotosServidor.map((foto) => (
+              <div
+                key={foto.id}
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urlFoto(foto.fotoUrl)} alt={foto.fotoNombre ?? 'Evidencia'} className="w-full h-28 object-cover" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void eliminarFotoServidor(foto.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Eliminar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+            {imagenesLocales.map((img) => (
+              <div
+                key={img.id}
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
+                <span className="absolute bottom-0 left-0 right-0 bg-amber-500/80 text-white text-[9px] text-center py-0.5">
+                  Pendiente de subir
+                </span>
+                <button
+                  type="button"
+                  onClick={() => eliminarImagenLocal(img.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Quitar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {imagenesLocales.length === 0 && fotosServidor.length === 0 && !subiendoBlaze && (
+          <p className="text-[10px] text-gray-400 flex items-center gap-1">
+            <IconPhoto size={13} /> Aún no se adjuntó evidencia.
+          </p>
+        )}
+      </section>
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
