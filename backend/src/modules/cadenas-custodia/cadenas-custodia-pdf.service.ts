@@ -22,7 +22,7 @@ const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
 const IL_SECTION_GAP = 7;
 /** Altura máxima del área de dibujo del gráfico referencial (pág. 2). */
 const IL_GRAFICO_MAX_CONTENT_H = 220;
-const UV_FIRMAS_H = 74;
+const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
 const UV_SECTION_GAP = 6;
@@ -6926,7 +6926,86 @@ export class CadenasCustodiaPdfService {
       monitorista: d.monitorista,
       firmas: d.firmas,
     } as AgentesQuimicosFichaPdfData;
-    return this._drawFirmasTres(doc, y, adaptado, y + UV_FIRMAS_H);
+    return this._drawFirmasUv(doc, y, adaptado, y + UV_FIRMAS_H);
+  }
+
+  /**
+   * Bloque de firmas exclusivo de Radiación UV: no reutiliza _drawFirmasTres
+   * porque ese helper es compartido con otros agentes. Aquí se da más
+   * separación entre la imagen de firma y el texto "Apellidos y nombres"
+   * (que antes se superponían) y letras más grandes.
+   */
+  private _drawFirmasUv(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+    maxBottom: number,
+  ): number {
+    y += 8;
+    const colW = USABLE_W / 3;
+    const blockH = Math.min(110, Math.max(92, maxBottom - y - 4));
+
+    const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
+    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+    const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
+
+    const bloques = [
+      {
+        titulo: 'COLABORADOR',
+        nombre: trabajador?.nombre ?? d.nombreColaborador,
+        url: trabajador?.firmaImagenUrl,
+      },
+      {
+        titulo: 'MONITORISTA',
+        nombre: monitorista?.nombre ?? d.monitorista,
+        url: monitorista?.firmaImagenUrl,
+      },
+      {
+        titulo: 'JEFE SSOMAC / SUPERVISOR',
+        nombre: soma?.nombre,
+        url: soma?.firmaImagenUrl,
+      },
+    ];
+
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 16).fill();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+      doc.text(b.titulo, x + 3, y + 4, { width: colW - 6, align: 'center', lineBreak: false });
+
+      const imgY = y + 20;
+      const imgH = 38;
+      if (b.url) {
+        const imgPath = this._resolveUploadPath(b.url);
+        if (existsSync(imgPath)) {
+          try {
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: imgH, fit: [colW - 12, imgH] });
+          } catch {
+            doc.moveTo(x + 6, imgY + imgH).lineTo(x + colW - 6, imgY + imgH).stroke(COLORS.border);
+          }
+        } else {
+          doc.moveTo(x + 6, imgY + imgH).lineTo(x + colW - 6, imgY + imgH).stroke(COLORS.border);
+        }
+      } else {
+        doc.moveTo(x + 6, imgY + imgH).lineTo(x + colW - 6, imgY + imgH).stroke(COLORS.border);
+      }
+
+      doc.font('Helvetica').fontSize(7.5);
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 26, {
+        width: colW - 8,
+        lineBreak: false,
+      });
+      doc.font('Helvetica-Bold').fontSize(8);
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 14, {
+        width: colW - 8,
+        height: 11,
+        ellipsis: true,
+        lineBreak: false,
+      });
+    });
+
+    return y + blockH;
   }
 
   private _drawPieRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
