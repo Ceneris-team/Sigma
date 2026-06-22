@@ -1939,9 +1939,9 @@ export class CadenasCustodiaPdfService {
     const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
-      { titulo: 'COLABORADOR', nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },
-      { titulo: 'MONITORISTA', nombre: monitorista?.nombre ?? d.monitorista, url: monitorista?.firmaImagenUrl },
-      { titulo: 'JEFE SSOMAC / SUPERVISOR', nombre: soma?.nombre, url: soma?.firmaImagenUrl },
+      { titulo: 'COLABORADOR', noAplica: !trabajador, nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },
+      { titulo: 'MONITORISTA', noAplica: false, nombre: monitorista?.nombre ?? d.monitorista, url: monitorista?.firmaImagenUrl },
+      { titulo: 'JEFE SSOMAC / SUPERVISOR', noAplica: false, nombre: soma?.nombre, url: soma?.firmaImagenUrl },
     ];
 
     bloques.forEach((b, i) => {
@@ -1950,6 +1950,16 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
       doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center' });
+
+      if (b.noAplica) {
+        doc.font('Helvetica-Bold').fontSize(8);
+        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
+          width: colW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        return;
+      }
 
       const imgY = y + 18;
       if (b.url) {
