@@ -52,6 +52,41 @@ function urlFirma(path: string | null | undefined): string | null {
   return `${API_URL}${path}`;
 }
 
+const MONITORISTAS_PREDEFINIDOS = [
+  { nombre: 'Israel Curipuri', archivo: 'Israel Curipuri.jpeg', nombres: 'Israel', apellidos: 'Curipuri' },
+  { nombre: 'Jim Rodriguez', archivo: 'Jim Rodriguez.jpeg', nombres: 'Jim', apellidos: 'Rodriguez' },
+  { nombre: 'Vladimir Puma', archivo: 'Vladimir Puma.jpeg', nombres: 'Vladimir', apellidos: 'Puma' },
+] as const;
+
+function buscarMonitoristaPredefinido(nombreCompleto: string): typeof MONITORISTAS_PREDEFINIDOS[number] | undefined {
+  const norm = nombreCompleto.toLowerCase().trim();
+  return MONITORISTAS_PREDEFINIDOS.find((m) => {
+    const variantes = [
+      m.nombre.toLowerCase(),
+      `${m.apellidos}, ${m.nombres}`.toLowerCase(),
+      `${m.apellidos} ${m.nombres}`.toLowerCase(),
+    ];
+    return variantes.some((v) => norm.includes(v) || v.includes(norm));
+  });
+}
+
+async function cargarFirmaMonitoristaPredefinido(archivo: string): Promise<string | null> {
+  try {
+    const url = `${API_URL}/uploads/firmas_monitoristas/${encodeURIComponent(archivo)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 interface CapturaFirmasPanelProps {
   fichaId: string;
   onActualizado?: () => void;
@@ -75,6 +110,8 @@ export function CapturaFirmasPanel({
   const [nombreMonitorista, setNombreMonitorista] = useState('');
   const [nombreCliente, setNombreCliente] = useState('');
   const [monitoristaPersonalId, setMonitoristaPersonalId] = useState('');
+  const [cargandoFirmaPredefinida, setCargandoFirmaPredefinida] = useState(false);
+  const [monitoristaPredefinidoSeleccionado, setMonitoristaPredefinidoSeleccionado] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -163,6 +200,20 @@ export function CapturaFirmasPanel({
       data.ficha.plantillaFichaCampo === 'sonometria' || Boolean(data.ficha.colaboradorNoAplica);
     if (sinColaborador) return mOk && cOk;
     return tOk && mOk && cOk;
+  };
+
+  const seleccionarMonitoristaPredefinido = async (m: typeof MONITORISTAS_PREDEFINIDOS[number]) => {
+    setCargandoFirmaPredefinida(true);
+    setMonitoristaPredefinidoSeleccionado(m.nombre);
+    const base64 = await cargarFirmaMonitoristaPredefinido(m.archivo);
+    setCargandoFirmaPredefinida(false);
+    if (base64) {
+      setFirmaMonitorista(base64);
+      setNombreMonitorista(m.nombre);
+    } else {
+      setError(`No se pudo cargar la firma de ${m.nombre}. Verifique que la imagen existe en el servidor.`);
+      setMonitoristaPredefinidoSeleccionado(null);
+    }
   };
 
   const guardarFirmas = async () => {
@@ -286,7 +337,20 @@ export function CapturaFirmasPanel({
               const id = e.target.value;
               setMonitoristaPersonalId(id);
               const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
-              setNombreMonitorista(m?.nombreCompleto ?? '');
+              const nombreCompleto = m?.nombreCompleto ?? '';
+              setNombreMonitorista(nombreCompleto);
+              if (id && nombreCompleto) {
+                const predefinido = buscarMonitoristaPredefinido(nombreCompleto);
+                if (predefinido) {
+                  void seleccionarMonitoristaPredefinido(predefinido);
+                } else {
+                  setFirmaMonitorista(null);
+                  setMonitoristaPredefinidoSeleccionado(null);
+                }
+              } else {
+                setFirmaMonitorista(null);
+                setMonitoristaPredefinidoSeleccionado(null);
+              }
             }}
             className={inputNombreCls}
           >
@@ -380,8 +444,11 @@ export function CapturaFirmasPanel({
                 <FirmaImagenUpload
                   label={`Firma: ${labelRolMonitorista}`}
                   value={firmaMonitorista}
-                  onChange={setFirmaMonitorista}
-                  disabled={guardando}
+                  onChange={(v) => {
+                    setFirmaMonitorista(v);
+                    if (!v) setMonitoristaPredefinidoSeleccionado(null);
+                  }}
+                  disabled={guardando || cargandoFirmaPredefinida}
                 />
               </div>
               <label className={`block text-xs text-gray-500 dark:text-gray-400 ${pieFirmaCls}`}>
