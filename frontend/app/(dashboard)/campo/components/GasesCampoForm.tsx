@@ -3,16 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { IconArrowLeft, IconDeviceFloppy, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
-import { AnalisisGraficoCsvPanel } from './AnalisisGraficoCsvPanel';
-import { EvidenciaVisualPanel } from './EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
-import { parsearCsvCov } from '../cov-data.parser';
+import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
 import { parsearCsvGases } from '../gases-data.parser';
 
 const inputReadonly =
@@ -159,10 +168,11 @@ export function GasesCampoForm() {
   const [cargandoArchivoGases, setCargandoArchivoGases] = useState(false);
   const [errorArchivoGases, setErrorArchivoGases] = useState('');
 
-  // Fuerza la recarga de AnalisisGraficoCsvPanel cuando se sube un archivo
-  // de equipo desde este formulario (import de CSV de COV/Gases).
-  const [analisisRefreshSignal, setAnalisisRefreshSignal] = useState(0);
-  const [avisoGraficoEquipo, setAvisoGraficoEquipo] = useState('');
+  const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
+  const [serieTemporalUnidad, setSerieTemporalUnidad] = useState('ppm');
+  const [serieTemporalNombre, setSerieTemporalNombre] = useState('TVOC');
+  const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
+  const graficaRef = useRef<HTMLDivElement>(null);
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -290,40 +300,6 @@ export function GasesCampoForm() {
     setFilaTareas((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
-  /**
-   * Sube el mismo CSV importado al backend (ficha_archivos_equipo) para que
-   * se genere automáticamente el gráfico de "Análisis gráfico (CSV)" y quede
-   * disponible para incluirse en el PDF exportado. No bloquea el llenado de
-   * campos del formulario (eso ya ocurrió vía el parser del cliente); si
-   * falla, solo se muestra un aviso aparte.
-   */
-  const subirArchivoParaGrafico = async (file: File) => {
-    setAvisoGraficoEquipo('');
-    try {
-      const id = fichaId ?? (await guardarFichaBorrador());
-      if (!id) {
-        setAvisoGraficoEquipo(
-          'Complete proyecto, equipo y trabajador, y guarde la ficha para generar el gráfico del CSV.',
-        );
-        return;
-      }
-      const form = new FormData();
-      form.append('archivo', file);
-      const resultado = await apiFetch<{ extraccionOk: boolean; mensaje?: string }>(
-        `/monitoreo/fichas/${id}/archivos-equipo`,
-        { method: 'POST', body: form, isFormData: true },
-      );
-      setAnalisisRefreshSignal((n) => n + 1);
-      setAvisoGraficoEquipo(
-        resultado.extraccionOk
-          ? 'Gráfico generado — disponible en "Análisis gráfico (CSV)" más abajo.'
-          : (resultado.mensaje ?? 'Archivo cargado; revise "Análisis gráfico (CSV)" para más detalle.'),
-      );
-    } catch (e) {
-      setAvisoGraficoEquipo(getErrorMessage(e, 'No se pudo generar el gráfico a partir del CSV.'));
-    }
-  };
-
   const cargarDatosEquipoCov = async (file: File) => {
     setErrorArchivoCov('');
     setCargandoArchivoCov(true);
@@ -343,8 +319,10 @@ export function GasesCampoForm() {
       if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
       if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
       if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+      setSerieTemporal(datos.serieTemporal);
+      setSerieTemporalUnidad('ppm');
+      setSerieTemporalNombre('TVOC');
       setArchivoCovNombre(file.name);
-      void subirArchivoParaGrafico(file);
     } catch (e) {
       setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
@@ -367,12 +345,50 @@ export function GasesCampoForm() {
       if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
       if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
       if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+      setSerieTemporal(datos.serieTemporal);
+      setSerieTemporalUnidad(datos.gases.find((g) => g.nombre === datos.serieTemporalNombre)?.unidad ?? 'ppm');
+      setSerieTemporalNombre(datos.serieTemporalNombre ?? 'Gas');
       setArchivoGasesNombre(file.name);
-      void subirArchivoParaGrafico(file);
     } catch (e) {
       setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
     } finally {
       setCargandoArchivoGases(false);
+    }
+  };
+
+  const capturarGraficaBase64 = async (): Promise<string | undefined> => {
+    const container = graficaRef.current;
+    if (!container) return undefined;
+    const svgEl = container.querySelector('svg');
+    if (!svgEl) return undefined;
+    const clone = svgEl.cloneNode(true) as SVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const { width, height } = svgEl.getBoundingClientRect();
+    clone.setAttribute('width', String(width));
+    clone.setAttribute('height', String(height));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.width = width * 2;
+      img.height = height * 2;
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = reject;
+        img.src = url;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return undefined;
+      ctx.fillStyle = '#0e1c2f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/png').split(',')[1];
+    } finally {
+      URL.revokeObjectURL(url);
     }
   };
 
@@ -431,6 +447,10 @@ export function GasesCampoForm() {
       fuenteExposicion: fuenteExposicion || undefined,
       medidasControl: medidasControl || undefined,
       serieEquipo,
+      serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
+      serieTemporalUnidad,
+      serieTemporalNombre,
+      incluirGraficaPdf,
     },
   });
 
@@ -450,27 +470,94 @@ export function GasesCampoForm() {
     return null;
   };
 
-  const guardarFichaBorrador = async (): Promise<string | null> => {
-    if (fichaIdRef.current) return fichaIdRef.current;
-    const validacion = validarAntesDeGuardar('borrador');
-    if (validacion) {
-      setError(validacion);
-      return null;
-    }
-    setError('');
+  // --- Prueba de evidencia de software de Blaze ---
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  interface ImagenLocal { id: string; file: File; previewUrl: string }
+  interface FotoServidor { id: string; fotoUrl: string; fotoNombre: string | null; orden: number; createdAt: string }
+  const [imagenesLocales, setImagenesLocales] = useState<ImagenLocal[]>([]);
+  const [fotosServidor, setFotosServidor] = useState<FotoServidor[]>([]);
+  const [subiendoBlaze, setSubiendoBlaze] = useState(false);
+  const [errorBlaze, setErrorBlaze] = useState('');
+  const imagenesLocalesRef = useRef<ImagenLocal[]>([]);
+
+  const urlFoto = (path: string | null | undefined) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${API_URL}${path}`;
+  };
+
+  const agregarImagenesBlaze = (files: FileList) => {
+    const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setImagenesLocales((prev) => {
+      const next = [...prev, ...nuevas];
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarImagenLocal = (id: string) => {
+    setImagenesLocales((prev) => {
+      const img = prev.find((i) => i.id === id);
+      if (img) URL.revokeObjectURL(img.previewUrl);
+      const next = prev.filter((i) => i.id !== id);
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarFotoServidor = async (fotoId: string) => {
+    if (!fichaId) return;
     try {
-      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
-        '/monitoreo/fichas/gases',
-        { method: 'POST', body: buildPayload('borrador') },
-      );
-      setFichaId(res.fichaId);
-      setCodigoCadena(res.codigoCadena);
-      return res.fichaId;
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
+      setFotosServidor((prev) => prev.filter((f) => f.id !== fotoId));
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
-      return null;
+      setErrorBlaze(getErrorMessage(e, 'No se pudo eliminar la imagen.'));
     }
   };
+
+  const subirImagenesPendientes = async (id: string) => {
+    const pendientes = imagenesLocalesRef.current;
+    if (pendientes.length === 0) return;
+    for (const img of pendientes) {
+      const form = new FormData();
+      form.append('foto', img.file);
+      await apiFetch(`/monitoreo/fichas/${id}/fotos`, {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+      URL.revokeObjectURL(img.previewUrl);
+    }
+    setImagenesLocales([]);
+    imagenesLocalesRef.current = [];
+    const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${id}/fotos`);
+    setFotosServidor(lista);
+  };
+
+  useEffect(() => {
+    if (!fichaId) return;
+    void (async () => {
+      try {
+        const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${fichaId}/fotos`);
+        setFotosServidor(lista);
+      } catch { /* ignore */ }
+      if (imagenesLocalesRef.current.length > 0) {
+        setSubiendoBlaze(true);
+        try {
+          await subirImagenesPendientes(fichaId);
+        } catch (e) {
+          setErrorBlaze(getErrorMessage(e, 'Error al subir imágenes pendientes.'));
+        } finally {
+          setSubiendoBlaze(false);
+        }
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichaId]);
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
@@ -493,12 +580,20 @@ export function GasesCampoForm() {
 
     setGuardando(true);
     try {
+      const payload = buildPayload(accion);
+      if (incluirGraficaPdf && serieTemporal.length > 0) {
+        const b64 = await capturarGraficaBase64();
+        if (b64) (payload.datosAgente as Record<string, unknown>).graficaBase64 = b64;
+      }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
         '/monitoreo/fichas/gases',
-        { method: 'POST', body: buildPayload(accion) },
+        { method: 'POST', body: payload },
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      if (imagenesLocalesRef.current.length > 0) {
+        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+      }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
@@ -506,6 +601,35 @@ export function GasesCampoForm() {
       setGuardando(false);
     }
   };
+
+  const histogramaAgrupado = useMemo(() => {
+    if (serieTemporal.length === 0) return [];
+    const niveles = serieTemporal.map((p) => p.nivel);
+    const min = Math.min(...niveles);
+    const max = Math.max(...niveles);
+    if (max === min) return [{ rango: min.toFixed(1), cantidad: niveles.length }];
+    const buckets = 8;
+    const ancho = (max - min) / buckets;
+    const conteos = new Array(buckets).fill(0);
+    niveles.forEach((n) => {
+      const idx = Math.min(buckets - 1, Math.floor((n - min) / ancho));
+      conteos[idx] += 1;
+    });
+    return conteos.map((cantidad: number, i: number) => ({
+      rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
+      cantidad,
+    }));
+  }, [serieTemporal]);
+
+  const barrasResumen = useMemo(() => {
+    if (serieTemporal.length === 0) return [];
+    const niveles = serieTemporal.map((p) => p.nivel);
+    return [
+      { nombre: 'Mín', valor: Math.min(...niveles) },
+      { nombre: 'Máx', valor: Math.max(...niveles) },
+      { nombre: 'Promedio', valor: niveles.reduce((a, b) => a + b, 0) / niveles.length },
+    ];
+  }, [serieTemporal]);
 
   if (loading) {
     return (
@@ -670,7 +794,6 @@ export function GasesCampoForm() {
               </p>
             )}
             {errorArchivoCov && <p className="text-[10px] text-red-600">{errorArchivoCov}</p>}
-            {avisoGraficoEquipo && <p className="text-[10px] text-[#185FA5]">{avisoGraficoEquipo}</p>}
           </div>
         )}
         {!esCov && (
@@ -697,7 +820,6 @@ export function GasesCampoForm() {
               </p>
             )}
             {errorArchivoGases && <p className="text-[10px] text-red-600">{errorArchivoGases}</p>}
-            {avisoGraficoEquipo && <p className="text-[10px] text-[#185FA5]">{avisoGraficoEquipo}</p>}
           </div>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -884,9 +1006,172 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      <AnalisisGraficoCsvPanel fichaId={fichaId} refreshSignal={analisisRefreshSignal} />
+      {serieTemporal.length > 0 && (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
+          <p className="text-[11px] text-gray-500">
+            Generado a partir del archivo del equipo recién cargado ({serieTemporalNombre}). Marque
+            la casilla si desea que este gráfico se incluya también en el PDF exportado.
+          </p>
 
-      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              Evolución temporal
+            </p>
+            <div ref={graficaRef} className="relative h-56 rounded-lg overflow-hidden" style={{ backgroundColor: '#0e1c2f' }}>
+              <span className="absolute top-1.5 right-3 text-[9px] font-semibold text-[#94a3b8] z-10">
+                {serieTemporalUnidad}
+              </span>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieTemporal} margin={{ top: 18, right: 14, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke="#1e2d40" vertical={!esCov} />
+                  <XAxis
+                    dataKey="minuto"
+                    tick={{ fontSize: 9, fill: '#94a3b8' }}
+                    tickFormatter={(m) => `${m}min`}
+                    stroke="#1e2d40"
+                  />
+                  <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} width={36} stroke="#1e2d40" />
+                  <Tooltip
+                    formatter={(v) => `${v} ${serieTemporalUnidad}`}
+                    labelFormatter={(m) => `Minuto ${m}`}
+                    contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', fontSize: 11 }}
+                    labelStyle={{ color: '#94a3b8' }}
+                    itemStyle={{ color: '#22d3ee' }}
+                  />
+                  <Line type="linear" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {barrasResumen.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Resumen
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={barrasResumen}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} />
+                    <Tooltip formatter={(v) => `${v} ${serieTemporalUnidad}`} />
+                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {histogramaAgrupado.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Distribución de valores
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={histogramaAgrupado}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+            <input
+              type="checkbox"
+              checked={incluirGraficaPdf}
+              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-gray-300"
+            />
+            Incluir gráfico de evolución temporal en el PDF exportado
+          </label>
+        </section>
+      )}
+
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
+        <p className="text-[11px] text-gray-500">
+          Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
+          incluirán en el PDF exportado. Las imágenes se subirán al servidor
+          automáticamente al guardar la ficha.
+        </p>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Subir imagen(es)
+          </label>
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            disabled={subiendoBlaze}
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files && files.length > 0) agregarImagenesBlaze(files);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300 disabled:opacity-50"
+          />
+          {subiendoBlaze && (
+            <p className="text-[10px] text-gray-400">Subiendo imagen(es) al servidor…</p>
+          )}
+          {errorBlaze && <p className="text-[10px] text-red-600">{errorBlaze}</p>}
+        </div>
+        {(imagenesLocales.length > 0 || fotosServidor.length > 0) && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+            {fotosServidor.map((foto) => (
+              <div
+                key={foto.id}
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urlFoto(foto.fotoUrl)} alt={foto.fotoNombre ?? 'Evidencia'} className="w-full h-28 object-cover" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void eliminarFotoServidor(foto.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Eliminar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+            {imagenesLocales.map((img) => (
+              <div
+                key={img.id}
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
+                <span className="absolute bottom-0 left-0 right-0 bg-amber-500/80 text-white text-[9px] text-center py-0.5">
+                  Pendiente de subir
+                </span>
+                <button
+                  type="button"
+                  onClick={() => eliminarImagenLocal(img.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Quitar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {imagenesLocales.length === 0 && fotosServidor.length === 0 && !subiendoBlaze && (
+          <p className="text-[10px] text-gray-400 flex items-center gap-1">
+            <IconPhoto size={13} /> Aún no se adjuntó evidencia.
+          </p>
+        )}
+      </section>
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

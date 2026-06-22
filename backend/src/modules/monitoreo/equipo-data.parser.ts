@@ -26,19 +26,38 @@ function parseNumero(raw: string): number | null {
 
 /**
  * Detecta el export del dosímetro SIGMA 703+: tiene sección "Time History"
- * con cabecera "Number,Date,Time,Leq,..." y miles de lecturas por segundo.
+ * con cabecera que incluye las columnas "Time" y "Leq" (no depende de un
+ * orden fijo ni de ausencia de espacios/comas finales).
  */
 function esFormatoSigmaConHistorial(contenido: string): boolean {
-  return /^time history$/im.test(contenido) &&
-    /^number,date,time,leq/im.test(
-      contenido.split(/\r?\n/).find((l) => /^number,/i.test(l.trim())) ?? '',
-    );
+  const lineas = contenido.split(/\r?\n/);
+  let enTimeHistory = false;
+  for (const raw of lineas) {
+    const linea = raw.trim();
+    if (!linea) continue;
+
+    if (/^time history$/i.test(linea)) {
+      enTimeHistory = true;
+      continue;
+    }
+
+    if (enTimeHistory) {
+      const cols = linea.split(',').map((c) => c.trim().toLowerCase());
+      const tieneTime = cols.some((c) => c === 'time');
+      const tieneLeq = cols.some((c) => c === 'leq' || c.startsWith('leq'));
+      if (tieneTime && tieneLeq) return true;
+      // Si la línea siguiente no es un encabezado de columnas, salimos de la sección.
+      if (!/^[a-z]/i.test(linea)) enTimeHistory = false;
+    }
+  }
+  return false;
 }
 
 /**
  * Parsea el export SIGMA 703+ que incluye "Time History" con lecturas por
  * segundo. Extrae resumen de la sección "Results" y agrega la serie temporal
- * a partir de la sección "Time History", promediando las lecturas a intervalos
+ * a partir de la sección "Time History", ubicando las columnas "Time" y
+ * "Leq" por nombre en el encabezado y promediando las lecturas a intervalos
  * de 1 minuto para no generar decenas de miles de puntos.
  */
 function parsearContenidoSigma(contenido: string): DatosEquipoExtraidos {
@@ -55,33 +74,34 @@ function parsearContenidoSigma(contenido: string): DatosEquipoExtraidos {
   let horaBase: number | null = null;
   const lecturasPorMinuto = new Map<number, number[]>();
 
-  for (const linea of lineas) {
+  let idxTime: number | null = null;
+  let idxLeq: number | null = null;
+
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
     const cols = linea.split(',').map((c) => c.trim());
 
     if (cols.length === 1 && cols[0].length > 0 && !/^\d/.test(cols[0])) {
       seccion = cols[0].toLowerCase();
-      continue;
-    }
-    if (cols.length < 2) continue;
-
-    const key = cols[0].toLowerCase();
-
-    if (key === 'serial number') {
-      deviceSerial = cols[1];
-      continue;
-    }
-    if (key === 'lmin') { valorMin = parseNumero(cols[1]); continue; }
-    if (key === 'lmax') { valorMax = parseNumero(cols[1]); continue; }
-    if (key === 'lpeak') { valorPico = parseNumero(cols[1]); continue; }
-    if (key === 'twa') { valorTwa = parseNumero(cols[1]); continue; }
-    if (key === 'criterion' && limitePermisible === null) {
-      limitePermisible = parseNumero(cols[1]);
+      idxTime = null;
+      idxLeq = null;
       continue;
     }
 
-    if (seccion === 'time history' && /^\d+$/.test(cols[0]) && cols.length >= 4) {
-      const hora = cols[2];
-      const leq = parseNumero(cols[3]);
+    if (seccion === 'time history') {
+      // La primera línea con datos después del título de sección es el encabezado.
+      if (idxTime === null && idxLeq === null) {
+        if (cols.length < 2) continue;
+        const header = cols.map((c) => c.toLowerCase());
+        idxTime = header.findIndex((c) => c === 'time');
+        idxLeq = header.findIndex((c) => c === 'leq' || c.startsWith('leq'));
+        continue;
+      }
+
+      if (idxTime === null || idxLeq === null || idxTime < 0 || idxLeq < 0 || cols.length <= Math.max(idxTime, idxLeq)) continue;
+
+      const hora = cols[idxTime];
+      const leq = parseNumero(cols[idxLeq]);
       if (!hora || leq === null) continue;
 
       const segs = horaASegundos(hora);
@@ -95,6 +115,23 @@ function parsearContenidoSigma(contenido: string): DatosEquipoExtraidos {
       const arr = lecturasPorMinuto.get(minuto);
       if (arr) arr.push(leq);
       else lecturasPorMinuto.set(minuto, [leq]);
+      continue;
+    }
+
+    if (cols.length < 2) continue;
+    const key = cols[0].toLowerCase();
+
+    if (key === 'serial number') {
+      deviceSerial = cols[1];
+      continue;
+    }
+    if (key === 'lmin') { valorMin = parseNumero(cols[1]); continue; }
+    if (key === 'lmax') { valorMax = parseNumero(cols[1]); continue; }
+    if (key === 'lpeak') { valorPico = parseNumero(cols[1]); continue; }
+    if (key === 'twa') { valorTwa = parseNumero(cols[1]); continue; }
+    if (key === 'criterion' && limitePermisible === null) {
+      limitePermisible = parseNumero(cols[1]);
+      continue;
     }
   }
 

@@ -4738,6 +4738,13 @@ export class CadenasCustodiaPdfService {
     y += titleH + 4;
 
     try {
+      if (filePath.endsWith('.png')) {
+        const imgW = USABLE_W;
+        const imgH = height;
+        doc.image(filePath, PAGE.margin, y, { width: imgW, height: imgH, fit: [imgW, imgH], align: 'center', valign: 'center' });
+        return y + imgH + 6;
+      }
+
       const svg = readFileSync(filePath, 'utf-8');
 
       // Series x/y/z/Sum sobre un eje categórico (p. ej. magnitudes de

@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
@@ -279,6 +279,11 @@ export class CadenasCustodiaService {
     if (itemsValues.length > 0) {
       await this.db.insert(cadenaCustodiaItems).values(itemsValues);
     }
+
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ cadenaCustodiaId: cadena.id, codigoCadena: codigo })
+      .where(inArray(fichasMonitoreo.id, fichas.map((f) => f.id)));
 
     const cadenaCompleta = await this.obtener(cadena.id);
     const pdfData = {
