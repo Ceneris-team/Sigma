@@ -5,11 +5,18 @@ export interface LecturaGas {
   maximo: number;
 }
 
+export interface PuntoSerieTemporal {
+  minuto: number;
+  nivel: number;
+}
+
 export interface GasesDatosExtraidos {
   gases: LecturaGas[];
   horaInicio: string | null;
   horaFin: string | null;
   tiempoExposicion: string | null;
+  serieTemporal: PuntoSerieTemporal[];
+  serieTemporalNombre: string | null;
 }
 
 function limpiarCelda(raw: string): string {
@@ -72,8 +79,16 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
   const filas = lineas.slice(1).map((l) => l.split(';').map(limpiarCelda));
 
   const valoresPorGas = new Map<number, number[]>();
+  // Lecturas agrupadas por minuto entero (Map<gas, Map<minuto, niveles[]>>):
+  // los dataloggers suelen registrar 1 lectura por segundo, así que un
+  // archivo de varias horas puede traer decenas de miles de filas. Promediar
+  // por minuto evita pasarle a Recharts miles de puntos (lo que congelaba la
+  // pestaña varios segundos al cargar el archivo) sin perder la forma de la
+  // curva.
+  const lecturasPorMinutoPorGas = new Map<number, Map<number, number[]>>();
   let primeraHora: { hora: string; ampm: string } | null = null;
   let ultimaHora: { hora: string; ampm: string } | null = null;
+  let horaBaseMin: number | null = null;
 
   for (const cols of filas) {
     const fecha = cols[0];
@@ -84,13 +99,37 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
     if (!primeraHora) primeraHora = { hora, ampm };
     ultimaHora = { hora, ampm };
 
+    const mActual = minutosDesdeMedianoche(hora, ampm);
+    if (mActual !== null && horaBaseMin === null) horaBaseMin = mActual;
+
     for (const { indice } of COLUMNAS_GAS) {
       const valor = parseNumero(cols[indice]);
       if (valor === null) continue;
       const lista = valoresPorGas.get(indice) ?? [];
       lista.push(valor);
       valoresPorGas.set(indice, lista);
+
+      if (mActual !== null && horaBaseMin !== null) {
+        let delta = mActual - horaBaseMin;
+        if (delta < 0) delta += 24 * 60;
+        const lecturasPorMinuto = lecturasPorMinutoPorGas.get(indice) ?? new Map<number, number[]>();
+        const lecturas = lecturasPorMinuto.get(delta) ?? [];
+        lecturas.push(valor);
+        lecturasPorMinuto.set(delta, lecturas);
+        lecturasPorMinutoPorGas.set(indice, lecturasPorMinuto);
+      }
     }
+  }
+
+  const serieTemporalPorGas = new Map<number, PuntoSerieTemporal[]>();
+  for (const [indice, lecturasPorMinuto] of lecturasPorMinutoPorGas) {
+    const serie = Array.from(lecturasPorMinuto.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([minuto, niveles]) => ({
+        minuto,
+        nivel: niveles.reduce((a, b) => a + b, 0) / niveles.length,
+      }));
+    serieTemporalPorGas.set(indice, serie);
   }
 
   const gases: LecturaGas[] = COLUMNAS_GAS.filter(
@@ -105,6 +144,10 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
   if (gases.length === 0) {
     throw new Error('No se reconocieron lecturas de gases en el archivo.');
   }
+
+  const principal = COLUMNAS_GAS.find(({ indice }) => (valoresPorGas.get(indice)?.length ?? 0) > 0);
+  const serieTemporal = principal ? serieTemporalPorGas.get(principal.indice) ?? [] : [];
+  const serieTemporalNombre = principal?.nombre ?? null;
 
   const horaInicio = primeraHora ? hora24Desde12(primeraHora.hora, primeraHora.ampm) : null;
   const horaFin = ultimaHora ? hora24Desde12(ultimaHora.hora, ultimaHora.ampm) : null;
@@ -121,5 +164,5 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
     }
   }
 
-  return { gases, horaInicio, horaFin, tiempoExposicion };
+  return { gases, horaInicio, horaFin, tiempoExposicion, serieTemporal, serieTemporalNombre };
 }

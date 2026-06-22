@@ -1,3 +1,8 @@
+export interface PuntoSerieTemporal {
+  minuto: number;
+  nivel: number;
+}
+
 export interface CovDatosExtraidos {
   promedioTvoc: number | null;
   maxTvoc: number | null;
@@ -5,6 +10,7 @@ export interface CovDatosExtraidos {
   horaFin: string | null;
   tiempoExposicion: string | null;
   lecturas: number;
+  serieTemporal: PuntoSerieTemporal[];
 }
 
 function limpiarCelda(raw: string): string {
@@ -60,6 +66,8 @@ export function parsearCsvCov(contenido: string): CovDatosExtraidos {
   const tvocValores: number[] = [];
   let primeraHora: { hora: string; ampm: string } | null = null;
   let ultimaHora: { hora: string; ampm: string } | null = null;
+  let horaBaseMin: number | null = null;
+  const serieTemporal: PuntoSerieTemporal[] = [];
 
   for (const cols of filas) {
     const fecha = cols[0];
@@ -73,7 +81,16 @@ export function parsearCsvCov(contenido: string): CovDatosExtraidos {
     }
     if (!fecha || !hora || !ampm) continue;
 
-    if (tvoc !== null) tvocValores.push(tvoc);
+    if (tvoc !== null) {
+      tvocValores.push(tvoc);
+      const mActual = minutosDesdeMedianoche(hora, ampm);
+      if (mActual !== null) {
+        if (horaBaseMin === null) horaBaseMin = mActual;
+        let delta = mActual - horaBaseMin;
+        if (delta < 0) delta += 24 * 60;
+        serieTemporal.push({ minuto: delta, nivel: tvoc });
+      }
+    }
     if (!primeraHora) primeraHora = { hora, ampm };
     ultimaHora = { hora, ampm };
   }
@@ -109,5 +126,6 @@ export function parsearCsvCov(contenido: string): CovDatosExtraidos {
     horaFin,
     tiempoExposicion,
     lecturas: tvocValores.length,
+    serieTemporal,
   };
 }
