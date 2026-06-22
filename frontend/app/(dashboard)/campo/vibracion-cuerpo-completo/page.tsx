@@ -4,6 +4,17 @@ import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
@@ -18,6 +29,10 @@ import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvVibracionCuerpoCompleto } from '../vibracion-cuerpo-completo-data.parser';
+import {
+  parsearXlsxVibracionCuerpoCompleto,
+  type PuntoSerieTemporalVibracion,
+} from '../vibracion-cuerpo-completo-xlsx.parser';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -205,6 +220,8 @@ function VibracionCuerpoCompletoForm() {
   const [archivoHvmNombre, setArchivoHvmNombre] = useState('');
   const [cargandoArchivoHvm, setCargandoArchivoHvm] = useState(false);
   const [errorArchivoHvm, setErrorArchivoHvm] = useState('');
+  const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporalVibracion[]>([]);
+  const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
 
   const horarioTrabajoCalculado = useMemo(
     () => `${horaInicio} - ${horaFin}`,
@@ -350,8 +367,33 @@ function VibracionCuerpoCompletoForm() {
     setErrorArchivoHvm('');
     setCargandoArchivoHvm(true);
     try {
-      const contenido = await file.text();
-      const datos = parsearCsvVibracionCuerpoCompleto(contenido);
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      let datos: {
+        horaInicio: string | null;
+        horaFin: string | null;
+        coefX: number | null;
+        coefY: number | null;
+        coefZ: number | null;
+        factorKX: number | null;
+        factorKY: number | null;
+        factorKZ: number | null;
+        aeqX: number | null;
+        aeqY: number | null;
+        aeqZ: number | null;
+        aeqV: number | null;
+        vdv: number | null;
+        mtvv: number | null;
+      };
+      if (ext === 'xlsx' || ext === 'xls') {
+        const buf = await file.arrayBuffer();
+        const datosXlsx = parsearXlsxVibracionCuerpoCompleto(buf);
+        datos = datosXlsx;
+        setSerieTemporal(datosXlsx.serieTemporal);
+      } else {
+        const contenido = await file.text();
+        datos = parsearCsvVibracionCuerpoCompleto(contenido);
+        setSerieTemporal([]);
+      }
       if (datos.horaInicio) setHoraInicio(datos.horaInicio);
       if (datos.horaFin) setHoraFin(datos.horaFin);
       if (datos.coefX !== null) setCoefX(String(datos.coefX));
@@ -474,6 +516,8 @@ function VibracionCuerpoCompletoForm() {
         descripcionAmbiente: descripcionAmbiente.trim() || undefined,
         observaciones: observaciones.trim() || undefined,
         serieVibrometro,
+        serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
+        incluirGraficaPdf,
       },
     };
   };
@@ -525,6 +569,44 @@ function VibracionCuerpoCompletoForm() {
       setGuardando(false);
     }
   };
+
+  const duracionMedicionMin = useMemo(() => {
+    const [hi, mi] = horaInicio.split(':').map(Number);
+    const [hf, mf] = horaFin.split(':').map(Number);
+    if ([hi, mi, hf, mf].some((n) => !Number.isFinite(n))) return null;
+    const total = (hf * 60 + mf) - (hi * 60 + mi);
+    return total > 0 ? total : null;
+  }, [horaInicio, horaFin]);
+
+  const histogramaAgrupado = useMemo(() => {
+    if (serieTemporal.length === 0) return [];
+    const niveles = serieTemporal.map((p) => p.nivel);
+    const min = Math.min(...niveles);
+    const max = Math.max(...niveles);
+    if (max === min) return [{ rango: min.toFixed(2), cantidad: niveles.length }];
+    const buckets = 8;
+    const ancho = (max - min) / buckets;
+    const conteos = new Array(buckets).fill(0);
+    for (const n of niveles) {
+      const idx = Math.min(buckets - 1, Math.floor((n - min) / ancho));
+      conteos[idx] += 1;
+    }
+    return conteos.map((cantidad: number, i: number) => ({
+      rango: `${(min + i * ancho).toFixed(2)}–${(min + (i + 1) * ancho).toFixed(2)}`,
+      cantidad,
+    }));
+  }, [serieTemporal]);
+
+  const barrasResumen = useMemo(() => {
+    const items: { nombre: string; valor: number }[] = [];
+    if (resultados.aeqx) items.push({ nombre: 'Aeq X', valor: Number(resultados.aeqx) });
+    if (resultados.aeqy) items.push({ nombre: 'Aeq Y', valor: Number(resultados.aeqy) });
+    if (resultados.aeqz) items.push({ nombre: 'Aeq Z', valor: Number(resultados.aeqz) });
+    if (resultados.aeqv) items.push({ nombre: 'Aeq V', valor: Number(resultados.aeqv) });
+    if (resultados.vdv) items.push({ nombre: 'VDV', valor: Number(resultados.vdv) });
+    if (resultados.mtvv) items.push({ nombre: 'MTVV', valor: Number(resultados.mtvv) });
+    return items.filter((i) => Number.isFinite(i.valor));
+  }, [resultados]);
 
   if (loading) {
     return (
@@ -699,11 +781,11 @@ function VibracionCuerpoCompletoForm() {
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Medición</h2>
         <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-            Cargar datos de equipo (CSV/resumen del medidor HVM)
+            Cargar datos de equipo (CSV/XLSX del medidor HVM)
           </label>
           <input
             type="file"
-            accept=".csv,.txt,.tsv"
+            accept=".csv,.txt,.tsv,.xlsx,.xls"
             disabled={cargandoArchivoHvm}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -718,6 +800,7 @@ function VibracionCuerpoCompletoForm() {
               ✓ Datos cargados desde {archivoHvmNombre}. Se completaron automáticamente la hora
               inicio/fin, coeficientes de frecuencia, factores K y resultados de medición; puede
               ajustarlos si lo necesita.
+              {serieTemporal.length > 0 && ' Se generó el análisis gráfico a partir del archivo.'}
             </p>
           )}
           {errorArchivoHvm && <p className="text-[10px] text-red-600">{errorArchivoHvm}</p>}
@@ -1110,6 +1193,97 @@ function VibracionCuerpoCompletoForm() {
           {' '}→ Vibración Cuerpo Completo → Fichas de campo PDF.
         </p>
       </section>
+
+      {serieTemporal.length > 0 && (
+        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+          <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
+
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              Evolución temporal
+            </p>
+            {serieTemporal.length === 1 && (
+              <p className="text-[10px] text-amber-600 mb-1">
+                El archivo solo registra un punto en &quot;Historia del tiempo&quot; (no exportó la
+                serie minuto a minuto); se muestra ubicado dentro de la ventana completa de la
+                medición.
+              </p>
+            )}
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieTemporal}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis
+                    dataKey="minuto"
+                    type="number"
+                    domain={[0, duracionMedicionMin ?? 'auto']}
+                    tick={{ fontSize: 10 }}
+                    label={{ value: 'min', position: 'insideBottomRight', fontSize: 10 }}
+                  />
+                  <YAxis tick={{ fontSize: 10 }} unit=" m/s²" width={60} />
+                  <Tooltip formatter={(v) => `${v} m/s²`} labelFormatter={(m) => `Minuto ${m}`} />
+                  <Line
+                    type="monotone"
+                    dataKey="nivel"
+                    stroke="#185FA5"
+                    strokeWidth={2}
+                    dot={serieTemporal.length < 5}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {barrasResumen.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Resumen vs. límite permisible
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={barrasResumen}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} />
+                    <Tooltip formatter={(v) => `${v} m/s²`} />
+                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {histogramaAgrupado.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Distribución de valores
+              </p>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={histogramaAgrupado}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+            <input
+              type="checkbox"
+              checked={incluirGraficaPdf}
+              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-gray-300"
+            />
+            Incluir gráfico de evolución temporal en el PDF exportado
+          </label>
+        </section>
+      )}
 
       <AnalisisGraficoCsvPanel fichaId={fichaId} />
 
