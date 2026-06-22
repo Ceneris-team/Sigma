@@ -64,4 +64,5 @@ export const CONFIG_HUMOS_METALICOS: AgentesQuimicosCampoConfig = {
   informesAgenteLabel: 'Humos Metálicos',
   variant: 'humos_metalicos',
   requiereLmp: false,
+  columnaTareaLabel: 'Tarea',
 };

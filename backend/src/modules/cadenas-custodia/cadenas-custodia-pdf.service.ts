@@ -3949,7 +3949,7 @@ export class CadenasCustodiaPdfService {
     y: number,
     tareas: TareaHumosMetalicosPdf[],
   ): number {
-    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'ZONA / UBICACIÓN'];
+    const headers = ['N°', 'HORA', 'TAREA DEL PUESTO MONITOREADO', 'ZONA / UBICACIÓN'];
     const widths = [22, 64, USABLE_W - 22 - 64 - 100, 100];
     const headerH = 22;
     const filas = 4;
