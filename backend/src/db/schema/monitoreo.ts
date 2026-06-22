@@ -38,8 +38,8 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
-	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops")),
-	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("date_ops"), table.fechaCampo.asc().nullsLast().op("uuid_ops"), table.agenteId.asc().nullsLast().op("date_ops")),
+	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),
+	index("idx_fichas_proyecto_fecha").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops"), table.agenteId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -101,6 +101,7 @@ export const fichaArchivosEquipo = pgTable("ficha_archivos_equipo", {
 	valorMaxExtraido: numeric("valor_max_extraido", { precision: 10, scale: 4 }),
 	valorTwaExtraido: numeric("valor_twa_extraido", { precision: 10, scale: 4 }),
 	graficaUrl: varchar("grafica_url", { length: 500 }),
+	incluirGraficaInforme: boolean("incluir_grafica_informe").default(false).notNull(),
 	alertaLimite: boolean("alerta_limite").default(false).notNull(),
 	errorExtraccion: text("error_extraccion"),
 	subidoPor: uuid("subido_por"),
@@ -187,7 +188,7 @@ export const informes = pgTable("informes", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("enum_ops"), table.tipoInforme.asc().nullsLast().op("uuid_ops"), table.estado.asc().nullsLast().op("enum_ops")),
+	index("idx_informes_proyecto").using("btree", table.proyectoId.asc().nullsLast().op("uuid_ops"), table.tipoInforme.asc().nullsLast().op("enum_ops"), table.estado.asc().nullsLast().op("enum_ops")),
 	foreignKey({
 		columns: [table.proyectoId],
 		foreignColumns: [proyectos.id],
@@ -248,7 +249,7 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	sedeId: uuid("sede_id").notNull(),
 	periodoInicio: date("periodo_inicio").notNull(),
 	periodoFin: date("periodo_fin").notNull(),
-	codigo: varchar({ length: 20 }).notNull(),
+	codigo: varchar({ length: 30 }).notNull(),
 	totalFichas: integer("total_fichas").notNull().default(0),
 	totalMuestras: integer("total_muestras").notNull().default(0),
 	estado: varchar({ length: 20 }).notNull().default('emitida'),

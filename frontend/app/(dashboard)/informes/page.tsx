@@ -93,6 +93,19 @@ function fmtFechaCorta(fecha: string): string {
   return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
+function fmtFechaHora(fecha: string): string {
+  if (!fecha) return '—';
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return fecha;
+  return d.toLocaleString('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function resultadosATsv(data: ResultadosResponse): string {
   const headers = [
     'N°',
@@ -780,9 +793,14 @@ export default function InformesPage() {
                               <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
                             ) : null}
                           </span>
-                          <span className="flex items-center gap-0.5 shrink-0 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline">
-                            Abrir PDF
-                            <IconExternalLink size={11} />
+                          <span className="flex items-center gap-2 shrink-0">
+                            <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
+                              {fmtFechaHora(f.createdAt)}
+                            </span>
+                            <span className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline whitespace-nowrap underline">
+                              Abrir PDF
+                              <IconExternalLink size={11} />
+                            </span>
                           </span>
                         </a>
                       ))

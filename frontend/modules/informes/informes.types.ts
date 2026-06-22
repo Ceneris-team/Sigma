@@ -5,6 +5,7 @@ export interface FichaCampoResumen {
   puntoMonitoreo?: string | null;
   fechaCampo: string;
   codigoCadena: string | null;
+  createdAt: string;
 }
 
 export interface AgenteConFichas {

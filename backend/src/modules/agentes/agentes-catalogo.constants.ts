@@ -26,13 +26,6 @@ export const CATALOGO_AGENTES_HIGIENE: AgenteCatalogoDef[] = [
   { nombre: 'Biológicos', tipoReferencia: 'fuente', metaPuntosPorDia: 3, descripcion: 'Agentes biológicos' },
   { nombre: 'F. Disergonómicos', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores disergonómicos' },
   { nombre: 'F. Psicosociales', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Factores psicosociales' },
-  { nombre: 'Ergonomía', tipoReferencia: 'puesto', metaPuntosPorDia: 3, descripcion: 'Evaluación ergonómica' },
-  {
-    nombre: 'Compuestos Mecánicos Volátiles',
-    tipoReferencia: 'puesto',
-    metaPuntosPorDia: 4,
-    descripcion: 'Compuestos mecánicos volátiles',
-  },
 ];
 
 /** @deprecated Usar CATALOGO_AGENTES_HIGIENE */

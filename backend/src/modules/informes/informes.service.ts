@@ -69,17 +69,21 @@ export class InformesService {
     const rows = await this.monitoreoService.listarFirmasInforme(proyectoId, agenteId);
     return rows
       .filter((r) => r.firmaImagenUrl)
-      .map((r) => ({
-        fichaId: r.fichaId,
-        rolFirmante: r.rolFirmante,
-        nombreFirmante: r.nombreFirmante,
-        dniFirmante: r.dniFirmante,
-        firmaImagenUrl: r.firmaImagenUrl!,
-        firmadoEn: r.firmadoEn ? String(r.firmadoEn) : null,
-        fechaCampo: String(r.fechaCampo),
-        nombreEvaluado: r.nombreEvaluado,
-        dniEvaluado: r.dniEvaluado,
-      }));
+      .map((r) => {
+        const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
+        return {
+          fichaId: r.fichaId,
+          rolFirmante: r.rolFirmante,
+          nombreFirmante: r.nombreFirmante,
+          dniFirmante: r.dniFirmante,
+          firmaImagenUrl: r.firmaImagenUrl!,
+          firmadoEn: r.firmadoEn ? String(r.firmadoEn) : null,
+          fechaCampo: String(r.fechaCampo),
+          nombreEvaluado: r.nombreEvaluado,
+          dniEvaluado: r.dniEvaluado,
+          tipoDisergonomico: datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' as const : null,
+        };
+      });
   }
 
   /** Fichas del informe con equipo, certificado vigente y archivo del dosímetro (HU-21). */
@@ -346,6 +350,7 @@ export class InformesService {
           puntoMonitoreo: string | null;
           fechaCampo: string;
           codigoCadena: string | null;
+          createdAt: string;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -357,6 +362,7 @@ export class InformesService {
               puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
+              createdAt: fichasMonitoreo.createdAt,
             })
             .from(fichasMonitoreo)
             .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
@@ -368,13 +374,14 @@ export class InformesService {
                 isNotNull(cadenasCustodia.archivoPdfUrl),
               ),
             )
-            .orderBy(desc(fichasMonitoreo.fechaCampo));
+            .orderBy(desc(fichasMonitoreo.createdAt));
         } else if (
           plantillaFicha === 'agentes_quimicos' ||
           plantillaFicha === 'humos_metalicos' ||
           plantillaFicha === 'gases' ||
           plantillaFicha === 'biologicos' ||
           plantillaFicha === 'estres_termico_calor' ||
+          plantillaFicha === 'estres_termico_frio' ||
           plantillaFicha === 'factores_disergonomicos' ||
           plantillaFicha === 'factores_psicosociales' ||
           plantillaFicha === 'iluminacion' ||
@@ -391,12 +398,13 @@ export class InformesService {
               puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
+              createdAt: fichasMonitoreo.createdAt,
             })
             .from(fichasMonitoreo)
             .where(
               and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, ag.id)),
             )
-            .orderBy(desc(fichasMonitoreo.fechaCampo));
+            .orderBy(desc(fichasMonitoreo.createdAt));
         }
 
         return {

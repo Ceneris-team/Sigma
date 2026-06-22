@@ -6,8 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -97,12 +96,6 @@ export function BiologicosCampoForm() {
   const [fechaCampo, setFechaCampo] = useState('');
   const [area, setArea] = useState('');
   const [zonaEvaluada, setZonaEvaluada] = useState('');
-  const [horarioTrabajo, setHorarioTrabajo] = useState('');
-  const [colaboradorNoAplica, setColaboradorNoAplica] = useState(true);
-  const [dni, setDni] = useState('');
-  const [nombre, setNombre] = useState('');
-  const [puesto, setPuesto] = useState('');
-  const [personalId, setPersonalId] = useState('');
   const [tipoBiologico, setTipoBiologico] = useState<TipoBiologico>('superficie');
   const [muestras, setMuestras] = useState<MuestraRow[]>(() => filasMuestraVacias());
   const [muestrasAire, setMuestrasAire] = useState<MuestraAireRow[]>(() => filasMuestraAireVacias());
@@ -119,19 +112,14 @@ export function BiologicosCampoForm() {
     setMuestrasAire((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
   };
 
-  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
+  const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
     const qs = new URLSearchParams({ proyecto_id: pid });
-    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
     const data = await apiFetch<{
       agente: Agente;
       fechaCampo: string;
       codigoCadena: string;
       trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
         area: string | null;
       } | null;
     }>(`/monitoreo/biologicos/prefill?${qs}`);
@@ -139,10 +127,6 @@ export function BiologicosCampoForm() {
     setCodigoCadena(data.codigoCadena);
     setFechaCampo(data.fechaCampo);
     if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
       setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
     }
   }, []);
@@ -184,24 +168,24 @@ export function BiologicosCampoForm() {
       fichaId,
       codigoCadena,
       proyectoId,
-      personalId: colaboradorNoAplica ? undefined : personalId || undefined,
+      personalId: undefined,
       agenteId,
       fechaCampo,
       horaInicio,
       horaFin,
-      dniEvaluado: colaboradorNoAplica ? undefined : dni || undefined,
-      nombreEvaluado: colaboradorNoAplica ? undefined : nombre || undefined,
-      puestoEvaluado: colaboradorNoAplica ? undefined : puesto || undefined,
+      dniEvaluado: undefined,
+      nombreEvaluado: undefined,
+      puestoEvaluado: undefined,
       areaEvaluado: area || undefined,
       puntoMonitoreo: zonaEvaluada || undefined,
       notasCampo: observaciones || undefined,
       datosAgente: {
         empresa: EMPRESA_DEFAULT,
         tipoBiologico,
-        colaboradorNoAplica,
+        colaboradorNoAplica: true,
         area: area || undefined,
         zonaEvaluada: zonaEvaluada || undefined,
-        horarioTrabajo: horarioTrabajo.trim() || '—',
+        horarioTrabajo: '—',
         muestras:
           tipoBiologico === 'superficie'
             ? muestras.map((m, i) => ({
@@ -235,15 +219,12 @@ export function BiologicosCampoForm() {
     };
   };
 
-  const validar = (accion: 'borrador' | 'firmas'): string | null => {
+  const validar = (_accion: 'borrador' | 'firmas'): string | null => {
     if (!proyectoId) return 'Seleccione un proyecto.';
     if (!agenteId) return 'No se pudo cargar el agente Biológicos.';
     if (!fechaCampo) return 'Indique la fecha de campo.';
     if (!area.trim()) return 'El área es obligatoria.';
     if (!zonaEvaluada.trim()) return 'La zona evaluada es obligatoria.';
-    if (accion === 'firmas' && !colaboradorNoAplica) {
-      if (!dni.trim() || !nombre.trim()) return 'Complete colaborador o marque No aplica.';
-    }
     return null;
   };
 
@@ -406,60 +387,7 @@ export function BiologicosCampoForm() {
               className={inputCls}
             />
           </div>
-          <div className="sm:col-span-3">
-            <label className="text-[10.5px] text-gray-500 block mb-1">Horario de trabajo</label>
-            <input
-              value={horarioTrabajo}
-              onChange={(e) => setHorarioTrabajo(e.target.value)}
-              placeholder="— si no aplica"
-              className={inputCls}
-            />
-          </div>
         </div>
-      </section>
-
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Colaborador (opcional)</h2>
-        <label className="flex items-center gap-2 text-[12px] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={colaboradorNoAplica}
-            onChange={(e) => setColaboradorNoAplica(e.target.checked)}
-          />
-          No aplica (muestreo por fuente / superficie)
-        </label>
-        {!colaboradorNoAplica && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <NombreTrabajadorBuscador
-              proyectoId={proyectoId}
-              nombre={nombre}
-              onNombreChange={setNombre}
-              onSeleccionar={(t: DniTrabajadorResult) => {
-                setPersonalId(t.id);
-                setDni(t.dni);
-                setNombre(`${t.apellidos} ${t.nombres}`.trim());
-                setPuesto(t.cargo ?? '');
-                setArea((prev) => (prev.trim() ? prev : t.area ?? ''));
-              }}
-              onLimpiar={() => {
-                setPersonalId('');
-                setDni('');
-                setNombre('');
-                setPuesto('');
-              }}
-              requerido={false}
-              roster={getRosterProyectoCached(proyectoId)}
-            />
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">DNI</label>
-              <input readOnly value={dni} className={inputReadonly} />
-            </div>
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Puesto de trabajo</label>
-              <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className={inputCls} />
-            </div>
-          </div>
-        )}
       </section>
 
       {tipoBiologico === 'superficie' ? (

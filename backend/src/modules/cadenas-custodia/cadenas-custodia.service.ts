@@ -3,6 +3,10 @@ import { eq, and, desc, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
+import { existsSync } from 'fs';
+import { join } from 'path';
+import { parsearArchivoEquipo } from '../monitoreo/equipo-data.parser';
+import { generarGraficaExposicionSvg } from '../monitoreo/grafica-exposicion.util';
 import * as path from 'path';
 import * as schema from '../../db/schema';
 import {
@@ -10,6 +14,7 @@ import {
   cadenaCustodiaItems,
   fichaArchivosEquipo,
   fichaFirmas,
+  fichaFotos,
   fichasMonitoreo,
 } from '../../db/schema/monitoreo';
 import { clientes, proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
@@ -53,6 +58,7 @@ import {
   type EquipoVibracionPdf,
   type VibracionCuerpoCompletoFichaPdfData,
   type ResultadosCuerpoCompletoPdf,
+  type EvidenciaVisualFotoPdf,
 } from './cadenas-custodia-pdf.service';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import {
@@ -540,6 +546,31 @@ export class CadenasCustodiaService {
     const horario = `${horaIni} – ${horaFin}`;
 
     const prot = (datos['proteccionAuditiva'] ?? {}) as Record<string, unknown>;
+    const buildProteccionItem = (
+      raw: unknown,
+      legacyActiva: boolean,
+    ): { descripcionUso: string; marca: string; modelo: string; nrr: string; usoConstante: boolean } => {
+      if (raw && typeof raw === 'object') {
+        const r = raw as Record<string, unknown>;
+        return {
+          descripcionUso: String(r['descripcionUso'] ?? '—'),
+          marca: String(r['marca'] ?? '—'),
+          modelo: String(r['modelo'] ?? '—'),
+          nrr: r['nrr'] != null ? `${r['nrr']} dB` : '—',
+          usoConstante: Boolean(r['usoConstante']),
+        };
+      }
+      if (!legacyActiva) {
+        return { descripcionUso: '—', marca: '—', modelo: '—', nrr: '—', usoConstante: false };
+      }
+      return {
+        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
+        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
+        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
+        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
+        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+      };
+    };
 
     return {
       codigoDocumento: 'SIGMA-PY-PR-01-F-01',
@@ -578,13 +609,14 @@ export class CadenasCustodiaService {
       valorTwa: ficha.valorTwa ? `${ficha.valorTwa} dB(A)` : '—',
       twa12: datos['twa12DbA'] != null ? `${datos['twa12DbA']} dB(A)` : '—',
       proteccionAuditiva: {
-        descripcionUso: String(prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—'),
-        orejeras: Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
-        tapones: Boolean(prot['tapones'] ?? datos['proteccionTapones']),
-        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
-        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
-        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
-        usoConstante: Boolean(prot['usoConstante'] ?? datos['proteccionUsoConstante']),
+        orejeras: buildProteccionItem(
+          prot['orejeras'],
+          Boolean(prot['orejeras'] ?? datos['proteccionOrejeras']),
+        ),
+        tapones: buildProteccionItem(
+          prot['tapones'],
+          Boolean(prot['tapones'] ?? datos['proteccionTapones']),
+        ),
       },
       descripcionAmbiente:
         ficha.notasCampo ??
@@ -605,6 +637,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -622,6 +656,82 @@ export class CadenasCustodiaService {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+
+  /**
+   * Fotos de "Evidencia visual" marcadas para informe (sección opcional de
+   * los PDF de campo). Si la ficha no tiene fotos, devuelve un arreglo
+   * vacío y la sección no se dibuja en el PDF.
+   */
+  private async _obtenerEvidenciaVisual(fichaId: string): Promise<EvidenciaVisualFotoPdf[]> {
+    const fotos = await this.db
+      .select({ fotoUrl: fichaFotos.fotoUrl, fotoNombre: fichaFotos.fotoNombre })
+      .from(fichaFotos)
+      .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.incluirInforme, true)))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+    return fotos.map((f) => ({ url: f.fotoUrl, nombre: f.fotoNombre }));
+  }
+
+  /**
+   * Gráfica del "Análisis gráfico (CSV)" opcional. Regenera el SVG a partir
+   * del archivo fuente para garantizar que siempre refleje el parser más
+   * reciente (p. ej. soporte de Time History en SIGMA 703+).
+   */
+  private async _obtenerGraficaCsv(fichaId: string): Promise<string | null> {
+    const [archivo] = await this.db
+      .select({
+        id: fichaArchivosEquipo.id,
+        archivoUrl: fichaArchivosEquipo.archivoUrl,
+        formato: fichaArchivosEquipo.formato,
+        graficaUrl: fichaArchivosEquipo.graficaUrl,
+      })
+      .from(fichaArchivosEquipo)
+      .where(
+        and(
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+          eq(fichaArchivosEquipo.extraccionOk, true),
+          eq(fichaArchivosEquipo.incluirGraficaInforme, true),
+        ),
+      )
+      .orderBy(desc(fichaArchivosEquipo.createdAt))
+      .limit(1);
+
+    if (!archivo) return null;
+
+    const rutaAbs = join(process.cwd(), archivo.archivoUrl.replace(/^\//, ''));
+    if (!existsSync(rutaAbs)) return archivo.graficaUrl ?? null;
+
+    try {
+      const [ficha] = await this.db
+        .select({ limitePermisible: fichasMonitoreo.limitePermisible })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .limit(1);
+
+      const datos = await parsearArchivoEquipo(rutaAbs, archivo.formato);
+      const limite =
+        datos.limitePermisible ??
+        (ficha?.limitePermisible ? Number(ficha.limitePermisible) : null);
+
+      const graficaUrl = generarGraficaExposicionSvg(
+        datos.serieTemporal,
+        limite,
+        archivo.id,
+        datos.unidad,
+        { min: datos.valorMin, max: datos.valorMax, pico: datos.valorPico, twa: datos.valorTwa },
+      );
+
+      if (graficaUrl && graficaUrl !== archivo.graficaUrl) {
+        await this.db
+          .update(fichaArchivosEquipo)
+          .set({ graficaUrl })
+          .where(eq(fichaArchivosEquipo.id, archivo.id));
+      }
+
+      return graficaUrl;
+    } catch {
+      return archivo.graficaUrl ?? null;
+    }
   }
 
   /** Fecha del encabezado del PDF: fecha de campo registrada en la ficha. */
@@ -829,6 +939,28 @@ export class CadenasCustodiaService {
     }
 
     if (plantilla === 'factores_disergonomicos') {
+      const [fichaCheck] = await this.db
+        .select({ datosAgente: fichasMonitoreo.datosAgente })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .limit(1);
+      const datosTipo = (fichaCheck?.datosAgente ?? {}) as Record<string, unknown>;
+      const esPantallas = datosTipo['tipoDisergonomico'] === 'pantallas';
+
+      if (esPantallas) {
+        const payload = await this._armarPdfDisergonomicosPvd(fichaId, generadoPor);
+        const buffer = await this.pdfService.generarUsoPantallas(payload);
+        const slug = (payload.nombreColaborador ?? 'pantallas_pvd')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .slice(0, 40);
+        return {
+          buffer,
+          fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'pantallas_pvd'}.pdf`,
+        };
+      }
+
       const payload = await this._armarPdfDisergonomicos(fichaId, generadoPor);
       const buffer = await this.pdfService.generarDisergonomicos(payload);
       const slug = (payload.nombreColaborador ?? 'disergonomicos')
@@ -1874,6 +2006,191 @@ export class CadenasCustodiaService {
     };
   }
 
+  private async _armarPdfDisergonomicosPvd(
+    fichaId: string,
+    generadoPor?: string,
+  ): Promise<UsoPantallasFichaPdfData> {
+    const [ficha] = await this.db
+      .select()
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [ctx] = await this.db
+      .select({
+        proyectoCodigo: proyectos.codigo,
+        sede: sedesMineras.nombre,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, ficha.proyectoId))
+      .limit(1);
+
+    const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    const [archivoOk] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.fichaId, fichaId), eq(fichaArchivosEquipo.extraccionOk, true)))
+      .limit(1);
+
+    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
+    const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
+    const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
+
+    const codigoEvaluacion =
+      ficha.codigoCadena?.trim() ||
+      `FD-PVD-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+
+    const rawTareas = datos['tareasPuesto'];
+    const tareasPuesto = Array.isArray(rawTareas)
+      ? rawTareas.map((t, i) => {
+          const row = t as Record<string, unknown>;
+          return {
+            item: String(row['item'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: String(row['descripcion'] ?? ''),
+            duracion: String(row['duracion'] ?? ''),
+          };
+        })
+      : [];
+    while (tareasPuesto.length < 5) {
+      tareasPuesto.push({
+        item: String(tareasPuesto.length + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      });
+    }
+
+    const rawEvaluacion = datos['evaluacion'];
+    const evaluacionObj = (rawEvaluacion && typeof rawEvaluacion === 'object' && !Array.isArray(rawEvaluacion))
+      ? rawEvaluacion as Record<string, { respuesta?: string; observacion?: string }>
+      : {};
+
+    const CATEGORIAS_PVD = [
+      { categoria: 'ORDENADOR', prefijo: 'ordenador', total: 11 },
+      { categoria: 'SILLA', prefijo: 'silla', total: 11 },
+      { categoria: 'MESA', prefijo: 'mesa', total: 6 },
+      { categoria: 'ACCESORIOS', prefijo: 'accesorios', total: 2 },
+      { categoria: 'ENTORNO', prefijo: 'entorno', total: 6 },
+      { categoria: 'ORGANIZACIONAL', prefijo: 'organizacional', total: 3 },
+    ];
+
+    const TEXTOS_PVD: Record<string, string[]> = {
+      ordenador: [
+        'El borde superior de la pantalla está por encima del nivel de los ojos del usuario.',
+        'La distancia visual entre la pantalla y los ojos es <40 cm.',
+        'La pantalla está situada frente al usuario.',
+        'El teclado está frente al usuario.',
+        'La inclinación del teclado es ajustable y/o permanece estable en la posición elegida.',
+        'La distancia horizontal entre el borde frontal de la mesa y el del teclado es <10 cm.',
+        'El tamaño de la pantalla (medido diagonalmente) es <35 cm. (14") para las tareas de lectura, o <42cm. (17") para las tareas con gráficos.',
+        'El accionamiento del ratón puede ser modificado para adaptarlo a las personas zurdas.',
+        'Al usar el ratón, puede apoyarse el antebrazo sobre la superficie de trabajo o se estira excesivamente el brazo.',
+        'El trabajador tiene dificultad para leer la información de la pantalla debido al pequeño tamaño de los caracteres, a la inestabilidad de la imagen o al ajuste inadecuado del brillo y el contraste entre el fondo de la pantalla y los caracteres.',
+        'El trabajador tiene dificultad para leer documentos (en papel) durante el trabajo con pantallas de visualización, debido a factores como el tamaño de los caracteres o el contraste entre los caracteres y el fondo del documento.',
+      ],
+      silla: [
+        'Las partes de la silla accesibles al usuario tienen rebabas, salientes o acabados que pueden producir lesiones.',
+        'La silla es estable y no se puede volcar al apoyarse sobre el borde del asiento, el respaldo o uno de los reposabrazos.',
+        'El asiento o el respaldo están acolchadas o son de material transpirable.',
+        'El asiento de la silla es giratorio.',
+        'La base de la silla tiene 5 patas con ruedas.',
+        'La altura del asiento es regulable estando sentado.',
+        'La inclinación del respaldo es regulable estando sentado.',
+        'La altura del borde superior del respaldo hasta el asiento es <36 cm.',
+        'Cuando el trabajador apoya la espalda completamente en el respaldo, el borde del asiento le presiona la parte posterior de las piernas.',
+        'La silla dispone de reposabrazos.',
+        'Los reposabrazos impiden acercarse a la mesa (al tropezar con el borde de la mesa).',
+      ],
+      mesa: [
+        'Los bordes y esquinas están redondeados o hay salientes que pueden producir lesiones.',
+        'Hay cajones o traviesas bajo la parte central del tablero.',
+        'La mesa tiene un acabado mate y color suave.',
+        'La altura de la mesa está aproximadamente a la altura de los codos del usuario cuando está sentado.',
+        'El espacio libre bajo la mesa tiene una anchura <60 cm o una altura <65 cm.',
+        'La superficie del tablero principal es suficiente para colocar todos los elementos de trabajo y realizar la tarea cómodamente.',
+      ],
+      accesorios: [
+        'El trabajador dispone de un reposapiés en caso necesario.',
+        'Existe un soporte especial o atril para los documentos en las tareas que requieren la lectura frecuente de documentos.',
+      ],
+      entorno: [
+        'Los trabajadores consideran que el nivel de iluminación es suficiente para realizar la tarea con comodidad.',
+        'En el campo visual del trabajador hay fuentes de luz brillantes que producen deslumbramiento directo (luminaria, ventanas, lámparas, etc.)',
+        'En el campo visual del trabajador hay reflejos que producen deslumbramiento indirecto (desde la pantalla, teclado, mesa, equipos, etc.)',
+        'El nivel de ruido en la oficina es tan alto que altera la capacidad de comunicación o de concentración de los trabajadores.',
+        'Los trabajadores consideran inadecuada la temperatura en el lugar de trabajo.',
+        'En el entorno de la mesa donde está la silla del trabajador: La superficie libre mínima es <2m² o la distancia entre el borde frontal de la mesa y el obstáculo más cercano detrás del trabajador es <115 cm.',
+      ],
+      organizacional: [
+        'El trabajo permite levantarse de vez en cuando y cambiar de actividad.',
+        'El trabajador ha sido formado sobre los riesgos derivados de su trabajo y las medidas preventivas relacionadas con estos.',
+        'El trabajador dispone de las instrucciones de uso de sus equipos de trabajo (equipo informático, silla de trabajo, etc.) para saber cómo ajustar su puesto.',
+      ],
+    };
+
+    const evaluacion = CATEGORIAS_PVD.map((cat) => {
+      const items: Array<{ texto: string; respuesta: 'si' | 'no' | null; observacion: string }> = [];
+      const textos = TEXTOS_PVD[cat.prefijo] ?? [];
+      for (let i = 1; i <= cat.total; i++) {
+        const key = `${cat.prefijo}_${i}`;
+        const entry = evaluacionObj[key];
+        const resp = entry?.respuesta;
+        items.push({
+          texto: textos[i - 1] ?? '',
+          respuesta: resp === 'si' || resp === 'no' ? resp : null,
+          observacion: String(entry?.observacion ?? ''),
+        });
+      }
+      return { categoria: cat.categoria, items };
+    });
+
+    return {
+      codigoDocumento: 'GLO-PY-PR-01-F-15',
+      versionDocumento: '01',
+      fechaDocumento: this._fechaDocumentoFicha(ficha),
+      codigoEvaluacion,
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      sede: ctx?.sede ?? '—',
+      fechaCampo: String(ficha.fechaCampo),
+      puestoTrabajo: ficha.puestoEvaluado,
+      dni: ficha.dniEvaluado,
+      nombreColaborador: ficha.nombreEvaluado,
+      area: ficha.areaEvaluado,
+      zonaLabora: zona,
+      horarioTrabajo: horario,
+      tareasPuesto: tareasPuesto.slice(0, 5),
+      condicionesMobiliario: String(datos['condicionesMobiliario'] ?? '—'),
+      observaciones: String(datos['observaciones'] ?? '—'),
+      evaluacion,
+      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      firmas: firmasRows.map((f) => ({
+        rol: f.rolFirmante,
+        etiqueta:
+          f.rolFirmante === 'trabajador_evaluado'
+            ? 'Colaborador'
+            : f.rolFirmante === 'monitorista'
+              ? 'Proyectista'
+              : 'Cliente',
+        nombre: f.nombreFirmante,
+        firmaImagenUrl: f.firmaImagenUrl,
+      })),
+      valoresDesdeArchivo: !!archivoOk,
+      generadoEn: new Date().toISOString(),
+      generadoPor: generadoPor?.trim() || undefined,
+    };
+  }
+
   private async _armarPdfUsoPantallas(
     fichaId: string,
     generadoPor?: string,
@@ -2467,9 +2784,6 @@ export class CadenasCustodiaService {
           };
         })
       : [];
-    while (filasAgentes.length < 4) {
-      filasAgentes.push({ agenteEvaluado: '—', resultado: '—' });
-    }
 
     return {
       codigoDocumento: 'GLO-PY-PR-01-F-10',
@@ -2490,7 +2804,7 @@ export class CadenasCustodiaService {
       horaMonitoreoInicio: fmtHora(String(datos['horaMonitoreoInicio'] ?? '')),
       horaMonitoreoFin: fmtHora(String(datos['horaMonitoreoFin'] ?? '')),
       tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
-      filasAgentes: filasAgentes.slice(0, 4),
+      filasAgentes,
       materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
       frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
       ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? zona),
@@ -2526,6 +2840,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2606,6 +2922,11 @@ export class CadenasCustodiaService {
       return vacio(desc) ? '---' : desc;
     };
 
+    const fuenteTarea = (row: Record<string, unknown>): string => {
+      const f = String(row['fuente'] ?? '').trim();
+      return vacio(f) ? '---' : f;
+    };
+
     const raw = datos['tareasMonitoreo'];
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
@@ -2620,6 +2941,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: esMayor ? 'SI' : mayorTexto && !vacio(mayorTexto) ? mayorTexto : '---',
           esMayorGeneracion: esMayor,
           ubicacion: ubicacionTarea(row),
+          fuente: fuenteTarea(row),
         };
       });
     }
@@ -2634,6 +2956,7 @@ export class CadenasCustodiaService {
           mayorGeneracion: '---',
           esMayorGeneracion: false,
           ubicacion: '---',
+          fuente: '---',
         },
       ];
     }
@@ -2646,6 +2969,7 @@ export class CadenasCustodiaService {
         mayorGeneracion: '---',
         esMayorGeneracion: false,
         ubicacion: '---',
+        fuente: '---',
       },
     ];
   }
@@ -2784,6 +3108,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2950,6 +3276,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -3121,6 +3449,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,

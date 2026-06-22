@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -9,11 +9,13 @@ import {
   IconLoader2,
   IconX,
 } from '@tabler/icons-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { EquipoSelector } from '../components/EquipoSelector';
+import { AnalisisGraficoCsvPanel } from '../components/AnalisisGraficoCsvPanel';
+import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
 const inputReadonly =
@@ -23,6 +25,100 @@ interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
 type TareaRow = { hora: string; descripcion: string; ubicacion: string; fuente: string };
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
+
+const SECCIONES_DOSIMETRO = new Set([
+  'General Information',
+  'Results',
+  'Statistics',
+  'Settings',
+  'Time History',
+]);
+
+interface DatosDosimetroExtraidos {
+  serialNumber?: string;
+  respuesta?: 'SLOW' | 'FAST';
+  tasaCambio?: string;
+  ponderacion?: string;
+  lmp?: string;
+  periodoEvaluacion?: string;
+  estrategiaMuestreo?: string;
+  valorMin?: string;
+  valorMax?: string;
+  valorPico?: string;
+  valorTwa?: string;
+  twa12DbA?: string;
+  lpAeqT?: string;
+  dosisPorcentaje?: string;
+}
+
+function horasDesdeDuracion(hhmmss: string): string | undefined {
+  const m = hhmmss.match(/^(\d+):(\d+):(\d+)/);
+  if (!m) return undefined;
+  const horas = Number(m[1]) + Number(m[2]) / 60 + Number(m[3]) / 3600;
+  return `${Number(horas.toFixed(1))}h`;
+}
+
+/** Parsea el export CSV de un dosímetro (formato 3M/Quest: General Information, Results, Settings, Time History). */
+function parsearCsvDosimetro(contenido: string): DatosDosimetroExtraidos {
+  const lineas = contenido
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  let seccion = '';
+  const datos: DatosDosimetroExtraidos = {};
+
+  for (const linea of lineas) {
+    const cols = linea.split(',').map((c) => c.trim());
+    if (SECCIONES_DOSIMETRO.has(cols[0])) {
+      seccion = cols[0];
+      continue;
+    }
+    const key = cols[0];
+    const valores = cols.slice(1).filter((v) => v !== '');
+    if (!key || valores.length === 0) continue;
+
+    if (seccion === 'General Information') {
+      if (key === 'Serial Number') datos.serialNumber = valores[0];
+      else if (key === 'Run Time') {
+        const horas = horasDesdeDuracion(valores[0]);
+        if (horas) {
+          datos.periodoEvaluacion = horas;
+          datos.estrategiaMuestreo = horas;
+        }
+      }
+    } else if (seccion === 'Results') {
+      if (key === 'Dose') datos.dosisPorcentaje = valores[0];
+      else if (key === 'Leq') datos.lpAeqT = valores[0];
+      else if (key === 'TWA') datos.valorTwa = valores[0];
+      else if (key === 'TWA (12)') datos.twa12DbA = valores[0];
+      else if (key === 'Lmax') datos.valorMax = valores[0];
+      else if (key === 'LPeak') datos.valorPico = valores[0];
+      else if (key === 'Lmin') datos.valorMin = valores[0];
+    } else if (seccion === 'Settings') {
+      if (key === 'Exch. Rate') datos.tasaCambio = valores[0];
+      else if (key === 'Criterion') datos.lmp = valores[0];
+      else if (key === 'RMS Weight') {
+        const m = valores[0].match(/^([A-Za-z])/);
+        if (m) datos.ponderacion = m[1].toUpperCase();
+      } else if (key === 'Detector') {
+        const v = valores[0].toUpperCase();
+        if (v === 'SLOW' || v === 'FAST') datos.respuesta = v;
+      }
+    }
+  }
+
+  if (
+    datos.serialNumber === undefined &&
+    datos.valorMin === undefined &&
+    datos.valorMax === undefined &&
+    datos.valorTwa === undefined
+  ) {
+    throw new Error('No se reconocieron datos de dosímetro en el archivo (verifique el formato CSV).');
+  }
+
+  return datos;
+}
 
 function DosimetriaForm() {
   const router = useRouter();
@@ -43,7 +139,12 @@ function DosimetriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [fichaId, _setFichaId] = useState<string | undefined>();
+  const fichaIdRef = useRef<string | undefined>(undefined);
+  const setFichaId = (id: string | undefined) => {
+    fichaIdRef.current = id;
+    _setFichaId(id);
+  };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
 
@@ -65,14 +166,14 @@ function DosimetriaForm() {
   const [calibradorId, setCalibradorId] = useState('');
   const [errorCalibrador, setErrorCalibrador] = useState('');
 
-  const [respuesta, setRespuesta] = useState<'SLOW' | 'FAST'>('SLOW');
-  const [tasaCambio, setTasaCambio] = useState('1');
-  const [ponderacion, setPonderacion] = useState('A');
+  const [respuesta, setRespuesta] = useState<'' | 'SLOW' | 'FAST'>('');
+  const [tasaCambio, setTasaCambio] = useState('');
+  const [ponderacion, setPonderacion] = useState('');
   const [precalibracionDb, setPrecalibracionDb] = useState('');
   const [postcalibracionDb, setPostcalibracionDb] = useState('');
   const [periodoEvaluacion, setPeriodoEvaluacion] = useState('');
   const [estrategiaMuestreo, setEstrategiaMuestreo] = useState('');
-  const [lmp, setLmp] = useState('85');
+  const [lmp, setLmp] = useState('');
 
   const [valorMin, setValorMin] = useState('');
   const [valorMax, setValorMax] = useState('');
@@ -81,6 +182,10 @@ function DosimetriaForm() {
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
   const [lpAeqT, setLpAeqT] = useState('');
+  const [errorArchivoEquipo, setErrorArchivoEquipo] = useState('');
+  const [mensajeArchivoEquipo, setMensajeArchivoEquipo] = useState('');
+  const [avisoGraficoEquipo, setAvisoGraficoEquipo] = useState('');
+  const [analisisRefreshSignal, setAnalisisRefreshSignal] = useState(0);
   const [ubicacion, setUbicacion] = useState('');
   const [tareasRows, setTareasRows] = useState<TareaRow[]>(() =>
     Array.from({ length: 8 }, () => ({ ...TAREA_VACIA }))
@@ -91,13 +196,16 @@ function DosimetriaForm() {
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [puestosLaboresConjuntas, setPuestosLaboresConjuntas] = useState('');
   const [informacionAdicional, setInformacionAdicional] = useState('');
-  const [protDescripcion, setProtDescripcion] = useState('');
-  const [protOrejeras, setProtOrejeras] = useState(false);
-  const [protTapones, setProtTapones] = useState(false);
-  const [protMarca, setProtMarca] = useState('');
-  const [protModelo, setProtModelo] = useState('');
-  const [protNrr, setProtNrr] = useState('');
-  const [protUsoConstante, setProtUsoConstante] = useState(false);
+  const [protOrejerasDescripcion, setProtOrejerasDescripcion] = useState('');
+  const [protOrejerasMarca, setProtOrejerasMarca] = useState('');
+  const [protOrejerasModelo, setProtOrejerasModelo] = useState('');
+  const [protOrejerasNrr, setProtOrejerasNrr] = useState('');
+  const [protOrejerasUsoConstante, setProtOrejerasUsoConstante] = useState(false);
+  const [protTaponesDescripcion, setProtTaponesDescripcion] = useState('');
+  const [protTaponesMarca, setProtTaponesMarca] = useState('');
+  const [protTaponesModelo, setProtTaponesModelo] = useState('');
+  const [protTaponesNrr, setProtTaponesNrr] = useState('');
+  const [protTaponesUsoConstante, setProtTaponesUsoConstante] = useState(false);
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -233,9 +341,51 @@ function DosimetriaForm() {
     setErrorCalibrador('');
   }, []);
 
+  const cargarArchivoEquipo = (file: File | undefined | null) => {
+    if (!file) return;
+    setErrorArchivoEquipo('');
+    setMensajeArchivoEquipo('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      try {
+        const datos = parsearCsvDosimetro(reader.result);
+        // Validación de N° de serie deshabilitada temporalmente: aún no se
+        // cuenta con equipos de prueba cuyo serial coincida exactamente con
+        // el dosímetro seleccionado. Se deja la comparación lista (solo como
+        // aviso informativo, sin bloquear la carga) para reactivarla cuando
+        // se tenga la data real del equipo.
+        const avisoSerieNoCoincide =
+          datos.serialNumber && serieDosimetro && datos.serialNumber !== serieDosimetro
+            ? `Aviso: el N° de serie del archivo (${datos.serialNumber}) no coincide con el dosímetro seleccionado (${serieDosimetro}). Se cargaron los datos igualmente.`
+            : '';
+        if (datos.respuesta) setRespuesta(datos.respuesta);
+        if (datos.tasaCambio) setTasaCambio(datos.tasaCambio);
+        if (datos.ponderacion) setPonderacion(datos.ponderacion);
+        if (datos.lmp) setLmp(datos.lmp);
+        if (datos.periodoEvaluacion) setPeriodoEvaluacion(datos.periodoEvaluacion);
+        if (datos.estrategiaMuestreo) setEstrategiaMuestreo(datos.estrategiaMuestreo);
+        if (datos.valorMin) setValorMin(datos.valorMin);
+        if (datos.valorMax) setValorMax(datos.valorMax);
+        if (datos.valorPico) setValorPico(datos.valorPico);
+        if (datos.valorTwa) setValorTwa(datos.valorTwa);
+        if (datos.twa12DbA) setTwa12DbA(datos.twa12DbA);
+        if (datos.lpAeqT) setLpAeqT(datos.lpAeqT);
+        if (datos.dosisPorcentaje) setDosisPorcentaje(datos.dosisPorcentaje);
+        setMensajeArchivoEquipo(
+          avisoSerieNoCoincide || 'Datos del dosímetro cargados. Revise los campos antes de guardar.',
+        );
+      } catch (e) {
+        setErrorArchivoEquipo(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+      }
+    };
+    reader.readAsText(file);
+    void subirArchivoParaGrafico(file);
+  };
+
   const buildPayload = (accion: 'borrador' | 'generar') => ({
     accion,
-    fichaId,
+    fichaId: fichaIdRef.current,
     codigoCadena,
     proyectoId,
     personalId: personalId || undefined,
@@ -275,19 +425,84 @@ function DosimetriaForm() {
       puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
       informacionAdicional: informacionAdicional || undefined,
       proteccionAuditiva: {
-        descripcionUso: protDescripcion || undefined,
-        orejeras: protOrejeras,
-        tapones: protTapones,
-        marca: protMarca || undefined,
-        modelo: protModelo || undefined,
-        nrr: protNrr ? Number(protNrr) : undefined,
-        usoConstante: protUsoConstante,
+        orejeras: {
+          descripcionUso: protOrejerasDescripcion || undefined,
+          marca: protOrejerasMarca || undefined,
+          modelo: protOrejerasModelo || undefined,
+          nrr: protOrejerasNrr ? Number(protOrejerasNrr) : undefined,
+          usoConstante: protOrejerasUsoConstante,
+        },
+        tapones: {
+          descripcionUso: protTaponesDescripcion || undefined,
+          marca: protTaponesMarca || undefined,
+          modelo: protTaponesModelo || undefined,
+          nrr: protTaponesNrr ? Number(protTaponesNrr) : undefined,
+          usoConstante: protTaponesUsoConstante,
+        },
       },
       monitorista: monitoristaNombre,
       serieDosimetro,
       serieCalibrador,
     },
   });
+
+  /**
+   * Guarda la ficha como borrador y devuelve su id. Usado por los paneles de
+   * "Análisis gráfico (CSV)" y "Evidencia visual" para poder subir archivos
+   * antes de que el usuario haya pulsado "Guardar borrador" manualmente.
+   */
+  const guardarFichaBorrador = async (): Promise<string | null> => {
+    if (fichaIdRef.current) return fichaIdRef.current;
+    if (!apiOnline) {
+      setError('Debe estar en línea para generar el gráfico o subir evidencia visual.');
+      return null;
+    }
+    try {
+      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>('/monitoreo/fichas/dosimetria', {
+        method: 'POST',
+        body: buildPayload('borrador'),
+      });
+      setFichaId(res.fichaId);
+      setCodigoCadena(res.codigoCadena);
+      return res.fichaId;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      return null;
+    }
+  };
+
+  /**
+   * Sube el mismo CSV importado al backend (ficha_archivos_equipo) para que
+   * se genere automáticamente el gráfico de "Análisis gráfico (CSV)" y quede
+   * disponible para incluirse en el PDF exportado. No bloquea el llenado de
+   * campos del formulario (eso ya ocurrió vía el parser del cliente).
+   */
+  const subirArchivoParaGrafico = async (file: File) => {
+    setAvisoGraficoEquipo('');
+    try {
+      const id = await guardarFichaBorrador();
+      if (!id) {
+        setAvisoGraficoEquipo(
+          'Complete proyecto, equipo y trabajador, y guarde la ficha para generar el gráfico del CSV.',
+        );
+        return;
+      }
+      const form = new FormData();
+      form.append('archivo', file);
+      const resultado = await apiFetch<{ extraccionOk: boolean; mensaje?: string }>(
+        `/monitoreo/fichas/${id}/archivos-equipo`,
+        { method: 'POST', body: form, isFormData: true },
+      );
+      setAnalisisRefreshSignal((n) => n + 1);
+      setAvisoGraficoEquipo(
+        resultado.extraccionOk
+          ? 'Gráfico generado — disponible en "Análisis gráfico (CSV)" más abajo.'
+          : (resultado.mensaje ?? 'Archivo cargado; revise "Análisis gráfico (CSV)" para más detalle.'),
+      );
+    } catch (e) {
+      setAvisoGraficoEquipo(getErrorMessage(e, 'No se pudo generar el gráfico a partir del CSV.'));
+    }
+  };
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
@@ -524,11 +739,32 @@ function DosimetriaForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Cargar datos de equipo (CSV del datalogger de dosimetría)
+          </label>
+          <input
+            type="file"
+            accept=".csv,.txt"
+            onChange={(e) => {
+              cargarArchivoEquipo(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+          />
+          {errorArchivoEquipo && (
+            <p className="text-[10px] text-red-600 dark:text-red-400">{errorArchivoEquipo}</p>
+          )}
+          {mensajeArchivoEquipo && (
+            <p className="text-[10px] text-green-600 dark:text-green-400">{mensajeArchivoEquipo}</p>
+          )}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
-            <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as 'SLOW' | 'FAST')}
+            <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as '' | 'SLOW' | 'FAST')}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              <option value="">— Seleccionar —</option>
               <option value="SLOW">SLOW</option>
               <option value="FAST">FAST</option>
             </select>
@@ -542,6 +778,7 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Ponderación</label>
             <select value={ponderacion} onChange={(e) => setPonderacion(e.target.value)}
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              <option value="">— Seleccionar —</option>
               <option value="A">A</option>
               <option value="C">C</option>
               <option value="Z">Z</option>
@@ -603,7 +840,7 @@ function DosimetriaForm() {
             <table className="w-full text-[11px] border-collapse">
               <thead>
                 <tr className="bg-gray-100 dark:bg-[#0a1828]">
-                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuentes de ruido'].map((h) => (
+                  {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuente'].map((h) => (
                     <th key={h} className="px-2 py-1.5 text-left font-semibold text-gray-600 dark:text-gray-400 border border-black/[0.1] dark:border-white/[0.08] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -636,43 +873,68 @@ function DosimetriaForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Protección auditiva</h2>
-        <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
-          <input value={protDescripcion} onChange={(e) => setProtDescripcion(e.target.value)}
-            placeholder="Ej. Uso de orejeras, cambio 2-3 años aprox."
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
-        </div>
-        <div className="flex flex-wrap gap-4 text-[12px]">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={protOrejeras} onChange={(e) => setProtOrejeras(e.target.checked)} />
-            Orejeras
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={protTapones} onChange={(e) => setProtTapones(e.target.checked)} />
-            Tapones
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={protUsoConstante} onChange={(e) => setProtUsoConstante(e.target.checked)} />
-            Uso constante
-          </label>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
+
+        <div className="space-y-3">
+          <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Orejeras</p>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
-            <input value={protMarca} onChange={(e) => setProtMarca(e.target.value)}
+            <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+            <input value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)}
+              placeholder="Ej. Anual"
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
           </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+              <input value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+              <input value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+              <input type="number" step="0.1" value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <label className="flex items-center gap-2 text-[12px] self-end pb-2">
+              <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
+              Uso constante
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Tapones</p>
           <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
-            <input value={protModelo} onChange={(e) => setProtModelo(e.target.value)}
+            <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+            <input value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)}
+              placeholder="Ej. Al mes"
               className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
           </div>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
-            <input type="number" step="0.1" value={protNrr} onChange={(e) => setProtNrr(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+              <input value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+              <input value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <div>
+              <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+              <input type="number" step="0.1" value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            </div>
+            <label className="flex items-center gap-2 text-[12px] self-end pb-2">
+              <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
+              Uso constante
+            </label>
           </div>
         </div>
       </section>
@@ -702,6 +964,14 @@ function DosimetriaForm() {
           <strong>Fichas de campo PDF</strong> en la tarjeta Dosimetría.
         </p>
       </section>
+
+      {avisoGraficoEquipo && (
+        <p className="text-[11px] text-[#185FA5] -mt-2">{avisoGraficoEquipo}</p>
+      )}
+
+      <AnalisisGraficoCsvPanel fichaId={fichaId} refreshSignal={analisisRefreshSignal} />
+
+      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

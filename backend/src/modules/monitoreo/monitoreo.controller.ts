@@ -58,6 +58,7 @@ import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
+import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
 
 @Public()
 @Controller('monitoreo')
@@ -675,6 +676,23 @@ export class MonitoreoController {
     @Param('archivoId', ParseUUIDPipe) archivoId: string,
   ) {
     return this.monitoreoService.procesarArchivoEquipo(fichaId, archivoId);
+  }
+
+  @Get('fichas/:fichaId/archivos-equipo/:archivoId/serie')
+  obtenerSerieArchivoEquipo(
+    @Param('fichaId', ParseUUIDPipe) fichaId: string,
+    @Param('archivoId', ParseUUIDPipe) archivoId: string,
+  ) {
+    return this.monitoreoService.obtenerSerieArchivoEquipo(fichaId, archivoId);
+  }
+
+  @Patch('fichas/:fichaId/archivos-equipo/:archivoId')
+  actualizarArchivoEquipo(
+    @Param('fichaId', ParseUUIDPipe) fichaId: string,
+    @Param('archivoId', ParseUUIDPipe) archivoId: string,
+    @Body() dto: ActualizarArchivoEquipoDto,
+  ) {
+    return this.monitoreoService.actualizarArchivoEquipo(fichaId, archivoId, dto);
   }
 
   @Get('fichas/:id/firmas/contexto')

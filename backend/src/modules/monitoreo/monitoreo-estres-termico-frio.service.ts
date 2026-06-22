@@ -29,105 +29,157 @@ import { CodigosFichaService } from './codigos-ficha.service';
 const AGENTE_ET_FRIO = 'Estrés Térmico por Frío';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
-export const CATALOGO_ICL_ROPA = [
-  { id: 'icl_01', descripcion: 'Shorts', valor: 0.1 },
+export const CATALOGO_ICL_ROPA: Array<{
+  id: string;
+  descripcion: string;
+  valor: number | string;
+}> = [
   {
-    id: 'icl_02',
-    descripcion: 'Ropa interior + camiseta manga corta + shorts',
-    valor: 0.3,
-  },
-  {
-    id: 'icl_03',
-    descripcion: 'Ropa interior + camiseta manga corta + pantalón ligero',
+    id: 'icl_01',
+    descripcion:
+      'Calzoncillos, camisa de manga corta, pantalones ajustados, calcetines hasta la pantorrilla, zapatos.',
     valor: 0.5,
   },
   {
-    id: 'icl_04',
-    descripcion:
-      'Conjunto de verano ligero (camisa manga corta + pantalón ligero + calcetines + zapatos)',
+    id: 'icl_02',
+    descripcion: 'Calzoncillos, camisa, pantalones ajustados, calcetines, zapatos.',
     valor: 0.6,
   },
   {
-    id: 'icl_05',
-    descripcion:
-      'Ropa de trabajo ligera (camisa manga larga + pantalón de trabajo + calcetines + zapatos)',
+    id: 'icl_03',
+    descripcion: 'Calzoncillos, overoles, calcetines, zapatos.',
+    valor: 0.7,
+  },
+  {
+    id: 'icl_04',
+    descripcion: 'Calzoncillos, camisa, overol, calcetines, zapatos.',
     valor: 0.8,
+  },
+  {
+    id: 'icl_05',
+    descripcion: 'Calzoncillos, camisa, pantalones, bata, calcetines, zapatos.',
+    valor: 0.9,
   },
   {
     id: 'icl_06',
     descripcion:
-      'Ropa de oficina estándar (traje ligero + camisa + corbata + calcetines + zapatos)',
+      'Calzoncillos, camiseta, calzoncillos, camisa, overoles, calcetines hasta la pantorrilla, zapatos.',
     valor: 1.0,
   },
   {
     id: 'icl_07',
     descripcion:
-      'Ropa de trabajo pesada (overol + camiseta + calcetines + botas)',
-    valor: 1.2,
+      'Calzoncillos, camiseta, camisa, pantalones, chaqueta, chaleco, calcetines, zapatos.',
+    valor: 1.1,
   },
   {
     id: 'icl_08',
     descripcion:
-      'Ropa de invierno ligera (suéter + camisa + pantalón + ropa interior + calcetines + zapatos)',
-    valor: 1.5,
+      'Calzoncillos, camisa, pantalones, chaqueta, overoles, calcetines, zapatos.',
+    valor: 1.3,
   },
   {
     id: 'icl_09',
     descripcion:
-      'Ropa de invierno estándar (abrigo ligero + suéter + camisa + pantalón grueso + ropa interior + calcetines gruesos + zapatos)',
-    valor: 2.0,
+      'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, calcetines, zapatos.',
+    valor: 1.4,
   },
   {
     id: 'icl_10',
     descripcion:
-      'Ropa de invierno pesada (abrigo grueso + forro polar + pantalón térmico + ropa interior + calcetines gruesos + botas)',
-    valor: 2.5,
+      'Calzoncillos, camiseta, camisa, pantalones ajustados, overoles aislantes, calcetines hasta la pantorrilla, zapatos.',
+    valor: 1.5,
   },
   {
     id: 'icl_11',
     descripcion:
-      'Ropa para frío extremo (parka + pantalón acolchado + forro polar + guantes + gorro + botas térmicas)',
-    valor: 3.5,
+      'Calzoncillos, camiseta, camisa, pantalones, chaqueta, sobrecamisa, gorro, guantes, calcetines, zapatos.',
+    valor: 1.6,
   },
   {
     id: 'icl_12',
     descripcion:
-      'Traje polar completo (mono térmico + capas intermedias + parka + guantes gruesos + gorro + botas)',
-    valor: 4.5,
+      'Calzoncillos, camiseta, camisa, pantalones, chaqueta, sobrecamisa, sobrepantalones, calcetines, zapatos.',
+    valor: 1.9,
   },
   {
     id: 'icl_13',
     descripcion:
-      'Traje para ambiente ártico (capas múltiples + parka expedición + pantalón térmico + guantes de piel + botas especiales)',
-    valor: 6.0,
+      'Calzoncillos, camiseta, camisa, pantalones, chaqueta, sobrecamisa, sobrepantalones, calcetines, zapatos, sombrero, guantes.',
+    valor: 2.0,
+  },
+  {
+    id: 'icl_14',
+    descripcion:
+      'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, sobrepantalones, sobrechaqueta, calcetines, zapatos.',
+    valor: 2.2,
+  },
+  {
+    id: 'icl_15',
+    descripcion:
+      'Camiseta interior, calzoncillos, pantalones aislantes, chaqueta aislante, sobrepantalones, sobrechaqueta, calcetines, zapatos, gorro, guantes.',
+    valor: 2.6,
+  },
+  {
+    id: 'icl_16',
+    descripcion: 'Sistemas de vestimenta ártica.',
+    valor: '3 a 4.5',
+  },
+  {
+    id: 'icl_17',
+    descripcion: 'Sacos de dormir.',
+    valor: '3 a 9',
   },
 ];
 
 export const CATALOGO_TASA_METABOLICA = [
-  { id: 'tm_01', descripcion: 'Descanso (sentado)', valor: 65 },
-  { id: 'tm_02', descripcion: 'Descanso (de pie)', valor: 70 },
-  { id: 'tm_03', descripcion: 'Trabajo ligero (manos / brazos)', valor: 80 },
+  { id: 'tm_01', descripcion: 'Descansando, sentado.', valor: 65 },
   {
-    id: 'tm_04',
-    descripcion: 'Trabajo manual ligero (caminar lento)',
+    id: 'tm_02',
+    descripcion:
+      'Trabajo manual ligero (escritura, mecanografía, dibujo); inspección, montaje o clasificación de materiales muy ligeros.',
+    valor: 80,
+  },
+  {
+    id: 'tm_03',
+    descripcion:
+      'Trabajo manual (pequeñas herramientas de banco); trabajo de brazos (conducción de vehículo en condiciones normales, funcionamiento del interruptor de pie o pedal); mecanizado con herramientas de baja potencia; paseo ligero.',
     valor: 100,
   },
   {
-    id: 'tm_05',
-    descripcion: 'Trabajo moderado (brazos / piernas)',
-    valor: 130,
+    id: 'tm_04',
+    descripcion:
+      'Trabajo de manos y brazos a ritmo moderado; montaje y ensamble de piezas de material ligero.',
+    valor: 140,
   },
-  { id: 'tm_06', descripcion: 'Trabajo moderado (caminar rápido)', valor: 160 },
-  { id: 'tm_07', descripcion: 'Trabajo pesado (brazos / tronco)', valor: 200 },
-  { id: 'tm_08', descripcion: 'Trabajo muy pesado (cargar peso)', valor: 250 },
+  {
+    id: 'tm_05',
+    descripcion:
+      'Trabajo sostenido de manos y brazos (martillar clavos, limar); trabajo con equipos y herramientas ligeras; trabajo de brazos y piernas (operación de tractores, camiones o equipos de construcción).',
+    valor: 165,
+  },
+  {
+    id: 'tm_06',
+    descripcion:
+      'Trabajo de brazos y tronco; trabajar con martillo neumático; manipulación intermitente de material moderadamente pesado; empujar o tirar carros o carretillas de peso ligero; caminar a una velocidad de 4 km/h a 5 km/h; conducción de motos de nieve.',
+    valor: 175,
+  },
+  {
+    id: 'tm_07',
+    descripcion:
+      'Trabajo intenso de brazos y tronco; llevar material pesado; palear con mazo; tala de árboles con motosierra; cortar césped a mano; excavación; caminar a 5 km/h a 6 km/h; empujar o tirar carros de mano o carretillas muy cargadas; astillado de piezas fundidas; colocación de bloques de hormigón; moto de nieve en terreno pesado.',
+    valor: 230,
+  },
+  {
+    id: 'tm_08',
+    descripcion:
+      'Actividad muy intensa a ritmo rápido al máximo; trabajar con hacha; palear o cavar intensamente; subir escaleras, rampas o escaleras; caminar rápidamente con pequeños pasos; correr; caminar a una velocidad superior a 6 km/h; caminando en nieve profunda y suelta.',
+    valor: 290,
+  },
   {
     id: 'tm_09',
-    descripcion: 'Trabajo extremo (cargas pesadas / rampas)',
-    valor: 300,
-  },
-  {
-    id: 'tm_10',
-    descripcion: 'Trabajo máximo (cargas muy pesadas)',
+    descripcion:
+      'Actividad muy intensa sostenida sin interrupciones; trabajos de emergencia y rescate de alta intensidad.',
     valor: 400,
   },
 ];

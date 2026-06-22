@@ -5,7 +5,7 @@ import {
   BadRequestException,
   forwardRef,
 } from '@nestjs/common';
-import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, sql } from 'drizzle-orm';
+import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -85,6 +85,11 @@ export class MonitoreoService {
     if (!numeroSerieEquipo?.trim()) return;
 
     const esperado = numeroSerieEquipo.trim();
+    // Equipos de prueba (convención "VB-Prueba-*"): aún no hay data real del
+    // equipo que coincida exactamente, así que se omite esta validación
+    // estricta solo para ellos. Cualquier otro equipo sigue exigiendo el
+    // Device_Serial correcto.
+    if (/^vb-prueba/i.test(esperado)) return;
     if (!deviceSerial?.trim()) {
       throw new BadRequestException(
         `El archivo no incluye Device_Serial. Debe ser "${esperado}" (equipo asignado en la ficha).`,
@@ -1321,6 +1326,7 @@ export class MonitoreoService {
         valorMaxExtraido: fichaArchivosEquipo.valorMaxExtraido,
         valorTwaExtraido: fichaArchivosEquipo.valorTwaExtraido,
         graficaUrl: fichaArchivosEquipo.graficaUrl,
+        incluirGraficaInforme: fichaArchivosEquipo.incluirGraficaInforme,
         alertaLimite: fichaArchivosEquipo.alertaLimite,
         errorExtraccion: fichaArchivosEquipo.errorExtraccion,
         createdAt: fichaArchivosEquipo.createdAt,
@@ -1328,6 +1334,48 @@ export class MonitoreoService {
       .from(fichaArchivosEquipo)
       .where(eq(fichaArchivosEquipo.fichaId, fichaId))
       .orderBy(desc(fichaArchivosEquipo.createdAt));
+  }
+
+  async actualizarArchivoEquipo(
+    fichaId: string,
+    archivoId: string,
+    data: { incluirGraficaInforme?: boolean },
+  ) {
+    const [archivo] = await this.db
+      .select({ id: fichaArchivosEquipo.id })
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .limit(1);
+
+    if (!archivo) throw new NotFoundException('Archivo de equipo no encontrado');
+
+    const patch: Partial<typeof fichaArchivosEquipo.$inferInsert> = {};
+    if (data.incluirGraficaInforme !== undefined) {
+      patch.incluirGraficaInforme = data.incluirGraficaInforme;
+    }
+
+    // Solo un archivo por ficha puede estar marcado para el PDF a la vez:
+    // evita que un gráfico antiguo (marcado en una prueba anterior) quede
+    // incluido en el informe mientras el formulario ya muestra uno nuevo.
+    if (patch.incluirGraficaInforme === true) {
+      await this.db
+        .update(fichaArchivosEquipo)
+        .set({ incluirGraficaInforme: false })
+        .where(
+          and(eq(fichaArchivosEquipo.fichaId, fichaId), ne(fichaArchivosEquipo.id, archivoId)),
+        );
+    }
+
+    const [actualizado] = await this.db
+      .update(fichaArchivosEquipo)
+      .set(patch)
+      .where(eq(fichaArchivosEquipo.id, archivoId))
+      .returning({
+        id: fichaArchivosEquipo.id,
+        incluirGraficaInforme: fichaArchivosEquipo.incluirGraficaInforme,
+      });
+
+    return actualizado;
   }
 
   async vincularArchivoEquipo(fichaId: string, archivo: Express.Multer.File, usuarioId?: string) {
@@ -1360,7 +1408,9 @@ export class MonitoreoService {
     if (this.esFormatoParseable(extension) && equipo?.numeroSerie) {
       try {
         const datos = await parsearArchivoEquipo(rutaSubida, extension);
-        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+        if (!datos.omitirValidacionSerie) {
+          this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+        }
       } catch (err) {
         if (existsSync(rutaSubida)) {
           try {
@@ -1443,7 +1493,9 @@ export class MonitoreoService {
     try {
       const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
 
-      this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
+      if (!datos.omitirValidacionSerie) {
+        this.assertSerieEquipoCoincide(datos.deviceSerial, equipo?.numeroSerie);
+      }
 
       const limite =
         datos.limitePermisible ??
@@ -1458,6 +1510,8 @@ export class MonitoreoService {
         datos.serieTemporal,
         limite,
         archivoId,
+        datos.unidad,
+        { min: datos.valorMin, max: datos.valorMax, pico: datos.valorPico, twa: datos.valorTwa },
       );
 
       await this.db
@@ -1554,6 +1608,53 @@ export class MonitoreoService {
       if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
       throw new BadRequestException(msg);
     }
+  }
+
+  /**
+   * Re-parsea (solo lectura, sin escribir en BD) el archivo de equipo ya
+   * subido y procesado, para alimentar el bloque opcional "Análisis
+   * gráfico (CSV)" del frontend. No altera `fichaArchivosEquipo` ni
+   * `fichasMonitoreo` — usa el mismo parser que `procesarArchivoEquipo`.
+   */
+  async obtenerSerieArchivoEquipo(fichaId: string, archivoId: string) {
+    const [archivoRow] = await this.db
+      .select()
+      .from(fichaArchivosEquipo)
+      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .limit(1);
+
+    if (!archivoRow) {
+      throw new NotFoundException('Archivo no encontrado para esta ficha');
+    }
+
+    const [ficha] = await this.db
+      .select({ limitePermisible: fichasMonitoreo.limitePermisible })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const rutaRel = archivoRow.archivoUrl.replace(/^\//, '');
+    const rutaAbs = join(process.cwd(), rutaRel);
+    if (!existsSync(rutaAbs)) {
+      throw new NotFoundException('Archivo físico no encontrado en el servidor');
+    }
+
+    const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
+    const limite =
+      datos.limitePermisible ??
+      (ficha.limitePermisible ? Number(ficha.limitePermisible) : null);
+
+    return {
+      serieTemporal: datos.serieTemporal,
+      unidad: datos.unidad,
+      limitePermisible: limite,
+      valorMin: datos.valorMin,
+      valorMax: datos.valorMax,
+      valorPico: datos.valorPico,
+      valorTwa: datos.valorTwa,
+    };
   }
 
   private colaboradorNoAplicaEnFicha(
@@ -1820,6 +1921,12 @@ export class MonitoreoService {
         colaboradorNoAplica: this.colaboradorNoAplicaEnFicha(plantilla, datos),
         monitoristaNombre: (datos['monitorista'] as string | undefined) ?? null,
         monitoristaPersonalId,
+        tipoDisergonomico:
+          plantilla === 'factores_disergonomicos'
+            ? datos['tipoDisergonomico'] === 'pantallas'
+              ? 'pantallas'
+              : 'general'
+            : null,
       },
       monitoristasProyecto: monitoristasProyecto.map((m) => ({
         personalId: m.personalId,
@@ -2104,6 +2211,7 @@ export class MonitoreoService {
         fechaCampo: fichasMonitoreo.fechaCampo,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
+        datosAgente: fichasMonitoreo.datosAgente,
       })
       .from(fichaFirmas)
       .innerJoin(fichasMonitoreo, eq(fichaFirmas.fichaId, fichasMonitoreo.id))
