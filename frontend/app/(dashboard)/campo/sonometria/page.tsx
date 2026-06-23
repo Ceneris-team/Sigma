@@ -467,23 +467,57 @@ function SonometriaForm() {
   };
 
   const histogramaAgrupado = useMemo(() => {
-    if (estadisticas.length === 0) return [];
-    const niveles = estadisticas.map((e) => e.nivel);
-    const min = Math.min(...niveles);
-    const max = Math.max(...niveles);
-    if (max === min) return [{ rango: min.toFixed(1), cantidad: estadisticas.reduce((s, e) => s + e.conteo, 0) }];
-    const buckets = 8;
-    const ancho = (max - min) / buckets;
-    const conteos = new Array(buckets).fill(0);
-    for (const e of estadisticas) {
-      const idx = Math.min(buckets - 1, Math.floor((e.nivel - min) / ancho));
-      conteos[idx] += e.conteo;
+    if (estadisticas.length > 0) {
+      const niveles = estadisticas.map((e) => e.nivel);
+      const min = Math.min(...niveles);
+      const max = Math.max(...niveles);
+      if (max === min) return [{ rango: min.toFixed(1), cantidad: estadisticas.reduce((s, e) => s + e.conteo, 0) }];
+      const buckets = 8;
+      const ancho = (max - min) / buckets;
+      const conteos = new Array(buckets).fill(0);
+      for (const e of estadisticas) {
+        const idx = Math.min(buckets - 1, Math.floor((e.nivel - min) / ancho));
+        conteos[idx] += e.conteo;
+      }
+      return conteos.map((cantidad: number, i: number) => ({
+        rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
+        cantidad,
+      }));
     }
-    return conteos.map((cantidad: number, i: number) => ({
-      rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
-      cantidad,
-    }));
-  }, [estadisticas]);
+
+    if (percentiles.length >= 2) {
+      const sorted = [...percentiles].sort((a, b) => a.percentil - b.percentil);
+      const maxN = sorted[0].nivel;
+      const minN = sorted[sorted.length - 1].nivel;
+      if (maxN <= minN) return [];
+
+      const pctExcedido = (nivel: number): number => {
+        if (nivel >= maxN) return sorted[0].percentil;
+        if (nivel <= minN) return sorted[sorted.length - 1].percentil;
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const a = sorted[i], b = sorted[i + 1];
+          if (nivel <= a.nivel && nivel >= b.nivel) {
+            const t = (a.nivel - nivel) / (a.nivel - b.nivel);
+            return a.percentil + t * (b.percentil - a.percentil);
+          }
+        }
+        return 50;
+      };
+
+      const buckets = 8;
+      const ancho = (maxN - minN) / buckets;
+      return Array.from({ length: buckets }, (_, i) => {
+        const lo = minN + i * ancho;
+        const hi = minN + (i + 1) * ancho;
+        return {
+          rango: `${lo.toFixed(1)}–${hi.toFixed(1)}`,
+          cantidad: Math.max(0, Math.round((pctExcedido(lo) - pctExcedido(hi)) * 10)),
+        };
+      });
+    }
+
+    return [];
+  }, [estadisticas, percentiles]);
 
   const barrasResumen = useMemo(() => {
     const items: { nombre: string; valor: number }[] = [];
@@ -919,7 +953,7 @@ function SonometriaForm() {
         </p>
       </section>
 
-      {(serieTemporal.length > 0 || barrasResumen.length > 0 || percentiles.length > 0) && (
+      {(serieTemporal.length > 0 || barrasResumen.length > 0 || percentiles.length > 0 || histogramaAgrupado.length > 0) && (
         <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
@@ -955,14 +989,19 @@ function SonometriaForm() {
               <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
                 Evolución temporal
               </p>
-              <div className="h-56">
+              <div className="h-56 bg-[#0e1c2f] rounded-lg p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={serieTemporal}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="minuto" tick={{ fontSize: 10 }} label={{ value: 'min', position: 'insideBottomRight', fontSize: 10 }} />
-                    <YAxis tick={{ fontSize: 10 }} unit=" dB(A)" width={60} />
-                    <Tooltip formatter={(v) => `${v} dB(A)`} labelFormatter={(m) => `Minuto ${m}`} />
-                    <Line type="monotone" dataKey="nivel" stroke="#185FA5" strokeWidth={2} dot={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e2d40" />
+                    <XAxis dataKey="minuto" tick={{ fontSize: 10, fill: '#94a3b8' }} label={{ value: 'min', position: 'insideBottomRight', fontSize: 10, fill: '#94a3b8' }} stroke="#1e2d40" />
+                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" dB(A)" width={60} stroke="#1e2d40" />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', borderRadius: 6, fontSize: 11 }}
+                      labelStyle={{ color: '#94a3b8' }}
+                      formatter={(v) => [`${v} dB(A)`, 'Nivel']}
+                      labelFormatter={(m) => `Minuto ${m}`}
+                    />
+                    <Line type="monotone" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
