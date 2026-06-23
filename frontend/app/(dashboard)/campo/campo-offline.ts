@@ -37,12 +37,14 @@ function readJson<T>(key: string): T | null {
   }
 }
 
-function writeJson<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
+function writeJson<T>(key: string, value: T): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* quota / modo privado */
+    /* quota excedida / modo privado: la escritura no se realizó */
+    return false;
   }
 }
 
@@ -277,10 +279,13 @@ export function prepararFichasParaSync(
   });
 }
 
-export function guardarFichaPendiente(ficha: Record<string, unknown>): void {
+/** Guarda la ficha en localStorage. Devuelve `false` si la escritura falló
+ *  (p. ej. cuota de almacenamiento excedida por firmas/fotos en base64), para
+ *  que el caller pueda avisar al usuario en vez de asumir que se guardó. */
+export function guardarFichaPendiente(ficha: Record<string, unknown>): boolean {
   const pendientes = getFichasPendientes();
   pendientes.push(ficha);
-  writeJson(CACHE_KEYS.pendientes, pendientes);
+  return writeJson(CACHE_KEYS.pendientes, pendientes);
 }
 
 /** Campos usados solo en el payload de guardado online que la API de creación
@@ -335,10 +340,22 @@ function resumenDeFicha(ficha: Record<string, unknown>): string {
  * Si se indica `endpoint`, la ficha se sincronizará llamando directamente a ese
  * endpoint especializado (en vez del sync genérico), preservando código de cadena
  * y validaciones propias del agente.
+ *
+ * Si se indican `firmas` (capturadas en campo sin conexión), se guardan junto a la
+ * ficha y se suben automáticamente al backend justo después de que la ficha se
+ * cree en la sincronización (ver `sincronizarFichasPendientes`).
  */
+export interface FirmaOfflineCapturada {
+  rolFirmante: string;
+  imagenBase64: string;
+  nombreFirmante?: string;
+  dniFirmante?: string;
+}
+
 export function construirFichaOfflinePendiente(
   datos: Record<string, unknown>,
   endpoint?: string,
+  firmas?: FirmaOfflineCapturada[],
 ): Record<string, unknown> {
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
   const accionOriginal = typeof ficha.accion === 'string' ? ficha.accion : undefined;
@@ -368,6 +385,7 @@ export function construirFichaOfflinePendiente(
     fechaCampo: (ficha.fechaCampo as string | undefined) ?? null,
     guardadoEn: new Date().toISOString(),
     accion: accionOriginal,
+    firmas: firmas && firmas.length > 0 ? firmas : undefined,
   };
 
   return ficha;
@@ -400,15 +418,130 @@ export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
 
 let sincronizandoEnCurso = false;
 
+type InfoSyncFicha = { endpoint?: string | null; accion?: string; firmas?: FirmaOfflineCapturada[] };
+
+/** Envía una ficha de endpoint especializado (sonometría, dosimetría, etc.) y,
+ *  si se creó con éxito, marca su origen offline + sube las firmas capturadas
+ *  en el modal de decisión. No lanza si esos pasos secundarios fallan: la
+ *  ficha ya quedó guardada en BD, lo demás es best-effort. */
+async function sincronizarFichaEspecializada(
+  ficha: Record<string, unknown>,
+  sync: InfoSyncFicha & { endpoint: string },
+): Promise<void> {
+  const { _sync, ...payload } = ficha;
+  payload.accion = sync.accion ?? 'borrador';
+  delete payload.pendienteOffline;
+
+  const res = await fetch(`${API_URL}${sync.endpoint}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  let fichaIdCreada: string | undefined;
+  try {
+    const creada = await res.json();
+    fichaIdCreada = creada?.fichaId;
+  } catch {
+    /* respuesta sin body json */
+  }
+  if (!fichaIdCreada) return;
+
+  try {
+    await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`, {
+      method: 'PATCH',
+      credentials: 'include',
+    });
+  } catch {
+    /* no crítico: el origen offline es solo informativo en la UI */
+  }
+
+  if (sync.firmas?.length) {
+    try {
+      await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/firmas`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firmas: sync.firmas }),
+      });
+    } catch {
+      /* la ficha ya se guardó; las firmas quedarán pendientes de captura manual en Firmas Pendientes */
+    }
+  }
+}
+
+function idSyncDe(ficha: Record<string, unknown>): string | undefined {
+  const sync = ficha._sync as { id?: string } | undefined;
+  return sync?.id;
+}
+
+/** Busca, en localStorage, la ficha pendiente con este `_sync.id` (el mismo
+ *  id mostrado en "Pendientes de sincronizar"). */
+export function buscarFichaPendientePorId(id: string): Record<string, unknown> | null {
+  return getFichasPendientes().find((f) => idSyncDe(f) === id) ?? null;
+}
+
+/** Aplica cambios a los campos de una ficha aún guardada solo en localStorage
+ *  (revisión/edición antes de sincronizar). No toca `_sync` ni `pendienteOffline`. */
+export function actualizarFichaPendiente(id: string, cambios: Record<string, unknown>): boolean {
+  const pendientes = getFichasPendientes();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  if (idx === -1) return false;
+  pendientes[idx] = { ...pendientes[idx], ...cambios };
+  return writeJson(CACHE_KEYS.pendientes, pendientes);
+}
+
 /**
- * Sincroniza todas las fichas pendientes guardadas offline:
- * - Las marcadas con `_sync.endpoint` (formularios especializados: sonometría,
- *   dosimetría, etc.) se envían una por una a su endpoint propio, preservando
- *   código de cadena y validaciones del agente.
- * - Las fichas antiguas/genéricas sin `_sync.endpoint` (formulario genérico de
- *   campo) se agrupan y se envían por el endpoint batch `/monitoreo/fichas/sync`.
- * Al terminar, si se sincronizó al menos una ficha, dispara un evento global
- * (`EVENTO_FICHAS_SINCRONIZADAS`) para que la UI se actualice sin recargar.
+ * Sincroniza UNA sola ficha pendiente (identificada por su `_sync.id`), tras
+ * la revisión manual del usuario en el modal de "Pendientes de sincronizar".
+ * A diferencia de antes, el guardado offline ya NO se sincroniza solo al
+ * recuperar conexión: requiere esta confirmación explícita por ficha.
+ */
+export async function sincronizarFichaPendientePorId(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const pendientes = getFichasPendientes();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  if (idx === -1) return { ok: false, error: 'Esta ficha ya no está pendiente en este dispositivo.' };
+  const ficha = pendientes[idx];
+
+  const online = await pingApi();
+  if (!online) return { ok: false, error: 'Sin conexión con el servidor. Inténtelo de nuevo en unos segundos.' };
+
+  const sync = ficha._sync as InfoSyncFicha | undefined;
+  try {
+    if (sync?.endpoint) {
+      await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
+    } else {
+      const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Error al sincronizar la ficha.' };
+  }
+
+  const restantes = pendientes.filter((_, i) => i !== idx);
+  writeJson(CACHE_KEYS.pendientes, restantes);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas: 1, fallidas: 0 } }),
+    );
+  }
+  return { ok: true };
+}
+
+/**
+ * Sincroniza todas las fichas pendientes guardadas offline de una vez (uso:
+ * reintento masivo manual, no automático). Mantiene el comportamiento previo
+ * de agrupar las genéricas en el endpoint batch. Las especializadas también
+ * quedan marcadas con su origen offline.
  */
 export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: number; fallidas: number }> {
   if (sincronizandoEnCurso) return { sincronizadas: 0, fallidas: 0 };
@@ -425,22 +558,13 @@ export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: nu
 
   try {
     for (const ficha of pendientes) {
-      const sync = ficha._sync as { endpoint?: string | null; accion?: string } | undefined;
+      const sync = ficha._sync as InfoSyncFicha | undefined;
       if (!sync?.endpoint) {
         genericas.push(ficha);
         continue;
       }
-      const { _sync, ...payload } = ficha;
-      payload.accion = sync.accion ?? 'borrador';
-      delete payload.pendienteOffline;
       try {
-        const res = await fetch(`${API_URL}${sync.endpoint}`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
         sincronizadas++;
       } catch {
         restantes.push(ficha);
@@ -474,26 +598,6 @@ export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: nu
   }
 
   return { sincronizadas, fallidas: restantes.length };
-}
-
-let watcherGlobalActivo = false;
-
-/**
- * Inicia (una sola vez por sesión de navegador) un watcher global de
- * conectividad que sincroniza fichas pendientes en cuanto vuelve la conexión,
- * sin importar en qué página de campo esté el usuario. Pensado para montarse
- * en el layout del dashboard (vida útil = toda la sesión).
- */
-export function iniciarSincronizacionAutomaticaGlobal(): () => void {
-  if (watcherGlobalActivo) return () => {};
-  watcherGlobalActivo = true;
-  const unsubscribe = subscribeConnectivity((online) => {
-    if (online) void sincronizarFichasPendientes();
-  });
-  return () => {
-    watcherGlobalActivo = false;
-    unsubscribe();
-  };
 }
 
 /**
@@ -572,4 +676,34 @@ export function subscribeConnectivity(listener: ConnectivityListener): () => voi
     window.removeEventListener('offline', onBrowserOffline);
     window.clearInterval(interval);
   };
+}
+
+/**
+ * Inicia la sincronización automática global de fichas pendientes.
+ * Devuelve una función de limpieza para cancelar el listener cuando no se necesite.
+ */
+export function iniciarSincronizacionAutomaticaGlobal(): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  const onConnectivityChange = (online: boolean) => {
+    if (!online) return;
+    void sincronizarFichasPendientes().catch(() => {
+      // Silenciar errores; reintentos posteriores por conectividad
+    });
+  };
+
+  const unsubscribe = subscribeConnectivity(onConnectivityChange);
+
+  // Intento inmediato si ya hay conexión
+  void (async () => {
+    try {
+      if (await pingApi()) {
+        await sincronizarFichasPendientes();
+      }
+    } catch {
+      /* no crítico */
+    }
+  })();
+
+  return unsubscribe;
 }

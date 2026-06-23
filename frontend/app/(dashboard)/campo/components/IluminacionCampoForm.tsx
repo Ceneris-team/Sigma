@@ -10,7 +10,8 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { EquipoSelector } from './EquipoSelector';
 import { SignaturePad } from './SignaturePad';
 import { getApiUrl } from '@/lib/api-url';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 function urlUpload(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -73,6 +74,7 @@ export function IluminacionCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [area, setArea] = useState('');
@@ -236,19 +238,16 @@ export function IluminacionCampoForm() {
         setGuardando(false);
         return;
       }
-      guardarFichaPendiente(
-        construirFichaOfflinePendiente(
-          {
-            ...buildPayload(accion),
-            areaEvaluado: area || zonaEvaluacion || undefined,
-            puntoMonitoreo: zonaEvaluacion || area || undefined,
-          },
-          '/monitoreo/fichas/iluminacion',
-        ),
-      );
       setGuardadoOffline(true);
       setGuardando(false);
-      router.push('/campo/firmas-pendientes');
+      iniciarGuardadoOffline(
+        {
+          ...buildPayload(accion),
+          areaEvaluado: area || zonaEvaluacion || undefined,
+          puntoMonitoreo: zonaEvaluacion || area || undefined,
+        },
+        '/monitoreo/fichas/iluminacion',
+      );
       return;
     }
 
@@ -540,6 +539,8 @@ export function IluminacionCampoForm() {
           else if (v === null) setGraficoReferencialUrl(null);
         }}
       />
+
+      {modalOffline}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

@@ -51,6 +51,7 @@ const MIGRATION_FILES = [
   '0036_contadores_codigo_ficha.sql', // contador atómico para código de evaluación de fichas
   '0037_cadenas_custodia_codigo_varchar30.sql', // codigo cadena podía superar varchar(20)
   '0038_ficha_archivos_equipo_incluir_grafica.sql', // toggle opcional para mostrar gráfico CSV en el PDF
+  '0039_estado_ficha_aprobada.sql', // enum estado_ficha + valor 'aprobada' (revisión del monitorista)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

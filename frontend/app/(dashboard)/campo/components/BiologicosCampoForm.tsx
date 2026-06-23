@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -92,6 +93,7 @@ export function BiologicosCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [area, setArea] = useState('');
@@ -238,10 +240,9 @@ export function BiologicosCampoForm() {
     setGuardando(true);
 
     if (!apiOnline) {
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/biologicos'));
       setGuardadoOffline(true);
       setGuardando(false);
-      router.push('/campo/firmas-pendientes');
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/biologicos');
       return;
     }
 
@@ -514,6 +515,8 @@ export function BiologicosCampoForm() {
           </div>
         </div>
       </section>
+
+      {modalOffline}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

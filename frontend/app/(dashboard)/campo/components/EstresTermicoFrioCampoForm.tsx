@@ -11,14 +11,13 @@ import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import {
   cachePersonal,
   cargarCatalogosCampo,
-  construirFichaOfflinePendiente,
   type EquipoProyectoCache,
   getPersonalCached,
-  guardarFichaPendiente,
   precargarRosterProyecto,
   type RosterPersonalProyecto,
   subscribeConnectivity,
 } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -102,6 +101,7 @@ export function EstresTermicoFrioCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
   const [fechaCampo, setFechaCampo] = useState('');
@@ -351,9 +351,9 @@ export function EstresTermicoFrioCampoForm() {
     setGuardadoOffline(false);
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
         setGuardadoOffline(true);
         setGuardando(false);
+        iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio');
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
@@ -867,6 +867,8 @@ export function EstresTermicoFrioCampoForm() {
           </label>
         </div>
       </section>
+
+      {modalOffline}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

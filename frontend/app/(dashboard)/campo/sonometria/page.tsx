@@ -30,7 +30,8 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 
@@ -111,6 +112,7 @@ function SonometriaForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [areaEvaluada, setAreaEvaluada] = useState('');
@@ -447,10 +449,9 @@ function SonometriaForm() {
         setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/sonometria'));
       setGuardadoOffline(true);
       setGuardando(false);
-      router.push('/campo/firmas-pendientes');
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/sonometria');
       return;
     }
 
@@ -1109,6 +1110,8 @@ function SonometriaForm() {
           </p>
         )}
       </section>
+
+      {modalOffline}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

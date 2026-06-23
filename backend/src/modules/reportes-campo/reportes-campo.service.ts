@@ -46,7 +46,7 @@ export interface AvanceMonitoristasResponse {
 }
 
 const ESTADOS_EJECUCION = ['activo', 'reprogramado'] as const;
-const FICHA_COMPLETADA = ['completa', 'sincronizada'] as const;
+const FICHA_COMPLETADA = ['completa', 'sincronizada', 'aprobada'] as const;
 
 @Injectable()
 export class ReportesCampoService {

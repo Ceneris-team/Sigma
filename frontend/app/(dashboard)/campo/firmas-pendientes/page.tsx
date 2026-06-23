@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
+import { RevisionFichaModal } from '../components/RevisionFichaModal';
 import {
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
@@ -103,12 +104,14 @@ function FichaCard({
   onToggle,
   onActualizado,
   onCompletado,
+  onVerDetalle,
 }: {
   item: FichaFirmaItem;
   expandida: boolean;
   onToggle: () => void;
   onActualizado: () => void;
   onCompletado: () => void;
+  onVerDetalle?: () => void;
 }) {
   const esCapturada = item.estadoCaptura === 'capturada';
   return (
@@ -121,9 +124,8 @@ function FichaCard({
     >
       <button
         type="button"
-        onClick={onToggle}
-        disabled={esCapturada}
-        className="w-full text-left p-4 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5 disabled:cursor-default"
+        onClick={esCapturada ? onVerDetalle : onToggle}
+        className="w-full text-left p-4 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5"
       >
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -165,11 +167,9 @@ function FichaCard({
             }
           </div>
         </div>
-        {!esCapturada && (
-          <span className="text-xs text-blue-600 dark:text-cyan-400 font-medium shrink-0">
-            {expandida ? '▲ Ocultar' : '▼ Completar firmas'}
-          </span>
-        )}
+        <span className="text-xs text-blue-600 dark:text-cyan-400 font-medium shrink-0">
+          {esCapturada ? '👁 Ver detalle' : expandida ? '▲ Ocultar' : '▼ Completar firmas'}
+        </span>
       </button>
       {expandida && !esCapturada && (
         <div className="border-t border-gray-100 dark:border-white/10 px-4 pb-4 pt-2">
@@ -199,10 +199,7 @@ function PendientesSincronizarSection({
   if (items.length === 0) return null;
   return (
     <section className="mb-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 className="text-sm font-bold text-amber-700 dark:text-amber-400">
-          Pendientes de sincronizar ({items.length})
-        </h2>
+      <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
         <button
           type="button"
           onClick={onSincronizar}
@@ -236,6 +233,46 @@ function PendientesSincronizarSection({
   );
 }
 
+type TabFirmas = 'por-completar' | 'capturadas' | 'pendientes-sync';
+
+function SelectorTabsFirmas({
+  tab,
+  onChange,
+  countPorCompletar,
+  countCapturadas,
+  countPendientesSync,
+}: {
+  tab: TabFirmas;
+  onChange: (t: TabFirmas) => void;
+  countPorCompletar: number;
+  countCapturadas: number;
+  countPendientesSync: number;
+}) {
+  const opciones: { key: TabFirmas; label: string; count: number }[] = [
+    { key: 'por-completar', label: 'Por completar', count: countPorCompletar },
+    { key: 'capturadas', label: 'Capturadas', count: countCapturadas },
+    { key: 'pendientes-sync', label: 'Pendientes de sincronizar', count: countPendientesSync },
+  ];
+  return (
+    <div className="flex flex-wrap gap-2 mb-6">
+      {opciones.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          onClick={() => onChange(o.key)}
+          className={`text-xs font-semibold px-3.5 py-2 rounded-full border transition-colors ${
+            tab === o.key
+              ? 'bg-blue-600 text-white border-blue-600'
+              : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
+          }`}
+        >
+          {o.label} ({o.count})
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function FirmasPendientesContent() {
   const [data, setData] = useState<ListadoFirmasResponse | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -245,6 +282,8 @@ function FirmasPendientesContent() {
   const [sincronizando, setSincronizando] = useState(false);
   const [mensajeSync, setMensajeSync] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState(true);
+  const [tab, setTab] = useState<TabFirmas>('por-completar');
+  const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
 
   const refrescarPendientesLocales = useCallback(() => {
     setPendientesLocales(obtenerResumenFichasPendientes());
@@ -351,64 +390,89 @@ function FirmasPendientesContent() {
         </div>
       )}
 
-      <PendientesSincronizarSection
-        items={pendientesLocales}
-        sincronizando={sincronizando}
-        mensaje={mensajeSync}
-        onSincronizar={() => void handleSincronizarAhora()}
+      <SelectorTabsFirmas
+        tab={tab}
+        onChange={setTab}
+        countPorCompletar={data?.pendientes.length ?? 0}
+        countCapturadas={data?.capturadas.length ?? 0}
+        countPendientesSync={pendientesLocales.length}
       />
+
+      {tab === 'pendientes-sync' && (
+        <PendientesSincronizarSection
+          items={pendientesLocales}
+          sincronizando={sincronizando}
+          mensaje={mensajeSync}
+          onSincronizar={() => void handleSincronizarAhora()}
+        />
+      )}
 
       {cargando && <p className="text-sm text-gray-500 py-8 text-center">Cargando listado…</p>}
 
       {!cargando && data && (
         <>
-          <section className="mb-8">
-            <h2 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">
-              Por completar ({data.pendientes.length})
-            </h2>
-            {data.pendientes.length === 0 ? (
-              <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
-                No hay firmas pendientes.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {data.pendientes.map((item) => (
-                  <FichaCard
-                    key={item.fichaId}
-                    item={item}
-                    expandida={expandidaId === item.fichaId}
-                    onToggle={() =>
-                      setExpandidaId((id) => (id === item.fichaId ? null : item.fichaId))
-                    }
-                    onActualizado={() => void cargar()}
-                    onCompletado={() => void handleCompletado()}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {data.capturadas.length > 0 && (
+          {tab === 'por-completar' && (
             <section>
-              <h2 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">
-                Capturadas ({data.capturadas.length})
-              </h2>
-              <div className="space-y-3">
-                {data.capturadas.map((item) => (
-                  <FichaCard
-                    key={item.fichaId}
-                    item={item}
-                    expandida={false}
-                    onToggle={() => {}}
-                    onActualizado={() => void cargar()}
-                    onCompletado={() => {}}
-                  />
-                ))}
-              </div>
+              {data.pendientes.length === 0 ? (
+                <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
+                  No hay firmas pendientes.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {data.pendientes.map((item) => (
+                    <FichaCard
+                      key={item.fichaId}
+                      item={item}
+                      expandida={expandidaId === item.fichaId}
+                      onToggle={() =>
+                        setExpandidaId((id) => (id === item.fichaId ? null : item.fichaId))
+                      }
+                      onActualizado={() => void cargar()}
+                      onCompletado={() => void handleCompletado()}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
+          )}
+
+          {tab === 'capturadas' && (
+            <section>
+              {data.capturadas.length === 0 ? (
+                <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
+                  No hay firmas capturadas todavía.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {data.capturadas.map((item) => (
+                    <FichaCard
+                      key={item.fichaId}
+                      item={item}
+                      expandida={false}
+                      onToggle={() => {}}
+                      onActualizado={() => void cargar()}
+                      onCompletado={() => {}}
+                      onVerDetalle={() => setRevisionFichaId(item.fichaId)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === 'pendientes-sync' && pendientesLocales.length === 0 && (
+            <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
+              No hay fichas pendientes de sincronizar.
+            </p>
           )}
         </>
       )}
+
+      <RevisionFichaModal
+        fichaId={revisionFichaId}
+        onClose={() => setRevisionFichaId(null)}
+        onActualizado={() => void cargar()}
+      />
     </div>
   );
 }

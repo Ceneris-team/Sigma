@@ -16,15 +16,14 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import {
   cachePersonal,
   cargarCatalogosCampo,
-  construirFichaOfflinePendiente,
   type EquipoProyectoCache,
   getPersonalCached,
   getRosterProyectoCached,
-  guardarFichaPendiente,
   precargarRosterProyecto,
   type RosterPersonalProyecto,
   subscribeConnectivity,
 } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
@@ -84,6 +83,7 @@ function EstresTermicoFrioForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
   const [fechaCampo, setFechaCampo] = useState('');
@@ -336,10 +336,9 @@ function EstresTermicoFrioForm() {
     setError('');
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio'));
         setGuardadoOffline(true);
         setGuardando(false);
-        router.push('/campo/firmas-pendientes');
+        iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio');
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
@@ -711,6 +710,8 @@ function EstresTermicoFrioForm() {
           <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} className={textareaCls} />
         </div>
       </section>
+
+      {modalOffline}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

@@ -671,10 +671,16 @@ function CampoPageContent() {
     };
 
     if (!apiOnline) {
-      guardarFichaPendiente(ficha);
+      const guardadoOk = guardarFichaPendiente(ficha);
+      setGuardando(false);
+      if (!guardadoOk) {
+        setErrorCatalogo(
+          'No se pudo guardar la ficha en este dispositivo (almacenamiento local lleno o modo privado). La ficha NO se ha guardado.',
+        );
+        return;
+      }
       setPendientesCount(getFichasPendientes().length);
       setExito(true);
-      setGuardando(false);
       resetForm();
       router.push('/campo/firmas-pendientes');
       return;
