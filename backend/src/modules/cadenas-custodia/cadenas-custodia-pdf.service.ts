@@ -1937,7 +1937,12 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+    // Prioriza la fila con firma realmente capturada: un registro 'soma'/'cliente'
+    // sin imagen puede ser un placeholder de "firmas pendiente" que no debe tapar
+    // la firma real de Jefe SSOMAC/Supervisor ya capturada.
+    const soma =
+      d.firmas.find((f) => (f.rol === 'soma' || f.rol === 'cliente') && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
       { titulo: 'COLABORADOR', noAplica: !trabajador, nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },

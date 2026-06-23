@@ -7,6 +7,8 @@ import {
   IconArrowLeft,
   IconDeviceFloppy,
   IconLoader2,
+  IconPhoto,
+  IconTrash,
   IconX,
 } from '@tabler/icons-react';
 import {
@@ -24,7 +26,6 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { EvidenciaVisualPanel } from '../components/EvidenciaVisualPanel';
 import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { parsearCsvSonometria } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
@@ -334,30 +335,94 @@ function SonometriaForm() {
     return null;
   };
 
-  const guardarFichaBorrador = async (): Promise<string | null> => {
-    if (fichaIdRef.current) return fichaIdRef.current;
-    if (!apiOnline) {
-      setError('Debe estar en línea para subir evidencia visual.');
-      return null;
-    }
-    const validacion = validarAntesDeGuardar('borrador');
-    if (validacion) {
-      setError(validacion);
-      return null;
-    }
+  // --- Prueba de evidencia de software de Blaze ---
+  const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  interface ImagenLocal { id: string; file: File; previewUrl: string }
+  interface FotoServidor { id: string; fotoUrl: string; fotoNombre: string | null; orden: number; createdAt: string }
+  const [imagenesLocales, setImagenesLocales] = useState<ImagenLocal[]>([]);
+  const [fotosServidor, setFotosServidor] = useState<FotoServidor[]>([]);
+  const [subiendoBlaze, setSubiendoBlaze] = useState(false);
+  const [errorBlaze, setErrorBlaze] = useState('');
+  const imagenesLocalesRef = useRef<ImagenLocal[]>([]);
+
+  const urlFoto = (path: string | null | undefined) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${API_URL}${path}`;
+  };
+
+  const agregarImagenesBlaze = (files: FileList) => {
+    const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setImagenesLocales((prev) => {
+      const next = [...prev, ...nuevas];
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarImagenLocal = (id: string) => {
+    setImagenesLocales((prev) => {
+      const img = prev.find((i) => i.id === id);
+      if (img) URL.revokeObjectURL(img.previewUrl);
+      const next = prev.filter((i) => i.id !== id);
+      imagenesLocalesRef.current = next;
+      return next;
+    });
+  };
+
+  const eliminarFotoServidor = async (fotoId: string) => {
+    if (!fichaId) return;
     try {
-      const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
-        '/monitoreo/fichas/sonometria',
-        { method: 'POST', body: buildPayload('borrador') },
-      );
-      setFichaId(res.fichaId);
-      setCodigoCadena(res.codigoCadena);
-      return res.fichaId;
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
+      setFotosServidor((prev) => prev.filter((f) => f.id !== fotoId));
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
-      return null;
+      setErrorBlaze(getErrorMessage(e, 'No se pudo eliminar la imagen.'));
     }
   };
+
+  const subirImagenesPendientes = async (id: string) => {
+    const pendientes = imagenesLocalesRef.current;
+    if (pendientes.length === 0) return;
+    for (const img of pendientes) {
+      const form = new FormData();
+      form.append('foto', img.file);
+      await apiFetch(`/monitoreo/fichas/${id}/fotos`, {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+      URL.revokeObjectURL(img.previewUrl);
+    }
+    setImagenesLocales([]);
+    imagenesLocalesRef.current = [];
+    const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${id}/fotos`);
+    setFotosServidor(lista);
+  };
+
+  useEffect(() => {
+    if (!fichaId) return;
+    void (async () => {
+      try {
+        const lista = await apiFetch<FotoServidor[]>(`/monitoreo/fichas/${fichaId}/fotos`);
+        setFotosServidor(lista);
+      } catch { /* ignore */ }
+      if (imagenesLocalesRef.current.length > 0) {
+        setSubiendoBlaze(true);
+        try {
+          await subirImagenesPendientes(fichaId);
+        } catch (e) {
+          setErrorBlaze(getErrorMessage(e, 'Error al subir imágenes pendientes.'));
+        } finally {
+          setSubiendoBlaze(false);
+        }
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichaId]);
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
@@ -386,6 +451,9 @@ function SonometriaForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      if (imagenesLocalesRef.current.length > 0) {
+        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+      }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
@@ -847,26 +915,31 @@ function SonometriaForm() {
         </p>
       </section>
 
-      {serieTemporal.length > 0 && (
+      {(serieTemporal.length > 0 || barrasResumen.length > 0) && (
         <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
+          <p className="text-[11px] text-gray-500">
+            Generado automáticamente a partir del archivo del sonómetro recién cargado.
+          </p>
 
-          <div>
-            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
-              Evolución temporal
-            </p>
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={serieTemporal}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="minuto" tick={{ fontSize: 10 }} label={{ value: 'min', position: 'insideBottomRight', fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} unit=" dB(A)" width={60} />
-                  <Tooltip formatter={(v) => `${v} dB(A)`} labelFormatter={(m) => `Minuto ${m}`} />
-                  <Line type="monotone" dataKey="nivel" stroke="#185FA5" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+          {serieTemporal.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Evolución temporal
+              </p>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={serieTemporal}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="minuto" tick={{ fontSize: 10 }} label={{ value: 'min', position: 'insideBottomRight', fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} unit=" dB(A)" width={60} />
+                    <Tooltip formatter={(v) => `${v} dB(A)`} labelFormatter={(m) => `Minuto ${m}`} />
+                    <Line type="monotone" dataKey="nivel" stroke="#185FA5" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          </div>
+          )}
 
           {barrasResumen.length > 0 && (
             <div>
@@ -906,19 +979,97 @@ function SonometriaForm() {
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
-            <input
-              type="checkbox"
-              checked={incluirGraficaPdf}
-              onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-gray-300"
-            />
-            Incluir gráfico de evolución temporal en el PDF exportado
-          </label>
+          {serieTemporal.length > 0 && (
+            <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
+              <input
+                type="checkbox"
+                checked={incluirGraficaPdf}
+                onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-gray-300"
+              />
+              Incluir gráfico de evolución temporal en el PDF exportado
+            </label>
+          )}
         </section>
       )}
 
-      <EvidenciaVisualPanel fichaId={fichaId} onRequiereGuardarFicha={guardarFichaBorrador} />
+      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
+        <p className="text-[11px] text-gray-500">
+          Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
+          incluirán en el PDF exportado. Las imágenes se subirán al servidor
+          automáticamente al guardar la ficha.
+        </p>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Subir imagen(es)
+          </label>
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            disabled={subiendoBlaze}
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files && files.length > 0) agregarImagenesBlaze(files);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300 disabled:opacity-50"
+          />
+          {subiendoBlaze && (
+            <p className="text-[10px] text-gray-400">Subiendo imagen(es) al servidor…</p>
+          )}
+          {errorBlaze && <p className="text-[10px] text-red-600">{errorBlaze}</p>}
+        </div>
+        {(imagenesLocales.length > 0 || fotosServidor.length > 0) && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+            {fotosServidor.map((foto) => (
+              <div
+                key={foto.id}
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urlFoto(foto.fotoUrl)} alt={foto.fotoNombre ?? 'Evidencia'} className="w-full h-28 object-cover" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void eliminarFotoServidor(foto.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Eliminar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+            {imagenesLocales.map((img) => (
+              <div
+                key={img.id}
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
+                <span className="absolute bottom-0 left-0 right-0 bg-amber-500/80 text-white text-[9px] text-center py-0.5">
+                  Pendiente de subir
+                </span>
+                <button
+                  type="button"
+                  onClick={() => eliminarImagenLocal(img.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Quitar"
+                >
+                  <IconTrash size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {imagenesLocales.length === 0 && fotosServidor.length === 0 && !subiendoBlaze && (
+          <p className="text-[10px] text-gray-400 flex items-center gap-1">
+            <IconPhoto size={13} /> Aún no se adjuntó evidencia.
+          </p>
+        )}
+      </section>
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

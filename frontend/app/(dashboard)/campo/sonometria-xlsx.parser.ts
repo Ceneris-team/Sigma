@@ -46,6 +46,17 @@ function normalizarEtiqueta(raw: string): string {
     .trim();
 }
 
+/**
+ * Busca una hoja del workbook por nombre, tolerando variaciones de tilde/mayúsculas
+ * (p.ej. "Estadisticas" vs "Estadísticas") que los exports del sonómetro pueden traer
+ * según el idioma del software del fabricante.
+ */
+function buscarHoja(wb: XLSX.WorkBook, nombreObjetivo: string): XLSX.WorkSheet | undefined {
+  const objetivo = normalizarEtiqueta(nombreObjetivo);
+  const nombreReal = wb.SheetNames.find((n) => normalizarEtiqueta(n) === objetivo);
+  return nombreReal ? wb.Sheets[nombreReal] : undefined;
+}
+
 function horaDesdeDate(raw: unknown): string | null {
   if (!raw) return null;
   if (raw instanceof Date) {
@@ -95,7 +106,7 @@ function mapearPonderacion(raw: string): string | null {
 }
 
 function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTemporal' | 'estadisticas'> {
-  const ws = wb.Sheets['Resumen'];
+  const ws = buscarHoja(wb, 'Resumen');
   if (!ws) throw new Error('No se encontró la hoja "Resumen" en el Excel.');
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
@@ -172,7 +183,7 @@ function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTempor
 }
 
 function parseHistoriaTiempo(wb: XLSX.WorkBook): PuntoSerieTemporal[] {
-  const ws = wb.Sheets['Historia del tiempo'];
+  const ws = buscarHoja(wb, 'Historia del tiempo');
   if (!ws) return [];
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
@@ -213,7 +224,7 @@ function parseHistoriaTiempo(wb: XLSX.WorkBook): PuntoSerieTemporal[] {
 }
 
 function parseEstadisticas(wb: XLSX.WorkBook): PuntoEstadistica[] {
-  const ws = wb.Sheets['Estadisticas'];
+  const ws = buscarHoja(wb, 'Estadisticas');
   if (!ws) return [];
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
