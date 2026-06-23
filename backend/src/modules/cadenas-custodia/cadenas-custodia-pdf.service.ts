@@ -679,6 +679,9 @@ export interface SonometriaFichaPdfData {
   firmas: FirmaPdfData[];
   fotos?: EvidenciaVisualFotoPdf[];
   graficaCsvUrl?: string | null;
+  serieTemporal?: { minuto: number; nivel: number }[];
+  percentiles?: { percentil: number; nivel: number }[];
+  incluirGraficaPdf?: boolean;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -1778,6 +1781,14 @@ export class CadenasCustodiaPdfService {
       56,
     );
     y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+    if (d.incluirGraficaPdf) {
+      if (d.percentiles && d.percentiles.length >= 2) {
+        y = this._drawPerfilLnSonometria(doc, y, d.percentiles, PAGE2_CONTENT_BOTTOM);
+      }
+      if (d.serieTemporal && d.serieTemporal.length >= 2) {
+        y = this._drawEvolucionTemporalSonometria(doc, y, d.serieTemporal, PAGE2_CONTENT_BOTTOM);
+      }
+    }
     y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
     y = this._drawFirmasSonometria(doc, y, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
@@ -1925,6 +1936,162 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
+  private _drawPerfilLnSonometria(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    pts: { percentil: number; nivel: number }[],
+    maxBottom: number,
+  ): number {
+    if (pts.length < 2) return y;
+
+    const height = 130;
+    if (y + height + 24 > maxBottom) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+
+    const titleH = 16;
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('PERFIL ESTADÍSTICO Ln', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    const padL = 32;
+    const padR = 8;
+    const padT = 8;
+    const padB = 14;
+    const x = PAGE.margin;
+    const plotX = x + padL;
+    const plotY = y + padT;
+    const plotW = USABLE_W - padL - padR;
+    const plotH = height - padT - padB;
+
+    doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+    const xs = pts.map((p) => p.percentil);
+    const ys = pts.map((p) => p.nivel);
+    const xMin = Math.min(...xs);
+    const xMax = Math.max(...xs);
+    let yMin = Math.min(...ys);
+    let yMax = Math.max(...ys);
+    if (yMax <= yMin) yMax = yMin + 10;
+    const yPad = (yMax - yMin) * 0.05;
+    yMin -= yPad;
+    yMax += yPad;
+
+    const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+    const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    doc.font('Helvetica-Bold').fontSize(6).fillColor('#94a3b8');
+    doc.text('dB(A)', x + USABLE_W - 28, y + 2, { width: 26, align: 'right', lineBreak: false });
+
+    const yTicks = 4;
+    doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + ((yMax - yMin) * i) / yTicks;
+      const yPx = toY(val);
+      doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
+      const labelY = i === yTicks ? yPx + 1 : yPx - 3;
+      doc.text(val.toFixed(1), x + 1, labelY, { width: padL - 4, align: 'left', lineBreak: false });
+    }
+
+    const xTicks = 5;
+    for (let i = 0; i <= xTicks; i++) {
+      const val = xMin + ((xMax - xMin) * i) / xTicks;
+      const xPx = toX(val);
+      const label = `L${Math.round(val)}`;
+      doc.text(label, xPx - 12, y + height - padB + 3, { width: 24, align: 'center', lineBreak: false });
+    }
+
+    doc.moveTo(toX(pts[0].percentil), toY(pts[0].nivel));
+    for (let i = 1; i < pts.length; i++) {
+      doc.lineTo(toX(pts[i].percentil), toY(pts[i].nivel));
+    }
+    doc.lineWidth(1.5).stroke('#22d3ee');
+
+    return y + height + 6;
+  }
+
+  private _drawEvolucionTemporalSonometria(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    pts: { minuto: number; nivel: number }[],
+    maxBottom: number,
+  ): number {
+    if (pts.length < 2) return y;
+
+    const height = 130;
+    if (y + height + 24 > maxBottom) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+
+    const titleH = 16;
+    y += 6;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+    doc.text('EVOLUCIÓN TEMPORAL', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH + 4;
+
+    const padL = 32;
+    const padR = 8;
+    const padT = 8;
+    const padB = 14;
+    const x = PAGE.margin;
+    const plotX = x + padL;
+    const plotY = y + padT;
+    const plotW = USABLE_W - padL - padR;
+    const plotH = height - padT - padB;
+
+    doc.roundedRect(x, y, USABLE_W, height, 3).fillAndStroke('#0e1c2f', COLORS.border);
+
+    const xs = pts.map((p) => p.minuto);
+    const ys = pts.map((p) => p.nivel);
+    const xMin = Math.min(...xs);
+    const xMax = Math.max(...xs);
+    let yMin = Math.min(...ys);
+    let yMax = Math.max(...ys);
+    if (yMax <= yMin) yMax = yMin + 10;
+    const yPad = (yMax - yMin) * 0.05;
+    yMin -= yPad;
+    yMax += yPad;
+
+    const toX = (v: number) => plotX + ((v - xMin) / (xMax - xMin || 1)) * plotW;
+    const toY = (v: number) => plotY + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    doc.font('Helvetica-Bold').fontSize(6).fillColor('#94a3b8');
+    doc.text('dB(A)', x + USABLE_W - 28, y + 2, { width: 26, align: 'right', lineBreak: false });
+
+    const yTicks = 4;
+    doc.font('Helvetica').fontSize(5.5).fillColor('#94a3b8');
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + ((yMax - yMin) * i) / yTicks;
+      const yPx = toY(val);
+      doc.moveTo(plotX, yPx).lineTo(plotX + plotW, yPx).lineWidth(0.4).stroke('#1e2d40');
+      const labelY = i === yTicks ? yPx + 1 : yPx - 3;
+      doc.text(val.toFixed(1), x + 1, labelY, { width: padL - 4, align: 'left', lineBreak: false });
+    }
+
+    const xTicks = 5;
+    for (let i = 0; i <= xTicks; i++) {
+      const val = xMin + ((xMax - xMin) * i) / xTicks;
+      const xPx = toX(val);
+      const label = `${Math.round(val)}min`;
+      doc.text(label, xPx - 12, y + height - padB + 3, { width: 24, align: 'center', lineBreak: false });
+    }
+
+    doc.moveTo(toX(pts[0].minuto), toY(pts[0].nivel));
+    for (let i = 1; i < pts.length; i++) {
+      doc.lineTo(toX(pts[i].minuto), toY(pts[i].nivel));
+    }
+    doc.lineWidth(1.5).stroke('#22d3ee');
+
+    return y + height + 6;
+  }
+
   private _drawFirmasSonometria(
     doc: PDFKit.PDFDocument,
     y: number,
@@ -1937,7 +2104,12 @@ export class CadenasCustodiaPdfService {
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    const soma = d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
+    // Prioriza la fila con firma realmente capturada: un registro 'soma'/'cliente'
+    // sin imagen puede ser un placeholder de "firmas pendiente" que no debe tapar
+    // la firma real de Jefe SSOMAC/Supervisor ya capturada.
+    const soma =
+      d.firmas.find((f) => (f.rol === 'soma' || f.rol === 'cliente') && f.firmaImagenUrl) ??
+      d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
       { titulo: 'COLABORADOR', noAplica: !trabajador, nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },

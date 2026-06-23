@@ -2146,6 +2146,23 @@ export class MonitoreoService {
         nombreFirmante: clienteNombre,
         dniFirmante: null,
       });
+    } else if (plantillaPend === 'sonometria') {
+      // Sonometría firma con el rol 'cliente' (panel de firmas unificado), no con el
+      // legacy 'soma'. Usar 'soma' aquí crearía una fila huérfana con nombre nulo que
+      // no coincide con la fila real capturada, y el PDF podría mostrar esa fila vacía
+      // en vez de la firma real de Jefe SSOMAC/Supervisor.
+      pendientes.push({
+        rolFirmante: 'cliente',
+        nombreFirmante: clienteNombre,
+        dniFirmante: null,
+      });
+      if (requiereFirmaMonitoristaEnFicha(plantillaPend, colaboradorNoAplica)) {
+        pendientes.push({
+          rolFirmante: 'monitorista',
+          nombreFirmante: monitoristaNombre,
+          dniFirmante: null,
+        });
+      }
     } else {
       pendientes.push({
         rolFirmante: 'soma',
