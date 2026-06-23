@@ -3115,6 +3115,13 @@ export class CadenasCustodiaService {
       })),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
+      serieTemporal: Array.isArray(datos['serieTemporal'])
+        ? (datos['serieTemporal'] as { minuto: number; nivel: number }[])
+        : undefined,
+      percentiles: Array.isArray(datos['percentiles'])
+        ? (datos['percentiles'] as { percentil: number; nivel: number }[])
+        : undefined,
+      incluirGraficaPdf: !!datos['incluirGraficaPdf'],
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,

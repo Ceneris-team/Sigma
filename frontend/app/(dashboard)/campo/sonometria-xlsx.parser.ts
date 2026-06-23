@@ -10,6 +10,11 @@ export interface PuntoEstadistica {
   conteo: number;
 }
 
+export interface PercentilLn {
+  percentil: number;
+  nivel: number;
+}
+
 export interface SonometriaXlsxDatos {
   leq: number | null;
   lMax: number | null;
@@ -24,6 +29,7 @@ export interface SonometriaXlsxDatos {
   respuesta: string | null;
   serieTemporal: PuntoSerieTemporal[];
   estadisticas: PuntoEstadistica[];
+  percentiles: PercentilLn[];
 }
 
 function extraerTextoRichText(celda: unknown): string {
@@ -44,6 +50,17 @@ function normalizarEtiqueta(raw: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9()]/g, '')
     .trim();
+}
+
+/**
+ * Busca una hoja del workbook por nombre, tolerando variaciones de tilde/mayúsculas
+ * (p.ej. "Estadisticas" vs "Estadísticas") que los exports del sonómetro pueden traer
+ * según el idioma del software del fabricante.
+ */
+function buscarHoja(wb: XLSX.WorkBook, nombreObjetivo: string): XLSX.WorkSheet | undefined {
+  const objetivo = normalizarEtiqueta(nombreObjetivo);
+  const nombreReal = wb.SheetNames.find((n) => normalizarEtiqueta(n) === objetivo);
+  return nombreReal ? wb.Sheets[nombreReal] : undefined;
 }
 
 function horaDesdeDate(raw: unknown): string | null {
@@ -94,8 +111,8 @@ function mapearPonderacion(raw: string): string | null {
   return match ? match[0].toUpperCase() : null;
 }
 
-function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTemporal' | 'estadisticas'> {
-  const ws = wb.Sheets['Resumen'];
+function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTemporal' | 'estadisticas' | 'percentiles'> {
+  const ws = buscarHoja(wb, 'Resumen');
   if (!ws) throw new Error('No se encontró la hoja "Resumen" en el Excel.');
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
@@ -172,7 +189,7 @@ function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTempor
 }
 
 function parseHistoriaTiempo(wb: XLSX.WorkBook): PuntoSerieTemporal[] {
-  const ws = wb.Sheets['Historia del tiempo'];
+  const ws = buscarHoja(wb, 'Historia del tiempo');
   if (!ws) return [];
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
@@ -213,7 +230,7 @@ function parseHistoriaTiempo(wb: XLSX.WorkBook): PuntoSerieTemporal[] {
 }
 
 function parseEstadisticas(wb: XLSX.WorkBook): PuntoEstadistica[] {
-  const ws = wb.Sheets['Estadisticas'];
+  const ws = buscarHoja(wb, 'Estadisticas');
   if (!ws) return [];
 
   const filas = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
@@ -233,12 +250,34 @@ function parseEstadisticas(wb: XLSX.WorkBook): PuntoEstadistica[] {
   return stats;
 }
 
+function computarPercentilesDesdEstadisticas(stats: PuntoEstadistica[]): PercentilLn[] {
+  if (stats.length === 0) return [];
+  const sorted = [...stats].sort((a, b) => b.nivel - a.nivel);
+  const total = sorted.reduce((sum, p) => sum + p.conteo, 0);
+  if (total === 0) return [];
+
+  let acum = 0;
+  const lnMap: { pctExcedido: number; nivel: number }[] = [];
+  for (const p of sorted) {
+    acum += p.conteo;
+    lnMap.push({ pctExcedido: (acum / total) * 100, nivel: p.nivel });
+  }
+
+  const result: PercentilLn[] = [];
+  for (let pct = 1; pct <= 99; pct++) {
+    const entry = lnMap.find((e) => e.pctExcedido >= pct);
+    if (entry) result.push({ percentil: pct, nivel: entry.nivel });
+  }
+  return result;
+}
+
 export function parsearXlsxSonometria(arrayBuffer: ArrayBuffer): SonometriaXlsxDatos {
   const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
 
   const resumen = parseResumen(wb);
   const serieTemporal = parseHistoriaTiempo(wb);
   const estadisticas = parseEstadisticas(wb);
+  const percentiles = computarPercentilesDesdEstadisticas(estadisticas);
 
   const tieneAlgunDato =
     Object.values(resumen).some((v) => v !== null) ||
@@ -248,5 +287,5 @@ export function parsearXlsxSonometria(arrayBuffer: ArrayBuffer): SonometriaXlsxD
     throw new Error('No se reconocieron datos de sonometría en el archivo Excel.');
   }
 
-  return { ...resumen, serieTemporal, estadisticas };
+  return { ...resumen, serieTemporal, estadisticas, percentiles };
 }
