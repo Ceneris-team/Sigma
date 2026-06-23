@@ -12,11 +12,15 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -466,58 +470,18 @@ function SonometriaForm() {
     }
   };
 
-  const histogramaAgrupado = useMemo(() => {
-    if (estadisticas.length > 0) {
-      const niveles = estadisticas.map((e) => e.nivel);
-      const min = Math.min(...niveles);
-      const max = Math.max(...niveles);
-      if (max === min) return [{ rango: min.toFixed(1), cantidad: estadisticas.reduce((s, e) => s + e.conteo, 0) }];
-      const buckets = 8;
-      const ancho = (max - min) / buckets;
-      const conteos = new Array(buckets).fill(0);
-      for (const e of estadisticas) {
-        const idx = Math.min(buckets - 1, Math.floor((e.nivel - min) / ancho));
-        conteos[idx] += e.conteo;
-      }
-      return conteos.map((cantidad: number, i: number) => ({
-        rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
-        cantidad,
-      }));
-    }
+  const curvaDistribucion = useMemo(() => {
+    if (estadisticas.length === 0) return [];
+    const sorted = [...estadisticas].sort((a, b) => a.nivel - b.nivel);
+    return sorted.map((s) => ({ nivel: s.nivel, frecuencia: s.conteo }));
+  }, [estadisticas]);
 
-    if (percentiles.length >= 2) {
-      const sorted = [...percentiles].sort((a, b) => a.percentil - b.percentil);
-      const maxN = sorted[0].nivel;
-      const minN = sorted[sorted.length - 1].nivel;
-      if (maxN <= minN) return [];
-
-      const pctExcedido = (nivel: number): number => {
-        if (nivel >= maxN) return sorted[0].percentil;
-        if (nivel <= minN) return sorted[sorted.length - 1].percentil;
-        for (let i = 0; i < sorted.length - 1; i++) {
-          const a = sorted[i], b = sorted[i + 1];
-          if (nivel <= a.nivel && nivel >= b.nivel) {
-            const t = (a.nivel - nivel) / (a.nivel - b.nivel);
-            return a.percentil + t * (b.percentil - a.percentil);
-          }
-        }
-        return 50;
-      };
-
-      const buckets = 8;
-      const ancho = (maxN - minN) / buckets;
-      return Array.from({ length: buckets }, (_, i) => {
-        const lo = minN + i * ancho;
-        const hi = minN + (i + 1) * ancho;
-        return {
-          rango: `${lo.toFixed(1)}–${hi.toFixed(1)}`,
-          cantidad: Math.max(0, Math.round((pctExcedido(lo) - pctExcedido(hi)) * 10)),
-        };
-      });
-    }
-
-    return [];
-  }, [estadisticas, percentiles]);
+  const modaNivel = useMemo(() => {
+    if (estadisticas.length === 0) return null;
+    const maxConteo = Math.max(...estadisticas.map((e) => e.conteo));
+    const moda = estadisticas.find((e) => e.conteo === maxConteo);
+    return moda?.nivel ?? null;
+  }, [estadisticas]);
 
   const barrasResumen = useMemo(() => {
     const items: { nombre: string; valor: number }[] = [];
@@ -953,7 +917,7 @@ function SonometriaForm() {
         </p>
       </section>
 
-      {(serieTemporal.length > 0 || barrasResumen.length > 0 || percentiles.length > 0 || histogramaAgrupado.length > 0) && (
+      {(serieTemporal.length > 0 || barrasResumen.length > 0 || percentiles.length > 0 || curvaDistribucion.length > 0) && (
         <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
@@ -1027,20 +991,26 @@ function SonometriaForm() {
             </div>
           )}
 
-          {histogramaAgrupado.length > 0 && (
+          {curvaDistribucion.length > 0 && (
             <div>
               <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
                 Distribución de valores
               </p>
-              <div className="h-44">
+              <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={histogramaAgrupado}>
+                  <ComposedChart data={curvaDistribucion}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
-                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
-                    <Tooltip />
-                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
-                  </BarChart>
+                    <XAxis dataKey="nivel" tick={{ fontSize: 10 }} label={{ value: 'Nivel (dB(A))', position: 'insideBottomRight', offset: -5, fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} width={50} label={{ value: 'Frecuencia', angle: -90, position: 'insideLeft', fontSize: 10 }} />
+                    <Tooltip
+                      formatter={(v) => [`${v} eventos`, 'Frecuencia']}
+                      labelFormatter={(n) => `${n.toFixed(1)} dB(A)`}
+                      contentStyle={{ backgroundColor: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 11 }}
+                    />
+                    <Area type="monotone" dataKey="frecuencia" fill="#22d3ee" stroke="#06b6d4" strokeWidth={2} dot={false} isAnimationActive={false} />
+                    {twa12 && <ReferenceLine x={Number(twa12)} stroke="#ef4444" strokeWidth={2} label={{ value: `TWA ${twa12}`, position: 'top', fill: '#ef4444', fontSize: 10 }} />}
+                    {modaNivel !== null && <ReferenceLine x={modaNivel} stroke="#3b82f6" strokeWidth={2} label={{ value: `Moda ${modaNivel.toFixed(1)}`, position: 'top', fill: '#3b82f6', fontSize: 10 }} />}
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </div>
