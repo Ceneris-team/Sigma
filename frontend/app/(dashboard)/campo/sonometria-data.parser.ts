@@ -1,3 +1,8 @@
+export interface PercentilLn {
+  percentil: number;
+  nivel: number;
+}
+
 export interface SonometriaDatosExtraidos {
   leq: number | null;
   lMax: number | null;
@@ -7,6 +12,7 @@ export interface SonometriaDatosExtraidos {
   twa: number | null;
   horaInicio: string | null;
   horaFin: string | null;
+  percentiles: PercentilLn[];
 }
 
 function normalizarClave(raw: string): string {
@@ -83,6 +89,19 @@ export function parsearCsvSonometria(contenido: string): SonometriaDatosExtraido
   const inicioRaw = filas.get('inicio')?.[0];
   const detenerRaw = filas.get('detener')?.[0];
 
+  const percentiles: PercentilLn[] = [];
+  for (const linea of lineas) {
+    const celdas = linea.split(';').map((c) => c.trim());
+    const m = /^LAS\s+(\d+(?:\.\d+)?)/i.exec(celdas[0] ?? '');
+    if (!m) continue;
+    const pct = parseFloat(m[1]);
+    const nivel = celdas[1] ? parseNumero(celdas[1]) : null;
+    if (Number.isFinite(pct) && nivel !== null) {
+      percentiles.push({ percentil: pct, nivel });
+    }
+  }
+  percentiles.sort((a, b) => a.percentil - b.percentil);
+
   const resultado: SonometriaDatosExtraidos = {
     leq: primerNumero('laseq', 'leq', 'laeq'),
     lMax: primerNumero('lasmax'),
@@ -92,6 +111,7 @@ export function parsearCsvSonometria(contenido: string): SonometriaDatosExtraido
     twa: valorPorCriterio('twaproyectado'),
     horaInicio: inicioRaw ? horaDesdeTimestamp(inicioRaw) : null,
     horaFin: detenerRaw ? horaDesdeTimestamp(detenerRaw) : null,
+    percentiles,
   };
 
   const tieneAlgunDato = Object.values(resultado).some((v) => v !== null);

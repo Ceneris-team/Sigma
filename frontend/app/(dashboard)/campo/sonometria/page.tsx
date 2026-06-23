@@ -27,7 +27,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
-import { parsearCsvSonometria } from '../sonometria-data.parser';
+import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 
 const inputCls =
@@ -141,6 +141,7 @@ function SonometriaForm() {
 
   const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
   const [estadisticas, setEstadisticas] = useState<PuntoEstadistica[]>([]);
+  const [percentiles, setPercentiles] = useState<PercentilLn[]>([]);
   const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
 
   const [filasEvaluacion, setFilasEvaluacion] = useState<FilaEvaluacion[]>(() => filasEvaluacionVacias());
@@ -244,6 +245,7 @@ function SonometriaForm() {
         if (datos.respuesta) setRespuesta(datos.respuesta);
         setSerieTemporal(datos.serieTemporal);
         setEstadisticas(datos.estadisticas);
+        setPercentiles(datos.percentiles);
       } else {
         const contenido = await file.text();
         const datos = parsearCsvSonometria(contenido);
@@ -257,6 +259,7 @@ function SonometriaForm() {
         if (datos.horaFin) setHoraFin(datos.horaFin);
         setSerieTemporal([]);
         setEstadisticas([]);
+        setPercentiles(datos.percentiles);
       }
       setArchivoSonometriaNombre(file.name);
     } catch (e) {
@@ -319,6 +322,7 @@ function SonometriaForm() {
       serieCalibrador,
       serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
       estadisticas: estadisticas.length > 0 ? estadisticas : undefined,
+      percentiles: percentiles.length > 0 ? percentiles : undefined,
       incluirGraficaPdf,
     },
   });
@@ -915,12 +919,36 @@ function SonometriaForm() {
         </p>
       </section>
 
-      {(serieTemporal.length > 0 || barrasResumen.length > 0) && (
+      {(serieTemporal.length > 0 || barrasResumen.length > 0 || percentiles.length > 0) && (
         <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
             Generado automáticamente a partir del archivo del sonómetro recién cargado.
           </p>
+
+          {percentiles.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                Perfil estadístico Ln
+              </p>
+              <div className="h-56 bg-[#0e1c2f] rounded-lg p-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={percentiles}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e2d40" />
+                    <XAxis dataKey="percentil" tick={{ fontSize: 10, fill: '#94a3b8' }} label={{ value: '% del tiempo excedido', position: 'insideBottomRight', fontSize: 9, fill: '#94a3b8' }} stroke="#1e2d40" />
+                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" dB(A)" width={60} stroke="#1e2d40" />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', borderRadius: 6, fontSize: 11 }}
+                      labelStyle={{ color: '#94a3b8' }}
+                      formatter={(v) => [`${v} dB(A)`, 'Nivel']}
+                      labelFormatter={(p) => `L${p} (excedido ${p}% del tiempo)`}
+                    />
+                    <Line type="monotone" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={percentiles.length <= 10} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
 
           {serieTemporal.length > 0 && (
             <div>
@@ -979,7 +1007,7 @@ function SonometriaForm() {
             </div>
           )}
 
-          {serieTemporal.length > 0 && (
+          {(serieTemporal.length > 0 || percentiles.length > 0) && (
             <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
               <input
                 type="checkbox"
@@ -987,7 +1015,7 @@ function SonometriaForm() {
                 onChange={(e) => setIncluirGraficaPdf(e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-gray-300"
               />
-              Incluir gráfico de evolución temporal en el PDF exportado
+              Incluir gráfico en el PDF exportado
             </label>
           )}
         </section>

@@ -10,6 +10,11 @@ export interface PuntoEstadistica {
   conteo: number;
 }
 
+export interface PercentilLn {
+  percentil: number;
+  nivel: number;
+}
+
 export interface SonometriaXlsxDatos {
   leq: number | null;
   lMax: number | null;
@@ -24,6 +29,7 @@ export interface SonometriaXlsxDatos {
   respuesta: string | null;
   serieTemporal: PuntoSerieTemporal[];
   estadisticas: PuntoEstadistica[];
+  percentiles: PercentilLn[];
 }
 
 function extraerTextoRichText(celda: unknown): string {
@@ -105,7 +111,7 @@ function mapearPonderacion(raw: string): string | null {
   return match ? match[0].toUpperCase() : null;
 }
 
-function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTemporal' | 'estadisticas'> {
+function parseResumen(wb: XLSX.WorkBook): Omit<SonometriaXlsxDatos, 'serieTemporal' | 'estadisticas' | 'percentiles'> {
   const ws = buscarHoja(wb, 'Resumen');
   if (!ws) throw new Error('No se encontró la hoja "Resumen" en el Excel.');
 
@@ -244,12 +250,34 @@ function parseEstadisticas(wb: XLSX.WorkBook): PuntoEstadistica[] {
   return stats;
 }
 
+function computarPercentilesDesdEstadisticas(stats: PuntoEstadistica[]): PercentilLn[] {
+  if (stats.length === 0) return [];
+  const sorted = [...stats].sort((a, b) => b.nivel - a.nivel);
+  const total = sorted.reduce((sum, p) => sum + p.conteo, 0);
+  if (total === 0) return [];
+
+  let acum = 0;
+  const lnMap: { pctExcedido: number; nivel: number }[] = [];
+  for (const p of sorted) {
+    acum += p.conteo;
+    lnMap.push({ pctExcedido: (acum / total) * 100, nivel: p.nivel });
+  }
+
+  const result: PercentilLn[] = [];
+  for (let pct = 1; pct <= 99; pct++) {
+    const entry = lnMap.find((e) => e.pctExcedido >= pct);
+    if (entry) result.push({ percentil: pct, nivel: entry.nivel });
+  }
+  return result;
+}
+
 export function parsearXlsxSonometria(arrayBuffer: ArrayBuffer): SonometriaXlsxDatos {
   const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
 
   const resumen = parseResumen(wb);
   const serieTemporal = parseHistoriaTiempo(wb);
   const estadisticas = parseEstadisticas(wb);
+  const percentiles = computarPercentilesDesdEstadisticas(estadisticas);
 
   const tieneAlgunDato =
     Object.values(resumen).some((v) => v !== null) ||
@@ -259,5 +287,5 @@ export function parsearXlsxSonometria(arrayBuffer: ArrayBuffer): SonometriaXlsxD
     throw new Error('No se reconocieron datos de sonometría en el archivo Excel.');
   }
 
-  return { ...resumen, serieTemporal, estadisticas };
+  return { ...resumen, serieTemporal, estadisticas, percentiles };
 }
