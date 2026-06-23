@@ -336,9 +336,10 @@ function EstresTermicoFrioForm() {
     setError('');
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio'));
         setGuardadoOffline(true);
         setGuardando(false);
+        router.push('/campo/firmas-pendientes');
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(

@@ -256,6 +256,10 @@ export function prepararFichasParaSync(
     delete copia.nombreEvaluado;
     delete copia.puestoEvaluado;
     delete copia.personalId;
+    delete copia._sync;
+    if (!copia.dniEvaluado && !copia.vinculacionTipo) {
+      copia.vinculacionTipo = 'punto_fisico';
+    }
 
     for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
       if (copia[campo] !== undefined) {
@@ -283,6 +287,42 @@ export function guardarFichaPendiente(ficha: Record<string, unknown>): void {
  *  de ficha (CrearFichaDto) no acepta (whitelist estricto). */
 const CAMPOS_FICHA_NO_PERMITIDOS = ['accion', 'fichaId', 'codigoCadena'] as const;
 
+/** Etiqueta legible por endpoint especializado, para mostrar en "Pendientes de sincronizar". */
+const ETIQUETA_POR_ENDPOINT: Record<string, string> = {
+  '/monitoreo/fichas/sonometria': 'Sonometría',
+  '/monitoreo/fichas/dosimetria': 'Dosimetría',
+  '/monitoreo/fichas/estres-termico-frio': 'Estrés Térmico por Frío',
+  '/monitoreo/fichas/estres-termico-calor': 'Estrés Térmico por Calor',
+  '/monitoreo/fichas/vibracion-mano-brazo': 'Vibración Mano-Brazo',
+  '/monitoreo/fichas/vibracion-cuerpo-completo': 'Vibración Cuerpo Completo',
+  '/monitoreo/fichas/biologicos': 'Biológicos',
+  '/monitoreo/fichas/disergonomicos': 'F. Disergonómicos',
+  '/monitoreo/fichas/psicosocial': 'F. Psicosociales',
+  '/monitoreo/fichas/gases': 'Gases',
+  '/monitoreo/fichas/iluminacion': 'Iluminación',
+  '/monitoreo/fichas/radiacion-uv': 'Radiación UV',
+  '/monitoreo/fichas/uso-pantallas': 'Uso de Pantallas',
+  '/monitoreo/fichas/silice': 'Sílice',
+  '/monitoreo/fichas/particulas-inhalables': 'Partículas Inhalables',
+  '/monitoreo/fichas/particulas-respirables': 'Partículas Respirables',
+  '/monitoreo/fichas/humos-metalicos': 'Humos Metálicos',
+};
+
+function resumenDeFicha(ficha: Record<string, unknown>): string {
+  const datosAgente =
+    typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
+      ? (ficha.datosAgente as Record<string, unknown>)
+      : {};
+  const candidato =
+    (ficha.puntoMonitoreo as string) ||
+    (ficha.areaEvaluada as string) ||
+    (datosAgente.areaEvaluada as string) ||
+    (ficha.nombreEvaluado as string) ||
+    (ficha.dniEvaluado as string) ||
+    (ficha.puestoEvaluado as string);
+  return typeof candidato === 'string' && candidato.trim() ? candidato.trim() : 'Ficha de campo';
+}
+
 /**
  * Convierte el payload de guardado de un formulario de ficha de campo (cualquier
  * agente de higiene) en un objeto válido para `guardarFichaPendiente` / sync:
@@ -291,11 +331,17 @@ const CAMPOS_FICHA_NO_PERMITIDOS = ['accion', 'fichaId', 'codigoCadena'] as cons
  * Campos como `calibradorEquipoId` no existen en CrearFichaDto pero sí en los
  * endpoints especializados (dosimetría, silice, sonometría). Se mueven dentro de
  * `datosAgente` para que el sync genérico los conserve en la BD como JSONB.
+ *
+ * Si se indica `endpoint`, la ficha se sincronizará llamando directamente a ese
+ * endpoint especializado (en vez del sync genérico), preservando código de cadena
+ * y validaciones propias del agente.
  */
 export function construirFichaOfflinePendiente(
   datos: Record<string, unknown>,
+  endpoint?: string,
 ): Record<string, unknown> {
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
+  const accionOriginal = typeof ficha.accion === 'string' ? ficha.accion : undefined;
   for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
   if (!ficha.personalId) delete ficha.personalId;
 
@@ -314,7 +360,140 @@ export function construirFichaOfflinePendiente(
     }
   }
 
+  ficha._sync = {
+    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    endpoint: endpoint ?? null,
+    tipoAgente: endpoint ? ETIQUETA_POR_ENDPOINT[endpoint] ?? 'Ficha de campo' : 'Ficha de campo',
+    resumen: resumenDeFicha(ficha),
+    fechaCampo: (ficha.fechaCampo as string | undefined) ?? null,
+    guardadoEn: new Date().toISOString(),
+    accion: accionOriginal,
+  };
+
   return ficha;
+}
+
+export interface ResumenFichaPendiente {
+  id: string;
+  tipoAgente: string;
+  resumen: string;
+  fechaCampo: string | null;
+  guardadoEn: string;
+}
+
+/** Lista liviana de fichas guardadas solo en localStorage, para mostrar en UI
+ *  (p. ej. tarjeta "Pendiente de sincronizar" en Firmas Pendientes). */
+export function obtenerResumenFichasPendientes(): ResumenFichaPendiente[] {
+  return getFichasPendientes().map((ficha, idx) => {
+    const sync = (ficha._sync as Partial<ResumenFichaPendiente> & { id?: string }) ?? {};
+    return {
+      id: sync.id ?? `local-${idx}`,
+      tipoAgente: sync.tipoAgente ?? 'Ficha de campo',
+      resumen: sync.resumen ?? resumenDeFicha(ficha),
+      fechaCampo: sync.fechaCampo ?? (ficha.fechaCampo as string | null) ?? null,
+      guardadoEn: sync.guardadoEn ?? new Date().toISOString(),
+    };
+  });
+}
+
+export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
+
+let sincronizandoEnCurso = false;
+
+/**
+ * Sincroniza todas las fichas pendientes guardadas offline:
+ * - Las marcadas con `_sync.endpoint` (formularios especializados: sonometría,
+ *   dosimetría, etc.) se envían una por una a su endpoint propio, preservando
+ *   código de cadena y validaciones del agente.
+ * - Las fichas antiguas/genéricas sin `_sync.endpoint` (formulario genérico de
+ *   campo) se agrupan y se envían por el endpoint batch `/monitoreo/fichas/sync`.
+ * Al terminar, si se sincronizó al menos una ficha, dispara un evento global
+ * (`EVENTO_FICHAS_SINCRONIZADAS`) para que la UI se actualice sin recargar.
+ */
+export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: number; fallidas: number }> {
+  if (sincronizandoEnCurso) return { sincronizadas: 0, fallidas: 0 };
+  const pendientes = getFichasPendientes();
+  if (!pendientes.length) return { sincronizadas: 0, fallidas: 0 };
+
+  const ok = await pingApi();
+  if (!ok) return { sincronizadas: 0, fallidas: 0 };
+
+  sincronizandoEnCurso = true;
+  let sincronizadas = 0;
+  const restantes: Record<string, unknown>[] = [];
+  const genericas: Record<string, unknown>[] = [];
+
+  try {
+    for (const ficha of pendientes) {
+      const sync = ficha._sync as { endpoint?: string | null; accion?: string } | undefined;
+      if (!sync?.endpoint) {
+        genericas.push(ficha);
+        continue;
+      }
+      const { _sync, ...payload } = ficha;
+      payload.accion = sync.accion ?? 'borrador';
+      delete payload.pendienteOffline;
+      try {
+        const res = await fetch(`${API_URL}${sync.endpoint}`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        sincronizadas++;
+      } catch {
+        restantes.push(ficha);
+      }
+    }
+
+    if (genericas.length > 0) {
+      try {
+        const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fichas: prepararFichasParaSync(genericas) }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        sincronizadas += genericas.length;
+      } catch {
+        restantes.push(...genericas);
+      }
+    }
+
+    writeJson(CACHE_KEYS.pendientes, restantes);
+  } finally {
+    sincronizandoEnCurso = false;
+  }
+
+  if (sincronizadas > 0 && typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas: restantes.length } }),
+    );
+  }
+
+  return { sincronizadas, fallidas: restantes.length };
+}
+
+let watcherGlobalActivo = false;
+
+/**
+ * Inicia (una sola vez por sesión de navegador) un watcher global de
+ * conectividad que sincroniza fichas pendientes en cuanto vuelve la conexión,
+ * sin importar en qué página de campo esté el usuario. Pensado para montarse
+ * en el layout del dashboard (vida útil = toda la sesión).
+ */
+export function iniciarSincronizacionAutomaticaGlobal(): () => void {
+  if (watcherGlobalActivo) return () => {};
+  watcherGlobalActivo = true;
+  const unsubscribe = subscribeConnectivity((online) => {
+    if (online) void sincronizarFichasPendientes();
+  });
+  return () => {
+    watcherGlobalActivo = false;
+    unsubscribe();
+  };
 }
 
 /**

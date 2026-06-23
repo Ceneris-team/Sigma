@@ -4,6 +4,13 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
+import {
+  EVENTO_FICHAS_SINCRONIZADAS,
+  obtenerResumenFichasPendientes,
+  sincronizarFichasPendientes,
+  subscribeConnectivity,
+  type ResumenFichaPendiente,
+} from '../campo-offline';
 
 interface FirmaRolResumen {
   estadoFirma: string;
@@ -178,11 +185,87 @@ function FichaCard({
   );
 }
 
+function PendientesSincronizarSection({
+  items,
+  sincronizando,
+  mensaje,
+  onSincronizar,
+}: {
+  items: ResumenFichaPendiente[];
+  sincronizando: boolean;
+  mensaje: string | null;
+  onSincronizar: () => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section className="mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 className="text-sm font-bold text-amber-700 dark:text-amber-400">
+          Pendientes de sincronizar ({items.length})
+        </h2>
+        <button
+          type="button"
+          onClick={onSincronizar}
+          disabled={sincronizando}
+          className="text-xs font-medium px-3 py-1.5 rounded-full border border-amber-300 text-amber-800 dark:border-amber-700/60 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
+        </button>
+      </div>
+      {mensaje && <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">{mensaje}</p>}
+      <div className="space-y-2">
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
+              {item.fechaCampo && (
+                <p className="text-[10px] text-gray-400">Fecha campo: {item.fechaCampo}</p>
+              )}
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0">
+              Esperando conexión
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function FirmasPendientesContent() {
   const [data, setData] = useState<ListadoFirmasResponse | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
+  const [pendientesLocales, setPendientesLocales] = useState<ResumenFichaPendiente[]>([]);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [mensajeSync, setMensajeSync] = useState<string | null>(null);
+  const [apiOnline, setApiOnline] = useState(true);
+
+  const refrescarPendientesLocales = useCallback(() => {
+    setPendientesLocales(obtenerResumenFichasPendientes());
+  }, []);
+
+  const handleSincronizarAhora = useCallback(async () => {
+    setSincronizando(true);
+    setMensajeSync(null);
+    try {
+      const { sincronizadas, fallidas } = await sincronizarFichasPendientes();
+      if (sincronizadas === 0 && fallidas === 0) {
+        setMensajeSync('Sin conexión con el servidor. Inténtalo de nuevo en unos segundos.');
+      } else if (fallidas > 0) {
+        setMensajeSync(`${sincronizadas} ficha(s) sincronizada(s). ${fallidas} no se pudieron sincronizar.`);
+      } else {
+        setMensajeSync(`${sincronizadas} ficha(s) sincronizada(s) correctamente.`);
+      }
+    } finally {
+      setSincronizando(false);
+    }
+  }, []);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -202,11 +285,35 @@ function FirmasPendientesContent() {
   }, []);
 
   useEffect(() => {
+    let estabaOffline = false;
+    const unsubscribe = subscribeConnectivity((online) => {
+      setApiOnline(online);
+      if (online && estabaOffline) void cargar();
+      estabaOffline = !online;
+    });
+    return unsubscribe;
+  }, [cargar]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       void cargar();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [cargar]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(refrescarPendientesLocales, 0);
+    const onSync = () => {
+      refrescarPendientesLocales();
+      void cargar();
+    };
+    window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, onSync);
+    window.addEventListener('storage', refrescarPendientesLocales);
+    return () => {
+      window.removeEventListener(EVENTO_FICHAS_SINCRONIZADAS, onSync);
+      window.removeEventListener('storage', refrescarPendientesLocales);
+    };
+  }, [cargar, refrescarPendientesLocales]);
 
   const handleCompletado = async () => {
     setExpandidaId(null);
@@ -232,11 +339,24 @@ function FirmasPendientesContent() {
         </Link>
       </div>
 
-      {error && (
+      {error && !apiOnline && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-700/40 dark:bg-amber-900/10 dark:text-amber-400">
+          Modo offline: no se pudo conectar con el servidor. El listado se actualizará automáticamente cuando vuelva la conexión.
+        </div>
+      )}
+
+      {error && apiOnline && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
+
+      <PendientesSincronizarSection
+        items={pendientesLocales}
+        sincronizando={sincronizando}
+        mensaje={mensajeSync}
+        onSincronizar={() => void handleSincronizarAhora()}
+      />
 
       {cargando && <p className="text-sm text-gray-500 py-8 text-center">Cargando listado…</p>}
 

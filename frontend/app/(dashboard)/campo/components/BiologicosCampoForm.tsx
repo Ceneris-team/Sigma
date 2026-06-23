@@ -235,15 +235,16 @@ export function BiologicosCampoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/biologicos'));
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      router.push('/campo/firmas-pendientes');
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
         '/monitoreo/fichas/biologicos',

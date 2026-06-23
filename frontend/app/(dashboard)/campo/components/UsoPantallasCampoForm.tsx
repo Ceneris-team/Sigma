@@ -234,8 +234,10 @@ export function UsoPantallasCampoForm() {
     setGuardando(true); setError(''); setGuardadoOffline(false);
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
-        setGuardadoOffline(true); setGuardando(false); return;
+        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion), '/monitoreo/fichas/uso-pantallas'));
+        setGuardadoOffline(true); setGuardando(false);
+        router.push('/campo/firmas-pendientes');
+        return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
         '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: JSON.stringify(buildPayload(accion)) }

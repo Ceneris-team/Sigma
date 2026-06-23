@@ -223,29 +223,35 @@ export function IluminacionCampoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!equipoId) {
         setError('Registre el luxómetro por número de serie antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
       if (!area.trim() && !zonaEvaluacion.trim()) {
         setError('Indique el área o la zona de evaluación antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
       guardarFichaPendiente(
-        construirFichaOfflinePendiente({
-          ...buildPayload(accion),
-          areaEvaluado: area || zonaEvaluacion || undefined,
-          puntoMonitoreo: zonaEvaluacion || area || undefined,
-        }),
+        construirFichaOfflinePendiente(
+          {
+            ...buildPayload(accion),
+            areaEvaluado: area || zonaEvaluacion || undefined,
+            puntoMonitoreo: zonaEvaluacion || area || undefined,
+          },
+          '/monitoreo/fichas/iluminacion',
+        ),
       );
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      router.push('/campo/firmas-pendientes');
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{
         fichaId: string;

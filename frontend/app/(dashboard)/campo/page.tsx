@@ -20,11 +20,10 @@ import {
   getFichasPendientes,
   getPersonalCached,
   guardarFichaPendiente,
-  limpiarFichasPendientes,
   precargarRosterProyecto,
-  prepararFichasParaSync,
   pingApi,
   readCatalogoCache,
+  sincronizarFichasPendientes,
   subscribeConnectivity,
   writeCatalogoCache,
   type EquipoProyectoCache,
@@ -573,31 +572,17 @@ function CampoPageContent() {
   };
 
   const sincronizarPendientes = useCallback(async () => {
-    const pendientes = getFichasPendientes();
-    if (!pendientes.length) {
+    if (!getFichasPendientes().length) {
       setPendientesCount(0);
       return;
     }
-    const ok = await pingApi();
-    if (!ok) return;
-    try {
-      const payload = prepararFichasParaSync(pendientes);
-      await apiFetch('/monitoreo/fichas/sync', {
-        method: 'POST',
-        body: { fichas: payload },
-      });
-      limpiarFichasPendientes();
-      setPendientesCount(0);
-      setSyncMsg(`${pendientes.length} ficha(s) sincronizada(s) correctamente.`);
+    const { sincronizadas, fallidas } = await sincronizarFichasPendientes();
+    setPendientesCount(getFichasPendientes().length);
+    if (sincronizadas > 0) {
+      setSyncMsg(`${sincronizadas} ficha(s) sincronizada(s) correctamente.`);
       setTimeout(() => setSyncMsg(null), 6000);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : err instanceof Error && err.message
-            ? err.message
-            : 'Hay fichas pendientes; se reintentará al recuperar conexión.';
-      setSyncMsg(msg);
+    } else if (fallidas > 0) {
+      setSyncMsg('Hay fichas pendientes; se reintentará al recuperar conexión.');
     }
   }, []);
 
@@ -691,6 +676,7 @@ function CampoPageContent() {
       setExito(true);
       setGuardando(false);
       resetForm();
+      router.push('/campo/firmas-pendientes');
       return;
     }
 
