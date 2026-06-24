@@ -79,7 +79,7 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
 function RevisionBadge({ estadoFicha }: { estadoFicha: string }) {
   if (estadoFicha === 'aprobada') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white dark:bg-emerald-700 dark:text-white shadow-sm">
         ✓ Aprobada
       </span>
     );
@@ -342,7 +342,6 @@ function FirmasPendientesContent() {
   const [tab, setTab] = useState<TabFirmas>('por-completar');
   const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
-  const [filtroOrigen, setFiltroOrigen] = useState<'todas' | 'offline' | 'online'>('todas');
   const [filtroRevision, setFiltroRevision] = useState<'todas' | 'pendiente' | 'aprobada' | 'observado' | 'anulado'>('todas');
 
   const refrescarPendientesLocales = useCallback(() => {
@@ -414,8 +413,6 @@ function FirmasPendientesContent() {
   };
 
   const capturadasFiltradas = (data?.capturadas ?? []).filter((item) => {
-    if (filtroOrigen === 'offline' && !item.creadaOffline) return false;
-    if (filtroOrigen === 'online' && item.creadaOffline) return false;
     if (filtroRevision === 'pendiente') {
       return !['aprobada', 'observado', 'anulado'].includes(item.estadoFicha);
     }
@@ -515,26 +512,6 @@ function FirmasPendientesContent() {
 
           {tab === 'capturadas' && (
             <section>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {([
-                  { key: 'todas', label: 'Todas' },
-                  { key: 'offline', label: '🔌 Offline' },
-                  { key: 'online', label: '☁ Online' },
-                ] as const).map((o) => (
-                  <button
-                    key={o.key}
-                    type="button"
-                    onClick={() => setFiltroOrigen(o.key)}
-                    className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
-                      filtroOrigen === o.key
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
               <div className="flex flex-wrap gap-2 mb-3">
                 {([
                   { key: 'todas', label: 'Todas', count: data?.capturadas.length ?? 0 },
