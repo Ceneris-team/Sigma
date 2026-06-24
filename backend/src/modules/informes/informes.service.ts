@@ -5,6 +5,8 @@ import { eq, and, desc, sql, inArray, isNotNull } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { ChartJSNodeCanvas } from 'chartjs-node-canvas';
+import { Chart as ChartJsInstance, registerables as chartJsRegisterables } from 'chart.js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { PdfGeneratorService, type InformePayload } from './services/pdf-generator.service';
@@ -15,6 +17,15 @@ import {
   agenteSoportaFichaCampo,
   plantillaFichaCampoPorAgente,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
+
+ChartJsInstance.register(...chartJsRegisterables);
+const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
+
+function colorPorPorcentajeExcel(pct: number): string {
+  if (pct >= 80) return '#10b981';
+  if (pct >= 50) return '#f59e0b';
+  return '#ef4444';
+}
 
 /* ── tablas de interés ─────────────────────────────────────────────────── */
 const {
@@ -1244,8 +1255,86 @@ table.resultados th {
     };
   }
 
+  /** Renderiza los 4 gráficos del dashboard de avance como PNG, replicando colores/series del frontend. */
+  private async generarGraficosAvancePng(avance: Awaited<ReturnType<InformesService['obtenerAvance']>>) {
+    const agentes = avance.agentes;
+    const cumplimientoOrdenado = [...agentes]
+      .filter((a) => a.programado > 0)
+      .sort((a, b) => a.porcentajeCumplimiento - b.porcentajeCumplimiento);
+
+    const avancePorAgente = await chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: agentes.map((a) => a.agenteNombre),
+        datasets: [
+          { label: 'Programado', data: agentes.map((a) => a.programado), backgroundColor: '#94a3b8' },
+          { label: 'Evaluado', data: agentes.map((a) => a.evaluado), backgroundColor: '#10b981' },
+          { label: 'Restante', data: agentes.map((a) => a.restante), backgroundColor: '#a855f7' },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { title: { display: true, text: 'Avance por agente' } },
+      },
+    });
+
+    const cumplimiento = await chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: cumplimientoOrdenado.map((a) => a.agenteNombre),
+        datasets: [
+          {
+            label: 'Cumplimiento %',
+            data: cumplimientoOrdenado.map((a) => a.porcentajeCumplimiento),
+            backgroundColor: cumplimientoOrdenado.map((a) => colorPorPorcentajeExcel(a.porcentajeCumplimiento)),
+          },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { title: { display: true, text: 'Cumplimiento %' }, legend: { display: false } },
+        scales: { x: { max: 100 } },
+      },
+    });
+
+    const distribucion = await chartCanvas.renderToBuffer({
+      type: 'doughnut',
+      data: {
+        labels: ['Evaluado', 'Pendiente'],
+        datasets: [
+          {
+            data: [avance.totales.evaluado, avance.totales.restante],
+            backgroundColor: ['#10b981', '#a855f7'],
+          },
+        ],
+      },
+      options: { plugins: { title: { display: true, text: 'Distribución general' } } },
+    });
+
+    const tendencia = await chartCanvas.renderToBuffer({
+      type: 'line',
+      data: {
+        labels: avance.tendencia.map((t) => t.fecha),
+        datasets: [
+          {
+            label: 'Aprobadas (acum.)',
+            data: avance.tendencia.map((t) => t.acumulado),
+            borderColor: '#185FA5',
+            backgroundColor: '#185FA5',
+            tension: 0.3,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: { plugins: { title: { display: true, text: 'Tendencia de avance (acumulado)' } } },
+    });
+
+    return { avancePorAgente, cumplimiento, distribucion, tendencia };
+  }
+
   async exportarAvanceExcel(proyectoId: string) {
     const avance = await this.obtenerAvance(proyectoId);
+    const graficos = await this.generarGraficosAvancePng(avance);
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1303,6 +1392,20 @@ table.resultados th {
     kpiSheet.addRow({ indicador: 'Total Pendiente', valor: avance.totales.restante });
     kpiSheet.addRow({ indicador: '% Avance General', valor: `${avance.totales.porcentajeAvanceGeneral}%` });
     kpiSheet.addRow({ indicador: 'Fecha de generación', valor: new Date().toLocaleString('es-PE') });
+
+    const graficosSheet = workbook.addWorksheet('Gráficos');
+    const insertarGrafico = (buffer: Buffer, fila: number) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- exceljs declara su propio tipo local `Buffer extends ArrayBuffer`, incompatible con el Buffer real de Node.
+      const imageId = workbook.addImage({ buffer, extension: 'png' } as any);
+      graficosSheet.addImage(imageId, {
+        tl: { col: 0, row: fila },
+        ext: { width: 640, height: 360 },
+      });
+    };
+    insertarGrafico(graficos.avancePorAgente, 0);
+    insertarGrafico(graficos.cumplimiento, 19);
+    insertarGrafico(graficos.distribucion, 38);
+    insertarGrafico(graficos.tendencia, 57);
 
     const buffer = await workbook.xlsx.writeBuffer();
     const codigo = avance.proyecto.codigo ?? 'proyecto';
