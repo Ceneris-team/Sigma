@@ -11,8 +11,8 @@ import {
   IconPlugConnectedX,
   IconExternalLink,
 } from '@tabler/icons-react';
-import { useAlertasCalibracion } from '../../../../modules/equipos/hooks';
-import type { AlertaCalibracion, TipoAlertaCalibracion } from '../../../../modules/equipos/types';
+import { useAlertasCalibracion, tipoAlertaEfectivo } from '../../../../modules/equipos/hooks';
+import type { AlertaCalibracion } from '../../../../modules/equipos/types';
 
 type FiltroAlertaCalibracion = 'todas' | 'por_vencer' | 'vencida';
 
@@ -45,8 +45,8 @@ function diasRestantes(fechaVencimiento: string): number {
 }
 
 function coincideFiltro(alerta: AlertaCalibracion, filtro: FiltroAlertaCalibracion): boolean {
-  if (filtro === 'por_vencer') return alerta.tipoAlerta === 'por_vencer';
-  if (filtro === 'vencida') return alerta.tipoAlerta === 'vencida';
+  if (filtro === 'por_vencer') return tipoAlertaEfectivo(alerta) === 'por_vencer';
+  if (filtro === 'vencida') return tipoAlertaEfectivo(alerta) === 'vencida';
   return true;
 }
 
@@ -172,7 +172,7 @@ function FilaAlerta({
   onMarcarLeida: (id: string) => Promise<void>;
 }) {
   const router = useRouter();
-  const cfg = ALERTA_CONFIG[alerta.tipoAlerta as TipoAlertaCalibracion];
+  const cfg = ALERTA_CONFIG[tipoAlertaEfectivo(alerta)];
   const dias = alerta.fechaVencimiento ? diasRestantes(alerta.fechaVencimiento) : null;
 
   const diasTexto =
