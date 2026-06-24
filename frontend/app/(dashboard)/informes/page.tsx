@@ -18,6 +18,7 @@ import {
   IconChevronRight,
 } from '@tabler/icons-react';
 import { getApiUrl } from '@/lib/api-url';
+import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ProyectoResumen, ResultadosResponse } from '@/modules/informes/informes.types';
 import DashboardAvance from './components/DashboardAvance';
@@ -198,7 +199,12 @@ export default function InformesPage() {
       .listarProyectos()
       .then((lista) => {
         setProyectos(lista);
-        if (lista.length > 0) setProyectoId(lista[0].id);
+        const pidUrl = new URLSearchParams(window.location.search).get('proyecto_id');
+        if (pidUrl && lista.some((p) => p.id === pidUrl)) {
+          setProyectoId(pidUrl);
+        } else if (lista.length > 0) {
+          setProyectoId(lista[0].id);
+        }
       })
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoadingProyectos(false));
@@ -365,7 +371,9 @@ export default function InformesPage() {
      ═══════════════════════════════════════════════════════════════════════ */
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <CampoInformesTabs proyectoId={proyectoId} />
+      <div className="flex flex-col gap-6">
       {/* Header */}
       <div>
         <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
@@ -804,6 +812,7 @@ export default function InformesPage() {
           <p className="text-[13px]">No hay agentes configurados</p>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

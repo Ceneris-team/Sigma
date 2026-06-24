@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore, Suspense } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
 import {
@@ -13,6 +12,7 @@ import {
 } from './campo.constants';
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
+import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import {
   buscarEquipoCacheado,
   CACHE_KEYS,
@@ -379,6 +379,18 @@ function CampoPageContent() {
     [limpiarEquipoAlCambiarAgente, agentes, proyectoId, router],
   );
 
+  const proyectoIdUrl = searchParams.get('proyecto_id');
+  const proyectoIdUrlAplicadoRef = useRef(false);
+
+  useEffect(() => {
+    if (proyectoIdUrlAplicadoRef.current) return;
+    if (!proyectoIdUrl || !proyectos.length) return;
+    if (proyectos.some((p) => p.id === proyectoIdUrl)) {
+      queueMicrotask(() => setProyectoId(proyectoIdUrl));
+    }
+    proyectoIdUrlAplicadoRef.current = true;
+  }, [proyectoIdUrl, proyectos]);
+
   const slugAgenteUrl = searchParams.get('agente');
   const slugAgenteAplicadoRef = useRef<string | null>(null);
 
@@ -718,23 +730,13 @@ function CampoPageContent() {
     : null;
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <>
+      <CampoInformesTabs proyectoId={proyectoId} />
+      <div className="max-w-3xl mx-auto">
       {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Registro de Fichas</h1>
         <div className="flex items-center gap-2">
-          <Link
-            href="/campo/firmas-pendientes"
-            className="text-xs font-semibold px-3 py-1.5 rounded-full border border-amber-300 text-amber-800 bg-amber-50 dark:border-amber-700/50 dark:text-amber-300 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 hover:scale-105 active:scale-95 transition-all duration-150"
-          >
-            Firmas pendientes
-          </Link>
-          <Link
-            href="/informes"
-            className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#185FA5]/30 text-[#185FA5] bg-[#185FA5]/5 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-[#185FA5]/10 dark:hover:bg-cyan-900/30 hover:scale-105 active:scale-95 transition-all duration-150"
-          >
-            Reportes de fichas
-          </Link>
           {mounted ? (
             <span className={`text-xs font-semibold px-3 py-1.5 rounded-full transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
               <span className={`inline-block ${apiOnline ? '' : 'animate-pulse'}`}>●</span>{' '}
@@ -866,7 +868,8 @@ function CampoPageContent() {
         </div>
 
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 

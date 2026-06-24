@@ -1,8 +1,8 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
+import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
 import { RevisionFichaModal } from '../components/RevisionFichaModal';
 import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
@@ -434,22 +434,16 @@ function FirmasPendientesContent() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-xl font-bold text-[#0B2341] dark:text-white">
-            Firmas pendientes de campo
-          </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Bandeja de firmas digitales por ficha y proyecto.
-          </p>
-        </div>
-        <Link
-          href="/campo"
-          className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
-        >
-          ← Volver a campo
-        </Link>
+    <>
+      <CampoInformesTabs pendientesCount={data?.pendientes.length} />
+      <div className="max-w-4xl mx-auto pb-10">
+      <div className="mb-6">
+        <h1 className="text-xl font-bold text-[#0B2341] dark:text-white">
+          Firmas pendientes de campo
+        </h1>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          Bandeja de firmas digitales por ficha y proyecto.
+        </p>
       </div>
 
       {error && !apiOnline && (
@@ -575,7 +569,8 @@ function FirmasPendientesContent() {
         onClose={() => setPrevisionFichaId(null)}
         onSincronizado={() => void handleFichaSincronizada()}
       />
-    </div>
+      </div>
+    </>
   );
 }
 
