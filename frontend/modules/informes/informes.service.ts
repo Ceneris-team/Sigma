@@ -9,6 +9,7 @@ import type {
   ResultadosResponse,
   AvanceResponse,
   ProgramadosResponse,
+  UsoProyecto,
 } from './informes.types';
 
 function toError(err: unknown): Error {
@@ -163,6 +164,15 @@ export const informesService = {
         method: 'PATCH',
         body: { items },
       });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Uso del sistema por proyecto (adopción) ──────────────────────── */
+  obtenerUsoPorProyecto: async (): Promise<UsoProyecto[]> => {
+    try {
+      return await apiFetch('/informes/uso-por-proyecto');
     } catch (e) {
       throw toError(e);
     }

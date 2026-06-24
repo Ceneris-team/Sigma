@@ -162,3 +162,15 @@ export interface AvanceResponse {
   tendencia: AvanceTendenciaPunto[];
   alertas: AvanceAlerta[];
 }
+
+/* ── Uso del sistema por proyecto (adopción) ───────────────────────────── */
+
+export interface UsoProyecto {
+  proyectoId: string;
+  proyectoNombre: string;
+  proyectoCodigo: string | null;
+  totalAgentes: number;
+  agentesUsados: number;
+  fichasTotales: number;
+  porcentajeUso: number;
+}

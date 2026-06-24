@@ -137,6 +137,14 @@ export class InformesController {
     return this.informesService.guardarProgramados(proyectoId, dto.items);
   }
 
+  /* ── USO DEL SISTEMA POR PROYECTO ─────────────────────────────────────── */
+
+  @Get('uso-por-proyecto')
+  @UseGuards(JwtAuthGuard)
+  async obtenerUsoPorProyecto() {
+    return this.informesService.obtenerUsoPorProyecto();
+  }
+
   /* ── DASHBOARD DE AVANCE DE EVALUACIONES OCUPACIONALES ───────────────── */
 
   @Get('proyecto/:proyectoId/avance')

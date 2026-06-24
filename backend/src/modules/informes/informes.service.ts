@@ -1134,6 +1134,50 @@ table.resultados th {
     return this.listarProgramados(proyectoId);
   }
 
+  /* ── USO DEL SISTEMA POR PROYECTO ────────────────────────────────────── */
+  // Cuántos agentes de higiene (de los activos) tienen al menos una ficha
+  // registrada en cada proyecto, para detectar adopción real del sistema.
+
+  async obtenerUsoPorProyecto() {
+    const [{ total: totalAgentes }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true));
+
+    const proyectosList = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
+      .from(proyectos)
+      .orderBy(proyectos.nombre);
+
+    const usoPorProyecto = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        agentesUsados: sql<number>`count(distinct ${fichasMonitoreo.agenteId})::int`,
+        fichasTotales: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .groupBy(fichasMonitoreo.proyectoId);
+
+    const usoPorProyectoMap = new Map(usoPorProyecto.map((u) => [u.proyectoId, u]));
+
+    return proyectosList
+      .map((p) => {
+        const uso = usoPorProyectoMap.get(p.id);
+        const agentesUsados = uso?.agentesUsados ?? 0;
+        const fichasTotales = uso?.fichasTotales ?? 0;
+        return {
+          proyectoId: p.id,
+          proyectoNombre: p.nombre,
+          proyectoCodigo: p.codigo,
+          totalAgentes,
+          agentesUsados,
+          fichasTotales,
+          porcentajeUso: totalAgentes > 0 ? Math.round((agentesUsados / totalAgentes) * 100) : 0,
+        };
+      })
+      .sort((a, b) => b.fichasTotales - a.fichasTotales);
+  }
+
   /* ── DASHBOARD DE AVANCE DE EVALUACIONES OCUPACIONALES ──────────────── */
   // Alimentado por evaluaciones_programadas (Programado) y fichas_monitoreo
   // con estado = 'aprobada' (Evaluado). No modifica ninguna lógica existente.
