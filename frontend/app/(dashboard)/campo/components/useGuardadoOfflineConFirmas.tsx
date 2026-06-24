@@ -3,11 +3,17 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GuardadoOfflineModal } from './GuardadoOfflineModal';
-import { construirFichaOfflinePendiente, guardarFichaPendiente, type FirmaOfflineCapturada } from '../campo-offline';
+import {
+  construirFichaOfflinePendiente,
+  guardarFichaPendiente,
+  type FirmaOfflineCapturada,
+  type FotoOfflineCapturada,
+} from '../campo-offline';
 
 interface PendienteState {
   payload: Record<string, unknown>;
   endpoint: string;
+  fotos?: FotoOfflineCapturada[];
 }
 
 /**
@@ -22,16 +28,19 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
   const [pendiente, setPendiente] = useState<PendienteState | null>(null);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
 
-  const iniciarGuardadoOffline = useCallback((payload: Record<string, unknown>, endpoint: string) => {
-    setErrorGuardado(null);
-    setPendiente({ payload, endpoint });
-  }, []);
+  const iniciarGuardadoOffline = useCallback(
+    (payload: Record<string, unknown>, endpoint: string, fotos?: FotoOfflineCapturada[]) => {
+      setErrorGuardado(null);
+      setPendiente({ payload, endpoint, fotos });
+    },
+    [],
+  );
 
   const finalizar = useCallback(
     (firmas: FirmaOfflineCapturada[]) => {
       if (!pendiente) return;
       const guardadoOk = guardarFichaPendiente(
-        construirFichaOfflinePendiente(pendiente.payload, pendiente.endpoint, firmas),
+        construirFichaOfflinePendiente(pendiente.payload, pendiente.endpoint, firmas, pendiente.fotos),
       );
       if (!guardadoOk) {
         setErrorGuardado(

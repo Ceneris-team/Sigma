@@ -20,7 +20,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
 import { parsearCsvGases } from '../gases-data.parser';
@@ -576,9 +576,20 @@ export function GasesCampoForm() {
         setGuardando(false);
         return;
       }
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
+      const payloadOffline = buildPayload(accion);
+      if (incluirGraficaPdf && serieTemporal.length > 0) {
+        const b64 = await capturarGraficaBase64();
+        if (b64) (payloadOffline.datosAgente as Record<string, unknown>).graficaBase64 = b64;
+      }
       setGuardadoOffline(true);
       setGuardando(false);
-      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/gases');
+      iniciarGuardadoOffline(payloadOffline, '/monitoreo/fichas/gases', fotos);
       return;
     }
 

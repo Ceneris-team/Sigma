@@ -7,7 +7,6 @@ import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { AuthGuard } from '@/modules/auth/components/AuthGuard';
-import { iniciarSincronizacionAutomaticaGlobal } from './campo/campo-offline';
 
 export type MenuType  = 'static' | 'slim' | 'horizontal';
 export type MenuColor = 'light'  | 'dark';
@@ -77,10 +76,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     document.title = `${pageTitle} | SIGMA`;
   }, [pageTitle]);
-
-  // Sincroniza fichas de campo guardadas offline en cuanto haya conexión,
-  // sin importar a qué página del dashboard se navegue después.
-  useEffect(() => iniciarSincronizacionAutomaticaGlobal(), []);
 
   return (
     <AuthGuard>

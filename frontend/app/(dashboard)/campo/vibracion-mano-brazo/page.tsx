@@ -28,7 +28,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
 import {
@@ -740,9 +740,15 @@ function VibracionManoBrazoForm() {
         setGuardando(false);
         return;
       }
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
       setGuardadoOffline(true);
       setGuardando(false);
-      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/vibracion-mano-brazo');
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/vibracion-mano-brazo', fotos);
       return;
     }
 

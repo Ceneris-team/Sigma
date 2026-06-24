@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { apiFetch, ApiError } from '@/lib/api';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
 import { RevisionFichaModal } from '../components/RevisionFichaModal';
+import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
 import {
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
-  sincronizarFichasPendientes,
   subscribeConnectivity,
   type ResumenFichaPendiente,
 } from '../campo-offline';
@@ -34,6 +34,7 @@ interface FichaFirmaItem {
   agenteNombre: string;
   firmas: Record<string, FirmaRolResumen>;
   estadoCaptura: 'pendiente' | 'parcial' | 'capturada';
+  creadaOffline: boolean;
 }
 
 interface ListadoFirmasResponse {
@@ -71,6 +72,18 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
   return (
     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400">
       Pendiente
+    </span>
+  );
+}
+
+function OrigenBadge({ creadaOffline }: { creadaOffline: boolean }) {
+  return creadaOffline ? (
+    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
+      🔌 Generada por modo offline
+    </span>
+  ) : (
+    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-400">
+      ☁ Generada por modo online
     </span>
   );
 }
@@ -134,6 +147,7 @@ function FichaCard({
               {item.proyectoNombre}
             </span>
             <BadgeEstado estado={item.estadoCaptura} />
+            <OrigenBadge creadaOffline={item.creadaOffline} />
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-400">
             Evaluado: {item.nombreEvaluado} · DNI {item.dniEvaluado}
@@ -187,34 +201,33 @@ function FichaCard({
 
 function PendientesSincronizarSection({
   items,
-  sincronizando,
+  sincronizadasRecientes,
   mensaje,
-  onSincronizar,
+  onAbrirFicha,
 }: {
   items: ResumenFichaPendiente[];
-  sincronizando: boolean;
+  sincronizadasRecientes: ResumenFichaPendiente[];
   mensaje: string | null;
-  onSincronizar: () => void;
+  onAbrirFicha: (id: string) => void;
 }) {
-  if (items.length === 0) return null;
+  if (items.length === 0 && sincronizadasRecientes.length === 0) return null;
   return (
     <section className="mb-8">
-      <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
-        <button
-          type="button"
-          onClick={onSincronizar}
-          disabled={sincronizando}
-          className="text-xs font-medium px-3 py-1.5 rounded-full border border-amber-300 text-amber-800 dark:border-amber-700/60 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
-        </button>
-      </div>
-      {mensaje && <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">{mensaje}</p>}
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+        Toque una ficha para revisar los campos y firmas antes de sincronizarla con la base de datos.
+      </p>
+      {mensaje && (
+        <div className="mb-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-800 dark:border-green-700/40 dark:bg-green-900/20 dark:text-green-400">
+          {mensaje}
+        </div>
+      )}
       <div className="space-y-2">
         {items.map((item) => (
-          <div
+          <button
+            type="button"
             key={item.id}
-            className="rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 flex flex-wrap items-center justify-between gap-3"
+            onClick={() => onAbrirFicha(item.id)}
+            className="w-full text-left rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-amber-50 dark:hover:bg-amber-900/20"
           >
             <div className="min-w-0">
               <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
@@ -224,7 +237,21 @@ function PendientesSincronizarSection({
               )}
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0">
-              Esperando conexión
+              👁 Ver y sincronizar
+            </span>
+          </button>
+        ))}
+        {sincronizadasRecientes.map((item) => (
+          <div
+            key={item.id}
+            className="rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10 p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-400 shrink-0">
+              ✓ Sincronizada en la base de datos
             </span>
           </div>
         ))}
@@ -279,31 +306,16 @@ function FirmasPendientesContent() {
   const [error, setError] = useState<string | null>(null);
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
   const [pendientesLocales, setPendientesLocales] = useState<ResumenFichaPendiente[]>([]);
-  const [sincronizando, setSincronizando] = useState(false);
+  const [sincronizadasRecientes, setSincronizadasRecientes] = useState<ResumenFichaPendiente[]>([]);
   const [mensajeSync, setMensajeSync] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState(true);
   const [tab, setTab] = useState<TabFirmas>('por-completar');
   const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
+  const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
+  const [filtroOrigen, setFiltroOrigen] = useState<'todas' | 'offline' | 'online'>('todas');
 
   const refrescarPendientesLocales = useCallback(() => {
     setPendientesLocales(obtenerResumenFichasPendientes());
-  }, []);
-
-  const handleSincronizarAhora = useCallback(async () => {
-    setSincronizando(true);
-    setMensajeSync(null);
-    try {
-      const { sincronizadas, fallidas } = await sincronizarFichasPendientes();
-      if (sincronizadas === 0 && fallidas === 0) {
-        setMensajeSync('Sin conexión con el servidor. Inténtalo de nuevo en unos segundos.');
-      } else if (fallidas > 0) {
-        setMensajeSync(`${sincronizadas} ficha(s) sincronizada(s). ${fallidas} no se pudieron sincronizar.`);
-      } else {
-        setMensajeSync(`${sincronizadas} ficha(s) sincronizada(s) correctamente.`);
-      }
-    } finally {
-      setSincronizando(false);
-    }
   }, []);
 
   const cargar = useCallback(async () => {
@@ -359,6 +371,23 @@ function FirmasPendientesContent() {
     await cargar();
   };
 
+  const handleFichaSincronizada = async () => {
+    const item = pendientesLocales.find((p) => p.id === previsionFichaId);
+    setPrevisionFichaId(null);
+    refrescarPendientesLocales();
+    if (item) {
+      setSincronizadasRecientes((prev) => [item, ...prev]);
+    }
+    setMensajeSync('1 ficha sincronizada exitosamente.');
+    await cargar();
+  };
+
+  const capturadasFiltradas = (data?.capturadas ?? []).filter((item) => {
+    if (filtroOrigen === 'offline') return item.creadaOffline;
+    if (filtroOrigen === 'online') return !item.creadaOffline;
+    return true;
+  });
+
   return (
     <div className="max-w-4xl mx-auto pb-10">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -401,9 +430,9 @@ function FirmasPendientesContent() {
       {tab === 'pendientes-sync' && (
         <PendientesSincronizarSection
           items={pendientesLocales}
-          sincronizando={sincronizando}
+          sincronizadasRecientes={sincronizadasRecientes}
           mensaje={mensajeSync}
-          onSincronizar={() => void handleSincronizarAhora()}
+          onAbrirFicha={(id) => setPrevisionFichaId(id)}
         />
       )}
 
@@ -438,13 +467,33 @@ function FirmasPendientesContent() {
 
           {tab === 'capturadas' && (
             <section>
-              {data.capturadas.length === 0 ? (
+              <div className="flex flex-wrap gap-2 mb-3">
+                {([
+                  { key: 'todas', label: 'Todas' },
+                  { key: 'offline', label: '🔌 Offline' },
+                  { key: 'online', label: '☁ Online' },
+                ] as const).map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onClick={() => setFiltroOrigen(o.key)}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                      filtroOrigen === o.key
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              {capturadasFiltradas.length === 0 ? (
                 <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
                   No hay firmas capturadas todavía.
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {data.capturadas.map((item) => (
+                  {capturadasFiltradas.map((item) => (
                     <FichaCard
                       key={item.fichaId}
                       item={item}
@@ -460,7 +509,7 @@ function FirmasPendientesContent() {
             </section>
           )}
 
-          {tab === 'pendientes-sync' && pendientesLocales.length === 0 && (
+          {tab === 'pendientes-sync' && pendientesLocales.length === 0 && sincronizadasRecientes.length === 0 && (
             <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
               No hay fichas pendientes de sincronizar.
             </p>
@@ -472,6 +521,12 @@ function FirmasPendientesContent() {
         fichaId={revisionFichaId}
         onClose={() => setRevisionFichaId(null)}
         onActualizado={() => void cargar()}
+      />
+
+      <PrevisionOfflineModal
+        fichaId={previsionFichaId}
+        onClose={() => setPrevisionFichaId(null)}
+        onSincronizado={() => void handleFichaSincronizada()}
       />
     </div>
   );

@@ -23,7 +23,6 @@ import {
   precargarRosterProyecto,
   pingApi,
   readCatalogoCache,
-  sincronizarFichasPendientes,
   subscribeConnectivity,
   writeCatalogoCache,
   type EquipoProyectoCache,
@@ -133,7 +132,6 @@ function CampoPageContent() {
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [apiOnline, setApiOnline] = useState(true);
   const [pendientesCount, setPendientesCount] = useState(0);
-  const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
@@ -571,21 +569,6 @@ function CampoPageContent() {
     setProyectoHeadcount('');
   };
 
-  const sincronizarPendientes = useCallback(async () => {
-    if (!getFichasPendientes().length) {
-      setPendientesCount(0);
-      return;
-    }
-    const { sincronizadas, fallidas } = await sincronizarFichasPendientes();
-    setPendientesCount(getFichasPendientes().length);
-    if (sincronizadas > 0) {
-      setSyncMsg(`${sincronizadas} ficha(s) sincronizada(s) correctamente.`);
-      setTimeout(() => setSyncMsg(null), 6000);
-    } else if (fallidas > 0) {
-      setSyncMsg('Hay fichas pendientes; se reintentará al recuperar conexión.');
-    }
-  }, []);
-
   const refrescarCatalogoOnline = useCallback(async () => {
     const ok = await pingApi();
     setApiOnline(ok);
@@ -643,9 +626,7 @@ function CampoPageContent() {
       setApiOnline(ok);
       if (ok && !wasOnline) {
         queueMicrotask(() => {
-          void refrescarCatalogoOnline().then((loaded) => {
-            if (loaded) void sincronizarPendientes();
-          });
+          void refrescarCatalogoOnline();
           const dni = dniRef.current;
           if (DNI_REGEX.test(dni) && !personalIdRef.current) {
             void buscarPersonal(dni);
@@ -654,7 +635,7 @@ function CampoPageContent() {
       }
       wasOnline = ok;
     });
-  }, [buscarPersonal, refrescarCatalogoOnline, sincronizarPendientes]);
+  }, [buscarPersonal, refrescarCatalogoOnline]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -781,12 +762,6 @@ function CampoPageContent() {
       {mounted && errorCatalogo && !apiOnline && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
           {errorCatalogo}
-        </div>
-      )}
-
-      {syncMsg && (
-        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-700/40 dark:bg-blue-900/20 dark:text-blue-300">
-          {syncMsg}
         </div>
       )}
 

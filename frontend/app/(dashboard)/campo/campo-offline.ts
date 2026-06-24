@@ -352,28 +352,50 @@ export interface FirmaOfflineCapturada {
   dniFirmante?: string;
 }
 
+export interface FotoOfflineCapturada {
+  nombre: string;
+  base64: string;
+}
+
+/** Convierte un File de input[type=file] a data URL base64, para poder
+ *  guardarlo en localStorage (los File no son serializables a JSON). */
+export function fileABase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 export function construirFichaOfflinePendiente(
   datos: Record<string, unknown>,
   endpoint?: string,
   firmas?: FirmaOfflineCapturada[],
+  fotos?: FotoOfflineCapturada[],
 ): Record<string, unknown> {
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
   const accionOriginal = typeof ficha.accion === 'string' ? ficha.accion : undefined;
   for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
   if (!ficha.personalId) delete ficha.personalId;
 
-  // Mover campos top-level que solo aceptan endpoints especializados
-  // al interior de datosAgente (donde el backend los almacena de todas formas)
-  const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
-  for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
-    if (ficha[campo] !== undefined) {
-      ficha.datosAgente = {
-        ...(typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
-          ? (ficha.datosAgente as Record<string, unknown>)
-          : {}),
-        [campo]: ficha[campo],
-      };
-      delete ficha[campo];
+  // Mover campos top-level que solo aceptan endpoints especializados al
+  // interior de datosAgente. Solo aplica cuando la ficha se sincronizará por
+  // el endpoint genérico (sin endpoint especializado): los endpoints
+  // especializados sí aceptan estos campos en el nivel superior, así que
+  // moverlos ahí los perdería al sincronizar.
+  if (!endpoint) {
+    const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
+    for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
+      if (ficha[campo] !== undefined) {
+        ficha.datosAgente = {
+          ...(typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
+            ? (ficha.datosAgente as Record<string, unknown>)
+            : {}),
+          [campo]: ficha[campo],
+        };
+        delete ficha[campo];
+      }
     }
   }
 
@@ -386,6 +408,7 @@ export function construirFichaOfflinePendiente(
     guardadoEn: new Date().toISOString(),
     accion: accionOriginal,
     firmas: firmas && firmas.length > 0 ? firmas : undefined,
+    fotos: fotos && fotos.length > 0 ? fotos : undefined,
   };
 
   return ficha;
@@ -418,11 +441,38 @@ export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
 
 let sincronizandoEnCurso = false;
 
-type InfoSyncFicha = { endpoint?: string | null; accion?: string; firmas?: FirmaOfflineCapturada[] };
+type InfoSyncFicha = {
+  endpoint?: string | null;
+  accion?: string;
+  firmas?: FirmaOfflineCapturada[];
+  fotos?: FotoOfflineCapturada[];
+};
+
+/** Extrae un mensaje legible del cuerpo de error de la API (NestJS suele
+ *  devolver `{ message: string | string[] }`); si no puede, usa el status. */
+async function mensajeDeRespuestaError(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    if (Array.isArray(body?.message)) return body.message.join(' ');
+    if (typeof body?.message === 'string') return body.message;
+  } catch {
+    /* respuesta sin body json */
+  }
+  return `Error HTTP ${res.status}`;
+}
+
+function dataUrlABlob(dataUrl: string): Blob {
+  const [meta, base64] = dataUrl.split(',');
+  const mime = /data:(.*?);base64/.exec(meta)?.[1] ?? 'image/jpeg';
+  const binario = atob(base64);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
 
 /** Envía una ficha de endpoint especializado (sonometría, dosimetría, etc.) y,
- *  si se creó con éxito, marca su origen offline + sube las firmas capturadas
- *  en el modal de decisión. No lanza si esos pasos secundarios fallan: la
+ *  si se creó con éxito, marca su origen offline + sube firmas y fotos
+ *  capturadas sin conexión. No lanza si esos pasos secundarios fallan: la
  *  ficha ya quedó guardada en BD, lo demás es best-effort. */
 async function sincronizarFichaEspecializada(
   ficha: Record<string, unknown>,
@@ -438,7 +488,7 @@ async function sincronizarFichaEspecializada(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
 
   let fichaIdCreada: string | undefined;
   try {
@@ -468,6 +518,22 @@ async function sincronizarFichaEspecializada(
       });
     } catch {
       /* la ficha ya se guardó; las firmas quedarán pendientes de captura manual en Firmas Pendientes */
+    }
+  }
+
+  if (sync.fotos?.length) {
+    for (const foto of sync.fotos) {
+      try {
+        const form = new FormData();
+        form.append('foto', dataUrlABlob(foto.base64), foto.nombre);
+        await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/fotos`, {
+          method: 'POST',
+          credentials: 'include',
+          body: form,
+        });
+      } catch {
+        /* la ficha ya se guardó; la imagen deberá subirse manualmente desde el formulario */
+      }
     }
   }
 }
@@ -521,7 +587,7 @@ export async function sincronizarFichaPendientePorId(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
     }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'Error al sincronizar la ficha.' };
