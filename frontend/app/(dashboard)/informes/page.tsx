@@ -12,6 +12,7 @@ import {
   IconChevronDown,
   IconRefresh,
   IconClipboardText,
+  IconChevronRight,
 } from '@tabler/icons-react';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { informesService } from '@/modules/informes/informes.service';
@@ -115,6 +116,9 @@ export default function InformesPage() {
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
   const [fichasCampoAbierto, setFichasCampoAbierto] = useState<Record<string, boolean>>({});
   const [avanceRefreshKey, setAvanceRefreshKey] = useState(0);
+  const [programacionAbierto, setProgramacionAbierto] = useState(true);
+  const [avanceAbierto, setAvanceAbierto] = useState(true);
+  const [usoSistemaAbierto, setUsoSistemaAbierto] = useState(false);
   const previewEnCurso = useRef(false);
 
   /* Cargar proyectos al montar */
@@ -324,20 +328,67 @@ export default function InformesPage() {
 
       </div>
 
-      {/* Programación y dashboard de avance de evaluaciones ocupacionales */}
+      {/* Programación de evaluaciones por agente ocupacional — desplegable */}
       {proyectoId && (
-        <>
-          <ProgramacionEvaluaciones
-            key={proyectoId}
-            proyectoId={proyectoId}
-            onGuardado={() => setAvanceRefreshKey((k) => k + 1)}
-          />
-          <DashboardAvance proyectoId={proyectoId} key={`${proyectoId}-${avanceRefreshKey}`} />
-        </>
+        <div>
+          <button
+            type="button"
+            onClick={() => setProgramacionAbierto((v) => !v)}
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+          >
+            <IconChevronRight size={14} className={`transition-transform ${programacionAbierto ? 'rotate-90' : ''}`} />
+            {programacionAbierto ? 'Ocultar' : 'Ver'} programar evaluaciones por agente ocupacional
+          </button>
+
+          {programacionAbierto && (
+            <div className="mt-3">
+              <ProgramacionEvaluaciones
+                key={proyectoId}
+                proyectoId={proyectoId}
+                onGuardado={() => setAvanceRefreshKey((k) => k + 1)}
+              />
+            </div>
+          )}
+        </div>
       )}
 
-      {/* Uso del sistema por proyecto — adopción real de la plataforma */}
-      <UsoSistemaPorProyecto />
+      {/* Dashboard de avance de evaluaciones ocupacionales — desplegable */}
+      {proyectoId && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setAvanceAbierto((v) => !v)}
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+          >
+            <IconChevronRight size={14} className={`transition-transform ${avanceAbierto ? 'rotate-90' : ''}`} />
+            {avanceAbierto ? 'Ocultar' : 'Ver'} avance de evaluaciones ocupacionales
+          </button>
+
+          {avanceAbierto && (
+            <div className="mt-3">
+              <DashboardAvance proyectoId={proyectoId} key={`${proyectoId}-${avanceRefreshKey}`} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Uso del sistema por proyecto — adopción real de la plataforma — desplegable */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setUsoSistemaAbierto((v) => !v)}
+          className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+        >
+          <IconChevronRight size={14} className={`transition-transform ${usoSistemaAbierto ? 'rotate-90' : ''}`} />
+          {usoSistemaAbierto ? 'Ocultar' : 'Ver'} uso del sistema por proyecto
+        </button>
+
+        {usoSistemaAbierto && (
+          <div className="mt-3">
+            <UsoSistemaPorProyecto />
+          </div>
+        )}
+      </div>
 
       {/* Loading */}
       {loading && (
