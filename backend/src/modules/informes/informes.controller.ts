@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { InformesService } from './informes.service';
 import { GenerarInformeDto, PrevisualizarInformeDto } from './dto/generar-informe.dto';
 import { AprobarInformeDto } from './dto/aprobar-informe.dto';
+import { GuardarProgramadosDto } from './dto/guardar-programados.dto';
 
 @Controller('informes')
 export class InformesController {
@@ -115,6 +116,46 @@ export class InformesController {
   ) {
     const { buffer, filename } = await this.informesService.exportarResultadosWord(proyectoId, agenteId);
     res.setHeader('Content-Type', 'application/msword');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
+
+  /* ── PROGRAMACIÓN DE EVALUACIONES (Programado del dashboard de avance) ── */
+
+  @Get('proyecto/:proyectoId/programados')
+  @UseGuards(JwtAuthGuard)
+  async listarProgramados(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.informesService.listarProgramados(proyectoId);
+  }
+
+  @Patch('proyecto/:proyectoId/programados')
+  @UseGuards(JwtAuthGuard)
+  async guardarProgramados(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Body() dto: GuardarProgramadosDto,
+  ) {
+    return this.informesService.guardarProgramados(proyectoId, dto.items);
+  }
+
+  /* ── DASHBOARD DE AVANCE DE EVALUACIONES OCUPACIONALES ───────────────── */
+
+  @Get('proyecto/:proyectoId/avance')
+  @UseGuards(JwtAuthGuard)
+  async obtenerAvance(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
+    return this.informesService.obtenerAvance(proyectoId);
+  }
+
+  @Get('proyecto/:proyectoId/avance/export')
+  @UseGuards(JwtAuthGuard)
+  async exportarAvanceExcel(
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.informesService.exportarAvanceExcel(proyectoId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   }

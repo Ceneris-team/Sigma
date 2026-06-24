@@ -16,11 +16,14 @@ import {
   IconCopy,
   IconTable,
   IconFileTypeDoc,
+  IconChevronRight,
 } from '@tabler/icons-react';
 import { getApiUrl } from '@/lib/api-url';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ProyectoResumen, ResultadosResponse } from '@/modules/informes/informes.types';
+import DashboardAvance from './components/DashboardAvance';
+import ProgramacionEvaluaciones from './components/ProgramacionEvaluaciones';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Colores de estado para cada tarjeta de agente
@@ -173,6 +176,8 @@ export default function InformesPage() {
   const [resultados, setResultados] = useState<ResultadosResponse | null>(null);
   const [resultadosListosKey, setResultadosListosKey] = useState<string | null>(null);
   const [copiadoOk, setCopiadoOk] = useState(false);
+  const [mostrarDetalle, setMostrarDetalle] = useState(false);
+  const [avanceRefreshKey, setAvanceRefreshKey] = useState(0);
   const previewEnCurso = useRef(false);
 
   const agentesConFichas = useMemo(
@@ -446,7 +451,30 @@ export default function InformesPage() {
 
       </div>
 
+      {/* Programación y dashboard de avance de evaluaciones ocupacionales */}
+      {proyectoId && (
+        <>
+          <ProgramacionEvaluaciones
+            key={proyectoId}
+            proyectoId={proyectoId}
+            onGuardado={() => setAvanceRefreshKey((k) => k + 1)}
+          />
+          <DashboardAvance proyectoId={proyectoId} key={`${proyectoId}-${avanceRefreshKey}`} />
+        </>
+      )}
+
+      {/* Toggle: tabla detallada de resultados (HU-13), conservada sin cambios */}
+      <button
+        type="button"
+        onClick={() => setMostrarDetalle((v) => !v)}
+        className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+      >
+        <IconChevronRight size={14} className={`transition-transform ${mostrarDetalle ? 'rotate-90' : ''}`} />
+        {mostrarDetalle ? 'Ocultar' : 'Ver'} tabla detallada de resultados y exportaciones
+      </button>
+
       {/* Resultados consolidados (HU-13) */}
+      {mostrarDetalle && (
       <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
           <div>
@@ -599,6 +627,7 @@ export default function InformesPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Loading */}
       {loading && (

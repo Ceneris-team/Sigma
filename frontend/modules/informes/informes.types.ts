@@ -111,3 +111,53 @@ export interface ResultadosResponse {
   };
   filas: FilaResultado[];
 }
+
+/* ── Dashboard de avance de evaluaciones ocupacionales ────────────────── */
+
+export interface AvanceAgente {
+  agenteId: string;
+  agenteNombre: string;
+  programado: number;
+  evaluado: number;
+  restante: number;
+  superaProgramado: boolean;
+  porcentajeCumplimiento: number;
+}
+
+export interface AvanceTendenciaPunto {
+  fecha: string;
+  cantidad: number;
+  acumulado: number;
+}
+
+export interface AvanceAlerta {
+  tipo: 'bajo_avance' | 'sin_evaluaciones' | 'completo' | 'superado';
+  agenteNombre: string;
+  mensaje: string;
+}
+
+/* ── Programación de evaluaciones (Programado) ─────────────────────────── */
+
+export interface ProgramadoAgente {
+  agenteId: string;
+  agenteNombre: string;
+  cantidadProgramada: number;
+}
+
+export interface ProgramadosResponse {
+  proyecto: { id: string; nombre: string };
+  agentes: ProgramadoAgente[];
+}
+
+export interface AvanceResponse {
+  proyecto: { id: string; nombre: string; codigo: string | null };
+  agentes: AvanceAgente[];
+  totales: {
+    programado: number;
+    evaluado: number;
+    restante: number;
+    porcentajeAvanceGeneral: number;
+  };
+  tendencia: AvanceTendenciaPunto[];
+  alertas: AvanceAlerta[];
+}
