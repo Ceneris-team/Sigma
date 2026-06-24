@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore, Suspense } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
 import {
@@ -13,6 +12,7 @@ import {
 } from './campo.constants';
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
+import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import {
   buscarEquipoCacheado,
   CACHE_KEYS,
@@ -20,9 +20,7 @@ import {
   getFichasPendientes,
   getPersonalCached,
   guardarFichaPendiente,
-  limpiarFichasPendientes,
   precargarRosterProyecto,
-  prepararFichasParaSync,
   pingApi,
   readCatalogoCache,
   subscribeConnectivity,
@@ -134,7 +132,6 @@ function CampoPageContent() {
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [apiOnline, setApiOnline] = useState(true);
   const [pendientesCount, setPendientesCount] = useState(0);
-  const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
@@ -382,6 +379,18 @@ function CampoPageContent() {
     [limpiarEquipoAlCambiarAgente, agentes, proyectoId, router],
   );
 
+  const proyectoIdUrl = searchParams.get('proyecto_id');
+  const proyectoIdUrlAplicadoRef = useRef(false);
+
+  useEffect(() => {
+    if (proyectoIdUrlAplicadoRef.current) return;
+    if (!proyectoIdUrl || !proyectos.length) return;
+    if (proyectos.some((p) => p.id === proyectoIdUrl)) {
+      queueMicrotask(() => setProyectoId(proyectoIdUrl));
+    }
+    proyectoIdUrlAplicadoRef.current = true;
+  }, [proyectoIdUrl, proyectos]);
+
   const slugAgenteUrl = searchParams.get('agente');
   const slugAgenteAplicadoRef = useRef<string | null>(null);
 
@@ -572,35 +581,6 @@ function CampoPageContent() {
     setProyectoHeadcount('');
   };
 
-  const sincronizarPendientes = useCallback(async () => {
-    const pendientes = getFichasPendientes();
-    if (!pendientes.length) {
-      setPendientesCount(0);
-      return;
-    }
-    const ok = await pingApi();
-    if (!ok) return;
-    try {
-      const payload = prepararFichasParaSync(pendientes);
-      await apiFetch('/monitoreo/fichas/sync', {
-        method: 'POST',
-        body: { fichas: payload },
-      });
-      limpiarFichasPendientes();
-      setPendientesCount(0);
-      setSyncMsg(`${pendientes.length} ficha(s) sincronizada(s) correctamente.`);
-      setTimeout(() => setSyncMsg(null), 6000);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : err instanceof Error && err.message
-            ? err.message
-            : 'Hay fichas pendientes; se reintentará al recuperar conexión.';
-      setSyncMsg(msg);
-    }
-  }, []);
-
   const refrescarCatalogoOnline = useCallback(async () => {
     const ok = await pingApi();
     setApiOnline(ok);
@@ -658,9 +638,7 @@ function CampoPageContent() {
       setApiOnline(ok);
       if (ok && !wasOnline) {
         queueMicrotask(() => {
-          void refrescarCatalogoOnline().then((loaded) => {
-            if (loaded) void sincronizarPendientes();
-          });
+          void refrescarCatalogoOnline();
           const dni = dniRef.current;
           if (DNI_REGEX.test(dni) && !personalIdRef.current) {
             void buscarPersonal(dni);
@@ -669,7 +647,7 @@ function CampoPageContent() {
       }
       wasOnline = ok;
     });
-  }, [buscarPersonal, refrescarCatalogoOnline, sincronizarPendientes]);
+  }, [buscarPersonal, refrescarCatalogoOnline]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -686,11 +664,18 @@ function CampoPageContent() {
     };
 
     if (!apiOnline) {
-      guardarFichaPendiente(ficha);
+      const guardadoOk = guardarFichaPendiente(ficha);
+      setGuardando(false);
+      if (!guardadoOk) {
+        setErrorCatalogo(
+          'No se pudo guardar la ficha en este dispositivo (almacenamiento local lleno o modo privado). La ficha NO se ha guardado.',
+        );
+        return;
+      }
       setPendientesCount(getFichasPendientes().length);
       setExito(true);
-      setGuardando(false);
       resetForm();
+      router.push('/campo/firmas-pendientes');
       return;
     }
 
@@ -745,40 +730,37 @@ function CampoPageContent() {
     : null;
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Monitoreo</h1>
+    <>
+      <CampoInformesTabs proyectoId={proyectoId} />
+      <div className="max-w-3xl mx-auto">
+      {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
+      <div className="flex items-center justify-between mb-6 animate-fade-in-up">
+        <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Registro de Fichas</h1>
         <div className="flex items-center gap-2">
-          <Link
-            href="/campo/firmas-pendientes"
-            className="text-xs font-medium px-3 py-1 rounded-full border border-amber-200 text-amber-800 bg-amber-50 dark:border-amber-700/50 dark:text-amber-300 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30"
-          >
-            Firmas pendientes
-          </Link>
-          <Link
-            href="/campo/carga-data"
-            className="text-xs font-medium px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-blue-100 dark:hover:bg-cyan-900/30"
-          >
-            Cargar data de equipo
-          </Link>
           {mounted ? (
-            <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
-              ● {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+              <span className="relative inline-flex h-2 w-2">
+                {apiOnline && (
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 animate-ping" />
+                )}
+                <span className={`relative inline-flex h-2 w-2 rounded-full ${apiOnline ? 'bg-green-500' : 'bg-amber-500 animate-pulse'}`} />
+              </span>
+              {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
               {pendientesCount > 0 && ` · ${pendientesCount} pendiente(s)`}
             </span>
           ) : (
-            <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
-              ● Verificando conexión...
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
+              <span className="inline-block h-2 w-2 rounded-full bg-gray-400 animate-pulse" /> Verificando conexión...
             </span>
           )}
         </div>
       </div>
 
+      {/* solo visual: banner con acento lateral y animación de entrada */}
       {mounted && !apiOnline && (
-        <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700/40 dark:bg-yellow-900/20 dark:text-yellow-300">
-          <p className="font-semibold">Modo offline activo</p>
-          <p className="text-xs mt-1">
+        <div className="mb-4 rounded-xl border-l-[3px] border-l-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm dark:bg-amber-900/20 dark:text-amber-300 animate-fade-in-up">
+          <p className="font-semibold tracking-tight">Modo offline activo</p>
+          <p className="text-xs mt-1 text-amber-800/90 dark:text-amber-300/80">
             Solo ingrese el DNI del trabajador; nombre y puesto se completarán al sincronizar.
             No recargue la página sin conexión.
             {pendientesCount > 0 && ` ${pendientesCount} ficha(s) pendiente(s) de sincronizar.`}
@@ -786,38 +768,43 @@ function CampoPageContent() {
         </div>
       )}
 
+      {/* solo visual: banner con acento lateral y animación de entrada */}
       {mounted && errorCatalogo && !apiOnline && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
+        <div className="mb-4 rounded-xl border-l-[3px] border-l-red-500 bg-red-50 px-4 py-3 text-xs text-red-700 shadow-sm dark:bg-red-900/20 dark:text-red-300 animate-fade-in-up">
           {errorCatalogo}
         </div>
       )}
 
-      {syncMsg && (
-        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-700/40 dark:bg-blue-900/20 dark:text-blue-300">
-          {syncMsg}
-        </div>
-      )}
-
-      {/* Cabecera ficha: proyecto + sede (todos los agentes de higiene) */}
-      <div className="mb-6 bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-xl p-4 space-y-3 shadow-sm">
-        <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            Ficha de campo
-            {agenteSeleccionado ? (
-              <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
-                {' '}— {agenteSeleccionado.nombre}
-              </span>
-            ) : null}
-          </h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-            Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
-          </p>
-        </div>
-        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+      {/* Cabecera ficha: proyecto + sede — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
+      <div
+        className="mb-6 bg-white/70 dark:bg-[#0e1c2f]/60 backdrop-blur-md border border-gray-200/70 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-xl p-5 space-y-3 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(11,35,65,0.12)] hover:-translate-y-0.5 animate-fade-in-up"
+        style={{ animationDelay: '60ms' }}
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 11h6M9 15h6M9 19h3"/></svg>
+          </span>
           <div>
-            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] block mb-1">
+            <h2 className="text-base font-bold text-[#0B2341] dark:text-[#8ab4cc] tracking-tight">
+              Ficha de campo
+              {agenteSeleccionado ? (
+                <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
+                  {' '}— {agenteSeleccionado.nombre}
+                </span>
+              ) : null}
+            </h2>
+            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
+            </p>
+          </div>
+        </div>
+        <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+          <div>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#5a7a95] block mb-1.5">
               Proyecto
             </label>
+            {/* solo visual: wrapper con key para re-disparar la animación de selección */}
+            <div key={`proy-${proyectoId}`} className={proyectoId ? 'rounded-lg animate-select-pop' : ''}>
             <select
               value={proyectoId}
               onChange={(e) => {
@@ -833,7 +820,7 @@ function CampoPageContent() {
               }}
               required
               form="ficha-campo-form"
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm bg-white/80 dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] focus:scale-[1.01] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
             >
               <option value="">— Seleccionar proyecto —</option>
               {proyectos.map((p) => (
@@ -842,11 +829,14 @@ function CampoPageContent() {
                 </option>
               ))}
             </select>
+            </div>
           </div>
           {proyectoId && apiOnline ? (
-            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
+            <div className="animate-fade-in">
+              <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
+            </div>
           ) : proyectoId && !apiOnline ? (
-            <p className="text-[10px] text-amber-700 dark:text-amber-400">
+            <p className="text-[10px] text-amber-700 dark:text-amber-400 animate-fade-in">
               Modo offline: la sede del proyecto no se puede cambiar sin conexión.
             </p>
           ) : (
@@ -858,31 +848,48 @@ function CampoPageContent() {
       </div>
 
       <div className="space-y-6">
-        {/* Card principal */}
-        <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
+        {/* Card Agente de Higiene — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
+        <div
+          className="bg-white/70 dark:bg-[#0e1c2f]/60 backdrop-blur-md border border-gray-200/70 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-2xl p-6 space-y-4 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(11,35,65,0.12)] hover:-translate-y-0.5 animate-fade-in-up"
+          style={{ animationDelay: '120ms' }}
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6v5.5l3.5 8.5a2 2 0 0 1-1.9 2.7H7.4a2 2 0 0 1-1.9-2.7L9 7.5z"/><path d="M9 2h6"/><path d="M7 16h10"/></svg>
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-[#0B2341] dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
+              <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                {indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO} agentes disponibles
+              </p>
+            </div>
+          </div>
 
           {/* Selección de Agente */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Seleccionar Agente de Higiene ({indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO})
+            <label className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#5a7a95] block mb-1.5">
+              Seleccionar agente
             </label>
+            {/* solo visual: wrapper con key para re-disparar la animación de selección */}
+            <div key={`agente-${agenteId}`} className={agenteId ? 'rounded-lg animate-select-pop' : ''}>
             <select
               value={agenteId}
               onChange={(e) => handleAgenteChange(e.target.value)}
               required
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-3 text-sm bg-white/80 dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] focus:scale-[1.01] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
             >
               <option value="">— Seleccionar agente —</option>
               {agentes.map(a => (
                 <option key={a.id} value={a.id}>{a.nombre}</option>
               ))}
             </select>
+            </div>
           </div>
         </div>
 
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 

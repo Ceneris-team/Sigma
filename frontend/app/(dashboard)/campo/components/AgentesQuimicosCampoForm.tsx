@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
-  IconDeviceFloppy,
   IconLoader2,
   IconX,
 } from '@tabler/icons-react';
@@ -14,7 +13,8 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.config';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -139,6 +139,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -462,19 +463,20 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(buildPayload(accion), config.saveEndpoint);
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
         config.saveEndpoint,
@@ -982,6 +984,8 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         </p>
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -1004,15 +1008,6 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-            Guardar borrador
-          </button>
           <button
             type="button"
             disabled={guardando}

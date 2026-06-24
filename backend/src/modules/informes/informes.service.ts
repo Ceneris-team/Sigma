@@ -2,8 +2,11 @@ import { Injectable, NotFoundException, BadRequestException, ForbiddenException 
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { eq, and, desc, sql, inArray, isNotNull } from 'drizzle-orm';
+import * as ExcelJS from 'exceljs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { ChartJSNodeCanvas } from 'chartjs-node-canvas';
+import { Chart as ChartJsInstance, registerables as chartJsRegisterables } from 'chart.js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { PdfGeneratorService, type InformePayload } from './services/pdf-generator.service';
@@ -15,6 +18,15 @@ import {
   plantillaFichaCampoPorAgente,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 
+ChartJsInstance.register(...chartJsRegisterables);
+const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
+
+function colorPorPorcentajeExcel(pct: number): string {
+  if (pct >= 80) return '#10b981';
+  if (pct >= 50) return '#f59e0b';
+  return '#ef4444';
+}
+
 /* ── tablas de interés ─────────────────────────────────────────────────── */
 const {
   informes,
@@ -25,6 +37,7 @@ const {
   cadenasCustodia,
   proyectos,
   agentesMonitoreo,
+  evaluacionesProgramadas,
   clientes,
   sedesMineras,
   usuarios,
@@ -351,6 +364,7 @@ export class InformesService {
           fechaCampo: string;
           codigoCadena: string | null;
           createdAt: string;
+          estadoFicha: string;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -363,6 +377,7 @@ export class InformesService {
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
+              estadoFicha: fichasMonitoreo.estado,
             })
             .from(fichasMonitoreo)
             .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
@@ -399,6 +414,7 @@ export class InformesService {
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
+              estadoFicha: fichasMonitoreo.estado,
             })
             .from(fichasMonitoreo)
             .where(
@@ -1047,5 +1063,398 @@ table.resultados th {
     const filename = `resultados-${codigo}-${slugAgente}.doc`;
 
     return { buffer: Buffer.from(html, 'utf-8'), filename };
+  }
+
+  /* ── PROGRAMACIÓN DE EVALUACIONES (Programado del dashboard de avance) ── */
+
+  async listarProgramados(proyectoId: string) {
+    const [proy] = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    const agentes = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true))
+      .orderBy(agentesMonitoreo.nombre);
+
+    const programados = await this.db
+      .select({
+        agenteId: evaluacionesProgramadas.agenteId,
+        cantidadProgramada: evaluacionesProgramadas.cantidadProgramada,
+      })
+      .from(evaluacionesProgramadas)
+      .where(eq(evaluacionesProgramadas.proyectoId, proyectoId));
+    const mapa = new Map(programados.map((p) => [p.agenteId, p.cantidadProgramada]));
+
+    return {
+      proyecto: proy,
+      agentes: agentes.map((ag) => ({
+        agenteId: ag.id,
+        agenteNombre: ag.nombre,
+        cantidadProgramada: mapa.get(ag.id) ?? 0,
+      })),
+    };
+  }
+
+  async guardarProgramados(
+    proyectoId: string,
+    items: { agenteId: string; cantidadProgramada: number }[],
+  ) {
+    const [proy] = await this.db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    for (const item of items) {
+      if (!Number.isInteger(item.cantidadProgramada) || item.cantidadProgramada < 0) {
+        throw new BadRequestException('La cantidad programada debe ser un entero igual o mayor a 0.');
+      }
+      await this.db
+        .insert(evaluacionesProgramadas)
+        .values({
+          proyectoId,
+          agenteId: item.agenteId,
+          cantidadProgramada: item.cantidadProgramada,
+        })
+        .onConflictDoUpdate({
+          target: [evaluacionesProgramadas.proyectoId, evaluacionesProgramadas.agenteId],
+          set: {
+            cantidadProgramada: item.cantidadProgramada,
+            updatedAt: new Date().toISOString(),
+          },
+        });
+    }
+
+    return this.listarProgramados(proyectoId);
+  }
+
+  /* ── USO DEL SISTEMA POR PROYECTO ────────────────────────────────────── */
+  // Cuántos agentes de higiene (de los activos) tienen al menos una ficha
+  // registrada en cada proyecto, para detectar adopción real del sistema.
+
+  async obtenerUsoPorProyecto() {
+    const [{ total: totalAgentes }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true));
+
+    const proyectosList = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
+      .from(proyectos)
+      .orderBy(proyectos.nombre);
+
+    const usoPorProyecto = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        agentesUsados: sql<number>`count(distinct ${fichasMonitoreo.agenteId})::int`,
+        fichasTotales: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .groupBy(fichasMonitoreo.proyectoId);
+
+    const usoPorProyectoMap = new Map(usoPorProyecto.map((u) => [u.proyectoId, u]));
+
+    return proyectosList
+      .map((p) => {
+        const uso = usoPorProyectoMap.get(p.id);
+        const agentesUsados = uso?.agentesUsados ?? 0;
+        const fichasTotales = uso?.fichasTotales ?? 0;
+        return {
+          proyectoId: p.id,
+          proyectoNombre: p.nombre,
+          proyectoCodigo: p.codigo,
+          totalAgentes,
+          agentesUsados,
+          fichasTotales,
+          porcentajeUso: totalAgentes > 0 ? Math.round((agentesUsados / totalAgentes) * 100) : 0,
+        };
+      })
+      .sort((a, b) => b.fichasTotales - a.fichasTotales);
+  }
+
+  /* ── DASHBOARD DE AVANCE DE EVALUACIONES OCUPACIONALES ──────────────── */
+  // Alimentado por evaluaciones_programadas (Programado) y fichas_monitoreo
+  // con estado = 'aprobada' (Evaluado). No modifica ninguna lógica existente.
+
+  async obtenerAvance(proyectoId: string) {
+    const [proy] = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre, codigo: proyectos.codigo })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proy) throw new NotFoundException('Proyecto no encontrado');
+
+    const agentes = await this.db
+      .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true))
+      .orderBy(agentesMonitoreo.nombre);
+
+    const programados = await this.db
+      .select({
+        agenteId: evaluacionesProgramadas.agenteId,
+        cantidadProgramada: evaluacionesProgramadas.cantidadProgramada,
+      })
+      .from(evaluacionesProgramadas)
+      .where(eq(evaluacionesProgramadas.proyectoId, proyectoId));
+    const programadoPorAgente = new Map(programados.map((m) => [m.agenteId, m.cantidadProgramada]));
+
+    const evaluadas = await this.db
+      .select({
+        agenteId: fichasMonitoreo.agenteId,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.estado, 'aprobada')))
+      .groupBy(fichasMonitoreo.agenteId);
+    const evaluadoPorAgente = new Map(evaluadas.map((e) => [e.agenteId, e.cantidad]));
+
+    const filas = agentes
+      .map((ag) => {
+        const programado = programadoPorAgente.get(ag.id) ?? 0;
+        const evaluado = evaluadoPorAgente.get(ag.id) ?? 0;
+        const restante = Math.max(0, programado - evaluado);
+        const superaProgramado = evaluado > programado && programado > 0;
+        const porcentaje = programado > 0 ? Math.round((evaluado / programado) * 100) : evaluado > 0 ? 100 : 0;
+        return {
+          agenteId: ag.id,
+          agenteNombre: ag.nombre,
+          programado,
+          evaluado,
+          restante,
+          superaProgramado,
+          porcentajeCumplimiento: porcentaje,
+        };
+      })
+      .filter((f) => f.programado > 0 || f.evaluado > 0);
+
+    const totalProgramado = filas.reduce((acc, f) => acc + f.programado, 0);
+    const totalEvaluado = filas.reduce((acc, f) => acc + f.evaluado, 0);
+    const totalRestante = filas.reduce((acc, f) => acc + f.restante, 0);
+    const porcentajeAvanceGeneral =
+      totalProgramado > 0 ? Math.round((totalEvaluado / totalProgramado) * 100) : 0;
+
+    const tendenciaRows = await this.db
+      .select({
+        fecha: fichasMonitoreo.fechaCampo,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.estado, 'aprobada')))
+      .groupBy(fichasMonitoreo.fechaCampo)
+      .orderBy(fichasMonitoreo.fechaCampo);
+
+    let acumulado = 0;
+    const tendencia = tendenciaRows.map((t) => {
+      acumulado += t.cantidad;
+      return { fecha: String(t.fecha), cantidad: t.cantidad, acumulado };
+    });
+
+    const alertas: { tipo: 'bajo_avance' | 'sin_evaluaciones' | 'completo' | 'superado'; agenteNombre: string; mensaje: string }[] = [];
+    for (const f of filas) {
+      if (f.programado > 0 && f.evaluado === 0) {
+        alertas.push({
+          tipo: 'sin_evaluaciones',
+          agenteNombre: f.agenteNombre,
+          mensaje: `${f.agenteNombre} no tiene evaluaciones aprobadas registradas.`,
+        });
+      } else if (f.superaProgramado) {
+        alertas.push({
+          tipo: 'superado',
+          agenteNombre: f.agenteNombre,
+          mensaje: `${f.agenteNombre} superó lo programado (${f.evaluado}/${f.programado}).`,
+        });
+      } else if (f.programado > 0 && f.porcentajeCumplimiento >= 100) {
+        alertas.push({
+          tipo: 'completo',
+          agenteNombre: f.agenteNombre,
+          mensaje: `${f.agenteNombre} completó su programación.`,
+        });
+      } else if (f.programado > 0 && f.porcentajeCumplimiento < 50) {
+        alertas.push({
+          tipo: 'bajo_avance',
+          agenteNombre: f.agenteNombre,
+          mensaje: `${f.agenteNombre} tiene un avance menor al 50% (${f.porcentajeCumplimiento}%).`,
+        });
+      }
+    }
+
+    return {
+      proyecto: { id: proy.id, nombre: proy.nombre, codigo: proy.codigo },
+      agentes: filas,
+      totales: {
+        programado: totalProgramado,
+        evaluado: totalEvaluado,
+        restante: totalRestante,
+        porcentajeAvanceGeneral,
+      },
+      tendencia,
+      alertas,
+    };
+  }
+
+  /** Renderiza los 4 gráficos del dashboard de avance como PNG, replicando colores/series del frontend. */
+  private async generarGraficosAvancePng(avance: Awaited<ReturnType<InformesService['obtenerAvance']>>) {
+    const agentes = avance.agentes;
+    const cumplimientoOrdenado = [...agentes]
+      .filter((a) => a.programado > 0)
+      .sort((a, b) => a.porcentajeCumplimiento - b.porcentajeCumplimiento);
+
+    const avancePorAgente = await chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: agentes.map((a) => a.agenteNombre),
+        datasets: [
+          { label: 'Programado', data: agentes.map((a) => a.programado), backgroundColor: '#94a3b8' },
+          { label: 'Evaluado', data: agentes.map((a) => a.evaluado), backgroundColor: '#10b981' },
+          { label: 'Restante', data: agentes.map((a) => a.restante), backgroundColor: '#a855f7' },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { title: { display: true, text: 'Avance por agente' } },
+      },
+    });
+
+    const cumplimiento = await chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: cumplimientoOrdenado.map((a) => a.agenteNombre),
+        datasets: [
+          {
+            label: 'Cumplimiento %',
+            data: cumplimientoOrdenado.map((a) => a.porcentajeCumplimiento),
+            backgroundColor: cumplimientoOrdenado.map((a) => colorPorPorcentajeExcel(a.porcentajeCumplimiento)),
+          },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { title: { display: true, text: 'Cumplimiento %' }, legend: { display: false } },
+        scales: { x: { max: 100 } },
+      },
+    });
+
+    const distribucion = await chartCanvas.renderToBuffer({
+      type: 'doughnut',
+      data: {
+        labels: ['Evaluado', 'Pendiente'],
+        datasets: [
+          {
+            data: [avance.totales.evaluado, avance.totales.restante],
+            backgroundColor: ['#10b981', '#a855f7'],
+          },
+        ],
+      },
+      options: { plugins: { title: { display: true, text: 'Distribución general' } } },
+    });
+
+    const tendencia = await chartCanvas.renderToBuffer({
+      type: 'line',
+      data: {
+        labels: avance.tendencia.map((t) => t.fecha),
+        datasets: [
+          {
+            label: 'Aprobadas (acum.)',
+            data: avance.tendencia.map((t) => t.acumulado),
+            borderColor: '#185FA5',
+            backgroundColor: '#185FA5',
+            tension: 0.3,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: { plugins: { title: { display: true, text: 'Tendencia de avance (acumulado)' } } },
+    });
+
+    return { avancePorAgente, cumplimiento, distribucion, tendencia };
+  }
+
+  async exportarAvanceExcel(proyectoId: string) {
+    const avance = await this.obtenerAvance(proyectoId);
+    const graficos = await this.generarGraficosAvancePng(avance);
+
+    const workbook = new ExcelJS.Workbook();
+
+    const resumenSheet = workbook.addWorksheet('Resumen General');
+    resumenSheet.columns = [
+      { header: 'Agente ocupacional', key: 'agente', width: 28 },
+      { header: 'Programado', key: 'programado', width: 14 },
+      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'Restante', key: 'restante', width: 14 },
+    ];
+    resumenSheet.getRow(1).font = { bold: true };
+    for (const f of avance.agentes) {
+      resumenSheet.addRow({
+        agente: f.agenteNombre,
+        programado: f.programado,
+        evaluado: f.evaluado,
+        restante: f.restante,
+      });
+    }
+    const totalRow = resumenSheet.addRow({
+      agente: 'TOTAL',
+      programado: avance.totales.programado,
+      evaluado: avance.totales.evaluado,
+      restante: avance.totales.restante,
+    });
+    totalRow.font = { bold: true };
+
+    const detalleSheet = workbook.addWorksheet('Detalle por Agente');
+    detalleSheet.columns = [
+      { header: 'Agente ocupacional', key: 'agente', width: 28 },
+      { header: 'Programado', key: 'programado', width: 14 },
+      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'Restante', key: 'restante', width: 14 },
+      { header: '% Cumplimiento', key: 'porcentaje', width: 16 },
+    ];
+    detalleSheet.getRow(1).font = { bold: true };
+    for (const f of avance.agentes) {
+      detalleSheet.addRow({
+        agente: f.agenteNombre,
+        programado: f.programado,
+        evaluado: f.evaluado,
+        restante: f.restante,
+        porcentaje: `${f.porcentajeCumplimiento}%`,
+      });
+    }
+
+    const kpiSheet = workbook.addWorksheet('Indicadores');
+    kpiSheet.columns = [
+      { header: 'Indicador', key: 'indicador', width: 32 },
+      { header: 'Valor', key: 'valor', width: 20 },
+    ];
+    kpiSheet.getRow(1).font = { bold: true };
+    kpiSheet.addRow({ indicador: 'Total Programado', valor: avance.totales.programado });
+    kpiSheet.addRow({ indicador: 'Total Evaluado', valor: avance.totales.evaluado });
+    kpiSheet.addRow({ indicador: 'Total Pendiente', valor: avance.totales.restante });
+    kpiSheet.addRow({ indicador: '% Avance General', valor: `${avance.totales.porcentajeAvanceGeneral}%` });
+    kpiSheet.addRow({ indicador: 'Fecha de generación', valor: new Date().toLocaleString('es-PE') });
+
+    const graficosSheet = workbook.addWorksheet('Gráficos');
+    const insertarGrafico = (buffer: Buffer, fila: number) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- exceljs declara su propio tipo local `Buffer extends ArrayBuffer`, incompatible con el Buffer real de Node.
+      const imageId = workbook.addImage({ buffer, extension: 'png' } as any);
+      graficosSheet.addImage(imageId, {
+        tl: { col: 0, row: fila },
+        ext: { width: 640, height: 360 },
+      });
+    };
+    insertarGrafico(graficos.avancePorAgente, 0);
+    insertarGrafico(graficos.cumplimiento, 19);
+    insertarGrafico(graficos.distribucion, 38);
+    insertarGrafico(graficos.tendencia, 57);
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const codigo = avance.proyecto.codigo ?? 'proyecto';
+    const filename = `resumen-ejecutivo-${codigo}.xlsx`;
+
+    return { buffer: Buffer.from(buffer), filename };
   }
 }

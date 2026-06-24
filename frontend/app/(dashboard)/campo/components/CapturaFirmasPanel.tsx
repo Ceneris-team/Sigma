@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { FirmaImagenUpload } from './FirmaImagenUpload';
+import { SignaturePad } from './SignaturePad';
+import { SelectorMetodoFirma, EspaciadorMetodoFirma } from './SelectorMetodoFirma';
+import {
+  MONITORISTAS_PREDEFINIDOS,
+  buscarMonitoristaPredefinido,
+  cargarFirmaMonitoristaPredefinido,
+} from '../firmas-predefinidas';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -52,41 +59,6 @@ function urlFirma(path: string | null | undefined): string | null {
   return `${API_URL}${path}`;
 }
 
-const MONITORISTAS_PREDEFINIDOS = [
-  { nombre: 'Israel Curipuri', archivo: 'Israel Curipuri.jpeg', nombres: 'Israel', apellidos: 'Curipuri' },
-  { nombre: 'Jim Rodriguez', archivo: 'Jim Rodriguez.jpeg', nombres: 'Jim', apellidos: 'Rodriguez' },
-  { nombre: 'Vladimir Puma', archivo: 'Vladimir Puma.jpeg', nombres: 'Vladimir', apellidos: 'Puma' },
-] as const;
-
-function buscarMonitoristaPredefinido(nombreCompleto: string): typeof MONITORISTAS_PREDEFINIDOS[number] | undefined {
-  const norm = nombreCompleto.toLowerCase().trim();
-  return MONITORISTAS_PREDEFINIDOS.find((m) => {
-    const variantes = [
-      m.nombre.toLowerCase(),
-      `${m.apellidos}, ${m.nombres}`.toLowerCase(),
-      `${m.apellidos} ${m.nombres}`.toLowerCase(),
-    ];
-    return variantes.some((v) => norm.includes(v) || v.includes(norm));
-  });
-}
-
-async function cargarFirmaMonitoristaPredefinido(archivo: string): Promise<string | null> {
-  try {
-    const url = `${API_URL}/uploads/firmas_monitoristas/${encodeURIComponent(archivo)}`;
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const blob = await resp.blob();
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 interface CapturaFirmasPanelProps {
   fichaId: string;
   onActualizado?: () => void;
@@ -112,6 +84,8 @@ export function CapturaFirmasPanel({
   const [monitoristaPersonalId, setMonitoristaPersonalId] = useState('');
   const [cargandoFirmaPredefinida, setCargandoFirmaPredefinida] = useState(false);
   const [monitoristaPredefinidoSeleccionado, setMonitoristaPredefinidoSeleccionado] = useState<string | null>(null);
+  const [metodoTrabajador, setMetodoTrabajador] = useState<'imagen' | 'digital'>('imagen');
+  const [metodoCliente, setMetodoCliente] = useState<'imagen' | 'digital'>('imagen');
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -200,6 +174,25 @@ export function CapturaFirmasPanel({
       data.ficha.plantillaFichaCampo === 'sonometria' || Boolean(data.ficha.colaboradorNoAplica);
     if (sinColaborador) return mOk && cOk;
     return tOk && mOk && cOk;
+  };
+
+  const manejarSeleccionMonitoristaProyecto = (id: string) => {
+    setMonitoristaPersonalId(id);
+    const m = contexto?.monitoristasProyecto?.find((x) => x.personalId === id);
+    const nombreCompleto = m?.nombreCompleto ?? '';
+    setNombreMonitorista(nombreCompleto);
+    if (id && nombreCompleto) {
+      const predefinido = buscarMonitoristaPredefinido(nombreCompleto);
+      if (predefinido) {
+        void seleccionarMonitoristaPredefinido(predefinido);
+      } else {
+        setFirmaMonitorista(null);
+        setMonitoristaPredefinidoSeleccionado(null);
+      }
+    } else {
+      setFirmaMonitorista(null);
+      setMonitoristaPredefinidoSeleccionado(null);
+    }
   };
 
   const seleccionarMonitoristaPredefinido = async (m: typeof MONITORISTAS_PREDEFINIDOS[number]) => {
@@ -327,31 +320,16 @@ export function CapturaFirmasPanel({
         </div>
       )}
 
-      {/* Selector de monitorista — visible cuando no está capturada y hay lista */}
-      {(contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
+      {/* Selector de monitorista — visible cuando no está capturada y hay lista.
+          Cuando no hay colaborador (sonometría, iluminación, etc.) se renderiza
+          dentro del cuadrante de Monitorista en vez de aquí, para que las 3
+          tarjetas de firma queden alineadas. */}
+      {!esColaboradorNoAplica && (contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
           {labelRolMonitorista} del proyecto (Reportes de Campo)
           <select
             value={monitoristaPersonalId}
-            onChange={(e) => {
-              const id = e.target.value;
-              setMonitoristaPersonalId(id);
-              const m = contexto.monitoristasProyecto?.find((x) => x.personalId === id);
-              const nombreCompleto = m?.nombreCompleto ?? '';
-              setNombreMonitorista(nombreCompleto);
-              if (id && nombreCompleto) {
-                const predefinido = buscarMonitoristaPredefinido(nombreCompleto);
-                if (predefinido) {
-                  void seleccionarMonitoristaPredefinido(predefinido);
-                } else {
-                  setFirmaMonitorista(null);
-                  setMonitoristaPredefinidoSeleccionado(null);
-                }
-              } else {
-                setFirmaMonitorista(null);
-                setMonitoristaPredefinidoSeleccionado(null);
-              }
-            }}
+            onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
             className={inputNombreCls}
           >
             <option value="">Seleccione monitorista…</option>
@@ -400,13 +378,31 @@ export function CapturaFirmasPanel({
             </div>
           ) : (
             <>
+              <SelectorMetodoFirma
+                metodo={metodoTrabajador}
+                disabled={guardando}
+                onChange={(m) => {
+                  setMetodoTrabajador(m);
+                  setFirmaTrabajador(null);
+                }}
+              />
               <div className="flex-1">
-                <FirmaImagenUpload
-                  label="Firma: Colaborador"
-                  value={firmaTrabajador}
-                  onChange={setFirmaTrabajador}
-                  disabled={guardando}
-                />
+                {metodoTrabajador === 'imagen' ? (
+                  <FirmaImagenUpload
+                    label="Firma: Colaborador"
+                    value={firmaTrabajador}
+                    onChange={setFirmaTrabajador}
+                    disabled={guardando}
+                  />
+                ) : (
+                  <SignaturePad
+                    label="Firma: Colaborador"
+                    value={firmaTrabajador}
+                    onChange={setFirmaTrabajador}
+                    disabled={guardando}
+                    placeholder="Firme aquí con el dedo, mouse o lápiz óptico"
+                  />
+                )}
               </div>
               <label className={`block text-xs text-gray-500 dark:text-gray-400 ${pieFirmaCls}`}>
                 Apellidos y nombres:
@@ -440,6 +436,23 @@ export function CapturaFirmasPanel({
             </div>
           ) : (
             <>
+              {esColaboradorNoAplica && (contexto.monitoristasProyecto?.length ?? 0) > 0 ? (
+                <select
+                  value={monitoristaPersonalId}
+                  onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
+                  className="w-full text-[11px] font-semibold py-1.5 px-2 mb-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300"
+                >
+                  <option value="">{labelRolMonitorista} del proyecto: seleccione…</option>
+                  {contexto.monitoristasProyecto!.map((m) => (
+                    <option key={m.personalId} value={m.personalId}>
+                      {m.nombreCompleto}
+                      {m.dni ? ` · DNI ${m.dni}` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <EspaciadorMetodoFirma />
+              )}
               <div className="flex-1">
                 <FirmaImagenUpload
                   label={`Firma: ${labelRolMonitorista}`}
@@ -489,13 +502,31 @@ export function CapturaFirmasPanel({
             </div>
           ) : (
             <>
+              <SelectorMetodoFirma
+                metodo={metodoCliente}
+                disabled={guardando}
+                onChange={(m) => {
+                  setMetodoCliente(m);
+                  setFirmaCliente(null);
+                }}
+              />
               <div className="flex-1">
-                <FirmaImagenUpload
-                  label={`Firma: ${labelRolCliente}`}
-                  value={firmaCliente}
-                  onChange={setFirmaCliente}
-                  disabled={guardando}
-                />
+                {metodoCliente === 'imagen' ? (
+                  <FirmaImagenUpload
+                    label={`Firma: ${labelRolCliente}`}
+                    value={firmaCliente}
+                    onChange={setFirmaCliente}
+                    disabled={guardando}
+                  />
+                ) : (
+                  <SignaturePad
+                    label={`Firma: ${labelRolCliente}`}
+                    value={firmaCliente}
+                    onChange={setFirmaCliente}
+                    disabled={guardando}
+                    placeholder="Firme aquí con el dedo, mouse o lápiz óptico"
+                  />
+                )}
               </div>
               <label className={`block text-xs text-gray-500 dark:text-gray-400 ${pieFirmaCls}`}>
                 Apellidos y nombres:

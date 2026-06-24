@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
 const inputReadonly = 'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -134,6 +135,7 @@ export function UsoPantallasCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas('Cliente');
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -234,8 +236,9 @@ export function UsoPantallasCampoForm() {
     setGuardando(true); setError(''); setGuardadoOffline(false);
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
-        setGuardadoOffline(true); setGuardando(false); return;
+        setGuardadoOffline(true); setGuardando(false);
+        iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/uso-pantallas');
+        return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
         '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: JSON.stringify(buildPayload(accion)) }
@@ -356,6 +359,8 @@ export function UsoPantallasCampoForm() {
         ))}
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -364,9 +369,6 @@ export function UsoPantallasCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="flex items-center gap-2 px-4 py-2 rounded-lg border text-[12px] hover:bg-gray-50 disabled:opacity-50">
-          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />} Guardar borrador
-        </button>
         <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] hover:bg-[#134a82] disabled:opacity-50">
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null} Guardar y firmar
         </button>

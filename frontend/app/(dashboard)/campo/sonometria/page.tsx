@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
-  IconDeviceFloppy,
   IconLoader2,
   IconPhoto,
   IconTrash,
@@ -30,7 +29,8 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 
@@ -111,6 +111,7 @@ function SonometriaForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [areaEvaluada, setAreaEvaluada] = useState('');
@@ -439,19 +440,26 @@ function SonometriaForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!areaEvaluada.trim()) {
         setError('El área evaluada es obligatoria para guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/sonometria', fotos);
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
         '/monitoreo/fichas/sonometria',
@@ -1108,6 +1116,8 @@ function SonometriaForm() {
         )}
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -1130,15 +1140,6 @@ function SonometriaForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-            Guardar borrador
-          </button>
           <button
             type="button"
             disabled={guardando}

@@ -255,7 +255,7 @@ export class MonitoreoSonometriaService {
       dniEvaluado: null,
       nombreEvaluado: null,
       puestoEvaluado: null,
-      areaEvaluado: null,
+      areaEvaluado: String(datosAgente['areaEvaluada'] ?? '').trim() || null,
       puntoMonitoreo:
         (
           dto.puntoMonitoreo ?? String(datosAgente['areaEvaluada'] ?? '')

@@ -14,13 +14,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
 import { parsearCsvGases } from '../gases-data.parser';
 
@@ -116,6 +117,7 @@ export function GasesCampoForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -566,19 +568,31 @@ export function GasesCampoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
+      const payloadOffline = buildPayload(accion);
+      if (incluirGraficaPdf && serieTemporal.length > 0) {
+        const b64 = await capturarGraficaBase64();
+        if (b64) (payloadOffline.datosAgente as Record<string, unknown>).graficaBase64 = b64;
+      }
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(payloadOffline, '/monitoreo/fichas/gases', fotos);
       return;
     }
 
-    setGuardando(true);
     try {
       const payload = buildPayload(accion);
       if (incluirGraficaPdf && serieTemporal.length > 0) {
@@ -1173,6 +1187,8 @@ export function GasesCampoForm() {
         )}
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -1187,15 +1203,6 @@ export function GasesCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button
-          type="button"
-          disabled={guardando}
-          onClick={() => void guardar('borrador')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-black/[0.1] dark:border-white/[0.1] hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-50"
-        >
-          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-          Guardar borrador
-        </button>
         <button
           type="button"
           disabled={guardando}

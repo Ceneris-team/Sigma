@@ -55,9 +55,11 @@ import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
+import { ObservarFichaDto, AnularFichaDto } from './dto/revisar-ficha.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
+import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
 
 @Public()
@@ -544,6 +546,49 @@ export class MonitoreoController {
   @Get('fichas/firmas-pendientes')
   listarFichasFirmasPendientes() {
     return this.monitoreoService.listarFichasFirmasPendientes();
+  }
+
+  /** Detalle completo (campos + firmas) para la ventana emergente de revisión
+   *  del monitorista en "Firmas pendientes → Capturadas". */
+  @Get('fichas/:id/revision')
+  obtenerDetalleFichaParaRevision(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.obtenerDetalleFichaParaRevision(id);
+  }
+
+  @Patch('fichas/:id/marcar-origen-offline')
+  marcarFichaOrigenOffline(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.marcarFichaOrigenOffline(id);
+  }
+
+  @Patch('fichas/:id/aprobar')
+  aprobarFicha(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    return this.monitoreoService.aprobarFicha(id, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/observar')
+  observarFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ObservarFichaDto,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.observarFicha(id, dto.comentario, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/anular')
+  anularFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AnularFichaDto,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.anularFicha(id, dto.motivo, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/campos-generales')
+  actualizarCamposGenericosFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarCamposGenericosFichaDto,
+  ) {
+    return this.monitoreoService.actualizarCamposGenericosFicha(id, dto);
   }
 
   @Get('fichas/:id')
