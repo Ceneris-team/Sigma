@@ -4729,23 +4729,27 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const filas: [string, string, string, string, string, string][] = [
-      [
-        p.orejeras.descripcionUso || '—',
-        'OREJERAS',
-        p.orejeras.marca || '—',
-        p.orejeras.modelo || '—',
-        p.orejeras.nrr || '—',
-        p.orejeras.usoConstante ? '☑' : '☐',
-      ],
-      [
-        p.tapones.descripcionUso || '—',
-        'TAPONES',
-        p.tapones.marca || '—',
-        p.tapones.modelo || '—',
-        p.tapones.nrr || '—',
-        p.tapones.usoConstante ? '☑' : '☐',
-      ],
+    const filas: { textos: [string, string, string, string, string]; usoConstante: boolean }[] = [
+      {
+        textos: [
+          p.orejeras.descripcionUso || '—',
+          'OREJERAS',
+          p.orejeras.marca || '—',
+          p.orejeras.modelo || '—',
+          p.orejeras.nrr || '—',
+        ],
+        usoConstante: p.orejeras.usoConstante,
+      },
+      {
+        textos: [
+          p.tapones.descripcionUso || '—',
+          'TAPONES',
+          p.tapones.marca || '—',
+          p.tapones.modelo || '—',
+          p.tapones.nrr || '—',
+        ],
+        usoConstante: p.tapones.usoConstante,
+      },
     ];
 
     for (const fila of filas) {
@@ -4753,11 +4757,34 @@ export class CadenasCustodiaPdfService {
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
-      fila.forEach((v, i) => {
+      fila.textos.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
         doc.text(v, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
         x += widths[i];
       });
+      // Columna USO CONSTANTE: se dibuja como check (✓) o equis (✗) vectorial
+      // en lugar de texto, porque Helvetica no renderiza glifos Unicode tipo ☑/☐.
+      doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+      const cx = x + widths[5] / 2;
+      const cy = y + rowH / 2;
+      const s = 4.5;
+      doc.lineWidth(1.1);
+      if (fila.usoConstante) {
+        doc
+          .moveTo(cx - s, cy)
+          .lineTo(cx - s / 4, cy + s * 0.7)
+          .lineTo(cx + s, cy - s * 0.8)
+          .stroke('#16a34a');
+      } else {
+        doc
+          .moveTo(cx - s, cy - s)
+          .lineTo(cx + s, cy + s)
+          .moveTo(cx + s, cy - s)
+          .lineTo(cx - s, cy + s)
+          .stroke('#dc2626');
+      }
+      doc.lineWidth(1);
+      x += widths[5];
       y += rowH;
     }
     return y;
