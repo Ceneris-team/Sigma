@@ -353,6 +353,7 @@ export class InformesService {
           fechaCampo: string;
           codigoCadena: string | null;
           createdAt: string;
+          estadoFicha: string;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -365,6 +366,7 @@ export class InformesService {
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
+              estadoFicha: fichasMonitoreo.estado,
             })
             .from(fichasMonitoreo)
             .innerJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
@@ -401,6 +403,7 @@ export class InformesService {
               fechaCampo: fichasMonitoreo.fechaCampo,
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
+              estadoFicha: fichasMonitoreo.estado,
             })
             .from(fichasMonitoreo)
             .where(

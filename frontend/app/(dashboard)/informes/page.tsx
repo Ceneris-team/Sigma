@@ -143,6 +143,31 @@ function resultadosATsv(data: ResultadosResponse): string {
   return [headers.join('\t'), ...filas.map((r) => r.join('\t'))].join('\n');
 }
 
+function getEstadoFichaBadge(estado: string): { label: string; className: string } {
+  if (estado === 'aprobada') {
+    return {
+      label: 'Aprobada',
+      className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+    };
+  }
+  if (estado === 'observado') {
+    return {
+      label: 'Observada',
+      className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    };
+  }
+  if (estado === 'anulado') {
+    return {
+      label: 'Anulada',
+      className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+    };
+  }
+  return {
+    label: 'Pendiente de revisión',
+    className: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400',
+  };
+}
+
 function nombrePdfPrevisualizacion(nombreAgente: string): string {
   const slug = nombreAgente
     .normalize('NFD')
@@ -798,41 +823,49 @@ export default function InformesPage() {
                           : 'Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.'}
                       </p>
                     ) : (
-                      item.fichasCampo!.map((f) => (
-                        <a
-                          key={f.id}
-                          href={urlFichaCampoPdf(f.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] hover:border-[#0B2341] hover:bg-[#0B2341]/5 dark:hover:bg-[#1a3a5c]/40 transition-colors group"
-                        >
-                          <span className="min-w-0 truncate">
-                            <span className="font-semibold text-[#0B2341] dark:text-white">
-                              {f.nombreEvaluado ??
-                                f.puntoMonitoreo ??
-                                (item.plantillaFichaCampo === 'sonometria' ||
-                                item.plantillaFichaCampo === 'iluminacion'
-                                  ? 'Área sin nombre'
-                                  : 'Sin nombre')}
+                      item.fichasCampo!.map((f) => {
+                        const badge = getEstadoFichaBadge(f.estadoFicha);
+                        return (
+                          <a
+                            key={f.id}
+                            href={urlFichaCampoPdf(f.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] hover:border-[#0B2341] hover:bg-[#0B2341]/5 dark:hover:bg-[#1a3a5c]/40 transition-colors group"
+                          >
+                            <span className="min-w-0 truncate">
+                              <span className="font-semibold text-[#0B2341] dark:text-white">
+                                {f.nombreEvaluado ??
+                                  f.puntoMonitoreo ??
+                                  (item.plantillaFichaCampo === 'sonometria' ||
+                                  item.plantillaFichaCampo === 'iluminacion'
+                                    ? 'Área sin nombre'
+                                    : 'Sin nombre')}
+                              </span>
+                              {f.dniEvaluado ? (
+                                <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
+                              ) : null}
+                              {f.codigoCadena ? (
+                                <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
+                              ) : null}
                             </span>
-                            {f.dniEvaluado ? (
-                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
-                            ) : null}
-                            {f.codigoCadena ? (
-                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
-                            ) : null}
-                          </span>
-                          <span className="flex items-center gap-2 shrink-0">
-                            <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
-                              {fmtFechaHora(f.createdAt)}
+                            <span className="flex items-center gap-2 shrink-0">
+                              <span
+                                className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}
+                              >
+                                {badge.label}
+                              </span>
+                              <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
+                                {fmtFechaHora(f.createdAt)}
+                              </span>
+                              <span className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline whitespace-nowrap underline">
+                                Abrir PDF
+                                <IconExternalLink size={11} />
+                              </span>
                             </span>
-                            <span className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline whitespace-nowrap underline">
-                              Abrir PDF
-                              <IconExternalLink size={11} />
-                            </span>
-                          </span>
-                        </a>
-                      ))
+                          </a>
+                        );
+                      })
                     )}
                   </div>
                 )}

@@ -6,6 +6,7 @@ export interface FichaCampoResumen {
   fechaCampo: string;
   codigoCadena: string | null;
   createdAt: string;
+  estadoFicha: string;
 }
 
 export interface AgenteConFichas {

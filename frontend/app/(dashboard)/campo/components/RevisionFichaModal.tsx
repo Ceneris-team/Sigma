@@ -287,7 +287,7 @@ export function RevisionFichaModal({
                   <button
                     type="button"
                     onClick={() => setEditando(true)}
-                    className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
+                    className="text-sm font-bold px-5 py-2.5 rounded-full bg-[#185FA5] text-white shadow-sm hover:bg-[#134a82] transition-colors"
                   >
                     ✎ Editar
                   </button>
@@ -456,15 +456,8 @@ export function RevisionFichaModal({
               </div>
             )}
 
-            {!editando && !accionAbierta && (
+            {!editando && !accionAbierta && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
               <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="text-xs font-medium px-4 py-2 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300"
-                >
-                  Cerrar
-                </button>
                 {!['aprobada', 'anulado'].includes(data.ficha.estado) && (
                   <>
                     <button

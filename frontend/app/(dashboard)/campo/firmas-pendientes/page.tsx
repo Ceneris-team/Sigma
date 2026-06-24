@@ -76,6 +76,35 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
   );
 }
 
+function RevisionBadge({ estadoFicha }: { estadoFicha: string }) {
+  if (estadoFicha === 'aprobada') {
+    return (
+      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+        ✓ Aprobada
+      </span>
+    );
+  }
+  if (estadoFicha === 'observado') {
+    return (
+      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
+        ⚠ Observada
+      </span>
+    );
+  }
+  if (estadoFicha === 'anulado') {
+    return (
+      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400">
+        ✕ Anulada
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">
+      Pendiente de revisión
+    </span>
+  );
+}
+
 function OrigenBadge({ creadaOffline }: { creadaOffline: boolean }) {
   return creadaOffline ? (
     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
@@ -147,6 +176,7 @@ function FichaCard({
               {item.proyectoNombre}
             </span>
             <BadgeEstado estado={item.estadoCaptura} />
+            {esCapturada && <RevisionBadge estadoFicha={item.estadoFicha} />}
             <OrigenBadge creadaOffline={item.creadaOffline} />
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-400">
@@ -313,6 +343,7 @@ function FirmasPendientesContent() {
   const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
   const [filtroOrigen, setFiltroOrigen] = useState<'todas' | 'offline' | 'online'>('todas');
+  const [filtroRevision, setFiltroRevision] = useState<'todas' | 'pendiente' | 'aprobada' | 'observado' | 'anulado'>('todas');
 
   const refrescarPendientesLocales = useCallback(() => {
     setPendientesLocales(obtenerResumenFichasPendientes());
@@ -383,10 +414,27 @@ function FirmasPendientesContent() {
   };
 
   const capturadasFiltradas = (data?.capturadas ?? []).filter((item) => {
-    if (filtroOrigen === 'offline') return item.creadaOffline;
-    if (filtroOrigen === 'online') return !item.creadaOffline;
+    if (filtroOrigen === 'offline' && !item.creadaOffline) return false;
+    if (filtroOrigen === 'online' && item.creadaOffline) return false;
+    if (filtroRevision === 'pendiente') {
+      return !['aprobada', 'observado', 'anulado'].includes(item.estadoFicha);
+    }
+    if (filtroRevision !== 'todas') {
+      return item.estadoFicha === filtroRevision;
+    }
     return true;
   });
+
+  const conteoRevision = (data?.capturadas ?? []).reduce(
+    (acc, item) => {
+      if (item.estadoFicha === 'aprobada') acc.aprobada += 1;
+      else if (item.estadoFicha === 'observado') acc.observado += 1;
+      else if (item.estadoFicha === 'anulado') acc.anulado += 1;
+      else acc.pendiente += 1;
+      return acc;
+    },
+    { pendiente: 0, aprobada: 0, observado: 0, anulado: 0 },
+  );
 
   return (
     <div className="max-w-4xl mx-auto pb-10">
@@ -467,7 +515,7 @@ function FirmasPendientesContent() {
 
           {tab === 'capturadas' && (
             <section>
-              <div className="flex flex-wrap gap-2 mb-3">
+              <div className="flex flex-wrap gap-2 mb-2">
                 {([
                   { key: 'todas', label: 'Todas' },
                   { key: 'offline', label: '🔌 Offline' },
@@ -484,6 +532,28 @@ function FirmasPendientesContent() {
                     }`}
                   >
                     {o.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {([
+                  { key: 'todas', label: 'Todas', count: data?.capturadas.length ?? 0 },
+                  { key: 'pendiente', label: 'Pendiente de revisión', count: conteoRevision.pendiente },
+                  { key: 'aprobada', label: '✓ Aprobadas', count: conteoRevision.aprobada },
+                  { key: 'observado', label: '⚠ Observadas', count: conteoRevision.observado },
+                  { key: 'anulado', label: '✕ Anuladas', count: conteoRevision.anulado },
+                ] as const).map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onClick={() => setFiltroRevision(o.key)}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                      filtroRevision === o.key
+                        ? 'bg-[#185FA5] text-white border-[#185FA5]'
+                        : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    {o.label} ({o.count})
                   </button>
                 ))}
               </div>
