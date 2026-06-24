@@ -631,23 +631,69 @@ export class CadenasCustodiaService {
         datos['informacionAdicional'] ?? datos['actividadesMedicion'] ?? ficha.notasCampo ?? '—',
       ),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
-        rol: f.rolFirmante,
-        etiqueta:
-          f.rolFirmante === 'trabajador_evaluado'
-            ? 'Colaborador'
-            : f.rolFirmante === 'monitorista'
-              ? 'Monitorista'
-              : 'Jefe SSOMAC / Supervisor',
-        nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
-      })),
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
+          rol: f.rolFirmante,
+          etiqueta:
+            f.rolFirmante === 'trabajador_evaluado'
+              ? 'Colaborador'
+              : f.rolFirmante === 'monitorista'
+                ? 'Monitorista'
+                : 'Jefe SSOMAC / Supervisor',
+          nombre: f.nombreFirmante,
+          firmaImagenUrl: f.firmaImagenUrl,
+        })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
     };
+  }
+
+  /** Firmas predefinidas de monitoristas (uploads/firmas_monitoristas), espejo de
+   *  frontend/app/(dashboard)/campo/firmas-predefinidas.ts, usadas como respaldo en
+   *  el PDF cuando la firma de monitorista aún no fue capturada/guardada en la ficha. */
+  private static readonly MONITORISTAS_PREDEFINIDOS = [
+    { archivo: 'Israel Curipuri.jpeg', nombres: 'Israel', apellidos: 'Curipuri' },
+    { archivo: 'Jim Rodriguez.jpeg', nombres: 'Jim', apellidos: 'Rodriguez' },
+    { archivo: 'Vladimir Puma.jpeg', nombres: 'Vladimir', apellidos: 'Puma' },
+  ];
+
+  private _resolverFirmaPredefinidaMonitorista(nombreCompleto: string | null): string | null {
+    if (!nombreCompleto) return null;
+    const norm = nombreCompleto.toLowerCase().trim();
+    const match = CadenasCustodiaService.MONITORISTAS_PREDEFINIDOS.find((m) => {
+      const variantes = [
+        `${m.nombres} ${m.apellidos}`.toLowerCase(),
+        `${m.apellidos}, ${m.nombres}`.toLowerCase(),
+        `${m.apellidos} ${m.nombres}`.toLowerCase(),
+      ];
+      return variantes.some((v) => norm.includes(v) || v.includes(norm));
+    });
+    if (!match) return null;
+    const filePath = join(process.cwd(), 'uploads', 'firmas_monitoristas', match.archivo);
+    if (!existsSync(filePath)) return null;
+    return `/uploads/firmas_monitoristas/${match.archivo}`;
+  }
+
+  /** Si la firma de monitorista no fue capturada aún en la ficha, usa la firma
+   *  predefinida del monitorista asignado (si existe) para que el PDF no quede vacío. */
+  private _aplicarFirmaPredefinidaMonitorista<
+    T extends { rol: string; nombre: string | null; firmaImagenUrl: string | null },
+  >(firmas: T[], monitoristaNombre: string | null): T[] {
+    const urlPredefinida = this._resolverFirmaPredefinidaMonitorista(monitoristaNombre);
+    if (!urlPredefinida) return firmas;
+
+    const idx = firmas.findIndex((f) => f.rol === 'monitorista');
+    if (idx === -1) return firmas;
+    if (firmas[idx].firmaImagenUrl) return firmas;
+
+    const copia = [...firmas];
+    copia[idx] = { ...copia[idx], firmaImagenUrl: urlPredefinida };
+    return copia;
   }
 
   private _calcHorasExposicion(inicio: string, fin: string): string {
