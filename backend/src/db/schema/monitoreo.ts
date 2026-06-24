@@ -68,6 +68,29 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	check("fichas_monitoreo_check", sql`hora_fin > hora_inicio`),
 ]);
 
+// ── Historial de revisión de fichas (aprobar/observar/anular) ─────────────
+export const historialFicha = pgTable("historial_ficha", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	fichaId: uuid("ficha_id").notNull(),
+	accion: varchar({ length: 20 }).notNull(),
+	usuarioId: uuid("usuario_id"),
+	comentario: text(),
+	fecha: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_historial_ficha_ficha").using("btree", table.fichaId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+		columns: [table.fichaId],
+		foreignColumns: [fichasMonitoreo.id],
+		name: "historial_ficha_ficha_id_fkey"
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.usuarioId],
+		foreignColumns: [usuarios.id],
+		name: "historial_ficha_usuario_id_fkey"
+	}).onDelete("set null"),
+	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada')`),
+]);
+
 // ── Programación de evaluaciones ocupacionales (dashboard de avance) ──────
 export const evaluacionesProgramadas = pgTable("evaluaciones_programadas", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

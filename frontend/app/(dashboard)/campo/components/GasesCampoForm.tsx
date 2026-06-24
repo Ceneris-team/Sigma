@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
@@ -1203,15 +1203,6 @@ export function GasesCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button
-          type="button"
-          disabled={guardando}
-          onClick={() => void guardar('borrador')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-black/[0.1] dark:border-white/[0.1] hover:bg-gray-50 dark:hover:bg-white/[0.04] disabled:opacity-50"
-        >
-          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-          Guardar borrador
-        </button>
         <button
           type="button"
           disabled={guardando}

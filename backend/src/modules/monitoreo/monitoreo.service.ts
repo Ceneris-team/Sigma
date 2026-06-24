@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   forwardRef,
 } from '@nestjs/common';
 import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
@@ -18,6 +19,7 @@ import {
   fichaFirmas,
   fichaFotos,
   fichasMonitoreo,
+  historialFicha,
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
@@ -58,6 +60,7 @@ import {
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
 
 @Injectable()
 export class MonitoreoService {
@@ -1961,8 +1964,26 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
     const firmas = await this.listarFirmasFicha(fichaId);
+    const historial = await this.obtenerHistorialFicha(fichaId);
 
-    return { ficha, firmas };
+    return { ficha, firmas, historial };
+  }
+
+  /** Historial de acciones de revisión (aprobar/observar/anular) de una ficha. */
+  async obtenerHistorialFicha(fichaId: string) {
+    return this.db
+      .select({
+        id: historialFicha.id,
+        accion: historialFicha.accion,
+        usuarioId: historialFicha.usuarioId,
+        comentario: historialFicha.comentario,
+        fecha: historialFicha.fecha,
+        usuarioNombre: sql<string | null>`trim(coalesce(${schema.usuarios.nombres}, '') || ' ' || coalesce(${schema.usuarios.apellidos}, ''))`,
+      })
+      .from(historialFicha)
+      .leftJoin(schema.usuarios, eq(historialFicha.usuarioId, schema.usuarios.id))
+      .where(eq(historialFicha.fichaId, fichaId))
+      .orderBy(desc(historialFicha.fecha));
   }
 
   /** Marca una ficha como creada vía sincronización de modo offline (origen),
@@ -1979,16 +2000,19 @@ export class MonitoreoService {
   }
 
   /** Aprobación de una ficha ya completa/sincronizada por parte del monitorista. */
-  async aprobarFicha(fichaId: string) {
+  async aprobarFicha(fichaId: string, usuarioId: string | null = null) {
+    if (!puedeAprobar(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para aprobar fichas.');
+    }
     const [ficha] = await this.db
       .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
       .from(fichasMonitoreo)
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
-    if (!['completa', 'sincronizada'].includes(ficha.estado)) {
+    if (!['completa', 'sincronizada', 'observado'].includes(ficha.estado)) {
       throw new BadRequestException(
-        'Solo se pueden aprobar fichas completas o sincronizadas (con firmas capturadas).',
+        'Solo se pueden aprobar fichas completas, sincronizadas u observadas (con firmas capturadas).',
       );
     }
 
@@ -1998,13 +2022,76 @@ export class MonitoreoService {
       .where(eq(fichasMonitoreo.id, fichaId))
       .returning();
 
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId });
+
     return actualizada;
+  }
+
+  /** Devuelve la ficha a edición con una observación obligatoria del revisor. */
+  async observarFicha(fichaId: string, comentario: string, usuarioId: string | null = null) {
+    if (!puedeObservar(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para observar fichas.');
+    }
+    if (!comentario?.trim()) {
+      throw new BadRequestException('El comentario de la observación es obligatorio.');
+    }
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (['aprobada', 'anulado'].includes(ficha.estado)) {
+      throw new BadRequestException('No se puede observar una ficha aprobada o anulada.');
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: 'observado', updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario });
+
+    return actualizada;
+  }
+
+  /** Anula una ficha de forma permanente (no se edita ni se vuelve a aprobar). */
+  async anularFicha(fichaId: string, motivo: string, usuarioId: string | null = null) {
+    if (!puedeAnular(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para anular fichas.');
+    }
+    if (!motivo?.trim()) {
+      throw new BadRequestException('El motivo de anulación es obligatorio.');
+    }
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (ficha.estado === 'anulado') {
+      throw new BadRequestException('La ficha ya está anulada.');
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: 'anulado', updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
+
+    return actualizada;
+  }
+
+  private async obtenerFichaParaTransicionEstado(fichaId: string) {
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    return ficha;
   }
 
   /** Edición simple de los campos genéricos de una ficha desde la ventana de
    *  revisión del monitorista (allow-list, no toca datos_agente ni estado). */
   async actualizarCamposGenericosFicha(fichaId: string, dto: ActualizarCamposGenericosFichaDto) {
-    await this.assertFichaExiste(fichaId);
+    const [fichaActual] = await this.assertFichaExiste(fichaId);
+    if (['aprobada', 'anulado'].includes(fichaActual.estado)) {
+      throw new BadRequestException('No se puede editar una ficha aprobada o anulada.');
+    }
 
     const cambios: Record<string, unknown> = { updatedAt: new Date().toISOString() };
     for (const [clave, valor] of Object.entries(dto)) {

@@ -55,6 +55,7 @@ import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
+import { ObservarFichaDto, AnularFichaDto } from './dto/revisar-ficha.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
@@ -560,8 +561,26 @@ export class MonitoreoController {
   }
 
   @Patch('fichas/:id/aprobar')
-  aprobarFicha(@Param('id', ParseUUIDPipe) id: string) {
-    return this.monitoreoService.aprobarFicha(id);
+  aprobarFicha(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    return this.monitoreoService.aprobarFicha(id, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/observar')
+  observarFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ObservarFichaDto,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.observarFicha(id, dto.comentario, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/anular')
+  anularFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AnularFichaDto,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.anularFicha(id, dto.motivo, req.user?.sub ?? null);
   }
 
   @Patch('fichas/:id/campos-generales')

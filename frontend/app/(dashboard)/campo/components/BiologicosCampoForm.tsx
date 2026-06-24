@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -532,15 +532,6 @@ export function BiologicosCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end">
-        <button
-          type="button"
-          disabled={guardando}
-          onClick={() => void guardar('borrador')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-sm"
-        >
-          {guardando ? <IconLoader2 size={16} className="animate-spin" /> : <IconDeviceFloppy size={16} />}
-          Guardar borrador
-        </button>
         <button
           type="button"
           disabled={guardando}

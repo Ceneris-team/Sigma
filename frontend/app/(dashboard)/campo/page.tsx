@@ -719,39 +719,41 @@ function CampoPageContent() {
 
   return (
     <div className="max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Fichas</h1>
+      {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
+      <div className="flex items-center justify-between mb-6 animate-fade-in-up">
+        <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Registro de Fichas</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/campo/firmas-pendientes"
-            className="text-xs font-medium px-3 py-1 rounded-full border border-amber-200 text-amber-800 bg-amber-50 dark:border-amber-700/50 dark:text-amber-300 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30"
+            className="text-xs font-semibold px-3 py-1.5 rounded-full border border-amber-300 text-amber-800 bg-amber-50 dark:border-amber-700/50 dark:text-amber-300 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 hover:scale-105 active:scale-95 transition-all duration-150"
           >
             Firmas pendientes
           </Link>
           <Link
             href="/informes"
-            className="text-xs font-medium px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-blue-100 dark:hover:bg-cyan-900/30"
+            className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#185FA5]/30 text-[#185FA5] bg-[#185FA5]/5 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-[#185FA5]/10 dark:hover:bg-cyan-900/30 hover:scale-105 active:scale-95 transition-all duration-150"
           >
             Reportes de fichas
           </Link>
           {mounted ? (
-            <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
-              ● {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
+            <span className={`text-xs font-semibold px-3 py-1.5 rounded-full transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+              <span className={`inline-block ${apiOnline ? '' : 'animate-pulse'}`}>●</span>{' '}
+              {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
               {pendientesCount > 0 && ` · ${pendientesCount} pendiente(s)`}
             </span>
           ) : (
-            <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
-              ● Verificando conexión...
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300">
+              <span className="inline-block animate-pulse">●</span> Verificando conexión...
             </span>
           )}
         </div>
       </div>
 
+      {/* solo visual: banner con acento lateral y animación de entrada */}
       {mounted && !apiOnline && (
-        <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700/40 dark:bg-yellow-900/20 dark:text-yellow-300">
-          <p className="font-semibold">Modo offline activo</p>
-          <p className="text-xs mt-1">
+        <div className="mb-4 rounded-xl border-l-[3px] border-l-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm dark:bg-amber-900/20 dark:text-amber-300 animate-fade-in-up">
+          <p className="font-semibold tracking-tight">Modo offline activo</p>
+          <p className="text-xs mt-1 text-amber-800/90 dark:text-amber-300/80">
             Solo ingrese el DNI del trabajador; nombre y puesto se completarán al sincronizar.
             No recargue la página sin conexión.
             {pendientesCount > 0 && ` ${pendientesCount} ficha(s) pendiente(s) de sincronizar.`}
@@ -759,16 +761,20 @@ function CampoPageContent() {
         </div>
       )}
 
+      {/* solo visual: banner con acento lateral y animación de entrada */}
       {mounted && errorCatalogo && !apiOnline && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
+        <div className="mb-4 rounded-xl border-l-[3px] border-l-red-500 bg-red-50 px-4 py-3 text-xs text-red-700 shadow-sm dark:bg-red-900/20 dark:text-red-300 animate-fade-in-up">
           {errorCatalogo}
         </div>
       )}
 
-      {/* Cabecera ficha: proyecto + sede (todos los agentes de higiene) */}
-      <div className="mb-6 bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-xl p-4 space-y-3 shadow-sm">
+      {/* Cabecera ficha: proyecto + sede — solo visual: acento lateral, sombra, tipografía y entrada escalonada */}
+      <div
+        className="mb-6 bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-xl p-5 space-y-3 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-shadow duration-300 hover:shadow-[0_2px_8px_rgba(11,35,65,0.1)] animate-fade-in-up"
+        style={{ animationDelay: '60ms' }}
+      >
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 className="text-base font-bold text-[#0B2341] dark:text-[#8ab4cc] tracking-tight">
             Ficha de campo
             {agenteSeleccionado ? (
               <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
@@ -780,11 +786,13 @@ function CampoPageContent() {
             Proyecto y sede San Martín (macro Excel: headcount, traslado, inducción).
           </p>
         </div>
-        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+        <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
-            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] block mb-1">
+            <label className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#5a7a95] block mb-1.5">
               Proyecto
             </label>
+            {/* solo visual: wrapper con key para re-disparar la animación de selección */}
+            <div key={`proy-${proyectoId}`} className={proyectoId ? 'rounded-lg animate-select-pop' : ''}>
             <select
               value={proyectoId}
               onChange={(e) => {
@@ -800,7 +808,7 @@ function CampoPageContent() {
               }}
               required
               form="ficha-campo-form"
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
             >
               <option value="">— Seleccionar proyecto —</option>
               {proyectos.map((p) => (
@@ -809,11 +817,14 @@ function CampoPageContent() {
                 </option>
               ))}
             </select>
+            </div>
           </div>
           {proyectoId && apiOnline ? (
-            <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
+            <div className="animate-fade-in">
+              <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
+            </div>
           ) : proyectoId && !apiOnline ? (
-            <p className="text-[10px] text-amber-700 dark:text-amber-400">
+            <p className="text-[10px] text-amber-700 dark:text-amber-400 animate-fade-in">
               Modo offline: la sede del proyecto no se puede cambiar sin conexión.
             </p>
           ) : (
@@ -825,26 +836,32 @@ function CampoPageContent() {
       </div>
 
       <div className="space-y-6">
-        {/* Card principal */}
-        <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
+        {/* Card principal — solo visual: acento lateral, sombra, tipografía y entrada escalonada */}
+        <div
+          className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-2xl p-6 space-y-6 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-shadow duration-300 hover:shadow-[0_2px_8px_rgba(11,35,65,0.1)] animate-fade-in-up"
+          style={{ animationDelay: '120ms' }}
+        >
 
           {/* Selección de Agente */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-[#8ab4cc] mb-2">
+            <label className="flex items-center gap-2 text-sm font-semibold text-[#0B2341] dark:text-[#8ab4cc] mb-2">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               Seleccionar Agente de Higiene ({indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO})
             </label>
+            {/* solo visual: wrapper con key para re-disparar la animación de selección */}
+            <div key={`agente-${agenteId}`} className={agenteId ? 'rounded-lg animate-select-pop' : ''}>
             <select
               value={agenteId}
               onChange={(e) => handleAgenteChange(e.target.value)}
               required
-              className="w-full border border-gray-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-3 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
             >
               <option value="">— Seleccionar agente —</option>
               {agentes.map(a => (
                 <option key={a.id} value={a.id}>{a.nombre}</option>
               ))}
             </select>
+            </div>
           </div>
         </div>
 

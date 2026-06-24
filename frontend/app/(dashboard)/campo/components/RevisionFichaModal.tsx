@@ -40,9 +40,29 @@ interface FichaDetalle {
   proyectoNombre: string;
 }
 
+interface HistorialItem {
+  id: string;
+  accion: 'aprobada' | 'observada' | 'anulada';
+  usuarioId: string | null;
+  usuarioNombre: string | null;
+  comentario: string | null;
+  fecha: string;
+}
+
 interface DetalleResponse {
   ficha: FichaDetalle;
   firmas: FirmaDetalle[];
+  historial: HistorialItem[];
+}
+
+const ACCION_LABEL: Record<HistorialItem['accion'], string> = {
+  aprobada: '✓ Aprobada',
+  observada: '✎ Observada',
+  anulada: '✕ Anulada',
+};
+
+function fmtFechaHistorial(iso: string): string {
+  return new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 const ROL_LABEL: Record<string, string> = {
@@ -106,6 +126,8 @@ export function RevisionFichaModal({
   const [editando, setEditando] = useState(false);
   const [campos, setCampos] = useState<CamposEditables | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [accionAbierta, setAccionAbierta] = useState<'observar' | 'anular' | null>(null);
+  const [textoAccion, setTextoAccion] = useState('');
 
   useEffect(() => {
     if (!fichaId) return;
@@ -148,6 +170,36 @@ export function RevisionFichaModal({
       onClose();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al aprobar la ficha');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleObservarOAnular = async () => {
+    if (!accionAbierta) return;
+    if (!textoAccion.trim()) {
+      setError(
+        accionAbierta === 'observar'
+          ? 'El comentario de la observación es obligatorio.'
+          : 'El motivo de anulación es obligatorio.',
+      );
+      return;
+    }
+    setGuardando(true);
+    setError(null);
+    try {
+      const endpoint = accionAbierta === 'observar' ? 'observar' : 'anular';
+      const campo = accionAbierta === 'observar' ? 'comentario' : 'motivo';
+      await apiFetch(`/monitoreo/fichas/${fichaId}/${endpoint}`, {
+        method: 'PATCH',
+        body: { [campo]: textoAccion.trim() },
+      });
+      setAccionAbierta(null);
+      setTextoAccion('');
+      onActualizado();
+      onClose();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Error al procesar la acción');
     } finally {
       setGuardando(false);
     }
@@ -214,10 +266,24 @@ export function RevisionFichaModal({
 
         {data && !cargando && (
           <>
+            {(data.ficha.estado === 'aprobada' || data.ficha.estado === 'anulado') && (
+              <div
+                className={`mb-4 rounded-lg px-3 py-2 text-xs font-semibold ${
+                  data.ficha.estado === 'aprobada'
+                    ? 'bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                    : 'bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                }`}
+              >
+                {data.ficha.estado === 'aprobada'
+                  ? '✓ Ficha aprobada. Ya no puede editarse.'
+                  : '✕ Ficha anulada. Ya no puede editarse ni aprobarse.'}
+              </div>
+            )}
+
             <section className="mb-5">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">Campos llenados</h3>
-                {!editando && (
+                {!editando && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
                   <button
                     type="button"
                     onClick={() => setEditando(true)}
@@ -321,7 +387,76 @@ export function RevisionFichaModal({
               </div>
             </section>
 
-            {!editando && (
+            {data.historial.length > 0 && (
+              <section className="mb-5">
+                <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                  Historial de revisión
+                </h3>
+                <div className="space-y-2">
+                  {data.historial.map((h) => (
+                    <div
+                      key={h.id}
+                      className="rounded-lg border border-gray-100 dark:border-white/10 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-gray-700 dark:text-gray-300">
+                          {ACCION_LABEL[h.accion]}
+                        </span>
+                        <span className="text-gray-400">{fmtFechaHistorial(h.fecha)}</span>
+                      </div>
+                      {h.usuarioNombre && (
+                        <p className="text-gray-500 mt-0.5">Por: {h.usuarioNombre}</p>
+                      )}
+                      {h.comentario && (
+                        <p className="text-gray-600 dark:text-gray-400 mt-0.5">{h.comentario}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {!editando && accionAbierta && (
+              <div className="mb-4 rounded-lg border border-gray-200 dark:border-white/10 p-3">
+                <label className="block text-xs text-gray-500 dark:text-gray-400">
+                  {accionAbierta === 'observar' ? 'Comentario de la observación' : 'Motivo de anulación'}
+                  <textarea
+                    value={textoAccion}
+                    onChange={(e) => setTextoAccion(e.target.value)}
+                    className={`${campoCls} min-h-[70px]`}
+                    autoFocus
+                  />
+                </label>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccionAbierta(null);
+                      setTextoAccion('');
+                    }}
+                    className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => void handleObservarOAnular()}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-full text-white disabled:opacity-50 ${
+                      accionAbierta === 'observar' ? 'bg-amber-600' : 'bg-red-600'
+                    }`}
+                  >
+                    {guardando
+                      ? 'Guardando…'
+                      : accionAbierta === 'observar'
+                        ? 'Confirmar observación'
+                        : 'Confirmar anulación'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!editando && !accionAbierta && (
               <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
                 <button
                   type="button"
@@ -330,15 +465,33 @@ export function RevisionFichaModal({
                 >
                   Cerrar
                 </button>
-                {data.ficha.estado !== 'aprobada' && (
-                  <button
-                    type="button"
-                    disabled={guardando}
-                    onClick={() => void handleAprobar()}
-                    className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
-                  >
-                    {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
-                  </button>
+                {!['aprobada', 'anulado'].includes(data.ficha.estado) && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => setAccionAbierta('anular')}
+                      className="text-xs font-semibold px-4 py-2 rounded-full bg-red-600 text-white disabled:opacity-50"
+                    >
+                      ✕ Anular
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => setAccionAbierta('observar')}
+                      className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-600 text-white disabled:opacity-50"
+                    >
+                      ✎ Observar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => void handleAprobar()}
+                      className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
+                    >
+                      {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
+                    </button>
+                  </>
                 )}
               </div>
             )}

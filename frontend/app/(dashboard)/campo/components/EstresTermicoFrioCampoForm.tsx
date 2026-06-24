@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
@@ -884,19 +884,6 @@ export function EstresTermicoFrioCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button
-          type="button"
-          disabled={guardando}
-          onClick={() => void guardar('borrador')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border text-[12px] hover:bg-gray-50 disabled:opacity-50"
-        >
-          {guardando ? (
-            <IconLoader2 size={14} className="animate-spin" />
-          ) : (
-            <IconDeviceFloppy size={14} />
-          )}{' '}
-          Guardar borrador
-        </button>
         <button
           type="button"
           disabled={guardando}
