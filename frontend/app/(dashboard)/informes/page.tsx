@@ -451,27 +451,6 @@ export default function InformesPage() {
 
                 {/* Acciones */}
                 <div className="flex flex-wrap gap-2">
-                  {cfg.canPreview && (
-                    <button
-                      type="button"
-                      onClick={() => void handlePrevisualizar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
-                    >
-                      {previsualizando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconEye size={12} />
-                      )}
-                      Previsualizar
-                    </button>
-                  )}
-                  {item.informe && item.informe.estado !== 'aprobado' && (
-                    <span className="text-[10px] text-gray-400 dark:text-[#5b7a8e] w-full">
-                      Descargar y previsualizar usan datos actuales (gráficas tras carga de data).
-                    </span>
-                  )}
-
                   {cfg.canGenerate && (
                     <button
                       onClick={() => handleGenerar(item.agente.id)}
@@ -487,35 +466,30 @@ export default function InformesPage() {
                     </button>
                   )}
 
-                  {cfg.canDownload && (
-                    <button
-                      onClick={() => handleDescargar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
-                    >
-                      {descargando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconDownload size={12} />
-                      )}
-                      Descargar
-                    </button>
-                  )}
-
-                  {cfg.canApprove && (
-                    <button
-                      onClick={() => handleAprobar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 text-white text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-50"
-                    >
-                      {aprobando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconCheck size={12} />
-                      )}
-                      Aprobar
-                    </button>
-                  )}
+                  {cfg.canApprove && (() => {
+                    const fichasCampo = item.fichasCampo ?? [];
+                    const todasFichasAprobadas =
+                      fichasCampo.length === 0 || fichasCampo.every((f) => f.estadoFicha === 'aprobada');
+                    return (
+                      <button
+                        onClick={() => handleAprobar(item.agente.id)}
+                        disabled={isBusy || !todasFichasAprobadas}
+                        title={
+                          todasFichasAprobadas
+                            ? undefined
+                            : 'Todas las fichas de campo deben estar aprobadas antes de aprobar el informe'
+                        }
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 text-white text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                      >
+                        {aprobando[item.agente.id] ? (
+                          <IconLoader2 size={12} className="animate-spin" />
+                        ) : (
+                          <IconCheck size={12} />
+                        )}
+                        Aprobar
+                      </button>
+                    );
+                  })()}
 
                   {item.soportaFichaCampo && (
                     <button
