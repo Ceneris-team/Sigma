@@ -57,3 +57,8 @@ export function fichaCoincideFiltroEstado(estadoFicha: string, filtro: string): 
   }
   return estadoFicha === filtro;
 }
+
+/** Fichas con firmas capturadas que aún no fueron aprobadas, observadas ni anuladas. */
+export function esFichaPendienteDeRevision(estadoFicha: string): boolean {
+  return !['borrador', 'aprobada', 'observado', 'anulado'].includes(estadoFicha);
+}

@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { apiFetch, ApiError } from '@/lib/api';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
@@ -331,6 +332,7 @@ function SelectorTabsFirmas({
 }
 
 function FirmasPendientesContent() {
+  const searchParams = useSearchParams();
   const [data, setData] = useState<ListadoFirmasResponse | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -343,6 +345,20 @@ function FirmasPendientesContent() {
   const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
   const [filtroRevision, setFiltroRevision] = useState<'todas' | 'pendiente' | 'aprobada' | 'observado' | 'anulado'>('todas');
+
+  const fichaIdUrl = searchParams.get('ficha_id');
+  const fichaIdUrlAplicadoRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!fichaIdUrl) return;
+    if (fichaIdUrlAplicadoRef.current === fichaIdUrl) return;
+    fichaIdUrlAplicadoRef.current = fichaIdUrl;
+    queueMicrotask(() => {
+      setTab('capturadas');
+      setFiltroRevision('todas');
+      setRevisionFichaId(fichaIdUrl);
+    });
+  }, [fichaIdUrl]);
 
   const refrescarPendientesLocales = useCallback(() => {
     setPendientesLocales(obtenerResumenFichasPendientes());

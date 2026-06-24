@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { IconExternalLink, IconSearch, IconX, IconChevronUp, IconChevronDown } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
+import { IconExternalLink, IconSearch, IconX, IconChevronUp, IconChevronDown, IconAlertCircle } from '@tabler/icons-react';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import type { FichaCampoResumen } from '@/modules/informes/informes.types';
 import {
@@ -9,6 +10,7 @@ import {
   getEstadoFichaBadge,
   ESTADO_FICHA_FILTROS,
   fichaCoincideFiltroEstado,
+  esFichaPendienteDeRevision,
 } from '@/modules/informes/ficha-estado.util';
 
 const FICHAS_POR_PAGINA = 10;
@@ -34,6 +36,7 @@ export function FichasCampoListado({
   fichasCampo: FichaCampoResumen[];
   plantillaFichaCampo: string | null | undefined;
 }) {
+  const router = useRouter();
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [fechaDesde, setFechaDesde] = useState('');
@@ -43,6 +46,7 @@ export function FichasCampoListado({
     columna: 'fechaCampo',
     direccion: 'desc',
   });
+  const [fichaParaRevisar, setFichaParaRevisar] = useState<{ id: string; nombre: string } | null>(null);
 
   const hayFiltrosActivos =
     busqueda.trim() !== '' || filtroEstado !== 'todos' || fechaDesde !== '' || fechaHasta !== '';
@@ -188,8 +192,14 @@ export function FichasCampoListado({
       ) : (
         <>
           {/* Tabla — desktop / tablet */}
-          <div className="hidden sm:block overflow-x-auto rounded-md border border-gray-200 dark:border-white/[0.07]">
-            <table className="w-full text-[10.5px] border-collapse min-w-[480px]">
+          <div className="hidden sm:block rounded-md border border-gray-200 dark:border-white/[0.07] overflow-hidden">
+            <table className="w-full text-[10.5px] border-collapse table-fixed">
+              <colgroup>
+                <col className="w-[42%]" />
+                <col className="w-[20%]" />
+                <col className="w-[22%]" />
+                <col className="w-[16%]" />
+              </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
                   <th
@@ -198,8 +208,6 @@ export function FichasCampoListado({
                   >
                     Trabajador {iconoOrden('nombreEvaluado')}
                   </th>
-                  <th className="px-2.5 py-2 text-left font-semibold">DNI</th>
-                  <th className="px-2.5 py-2 text-left font-semibold">Código</th>
                   <th
                     className="px-2.5 py-2 text-left font-semibold cursor-pointer select-none"
                     onClick={() => cambiarOrden('estadoFicha')}
@@ -223,34 +231,41 @@ export function FichasCampoListado({
                       key={f.id}
                       className="border-t border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/80 dark:hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="px-2.5 py-2 font-medium text-[#0B2341] dark:text-white whitespace-nowrap max-w-[160px] truncate">
-                        {nombreParaMostrar(f, plantillaFichaCampo)}
+                      <td className="px-2.5 py-2 font-medium truncate">
+                        {esFichaPendienteDeRevision(f.estadoFicha) ? (
+                          <button
+                            type="button"
+                            onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                            className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                            title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
+                          >
+                            {nombreParaMostrar(f, plantillaFichaCampo)}
+                          </button>
+                        ) : (
+                          <span className="text-[#0B2341] dark:text-white">
+                            {nombreParaMostrar(f, plantillaFichaCampo)}
+                          </span>
+                        )}
                       </td>
-                      <td className="px-2.5 py-2 text-gray-500 dark:text-[#5b7a8e] whitespace-nowrap">
-                        {f.dniEvaluado ?? '—'}
-                      </td>
-                      <td className="px-2.5 py-2 text-gray-500 dark:text-[#5b7a8e] whitespace-nowrap">
-                        {f.codigoCadena ?? '—'}
-                      </td>
-                      <td className="px-2.5 py-2 whitespace-nowrap">
+                      <td className="px-2.5 py-2 whitespace-nowrap truncate">
                         <span
                           className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}
                         >
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2 text-gray-500 dark:text-[#5b7a8e] whitespace-nowrap">
+                      <td className="px-2.5 py-2 text-gray-500 dark:text-[#5b7a8e] truncate">
                         {fmtFechaHora(f.createdAt)}
                       </td>
-                      <td className="px-2.5 py-2 text-center whitespace-nowrap">
+                      <td className="px-1.5 py-2 text-center">
                         <a
                           href={urlFichaCampoPdf(f.id)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap"
                         >
-                          Abrir PDF
-                          <IconExternalLink size={11} />
+                          PDF
+                          <IconExternalLink size={10} />
                         </a>
                       </td>
                     </tr>
@@ -265,39 +280,54 @@ export function FichasCampoListado({
             {visibles.map((f) => {
               const badge = getEstadoFichaBadge(f.estadoFicha);
               return (
-                <a
+                <div
                   key={f.id}
-                  href={urlFichaCampoPdf(f.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] hover:border-[#0B2341] hover:bg-[#0B2341]/5 dark:hover:bg-[#1a3a5c]/40 transition-colors group"
+                  className="rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] px-2.5 py-2 space-y-1.5"
                 >
-                  <span className="min-w-0 truncate">
-                    <span className="font-semibold text-[#0B2341] dark:text-white">
-                      {nombreParaMostrar(f, plantillaFichaCampo)}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      {esFichaPendienteDeRevision(f.estadoFicha) ? (
+                        <button
+                          type="button"
+                          onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                          className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                          title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
+                        >
+                          {nombreParaMostrar(f, plantillaFichaCampo)}
+                        </button>
+                      ) : (
+                        <span className="font-semibold text-[#0B2341] dark:text-white">
+                          {nombreParaMostrar(f, plantillaFichaCampo)}
+                        </span>
+                      )}
+                      {f.dniEvaluado ? (
+                        <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
+                      ) : null}
+                      {f.codigoCadena ? (
+                        <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
+                      ) : null}
                     </span>
-                    {f.dniEvaluado ? (
-                      <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
-                    ) : null}
-                    {f.codigoCadena ? (
-                      <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
-                    ) : null}
-                  </span>
-                  <span className="flex items-center gap-2 shrink-0">
                     <span
-                      className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${badge.className}`}
+                      className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${badge.className}`}
                     >
                       {badge.label}
                     </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
                       {fmtFechaHora(f.createdAt)}
                     </span>
-                    <span className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline whitespace-nowrap underline">
+                    <a
+                      href={urlFichaCampoPdf(f.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap underline shrink-0"
+                    >
                       Abrir PDF
                       <IconExternalLink size={11} />
-                    </span>
-                  </span>
-                </a>
+                    </a>
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -344,6 +374,59 @@ export function FichasCampoListado({
             )}
           </div>
         </>
+      )}
+
+      {/* Modal de confirmación — con overlay y animaciones */}
+      {fichaParaRevisar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in">
+          {/* Overlay oscuro */}
+          <button
+            type="button"
+            onClick={() => setFichaParaRevisar(null)}
+            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity"
+            aria-hidden="true"
+          />
+
+          {/* Modal card */}
+          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
+            <div className="flex items-start gap-3 mb-3">
+              <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30">
+                <IconAlertCircle size={20} className="text-amber-700 dark:text-amber-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-[#0B2341] dark:text-white">
+                  Ir a revisión de ficha
+                </h3>
+                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                  ¿Deseas ir a <strong>Firmas pendientes</strong> para revisar y completar esta ficha?
+                </p>
+                <p className="text-xs text-[#185FA5] dark:text-[#5a9fd4] font-medium mt-2">
+                  {fichaParaRevisar.nombre}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setFichaParaRevisar(null)}
+                className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFichaParaRevisar(null);
+                  router.push(`/campo/firmas-pendientes?ficha_id=${fichaParaRevisar.id}`);
+                }}
+                className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#185FA5] text-white hover:bg-[#134a82] transition-colors shadow-sm"
+              >
+                Sí, ir ahora
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
