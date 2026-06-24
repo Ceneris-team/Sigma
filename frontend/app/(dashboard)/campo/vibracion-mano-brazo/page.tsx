@@ -17,7 +17,6 @@ import {
 } from 'recharts';
 import {
   IconArrowLeft,
-  IconDeviceFloppy,
   IconLoader2,
   IconPhoto,
   IconTrash,
@@ -28,7 +27,8 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
-import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
 import {
   parsearXlsxVibracionManoBrazo,
@@ -189,6 +189,7 @@ function VibracionManoBrazoForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [dni, setDni] = useState('');
@@ -730,19 +731,26 @@ function VibracionManoBrazoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/vibracion-mano-brazo', fotos);
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
         '/monitoreo/fichas/vibracion-mano-brazo',
@@ -1543,6 +1551,8 @@ function VibracionManoBrazoForm() {
         )}
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -1565,15 +1575,6 @@ function VibracionManoBrazoForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-            Guardar borrador
-          </button>
           <button
             type="button"
             disabled={guardando}

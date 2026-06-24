@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
-  IconDeviceFloppy,
   IconLoader2,
   IconPlus,
   IconTrash,
@@ -16,15 +15,14 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import {
   cachePersonal,
   cargarCatalogosCampo,
-  construirFichaOfflinePendiente,
   type EquipoProyectoCache,
   getPersonalCached,
   getRosterProyectoCached,
-  guardarFichaPendiente,
   precargarRosterProyecto,
   type RosterPersonalProyecto,
   subscribeConnectivity,
 } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
@@ -84,6 +82,7 @@ function EstresTermicoFrioForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
   const [fechaCampo, setFechaCampo] = useState('');
@@ -336,9 +335,9 @@ function EstresTermicoFrioForm() {
     setError('');
     try {
       if (!apiOnline) {
-        guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
         setGuardadoOffline(true);
         setGuardando(false);
+        iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio');
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
@@ -711,6 +710,8 @@ function EstresTermicoFrioForm() {
         </div>
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -730,15 +731,6 @@ function EstresTermicoFrioForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={guardando || !proyectoId}
-            onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border border-black/[0.08] disabled:opacity-50"
-          >
-            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-            Guardar borrador
-          </button>
           <button
             type="button"
             disabled={guardando || !proyectoId || !equipo}

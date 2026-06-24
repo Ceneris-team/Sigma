@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   IconArrowLeft,
-  IconDeviceFloppy,
   IconLoader2,
   IconPhoto,
   IconTrash,
@@ -25,7 +24,8 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
@@ -222,6 +222,7 @@ function DosimetriaForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('08:00');
@@ -617,19 +618,26 @@ function DosimetriaForm() {
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
+      const fotos = await Promise.all(
+        imagenesLocalesRef.current.map(async (img) => ({
+          nombre: img.file.name,
+          base64: await fileABase64(img.file),
+        })),
+      );
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/dosimetria', fotos);
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{
         fichaId: string;
@@ -1275,6 +1283,8 @@ function DosimetriaForm() {
         )}
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -1294,12 +1304,6 @@ function DosimetriaForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={guardando || !proyectoId || !equipoId}
-            onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] border border-black/[0.08] disabled:opacity-50">
-            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-            Guardar borrador
-          </button>
           <button type="button" disabled={guardando || !proyectoId || !equipoId || !dni || !nombre}
             onClick={() => void guardar('generar')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50">

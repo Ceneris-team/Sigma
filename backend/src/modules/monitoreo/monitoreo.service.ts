@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   forwardRef,
 } from '@nestjs/common';
 import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
@@ -18,6 +19,7 @@ import {
   fichaFirmas,
   fichaFotos,
   fichasMonitoreo,
+  historialFicha,
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
@@ -28,6 +30,7 @@ import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
+import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { guardarImagenFirmaPng } from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
@@ -57,6 +60,7 @@ import {
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
 
 @Injectable()
 export class MonitoreoService {
@@ -1773,6 +1777,7 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: agentesMonitoreo.nombre,
+        creadaOffline: fichasMonitoreo.pendienteOffline,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -1834,6 +1839,7 @@ export class MonitoreoService {
         proyectoCodigo: f.proyectoCodigo,
         proyectoNombre: f.proyectoNombre,
         agenteNombre: f.agenteNombre,
+        creadaOffline: f.creadaOffline,
         firmas,
         estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre, datosAgente),
       };
@@ -1937,6 +1943,168 @@ export class MonitoreoService {
       })),
       firmas,
     };
+  }
+
+  /** Detalle completo de una ficha (todos los campos genéricos + datos_agente
+   *  + firmas), para la ventana emergente de revisión del monitorista en
+   *  "Firmas pendientes → Capturadas". */
+  async obtenerDetalleFichaParaRevision(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    const firmas = await this.listarFirmasFicha(fichaId);
+    const historial = await this.obtenerHistorialFicha(fichaId);
+
+    return { ficha, firmas, historial };
+  }
+
+  /** Historial de acciones de revisión (aprobar/observar/anular) de una ficha. */
+  async obtenerHistorialFicha(fichaId: string) {
+    return this.db
+      .select({
+        id: historialFicha.id,
+        accion: historialFicha.accion,
+        usuarioId: historialFicha.usuarioId,
+        comentario: historialFicha.comentario,
+        fecha: historialFicha.fecha,
+        usuarioNombre: sql<string | null>`trim(coalesce(${schema.usuarios.nombres}, '') || ' ' || coalesce(${schema.usuarios.apellidos}, ''))`,
+      })
+      .from(historialFicha)
+      .leftJoin(schema.usuarios, eq(historialFicha.usuarioId, schema.usuarios.id))
+      .where(eq(historialFicha.fichaId, fichaId))
+      .orderBy(desc(historialFicha.fecha));
+  }
+
+  /** Marca una ficha como creada vía sincronización de modo offline (origen),
+   *  para distinguirla en "Firmas pendientes → Capturadas". Los endpoints
+   *  especializados por agente no reciben este dato en su DTO, así que el
+   *  frontend llama esto justo después de crear la ficha al sincronizar. */
+  async marcarFichaOrigenOffline(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ pendienteOffline: true })
+      .where(eq(fichasMonitoreo.id, fichaId));
+    return { ok: true };
+  }
+
+  /** Aprobación de una ficha ya completa/sincronizada por parte del monitorista. */
+  async aprobarFicha(fichaId: string, usuarioId: string | null = null) {
+    if (!puedeAprobar(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para aprobar fichas.');
+    }
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    if (!['completa', 'sincronizada', 'observado'].includes(ficha.estado)) {
+      throw new BadRequestException(
+        'Solo se pueden aprobar fichas completas, sincronizadas u observadas (con firmas capturadas).',
+      );
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: 'aprobada', updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId });
+
+    return actualizada;
+  }
+
+  /** Devuelve la ficha a edición con una observación obligatoria del revisor. */
+  async observarFicha(fichaId: string, comentario: string, usuarioId: string | null = null) {
+    if (!puedeObservar(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para observar fichas.');
+    }
+    if (!comentario?.trim()) {
+      throw new BadRequestException('El comentario de la observación es obligatorio.');
+    }
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (['aprobada', 'anulado'].includes(ficha.estado)) {
+      throw new BadRequestException('No se puede observar una ficha aprobada o anulada.');
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: 'observado', updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario });
+
+    return actualizada;
+  }
+
+  /** Anula una ficha de forma permanente (no se edita ni se vuelve a aprobar). */
+  async anularFicha(fichaId: string, motivo: string, usuarioId: string | null = null) {
+    if (!puedeAnular(usuarioId)) {
+      throw new ForbiddenException('No tiene permiso para anular fichas.');
+    }
+    if (!motivo?.trim()) {
+      throw new BadRequestException('El motivo de anulación es obligatorio.');
+    }
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (ficha.estado === 'anulado') {
+      throw new BadRequestException('La ficha ya está anulada.');
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: 'anulado', updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
+
+    return actualizada;
+  }
+
+  private async obtenerFichaParaTransicionEstado(fichaId: string) {
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    return ficha;
+  }
+
+  /** Edición simple de los campos genéricos de una ficha desde la ventana de
+   *  revisión del monitorista (allow-list, no toca datos_agente ni estado). */
+  async actualizarCamposGenericosFicha(fichaId: string, dto: ActualizarCamposGenericosFichaDto) {
+    const [fichaActual] = await this.assertFichaExiste(fichaId);
+    if (['aprobada', 'anulado'].includes(fichaActual.estado)) {
+      throw new BadRequestException('No se puede editar una ficha aprobada o anulada.');
+    }
+
+    const cambios: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    for (const [clave, valor] of Object.entries(dto)) {
+      if (valor !== undefined) cambios[clave] = valor;
+    }
+
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set(cambios)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+
+    return actualizada;
   }
 
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto) {

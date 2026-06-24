@@ -37,12 +37,14 @@ function readJson<T>(key: string): T | null {
   }
 }
 
-function writeJson<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
+function writeJson<T>(key: string, value: T): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* quota / modo privado */
+    /* quota excedida / modo privado: la escritura no se realizó */
+    return false;
   }
 }
 
@@ -256,6 +258,10 @@ export function prepararFichasParaSync(
     delete copia.nombreEvaluado;
     delete copia.puestoEvaluado;
     delete copia.personalId;
+    delete copia._sync;
+    if (!copia.dniEvaluado && !copia.vinculacionTipo) {
+      copia.vinculacionTipo = 'punto_fisico';
+    }
 
     for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
       if (copia[campo] !== undefined) {
@@ -273,15 +279,54 @@ export function prepararFichasParaSync(
   });
 }
 
-export function guardarFichaPendiente(ficha: Record<string, unknown>): void {
+/** Guarda la ficha en localStorage. Devuelve `false` si la escritura falló
+ *  (p. ej. cuota de almacenamiento excedida por firmas/fotos en base64), para
+ *  que el caller pueda avisar al usuario en vez de asumir que se guardó. */
+export function guardarFichaPendiente(ficha: Record<string, unknown>): boolean {
   const pendientes = getFichasPendientes();
   pendientes.push(ficha);
-  writeJson(CACHE_KEYS.pendientes, pendientes);
+  return writeJson(CACHE_KEYS.pendientes, pendientes);
 }
 
 /** Campos usados solo en el payload de guardado online que la API de creación
  *  de ficha (CrearFichaDto) no acepta (whitelist estricto). */
 const CAMPOS_FICHA_NO_PERMITIDOS = ['accion', 'fichaId', 'codigoCadena'] as const;
+
+/** Etiqueta legible por endpoint especializado, para mostrar en "Pendientes de sincronizar". */
+const ETIQUETA_POR_ENDPOINT: Record<string, string> = {
+  '/monitoreo/fichas/sonometria': 'Sonometría',
+  '/monitoreo/fichas/dosimetria': 'Dosimetría',
+  '/monitoreo/fichas/estres-termico-frio': 'Estrés Térmico por Frío',
+  '/monitoreo/fichas/estres-termico-calor': 'Estrés Térmico por Calor',
+  '/monitoreo/fichas/vibracion-mano-brazo': 'Vibración Mano-Brazo',
+  '/monitoreo/fichas/vibracion-cuerpo-completo': 'Vibración Cuerpo Completo',
+  '/monitoreo/fichas/biologicos': 'Biológicos',
+  '/monitoreo/fichas/disergonomicos': 'F. Disergonómicos',
+  '/monitoreo/fichas/psicosocial': 'F. Psicosociales',
+  '/monitoreo/fichas/gases': 'Gases',
+  '/monitoreo/fichas/iluminacion': 'Iluminación',
+  '/monitoreo/fichas/radiacion-uv': 'Radiación UV',
+  '/monitoreo/fichas/uso-pantallas': 'Uso de Pantallas',
+  '/monitoreo/fichas/silice': 'Sílice',
+  '/monitoreo/fichas/particulas-inhalables': 'Partículas Inhalables',
+  '/monitoreo/fichas/particulas-respirables': 'Partículas Respirables',
+  '/monitoreo/fichas/humos-metalicos': 'Humos Metálicos',
+};
+
+function resumenDeFicha(ficha: Record<string, unknown>): string {
+  const datosAgente =
+    typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
+      ? (ficha.datosAgente as Record<string, unknown>)
+      : {};
+  const candidato =
+    (ficha.puntoMonitoreo as string) ||
+    (ficha.areaEvaluada as string) ||
+    (datosAgente.areaEvaluada as string) ||
+    (ficha.nombreEvaluado as string) ||
+    (ficha.dniEvaluado as string) ||
+    (ficha.puestoEvaluado as string);
+  return typeof candidato === 'string' && candidato.trim() ? candidato.trim() : 'Ficha de campo';
+}
 
 /**
  * Convierte el payload de guardado de un formulario de ficha de campo (cualquier
@@ -291,30 +336,334 @@ const CAMPOS_FICHA_NO_PERMITIDOS = ['accion', 'fichaId', 'codigoCadena'] as cons
  * Campos como `calibradorEquipoId` no existen en CrearFichaDto pero sí en los
  * endpoints especializados (dosimetría, silice, sonometría). Se mueven dentro de
  * `datosAgente` para que el sync genérico los conserve en la BD como JSONB.
+ *
+ * Si se indica `endpoint`, la ficha se sincronizará llamando directamente a ese
+ * endpoint especializado (en vez del sync genérico), preservando código de cadena
+ * y validaciones propias del agente.
+ *
+ * Si se indican `firmas` (capturadas en campo sin conexión), se guardan junto a la
+ * ficha y se suben automáticamente al backend justo después de que la ficha se
+ * cree en la sincronización (ver `sincronizarFichasPendientes`).
  */
+export interface FirmaOfflineCapturada {
+  rolFirmante: string;
+  imagenBase64: string;
+  nombreFirmante?: string;
+  dniFirmante?: string;
+}
+
+export interface FotoOfflineCapturada {
+  nombre: string;
+  base64: string;
+}
+
+/** Convierte un File de input[type=file] a data URL base64, para poder
+ *  guardarlo en localStorage (los File no son serializables a JSON). */
+export function fileABase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 export function construirFichaOfflinePendiente(
   datos: Record<string, unknown>,
+  endpoint?: string,
+  firmas?: FirmaOfflineCapturada[],
+  fotos?: FotoOfflineCapturada[],
 ): Record<string, unknown> {
   const ficha: Record<string, unknown> = { ...datos, pendienteOffline: true };
+  const accionOriginal = typeof ficha.accion === 'string' ? ficha.accion : undefined;
   for (const campo of CAMPOS_FICHA_NO_PERMITIDOS) delete ficha[campo];
   if (!ficha.personalId) delete ficha.personalId;
 
-  // Mover campos top-level que solo aceptan endpoints especializados
-  // al interior de datosAgente (donde el backend los almacena de todas formas)
-  const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
-  for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
-    if (ficha[campo] !== undefined) {
-      ficha.datosAgente = {
-        ...(typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
-          ? (ficha.datosAgente as Record<string, unknown>)
-          : {}),
-        [campo]: ficha[campo],
-      };
-      delete ficha[campo];
+  // Mover campos top-level que solo aceptan endpoints especializados al
+  // interior de datosAgente. Solo aplica cuando la ficha se sincronizará por
+  // el endpoint genérico (sin endpoint especializado): los endpoints
+  // especializados sí aceptan estos campos en el nivel superior, así que
+  // moverlos ahí los perdería al sincronizar.
+  if (!endpoint) {
+    const CAMPOS_A_MOVER_EN_DATOS_AGENTE = ['calibradorEquipoId'] as const;
+    for (const campo of CAMPOS_A_MOVER_EN_DATOS_AGENTE) {
+      if (ficha[campo] !== undefined) {
+        ficha.datosAgente = {
+          ...(typeof ficha.datosAgente === 'object' && ficha.datosAgente !== null
+            ? (ficha.datosAgente as Record<string, unknown>)
+            : {}),
+          [campo]: ficha[campo],
+        };
+        delete ficha[campo];
+      }
     }
   }
 
+  ficha._sync = {
+    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    endpoint: endpoint ?? null,
+    tipoAgente: endpoint ? ETIQUETA_POR_ENDPOINT[endpoint] ?? 'Ficha de campo' : 'Ficha de campo',
+    resumen: resumenDeFicha(ficha),
+    fechaCampo: (ficha.fechaCampo as string | undefined) ?? null,
+    guardadoEn: new Date().toISOString(),
+    accion: accionOriginal,
+    firmas: firmas && firmas.length > 0 ? firmas : undefined,
+    fotos: fotos && fotos.length > 0 ? fotos : undefined,
+  };
+
   return ficha;
+}
+
+export interface ResumenFichaPendiente {
+  id: string;
+  tipoAgente: string;
+  resumen: string;
+  fechaCampo: string | null;
+  guardadoEn: string;
+}
+
+/** Lista liviana de fichas guardadas solo en localStorage, para mostrar en UI
+ *  (p. ej. tarjeta "Pendiente de sincronizar" en Firmas Pendientes). */
+export function obtenerResumenFichasPendientes(): ResumenFichaPendiente[] {
+  return getFichasPendientes().map((ficha, idx) => {
+    const sync = (ficha._sync as Partial<ResumenFichaPendiente> & { id?: string }) ?? {};
+    return {
+      id: sync.id ?? `local-${idx}`,
+      tipoAgente: sync.tipoAgente ?? 'Ficha de campo',
+      resumen: sync.resumen ?? resumenDeFicha(ficha),
+      fechaCampo: sync.fechaCampo ?? (ficha.fechaCampo as string | null) ?? null,
+      guardadoEn: sync.guardadoEn ?? new Date().toISOString(),
+    };
+  });
+}
+
+export const EVENTO_FICHAS_SINCRONIZADAS = 'campo:fichas-sincronizadas';
+
+let sincronizandoEnCurso = false;
+
+type InfoSyncFicha = {
+  endpoint?: string | null;
+  accion?: string;
+  firmas?: FirmaOfflineCapturada[];
+  fotos?: FotoOfflineCapturada[];
+};
+
+/** Extrae un mensaje legible del cuerpo de error de la API (NestJS suele
+ *  devolver `{ message: string | string[] }`); si no puede, usa el status. */
+async function mensajeDeRespuestaError(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    if (Array.isArray(body?.message)) return body.message.join(' ');
+    if (typeof body?.message === 'string') return body.message;
+  } catch {
+    /* respuesta sin body json */
+  }
+  return `Error HTTP ${res.status}`;
+}
+
+function dataUrlABlob(dataUrl: string): Blob {
+  const [meta, base64] = dataUrl.split(',');
+  const mime = /data:(.*?);base64/.exec(meta)?.[1] ?? 'image/jpeg';
+  const binario = atob(base64);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+/** Envía una ficha de endpoint especializado (sonometría, dosimetría, etc.) y,
+ *  si se creó con éxito, marca su origen offline + sube firmas y fotos
+ *  capturadas sin conexión. No lanza si esos pasos secundarios fallan: la
+ *  ficha ya quedó guardada en BD, lo demás es best-effort. */
+async function sincronizarFichaEspecializada(
+  ficha: Record<string, unknown>,
+  sync: InfoSyncFicha & { endpoint: string },
+): Promise<void> {
+  const { _sync, ...payload } = ficha;
+  payload.accion = sync.accion ?? 'borrador';
+  delete payload.pendienteOffline;
+
+  const res = await fetch(`${API_URL}${sync.endpoint}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
+
+  let fichaIdCreada: string | undefined;
+  try {
+    const creada = await res.json();
+    fichaIdCreada = creada?.fichaId;
+  } catch {
+    /* respuesta sin body json */
+  }
+  if (!fichaIdCreada) return;
+
+  try {
+    await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/marcar-origen-offline`, {
+      method: 'PATCH',
+      credentials: 'include',
+    });
+  } catch {
+    /* no crítico: el origen offline es solo informativo en la UI */
+  }
+
+  if (sync.firmas?.length) {
+    try {
+      await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/firmas`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firmas: sync.firmas }),
+      });
+    } catch {
+      /* la ficha ya se guardó; las firmas quedarán pendientes de captura manual en Firmas Pendientes */
+    }
+  }
+
+  if (sync.fotos?.length) {
+    for (const foto of sync.fotos) {
+      try {
+        const form = new FormData();
+        form.append('foto', dataUrlABlob(foto.base64), foto.nombre);
+        await fetch(`${API_URL}/monitoreo/fichas/${fichaIdCreada}/fotos`, {
+          method: 'POST',
+          credentials: 'include',
+          body: form,
+        });
+      } catch {
+        /* la ficha ya se guardó; la imagen deberá subirse manualmente desde el formulario */
+      }
+    }
+  }
+}
+
+function idSyncDe(ficha: Record<string, unknown>): string | undefined {
+  const sync = ficha._sync as { id?: string } | undefined;
+  return sync?.id;
+}
+
+/** Busca, en localStorage, la ficha pendiente con este `_sync.id` (el mismo
+ *  id mostrado en "Pendientes de sincronizar"). */
+export function buscarFichaPendientePorId(id: string): Record<string, unknown> | null {
+  return getFichasPendientes().find((f) => idSyncDe(f) === id) ?? null;
+}
+
+/** Aplica cambios a los campos de una ficha aún guardada solo en localStorage
+ *  (revisión/edición antes de sincronizar). No toca `_sync` ni `pendienteOffline`. */
+export function actualizarFichaPendiente(id: string, cambios: Record<string, unknown>): boolean {
+  const pendientes = getFichasPendientes();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  if (idx === -1) return false;
+  pendientes[idx] = { ...pendientes[idx], ...cambios };
+  return writeJson(CACHE_KEYS.pendientes, pendientes);
+}
+
+/**
+ * Sincroniza UNA sola ficha pendiente (identificada por su `_sync.id`), tras
+ * la revisión manual del usuario en el modal de "Pendientes de sincronizar".
+ * A diferencia de antes, el guardado offline ya NO se sincroniza solo al
+ * recuperar conexión: requiere esta confirmación explícita por ficha.
+ */
+export async function sincronizarFichaPendientePorId(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const pendientes = getFichasPendientes();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  if (idx === -1) return { ok: false, error: 'Esta ficha ya no está pendiente en este dispositivo.' };
+  const ficha = pendientes[idx];
+
+  const online = await pingApi();
+  if (!online) return { ok: false, error: 'Sin conexión con el servidor. Inténtelo de nuevo en unos segundos.' };
+
+  const sync = ficha._sync as InfoSyncFicha | undefined;
+  try {
+    if (sync?.endpoint) {
+      await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
+    } else {
+      const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fichas: prepararFichasParaSync([ficha]) }),
+      });
+      if (!res.ok) throw new Error(await mensajeDeRespuestaError(res));
+    }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Error al sincronizar la ficha.' };
+  }
+
+  const restantes = pendientes.filter((_, i) => i !== idx);
+  writeJson(CACHE_KEYS.pendientes, restantes);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas: 1, fallidas: 0 } }),
+    );
+  }
+  return { ok: true };
+}
+
+/**
+ * Sincroniza todas las fichas pendientes guardadas offline de una vez (uso:
+ * reintento masivo manual, no automático). Mantiene el comportamiento previo
+ * de agrupar las genéricas en el endpoint batch. Las especializadas también
+ * quedan marcadas con su origen offline.
+ */
+export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: number; fallidas: number }> {
+  if (sincronizandoEnCurso) return { sincronizadas: 0, fallidas: 0 };
+  const pendientes = getFichasPendientes();
+  if (!pendientes.length) return { sincronizadas: 0, fallidas: 0 };
+
+  const ok = await pingApi();
+  if (!ok) return { sincronizadas: 0, fallidas: 0 };
+
+  sincronizandoEnCurso = true;
+  let sincronizadas = 0;
+  const restantes: Record<string, unknown>[] = [];
+  const genericas: Record<string, unknown>[] = [];
+
+  try {
+    for (const ficha of pendientes) {
+      const sync = ficha._sync as InfoSyncFicha | undefined;
+      if (!sync?.endpoint) {
+        genericas.push(ficha);
+        continue;
+      }
+      try {
+        await sincronizarFichaEspecializada(ficha, { ...sync, endpoint: sync.endpoint });
+        sincronizadas++;
+      } catch {
+        restantes.push(ficha);
+      }
+    }
+
+    if (genericas.length > 0) {
+      try {
+        const res = await fetch(`${API_URL}/monitoreo/fichas/sync`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fichas: prepararFichasParaSync(genericas) }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        sincronizadas += genericas.length;
+      } catch {
+        restantes.push(...genericas);
+      }
+    }
+
+    writeJson(CACHE_KEYS.pendientes, restantes);
+  } finally {
+    sincronizandoEnCurso = false;
+  }
+
+  if (sincronizadas > 0 && typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas: restantes.length } }),
+    );
+  }
+
+  return { sincronizadas, fallidas: restantes.length };
 }
 
 /**
@@ -393,4 +742,34 @@ export function subscribeConnectivity(listener: ConnectivityListener): () => voi
     window.removeEventListener('offline', onBrowserOffline);
     window.clearInterval(interval);
   };
+}
+
+/**
+ * Inicia la sincronización automática global de fichas pendientes.
+ * Devuelve una función de limpieza para cancelar el listener cuando no se necesite.
+ */
+export function iniciarSincronizacionAutomaticaGlobal(): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  const onConnectivityChange = (online: boolean) => {
+    if (!online) return;
+    void sincronizarFichasPendientes().catch(() => {
+      // Silenciar errores; reintentos posteriores por conectividad
+    });
+  };
+
+  const unsubscribe = subscribeConnectivity(onConnectivityChange);
+
+  // Intento inmediato si ya hay conexión
+  void (async () => {
+    try {
+      if (await pingApi()) {
+        await sincronizarFichasPendientes();
+      }
+    } catch {
+      /* no crítico */
+    }
+  })();
+
+  return unsubscribe;
 }

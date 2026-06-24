@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -61,6 +62,7 @@ export function RadiacionUvCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -301,19 +303,20 @@ export function RadiacionUvCampoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(construirFichaOfflinePendiente(buildPayload(accion)));
       setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
+      setGuardando(false);
+      iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/radiacion-uv');
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
         '/monitoreo/fichas/radiacion-uv',
@@ -532,6 +535,8 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -546,15 +551,6 @@ export function RadiacionUvCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button
-          type="button"
-          disabled={guardando}
-          onClick={() => void guardar('borrador')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border hover:bg-gray-50 disabled:opacity-50"
-        >
-          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
-          Guardar borrador
-        </button>
         <button
           type="button"
           disabled={guardando}

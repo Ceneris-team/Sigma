@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
-import { cargarCatalogosCampo, construirFichaOfflinePendiente, type EquipoProyectoCache, getRosterProyectoCached, guardarFichaPendiente, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cargarCatalogosCampo, type EquipoProyectoCache, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
@@ -191,6 +192,7 @@ export function EstresTermicoCalorCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [horaInicio, setHoraInicio] = useState('07:00');
@@ -401,25 +403,27 @@ export function EstresTermicoCalorCampoForm() {
       return;
     }
     setError('');
+    setGuardando(true);
 
     if (!apiOnline) {
       if (!area.trim() && !zonaLabora.trim()) {
         setError('Indique el área o la zona de labor antes de guardar sin conexión.');
+        setGuardando(false);
         return;
       }
-      guardarFichaPendiente(
-        construirFichaOfflinePendiente({
+      setGuardadoOffline(true);
+      setGuardando(false);
+      iniciarGuardadoOffline(
+        {
           ...buildPayload(accion),
           areaEvaluado: area || zonaLabora || undefined,
           puntoMonitoreo: zonaLabora || area || undefined,
-        }),
+        },
+        '/monitoreo/fichas/estres-termico-calor',
       );
-      setGuardadoOffline(true);
-      setTimeout(() => setGuardadoOffline(false), 8000);
       return;
     }
 
-    setGuardando(true);
     try {
       const res = await apiFetch<{ fichaId: string; codigoCadena: string }>(
         '/monitoreo/fichas/estres-termico-calor',
@@ -708,6 +712,8 @@ export function EstresTermicoCalorCampoForm() {
         <TablaMediciones titulo="Zona de descanso" zona={medicionesDescanso} onChange={setMedicionesDescanso} />
       </section>
 
+      {modalOffline}
+
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
@@ -722,10 +728,6 @@ export function EstresTermicoCalorCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border text-sm">
-          {guardando ? <IconLoader2 size={16} className="animate-spin" /> : <IconDeviceFloppy size={16} />}
-          Guardar borrador
-        </button>
         <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B2341] text-white text-sm">
           Guardar y firmas
         </button>

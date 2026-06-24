@@ -2,8 +2,21 @@
 'use client';
 
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
-import type { Equipo, ResumenCalibracion, TipoUbicacion, AlertaCalibracion } from './types';
+import type { Equipo, ResumenCalibracion, TipoUbicacion, AlertaCalibracion, TipoAlertaCalibracion } from './types';
 import { equiposService } from './equipos.service';
+
+/**
+ * Recalcula el tipo de alerta (por_vencer/vencida) comparando `fechaVencimiento` con la fecha
+ * actual, en vez de confiar en el campo `tipoAlerta` persistido en el momento en que se generó
+ * la alerta — ese valor queda desactualizado si pasan días sin que corra el cron de calibración.
+ */
+export function tipoAlertaEfectivo(alerta: AlertaCalibracion): TipoAlertaCalibracion {
+  if (!alerta.fechaVencimiento) return alerta.tipoAlerta;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const venc = new Date(alerta.fechaVencimiento + 'T00:00:00');
+  return venc.getTime() < hoy.getTime() ? 'vencida' : 'por_vencer';
+}
 
 
 // ── Store global de equipos (mismo patrón que proyectoStore) ──────────────────
@@ -167,10 +180,12 @@ export function useAlertasCalibracion() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void cargar(); }, [cargar]);
 
-  // Derivados — calculados en el hook para no repetirlos en cada componente
+  // Derivados — calculados en el hook para no repetirlos en cada componente.
+  // Se recalcula el tipo de alerta desde fechaVencimiento (no se confía en el campo
+  // persistido `tipoAlerta`, que puede quedar desactualizado si el cron diario no corrió).
   const noLeidas  = alertas.filter(a => !a.leida);
-  const porVencer = alertas.filter(a => a.tipoAlerta === 'por_vencer' && !a.leida);
-  const vencidas  = alertas.filter(a => a.tipoAlerta === 'vencida'    && !a.leida);
+  const porVencer = alertas.filter(a => tipoAlertaEfectivo(a) === 'por_vencer' && !a.leida);
+  const vencidas  = alertas.filter(a => tipoAlertaEfectivo(a) === 'vencida'    && !a.leida);
 
   return { alertas, noLeidas, porVencer, vencidas, loading, error, cargar, marcarLeida };
 }

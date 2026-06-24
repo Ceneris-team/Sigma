@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   IconFileAnalytics,
   IconEye,
@@ -12,15 +12,15 @@ import {
   IconChevronDown,
   IconRefresh,
   IconClipboardText,
-  IconExternalLink,
-  IconCopy,
-  IconTable,
-  IconFileTypeDoc,
+  IconChevronRight,
 } from '@tabler/icons-react';
-import { getApiUrl } from '@/lib/api-url';
-import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
+import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { informesService } from '@/modules/informes/informes.service';
-import type { AgenteConFichas, ProyectoResumen, ResultadosResponse } from '@/modules/informes/informes.types';
+import type { AgenteConFichas, ProyectoResumen } from '@/modules/informes/informes.types';
+import DashboardAvance from './components/DashboardAvance';
+import ProgramacionEvaluaciones from './components/ProgramacionEvaluaciones';
+import UsoSistemaPorProyecto from './components/UsoSistemaPorProyecto';
+import { FichasCampoListado } from './components/FichasCampoListado';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Colores de estado para cada tarjeta de agente
@@ -86,60 +86,6 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
 
-function fmtFechaCorta(fecha: string): string {
-  if (!fecha) return '—';
-  const d = new Date(fecha);
-  if (Number.isNaN(d.getTime())) return fecha;
-  return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
-function fmtFechaHora(fecha: string): string {
-  if (!fecha) return '—';
-  const d = new Date(fecha);
-  if (Number.isNaN(d.getTime())) return fecha;
-  return d.toLocaleString('es-PE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function resultadosATsv(data: ResultadosResponse): string {
-  const headers = [
-    'N°',
-    'Fecha',
-    'Área',
-    'Puesto',
-    'Fuente de exposición',
-    'Evaluado',
-    'Mín',
-    'Máx',
-    'Pico',
-    'TWA',
-    'Unidad',
-    'Límite',
-    'Supera límite',
-  ];
-  const filas = data.filas.map((f) => [
-    String(f.numero),
-    fmtFechaCorta(f.fechaCampo),
-    f.areaEvaluado ?? '—',
-    f.puestoEvaluado ?? '—',
-    f.fuenteExposicion,
-    f.nombreEvaluado ?? '—',
-    f.valorMin ?? '—',
-    f.valorMax ?? '—',
-    f.valorPico ?? '—',
-    f.valorTwa ?? '—',
-    f.unidad,
-    f.limitePermisible ?? '—',
-    f.superaLimite ? 'Sí' : 'No',
-  ]);
-  return [headers.join('\t'), ...filas.map((r) => r.join('\t'))].join('\n');
-}
-
 function nombrePdfPrevisualizacion(nombreAgente: string): string {
   const slug = nombreAgente
     .normalize('NFD')
@@ -169,37 +115,11 @@ export default function InformesPage() {
   const [descargando, setDescargando] = useState<Record<string, boolean>>({});
   const [aprobando, setAprobando] = useState<Record<string, boolean>>({});
   const [fichasCampoAbierto, setFichasCampoAbierto] = useState<Record<string, boolean>>({});
-  const [resultadosAgenteId, setResultadosAgenteId] = useState<string>('');
-  const [resultados, setResultados] = useState<ResultadosResponse | null>(null);
-  const [resultadosListosKey, setResultadosListosKey] = useState<string | null>(null);
-  const [copiadoOk, setCopiadoOk] = useState(false);
+  const [avanceRefreshKey, setAvanceRefreshKey] = useState(0);
+  const [programacionAbierto, setProgramacionAbierto] = useState(true);
+  const [avanceAbierto, setAvanceAbierto] = useState(true);
+  const [usoSistemaAbierto, setUsoSistemaAbierto] = useState(false);
   const previewEnCurso = useRef(false);
-
-  const agentesConFichas = useMemo(
-    () => agentes.filter((a) => a.fichasCount > 0),
-    [agentes],
-  );
-
-  const resultadosAgenteIdEfectivo = useMemo(() => {
-    if (agentesConFichas.length === 0) return '';
-    if (resultadosAgenteId && agentesConFichas.some((a) => a.agente.id === resultadosAgenteId)) {
-      return resultadosAgenteId;
-    }
-    return agentesConFichas[0].agente.id;
-  }, [agentesConFichas, resultadosAgenteId]);
-
-  const resultadosKey = proyectoId && resultadosAgenteIdEfectivo
-    ? `${proyectoId}:${resultadosAgenteIdEfectivo}`
-    : null;
-
-  const resultadosVisibles = useMemo(() => {
-    if (!resultadosKey || !resultados || resultadosListosKey !== resultadosKey) return null;
-    if (resultados.proyecto.id !== proyectoId) return null;
-    if (resultados.agente.id !== resultadosAgenteIdEfectivo) return null;
-    return resultados;
-  }, [resultadosKey, resultadosListosKey, resultados, proyectoId, resultadosAgenteIdEfectivo]);
-
-  const loadingResultados = Boolean(resultadosKey && resultadosListosKey !== resultadosKey);
 
   /* Cargar proyectos al montar */
   useEffect(() => {
@@ -207,7 +127,12 @@ export default function InformesPage() {
       .listarProyectos()
       .then((lista) => {
         setProyectos(lista);
-        if (lista.length > 0) setProyectoId(lista[0].id);
+        const pidUrl = new URLSearchParams(window.location.search).get('proyecto_id');
+        if (pidUrl && lista.some((p) => p.id === pidUrl)) {
+          setProyectoId(pidUrl);
+        } else if (lista.length > 0) {
+          setProyectoId(lista[0].id);
+        }
       })
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoadingProyectos(false));
@@ -248,27 +173,6 @@ export default function InformesPage() {
 
     return () => { cancelled = true; };
   }, [proyectoId]);
-
-  useEffect(() => {
-    if (!resultadosKey) return;
-
-    let cancelled = false;
-    const [pid, aid] = resultadosKey.split(':');
-
-    void informesService
-      .obtenerResultados(pid, aid)
-      .then((data) => {
-        if (!cancelled) setResultados(data);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(getErrorMessage(e));
-      })
-      .finally(() => {
-        if (!cancelled) setResultadosListosKey(resultadosKey);
-      });
-
-    return () => { cancelled = true; };
-  }, [resultadosKey]);
 
   /* ── Handlers ───────────────────────────────────────────────────────── */
 
@@ -349,32 +253,14 @@ export default function InformesPage() {
     }
   };
 
-  const copiarResultados = async () => {
-    if (!resultadosVisibles || resultadosVisibles.filas.length === 0) return;
-    try {
-      await navigator.clipboard.writeText(resultadosATsv(resultadosVisibles));
-      setCopiadoOk(true);
-      setTimeout(() => setCopiadoOk(false), 2000);
-    } catch (e) {
-      setError(getErrorMessage(e));
-    }
-  };
-
-  const exportarFichasExcel = (scope: 'proyecto' | 'todos') => {
-    const base = `${getApiUrl()}/monitoreo/fichas/export`;
-    const url =
-      scope === 'proyecto' && proyectoId
-        ? `${base}?proyecto_id=${encodeURIComponent(proyectoId)}`
-        : base;
-    window.open(url, '_blank');
-  };
-
   /* ═══════════════════════════════════════════════════════════════════════
      RENDER
      ═══════════════════════════════════════════════════════════════════════ */
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <CampoInformesTabs proyectoId={proyectoId} />
+      <div className="flex flex-col gap-6">
       {/* Header */}
       <div>
         <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
@@ -415,11 +301,7 @@ export default function InformesPage() {
         <div className="relative">
           <select
             value={proyectoId}
-            onChange={(e) => {
-              setProyectoId(e.target.value);
-              setResultadosAgenteId('');
-              setResultadosListosKey(null);
-            }}
+            onChange={(e) => setProyectoId(e.target.value)}
             disabled={loadingProyectos}
             className="appearance-none pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[13px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 min-w-[280px]"
           >
@@ -446,156 +328,64 @@ export default function InformesPage() {
 
       </div>
 
-      {/* Resultados consolidados (HU-13) */}
-      <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <IconTable size={18} className="text-[#185FA5] dark:text-[#5a9fd4]" />
-              <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc]">
-                Resultados — tabla para informe técnico
-              </p>
-            </div>
-            <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] mt-1 max-w-2xl">
-              Vista por agente (área → fecha). Excel exporta todas las fichas del proyecto (todos los agentes).
-              Word y copiar tabla usan el agente seleccionado.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="relative">
-              <select
-                value={resultadosAgenteIdEfectivo}
-                onChange={(e) => setResultadosAgenteId(e.target.value)}
-                disabled={loading || agentesConFichas.length === 0}
-                className="appearance-none pl-3 pr-9 py-2 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11.5px] text-gray-700 dark:text-[#8ab4cc] min-w-[200px]"
-              >
-                {agentesConFichas.map((a) => (
-                    <option key={a.agente.id} value={a.agente.id}>
-                      {a.agente.nombre}
-                    </option>
-                  ))}
-              </select>
-              <IconChevronDown
-                size={12}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+      {/* Programación de evaluaciones por agente ocupacional — desplegable */}
+      {proyectoId && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setProgramacionAbierto((v) => !v)}
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+          >
+            <IconChevronRight size={14} className={`transition-transform ${programacionAbierto ? 'rotate-90' : ''}`} />
+            {programacionAbierto ? 'Ocultar' : 'Ver'} programar evaluaciones por agente ocupacional
+          </button>
+
+          {programacionAbierto && (
+            <div className="mt-3">
+              <ProgramacionEvaluaciones
+                key={proyectoId}
+                proyectoId={proyectoId}
+                onGuardado={() => setAvanceRefreshKey((k) => k + 1)}
               />
             </div>
-            <button
-              type="button"
-              onClick={() => void copiarResultados()}
-              disabled={!resultadosVisibles?.filas.length || loadingResultados}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11.5px] font-medium text-gray-700 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
-            >
-              <IconCopy size={14} />
-              {copiadoOk ? 'Copiado' : 'Copiar tabla'}
-            </button>
-            <button
-              type="button"
-              onClick={() => exportarFichasExcel('proyecto')}
-              disabled={!proyectoId || loadingProyectos}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-500/40 bg-white dark:bg-[#0e1c2f] text-[11.5px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
-              title="Excel con todas las fichas del proyecto (todos los agentes)"
-            >
-              <IconDownload size={14} />
-              Excel proyecto
-            </button>
-            <button
-              type="button"
-              onClick={() => exportarFichasExcel('todos')}
-              disabled={loadingProyectos}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-500/40 bg-white dark:bg-[#0e1c2f] text-[11.5px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50"
-              title="Excel con fichas de todos los proyectos"
-            >
-              <IconDownload size={14} />
-              Excel todos
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                resultadosAgenteIdEfectivo &&
-                informesService.exportarResultadosWord(proyectoId, resultadosAgenteIdEfectivo)
-              }
-              disabled={!resultadosAgenteIdEfectivo || loadingResultados}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#185FA5] text-[11.5px] font-medium text-white hover:bg-[#134a82] transition-colors disabled:opacity-50"
-            >
-              <IconFileTypeDoc size={14} />
-              Word
-            </button>
-          </div>
+          )}
         </div>
+      )}
 
-        {loadingResultados && (
-          <div className="flex items-center gap-2 py-8 justify-center text-gray-400 dark:text-[#5b7a8e] text-[12px]">
-            <IconLoader2 size={16} className="animate-spin" />
-            Cargando resultados...
-          </div>
-        )}
+      {/* Dashboard de avance de evaluaciones ocupacionales — desplegable */}
+      {proyectoId && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setAvanceAbierto((v) => !v)}
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+          >
+            <IconChevronRight size={14} className={`transition-transform ${avanceAbierto ? 'rotate-90' : ''}`} />
+            {avanceAbierto ? 'Ocultar' : 'Ver'} avance de evaluaciones ocupacionales
+          </button>
 
-        {!loadingResultados && resultadosVisibles && resultadosVisibles.filas.length === 0 && (
-          <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] py-4 text-center">
-            No hay fichas de monitoreo para este agente en el proyecto seleccionado.
-          </p>
-        )}
-
-        {!loadingResultados && resultadosVisibles && resultadosVisibles.filas.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f]">
-            <table className="w-full text-[10.5px] border-collapse min-w-[900px]">
-              <thead>
-                <tr className="bg-[#0B2341] text-white">
-                  {['N°', 'Fecha', 'Área', 'Puesto', 'Fuente exposición', 'Evaluado', 'Mín', 'Máx', 'Pico', 'TWA', 'Un.', 'Lím.', 'Supera'].map(
-                    (h) => (
-                      <th key={h} className="px-2 py-2.5 font-semibold text-center whitespace-nowrap">
-                        {h}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {resultadosVisibles.filas.map((f) => (
-                  <tr
-                    key={f.id}
-                    className={`border-t border-gray-100 dark:border-white/[0.05] ${
-                      f.superaLimite
-                        ? 'bg-red-50/80 dark:bg-red-950/20'
-                        : f.numero % 2 === 0
-                          ? 'bg-gray-50/50 dark:bg-[#0a1828]/50'
-                          : ''
-                    }`}
-                  >
-                    <td className="px-2 py-2 text-center font-medium">{f.numero}</td>
-                    <td className="px-2 py-2 text-center whitespace-nowrap">{fmtFechaCorta(f.fechaCampo)}</td>
-                    <td className="px-2 py-2">{f.areaEvaluado ?? '—'}</td>
-                    <td className="px-2 py-2">{f.puestoEvaluado ?? '—'}</td>
-                    <td className="px-2 py-2 max-w-[200px]">{f.fuenteExposicion}</td>
-                    <td className="px-2 py-2">{f.nombreEvaluado ?? '—'}</td>
-                    <td className="px-2 py-2 text-center">{f.valorMin ?? '—'}</td>
-                    <td className="px-2 py-2 text-center">{f.valorMax ?? '—'}</td>
-                    <td className="px-2 py-2 text-center">{f.valorPico ?? '—'}</td>
-                    <td className="px-2 py-2 text-center">{f.valorTwa ?? '—'}</td>
-                    <td className="px-2 py-2 text-center">{f.unidad}</td>
-                    <td className="px-2 py-2 text-center">{f.limitePermisible ?? '—'}</td>
-                    <td
-                      className={`px-2 py-2 text-center font-semibold ${
-                        f.superaLimite ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'
-                      }`}
-                    >
-                      {f.superaLimite ? 'Sí' : 'No'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="px-3 py-2 border-t border-gray-100 dark:border-white/[0.05] text-[10px] text-gray-500 dark:text-[#5b7a8e] flex flex-wrap gap-x-4 gap-y-1">
-              <span>
-                <strong>{resultadosVisibles.totalFichas}</strong> evaluaciones
-              </span>
-              {resultadosVisibles.fichasSuperaLimite > 0 && (
-                <span className="text-red-600 dark:text-red-400">
-                  <strong>{resultadosVisibles.fichasSuperaLimite}</strong> superan el límite
-                </span>
-              )}
+          {avanceAbierto && (
+            <div className="mt-3">
+              <DashboardAvance proyectoId={proyectoId} key={`${proyectoId}-${avanceRefreshKey}`} />
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Uso del sistema por proyecto — adopción real de la plataforma — desplegable */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setUsoSistemaAbierto((v) => !v)}
+          className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+        >
+          <IconChevronRight size={14} className={`transition-transform ${usoSistemaAbierto ? 'rotate-90' : ''}`} />
+          {usoSistemaAbierto ? 'Ocultar' : 'Ver'} uso del sistema por proyecto
+        </button>
+
+        {usoSistemaAbierto && (
+          <div className="mt-3">
+            <UsoSistemaPorProyecto />
           </div>
         )}
       </div>
@@ -661,27 +451,6 @@ export default function InformesPage() {
 
                 {/* Acciones */}
                 <div className="flex flex-wrap gap-2">
-                  {cfg.canPreview && (
-                    <button
-                      type="button"
-                      onClick={() => void handlePrevisualizar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
-                    >
-                      {previsualizando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconEye size={12} />
-                      )}
-                      Previsualizar
-                    </button>
-                  )}
-                  {item.informe && item.informe.estado !== 'aprobado' && (
-                    <span className="text-[10px] text-gray-400 dark:text-[#5b7a8e] w-full">
-                      Descargar y previsualizar usan datos actuales (gráficas tras carga de data).
-                    </span>
-                  )}
-
                   {cfg.canGenerate && (
                     <button
                       onClick={() => handleGenerar(item.agente.id)}
@@ -697,35 +466,30 @@ export default function InformesPage() {
                     </button>
                   )}
 
-                  {cfg.canDownload && (
-                    <button
-                      onClick={() => handleDescargar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[11px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
-                    >
-                      {descargando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconDownload size={12} />
-                      )}
-                      Descargar
-                    </button>
-                  )}
-
-                  {cfg.canApprove && (
-                    <button
-                      onClick={() => handleAprobar(item.agente.id)}
-                      disabled={isBusy}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 text-white text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-50"
-                    >
-                      {aprobando[item.agente.id] ? (
-                        <IconLoader2 size={12} className="animate-spin" />
-                      ) : (
-                        <IconCheck size={12} />
-                      )}
-                      Aprobar
-                    </button>
-                  )}
+                  {cfg.canApprove && (() => {
+                    const fichasCampo = item.fichasCampo ?? [];
+                    const todasFichasAprobadas =
+                      fichasCampo.length === 0 || fichasCampo.every((f) => f.estadoFicha === 'aprobada');
+                    return (
+                      <button
+                        onClick={() => handleAprobar(item.agente.id)}
+                        disabled={isBusy || !todasFichasAprobadas}
+                        title={
+                          todasFichasAprobadas
+                            ? undefined
+                            : 'Todas las fichas de campo deben estar aprobadas antes de aprobar el informe'
+                        }
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 text-white text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                      >
+                        {aprobando[item.agente.id] ? (
+                          <IconLoader2 size={12} className="animate-spin" />
+                        ) : (
+                          <IconCheck size={12} />
+                        )}
+                        Aprobar
+                      </button>
+                    );
+                  })()}
 
                   {item.soportaFichaCampo && (
                     <button
@@ -769,41 +533,10 @@ export default function InformesPage() {
                           : 'Sin fichas de campo generadas. Cree el reporte en Campo → Dosimetría → Guardar y generar.'}
                       </p>
                     ) : (
-                      item.fichasCampo!.map((f) => (
-                        <a
-                          key={f.id}
-                          href={urlFichaCampoPdf(f.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] hover:border-[#0B2341] hover:bg-[#0B2341]/5 dark:hover:bg-[#1a3a5c]/40 transition-colors group"
-                        >
-                          <span className="min-w-0 truncate">
-                            <span className="font-semibold text-[#0B2341] dark:text-white">
-                              {f.nombreEvaluado ??
-                                f.puntoMonitoreo ??
-                                (item.plantillaFichaCampo === 'sonometria' ||
-                                item.plantillaFichaCampo === 'iluminacion'
-                                  ? 'Área sin nombre'
-                                  : 'Sin nombre')}
-                            </span>
-                            {f.dniEvaluado ? (
-                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
-                            ) : null}
-                            {f.codigoCadena ? (
-                              <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
-                            ) : null}
-                          </span>
-                          <span className="flex items-center gap-2 shrink-0">
-                            <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
-                              {fmtFechaHora(f.createdAt)}
-                            </span>
-                            <span className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] group-hover:underline whitespace-nowrap underline">
-                              Abrir PDF
-                              <IconExternalLink size={11} />
-                            </span>
-                          </span>
-                        </a>
-                      ))
+                      <FichasCampoListado
+                        fichasCampo={item.fichasCampo!}
+                        plantillaFichaCampo={item.plantillaFichaCampo}
+                      />
                     )}
                   </div>
                 )}
@@ -820,6 +553,7 @@ export default function InformesPage() {
           <p className="text-[13px]">No hay agentes configurados</p>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

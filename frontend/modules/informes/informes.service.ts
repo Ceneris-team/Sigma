@@ -7,6 +7,9 @@ import type {
   InformeItem,
   InformeVersion,
   ResultadosResponse,
+  AvanceResponse,
+  ProgramadosResponse,
+  UsoProyecto,
 } from './informes.types';
 
 function toError(err: unknown): Error {
@@ -141,5 +144,63 @@ export const informesService = {
   exportarResultadosWord: (proyectoId: string, agenteId: string): void => {
     const url = `${getApiUrl()}/informes/proyecto/${proyectoId}/agente/${agenteId}/resultados/export/word`;
     window.open(url, '_blank');
+  },
+
+  /* ── Programación de evaluaciones (Programado) ────────────────────── */
+  listarProgramados: async (proyectoId: string): Promise<ProgramadosResponse> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}/programados`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  guardarProgramados: async (
+    proyectoId: string,
+    items: { agenteId: string; cantidadProgramada: number }[],
+  ): Promise<ProgramadosResponse> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}/programados`, {
+        method: 'PATCH',
+        body: { items },
+      });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Uso del sistema por proyecto (adopción) ──────────────────────── */
+  obtenerUsoPorProyecto: async (): Promise<UsoProyecto[]> => {
+    try {
+      return await apiFetch('/informes/uso-por-proyecto');
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  /* ── Dashboard de avance de evaluaciones ocupacionales ────────────── */
+  obtenerAvance: async (proyectoId: string): Promise<AvanceResponse> => {
+    try {
+      return await apiFetch(`/informes/proyecto/${proyectoId}/avance`);
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  exportarAvanceExcel: async (proyectoId: string, fileName: string): Promise<void> => {
+    try {
+      const res = await fetch(`${getApiUrl()}/informes/proyecto/${proyectoId}/avance/export`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, data?.message ?? 'Error del servidor');
+      }
+      const blob = await res.blob();
+      descargarBlob(blob, fileName);
+    } catch (e) {
+      throw toError(e);
+    }
   },
 };
