@@ -721,7 +721,7 @@ function CampoPageContent() {
     <div className="max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Monitoreo</h1>
+        <h1 className="text-xl font-bold text-gray-800 dark:text-white">Registro de Fichas</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/campo/firmas-pendientes"
@@ -730,10 +730,10 @@ function CampoPageContent() {
             Firmas pendientes
           </Link>
           <Link
-            href="/campo/carga-data"
+            href="/informes"
             className="text-xs font-medium px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50 dark:border-cyan-700/50 dark:text-cyan-300 dark:bg-cyan-900/20 hover:bg-blue-100 dark:hover:bg-cyan-900/30"
           >
-            Cargar data de equipo
+            Reportes de fichas
           </Link>
           {mounted ? (
             <span className={`text-xs font-medium px-3 py-1 rounded-full ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>
