@@ -249,12 +249,12 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Avance por agente</p>
-            <div className="h-64">
+            <div style={{ height: Math.max(256, agentesProgramados.length * 34) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={agentesProgramados} layout="vertical" margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                   <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="agenteNombre" tick={{ fontSize: 9 }} width={110} />
+                  <YAxis type="category" dataKey="agenteNombre" tick={{ fontSize: 9 }} width={110} interval={0} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 10 }} />
                   <Bar dataKey="programado" name="Programado" fill="#94a3b8" radius={[0, 4, 4, 0]} />
@@ -267,12 +267,12 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
 
           <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Cumplimiento %</p>
-            <div className="h-64">
+            <div style={{ height: Math.max(256, cumplimientoOrdenado.length * 34) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={cumplimientoOrdenado} layout="vertical" margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                   <XAxis type="number" tick={{ fontSize: 10 }} unit="%" />
-                  <YAxis type="category" dataKey="nombre" tick={{ fontSize: 9 }} width={110} />
+                  <YAxis type="category" dataKey="nombre" tick={{ fontSize: 9 }} width={110} interval={0} />
                   <Tooltip formatter={(v) => `${v}%`} />
                   <Bar dataKey="porcentaje" radius={[0, 4, 4, 0]}>
                     {cumplimientoOrdenado.map((c, i) => (
