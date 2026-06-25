@@ -644,6 +644,30 @@ function SonometriaForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
+        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
+            Cargar datos de equipo (CSV / XLSX del sonómetro)
+          </label>
+          <input
+            type="file"
+            accept=".csv,.txt,.xlsx,.xls"
+            disabled={cargandoArchivoSonometria}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void cargarDatosEquipoSonometria(file);
+              e.target.value = '';
+            }}
+            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
+          />
+          {cargandoArchivoSonometria && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+          {archivoSonometriaNombre && !errorArchivoSonometria && (
+            <p className="text-[10px] text-green-600">
+              ✓ Datos cargados desde {archivoSonometriaNombre}. Leq, L máx, L mín, L pico, DOSIS,
+              TWA(12) y horario se completaron automáticamente; puede ajustarlos si lo necesita.
+            </p>
+          )}
+          {errorArchivoSonometria && <p className="text-[10px] text-red-600">{errorArchivoSonometria}</p>}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Tasa de cambio (dB)</label>
@@ -711,30 +735,6 @@ function SonometriaForm() {
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados</h2>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
-          <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-            Cargar datos de equipo (CSV / XLSX del sonómetro)
-          </label>
-          <input
-            type="file"
-            accept=".csv,.txt,.xlsx,.xls"
-            disabled={cargandoArchivoSonometria}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void cargarDatosEquipoSonometria(file);
-              e.target.value = '';
-            }}
-            className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
-          />
-          {cargandoArchivoSonometria && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
-          {archivoSonometriaNombre && !errorArchivoSonometria && (
-            <p className="text-[10px] text-green-600">
-              ✓ Datos cargados desde {archivoSonometriaNombre}. Leq, L máx, L mín, L pico, DOSIS,
-              TWA(12) y horario se completaron automáticamente; puede ajustarlos si lo necesita.
-            </p>
-          )}
-          {errorArchivoSonometria && <p className="text-[10px] text-red-600">{errorArchivoSonometria}</p>}
-        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Pre-calibración dB(A)</label>

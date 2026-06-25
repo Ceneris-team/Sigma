@@ -1,7 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {
+  Area,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { apiFetch, ApiError } from '@/lib/api';
+import type { PuntoSerieTemporal, PuntoEstadistica, PercentilLn } from '../sonometria-xlsx.parser';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -360,6 +375,8 @@ export function RevisionFichaModal({
               )}
             </section>
 
+            {esAgenteSonometria(data.ficha.agenteNombre) && <GraficoSonometria ficha={data.ficha} />}
+
             <section className="mb-5">
               <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Firmas</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -501,6 +518,152 @@ function Campo({ label, valor }: { label: string; valor: string | null }) {
       <p className="text-[10px] text-gray-400">{label}</p>
       <p className="text-gray-800 dark:text-gray-200">{valor ?? '—'}</p>
     </div>
+  );
+}
+
+function esAgenteSonometria(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().includes('sonometr');
+}
+
+/** Reconstruye los gráficos de sonometría (serie temporal, percentiles Ln,
+ *  resumen vs. límite y distribución) a partir de los datos guardados con la
+ *  ficha, para mostrarlos también en la revisión de aprobar/observar/anular. */
+function GraficoSonometria({ ficha }: { ficha: FichaDetalle }) {
+  const datos = ficha.datosAgente ?? {};
+  const serieTemporal = Array.isArray(datos['serieTemporal'])
+    ? (datos['serieTemporal'] as PuntoSerieTemporal[])
+    : [];
+  const estadisticas = Array.isArray(datos['estadisticas'])
+    ? (datos['estadisticas'] as PuntoEstadistica[])
+    : [];
+  const percentiles = Array.isArray(datos['percentiles']) ? (datos['percentiles'] as PercentilLn[]) : [];
+
+  const curvaDistribucion =
+    estadisticas.length > 0
+      ? [...estadisticas].sort((a, b) => a.nivel - b.nivel).map((s) => ({ nivel: s.nivel, frecuencia: s.conteo }))
+      : [];
+
+  const modaNivel =
+    estadisticas.length > 0
+      ? estadisticas.find((e) => e.conteo === Math.max(...estadisticas.map((x) => x.conteo)))?.nivel ?? null
+      : null;
+
+  const barrasResumen = [
+    ficha.valorMin ? { nombre: 'Mín', valor: Number(ficha.valorMin) } : null,
+    ficha.valorMax ? { nombre: 'Máx', valor: Number(ficha.valorMax) } : null,
+    ficha.valorPico ? { nombre: 'Pico', valor: Number(ficha.valorPico) } : null,
+    ficha.valorTwa ? { nombre: 'TWA', valor: Number(ficha.valorTwa) } : null,
+  ].filter((i): i is { nombre: string; valor: number } => i !== null && Number.isFinite(i.valor));
+
+  if (serieTemporal.length === 0 && percentiles.length === 0 && barrasResumen.length === 0 && curvaDistribucion.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="mb-5">
+      <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Análisis gráfico</h3>
+      <div className="space-y-5">
+        {percentiles.length > 0 && (
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">Perfil estadístico Ln</p>
+            <div className="h-56 bg-[#0e1c2f] rounded-lg p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={percentiles}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e2d40" />
+                  <XAxis dataKey="percentil" tick={{ fontSize: 10, fill: '#94a3b8' }} stroke="#1e2d40" />
+                  <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" dB(A)" width={60} stroke="#1e2d40" />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', borderRadius: 6, fontSize: 11 }}
+                    labelStyle={{ color: '#94a3b8' }}
+                    formatter={(v) => [`${v} dB(A)`, 'Nivel']}
+                    labelFormatter={(p) => `L${p} (excedido ${p}% del tiempo)`}
+                  />
+                  <Line type="monotone" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={percentiles.length <= 10} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {serieTemporal.length > 0 && (
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">Evolución temporal</p>
+            <div className="h-56 bg-[#0e1c2f] rounded-lg p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieTemporal}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e2d40" />
+                  <XAxis dataKey="minuto" tick={{ fontSize: 10, fill: '#94a3b8' }} stroke="#1e2d40" />
+                  <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" dB(A)" width={60} stroke="#1e2d40" />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', borderRadius: 6, fontSize: 11 }}
+                    labelStyle={{ color: '#94a3b8' }}
+                    formatter={(v) => [`${v} dB(A)`, 'Nivel']}
+                    labelFormatter={(m) => `Minuto ${m}`}
+                  />
+                  <Line type="monotone" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {barrasResumen.length > 0 && (
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
+              Resumen vs. límite permisible
+            </p>
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barrasResumen}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} width={50} />
+                  <Tooltip formatter={(v) => `${v} dB(A)`} />
+                  <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {curvaDistribucion.length > 0 && (
+          <div>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">Distribución de valores</p>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={curvaDistribucion}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="nivel" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} width={50} />
+                  <Tooltip
+                    formatter={(v) => [`${v} eventos`, 'Frecuencia']}
+                    labelFormatter={(n) => `${Number(n).toFixed(1)} dB(A)`}
+                    contentStyle={{ backgroundColor: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 11 }}
+                  />
+                  <Area type="monotone" dataKey="frecuencia" fill="#22d3ee" stroke="#06b6d4" strokeWidth={2} isAnimationActive={false} />
+                  {ficha.valorTwa && (
+                    <ReferenceLine
+                      x={Number(ficha.valorTwa)}
+                      stroke="#ef4444"
+                      strokeWidth={2}
+                      label={{ value: `TWA ${ficha.valorTwa}`, position: 'top', fill: '#ef4444', fontSize: 10 }}
+                    />
+                  )}
+                  {modaNivel !== null && (
+                    <ReferenceLine
+                      x={modaNivel}
+                      stroke="#3b82f6"
+                      strokeWidth={2}
+                      label={{ value: `Moda ${modaNivel.toFixed(1)}`, position: 'top', fill: '#3b82f6', fontSize: 10 }}
+                    />
+                  )}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
