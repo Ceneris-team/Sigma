@@ -2245,11 +2245,14 @@ export class MonitoreoService {
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
         .where(eq(fichasMonitoreo.id, fichaId));
-      try {
-        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
-      } catch {
-        /* PDF opcional si no hay cadena (p. ej. sílice) */
-      }
+    }
+
+    // Regenera el PDF de la ficha con las firmas guardadas hasta el momento (completas
+    // o parciales), para que "Generar"/"Guardar firmas" siempre refleje el estado real.
+    try {
+      await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+    } catch {
+      /* PDF opcional si no hay cadena (p. ej. sílice) */
     }
 
     return this.listarFirmasFicha(fichaId);
