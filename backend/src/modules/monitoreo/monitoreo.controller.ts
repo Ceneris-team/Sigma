@@ -752,8 +752,12 @@ export class MonitoreoController {
 
   @Post('fichas/:id/firmas')
   @HttpCode(HttpStatus.OK)
-  guardarFirmas(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GuardarFirmasDto) {
-    return this.monitoreoService.guardarFirmas(id, dto);
+  guardarFirmas(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GuardarFirmasDto,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.guardarFirmas(id, dto, req.user?.sub ?? null);
   }
 
   @Post('fichas/:id/firmas/pendiente')

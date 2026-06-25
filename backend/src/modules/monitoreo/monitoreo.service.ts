@@ -1688,11 +1688,8 @@ export class MonitoreoService {
       return 'pendiente' as const;
     }
 
-    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
-      plantilla,
-      this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
-    );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(plantilla, sinColaborador);
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
@@ -1705,15 +1702,19 @@ export class MonitoreoService {
       (clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma.firmaImagenUrl);
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
-    let completo: boolean;
-    if (sinColaborador && requiereMonitorista) completo = capS && capM;
-    else if (sinColaborador) completo = capS;
-    else if (requiereMonitorista) completo = capT && capS && capM;
-    else completo = capT && capS;
+
+    if (requiereMonitorista) {
+      // Basta la firma del monitorista para que la ficha quede "capturada".
+      if (capM) return 'capturada' as const;
+      if (capT || capS) return 'parcial' as const;
+      return 'pendiente' as const;
+    }
+
+    const completo = sinColaborador ? capS : capT && capS;
     if (completo) return 'capturada' as const;
     if (sinColaborador) {
-      if (capS || (requiereMonitorista && capM)) return 'parcial' as const;
-    } else if (capT || capS || (requiereMonitorista && capM)) {
+      if (capS) return 'parcial' as const;
+    } else if (capT || capS) {
       return 'parcial' as const;
     }
     return 'pendiente' as const;
@@ -1731,19 +1732,16 @@ export class MonitoreoService {
       return roles.has('trabajador_evaluado') && roles.has('monitorista') && roles.has('cliente');
     }
 
-    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
-      plantilla,
-      this.colaboradorNoAplicaEnFicha(plantilla, datosAgente),
-    );
     const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(plantilla, sinColaborador);
+    if (requiereMonitorista) {
+      // Basta la firma del monitorista para completar la ficha y habilitarla en Informes.
+      return roles.has('monitorista');
+    }
     // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
     const tieneJefe = roles.has('soma') || roles.has('cliente');
-    if (sinColaborador && requiereMonitorista) {
-      return tieneJefe && roles.has('monitorista');
-    }
     if (sinColaborador) return tieneJefe;
-    const base = roles.has('trabajador_evaluado') && tieneJefe;
-    return requiereMonitorista ? base && roles.has('monitorista') : base;
+    return roles.has('trabajador_evaluado') && tieneJefe;
   }
 
   async listarFirmasFicha(fichaId: string) {
@@ -2107,7 +2105,7 @@ export class MonitoreoService {
     return actualizada;
   }
 
-  async guardarFirmas(fichaId: string, dto: GuardarFirmasDto) {
+  async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {
     const [fichaRow] = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -2116,6 +2114,7 @@ export class MonitoreoService {
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
         agenteNombre: agentesMonitoreo.nombre,
+        cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
@@ -2234,23 +2233,36 @@ export class MonitoreoService {
         and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
       );
 
-    if (
-      this.firmasCompletasParaAgente(
-        capturadas,
-        fichaRow.agenteNombre ?? undefined,
-        datosAgente,
-      )
-    ) {
+    const firmasCompletas = this.firmasCompletasParaAgente(
+      capturadas,
+      fichaRow.agenteNombre ?? undefined,
+      datosAgente,
+    );
+    if (firmasCompletas) {
       await this.db
         .update(fichasMonitoreo)
         .set({ estado: 'completa' })
         .where(eq(fichasMonitoreo.id, fichaId));
     }
 
-    // Regenera el PDF de la ficha con las firmas guardadas hasta el momento (completas
-    // o parciales), para que "Generar"/"Guardar firmas" siempre refleje el estado real.
+    // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
+    // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
+    // se genera automáticamente para que el PDF quede disponible en Informes.
     try {
-      await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      if (firmasCompletas && !fichaRow.cadenaCustodiaId) {
+        const cadena = await this.cadenasCustodiaService.generarDesdeFicha(
+          fichaId,
+          usuarioId ?? '',
+        );
+        await this.db
+          .update(fichasMonitoreo)
+          .set({ cadenaCustodiaId: cadena.id, updatedAt: ahora })
+          .where(eq(fichasMonitoreo.id, fichaId));
+      } else {
+        // Regenera el PDF de la ficha con las firmas guardadas hasta el momento (completas
+        // o parciales), para que "Generar"/"Guardar firmas" siempre refleje el estado real.
+        await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+      }
     } catch {
       /* PDF opcional si no hay cadena (p. ej. sílice) */
     }
