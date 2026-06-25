@@ -136,6 +136,8 @@ export function CapturaFirmasPanel({
     contexto?.ficha.plantillaFichaCampo === 'factores_disergonomicos' &&
     contexto?.ficha.tipoDisergonomico === 'pantallas';
 
+  const esDosimetria = contexto?.ficha.plantillaFichaCampo === 'dosimetria';
+
   const labelRolMonitorista = esDisergonomicoPantallas ? 'Proyectista' : 'Monitorista';
   const labelRolCliente = esDisergonomicoPantallas ? 'Cliente' : 'Jefe SSOMAC / Supervisor';
 
@@ -321,10 +323,10 @@ export function CapturaFirmasPanel({
       )}
 
       {/* Selector de monitorista — visible cuando no está capturada y hay lista.
-          Cuando no hay colaborador (sonometría, iluminación, etc.) se renderiza
-          dentro del cuadrante de Monitorista en vez de aquí, para que las 3
-          tarjetas de firma queden alineadas. */}
-      {!esColaboradorNoAplica && (contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
+          Cuando no hay colaborador (sonometría, iluminación, etc.) o en dosimetría,
+          se renderiza dentro del cuadrante de Monitorista en vez de aquí, para que
+          quede justo arriba de la firma del monitorista. */}
+      {!esColaboradorNoAplica && !esDosimetria && (contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
           {labelRolMonitorista} del proyecto (Reportes de Campo)
           <select
@@ -436,7 +438,7 @@ export function CapturaFirmasPanel({
             </div>
           ) : (
             <>
-              {esColaboradorNoAplica && (contexto.monitoristasProyecto?.length ?? 0) > 0 ? (
+              {(esColaboradorNoAplica || esDosimetria) && (contexto.monitoristasProyecto?.length ?? 0) > 0 ? (
                 <select
                   value={monitoristaPersonalId}
                   onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
