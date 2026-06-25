@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, inArray, isNotNull } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, isNotNull, ne } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -387,6 +387,7 @@ export class InformesService {
                 eq(fichasMonitoreo.agenteId, ag.id),
                 isNotNull(fichasMonitoreo.cadenaCustodiaId),
                 isNotNull(cadenasCustodia.archivoPdfUrl),
+                ne(fichasMonitoreo.estado, 'borrador'),
               ),
             )
             .orderBy(desc(fichasMonitoreo.createdAt));
@@ -418,7 +419,11 @@ export class InformesService {
             })
             .from(fichasMonitoreo)
             .where(
-              and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, ag.id)),
+              and(
+                eq(fichasMonitoreo.proyectoId, proyectoId),
+                eq(fichasMonitoreo.agenteId, ag.id),
+                ne(fichasMonitoreo.estado, 'borrador'),
+              ),
             )
             .orderBy(desc(fichasMonitoreo.createdAt));
         }

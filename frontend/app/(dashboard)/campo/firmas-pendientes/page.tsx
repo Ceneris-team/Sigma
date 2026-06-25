@@ -72,7 +72,7 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
   }
   return (
     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400">
-      Pendiente
+      Firmas pendientes
     </span>
   );
 }
@@ -307,7 +307,7 @@ function SelectorTabsFirmas({
   countPendientesSync: number;
 }) {
   const opciones: { key: TabFirmas; label: string; count: number }[] = [
-    { key: 'por-completar', label: 'Por completar', count: countPorCompletar },
+    { key: 'por-completar', label: 'Firmas pendientes', count: countPorCompletar },
     { key: 'capturadas', label: 'Capturadas', count: countCapturadas },
     { key: 'pendientes-sync', label: 'Pendientes de sincronizar', count: countPendientesSync },
   ];
