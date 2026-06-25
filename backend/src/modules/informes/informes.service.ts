@@ -1235,7 +1235,7 @@ table.resultados th {
           porcentajeCumplimiento: porcentaje,
         };
       })
-      .filter((f) => f.programado > 0 || f.evaluado > 0);
+      .filter((f) => f.programado > 0);
 
     const totalProgramado = filas.reduce((acc, f) => acc + f.programado, 0);
     const totalEvaluado = filas.reduce((acc, f) => acc + f.evaluado, 0);
@@ -1304,19 +1304,19 @@ table.resultados th {
 
   /** Renderiza los 4 gráficos del dashboard de avance como PNG, replicando colores/series del frontend. */
   private async generarGraficosAvancePng(avance: Awaited<ReturnType<InformesService['obtenerAvance']>>) {
-    const agentes = avance.agentes;
-    const cumplimientoOrdenado = [...agentes]
-      .filter((a) => a.programado > 0)
-      .sort((a, b) => a.porcentajeCumplimiento - b.porcentajeCumplimiento);
+    const agentesProgramados = avance.agentes.filter((a) => a.programado > 0);
+    const cumplimientoOrdenado = [...agentesProgramados].sort(
+      (a, b) => a.porcentajeCumplimiento - b.porcentajeCumplimiento,
+    );
 
     const avancePorAgente = await chartCanvas.renderToBuffer({
       type: 'bar',
       data: {
-        labels: agentes.map((a) => a.agenteNombre),
+        labels: agentesProgramados.map((a) => a.agenteNombre),
         datasets: [
-          { label: 'Programado', data: agentes.map((a) => a.programado), backgroundColor: '#94a3b8' },
-          { label: 'Evaluado', data: agentes.map((a) => a.evaluado), backgroundColor: '#10b981' },
-          { label: 'Restante', data: agentes.map((a) => a.restante), backgroundColor: '#a855f7' },
+          { label: 'Programado', data: agentesProgramados.map((a) => a.programado), backgroundColor: '#94a3b8' },
+          { label: 'Evaluado', data: agentesProgramados.map((a) => a.evaluado), backgroundColor: '#10b981' },
+          { label: 'Restante', data: agentesProgramados.map((a) => a.restante), backgroundColor: '#a855f7' },
         ],
       },
       options: {

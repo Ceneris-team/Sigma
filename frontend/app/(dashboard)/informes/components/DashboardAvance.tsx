@@ -25,6 +25,7 @@ import {
 } from '@tabler/icons-react';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AvanceResponse } from '@/modules/informes/informes.types';
+import { CompletadoBadge, CompletadoBanner, CompletadoEstilos } from './CompletadoTablero';
 
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
@@ -63,13 +64,16 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
     };
   }, [proyectoId]);
 
-  const cumplimientoOrdenado = useMemo(() => {
+  const agentesProgramados = useMemo(() => {
     if (!data) return [];
-    return [...data.agentes]
-      .filter((a) => a.programado > 0)
+    return data.agentes.filter((a) => a.programado > 0);
+  }, [data]);
+
+  const cumplimientoOrdenado = useMemo(() => {
+    return [...agentesProgramados]
       .sort((a, b) => b.porcentajeCumplimiento - a.porcentajeCumplimiento)
       .map((a) => ({ nombre: a.agenteNombre, porcentaje: a.porcentajeCumplimiento }));
-  }, [data]);
+  }, [agentesProgramados]);
 
   const distribucion = useMemo(() => {
     if (!data) return [];
@@ -113,9 +117,11 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
 
   const { totales } = data;
   const pctColor = colorPorPorcentaje(totales.porcentajeAvanceGeneral);
+  const avanceCompleto = totales.porcentajeAvanceGeneral === 100;
 
   return (
     <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4 space-y-5">
+      <CompletadoEstilos />
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -138,6 +144,8 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
           Exportar Resumen Ejecutivo
         </button>
       </div>
+
+      <CompletadoBanner show={avanceCompleto} />
 
       {/* Tabla resumen */}
       <div className="overflow-x-auto rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f]">
@@ -191,13 +199,17 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
         <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-[11.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">Porcentaje de avance general</p>
-            <span className="text-[13px] font-bold" style={{ color: pctColor }}>
-              {totales.porcentajeAvanceGeneral}%
-            </span>
+            {avanceCompleto ? (
+              <CompletadoBadge show={avanceCompleto} />
+            ) : (
+              <span className="text-[13px] font-bold" style={{ color: pctColor }}>
+                {totales.porcentajeAvanceGeneral}%
+              </span>
+            )}
           </div>
           <div className="h-2.5 rounded-full bg-gray-100 dark:bg-white/[0.06] overflow-hidden">
             <div
-              className="h-full rounded-full transition-all"
+              className={`h-full rounded-full transition-all ${avanceCompleto ? 'completado-barra--especial' : ''}`}
               style={{ width: `${Math.min(100, totales.porcentajeAvanceGeneral)}%`, backgroundColor: pctColor }}
             />
           </div>
@@ -208,14 +220,25 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             { label: 'Programado', valor: totales.programado, color: 'text-gray-700 dark:text-[#8ab4cc]' },
             { label: 'Evaluado', valor: totales.evaluado, color: 'text-emerald-700 dark:text-emerald-400' },
             { label: 'Pendiente', valor: totales.restante, color: 'text-purple-700 dark:text-purple-400' },
-            { label: '% Avance', valor: `${totales.porcentajeAvanceGeneral}%`, color: 'text-[#185FA5] dark:text-[#5a9fd4]' },
+            {
+              label: '% Avance',
+              valor: `${totales.porcentajeAvanceGeneral}%`,
+              color: 'text-[#185FA5] dark:text-[#5a9fd4]',
+              esAvance: true,
+            },
           ].map((k) => (
             <div
               key={k.label}
               className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3 text-center"
             >
               <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e]">{k.label}</p>
-              <p className={`text-[15px] font-bold mt-0.5 ${k.color}`}>{k.valor}</p>
+              {k.esAvance && avanceCompleto ? (
+                <div className="mt-1 flex justify-center">
+                  <CompletadoBadge show={avanceCompleto} />
+                </div>
+              ) : (
+                <p className={`text-[15px] font-bold mt-0.5 ${k.color}`}>{k.valor}</p>
+              )}
             </div>
           ))}
         </div>
@@ -228,7 +251,7 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Avance por agente</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.agentes} layout="vertical" margin={{ left: 10 }}>
+                <BarChart data={agentesProgramados} layout="vertical" margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                   <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
                   <YAxis type="category" dataKey="agenteNombre" tick={{ fontSize: 9 }} width={110} />

@@ -54,7 +54,10 @@ function getStatusConfig(item: AgenteConFichas) {
     };
   }
 
-  if (item.informe.estado === 'aprobado') {
+  const fichasCampo = item.fichasCampo ?? [];
+  const todasFichasAprobadas = fichasCampo.length === 0 || fichasCampo.every((f) => f.aprobadaInforme);
+
+  if (item.informe.estado === 'aprobado' && todasFichasAprobadas) {
     return {
       label: 'Aprobado',
       dotColor: 'bg-emerald-500',
