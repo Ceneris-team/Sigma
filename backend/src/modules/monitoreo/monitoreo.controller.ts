@@ -565,6 +565,16 @@ export class MonitoreoController {
     return this.monitoreoService.aprobarFicha(id, req.user?.sub ?? null);
   }
 
+  @Patch('fichas/:id/aprobar-informe')
+  aprobarFichaEnInforme(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    return this.monitoreoService.aprobarFichaEnInforme(id, req.user?.sub ?? null);
+  }
+
+  @Patch('fichas/:id/quitar-aprobado-informe')
+  quitarAprobacionFichaEnInforme(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.quitarAprobacionFichaEnInforme(id);
+  }
+
   @Patch('fichas/:id/observar')
   observarFicha(
     @Param('id', ParseUUIDPipe) id: string,

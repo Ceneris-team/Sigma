@@ -1997,6 +1997,38 @@ export class MonitoreoService {
     return { ok: true };
   }
 
+  /** Aprobación de una ficha dentro de un Informe (independiente por ficha, no es un
+   *  aprobado global del informe). No usa `estado` ni el historial de revisión QA/firmas:
+   *  es un flag propio para que el Tablero de Avance cuente solo lo explícitamente aprobado aquí. */
+  async aprobarFichaEnInforme(fichaId: string, usuarioId: string | null = null) {
+    await this.assertFichaExiste(fichaId);
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({
+        aprobadaInforme: true,
+        aprobadaInformePor: usuarioId,
+        aprobadaInformeEn: new Date().toISOString(),
+      })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+    return actualizada;
+  }
+
+  /** Revierte la aprobación en informe de una ficha (vuelve a "sin aprobar"). */
+  async quitarAprobacionFichaEnInforme(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    const [actualizada] = await this.db
+      .update(fichasMonitoreo)
+      .set({
+        aprobadaInforme: false,
+        aprobadaInformePor: null,
+        aprobadaInformeEn: null,
+      })
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .returning();
+    return actualizada;
+  }
+
   /** Aprobación de una ficha ya completa/sincronizada por parte del monitorista. */
   async aprobarFicha(fichaId: string, usuarioId: string | null = null) {
     if (!puedeAprobar(usuarioId)) {

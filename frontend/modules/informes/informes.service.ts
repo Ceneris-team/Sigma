@@ -105,6 +105,23 @@ export const informesService = {
     }
   },
 
+  /* ── Aprobación de ficha dentro de Informes (independiente por ficha) ── */
+  aprobarFichaInforme: async (fichaId: string): Promise<void> => {
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar-informe`, { method: 'PATCH' });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
+  quitarAprobacionFichaInforme: async (fichaId: string): Promise<void> => {
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/quitar-aprobado-informe`, { method: 'PATCH' });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
   /* ── Descargar versión PDF ────────────────────────────────────────── */
   descargar: async (versionId: string, fileName: string): Promise<void> => {
     try {

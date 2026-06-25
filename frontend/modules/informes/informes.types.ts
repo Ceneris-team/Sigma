@@ -7,6 +7,8 @@ export interface FichaCampoResumen {
   codigoCadena: string | null;
   createdAt: string;
   estadoFicha: string;
+  /** Aprobación de la ficha dentro de Informes (independiente por ficha, no es el aprobado global del informe). */
+  aprobadaInforme: boolean;
 }
 
 export interface AgenteConFichas {

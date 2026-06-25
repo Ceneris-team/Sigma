@@ -34,6 +34,10 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	pendienteOffline: boolean("pendiente_offline").default(false).notNull(),
 	notasCampo: text("notas_campo"),
 	creadoPor: uuid("creado_por"),
+	/** Aprobación independiente por ficha dentro de Informes (no confundir con `estado`, que es el flujo de revisión QA/firmas). */
+	aprobadaInforme: boolean("aprobada_informe").default(false).notNull(),
+	aprobadaInformePor: uuid("aprobada_informe_por"),
+	aprobadaInformeEn: timestamp("aprobada_informe_en", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -64,6 +68,11 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 		columns: [table.creadoPor],
 		foreignColumns: [usuarios.id],
 		name: "fichas_monitoreo_creado_por_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.aprobadaInformePor],
+		foreignColumns: [usuarios.id],
+		name: "fichas_monitoreo_aprobada_informe_por_fkey"
 	}).onDelete("set null"),
 	check("fichas_monitoreo_check", sql`hora_fin > hora_inicio`),
 ]);

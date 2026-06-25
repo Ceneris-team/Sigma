@@ -2,8 +2,18 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IconExternalLink, IconSearch, IconX, IconChevronUp, IconChevronDown, IconAlertCircle } from '@tabler/icons-react';
+import {
+  IconExternalLink,
+  IconSearch,
+  IconX,
+  IconChevronUp,
+  IconChevronDown,
+  IconAlertCircle,
+  IconCheck,
+  IconLoader2,
+} from '@tabler/icons-react';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
+import { informesService } from '@/modules/informes/informes.service';
 import type { FichaCampoResumen } from '@/modules/informes/informes.types';
 import {
   fmtFechaHora,
@@ -32,9 +42,15 @@ function nombreParaMostrar(
 export function FichasCampoListado({
   fichasCampo,
   plantillaFichaCampo,
+  tieneInforme = false,
+  onCambioAprobacion,
 }: {
   fichasCampo: FichaCampoResumen[];
   plantillaFichaCampo: string | null | undefined;
+  /** La ficha ya fue llevada a un informe (controla si se muestra el botón "Aprobar"). */
+  tieneInforme?: boolean;
+  /** Se llama tras aprobar/quitar aprobado para refrescar el listado y el tablero de avance. */
+  onCambioAprobacion?: () => void;
 }) {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState('');
@@ -47,6 +63,67 @@ export function FichasCampoListado({
     direccion: 'desc',
   });
   const [fichaParaRevisar, setFichaParaRevisar] = useState<{ id: string; nombre: string } | null>(null);
+  const [aprobandoInforme, setAprobandoInforme] = useState<Record<string, boolean>>({});
+  const [errorAprobacion, setErrorAprobacion] = useState<string | null>(null);
+
+  const handleAprobarInforme = async (fichaId: string) => {
+    setErrorAprobacion(null);
+    setAprobandoInforme((p) => ({ ...p, [fichaId]: true }));
+    try {
+      await informesService.aprobarFichaInforme(fichaId);
+      onCambioAprobacion?.();
+    } catch (e) {
+      setErrorAprobacion(e instanceof Error ? e.message : 'Error al aprobar la ficha');
+    } finally {
+      setAprobandoInforme((p) => ({ ...p, [fichaId]: false }));
+    }
+  };
+
+  const handleQuitarAprobacionInforme = async (fichaId: string) => {
+    setErrorAprobacion(null);
+    setAprobandoInforme((p) => ({ ...p, [fichaId]: true }));
+    try {
+      await informesService.quitarAprobacionFichaInforme(fichaId);
+      onCambioAprobacion?.();
+    } catch (e) {
+      setErrorAprobacion(e instanceof Error ? e.message : 'Error al quitar la aprobación');
+    } finally {
+      setAprobandoInforme((p) => ({ ...p, [fichaId]: false }));
+    }
+  };
+
+  const AccionAprobacion = ({ f }: { f: FichaCampoResumen }) => {
+    if (!tieneInforme) return null;
+    if (aprobandoInforme[f.id]) {
+      return <IconLoader2 size={12} className="animate-spin text-gray-400" />;
+    }
+    if (f.aprobadaInforme) {
+      return (
+        <div className="flex items-center gap-1 flex-wrap justify-center">
+          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 whitespace-nowrap">
+            Aprobado
+          </span>
+          <button
+            type="button"
+            onClick={() => handleQuitarAprobacionInforme(f.id)}
+            className="text-[9px] text-gray-400 dark:text-[#5b7a8e] hover:text-red-600 dark:hover:text-red-400 hover:underline whitespace-nowrap"
+          >
+            Quitar aprobado
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => handleAprobarInforme(f.id)}
+        className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-semibold hover:bg-emerald-700 transition-colors whitespace-nowrap"
+      >
+        <IconCheck size={10} />
+        Aprobar
+      </button>
+    );
+  };
 
   const hayFiltrosActivos =
     busqueda.trim() !== '' || filtroEstado !== 'todos' || fechaDesde !== '' || fechaHasta !== '';
@@ -185,6 +262,10 @@ export function FichasCampoListado({
         ))}
       </div>
 
+      {errorAprobacion && (
+        <p className="text-[10px] text-red-600 dark:text-red-400 px-1">{errorAprobacion}</p>
+      )}
+
       {ordenadas.length === 0 ? (
         <p className="text-[10.5px] text-gray-500 dark:text-[#5b7a8e] py-4 text-center border border-dashed border-gray-200 dark:border-white/10 rounded-md">
           No se encontraron fichas
@@ -195,10 +276,10 @@ export function FichasCampoListado({
           <div className="hidden sm:block rounded-md border border-gray-200 dark:border-white/[0.07] overflow-hidden">
             <table className="w-full text-[10.5px] border-collapse table-fixed">
               <colgroup>
-                <col className="w-[42%]" />
-                <col className="w-[20%]" />
-                <col className="w-[22%]" />
+                <col className="w-[34%]" />
                 <col className="w-[16%]" />
+                <col className="w-[18%]" />
+                <col className={tieneInforme ? 'w-[32%]' : 'w-[16%]'} />
               </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
@@ -258,15 +339,18 @@ export function FichasCampoListado({
                         {fmtFechaHora(f.createdAt)}
                       </td>
                       <td className="px-1.5 py-2 text-center">
-                        <a
-                          href={urlFichaCampoPdf(f.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap"
-                        >
-                          PDF
-                          <IconExternalLink size={10} />
-                        </a>
+                        <div className="flex flex-col items-center gap-1">
+                          <a
+                            href={urlFichaCampoPdf(f.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap"
+                          >
+                            PDF
+                            <IconExternalLink size={10} />
+                          </a>
+                          <AccionAprobacion f={f} />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -327,6 +411,11 @@ export function FichasCampoListado({
                       <IconExternalLink size={11} />
                     </a>
                   </div>
+                  {tieneInforme && (
+                    <div className="flex items-center justify-end">
+                      <AccionAprobacion f={f} />
+                    </div>
+                  )}
                 </div>
               );
             })}

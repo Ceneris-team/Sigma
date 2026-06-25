@@ -54,6 +54,7 @@ const MIGRATION_FILES = [
   '0039_estado_ficha_aprobada.sql', // enum estado_ficha + valor 'aprobada' (revisión del monitorista)
   '0040_evaluaciones_programadas.sql', // tabla de programación de evaluaciones por agente/proyecto (dashboard de avance)
   '0041_historial_ficha.sql', // enum estado_ficha + 'observado'/'anulado' y tabla historial_ficha (revisión simplificada)
+  '0042_ficha_aprobacion_informe.sql', // aprobación por ficha dentro de Informes, independiente del flujo de revisión QA/firmas
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

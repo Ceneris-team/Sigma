@@ -364,6 +364,7 @@ export class InformesService {
           codigoCadena: string | null;
           createdAt: string;
           estadoFicha: string;
+          aprobadaInforme: boolean;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -377,6 +378,7 @@ export class InformesService {
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
+              aprobadaInforme: fichasMonitoreo.aprobadaInforme,
             })
             .from(fichasMonitoreo)
             .where(
@@ -411,6 +413,7 @@ export class InformesService {
               codigoCadena: fichasMonitoreo.codigoCadena,
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
+              aprobadaInforme: fichasMonitoreo.aprobadaInforme,
             })
             .from(fichasMonitoreo)
             .where(
@@ -1179,7 +1182,8 @@ table.resultados th {
 
   /* ── DASHBOARD DE AVANCE DE EVALUACIONES OCUPACIONALES ──────────────── */
   // Alimentado por evaluaciones_programadas (Programado) y fichas_monitoreo
-  // con estado = 'aprobada' (Evaluado). No modifica ninguna lógica existente.
+  // con aprobada_informe = true (Evaluado): aprobación explícita por ficha
+  // desde Informes (independiente del flujo de revisión QA/firmas y de `estado`).
 
   async obtenerAvance(proyectoId: string) {
     const [proy] = await this.db
@@ -1210,7 +1214,7 @@ table.resultados th {
         cantidad: sql<number>`count(*)::int`,
       })
       .from(fichasMonitoreo)
-      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.estado, 'aprobada')))
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.aprobadaInforme, true)))
       .groupBy(fichasMonitoreo.agenteId);
     const evaluadoPorAgente = new Map(evaluadas.map((e) => [e.agenteId, e.cantidad]));
 
@@ -1245,7 +1249,7 @@ table.resultados th {
         cantidad: sql<number>`count(*)::int`,
       })
       .from(fichasMonitoreo)
-      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.estado, 'aprobada')))
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.aprobadaInforme, true)))
       .groupBy(fichasMonitoreo.fechaCampo)
       .orderBy(fichasMonitoreo.fechaCampo);
 

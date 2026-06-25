@@ -469,7 +469,7 @@ export default function InformesPage() {
                   {cfg.canApprove && (() => {
                     const fichasCampo = item.fichasCampo ?? [];
                     const todasFichasAprobadas =
-                      fichasCampo.length === 0 || fichasCampo.every((f) => f.estadoFicha === 'aprobada');
+                      fichasCampo.length === 0 || fichasCampo.every((f) => f.aprobadaInforme);
                     return (
                       <button
                         onClick={() => handleAprobar(item.agente.id)}
@@ -536,6 +536,11 @@ export default function InformesPage() {
                       <FichasCampoListado
                         fichasCampo={item.fichasCampo!}
                         plantillaFichaCampo={item.plantillaFichaCampo}
+                        tieneInforme={!!item.informe}
+                        onCambioAprobacion={() => {
+                          void cargarAgentes(proyectoId);
+                          setAvanceRefreshKey((k) => k + 1);
+                        }}
                       />
                     )}
                   </div>
