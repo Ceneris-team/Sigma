@@ -680,7 +680,10 @@ export class CadenasCustodiaService {
   }
 
   /** Si la firma de monitorista no fue capturada aún en la ficha, usa la firma
-   *  predefinida del monitorista asignado (si existe) para que el PDF no quede vacío. */
+   *  predefinida del monitorista asignado (si existe) para que el PDF no quede vacío.
+   *  Cubre tanto el caso en que ya existe una fila de firma sin imagen, como el caso
+   *  en que aún no existe ninguna fila (el monitorista solo fue seleccionado en el
+   *  desplegable pero nunca se guardó la firma desde el panel de captura). */
   private _aplicarFirmaPredefinidaMonitorista<
     T extends { rol: string; nombre: string | null; firmaImagenUrl: string | null },
   >(firmas: T[], monitoristaNombre: string | null): T[] {
@@ -688,7 +691,15 @@ export class CadenasCustodiaService {
     if (!urlPredefinida) return firmas;
 
     const idx = firmas.findIndex((f) => f.rol === 'monitorista');
-    if (idx === -1) return firmas;
+    if (idx === -1) {
+      const sintetica = {
+        rol: 'monitorista',
+        etiqueta: 'Monitorista',
+        nombre: monitoristaNombre,
+        firmaImagenUrl: urlPredefinida,
+      } as unknown as T;
+      return [...firmas, sintetica];
+    }
     if (firmas[idx].firmaImagenUrl) return firmas;
 
     const copia = [...firmas];
