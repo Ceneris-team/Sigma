@@ -687,10 +687,13 @@ export class CadenasCustodiaService {
   private _aplicarFirmaPredefinidaMonitorista<
     T extends { rol: string; nombre: string | null; firmaImagenUrl: string | null },
   >(firmas: T[], monitoristaNombre: string | null): T[] {
-    const urlPredefinida = this._resolverFirmaPredefinidaMonitorista(monitoristaNombre);
+    const idx = firmas.findIndex((f) => f.rol === 'monitorista');
+    // El nombre real del monitorista que firmó (capturado en ficha_firmas) tiene prioridad
+    // sobre el campo de ficha, que a veces guarda el usuario del sistema (p. ej. "Monitorista Uno").
+    const nombreParaResolver = idx !== -1 ? firmas[idx].nombre ?? monitoristaNombre : monitoristaNombre;
+    const urlPredefinida = this._resolverFirmaPredefinidaMonitorista(nombreParaResolver);
     if (!urlPredefinida) return firmas;
 
-    const idx = firmas.findIndex((f) => f.rol === 'monitorista');
     if (idx === -1) {
       const sintetica = {
         rol: 'monitorista',
