@@ -662,16 +662,28 @@ export class CadenasCustodiaService {
     { archivo: 'Vladimir Puma.jpeg', nombres: 'Vladimir', apellidos: 'Puma' },
   ];
 
+  /** Convierte un nombre en sus palabras normalizadas (sin tildes, mayúsculas,
+   *  comas ni espacios duplicados). Comparar por palabras completas (en vez de
+   *  por substring libre) evita que "Vladimir" empate por accidente con un
+   *  "Vladimir" distinto que no comparte apellido, pero sigue reconociendo a
+   *  la misma persona aunque en personal.apellidos le falte/sobre un segundo
+   *  apellido (p. ej. "Puma" vs "Puma Sandoval"). */
+  private _tokenizarNombrePersona(s: string): string[] {
+    return s
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/,/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
   private _resolverFirmaPredefinidaMonitorista(nombreCompleto: string | null): string | null {
     if (!nombreCompleto) return null;
-    const norm = nombreCompleto.toLowerCase().trim();
+    const tokensReal = new Set(this._tokenizarNombrePersona(nombreCompleto));
     const match = CadenasCustodiaService.MONITORISTAS_PREDEFINIDOS.find((m) => {
-      const variantes = [
-        `${m.nombres} ${m.apellidos}`.toLowerCase(),
-        `${m.apellidos}, ${m.nombres}`.toLowerCase(),
-        `${m.apellidos} ${m.nombres}`.toLowerCase(),
-      ];
-      return variantes.some((v) => norm.includes(v) || v.includes(norm));
+      const tokensPredefinido = this._tokenizarNombrePersona(`${m.nombres} ${m.apellidos}`);
+      return tokensPredefinido.every((t) => tokensReal.has(t));
     });
     if (!match) return null;
     const filePath = join(process.cwd(), 'uploads', 'firmas_monitoristas', match.archivo);
@@ -1321,7 +1333,8 @@ export class CadenasCustodiaService {
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
         (datos['monitorista'] as string | undefined) ??
         null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -1332,6 +1345,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -1516,7 +1531,8 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista:
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -1527,6 +1543,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
     };
@@ -1767,7 +1785,8 @@ export class CadenasCustodiaService {
       medicionesLabor: this._parseZonaMediciones(datos['medicionesLabor']),
       medicionesDescanso: this._parseZonaMediciones(datos['medicionesDescanso']),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -1778,6 +1797,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -1917,7 +1938,8 @@ export class CadenasCustodiaService {
       mediciones: mediciones.slice(0, 6),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -1928,6 +1950,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2068,7 +2092,8 @@ export class CadenasCustodiaService {
       manipulacionCarga,
       mobiliarioHerramientas: mobiliarioHerramientas.slice(0, 4),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2079,6 +2104,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2253,7 +2280,8 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2264,6 +2292,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2378,7 +2408,8 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2389,6 +2420,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2501,7 +2534,8 @@ export class CadenasCustodiaService {
       cambiosPuesto: String(datos['cambiosPuesto'] ?? ''),
       observacionesCuestionario: String(datos['observacionesCuestionario'] ?? ''),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2512,6 +2546,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2662,7 +2698,8 @@ export class CadenasCustodiaService {
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
         (datos['monitorista'] as string | undefined) ??
         null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2673,6 +2710,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2779,7 +2818,8 @@ export class CadenasCustodiaService {
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
         (datos['monitorista'] as string | undefined) ??
         null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2790,6 +2830,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
     };
@@ -2908,7 +2950,8 @@ export class CadenasCustodiaService {
       fuenteExposicion: String(datos['fuenteExposicion'] ?? ficha.puntoMonitoreo ?? '—'),
       medidasControl: String(datos['medidasControl'] ?? ficha.notasCampo ?? '—'),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -2919,6 +2962,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
@@ -3176,7 +3221,8 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -3187,6 +3233,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       serieTemporal: Array.isArray(datos['serieTemporal'])
@@ -3351,7 +3399,8 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -3362,6 +3411,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,
@@ -3524,7 +3575,8 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
-      firmas: firmasRows.map((f) => ({
+      firmas: this._aplicarFirmaPredefinidaMonitorista(
+        firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
           f.rolFirmante === 'trabajador_evaluado'
@@ -3535,6 +3587,8 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
+        (datos['monitorista'] as string | undefined) ?? null,
+      ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: !!archivoOk,

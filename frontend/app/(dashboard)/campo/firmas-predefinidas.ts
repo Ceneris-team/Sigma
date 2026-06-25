@@ -6,17 +6,29 @@ export const MONITORISTAS_PREDEFINIDOS = [
   { nombre: 'Vladimir Puma', archivo: 'Vladimir Puma.jpeg', nombres: 'Vladimir', apellidos: 'Puma' },
 ] as const;
 
+/** Convierte un nombre en sus palabras normalizadas (sin tildes, mayúsculas,
+ *  comas ni espacios duplicados). Espejo de _tokenizarNombrePersona en el
+ *  backend. Comparar por palabras completas evita que "Vladimir" empate con
+ *  un "Vladimir" distinto sin apellido en común, pero sigue reconociendo a la
+ *  misma persona aunque el registro de personal tenga un apellido de más
+ *  (p. ej. "Puma" vs "Puma Sandoval"). */
+function tokenizarNombrePersona(s: string): string[] {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/,/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 export function buscarMonitoristaPredefinido(
   nombreCompleto: string,
 ): (typeof MONITORISTAS_PREDEFINIDOS)[number] | undefined {
-  const norm = nombreCompleto.toLowerCase().trim();
+  const tokensReal = new Set(tokenizarNombrePersona(nombreCompleto));
   return MONITORISTAS_PREDEFINIDOS.find((m) => {
-    const variantes = [
-      m.nombre.toLowerCase(),
-      `${m.apellidos}, ${m.nombres}`.toLowerCase(),
-      `${m.apellidos} ${m.nombres}`.toLowerCase(),
-    ];
-    return variantes.some((v) => norm.includes(v) || v.includes(norm));
+    const tokensPredefinido = tokenizarNombrePersona(`${m.nombres} ${m.apellidos}`);
+    return tokensPredefinido.every((t) => tokensReal.has(t));
   });
 }
 
