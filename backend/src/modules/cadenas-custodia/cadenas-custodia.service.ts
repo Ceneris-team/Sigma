@@ -916,6 +916,20 @@ export class CadenasCustodiaService {
       throw new NotFoundException('Este agente no tiene plantilla de FICHA DE CAMPO.');
     }
 
+    if (plantilla === 'dosimetria') {
+      const payload = await this._armarPdfDosimetria(fichaId, generadoPor);
+      const buffer = await this.pdfService.generarDosimetria(payload);
+      const slug = (payload.nombreColaborador ?? 'dosimetria')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 40);
+      return {
+        buffer,
+        fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'dosimetria'}.pdf`,
+      };
+    }
+
     if (plantilla === 'agentes_quimicos') {
       const payload = await this._armarPdfAgentesQuimicos(fichaId, generadoPor);
       const buffer = await this.pdfService.generarAgentesQuimicos(payload);

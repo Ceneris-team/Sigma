@@ -6,7 +6,6 @@ import {
   IconEye,
   IconDownload,
   IconCheck,
-  IconPlayerPlay,
   IconLoader2,
   IconAlertCircle,
   IconChevronDown,
@@ -275,7 +274,7 @@ export default function InformesPage() {
         <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-[12px] text-amber-900 dark:text-amber-200/90">
           <p className="font-semibold mb-1">Dosimetría y Sílice: dos tipos de PDF</p>
           <p>
-            <strong>Informe técnico</strong> (Previsualizar / Generar / Descargar): resumen del proyecto.
+            <strong>Informe técnico</strong> (se sincroniza solo al guardar firmas; Previsualizar / Actualizar / Descargar): resumen del proyecto.
             <strong> Ficha de campo</strong> (<strong>Fichas de campo PDF</strong>): plantilla por trabajador de 2
             páginas (dosimetría o agentes químicos según el agente).
           </p>
@@ -455,14 +454,15 @@ export default function InformesPage() {
                     <button
                       onClick={() => handleGenerar(item.agente.id)}
                       disabled={isBusy}
+                      title="El informe se sincroniza solo al guardar firmas; usa este botón solo si necesitas forzar una actualización"
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#185FA5] text-white text-[11px] hover:bg-[#134a82] transition-colors disabled:opacity-50"
                     >
                       {generando[item.agente.id] ? (
                         <IconLoader2 size={12} className="animate-spin" />
                       ) : (
-                        <IconPlayerPlay size={12} />
+                        <IconRefresh size={12} />
                       )}
-                      Generar
+                      Actualizar
                     </button>
                   )}
 

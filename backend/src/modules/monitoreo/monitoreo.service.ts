@@ -2110,6 +2110,7 @@ export class MonitoreoService {
       .select({
         id: fichasMonitoreo.id,
         proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         datosAgente: fichasMonitoreo.datosAgente,
@@ -2265,6 +2266,33 @@ export class MonitoreoService {
       }
     } catch {
       /* PDF opcional si no hay cadena (p. ej. sílice) */
+    }
+
+    // Sincroniza el Informe Técnico del agente sin esperar a que alguien dé clic en
+    // "Generar"/"Actualizar": si ya existe un informe (y no está aprobado) se refresca
+    // su última versión; si nunca se generó uno, se crea la primera versión automáticamente.
+    if (firmasCompletas) {
+      try {
+        const sync = await this.informesService.sincronizarInformePendientePorFicha(fichaId);
+        if (!sync.actualizado && sync.motivo === 'sin_informe_generado') {
+          let usuarioNombre = 'SIGMA — actualización automática';
+          if (usuarioId) {
+            const [u] = await this.db
+              .select({ nombres: schema.usuarios.nombres, apellidos: schema.usuarios.apellidos })
+              .from(schema.usuarios)
+              .where(eq(schema.usuarios.id, usuarioId))
+              .limit(1);
+            if (u) usuarioNombre = `${u.nombres ?? ''} ${u.apellidos ?? ''}`.trim() || usuarioNombre;
+          }
+          await this.informesService.generarInforme(
+            { proyectoId: fichaRow.proyectoId, agenteId: fichaRow.agenteId },
+            usuarioId ?? '',
+            usuarioNombre,
+          );
+        }
+      } catch {
+        /* La sincronización del Informe Técnico no debe bloquear el guardado de firmas */
+      }
     }
 
     return this.listarFirmasFicha(fichaId);
