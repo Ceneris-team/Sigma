@@ -76,12 +76,12 @@ export function CampoInformesTabs({
 
   return (
     <nav className="max-w-4xl mx-auto mb-5 animate-fade-in">
-      <div className="relative grid grid-cols-3 gap-1 rounded-full bg-gray-100/80 dark:bg-white/[0.04] border border-gray-200/70 dark:border-white/10 p-1 backdrop-blur-sm">
+      <div className="relative grid grid-cols-3 gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm">
         {/* Indicador deslizable */}
         <div
-          className="absolute inset-y-1 left-1 rounded-full bg-[#185FA5] shadow-[0_2px_8px_rgba(24,95,165,0.35)] transition-transform duration-300 ease-out"
+          className="absolute inset-y-1.5 left-2 rounded-full bg-gradient-to-br from-[#1E3A5F] to-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
-            width: 'calc((100% - 0.5rem) / 3)',
+            width: 'calc((100% - 1rem) / 3)',
             transform: `translateX(calc(${indiceActivo} * (100% + 0.15rem)))`,
           }}
         />
@@ -94,7 +94,7 @@ export function CampoInformesTabs({
               className={`relative z-10 flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-semibold px-2 py-2 rounded-full text-center transition-colors duration-200 whitespace-nowrap ${
                 activo
                   ? 'text-white'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-[#185FA5] dark:hover:text-[#5a9fd4]'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-[#2563EB] hover:bg-gray-100/80 dark:hover:text-[#5a9fd4]'
               }`}
             >
               {tab.label}

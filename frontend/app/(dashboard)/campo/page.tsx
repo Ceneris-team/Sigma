@@ -13,6 +13,8 @@ import {
 import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
+import { CustomSelect } from '@/components/campo/CustomSelect';
+import { AgentPicker } from '@/components/campo/AgentPicker';
 import {
   buscarEquipoCacheado,
   CACHE_KEYS,
@@ -738,12 +740,9 @@ function CampoPageContent() {
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Registro de Fichas</h1>
         <div className="flex items-center gap-2">
           {mounted ? (
-            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-[rgba(16,185,129,0.12)] border-[rgba(16,185,129,0.3)] text-[#065F46] dark:bg-green-900/30 dark:border-green-700/40 dark:text-green-400' : 'bg-amber-100 border-amber-300/60 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700/40 dark:text-amber-400'}`}>
               <span className="relative inline-flex h-2 w-2">
-                {apiOnline && (
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 animate-ping" />
-                )}
-                <span className={`relative inline-flex h-2 w-2 rounded-full ${apiOnline ? 'bg-green-500' : 'bg-amber-500 animate-pulse'}`} />
+                <span className={`inline-flex h-2 w-2 rounded-full ${apiOnline ? 'bg-emerald-500 animate-pulse-dot' : 'bg-amber-500 animate-pulse-dot'}`} />
               </span>
               {apiOnline ? 'MODO ONLINE' : 'MODO OFFLINE — guardado local'}
               {pendientesCount > 0 && ` · ${pendientesCount} pendiente(s)`}
@@ -777,15 +776,15 @@ function CampoPageContent() {
 
       {/* Cabecera ficha: proyecto + sede — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
       <div
-        className="mb-6 bg-white/70 dark:bg-[#0e1c2f]/60 backdrop-blur-md border border-gray-200/70 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-xl p-5 space-y-3 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(11,35,65,0.12)] hover:-translate-y-0.5 animate-fade-in-up"
-        style={{ animationDelay: '60ms' }}
+        className="mb-6 bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-5 space-y-3 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
+        style={{ animationDelay: '0ms' }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 11h6M9 15h6M9 19h3"/></svg>
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(37,99,235,0.1)] text-[#2563EB] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 11h6M9 15h6M9 19h3"/></svg>
           </span>
           <div>
-            <h2 className="text-base font-bold text-[#0B2341] dark:text-[#8ab4cc] tracking-tight">
+            <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">
               Ficha de campo
               {agenteSeleccionado ? (
                 <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
@@ -800,35 +799,31 @@ function CampoPageContent() {
         </div>
         <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
           <div>
-            <label className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#5a7a95] block mb-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B] block mb-1.5">
               Proyecto
             </label>
             {/* solo visual: wrapper con key para re-disparar la animación de selección */}
-            <div key={`proy-${proyectoId}`} className={proyectoId ? 'rounded-lg animate-select-pop' : ''}>
-            <select
-              value={proyectoId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                setProyectoId(nextId);
-                setDniEvaluado('');
-                setNombreEvaluado('');
-                setPuestoEvaluado('');
-                setAreaEvaluado('');
-                setPersonalId('');
-                setErrorDni(null);
-                limpiarEquipoAlCambiarAgente();
-              }}
-              required
-              form="ficha-campo-form"
-              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm bg-white/80 dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] focus:scale-[1.01] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
-            >
-              <option value="">— Seleccionar proyecto —</option>
-              {proyectos.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre}
-                </option>
-              ))}
-            </select>
+            <div key={`proy-${proyectoId}`} className={proyectoId ? 'animate-select-pop' : ''}>
+              <CustomSelect
+                value={proyectoId}
+                onChange={(nextId) => {
+                  setProyectoId(nextId);
+                  setDniEvaluado('');
+                  setNombreEvaluado('');
+                  setPuestoEvaluado('');
+                  setAreaEvaluado('');
+                  setPersonalId('');
+                  setErrorDni(null);
+                  limpiarEquipoAlCambiarAgente();
+                }}
+                required
+                form="ficha-campo-form"
+                placeholder="— Seleccionar proyecto —"
+                options={proyectos.map((p) => ({
+                  value: p.id,
+                  label: p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre,
+                }))}
+              />
             </div>
           </div>
           {proyectoId && apiOnline ? (
@@ -850,15 +845,15 @@ function CampoPageContent() {
       <div className="space-y-6">
         {/* Card Agente de Higiene — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
         <div
-          className="bg-white/70 dark:bg-[#0e1c2f]/60 backdrop-blur-md border border-gray-200/70 dark:border-white/10 border-l-[3px] border-l-[#185FA5] rounded-2xl p-6 space-y-4 shadow-[0_1px_3px_rgba(11,35,65,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(11,35,65,0.12)] hover:-translate-y-0.5 animate-fade-in-up"
+          className="bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-6 space-y-4 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
           style={{ animationDelay: '120ms' }}
         >
           <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6v5.5l3.5 8.5a2 2 0 0 1-1.9 2.7H7.4a2 2 0 0 1-1.9-2.7L9 7.5z"/><path d="M9 2h6"/><path d="M7 16h10"/></svg>
+            <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(37,99,235,0.1)] text-[#2563EB] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6v5.5l3.5 8.5a2 2 0 0 1-1.9 2.7H7.4a2 2 0 0 1-1.9-2.7L9 7.5z"/><path d="M9 2h6"/><path d="M7 16h10"/></svg>
             </span>
             <div>
-              <h2 className="text-base font-bold text-[#0B2341] dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
+              <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
               <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
                 {indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO} agentes disponibles
               </p>
@@ -867,22 +862,18 @@ function CampoPageContent() {
 
           {/* Selección de Agente */}
           <div>
-            <label className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-[#5a7a95] block mb-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B] block mb-1.5">
               Seleccionar agente
             </label>
             {/* solo visual: wrapper con key para re-disparar la animación de selección */}
-            <div key={`agente-${agenteId}`} className={agenteId ? 'rounded-lg animate-select-pop' : ''}>
-            <select
-              value={agenteId}
-              onChange={(e) => handleAgenteChange(e.target.value)}
-              required
-              className="w-full border border-gray-300 dark:border-white/10 rounded-lg px-4 py-3 text-sm bg-white/80 dark:bg-slate-900/50 text-gray-800 dark:text-white focus:ring-2 focus:ring-[#185FA5]/40 focus:border-[#185FA5] focus:scale-[1.01] outline-none hover:border-[#185FA5]/50 transition-all duration-150"
-            >
-              <option value="">— Seleccionar agente —</option>
-              {agentes.map(a => (
-                <option key={a.id} value={a.id}>{a.nombre}</option>
-              ))}
-            </select>
+            <div key={`agente-${agenteId}`} className={agenteId ? 'animate-select-pop' : ''}>
+              <AgentPicker
+                value={agenteId}
+                onChange={(nextId) => handleAgenteChange(nextId)}
+                required
+                placeholder="— Seleccionar agente —"
+                options={agentes.map((a) => ({ id: a.id, nombre: a.nombre }))}
+              />
             </div>
           </div>
         </div>

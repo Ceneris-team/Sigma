@@ -70,10 +70,80 @@ body {
   animation: selectPop 0.5s ease-out;
 }
 
+/* Punto pulsante del indicador de estado (online/offline) — solo visual */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.4);
+  }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+
+/* Entrada escalonada de cards (slide up + fade) — solo visual */
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up-fade {
+  animation: slideUpFade 400ms ease both;
+}
+
+/* Apertura de listas desplegables custom — solo visual */
+@keyframes dropdownOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.animate-dropdown-open {
+  transform-origin: top;
+  animation: dropdownOpen 150ms ease-out both;
+}
+
+/* Entrada escalonada de agente-cards en el panel de selección — solo visual */
+@keyframes agentCardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-agent-card-in {
+  animation: agentCardIn 250ms ease calc(var(--i, 0) * 30ms) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in-up,
   .animate-fade-in,
-  .animate-select-pop {
+  .animate-select-pop,
+  .animate-pulse-dot,
+  .animate-slide-up-fade,
+  .animate-dropdown-open,
+  .animate-agent-card-in {
     animation: none;
   }
 }

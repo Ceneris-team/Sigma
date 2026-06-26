@@ -1,0 +1,126 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+export interface CustomSelectOption {
+  value: string;
+  label: string;
+}
+
+interface CustomSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: CustomSelectOption[];
+  placeholder?: string;
+  required?: boolean;
+  form?: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+/**
+ * Select estilizado puramente visual. Envuelve un <select> nativo oculto
+ * (mismo value/onChange/required/form) para preservar validación HTML5 y
+ * accesibilidad; la lista desplegable visible es decorativa y reenvía la
+ * selección al mismo onChange recibido por props.
+ */
+export function CustomSelect({
+  value,
+  onChange,
+  options,
+  placeholder = 'Seleccionar...',
+  required,
+  form,
+  disabled,
+  className = '',
+}: CustomSelectProps) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        form={form}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full opacity-0 pointer-events-none"
+      >
+        <option value="" />
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full flex items-center justify-between border-[1.5px] rounded-xl px-4 h-12 text-sm bg-white dark:bg-slate-900/50 transition-all duration-200 outline-none ${
+          open
+            ? 'border-[#2563EB] shadow-[0_0_0_3px_rgba(37,99,235,0.15)]'
+            : 'border-[#CBD5E1] dark:border-white/10 hover:border-[#2563EB]/50'
+        } text-gray-800 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed`}
+      >
+        <span className={selected ? '' : 'text-[#94A3B8] italic'}>{selected ? selected.label : placeholder}</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#2563EB"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <ul className="absolute z-20 mt-1.5 w-full bg-white dark:bg-slate-900 rounded-xl shadow-[0_8px_32px_rgba(30,58,95,0.15)] py-1.5 max-h-64 overflow-auto animate-dropdown-open">
+          {options.length === 0 && <li className="px-4 py-2 text-xs text-gray-400">Sin opciones disponibles</li>}
+          {options.map((o) => {
+            const isSelected = o.value === value;
+            return (
+              <li key={o.value}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(o.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm transition-colors duration-100 ${
+                    isSelected
+                      ? 'bg-[#DBEAFE] text-[#1D4ED8] font-medium'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-[#EFF6FF] hover:text-[#1D4ED8]'
+                  }`}
+                >
+                  <span className="w-4 shrink-0 text-[#2563EB]">{isSelected ? '✓' : ''}</span>
+                  {o.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
