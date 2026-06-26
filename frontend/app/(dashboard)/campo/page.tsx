@@ -737,7 +737,7 @@ function CampoPageContent() {
       <div className="max-w-3xl mx-auto">
       {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
-        <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Registro de Fichas</h1>
+        <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Generar ficha nueva</h1>
         <div className="flex items-center gap-2">
           {mounted ? (
             <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors duration-300 animate-fade-in ${apiOnline ? 'bg-[rgba(16,185,129,0.12)] border-[rgba(16,185,129,0.3)] text-[#065F46] dark:bg-green-900/30 dark:border-green-700/40 dark:text-green-400' : 'bg-amber-100 border-amber-300/60 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700/40 dark:text-amber-400'}`}>
