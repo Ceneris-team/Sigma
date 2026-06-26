@@ -724,6 +724,12 @@ export class MonitoreoController {
     return this.monitoreoService.eliminarFotoFicha(fichaId, fotoId);
   }
 
+  @Delete('fichas/:id')
+  @HttpCode(HttpStatus.OK)
+  eliminarFicha(@Param('id', ParseUUIDPipe) fichaId: string) {
+    return this.monitoreoService.eliminarFicha(fichaId);
+  }
+
   @Post('fichas/:fichaId/archivos-equipo/:archivoId/procesar')
   @HttpCode(HttpStatus.OK)
   procesarArchivoEquipo(

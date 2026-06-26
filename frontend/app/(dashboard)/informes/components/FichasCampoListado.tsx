@@ -11,6 +11,7 @@ import {
   IconAlertCircle,
   IconCheck,
   IconLoader2,
+  IconTrash,
 } from '@tabler/icons-react';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { informesService } from '@/modules/informes/informes.service';
@@ -65,6 +66,10 @@ export function FichasCampoListado({
   const [fichaParaRevisar, setFichaParaRevisar] = useState<{ id: string; nombre: string } | null>(null);
   const [aprobandoInforme, setAprobandoInforme] = useState<Record<string, boolean>>({});
   const [errorAprobacion, setErrorAprobacion] = useState<string | null>(null);
+  const [fichaParaEliminar, setFichaParaEliminar] = useState<FichaCampoResumen | null>(null);
+  const [eliminandoFicha, setEliminandoFicha] = useState(false);
+  const [errorEliminacion, setErrorEliminacion] = useState<string | null>(null);
+  const [fichasOcultas, setFichasOcultas] = useState<Set<string>>(new Set());
 
   const handleAprobarInforme = async (fichaId: string) => {
     setErrorAprobacion(null);
@@ -89,6 +94,22 @@ export function FichasCampoListado({
       setErrorAprobacion(e instanceof Error ? e.message : 'Error al quitar la aprobación');
     } finally {
       setAprobandoInforme((p) => ({ ...p, [fichaId]: false }));
+    }
+  };
+
+  const handleEliminarFicha = async () => {
+    if (!fichaParaEliminar) return;
+    setErrorEliminacion(null);
+    setEliminandoFicha(true);
+    try {
+      await informesService.eliminarFicha(fichaParaEliminar.id);
+      setFichasOcultas((prev) => new Set(prev).add(fichaParaEliminar.id));
+      setFichaParaEliminar(null);
+      onCambioAprobacion?.();
+    } catch (e) {
+      setErrorEliminacion(e instanceof Error ? e.message : 'Error al eliminar la ficha');
+    } finally {
+      setEliminandoFicha(false);
     }
   };
 
@@ -131,6 +152,7 @@ export function FichasCampoListado({
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return fichasCampo.filter((f) => {
+      if (fichasOcultas.has(f.id)) return false;
       if (!fichaCoincideFiltroEstado(f.estadoFicha, filtroEstado)) return false;
       if (q) {
         const nombre = (f.nombreEvaluado ?? '').toLowerCase();
@@ -142,7 +164,7 @@ export function FichasCampoListado({
       if (fechaHasta && f.fechaCampo > fechaHasta) return false;
       return true;
     });
-  }, [fichasCampo, busqueda, filtroEstado, fechaDesde, fechaHasta]);
+  }, [fichasCampo, busqueda, filtroEstado, fechaDesde, fechaHasta, fichasOcultas]);
 
   const ordenadas = useMemo(() => {
     const copia = [...filtradas];
@@ -265,6 +287,9 @@ export function FichasCampoListado({
       {errorAprobacion && (
         <p className="text-[10px] text-red-600 dark:text-red-400 px-1">{errorAprobacion}</p>
       )}
+      {errorEliminacion && (
+        <p className="text-[10px] text-red-600 dark:text-red-400 px-1">{errorEliminacion}</p>
+      )}
 
       {ordenadas.length === 0 ? (
         <p className="text-[10.5px] text-gray-500 dark:text-[#5b7a8e] py-4 text-center border border-dashed border-gray-200 dark:border-white/10 rounded-md">
@@ -276,10 +301,11 @@ export function FichasCampoListado({
           <div className="hidden sm:block rounded-md border border-gray-200 dark:border-white/[0.07] overflow-hidden">
             <table className="w-full text-[10.5px] border-collapse table-fixed">
               <colgroup>
-                <col className="w-[34%]" />
+                <col className="w-[30%]" />
+                <col className="w-[14%]" />
                 <col className="w-[16%]" />
-                <col className="w-[18%]" />
-                <col className={tieneInforme ? 'w-[32%]' : 'w-[16%]'} />
+                <col className={tieneInforme ? 'w-[28%]' : 'w-[14%]'} />
+                <col className="w-[12%]" />
               </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
@@ -302,6 +328,7 @@ export function FichasCampoListado({
                     Fecha {iconoOrden('fechaCampo')}
                   </th>
                   <th className="px-2.5 py-2 text-center font-semibold">Acciones</th>
+                  <th className="px-2.5 py-2 text-center font-semibold">Eliminar</th>
                 </tr>
               </thead>
               <tbody>
@@ -351,6 +378,16 @@ export function FichasCampoListado({
                           </a>
                           <AccionAprobacion f={f} />
                         </div>
+                      </td>
+                      <td className="px-1.5 py-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setFichaParaEliminar(f)}
+                          className="inline-flex items-center justify-center p-1 rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                          title="Eliminar ficha"
+                        >
+                          <IconTrash size={14} />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -411,11 +448,18 @@ export function FichasCampoListado({
                       <IconExternalLink size={11} />
                     </a>
                   </div>
-                  {tieneInforme && (
-                    <div className="flex items-center justify-end">
-                      <AccionAprobacion f={f} />
-                    </div>
-                  )}
+                  <div className="flex items-center justify-end gap-2">
+                    {tieneInforme && <AccionAprobacion f={f} />}
+                    <button
+                      type="button"
+                      onClick={() => setFichaParaEliminar(f)}
+                      className="inline-flex items-center gap-0.5 text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
+                      title="Eliminar ficha"
+                    >
+                      <IconTrash size={12} />
+                      Eliminar
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -512,6 +556,67 @@ export function FichasCampoListado({
                 className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#185FA5] text-white hover:bg-[#134a82] transition-colors shadow-sm"
               >
                 Sí, ir ahora
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmación de eliminación */}
+      {fichaParaEliminar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in">
+          <button
+            type="button"
+            onClick={() => !eliminandoFicha && setFichaParaEliminar(null)}
+            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity"
+            aria-hidden="true"
+          />
+
+          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
+            <div className="flex items-start gap-3 mb-3">
+              <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30">
+                <IconTrash size={20} className="text-red-700 dark:text-red-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-semibold text-[#0B2341] dark:text-white">
+                  Eliminar ficha
+                </h3>
+                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                  Está por eliminar la ficha de:
+                </p>
+                <ul className="text-xs text-gray-700 dark:text-gray-300 mt-2 space-y-0.5 list-disc list-inside">
+                  <li>
+                    Monitorista: <strong>{fichaParaEliminar.nombreMonitorista ?? 'No registrado'}</strong>
+                  </li>
+                  <li>
+                    Estado: <strong>{getEstadoFichaBadge(fichaParaEliminar.estadoFicha).label}</strong>
+                  </li>
+                  <li>
+                    Fecha: <strong>{fmtFechaHora(fichaParaEliminar.createdAt)}</strong>
+                  </li>
+                  <li>
+                    Trabajador: <strong>{nombreParaMostrar(fichaParaEliminar, plantillaFichaCampo)}</strong>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 justify-end pt-2">
+              <button
+                type="button"
+                disabled={eliminandoFicha}
+                onClick={() => setFichaParaEliminar(null)}
+                className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={eliminandoFicha}
+                onClick={handleEliminarFicha}
+                className="px-3 py-1.5 text-xs font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50"
+              >
+                {eliminandoFicha ? 'Eliminando...' : 'Confirmar'}
               </button>
             </div>
           </div>

@@ -122,6 +122,15 @@ export const informesService = {
     }
   },
 
+  /* ── Eliminar ficha de campo ──────────────────────────────────────── */
+  eliminarFicha: async (fichaId: string): Promise<void> => {
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}`, { method: 'DELETE' });
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
   /* ── Descargar versión PDF ────────────────────────────────────────── */
   descargar: async (versionId: string, fileName: string): Promise<void> => {
     try {

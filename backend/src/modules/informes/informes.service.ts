@@ -365,6 +365,7 @@ export class InformesService {
           createdAt: string;
           estadoFicha: string;
           aprobadaInforme: boolean;
+          nombreMonitorista: string | null;
         }[] = [];
 
         if (plantillaFicha === 'dosimetria') {
@@ -379,8 +380,10 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
+            .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
             .where(
               and(
                 eq(fichasMonitoreo.proyectoId, proyectoId),
@@ -414,8 +417,10 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
+            .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
             .where(
               and(
                 eq(fichasMonitoreo.proyectoId, proyectoId),

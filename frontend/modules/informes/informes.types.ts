@@ -9,6 +9,7 @@ export interface FichaCampoResumen {
   estadoFicha: string;
   /** Aprobación de la ficha dentro de Informes (independiente por ficha, no es el aprobado global del informe). */
   aprobadaInforme: boolean;
+  nombreMonitorista: string | null;
 }
 
 export interface AgenteConFichas {

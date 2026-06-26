@@ -2613,6 +2613,12 @@ export class MonitoreoService {
     return { eliminada: true, id: fotoId };
   }
 
+  async eliminarFicha(fichaId: string) {
+    await this.assertFichaExiste(fichaId);
+    await this.db.delete(fichasMonitoreo).where(eq(fichasMonitoreo.id, fichaId));
+    return { eliminada: true, id: fichaId };
+  }
+
   private async assertFichaExiste(fichaId: string) {
     const rows = await this.db
       .select()
