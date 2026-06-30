@@ -27,11 +27,11 @@ export default function SeleccionarEspacioPage() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden">
+    <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
       <TransitionOverlay visible={navegando} />
 
       <header className="fixed top-0 left-0 w-full h-16 flex justify-between items-center px-6 bg-[var(--lg-surface)]/50 backdrop-blur-xl border-b border-white/5 z-50">
-        <span className="font-bold text-2xl text-[var(--lg-primary)] tracking-tight">
+        <span className="logo-enter font-bold text-2xl text-[var(--lg-primary)] tracking-tight">
           Monolith System
         </span>
         <div className="flex items-center gap-6">
@@ -57,8 +57,8 @@ export default function SeleccionarEspacioPage() {
       </header>
 
       <main className="flex-1 w-full h-full relative flex items-center justify-center overflow-hidden pt-16">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="blob-enter absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
           Seleccionar Proyecto
@@ -80,6 +80,35 @@ export default function SeleccionarEspacioPage() {
       </button>
 
       <CreateEspacioModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crear} />
+
+      <style jsx>{`
+        .page-fade-in {
+          animation: pageFadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+        }
+        @keyframes pageFadeIn {
+          0% { opacity: 0; }
+          100% { opacity: 1; }
+        }
+        .blob-enter {
+          animation: blobEnter 0.6s ease-in-out both;
+        }
+        @keyframes blobEnter {
+          0% { opacity: 0; transform: scale(0.94); }
+          100% { opacity: 1; transform: scale(1); }
+        }
+        .logo-enter {
+          animation: logoEnter 0.35s ease-out 0.18s both;
+        }
+        @keyframes logoEnter {
+          0% { opacity: 0; transform: translateY(-10px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .page-fade-in, .blob-enter, .logo-enter {
+            animation: none;
+          }
+        }
+      `}</style>
     </div>
   );
 }

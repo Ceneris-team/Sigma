@@ -2,13 +2,24 @@
 
 import { useState, useEffect } from 'react';
 
-export default function SplashScreen() {
-  const [phase, setPhase] = useState<'loading' | 'transition'>('loading');
+interface SplashScreenProps {
+  /** Llamado una vez que la animación de salida terminó; el caller debe navegar aquí. */
+  onComplete?: () => void;
+}
+
+export default function SplashScreen({ onComplete }: SplashScreenProps) {
+  const [phase, setPhase] = useState<'loading' | 'transition' | 'exiting'>('loading');
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase('transition'), 2200);
-    return () => { clearTimeout(t1); };
-  }, []);
+    // El shrink hacia la esquina dura 0.9s (ver .transition .splash-content); esperamos
+    // a que termine antes de empezar el fade final, para no cortar la animación a mitad.
+    const t2 = setTimeout(() => setPhase('exiting'), 2200 + 900);
+    // El fade final (.exiting) dura 0.35s; recién ahí avisamos al caller para navegar,
+    // así la siguiente pantalla no se monta sobre un splash todavía visible.
+    const t3 = setTimeout(() => onComplete?.(), 2200 + 900 + 350);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, [onComplete]);
 
   return (
     <div className={`splash-root ${phase}`}>
@@ -48,8 +59,13 @@ export default function SplashScreen() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #030712;
+          background: #0d1515;
           overflow: hidden;
+          opacity: 1;
+          transition: opacity 0.35s ease-in-out;
+        }
+        .splash-root.exiting {
+          opacity: 0;
         }
 
         /* Nebula orbs */
