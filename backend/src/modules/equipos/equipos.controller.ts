@@ -12,17 +12,22 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Param,
   Query,
   Body,
   Request,
+  Response,
   UploadedFile,
   UseInterceptors,
   UseGuards,
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  Header,
+  BadRequestException,
 } from '@nestjs/common';
+import type { Response as ExpressResponse } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
@@ -39,6 +44,7 @@ import { PdfFilePipe } from './pipes/pdf-file.pipe';
 import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
+import { EstadoEquipoGuard } from './guards/estado-equipo.guard';
 // TODO: descomentar cuando auth esté listo
 // import { JwtAuthGuard }      from '../auth/guards/jwt-auth.guard';
 // import { UseGuards }         from '@nestjs/common';
@@ -49,7 +55,6 @@ const USUARIO_SISTEMA_ID = 'f02f3ff3-ebdd-48b0-9192-8ec890f34d94';
 
 // ─── Rutas /equipos — HU-01 ───────────────────────────────────────────────────
 
-@Public()
 @Controller('equipos')
 export class EquiposController {
   constructor(
@@ -59,18 +64,21 @@ export class EquiposController {
 
   // GET /equipos/calibracion/resumen
   // IMPORTANTE: debe ir ANTES de `:id` para que NestJS no lo interprete como UUID
+  @Public()
   @Get('calibracion/resumen')
   getResumenCalibracion() {
     return this.equiposService.getResumenCalibracion();
   }
 
   // GET /equipos/tipos
+  @Public()
   @Get('tipos')
   getTiposEquipo() {
     return this.equiposService.getTiposEquipo();
   }
 
   // GET /equipos/ubicaciones
+  @Public()
   @Get('ubicaciones')
   getTiposUbicacion() {
     return { data: TIPOS_UBICACION };
@@ -78,12 +86,14 @@ export class EquiposController {
 
 // GET /equipos/buscar-serial/:numeroSerie — para autocompletar en fichas
   // IMPORTANTE: debe ir ANTES de :id para no colisionar
+  @Public()
   @Get('buscar-serial/:numeroSerie')
   buscarPorSerial(@Param('numeroSerie') numeroSerie: string) {
     return this.equiposService.buscarPorSerial(numeroSerie);
   }
 
   /** Búsqueda exacta por serie (ficha Dosimetría / campo). */
+  @Public()
   @Get('serie/:numeroSerie')
   buscarPorNumeroSerie(
     @Param('numeroSerie') numeroSerie: string,
@@ -94,6 +104,7 @@ export class EquiposController {
 
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
+  @Public()
   @Get()
   listar(@Query() query: EquipoQueryDto) {
     return this.equiposService.listar(query);
@@ -108,19 +119,51 @@ export class EquiposController {
     return this.equiposService.crearEquipo(dto, usuarioId);
   }
 
+  // GET /equipos/exportar
+  @Get('exportar')
+  @Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  @Header('Content-Disposition', 'attachment; filename="equipos.xlsx"')
+  async exportar(@Request() req: { user?: { sub?: string } }, @Response() res: ExpressResponse) {
+    const buffer = await this.equiposService.exportarEquipos();
+    res.send(buffer);
+  }
+
+  // POST /equipos/importar
+  @Post('importar')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  async importar(
+    @UploadedFile() archivo: Express.Multer.File,
+    @Request() req: { user?: { sub?: string } },
+  ) {
+    if (!archivo) {
+      throw new BadRequestException('Debe adjuntar un archivo Excel.');
+    }
+    const usuarioId = req.user?.sub ?? USUARIO_SISTEMA_ID;
+    return this.equiposService.importarEquipos(archivo, usuarioId);
+  }
+
   // GET /equipos/:id
+  @Public()
   @Get(':id')
   obtenerPorId(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.obtenerPorId(id);
   }
 
   // GET /equipos/:id/certificados
+  @Public()
   @Get(':id/certificados')
   getHistorial(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getHistorialCertificados(id);
   }
 
   // GET /equipos/:id/certificados/vigente
+  @Public()
   @Get(':id/certificados/vigente')
   getCertificadoVigente(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getCertificadoVigente(id);
@@ -129,6 +172,7 @@ export class EquiposController {
   // POST /equipos/:id/certificados
   @Post(':id/certificados')
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(
     FileInterceptor('archivo', {
       storage: memoryStorage(),
@@ -141,8 +185,10 @@ export class EquiposController {
     @UploadedFile(new PdfFilePipe()) archivo: Express.Multer.File,
     @Request() req: any,
   ) {
-    // TODO: reemplazar por req.user.sub cuando auth esté listo
-    const usuarioId = USUARIO_SISTEMA_ID;
+    // Usar el usuario autenticado si está disponible; de lo contrario null.
+    // Evita violar la FK si el USUARIO_SISTEMA_ID no existe en la BD.
+    const usuarioId = req.user?.sub ?? null;
+    console.log(`[SIGMA:EquiposController:cargarCertificado] equipoId=${equipoId} usuarioId=${usuarioId ?? 'n/a'} archivo=${archivo?.originalname ?? 'n/a'}`);
     return this.equiposService.cargarCertificado(equipoId, dto, archivo, usuarioId);
   }
 
@@ -166,6 +212,7 @@ export class EquiposController {
   }
 
   // GET /equipos/alertas/calibracion
+  @Public()
   @Get('alertas/calibracion')
   getAlertasCalibracion() {
     return this.calibracionAlertService.listarAlertasActivas();
@@ -173,7 +220,7 @@ export class EquiposController {
 
   // PATCH /equipos/:id/estado
   @Patch(':id/estado')
-  @UseGuards(JwtAuthGuard, SoporteTecnicoGuard)
+  @UseGuards(EstadoEquipoGuard)
   actualizarEstado(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ActualizarEstadoDto,
@@ -183,7 +230,19 @@ export class EquiposController {
     return this.equiposService.actualizarEstado(id, dto, usuarioId);
   }
 
+  // DELETE /equipos/:id
+  @Delete(':id')
+  @UseGuards(EstadoEquipoGuard)
+  async eliminar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user?: { sub?: string } },
+  ) {
+    const usuarioId = req.user?.sub ?? USUARIO_SISTEMA_ID;
+    return this.equiposService.eliminarEquipo(id, usuarioId);
+  }
+
   // GET /equipos/:id/historial-estado
+  @Public()
   @Get(':id/historial-estado')
   getHistorialEstado(@Param('id', ParseUUIDPipe) id: string) {
     return this.equiposService.getHistorialEstado(id);
