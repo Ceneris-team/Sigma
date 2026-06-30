@@ -1,0 +1,153 @@
+// frontend/modules/espacios/api.ts
+// Implementación mock (localStorage) con la misma firma que tendría un
+// cliente HTTP real, para que conectar el backend después sea un cambio
+// acotado a este archivo.
+import { colorParaIndice } from './constants';
+import { ESPACIOS_SEED } from './mock-data';
+import type {
+  CrearEspacioInput,
+  CrearUsuarioEspacioInput,
+  Espacio,
+  RolUsuarioEspacio,
+  UsuarioEspacio,
+} from './types';
+
+const STORAGE_KEY = 'sigma:espacios';
+const LATENCY_MS = 200;
+
+function delay<T>(value: T): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
+}
+
+function readStore(): Espacio[] {
+  if (typeof window === 'undefined') return ESPACIOS_SEED;
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ESPACIOS_SEED));
+    return ESPACIOS_SEED;
+  }
+  try {
+    return JSON.parse(raw) as Espacio[];
+  } catch {
+    return ESPACIOS_SEED;
+  }
+}
+
+function writeStore(espacios: Espacio[]): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(espacios));
+}
+
+function generarId(nombre: string): string {
+  const base = nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return `${base}-${Date.now().toString(36)}`;
+}
+
+export async function fetchEspacios(): Promise<Espacio[]> {
+  return delay(readStore());
+}
+
+export async function fetchEspacio(id: string): Promise<Espacio | null> {
+  const espacios = readStore();
+  return delay(espacios.find((e) => e.id === id) ?? null);
+}
+
+export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
+  const espacios = readStore();
+  const nuevo: Espacio = {
+    id: generarId(input.nombre),
+    nombre: input.nombre,
+    codigo: input.codigo,
+    icono: input.icono,
+    colorRgb: colorParaIndice(espacios.length),
+    imagenUrl: null,
+    ubicacion: null,
+    responsable: null,
+    estado: 'activo',
+    modulos: input.modulos,
+    usuarios: [],
+    notificaciones: [],
+    createdAt: new Date().toISOString(),
+  };
+  const actualizado = [...espacios, nuevo];
+  writeStore(actualizado);
+  return delay(nuevo);
+}
+
+export async function actualizarEspacio(
+  id: string,
+  cambios: Partial<Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'modulos'>>,
+): Promise<Espacio> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === id);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const actualizado = { ...espacios[idx], ...cambios };
+  const nuevos = [...espacios];
+  nuevos[idx] = actualizado;
+  writeStore(nuevos);
+  return delay(actualizado);
+}
+
+export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
+  const espacio = await fetchEspacio(id);
+  return espacio?.usuarios ?? [];
+}
+
+export async function crearUsuarioEspacio(
+  espacioId: string,
+  input: CrearUsuarioEspacioInput,
+): Promise<UsuarioEspacio> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const nuevoUsuario: UsuarioEspacio = {
+    id: `u-${Date.now().toString(36)}`,
+    nombre: input.nombre,
+    email: input.email,
+    telefono: input.telefono,
+    fotoUrl: input.fotoUrl ?? null,
+    rol: input.rol,
+  };
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios: [...nuevos[idx].usuarios, nuevoUsuario] };
+  writeStore(nuevos);
+  return delay(nuevoUsuario);
+}
+
+export async function cambiarRolUsuario(
+  espacioId: string,
+  usuarioId: string,
+  rol: RolUsuarioEspacio,
+): Promise<UsuarioEspacio> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarios = espacios[idx].usuarios.map((u) => (u.id === usuarioId ? { ...u, rol } : u));
+  const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
+  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios };
+  writeStore(nuevos);
+  return delay(usuarioActualizado);
+}
+
+export async function marcarNotificacionLeida(
+  espacioId: string,
+  notificacionId: string,
+): Promise<void> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const notificaciones = espacios[idx].notificaciones.map((n) =>
+    n.id === notificacionId ? { ...n, leida: true } : n,
+  );
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], notificaciones };
+  writeStore(nuevos);
+  await delay(undefined);
+}

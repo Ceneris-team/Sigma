@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Monolith Alpha - Project Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#500074",
+                        "inverse-on-surface": "#2a3232",
+                        "outline": "#849495",
+                        "secondary-fixed-dim": "#e8b3ff",
+                        "inverse-primary": "#00696e",
+                        "surface-container-high": "#232b2c",
+                        "secondary-fixed": "#f6d9ff",
+                        "on-surface": "#dce4e4",
+                        "primary-fixed-dim": "#00dce5",
+                        "on-error": "#690005",
+                        "surface-bright": "#323b3b",
+                        "surface-container-lowest": "#081010",
+                        "tertiary-fixed": "#ffe16c",
+                        "on-surface-variant": "#b9caca",
+                        "error-container": "#93000a",
+                        "on-background": "#dce4e4",
+                        "surface": "#0d1515",
+                        "surface-dim": "#0d1515",
+                        "on-secondary-fixed": "#310049",
+                        "surface-container-highest": "#2e3637",
+                        "on-secondary-fixed-variant": "#7200a3",
+                        "inverse-surface": "#dce4e4",
+                        "primary-container": "#00f5ff",
+                        "secondary": "#e8b3ff",
+                        "secondary-container": "#9d03de",
+                        "outline-variant": "#3a494a",
+                        "surface-tint": "#00dce5",
+                        "on-secondary-container": "#f5d6ff",
+                        "on-primary-fixed": "#002021",
+                        "primary": "#e9feff",
+                        "tertiary": "#fff9f0",
+                        "tertiary-fixed-dim": "#e7c427",
+                        "on-tertiary": "#3a3000",
+                        "background": "#0d1515",
+                        "on-primary-fixed-variant": "#004f53",
+                        "on-primary-container": "#006c71",
+                        "on-primary": "#003739",
+                        "surface-variant": "#2e3637",
+                        "primary-fixed": "#63f7ff",
+                        "on-tertiary-container": "#736000",
+                        "on-tertiary-fixed-variant": "#544600",
+                        "error": "#ffb4ab",
+                        "surface-container-low": "#151d1d",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-container": "#ffdb3f",
+                        "surface-container": "#192121",
+                        "on-tertiary-fixed": "#221b00"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "24px",
+                        "unit": "4px",
+                        "gutter": "16px",
+                        "margin-mobile": "16px",
+                        "max-width": "1440px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "title-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: #0d1515; }
+        .glass-panel {
+            background: rgba(13, 21, 21, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glass-card {
+            background: radial-gradient(circle at top left, rgba(0, 220, 229, 0.05) 0%, transparent 60%), rgba(35, 43, 44, 0.4);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+        .neon-glow:hover { box-shadow: 0 0 15px rgba(0, 220, 229, 0.3); }
+        .neon-text-glow { text-shadow: 0 0 10px rgba(0, 220, 229, 0.5); }
+        .neon-border-focus:focus-within { border-bottom-color: #00dce5; box-shadow: 0 1px 0 #00dce5; }
+    </style>
+</head>
+<body class="text-on-surface font-body-lg antialiased overflow-x-hidden min-h-screen flex">
+<!-- Ambient Glow Background -->
+<div class="fixed inset-0 z-[-1] pointer-events-none">
+<div class="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px]"></div>
+<div class="absolute bottom-[-20%] right-[-10%] w-[40%] h-[40%] bg-secondary-container/10 rounded-full blur-[100px]"></div>
+</div>
+<!-- TopNavBar -->
+<nav class="hidden md:flex justify-between items-center h-16 px-gutter ml-[280px] bg-surface/50 backdrop-blur-xl fixed top-0 right-0 w-[calc(100%-280px)] border-b border-white/5 shadow-sm z-50">
+<div class="flex items-center gap-6">
+<h1 class="font-headline-lg text-headline-lg font-black text-primary neon-text-glow">Monolith System</h1>
+<div class="hidden lg:flex gap-4">
+<a class="font-title-md text-title-md text-on-surface-variant hover:text-primary transition-colors scale-98 active:opacity-80 px-2" href="#">Dashboard</a>
+<a class="font-title-md text-title-md text-on-surface-variant hover:text-primary transition-colors scale-98 active:opacity-80 px-2" href="#">Timeline</a>
+<a class="font-title-md text-title-md text-on-surface-variant hover:text-primary transition-colors scale-98 active:opacity-80 px-2" href="#">Resources</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:flex items-center bg-white/5 rounded-full px-3 py-1.5 neon-border-focus transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-sm mr-2">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm text-on-surface w-48 placeholder-on-surface-variant/50" placeholder="Search..." type="text"/>
+</div>
+<button class="bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 hover:border-primary/50 transition-all px-4 py-2 rounded-full font-body-sm flex items-center gap-2 neon-glow">
+<span class="material-symbols-outlined text-[18px]">export_notes</span> Export
+            </button>
+<button class="bg-primary text-on-primary hover:bg-primary-fixed transition-all px-4 py-2 rounded-full font-label-caps flex items-center gap-2 neon-glow scale-102">
+                Create Project
+            </button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-white/10 ml-2">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="A macro shot of a sleek, dark-themed metallic sphere with a vibrant neon cyan circuit pattern running across its surface. The sphere rests on a perfectly smooth obsidian table, reflecting subtle blue light. The background is a deeply blurred server room with distant server rack LEDs. The lighting is high-contrast, emphasizing the glass and metal textures. The mood is highly technical, premium, and mysterious." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNu3hxWPpXYnInZpX-1f4D865BG-QSQoH1CiqZwUUF-SYbkViAuKV_yKGIkXxNj2pa0JjCXy-phkwbl_VQZ5ZfNZaB8LFcaK7bFdC2-NI6qi7HBJMQEp949EGXF_N5SZW0fKtbzQhLMaVHk0t4j-OzSXuOGs7N8SQX-Dx9c9zktI8k1vBzSn9jHGHYN84VpYgm5sbct98FtokLxJ2wsQZgKpKJq80pAIWWIkjbUJSkpNjSkegtsvMgdPzM4daOw8gsoSbdNJWHpII"/>
+</div>
+</div>
+</nav>
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full w-[280px] bg-surface/80 backdrop-blur-[30px] border-r border-white/10 shadow-2xl flex flex-col h-full py-container-padding z-50">
+<div class="px-container-padding mb-8">
+<div class="flex items-center gap-3 mb-6">
+<div class="w-10 h-10 rounded-lg overflow-hidden border border-primary/30 shadow-[0_0_10px_rgba(0,220,229,0.2)]">
+<img alt="Project Owner Avatar" class="w-full h-full object-cover" data-alt="A minimalist logo design featuring a glowing, stylized abstract 'M' monolithic structure formed by sharp, intersecting translucent glass shards. The shards emit a faint neon cyan glow against a pitch-black background. The lighting highlights the refractive qualities of the glass. The style is modern, corporate, and high-tech." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-GiB1Y9P41nkZCozwuwMmE57RL8xWAYBpnvAeY6Zpc52y4QoaYxPwPFMRZrt6VHSpYi9jdU7Gq1wx2Gv8z0v3CETwpfygUxRAVPEeboErFFB0pFQVIlsvjueoa43MeZJ_PQGnHoqQxH2ayBCPBq-7s_k9x8Fv5q1_yup2S35fvjg4aO-bJA7EkeTXCgJdPuLDPXel7_WR51PzcWpSm2CHCeKZPpibZijVBQ3kEU2i5R7yIRqvTxixXZhh7cXWKaE2hfLwod5LCG0"/>
+</div>
+<div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-primary leading-tight">Monolith Alpha</h2>
+<p class="font-label-caps text-label-caps text-on-surface-variant">PRJ-2024-X1</p>
+</div>
+</div>
+<button class="w-full bg-surface-variant/30 border border-white/10 hover:border-primary/50 text-on-surface py-2.5 rounded-lg flex items-center justify-center gap-2 transition-all neon-glow font-body-sm">
+<span class="material-symbols-outlined">add</span> New Asset
+            </button>
+</div>
+<nav class="flex-1 px-4 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary font-bold border-l-4 border-primary bg-primary/10 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-body-lg text-body-lg">Details</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/20 transition-all duration-200 scale-102 hover:shadow-[0_0_15px_rgba(0,220,229,0.3)]" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-body-lg text-body-lg">Users</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/20 transition-all duration-200 scale-102 hover:shadow-[0_0_15px_rgba(0,220,229,0.3)]" href="#">
+<span class="material-symbols-outlined">notifications_active</span>
+<span class="font-body-lg text-body-lg flex-1">Notifications</span>
+<span class="bg-primary/20 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold">3</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/20 transition-all duration-200 scale-102 hover:shadow-[0_0_15px_rgba(0,220,229,0.3)]" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-body-lg text-body-lg">Settings</span>
+</a>
+</nav>
+<div class="mt-auto px-4 pt-4 border-t border-white/5 space-y-1">
+<a class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/20 transition-all" href="#">
+<span class="material-symbols-outlined text-sm">help</span>
+<span class="font-body-sm text-body-sm">Help</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-error/80 hover:text-error hover:bg-error/10 transition-all" href="#">
+<span class="material-symbols-outlined text-sm">logout</span>
+<span class="font-body-sm text-body-sm">Sign Out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 ml-0 md:ml-[280px] mt-0 md:mt-16 p-margin-mobile md:p-container-padding overflow-y-auto">
+<!-- Project Header -->
+<header class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<p class="font-label-caps text-label-caps text-primary mb-1 tracking-widest uppercase">San Martín - Gestión Operativa</p>
+<h2 class="font-display-lg text-display-lg text-on-surface neon-text-glow leading-none">Detalles del Proyecto</h2>
+</div>
+<button class="bg-surface-variant/40 border border-primary/30 hover:bg-primary/10 hover:border-primary transition-all text-primary px-6 py-3 rounded-lg font-body-sm flex items-center justify-center gap-2 neon-glow w-full md:w-auto">
+                Ir al sitio operativo <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</header>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+<!-- Project Image Dropzone -->
+<div class="col-span-1 md:col-span-8 glass-card rounded-xl p-6 relative overflow-hidden group">
+<div class="absolute inset-0 z-0 opacity-20 transition-opacity duration-300 group-hover:opacity-40">
+<img alt="Project Cover" class="w-full h-full object-cover" data-alt="A wide-angle landscape shot of an open-pit mining operation at twilight. The massive terraces of the mine are illuminated by harsh, bright industrial floodlights, casting deep shadows. The overall color grading is cool and desaturated, leaning heavily into deep blacks and stark whites, with bright cyan accents highlighting key machinery. The image is highly detailed and cinematic, conveying a sense of immense scale and industrial power." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8X8u6q5gF6QEiPY1uYy34keLJtr-CRVj_O3oGH81x6p9m29O3MqyJxwbR5zOLfuc4LSE8XmvSumRGD-_oIcqc2F0bEqQEYAAxzCp0TjeHzeunVUACc_YVXttLl96dvcagO9sLeo8T7GF8qQPn6BGKKiBQFewIlcbhMR-PDC1i-uUp7mkGu9OSyapY9FREKVep53qAAbwXu8EpTioQJqn6VqsSVflOaaMslJ8wXrmrajHr0JiTRH-DfpKRyDhljRDuR2ILFdFwAqc"/>
+</div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/80 to-transparent z-10"></div>
+<div class="relative z-20 flex flex-col h-full min-h-[300px] justify-between">
+<div class="flex justify-between items-start">
+<div class="bg-black/40 backdrop-blur-md border border-white/10 rounded-lg px-4 py-2 inline-flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_#00dce5] animate-pulse"></span>
+<span class="font-label-caps text-label-caps text-on-surface">Activo</span>
+</div>
+<button class="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-on-surface hover:text-primary hover:border-primary/50 transition-colors">
+<span class="material-symbols-outlined text-lg">edit</span>
+</button>
+</div>
+<div class="border-2 border-dashed border-white/20 rounded-xl p-8 flex flex-col items-center justify-center text-center bg-black/20 backdrop-blur-sm hover:border-primary/50 transition-colors cursor-pointer mt-auto">
+<span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">cloud_upload</span>
+<p class="font-body-lg text-body-lg text-on-surface mb-1">Arrastra y suelta una nueva foto de portada</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">PNG, JPG hasta 5MB</p>
+</div>
+</div>
+</div>
+<!-- Project Info & Modules -->
+<div class="col-span-1 md:col-span-4 flex flex-col gap-6">
+<!-- Info Card -->
+<div class="glass-card rounded-xl p-6 flex-1">
+<h3 class="font-title-md text-title-md text-on-surface mb-6 border-b border-white/10 pb-4">Información General</h3>
+<div class="space-y-4">
+<div>
+<label class="font-label-caps text-label-caps text-on-surface-variant block mb-1">Código de Proyecto</label>
+<div class="font-body-lg text-body-lg text-primary bg-black/20 border border-white/5 rounded px-3 py-2">PRJ-SM-2024-X1</div>
+</div>
+<div>
+<label class="font-label-caps text-label-caps text-on-surface-variant block mb-1">Responsable Principal</label>
+<div class="flex items-center gap-3 bg-black/20 border border-white/5 rounded px-3 py-2">
+<div class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center text-primary font-bold text-sm">
+                                    ER
+                                </div>
+<span class="font-body-lg text-body-lg text-on-surface">Elena Rostova</span>
+</div>
+</div>
+<div>
+<label class="font-label-caps text-label-caps text-on-surface-variant block mb-1">Ubicación</label>
+<div class="font-body-lg text-body-lg text-on-surface flex items-center gap-2 bg-black/20 border border-white/5 rounded px-3 py-2">
+<span class="material-symbols-outlined text-primary text-sm">location_on</span> Región Norte, Sector B
+                            </div>
+</div>
+</div>
+</div>
+<!-- Modules Card -->
+<div class="glass-card rounded-xl p-6">
+<div class="flex justify-between items-center mb-4">
+<h3 class="font-title-md text-title-md text-on-surface">Módulos Activos</h3>
+<button class="text-primary hover:text-primary-fixed transition-colors">
+<span class="material-symbols-outlined text-lg">settings_applications</span>
+</button>
+</div>
+<div class="flex flex-wrap gap-2">
+<div class="bg-primary/10 border border-primary/30 text-primary px-3 py-1.5 rounded-full font-body-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">description</span> Fichas de campo
+                        </div>
+<div class="bg-primary/10 border border-primary/30 text-primary px-3 py-1.5 rounded-full font-body-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">bar_chart</span> Reportes de campo
+                        </div>
+<div class="bg-secondary-container/20 border border-secondary/30 text-secondary px-3 py-1.5 rounded-full font-body-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">map</span> Mapa Operativo
+                        </div>
+<div class="bg-surface-variant border border-white/10 text-on-surface-variant hover:text-on-surface hover:border-white/30 cursor-pointer px-3 py-1.5 rounded-full font-body-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add</span> Añadir
+                        </div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

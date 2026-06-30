@@ -1,0 +1,139 @@
+/* Tema "Lumina Glass" (Stitch export) — scoped bajo .lumina-glass para no
+   chocar con los tokens globales de app/globals.css (background, foreground,
+   pg-bg) que usa el resto de la plataforma. */
+
+.lumina-glass {
+  --lg-surface: #0d1515;
+  --lg-surface-dim: #0d1515;
+  --lg-surface-bright: #323b3b;
+  --lg-surface-container-lowest: #081010;
+  --lg-surface-container-low: #151d1d;
+  --lg-surface-container: #192121;
+  --lg-surface-container-high: #232b2c;
+  --lg-surface-container-highest: #2e3637;
+  --lg-on-surface: #dce4e4;
+  --lg-on-surface-variant: #b9caca;
+  --lg-outline: #849495;
+  --lg-outline-variant: #3a494a;
+  --lg-primary: #e9feff;
+  --lg-on-primary: #003739;
+  --lg-primary-container: #00f5ff;
+  --lg-on-primary-container: #006c71;
+  --lg-primary-fixed: #63f7ff;
+  --lg-primary-fixed-dim: #00dce5;
+  --lg-secondary: #e8b3ff;
+  --lg-on-secondary: #500074;
+  --lg-secondary-container: #9d03de;
+  --lg-on-secondary-container: #f5d6ff;
+  --lg-tertiary: #fff9f0;
+  --lg-on-tertiary: #3a3000;
+  --lg-tertiary-container: #ffdb3f;
+  --lg-tertiary-fixed: #ffe16c;
+  --lg-error: #ffb4ab;
+  --lg-on-error: #690005;
+  --lg-error-container: #93000a;
+  --lg-on-error-container: #ffdad6;
+  --lg-background: #0d1515;
+  --lg-on-background: #dce4e4;
+
+  background-color: var(--lg-background);
+  color: var(--lg-on-background);
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+}
+
+.lumina-glass .glass-panel {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lumina-glass .glass-card {
+  background:
+    radial-gradient(circle at top left, rgba(0, 220, 229, 0.05) 0%, transparent 60%),
+    rgba(35, 43, 44, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.lumina-glass .neon-glow:hover {
+  box-shadow: 0 0 15px rgba(0, 220, 229, 0.3);
+}
+
+.lumina-glass .neon-text-glow {
+  text-shadow: 0 0 10px rgba(0, 220, 229, 0.5);
+}
+
+.lumina-glass .neon-border-focus:focus-within {
+  border-bottom-color: var(--lg-primary-fixed-dim);
+  box-shadow: 0 1px 0 var(--lg-primary-fixed-dim);
+}
+
+/* Carrusel 3D (Pantalla 1) */
+.lumina-glass .carousel-container {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.lumina-glass .carousel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: lg-rotate-carousel 40s infinite linear;
+}
+
+.lumina-glass .carousel.paused {
+  animation-play-state: paused;
+}
+
+@keyframes lg-rotate-carousel {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.lumina-glass .carousel-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 280px;
+  height: 400px;
+  margin-left: -140px;
+  margin-top: -200px;
+  transition: transform 0.5s ease, box-shadow 0.5s ease;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.5) 100%);
+  /* Oculta la cara trasera (texto/iconos en espejo) cuando la tarjeta gira
+     más de 90° respecto al espectador — crítico con pocas tarjetas, donde
+     siempre hay alguna mirando "hacia atrás" en todo momento. */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.lumina-glass .carousel-item:hover {
+  transform: scale(1.1) translateZ(50px) !important;
+  z-index: 10;
+}
+
+.lumina-glass .transition-overlay {
+  transition: opacity 0.5s ease;
+}
+
+.lumina-glass .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+}

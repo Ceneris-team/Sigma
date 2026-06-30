@@ -3,6 +3,7 @@
 // Sidebar y AuthGuard consultan esta misma lista para mantenerlas en sync.
 
 export const ROL_MONITORISTA = 'monitorista';
+export const ROL_OWNER = 'owner';
 
 type ReglaRuta = { tipo: 'prefijo' | 'exacta'; ruta: string };
 
@@ -24,6 +25,7 @@ const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [
 ];
 
 export const RUTA_INICIO_MONITORISTA = '/campo';
+export const RUTA_INICIO_OWNER = '/seleccionar-espacio';
 
 function coincide(regla: ReglaRuta, pathname: string): boolean {
   return regla.tipo === 'exacta'

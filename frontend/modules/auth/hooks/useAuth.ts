@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
-import { ROL_MONITORISTA, RUTA_INICIO_MONITORISTA } from '../monitorista-access';
+import { ROL_MONITORISTA, RUTA_INICIO_MONITORISTA, ROL_OWNER, RUTA_INICIO_OWNER } from '../monitorista-access';
 
 // Solo permitimos rutas internas en `next` para evitar open-redirect
 function safeNext(raw: string | null, defaultRoute: string): string {
@@ -21,6 +21,12 @@ function readNextFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   return params.get('next');
+}
+
+export function rutaInicioParaRol(rolNombre: string | undefined): string {
+  if (rolNombre === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
+  if (rolNombre === ROL_OWNER) return RUTA_INICIO_OWNER;
+  return '/inicio';
 }
 
 export function useAuth() {
@@ -46,19 +52,18 @@ export function useAuth() {
     };
   }, []);
 
-  const login = useCallback(async (dto: LoginDto, opts?: { skipRedirect?: boolean }): Promise<boolean> => {
+  const login = useCallback(async (dto: LoginDto, opts?: { skipRedirect?: boolean }): Promise<UsuarioAuth | null> => {
     setLoading(true);
     setError(null);
     try {
       const data = await authService.login(dto);
+      const usuarioLogueado = data.usuario ?? null;
       if (!opts?.skipRedirect) {
-        const defaultRoute = data.usuario?.rol?.nombre === ROL_MONITORISTA
-          ? RUTA_INICIO_MONITORISTA
-          : '/inicio';
+        const defaultRoute = rutaInicioParaRol(usuarioLogueado?.rol?.nombre);
         const next = safeNext(readNextFromUrl(), defaultRoute);
         router.replace(next);
       }
-      return true;
+      return usuarioLogueado;
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');
@@ -67,7 +72,7 @@ export function useAuth() {
       } else {
         setError('Error inesperado. Intenta nuevamente.');
       }
-      return false;
+      return null;
     } finally {
       setLoading(false);
     }

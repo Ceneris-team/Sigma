@@ -1,0 +1,90 @@
+'use client';
+
+import { useState } from 'react';
+import { ROL_LABEL } from '@/modules/espacios/constants';
+import { useEspacioContext } from '@/modules/espacios/EspacioContext';
+import { useUsuariosEspacio } from '@/modules/espacios/hooks';
+import type { RolUsuarioEspacio } from '@/modules/espacios/types';
+import { GlassButton } from '../../ui/GlassButton';
+import { GlassCard } from '../../ui/GlassCard';
+import { UsuarioFormModal } from '../UsuarioFormModal';
+
+export function UsuariosTab() {
+  const { espacio } = useEspacioContext();
+  const { usuarios, loading, crearUsuario, cambiarRol } = useUsuariosEspacio(espacio.id);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  function toggleRolMonitoristaAdmin(usuarioId: string, rolActual: RolUsuarioEspacio) {
+    if (rolActual !== 'monitorista' && rolActual !== 'administrador') return;
+    cambiarRol(usuarioId, rolActual === 'monitorista' ? 'administrador' : 'monitorista');
+  }
+
+  return (
+    <div>
+      <header className="mb-8 flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-[var(--lg-primary)] mb-1 tracking-widest uppercase">
+            {espacio.nombre}
+          </p>
+          <h2 className="text-4xl font-bold text-[var(--lg-on-surface)] leading-none">Usuarios permitidos</h2>
+        </div>
+        <GlassButton onClick={() => setModalOpen(true)}>
+          <span className="material-symbols-outlined text-base">add</span>
+          Nuevo usuario
+        </GlassButton>
+      </header>
+
+      <GlassCard className="!p-0 overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-white/10">
+              <th className="px-6 py-4 font-semibold">Usuario</th>
+              <th className="px-6 py-4 font-semibold">Email</th>
+              <th className="px-6 py-4 font-semibold">Teléfono</th>
+              <th className="px-6 py-4 font-semibold">Rol</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!loading && usuarios.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-6 py-8 text-center text-[var(--lg-on-surface-variant)]">
+                  Aún no hay usuarios en este espacio.
+                </td>
+              </tr>
+            )}
+            {usuarios.map((usuario) => (
+              <tr key={usuario.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                <td className="px-6 py-4 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[var(--lg-surface-bright)] flex items-center justify-center text-[var(--lg-primary)] font-bold text-xs">
+                    {usuario.nombre.slice(0, 2).toUpperCase()}
+                  </div>
+                  <span className="text-[var(--lg-on-surface)]">{usuario.nombre}</span>
+                </td>
+                <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
+                <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.telefono}</td>
+                <td className="px-6 py-4">
+                  {usuario.rol === 'lider' ? (
+                    <span className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-secondary-container)]/20 border border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)]">
+                      {ROL_LABEL.lider}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => toggleRolMonitoristaAdmin(usuario.id, usuario.rol)}
+                      className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20 transition-colors"
+                      title="Cambiar rol"
+                    >
+                      {ROL_LABEL[usuario.rol]}
+                      <span className="material-symbols-outlined text-[14px] ml-1 align-middle">sync_alt</span>
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </GlassCard>
+
+      <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crearUsuario} />
+    </div>
+  );
+}

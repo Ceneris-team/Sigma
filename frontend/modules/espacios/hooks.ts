@@ -1,0 +1,116 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import * as api from './api';
+import type {
+  CrearEspacioInput,
+  CrearUsuarioEspacioInput,
+  Espacio,
+  RolUsuarioEspacio,
+} from './types';
+
+export function useEspacios() {
+  const [espacios, setEspacios] = useState<Espacio[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    const data = await api.fetchEspacios();
+    setEspacios(data);
+    setLoading(false);
+  }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void recargar(); }, [recargar]);
+
+  const crear = useCallback(
+    async (input: CrearEspacioInput) => {
+      const nuevo = await api.crearEspacio(input);
+      setEspacios((prev) => [...prev, nuevo]);
+      return nuevo;
+    },
+    [],
+  );
+
+  return { espacios, loading, crear, recargar };
+}
+
+export function useEspacio(id: string) {
+  const [espacio, setEspacio] = useState<Espacio | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    const data = await api.fetchEspacio(id);
+    setEspacio(data);
+    setLoading(false);
+  }, [id]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void recargar(); }, [recargar]);
+
+  const actualizar = useCallback(
+    async (cambios: Parameters<typeof api.actualizarEspacio>[1]) => {
+      const actualizado = await api.actualizarEspacio(id, cambios);
+      setEspacio(actualizado);
+      return actualizado;
+    },
+    [id],
+  );
+
+  return { espacio, loading, actualizar, recargar };
+}
+
+export function useUsuariosEspacio(espacioId: string) {
+  const [usuarios, setUsuarios] = useState<Espacio['usuarios']>([]);
+  const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    const data = await api.fetchUsuariosEspacio(espacioId);
+    setUsuarios(data);
+    setLoading(false);
+  }, [espacioId]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void recargar(); }, [recargar]);
+
+  const crearUsuario = useCallback(
+    async (input: CrearUsuarioEspacioInput) => {
+      const nuevo = await api.crearUsuarioEspacio(espacioId, input);
+      setUsuarios((prev) => [...prev, nuevo]);
+      return nuevo;
+    },
+    [espacioId],
+  );
+
+  const cambiarRol = useCallback(
+    async (usuarioId: string, rol: RolUsuarioEspacio) => {
+      const actualizado = await api.cambiarRolUsuario(espacioId, usuarioId, rol);
+      setUsuarios((prev) => prev.map((u) => (u.id === usuarioId ? actualizado : u)));
+      return actualizado;
+    },
+    [espacioId],
+  );
+
+  return { usuarios, loading, crearUsuario, cambiarRol, recargar };
+}
+
+export function useNotificacionesEspacio(espacioId: string, seed: Espacio['notificaciones']) {
+  const [notificaciones, setNotificaciones] = useState(seed);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setNotificaciones(seed); }, [seed]);
+
+  const marcarLeida = useCallback(
+    async (notificacionId: string) => {
+      setNotificaciones((prev) =>
+        prev.map((n) => (n.id === notificacionId ? { ...n, leida: true } : n)),
+      );
+      await api.marcarNotificacionLeida(espacioId, notificacionId);
+    },
+    [espacioId],
+  );
+
+  return { notificaciones, marcarLeida };
+}

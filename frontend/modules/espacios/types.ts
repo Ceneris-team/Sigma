@@ -1,0 +1,75 @@
+// frontend/modules/espacios/types.ts
+// Workspaces de nivel Owner (selector de espacios + panel de administración).
+// No confundir con `Proyecto` (backend/src/modules/proyectos): esa entidad es
+// el contrato de servicio operativo (cliente, sede, fechas, cronograma).
+
+export type IconoEspacio =
+  | 'corporate_fare'
+  | 'landscape'
+  | 'factory'
+  | 'domain'
+  | 'location_city'
+  | 'park';
+
+export type ModuloEspacioId =
+  | 'fichas_campo'
+  | 'reportes_campo'
+  | 'gestion_recursos'
+  | 'analitica_avanzada'
+  | 'mapa_operativo';
+
+export interface ModuloEspacio {
+  id: ModuloEspacioId;
+  etiqueta: string;
+  icono: string;
+}
+
+export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider';
+
+export interface UsuarioEspacio {
+  id: string;
+  nombre: string;
+  email: string;
+  telefono: string;
+  fotoUrl: string | null;
+  rol: RolUsuarioEspacio;
+}
+
+export interface NotificacionEspacio {
+  id: string;
+  titulo: string;
+  mensaje: string;
+  fecha: string; // ISO
+  leida: boolean;
+}
+
+export interface Espacio {
+  id: string;
+  nombre: string;
+  codigo: string;
+  icono: IconoEspacio;
+  colorRgb: string; // "r, g, b" para usar en rgba(...)
+  imagenUrl: string | null;
+  ubicacion: string | null;
+  responsable: string | null;
+  estado: 'activo' | 'inactivo';
+  modulos: ModuloEspacioId[];
+  usuarios: UsuarioEspacio[];
+  notificaciones: NotificacionEspacio[];
+  createdAt: string;
+}
+
+export interface CrearEspacioInput {
+  nombre: string;
+  codigo: string;
+  icono: IconoEspacio;
+  modulos: ModuloEspacioId[];
+}
+
+export interface CrearUsuarioEspacioInput {
+  nombre: string;
+  email: string;
+  telefono: string;
+  rol: RolUsuarioEspacio;
+  fotoUrl?: string | null;
+}
