@@ -776,7 +776,7 @@ function CampoPageContent() {
 
       {/* Cabecera ficha: proyecto + sede — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
       <div
-        className="mb-6 bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-5 space-y-3 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
+        className="relative z-30 mb-6 bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-5 space-y-3 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
         style={{ animationDelay: '0ms' }}
       >
         <div className="flex items-start gap-2.5">

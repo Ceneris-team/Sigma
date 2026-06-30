@@ -33,6 +33,7 @@ const {
   informeVersiones,
   fichasMonitoreo,
   fichaArchivosEquipo,
+  fichaFotos,
   certificadosCalibracion,
   proyectos,
   agentesMonitoreo,
@@ -99,7 +100,11 @@ export class InformesService {
   }
 
   /** Fichas del informe con equipo, certificado vigente y archivo del dosímetro (HU-21). */
-  private async obtenerFichasEnriquecidasParaInforme(proyectoId: string, agenteId: string) {
+  private async obtenerFichasEnriquecidasParaInforme(
+    proyectoId: string,
+    agenteId: string,
+    agenteNombre?: string,
+  ) {
     const rows = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -185,6 +190,40 @@ export class InformesService {
       if (!certPorEquipo.has(c.equipoId)) certPorEquipo.set(c.equipoId, c);
     }
 
+    // Evidencia visual (fotos adjuntas, p. ej. captura del software de Blaze):
+    // solo se consulta para los agentes cuya ficha de campo permite adjuntar
+    // imágenes de evidencia, sin afectar a los demás agentes.
+    const PLANTILLAS_CON_EVIDENCIA_VISUAL: ReadonlyArray<ReturnType<typeof plantillaFichaCampoPorAgente>> = [
+      'dosimetria',
+      'sonometria',
+      'gases',
+      'vibracion_cuerpo_completo',
+      'vibracion_mano_brazo',
+    ];
+    const fotosPorFicha = new Map<string, { url: string; nombre: string | null }[]>();
+    if (
+      agenteNombre &&
+      PLANTILLAS_CON_EVIDENCIA_VISUAL.includes(plantillaFichaCampoPorAgente(agenteNombre))
+    ) {
+      const fotosRows = await this.db
+        .select({
+          fichaId: fichaFotos.fichaId,
+          fotoUrl: fichaFotos.fotoUrl,
+          fotoNombre: fichaFotos.fotoNombre,
+          orden: fichaFotos.orden,
+          createdAt: fichaFotos.createdAt,
+        })
+        .from(fichaFotos)
+        .where(and(inArray(fichaFotos.fichaId, fichaIds), eq(fichaFotos.incluirInforme, true)))
+        .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+
+      for (const foto of fotosRows) {
+        const lista = fotosPorFicha.get(foto.fichaId) ?? [];
+        lista.push({ url: foto.fotoUrl, nombre: foto.fotoNombre });
+        fotosPorFicha.set(foto.fichaId, lista);
+      }
+    }
+
     return rows.map((f, idx) => {
       const archivo = archivoPorFicha.get(f.id);
       const cert = f.equipoId ? certPorEquipo.get(f.equipoId) : undefined;
@@ -217,6 +256,7 @@ export class InformesService {
         certificadoVigenteHasta: cert?.fechaVencimiento ? String(cert.fechaVencimiento) : null,
         archivoEquipoNombre: archivo?.archivoNombre ?? null,
         graficaUrl: archivo?.graficaUrl ?? null,
+        fotos: fotosPorFicha.get(f.id) ?? undefined,
       };
     });
   }
@@ -256,7 +296,7 @@ export class InformesService {
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
 
-    const fichas = await this.obtenerFichasEnriquecidasParaInforme(proyectoId, agenteId);
+    const fichas = await this.obtenerFichasEnriquecidasParaInforme(proyectoId, agenteId, agente.nombre);
 
     return {
       proyecto: {

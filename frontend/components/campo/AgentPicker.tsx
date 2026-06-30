@@ -140,22 +140,28 @@ export function AgentPicker({
                     type="button"
                     onClick={() => handleSelect(o.id)}
                     style={{ '--i': i } as React.CSSProperties}
-                    className={`flex flex-col items-center gap-1.5 rounded-xl border-[1.5px] p-3 text-center transition-all duration-150 animate-agent-card-in ${
-                      isFlashing ? 'bg-[#DBEAFE]' : 'bg-white dark:bg-slate-900'
-                    } ${
-                      isSelected
-                        ? 'border-[#2563EB]'
-                        : 'border-[#E2E8F0] dark:border-white/10 hover:scale-[1.03] hover:shadow-[0_4px_16px_rgba(37,99,235,0.15)] hover:border-[#93C5FD]'
+                    className={`relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition-all duration-150 animate-agent-card-in ${
+                      isFlashing
+                        ? 'border-[#2563EB] bg-[#DBEAFE]'
+                        : isSelected
+                          ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20 shadow-[0_4px_16px_rgba(37,99,235,0.18)] dark:bg-[#2563EB]/10'
+                          : 'border-[#E8EDF3] bg-gradient-to-b from-white to-slate-50/60 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:shadow-[0_6px_18px_rgba(37,99,235,0.12)] dark:border-white/10 dark:from-slate-900 dark:to-slate-900'
                     }`}
                   >
+                    {isSelected && (
+                      <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#2563EB] text-[9px] font-bold text-white">
+                        ✓
+                      </span>
+                    )}
                     <span
                       className="flex h-10 w-10 items-center justify-center rounded-xl p-2 shadow-sm"
                       style={{ backgroundColor: color }}
                     >
                       <Icon />
                     </span>
-                    <span className="text-sm font-semibold text-[#1E3A5F] dark:text-[#8ab4cc] leading-tight">{o.nombre}</span>
-                    <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#065F46]">
+                    <span className="text-[13px] font-semibold leading-tight text-[#1E3A5F] dark:text-[#8ab4cc]">{o.nombre}</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       Disponible
                     </span>
                   </button>

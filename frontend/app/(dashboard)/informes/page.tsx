@@ -402,7 +402,7 @@ export default function InformesPage() {
 
       {/* Grid de agentes */}
       {!loading && agentes.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
           {agentes.map((item) => {
             const cfg = getStatusConfig(item);
             const isBusy =
@@ -414,18 +414,21 @@ export default function InformesPage() {
             return (
               <div
                 key={item.agente.id}
-                className={`relative rounded-xl border p-4 transition-shadow hover:shadow-sm ${cfg.borderColor} ${cfg.bgColor}`}
+                className={`group relative flex flex-col rounded-2xl border p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(15,23,42,0.10)] ${cfg.borderColor} ${cfg.bgColor}`}
               >
                 {/* Header de tarjeta */}
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className={`w-2 h-2 rounded-full flex-shrink-0 ${cfg.dotColor}`} />
+                    <span className="relative flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center">
+                      <span className={`absolute inline-flex h-full w-full rounded-full opacity-50 ${cfg.dotColor}`} />
+                      <span className={`relative inline-flex h-2 w-2 rounded-full ${cfg.dotColor}`} />
+                    </span>
                     <h3 className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
                       {item.agente.nombre}
                     </h3>
                   </div>
                   <span
-                    className={`text-[10px] font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${cfg.textColor} bg-white/60 dark:bg-black/20`}
+                    className={`inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full flex-shrink-0 ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.08] ${cfg.textColor} bg-white/70 dark:bg-black/25`}
                   >
                     {cfg.label}
                   </span>
@@ -439,15 +442,15 @@ export default function InformesPage() {
                 )}
 
                 {/* Stats */}
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">
-                    <span className="font-semibold text-gray-700 dark:text-[#7a9ab5]">{item.fichasCount}</span>{' '}
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-white/70 dark:bg-black/20 px-2 py-1 text-[10.5px] text-gray-500 dark:text-[#5b7a8e] ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06]">
+                    <span className="font-bold text-gray-700 dark:text-[#7a9ab5]">{item.fichasCount}</span>
                     fichas
-                  </div>
+                  </span>
                   {item.informe && (
-                    <div className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">
-                      v<span className="font-semibold text-gray-700 dark:text-[#7a9ab5]">{item.informe.versionActual}</span>
-                    </div>
+                    <span className="inline-flex items-center rounded-md bg-white/70 dark:bg-black/20 px-2 py-1 text-[10.5px] text-gray-500 dark:text-[#5b7a8e] ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06]">
+                      v<span className="font-bold text-gray-700 dark:text-[#7a9ab5]">{item.informe.versionActual}</span>
+                    </span>
                   )}
                 </div>
 
@@ -458,7 +461,7 @@ export default function InformesPage() {
                       onClick={() => handleGenerar(item.agente.id)}
                       disabled={isBusy}
                       title="El informe se sincroniza solo al guardar firmas; usa este botón solo si necesitas forzar una actualización"
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#185FA5] text-white text-[11px] hover:bg-[#134a82] transition-colors disabled:opacity-50"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11px] font-medium shadow-sm hover:bg-[#134a82] hover:shadow-[0_4px_12px_rgba(24,95,165,0.25)] transition-all duration-200 disabled:opacity-50 disabled:shadow-none"
                     >
                       {generando[item.agente.id] ? (
                         <IconLoader2 size={12} className="animate-spin" />
@@ -482,7 +485,7 @@ export default function InformesPage() {
                             ? undefined
                             : 'Todas las fichas de campo deben estar aprobadas antes de aprobar el informe'
                         }
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-600 text-white text-[11px] hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-medium shadow-sm hover:bg-emerald-700 hover:shadow-[0_4px_12px_rgba(5,150,105,0.25)] transition-all duration-200 disabled:opacity-50 disabled:shadow-none"
                       >
                         {aprobando[item.agente.id] ? (
                           <IconLoader2 size={12} className="animate-spin" />
@@ -503,7 +506,7 @@ export default function InformesPage() {
                           [item.agente.id]: !prev[item.agente.id],
                         }))
                       }
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border-2 border-[#0B2341] dark:border-[#5a8ab0] bg-[#f4f6f8] dark:bg-[#0a1828] text-[11px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] hover:bg-[#0B2341] hover:text-white dark:hover:bg-[#1a3a5c] dark:hover:text-white transition-colors w-full justify-center mt-1"
+                      className="group/fc flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#0B2341]/15 dark:border-[#5a8ab0]/30 bg-[#0B2341]/[0.04] dark:bg-[#0a1828] text-[11px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] hover:bg-[#0B2341] hover:text-white hover:border-[#0B2341] dark:hover:bg-[#1a3a5c] dark:hover:text-white hover:shadow-[0_4px_14px_rgba(11,35,65,0.18)] transition-all duration-200 w-full justify-center mt-1"
                       title="Plantilla FICHA DE CAMPO por trabajador (distinto del informe técnico)"
                     >
                       <IconClipboardText size={13} stroke={2} />

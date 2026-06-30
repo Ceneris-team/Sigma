@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,10 +19,13 @@ import {
 } from 'recharts';
 import {
   IconAlertTriangle,
+  IconArrowUpRight,
   IconChartBar,
   IconCircleCheck,
   IconFileSpreadsheet,
   IconLoader2,
+  IconMinus,
+  IconTrendingUp,
 } from '@tabler/icons-react';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AvanceResponse } from '@/modules/informes/informes.types';
@@ -35,6 +39,41 @@ function colorPorPorcentaje(pct: number): string {
   if (pct >= 80) return '#10b981';
   if (pct >= 50) return '#f59e0b';
   return '#ef4444';
+}
+
+function fmtFechaCorta(fecha: string | number | undefined): string {
+  if (fecha == null) return '';
+  const d = new Date(`${fecha}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return String(fecha);
+  return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
+}
+
+function fmtFechaLarga(fecha: string | number | undefined): string {
+  if (fecha == null) return '';
+  const d = new Date(`${fecha}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return String(fecha);
+  return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+interface TendenciaTooltipProps {
+  active?: boolean;
+  label?: string | number;
+  payload?: Array<{ value?: number | string }>;
+}
+
+function TendenciaTooltip({ active, payload, label }: TendenciaTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      <p className="text-[9.5px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e]">
+        {fmtFechaLarga(label)}
+      </p>
+      <p className="mt-0.5 flex items-baseline gap-1 text-[15px] font-bold text-[#185FA5] dark:text-[#5a9fd4] tabular-nums">
+        {payload[0].value}
+        <span className="text-[9.5px] font-medium text-gray-500 dark:text-[#7a9ab5]">aprobadas acum.</span>
+      </p>
+    </div>
+  );
 }
 
 export default function DashboardAvance({ proyectoId }: { proyectoId: string }) {
@@ -81,6 +120,15 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
       { nombre: 'Evaluado', valor: data.totales.evaluado, color: '#10b981' },
       { nombre: 'Pendiente', valor: data.totales.restante, color: '#a855f7' },
     ];
+  }, [data]);
+
+  const tendenciaResumen = useMemo(() => {
+    const t = data?.tendencia ?? [];
+    if (t.length === 0) return { actual: 0, delta: 0, pico: 0 };
+    const actual = t[t.length - 1].acumulado;
+    const delta = t.length > 1 ? actual - t[0].acumulado : 0;
+    const pico = t.reduce((max, p) => Math.max(max, p.acumulado), 0);
+    return { actual, delta, pico };
   }, [data]);
 
   async function exportarExcel() {
@@ -308,24 +356,106 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             </div>
           </div>
 
-          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
-            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">
-              Tendencia de avance (acumulado)
-            </p>
-            <div className="h-64">
+          <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-[#185FA5]/[0.04] dark:from-[#0e1c2f] dark:to-[#185FA5]/[0.08] p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            {/* Acento superior tipo tablero */}
+            <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#2563EB] via-[#185FA5] to-transparent" />
+
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+                  <IconTrendingUp size={15} stroke={2.2} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-semibold text-gray-700 dark:text-gray-200 leading-none">
+                    Tendencia de avance
+                  </p>
+                  <p className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e] mt-1">Aprobadas acumuladas en el tiempo</p>
+                </div>
+              </div>
+
+              {data.tendencia.length > 0 && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right leading-none">
+                    <p className="text-[20px] font-bold text-[#0B2341] dark:text-white tabular-nums">
+                      {tendenciaResumen.actual}
+                    </p>
+                    <p className="text-[8.5px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e] mt-1">actual</p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9.5px] font-bold ${
+                      tendenciaResumen.delta > 0
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                        : 'bg-gray-100 text-gray-500 dark:bg-white/[0.06] dark:text-[#7a9ab5]'
+                    }`}
+                  >
+                    {tendenciaResumen.delta > 0 ? <IconArrowUpRight size={11} /> : <IconMinus size={11} />}
+                    {tendenciaResumen.delta > 0 ? `+${tendenciaResumen.delta}` : '0'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="h-52">
               {data.tendencia.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.tendencia}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="fecha" tick={{ fontSize: 9 }} />
-                    <YAxis tick={{ fontSize: 10 }} allowDecimals={false} width={30} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="acumulado" name="Aprobadas (acum.)" stroke="#185FA5" strokeWidth={2} dot={false} />
-                  </LineChart>
+                  <AreaChart data={data.tendencia} margin={{ top: 6, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="tendenciaFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563EB" stopOpacity={0.32} />
+                        <stop offset="100%" stopColor="#185FA5" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="tendenciaStroke" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#2563EB" />
+                        <stop offset="100%" stopColor="#185FA5" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="4 4" vertical={false} opacity={0.25} />
+                    <XAxis
+                      dataKey="fecha"
+                      tickFormatter={fmtFechaCorta}
+                      tick={{ fontSize: 9, fill: '#94a3b8' }}
+                      axisLine={false}
+                      tickLine={false}
+                      minTickGap={24}
+                      padding={{ left: 6, right: 6 }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: '#94a3b8' }}
+                      allowDecimals={false}
+                      width={28}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    {tendenciaResumen.pico > 0 && (
+                      <ReferenceLine
+                        y={tendenciaResumen.pico}
+                        stroke="#94a3b8"
+                        strokeDasharray="2 4"
+                        strokeOpacity={0.5}
+                      />
+                    )}
+                    <Tooltip
+                      content={<TendenciaTooltip />}
+                      cursor={{ stroke: '#185FA5', strokeWidth: 1, strokeDasharray: '4 4' }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="acumulado"
+                      name="Aprobadas (acum.)"
+                      stroke="url(#tendenciaStroke)"
+                      strokeWidth={2.5}
+                      fill="url(#tendenciaFill)"
+                      dot={{ r: 3, fill: '#fff', stroke: '#185FA5', strokeWidth: 2 }}
+                      activeDot={{ r: 5, fill: '#185FA5', stroke: '#fff', strokeWidth: 2 }}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-[11px] text-gray-400 dark:text-[#5b7a8e]">
-                  Aún no hay suficientes datos para mostrar la tendencia.
+                <div className="h-full flex flex-col items-center justify-center gap-1.5 text-center">
+                  <IconTrendingUp size={26} className="text-gray-300 dark:text-[#3d5a72]" />
+                  <p className="text-[11px] text-gray-400 dark:text-[#5b7a8e]">
+                    Aún no hay suficientes datos para mostrar la tendencia.
+                  </p>
                 </div>
               )}
             </div>

@@ -2,6 +2,22 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import {
+  IconSignature,
+  IconCircleCheck,
+  IconProgressCheck,
+  IconPencil,
+  IconClock,
+  IconCheck,
+  IconAlertTriangle,
+  IconX,
+  IconWifiOff,
+  IconCloud,
+  IconCloudCheck,
+  IconEye,
+  IconChevronDown,
+  IconInbox,
+} from '@tabler/icons-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
@@ -55,24 +71,27 @@ function fmtHora(t: string): string {
   return t?.slice(0, 5) ?? '—';
 }
 
+const BADGE_BASE =
+  'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 ring-inset';
+
 function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
   if (estado === 'capturada') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-400">
-        Capturada
+      <span className={`${BADGE_BASE} bg-emerald-100 text-emerald-700 ring-emerald-600/15 dark:bg-emerald-900/40 dark:text-emerald-400 dark:ring-emerald-400/20`}>
+        <IconCircleCheck size={12} stroke={2.2} /> Capturada
       </span>
     );
   }
   if (estado === 'parcial') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
-        Parcial
+      <span className={`${BADGE_BASE} bg-amber-100 text-amber-700 ring-amber-600/15 dark:bg-amber-900/40 dark:text-amber-400 dark:ring-amber-400/20`}>
+        <IconProgressCheck size={12} stroke={2.2} /> Parcial
       </span>
     );
   }
   return (
-    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400">
-      Firmas pendientes
+    <span className={`${BADGE_BASE} bg-orange-100 text-orange-700 ring-orange-600/15 dark:bg-orange-900/40 dark:text-orange-400 dark:ring-orange-400/20`}>
+      <IconPencil size={12} stroke={2.2} /> Firmas pendientes
     </span>
   );
 }
@@ -80,40 +99,42 @@ function BadgeEstado({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
 function RevisionBadge({ estadoFicha }: { estadoFicha: string }) {
   if (estadoFicha === 'aprobada') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white dark:bg-emerald-700 dark:text-white shadow-sm">
-        ✓ Aprobada
+      <span className={`${BADGE_BASE} bg-emerald-600 text-white ring-emerald-700/30 shadow-sm dark:bg-emerald-700`}>
+        <IconCheck size={12} stroke={2.6} /> Aprobada
       </span>
     );
   }
   if (estadoFicha === 'observado') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
-        ⚠ Observada
+      <span className={`${BADGE_BASE} bg-amber-100 text-amber-700 ring-amber-600/15 dark:bg-amber-900/40 dark:text-amber-400`}>
+        <IconAlertTriangle size={12} stroke={2.2} /> Observada
       </span>
     );
   }
   if (estadoFicha === 'anulado') {
     return (
-      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400">
-        ✕ Anulada
+      <span className={`${BADGE_BASE} bg-red-100 text-red-700 ring-red-600/15 dark:bg-red-900/40 dark:text-red-400`}>
+        <IconX size={12} stroke={2.6} /> Anulada
       </span>
     );
   }
   return (
-    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">
-      Pendiente de revisión
+    <span className={`${BADGE_BASE} bg-gray-100 text-gray-500 ring-gray-400/15 dark:bg-white/10 dark:text-gray-400`}>
+      <IconClock size={12} stroke={2.2} /> Pendiente de revisión
     </span>
   );
 }
 
 function OrigenBadge({ creadaOffline }: { creadaOffline: boolean }) {
+  const base =
+    'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ring-1 ring-inset';
   return creadaOffline ? (
-    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400">
-      🔌 Generada por modo offline
+    <span className={`${base} bg-amber-100 text-amber-700 ring-amber-600/15 dark:bg-amber-900/40 dark:text-amber-400`}>
+      <IconWifiOff size={11} stroke={2.2} /> Generada offline
     </span>
   ) : (
-    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-400">
-      ☁ Generada por modo online
+    <span className={`${base} bg-sky-100 text-sky-700 ring-sky-600/15 dark:bg-sky-900/40 dark:text-sky-400`}>
+      <IconCloud size={11} stroke={2.2} /> Generada online
     </span>
   );
 }
@@ -130,13 +151,15 @@ function RolBadge({ rol, firma }: { rol: string; firma?: FirmaRolResumen }) {
   const ok = firma?.estadoFirma === 'capturada' && !!firma.firmaImagenUrl;
   return (
     <span
-      className={`text-[10px] px-2 py-0.5 rounded ${
+      className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md ring-1 ring-inset ${
         ok
-          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-          : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-400'
+          ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/15 dark:bg-emerald-900/30 dark:text-emerald-400 dark:ring-emerald-400/15'
+          : 'bg-gray-50 text-gray-500 ring-gray-300/50 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10'
       }`}
     >
-      {label}: {ok ? 'Capturada' : 'Pendiente'}
+      {ok ? <IconCheck size={10} stroke={2.6} /> : <IconClock size={10} stroke={2.2} />}
+      <span className="font-semibold">{label}</span>
+      <span className="opacity-70">· {ok ? 'Capturada' : 'Pendiente'}</span>
     </span>
   );
 }
@@ -157,18 +180,23 @@ function FichaCard({
   onVerDetalle?: () => void;
 }) {
   const esCapturada = item.estadoCaptura === 'capturada';
+  const acento = esCapturada
+    ? 'before:bg-emerald-400'
+    : item.estadoCaptura === 'parcial'
+      ? 'before:bg-amber-400'
+      : 'before:bg-orange-400';
   return (
     <div
-      className={`rounded-2xl border overflow-hidden ${
+      className={`group relative rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)] before:absolute before:inset-y-0 before:left-0 before:w-1 ${acento} ${
         esCapturada
-          ? 'border-green-200 dark:border-green-700/40 bg-green-50/30 dark:bg-green-900/10'
+          ? 'border-emerald-200 dark:border-emerald-700/40 bg-emerald-50/30 dark:bg-emerald-900/10'
           : 'border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f]'
       }`}
     >
       <button
         type="button"
         onClick={esCapturada ? onVerDetalle : onToggle}
-        className="w-full text-left p-4 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5"
+        className="w-full text-left p-4 pl-5 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5 transition-colors"
       >
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -212,8 +240,27 @@ function FichaCard({
             }
           </div>
         </div>
-        <span className="text-xs text-blue-600 dark:text-cyan-400 font-medium shrink-0">
-          {esCapturada ? '👁 Ver detalle' : expandida ? '▲ Ocultar' : '▼ Completar firmas'}
+        <span
+          className={`inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 px-2.5 py-1.5 rounded-lg transition-colors ${
+            esCapturada
+              ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-100/60 dark:bg-emerald-900/20'
+              : 'text-blue-700 dark:text-cyan-400 bg-blue-50 dark:bg-cyan-900/20 group-hover:bg-blue-100 dark:group-hover:bg-cyan-900/30'
+          }`}
+        >
+          {esCapturada ? (
+            <>
+              <IconEye size={14} stroke={2.2} /> Ver detalle
+            </>
+          ) : (
+            <>
+              <IconChevronDown
+                size={14}
+                stroke={2.4}
+                className={`transition-transform duration-200 ${expandida ? 'rotate-180' : ''}`}
+              />
+              {expandida ? 'Ocultar' : 'Completar firmas'}
+            </>
+          )}
         </span>
       </button>
       {expandida && !esCapturada && (
@@ -258,31 +305,31 @@ function PendientesSincronizarSection({
             type="button"
             key={item.id}
             onClick={() => onAbrirFicha(item.id)}
-            className="w-full text-left rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+            className="group relative w-full text-left rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 pl-5 flex flex-wrap items-center justify-between gap-3 overflow-hidden transition-all duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)] hover:bg-amber-50 dark:hover:bg-amber-900/20 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-amber-400"
           >
             <div className="min-w-0">
               <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
               <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
               {item.fechaCampo && (
-                <p className="text-[10px] text-gray-400">Fecha campo: {item.fechaCampo}</p>
+                <p className="text-[10px] text-gray-400 mt-0.5">Fecha campo: {item.fechaCampo}</p>
               )}
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0">
-              👁 Ver y sincronizar
+            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0 ring-1 ring-inset ring-amber-600/15 group-hover:bg-amber-200/80 transition-colors">
+              <IconEye size={14} stroke={2.2} /> Ver y sincronizar
             </span>
           </button>
         ))}
         {sincronizadasRecientes.map((item) => (
           <div
             key={item.id}
-            className="rounded-2xl border border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10 p-4 flex flex-wrap items-center justify-between gap-3"
+            className="relative rounded-2xl border border-emerald-200 dark:border-emerald-700/40 bg-emerald-50/40 dark:bg-emerald-900/10 p-4 pl-5 flex flex-wrap items-center justify-between gap-3 overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-emerald-400"
           >
             <div className="min-w-0">
               <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
               <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-400 shrink-0">
-              ✓ Sincronizada en la base de datos
+            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 shrink-0 ring-1 ring-inset ring-emerald-600/15">
+              <IconCloudCheck size={14} stroke={2.2} /> Sincronizada en la base de datos
             </span>
           </div>
         ))}
@@ -313,20 +360,32 @@ function SelectorTabsFirmas({
   ];
   return (
     <div className="flex flex-wrap gap-2 mb-6">
-      {opciones.map((o) => (
-        <button
-          key={o.key}
-          type="button"
-          onClick={() => onChange(o.key)}
-          className={`text-xs font-semibold px-3.5 py-2 rounded-full border transition-colors ${
-            tab === o.key
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
-          }`}
-        >
-          {o.label} ({o.count})
-        </button>
-      ))}
+      {opciones.map((o) => {
+        const activo = tab === o.key;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            onClick={() => onChange(o.key)}
+            className={`inline-flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-full border transition-all duration-200 ${
+              activo
+                ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/25'
+                : 'bg-white dark:bg-[#0e1c2f] border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:border-blue-300 hover:text-blue-700 dark:hover:bg-white/5'
+            }`}
+          >
+            {o.label}
+            <span
+              className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold tabular-nums ${
+                activo
+                  ? 'bg-white/25 text-white'
+                  : 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-300'
+              }`}
+            >
+              {o.count}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -453,13 +512,18 @@ function FirmasPendientesContent() {
     <>
       <CampoInformesTabs pendientesCount={data?.pendientes.length} />
       <div className="max-w-4xl mx-auto pb-10">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-[#0B2341] dark:text-white">
-          Firmas pendientes de campo
-        </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          Bandeja de firmas digitales por ficha y proyecto.
-        </p>
+      <div className="mb-6 flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-600 dark:bg-cyan-500/15 dark:text-cyan-400">
+          <IconSignature size={22} stroke={2} />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold text-[#0B2341] dark:text-white tracking-tight">
+            Firmas pendientes de campo
+          </h1>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            Bandeja de firmas digitales por ficha y proyecto.
+          </p>
+        </div>
       </div>
 
       {error && !apiOnline && (
@@ -498,9 +562,10 @@ function FirmasPendientesContent() {
           {tab === 'por-completar' && (
             <section>
               {data.pendientes.length === 0 ? (
-                <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
-                  No hay firmas pendientes.
-                </p>
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 p-10 text-center">
+                  <IconCircleCheck size={34} className="text-emerald-300 dark:text-emerald-700" stroke={1.6} />
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No hay firmas pendientes.</p>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {data.pendientes.map((item) => (
@@ -545,9 +610,10 @@ function FirmasPendientesContent() {
                 ))}
               </div>
               {capturadasFiltradas.length === 0 ? (
-                <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
-                  No hay firmas capturadas todavía.
-                </p>
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 p-10 text-center">
+                  <IconInbox size={34} className="text-gray-300 dark:text-[#3d5a72]" stroke={1.6} />
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No hay firmas capturadas todavía.</p>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {capturadasFiltradas.map((item) => (
@@ -567,9 +633,10 @@ function FirmasPendientesContent() {
           )}
 
           {tab === 'pendientes-sync' && pendientesLocales.length === 0 && sincronizadasRecientes.length === 0 && (
-            <p className="text-sm text-gray-500 rounded-xl border border-dashed p-6 text-center">
-              No hay fichas pendientes de sincronizar.
-            </p>
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 p-10 text-center">
+              <IconCloudCheck size={34} className="text-gray-300 dark:text-[#3d5a72]" stroke={1.6} />
+              <p className="text-sm text-gray-500 dark:text-gray-400">No hay fichas pendientes de sincronizar.</p>
+            </div>
           )}
         </>
       )}

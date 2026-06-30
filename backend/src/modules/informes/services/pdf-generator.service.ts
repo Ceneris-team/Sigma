@@ -35,6 +35,7 @@ export interface FichaData {
   certificadoVigenteHasta: string | null;
   archivoEquipoNombre: string | null;
   graficaUrl: string | null;
+  fotos?: { url: string; nombre: string | null }[];
 }
 
 export interface ProyectoData {
@@ -414,8 +415,62 @@ export class PdfGeneratorService {
         y = this._drawGraficaExposicion(doc, f.graficaUrl, PAGE.margin, y, USABLE_W, 130);
       }
 
+      if (f.fotos && f.fotos.length > 0) {
+        y += 6;
+        y = this._drawEvidenciaVisual(doc, y, f.fotos, p);
+      }
+
       y += 20;
     }
+
+    return y;
+  }
+
+  /**
+   * Sección opcional "EVIDENCIA VISUAL" (fotos adjuntas en la ficha de campo,
+   * p. ej. captura del software del dosímetro). Si no hay fotos no dibuja nada.
+   */
+  private _drawEvidenciaVisual(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    fotos: { url: string; nombre: string | null }[],
+    p: InformePayload,
+  ): number {
+    const cols = 3;
+    const gap = 6;
+    const cellW = (USABLE_W - gap * (cols - 1)) / cols;
+    const imgH = 80;
+    const captionH = 12;
+    const cellH = imgH + captionH + 6;
+    const titleH = 16;
+
+    y = this._ensureSpace(doc, y, titleH + cellH + 4, p);
+    doc.fillColor(COLORS.grayMedium).fontSize(8).font('Helvetica-Bold');
+    doc.text('Evidencia visual', PAGE.margin + 6, y, { width: USABLE_W - 12 });
+    y += titleH;
+
+    fotos.forEach((foto, i) => {
+      const col = i % cols;
+      if (col === 0) {
+        y = this._ensureSpace(doc, y, cellH, p);
+      }
+      const x = PAGE.margin + col * (cellW + gap);
+      const cellY = y;
+      doc.strokeColor(COLORS.grayLight).rect(x, cellY, cellW, imgH).stroke();
+      const imgPath = this._resolveUploadPath(foto.url);
+      if (existsSync(imgPath)) {
+        try {
+          doc.image(imgPath, x + 2, cellY + 2, { width: cellW - 4, height: imgH - 4, fit: [cellW - 4, imgH - 4] });
+        } catch {
+          // imagen corrupta o formato no soportado: se deja el recuadro vacío
+        }
+      }
+      doc.fillColor(COLORS.grayMedium).font('Helvetica').fontSize(6);
+      doc.text(foto.nombre ?? '—', x, cellY + imgH + 2, { width: cellW, align: 'center', lineBreak: false });
+      if (col === cols - 1 || i === fotos.length - 1) {
+        y = cellY + cellH;
+      }
+    });
 
     return y;
   }
