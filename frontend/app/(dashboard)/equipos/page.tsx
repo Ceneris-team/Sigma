@@ -20,6 +20,11 @@ import {
   IconDownload,
   IconChevronDown,
   IconPlus,
+  IconDotsVertical,
+  IconFileUpload,
+  IconFileDownload,
+  IconTrash,
+  IconEdit,
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../modules/equipos/equipos.service';
@@ -111,6 +116,10 @@ function EquiposPageContent() {
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
   const [modalRegistrar, setModalRegistrar] = useState(false);
+  const [modalImportar, setModalImportar] = useState(false);
+  const [modalEditarEstados, setModalEditarEstados] = useState(false);
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [equipoAccion, setEquipoAccion] = useState<Equipo | null>(null);
   const [equipoFetchadoUrl, setEquipoFetchadoUrl] = useState<Equipo | null>(null);
 
   useEffect(() => {
@@ -194,6 +203,45 @@ function EquiposPageContent() {
     void recargarResumen();
   };
 
+  const handleExportar = async () => {
+    try {
+      const blob = await equiposService.exportar();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `equipos_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Error al exportar equipos');
+    }
+  };
+
+  const handleImportarExitoso = () => {
+    setModalImportar(false);
+    void refresh();
+    void recargarResumen();
+  };
+
+  const handleEstadoActualizado = () => {
+    setModalEditarEstados(false);
+    setEquipoAccion(null);
+    void refresh();
+    void recargarResumen();
+  };
+
+  const handleEliminado = () => {
+    setModalEliminar(false);
+    setEquipoAccion(null);
+    if (equipoPanel?.id === equipoAccion?.id) {
+      cerrarPanel();
+    }
+    void refresh();
+    void recargarResumen();
+  };
+
   // Contadores para las tarjetas de resumen
 const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
 
@@ -213,14 +261,30 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               Estado de calibración y operatividad
             </p>
           </div>
-          {!esMonitorista && (
+          <div className="flex items-center gap-2">
             <button
-              onClick={() => setModalRegistrar(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+              onClick={handleExportar}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
             >
-              <IconPlus size={13} /> Registrar equipo
+              <IconFileDownload size={13} /> Exportar
             </button>
-          )}
+            {!esMonitorista && (
+              <button
+                onClick={() => setModalImportar(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+              >
+                <IconFileUpload size={13} /> Importar
+              </button>
+            )}
+            {!esMonitorista && (
+              <button
+                onClick={() => setModalRegistrar(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+              >
+                <IconPlus size={13} /> Registrar equipo
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Tarjetas de resumen */}
@@ -339,9 +403,12 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
                 key={e.id}
                 equipo={e}
                 puedeCargarCertificado={!esMonitorista}
+                esMonitorista={esMonitorista}
                 onVerDetalle={() => abrirPanel(e)}
                 onCargar={() => abrirCargar(e)}
                 onHistorial={() => abrirHistorial(e)}
+                onEditarEstados={() => { setEquipoAccion(e); setModalEditarEstados(true); }}
+                onEliminar={() => { setEquipoAccion(e); setModalEliminar(true); }}
               />
             ))}
           </div>
@@ -394,6 +461,44 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         </>,
         document.body,
       )}
+      {mounted && modalImportar && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={() => setModalImportar(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalImportarEquipos onClose={() => setModalImportar(false)} onImportado={handleImportarExitoso} />
+          </div>
+        </>,
+        document.body,
+      )}
+
+      {mounted && modalEditarEstados && equipoAccion && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={() => setModalEditarEstados(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalEditarEstados
+              equipo={equipoAccion}
+              onClose={() => setModalEditarEstados(false)}
+              onActualizado={handleEstadoActualizado}
+            />
+          </div>
+        </>,
+        document.body,
+      )}
+
+      {mounted && modalEliminar && equipoAccion && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40" onClick={() => setModalEliminar(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <ModalEliminarEquipo
+              equipo={equipoAccion}
+              onClose={() => setModalEliminar(false)}
+              onEliminado={handleEliminado}
+            />
+          </div>
+        </>,
+        document.body,
+      )}
+
       <PanelDetalle
         equipo={equipoPanel}
         onClose={cerrarPanel}
@@ -422,17 +527,24 @@ export default function EquiposPage() {
 function EquipoCard({
   equipo: e,
   puedeCargarCertificado = true,
+  esMonitorista = false,
   onVerDetalle,
   onCargar,
   onHistorial,
+  onEditarEstados,
+  onEliminar,
 }: {
   equipo: Equipo;
   puedeCargarCertificado?: boolean;
+  esMonitorista?: boolean;
   onVerDetalle: () => void;
   onCargar: () => void;
   onHistorial: () => void;
+  onEditarEstados: () => void;
+  onEliminar: () => void;
 }) {
   const calib = CALIBRACION_CONFIG[e.estadoCalibracion];
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   return (
     <div
@@ -474,19 +586,50 @@ function EquipoCard({
 
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
-          onClick={e => { e.stopPropagation(); onHistorial(); }}
+          onClick={evt => { evt.stopPropagation(); onHistorial(); }}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-gray-500 dark:text-[#3d5a72] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
         >
           <IconHistory size={13} /> Historial
         </button>
         {puedeCargarCertificado && (
           <button
-            onClick={e => { e.stopPropagation(); onCargar(); }}
+            onClick={evt => { evt.stopPropagation(); onCargar(); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
           >
             <IconUpload size={13} /> Cargar certificado
           </button>
         )}
+        <div className="relative">
+          <button
+            onClick={evt => { evt.stopPropagation(); setMenuAbierto(v => !v); }}
+            className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 dark:text-[#3d5a72] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
+            title="Acciones"
+          >
+            <IconDotsVertical size={14} />
+          </button>
+          {menuAbierto && (
+            <>
+              <div
+                className="fixed inset-0 z-10"
+                onClick={evt => { evt.stopPropagation(); setMenuAbierto(false); }}
+              />
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-lg shadow-lg z-20 py-1">
+                <button
+                  onClick={evt => { evt.stopPropagation(); setMenuAbierto(false); onEditarEstados(); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-gray-700 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors text-left"
+                >
+                  <IconEdit size={13} /> Editar estados
+                </button>
+                <button
+                  onClick={evt => { evt.stopPropagation(); setMenuAbierto(false); onEliminar(); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left"
+                >
+                  <IconTrash size={13} /> Eliminar
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -788,6 +931,332 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
           className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           Cerrar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal importar equipos ───────────────────────────────────────────────────
+function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; onImportado: () => void }) {
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [resultado, setResultado] = useState<{ creados: number; omitidos: number; vacias: number; errores: string[]; detalles: { fila: number; numeroSerie: string; estado: string; mensaje?: string }[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleArchivo = (file: File) => {
+    if (!file.name.match(/\.(xlsx|xls|csv)$/i)) {
+      setError('Solo se aceptan archivos Excel (.xlsx, .xls) o CSV.');
+      return;
+    }
+    setArchivo(file);
+    setError(null);
+    setResultado(null);
+  };
+
+  const handleSubmit = async () => {
+    if (!archivo) {
+      setError('Selecciona un archivo primero.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await equiposService.importar(archivo);
+      setResultado(res);
+      if (res.creados > 0) {
+        onImportado();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al importar');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Importar equipos</h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">Los equipos con número de serie ya existente se omitirán.</p>
+        </div>
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          <IconX size={15} />
+        </button>
+      </div>
+
+      <div className="px-6 py-5 flex flex-col gap-4">
+        <div
+          onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleArchivo(f); }}
+          onClick={() => document.getElementById('import-equipo-input')?.click()}
+          className={`
+            relative border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer
+            ${dragOver
+              ? 'border-[#185FA5] bg-blue-50 dark:bg-blue-950/20'
+              : error && !archivo
+                ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/20'
+                : archivo
+                  ? 'border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/20'
+                  : 'border-black/[0.1] dark:border-white/[0.08] hover:border-[#185FA5] dark:hover:border-[#5ba3d9]'
+            }
+          `}
+        >
+          <input
+            id="import-equipo-input"
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) handleArchivo(f); }}
+          />
+          {archivo ? (
+            <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400">
+              <IconFileCheck size={18} />
+              <span className="text-[13px] font-medium truncate max-w-xs">{archivo.name}</span>
+              <button
+                onClick={e => { e.stopPropagation(); setArchivo(null); setResultado(null); }}
+                className="text-gray-400 hover:text-red-500 transition-colors ml-1"
+              >
+                <IconX size={14} />
+              </button>
+            </div>
+          ) : (
+            <div className="text-gray-400 dark:text-[#3d5a72]">
+              <IconFileUpload size={20} className="mx-auto mb-1 opacity-50" />
+              <p className="text-[12px]">Arrastrá un Excel aquí o hacé clic para seleccionarlo</p>
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[12px] text-red-600 dark:text-red-400 flex items-start gap-2">
+            <IconAlertTriangle size={14} className="flex-shrink-0 mt-0.5" /> {error}
+          </div>
+        )}
+
+        {resultado && (
+          <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/[0.03] border border-black/[0.07] dark:border-white/[0.07] text-[12px]">
+            <p className="text-green-700 dark:text-green-400 font-medium">Creados: {resultado.creados}</p>
+            <p className="text-amber-700 dark:text-amber-400 font-medium">Omitidos: {resultado.omitidos}</p>
+            <p className="text-gray-600 dark:text-gray-400 font-medium">Filas vacías: {resultado.vacias ?? 0}</p>
+            {resultado.errores.length > 0 && (
+              <div className="mt-2 max-h-32 overflow-y-auto">
+                <p className="text-red-600 dark:text-red-400 font-medium mb-1">Errores:</p>
+                {resultado.errores.map((err, i) => (
+                  <p key={i} className="text-red-500 dark:text-red-400 text-[11px]">• {err}</p>
+                ))}
+              </div>
+            )}
+            {resultado.detalles && resultado.detalles.length > 0 && (
+              <div className="mt-2 max-h-40 overflow-y-auto border-t border-black/[0.07] dark:border-white/[0.07] pt-2">
+                <p className="text-gray-700 dark:text-gray-300 font-medium mb-1">Detalle por fila:</p>
+                {resultado.detalles.map((d, i) => (
+                  <p key={i} className="text-[11px]">
+                    <span className="text-gray-500">Fila {d.fila}:</span>{' '}
+                    <span className={d.estado === 'creado' ? 'text-green-600 dark:text-green-400' : d.estado.startsWith('omitido') ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400'}>
+                      {d.estado === 'creado' ? 'creado' : d.estado === 'omitido_bd' ? 'ya existe' : d.estado === 'omitido_duplicado_excel' ? 'duplicado en Excel' : d.estado === 'error_tipo' ? 'error tipo' : 'error insertar'}
+                    </span>{' '}
+                    <span className="text-gray-600 dark:text-gray-400">{d.numeroSerie}{d.mensaje ? ` — ${d.mensaje}` : ''}</span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          Cerrar
+        </button>
+        <button
+          onClick={handleSubmit}
+          disabled={loading || !archivo}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+        >
+          {loading && <IconLoader2 size={13} className="animate-spin" />}
+          {loading ? 'Importando...' : 'Importar'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal editar estados ─────────────────────────────────────────────────────
+function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo; onClose: () => void; onActualizado: () => void }) {
+  const [estadoCalibracion, setEstadoCalibracion] = useState(equipo.estadoCalibracion);
+  const [estadoOperatividad, setEstadoOperatividad] = useState(equipo.estadoOperatividad);
+  const [ubicacion, setUbicacion] = useState(equipo.ubicacion);
+  const [motivo, setMotivo] = useState('');
+  const [confirmar, setConfirmar] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    if (!motivo.trim()) {
+      setError('Debes indicar un motivo para el cambio.');
+      return;
+    }
+    if (!confirmar) {
+      setError('Confirmá que estás seguro de realizar este cambio.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await equiposService.actualizarEstado(equipo.id, {
+        estadoCalibracion,
+        estadoOperatividad,
+        ubicacion,
+        motivo,
+      });
+      onActualizado();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al actualizar');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Editar estados del equipo</h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{equipo.numeroSerie} — {equipo.tipo.nombre}</p>
+        </div>
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          <IconX size={15} />
+        </button>
+      </div>
+
+      <div className="px-6 py-5 flex flex-col gap-4">
+        <Field label="Estado de calibración" required>
+          <select value={estadoCalibracion} onChange={e => setEstadoCalibracion(e.target.value as any)} className={inputCls(false)}>
+            <option value="vigente">Vigente</option>
+            <option value="por_vencer">Por vencer</option>
+            <option value="vencida">Vencida</option>
+            <option value="sin_certificado">Sin certificado</option>
+          </select>
+        </Field>
+
+        <Field label="Estado de operatividad" required>
+          <select value={estadoOperatividad} onChange={e => setEstadoOperatividad(e.target.value as any)} className={inputCls(false)}>
+            <option value="operativo">Operativo</option>
+            <option value="inoperativo">Inoperativo</option>
+            <option value="en_mantenimiento">En mantenimiento</option>
+            <option value="pendiente_revision">Pendiente revisión</option>
+          </select>
+        </Field>
+
+        <Field label="Ubicación" required>
+          <select value={ubicacion} onChange={e => setUbicacion(e.target.value as any)} className={inputCls(false)}>
+            {UBICACION_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </Field>
+
+        <Field label="Motivo del cambio" required error={error && !motivo.trim() ? 'Campo obligatorio' : undefined}>
+          <textarea
+            value={motivo}
+            onChange={e => setMotivo(e.target.value)}
+            rows={3}
+            placeholder="¿Por qué se cambia el estado?"
+            className={inputCls(false)}
+          />
+        </Field>
+
+        <label className="flex items-start gap-2 text-[12px] text-gray-600 dark:text-[#7a9ab5] cursor-pointer">
+          <input type="checkbox" checked={confirmar} onChange={e => setConfirmar(e.target.checked)} className="mt-0.5" />
+          <span>Estoy seguro de modificar manualmente el estado de este equipo.</span>
+        </label>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[12px] text-red-600 dark:text-red-400 flex items-start gap-2">
+            <IconAlertTriangle size={14} className="flex-shrink-0 mt-0.5" /> {error}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          Cancelar
+        </button>
+        <button
+          onClick={handleSubmit}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+        >
+          {loading && <IconLoader2 size={13} className="animate-spin" />}
+          {loading ? 'Guardando...' : 'Guardar cambios'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal eliminar equipo ────────────────────────────────────────────────────
+function ModalEliminarEquipo({ equipo, onClose, onEliminado }: { equipo: Equipo; onClose: () => void; onEliminado: () => void }) {
+  const [confirmacion, setConfirmacion] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    if (confirmacion.trim() !== equipo.numeroSerie) {
+      setError(`Escribí exactamente "${equipo.numeroSerie}" para confirmar.`);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await equiposService.eliminar(equipo.id);
+      onEliminado();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al eliminar');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <div>
+          <h2 className="text-[15px] font-semibold text-red-600 dark:text-red-400">Eliminar equipo</h2>
+          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{equipo.numeroSerie}</p>
+        </div>
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          <IconX size={15} />
+        </button>
+      </div>
+
+      <div className="px-6 py-5 flex flex-col gap-4">
+        <p className="text-[13px] text-gray-700 dark:text-[#7a9ab5]">
+          Esta acción no se puede deshacer. Para confirmar, escribí el número de serie del equipo.
+        </p>
+
+        <Field label={`Escribí "${equipo.numeroSerie}"`} required error={error ?? undefined}>
+          <input
+            type="text"
+            value={confirmacion}
+            onChange={e => setConfirmacion(e.target.value)}
+            className={inputCls(!!error)}
+          />
+        </Field>
+      </div>
+
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          Cancelar
+        </button>
+        <button
+          onClick={handleSubmit}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-[13px] font-medium hover:bg-red-700 transition-colors disabled:opacity-60"
+        >
+          {loading && <IconLoader2 size={13} className="animate-spin" />}
+          {loading ? 'Eliminando...' : 'Eliminar definitivamente'}
         </button>
       </div>
     </div>
