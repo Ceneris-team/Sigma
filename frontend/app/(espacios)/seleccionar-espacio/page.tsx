@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { IconLogout } from '@tabler/icons-react';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
@@ -13,7 +14,7 @@ const TRANSITION_MS = 600;
 
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
-  const { usuario } = useAuth();
+  const { usuario, logout } = useAuth();
   const { espacios, loading, crear } = useEspacios();
   const [modalOpen, setModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
@@ -45,6 +46,13 @@ export default function SeleccionarEspacioPage() {
           <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10 flex items-center justify-center bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] text-sm font-bold">
             {usuario?.nombres?.[0]?.toUpperCase() ?? 'U'}
           </div>
+          <button
+            onClick={() => void logout()}
+            className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors"
+            aria-label="Cerrar sesión"
+          >
+            <IconLogout size={20} />
+          </button>
         </div>
       </header>
 
