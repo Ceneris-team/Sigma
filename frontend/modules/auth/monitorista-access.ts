@@ -13,6 +13,9 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
   // Emergencias: solo "Ausencias urgentes" (consulta). El registro de
   // interrupción queda fuera — ese flujo es exclusivo de Líder de Proyecto.
   { tipo: 'prefijo', ruta: '/emergencias/ausencias' },
+  // Informes técnicos: consulta de agentes/fichas. Programar evaluaciones,
+  // aprobar informes y eliminar fichas se ocultan a nivel de componente.
+  { tipo: 'prefijo', ruta: '/informes' },
 ];
 
 // Sub-rutas dentro de un prefijo permitido que igual deben bloquearse.

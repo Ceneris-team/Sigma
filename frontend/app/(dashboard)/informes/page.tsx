@@ -20,6 +20,8 @@ import DashboardAvance from './components/DashboardAvance';
 import ProgramacionEvaluaciones from './components/ProgramacionEvaluaciones';
 import UsoSistemaPorProyecto from './components/UsoSistemaPorProyecto';
 import { FichasCampoListado } from './components/FichasCampoListado';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Colores de estado para cada tarjeta de agente
@@ -104,6 +106,8 @@ function nombrePdfPrevisualizacion(nombreAgente: string): string {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export default function InformesPage() {
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
   const [proyectos, setProyectos] = useState<ProyectoResumen[]>([]);
   const [proyectoId, setProyectoId] = useState<string>('');
   const [agentes, setAgentes] = useState<AgenteConFichas[]>([]);
@@ -331,7 +335,7 @@ export default function InformesPage() {
       </div>
 
       {/* Programación de evaluaciones por agente ocupacional — desplegable */}
-      {proyectoId && (
+      {proyectoId && !esMonitorista && (
         <div>
           <button
             type="button"
@@ -472,7 +476,7 @@ export default function InformesPage() {
                     </button>
                   )}
 
-                  {cfg.canApprove && (() => {
+                  {cfg.canApprove && !esMonitorista && (() => {
                     const fichasCampo = item.fichasCampo ?? [];
                     const todasFichasAprobadas =
                       fichasCampo.length === 0 || fichasCampo.every((f) => f.aprobadaInforme);
@@ -543,6 +547,7 @@ export default function InformesPage() {
                         fichasCampo={item.fichasCampo!}
                         plantillaFichaCampo={item.plantillaFichaCampo}
                         tieneInforme={!!item.informe}
+                        puedeAprobarYEliminar={!esMonitorista}
                         onCambioAprobacion={() => {
                           void cargarAgentes(proyectoId);
                           setAvanceRefreshKey((k) => k + 1);

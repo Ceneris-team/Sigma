@@ -15,13 +15,15 @@ const ROL_MONITORISTA = 'monitorista';
 
 /**
  * Módulos a los que el rol Monitorista de Campo tiene acceso (mínimo privilegio):
- * - Fichas de Campo (acceso completo)
+ * - Fichas de Campo (acceso completo, salvo las exclusiones de abajo)
  * - Reportes de Campo (solo consulta)
  * - Equipos → Ver Equipos / Ver Calibraciones (solo consulta: sin registrar
  *   equipos, sin cargar certificados, sin editar estado)
  * - Emergencias → solo "Ausencias urgentes" (consulta del panel). El registro
  *   de interrupción (crear/adjuntar respaldo) es exclusivo de Líder de
  *   Proyecto / Administrador y queda fuera del alcance de este rol.
+ * - Informes técnicos → consulta de agentes y fichas (salvo exclusiones).
+ * - Proyectos → solo consulta (selector de proyecto en Campo/Informes).
  * - Autenticación propia (login/me/logout)
  */
 const RUTAS_PERMITIDAS_MONITORISTA: Array<{
@@ -32,12 +34,36 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   { methods: '*', pattern: /^\/monitoreo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/reportes-campo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/equipos(\/|$)/ },
+  { methods: ['GET'], pattern: /^\/proyectos(\/|$)/ },
   { methods: ['GET'], pattern: /^\/ausencias\/control-panel$/ },
   { methods: ['GET'], pattern: /^\/ausencias\/registro-reciente$/ },
   {
     methods: ['GET'],
     pattern: /^\/ausencias\/personal\/[^/]+\/historial-faltas$/,
   },
+  { methods: '*', pattern: /^\/informes(\/|$)/ },
+];
+
+/**
+ * Excepciones dentro de los prefijos permitidos arriba: acciones de
+ * aprobación/eliminación/programación reservadas a Líder de Proyecto /
+ * Administrador. Se evalúan antes que la whitelist, así que ganan siempre.
+ */
+const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
+  methods: string[] | '*';
+  pattern: RegExp;
+}> = [
+  {
+    methods: ['PATCH'],
+    pattern: /^\/monitoreo\/fichas\/[^/]+\/aprobar-informe$/,
+  },
+  {
+    methods: ['PATCH'],
+    pattern: /^\/monitoreo\/fichas\/[^/]+\/quitar-aprobado-informe$/,
+  },
+  { methods: ['DELETE'], pattern: /^\/monitoreo\/fichas\/[^/]+$/ },
+  { methods: ['PATCH'], pattern: /^\/informes\/aprobar$/ },
+  { methods: '*', pattern: /^\/informes\/proyecto\/[^/]+\/programados$/ },
 ];
 
 function extraerToken(req: Request): string | null {
@@ -81,11 +107,12 @@ export class MonitoristaScopeGuard implements CanActivate {
 
     const path = req.path;
     const method = req.method.toUpperCase();
-    const permitido = RUTAS_PERMITIDAS_MONITORISTA.some(
-      (regla) =>
-        regla.pattern.test(path) &&
-        (regla.methods === '*' || regla.methods.includes(method)),
-    );
+    const coincide = (regla: { methods: string[] | '*'; pattern: RegExp }) =>
+      regla.pattern.test(path) &&
+      (regla.methods === '*' || regla.methods.includes(method));
+
+    const excluido = RUTAS_EXCLUIDAS_MONITORISTA.some(coincide);
+    const permitido = !excluido && RUTAS_PERMITIDAS_MONITORISTA.some(coincide);
 
     if (!permitido) {
       throw new ForbiddenException(

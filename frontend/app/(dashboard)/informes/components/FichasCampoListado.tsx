@@ -44,12 +44,15 @@ export function FichasCampoListado({
   fichasCampo,
   plantillaFichaCampo,
   tieneInforme = false,
+  puedeAprobarYEliminar = true,
   onCambioAprobacion,
 }: {
   fichasCampo: FichaCampoResumen[];
   plantillaFichaCampo: string | null | undefined;
   /** La ficha ya fue llevada a un informe (controla si se muestra el botón "Aprobar"). */
   tieneInforme?: boolean;
+  /** Mínimo privilegio: si es false, solo se permite consultar (trabajador, estado, fecha, PDF). */
+  puedeAprobarYEliminar?: boolean;
   /** Se llama tras aprobar/quitar aprobado para refrescar el listado y el tablero de avance. */
   onCambioAprobacion?: () => void;
 }) {
@@ -114,7 +117,7 @@ export function FichasCampoListado({
   };
 
   const AccionAprobacion = ({ f }: { f: FichaCampoResumen }) => {
-    if (!tieneInforme) return null;
+    if (!tieneInforme || !puedeAprobarYEliminar) return null;
     if (aprobandoInforme[f.id]) {
       return <IconLoader2 size={12} className="animate-spin text-gray-400" />;
     }
@@ -304,8 +307,8 @@ export function FichasCampoListado({
                 <col className="w-[30%]" />
                 <col className="w-[14%]" />
                 <col className="w-[16%]" />
-                <col className={tieneInforme ? 'w-[28%]' : 'w-[14%]'} />
-                <col className="w-[12%]" />
+                <col className={tieneInforme && puedeAprobarYEliminar ? 'w-[28%]' : 'w-[14%]'} />
+                {puedeAprobarYEliminar && <col className="w-[12%]" />}
               </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
@@ -328,7 +331,9 @@ export function FichasCampoListado({
                     Fecha {iconoOrden('fechaCampo')}
                   </th>
                   <th className="px-2.5 py-2 text-center font-semibold">Acciones</th>
-                  <th className="px-2.5 py-2 text-center font-semibold">Eliminar</th>
+                  {puedeAprobarYEliminar && (
+                    <th className="px-2.5 py-2 text-center font-semibold">Eliminar</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -379,16 +384,18 @@ export function FichasCampoListado({
                           <AccionAprobacion f={f} />
                         </div>
                       </td>
-                      <td className="px-1.5 py-2 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setFichaParaEliminar(f)}
-                          className="inline-flex items-center justify-center p-1 rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                          title="Eliminar ficha"
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </td>
+                      {puedeAprobarYEliminar && (
+                        <td className="px-1.5 py-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => setFichaParaEliminar(f)}
+                            className="inline-flex items-center justify-center p-1 rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                            title="Eliminar ficha"
+                          >
+                            <IconTrash size={14} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -448,18 +455,20 @@ export function FichasCampoListado({
                       <IconExternalLink size={11} />
                     </a>
                   </div>
-                  <div className="flex items-center justify-end gap-2">
-                    {tieneInforme && <AccionAprobacion f={f} />}
-                    <button
-                      type="button"
-                      onClick={() => setFichaParaEliminar(f)}
-                      className="inline-flex items-center gap-0.5 text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
-                      title="Eliminar ficha"
-                    >
-                      <IconTrash size={12} />
-                      Eliminar
-                    </button>
-                  </div>
+                  {puedeAprobarYEliminar && (
+                    <div className="flex items-center justify-end gap-2">
+                      {tieneInforme && <AccionAprobacion f={f} />}
+                      <button
+                        type="button"
+                        onClick={() => setFichaParaEliminar(f)}
+                        className="inline-flex items-center gap-0.5 text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
+                        title="Eliminar ficha"
+                      >
+                        <IconTrash size={12} />
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
