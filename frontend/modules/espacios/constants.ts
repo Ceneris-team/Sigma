@@ -11,11 +11,14 @@ export const ICONOS_DISPONIBLES: IconoEspacio[] = [
 ];
 
 export const MODULOS_DISPONIBLES: ModuloEspacio[] = [
-  { id: 'fichas_campo', etiqueta: 'Fichas de campo', icono: 'description' },
-  { id: 'reportes_campo', etiqueta: 'Reportes de campo', icono: 'bar_chart' },
-  { id: 'gestion_recursos', etiqueta: 'Gestión de Recursos', icono: 'inventory_2' },
-  { id: 'analitica_avanzada', etiqueta: 'Analítica Avanzada', icono: 'insights' },
-  { id: 'mapa_operativo', etiqueta: 'Mapa Operativo', icono: 'map' },
+  { id: 'cronograma', etiqueta: 'Cronograma', icono: 'calendar_month' },
+  { id: 'personal', etiqueta: 'Personal', icono: 'groups' },
+  { id: 'equipos', etiqueta: 'Equipos', icono: 'construction' },
+  { id: 'comercial', etiqueta: 'Comercial', icono: 'storefront' },
+  { id: 'emergencias', etiqueta: 'Emergencias', icono: 'emergency' },
+  { id: 'metas_monitoreo', etiqueta: 'Metas de monitoreo', icono: 'track_changes' },
+  { id: 'asistencia', etiqueta: 'Asistencia', icono: 'how_to_reg' },
+  { id: 'admin_cliente_sedes', etiqueta: 'Admin Cliente / Sedes', icono: 'business' },
 ];
 
 export const MODULO_LABEL: Record<ModuloEspacioId, string> = Object.fromEntries(

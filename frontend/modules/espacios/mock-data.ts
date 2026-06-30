@@ -8,12 +8,11 @@ export const ESPACIOS_SEED: Espacio[] = [
     codigo: 'PRJ-SM-2024-X1',
     icono: 'location_city',
     colorRgb: '232, 179, 255',
-    imagenUrl:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuC8X8u6q5gF6QEiPY1uYy34keLJtr-CRVj_O3oGH81x6p9m29O3MqyJxwbR5zOLfuc4LSE8XmvSumRGD-_oIcqc2F0bEqQEYAAxzCp0TjeHzeunVUACc_YVXttLl96dvcagO9sLeo8T7GF8qQPn6BGKKiBQFewIlcbhMR-PDC1i-uUp7mkGu9OSyapY9FREKVep53qAAbwXu8EpTioQJqn6VqsSVflOaaMslJ8wXrmrajHr0JiTRH-DfpKRyDhljRDuR2ILFdFwAqc',
+    imagenUrl: null,
     ubicacion: 'Región Norte, Sector B',
     responsable: 'Elena Rostova',
     estado: 'activo',
-    modulos: ['fichas_campo', 'reportes_campo', 'mapa_operativo'],
+    modulos: ['cronograma', 'personal', 'equipos', 'comercial', 'emergencias', 'metas_monitoreo', 'asistencia', 'admin_cliente_sedes'],
     usuarios: [
       {
         id: 'u-1',
@@ -68,7 +67,7 @@ export const ESPACIOS_SEED: Espacio[] = [
     ubicacion: 'Arequipa, Sector Tajo',
     responsable: 'Jorge Salazar',
     estado: 'activo',
-    modulos: ['fichas_campo', 'reportes_campo'],
+    modulos: ['cronograma', 'personal'],
     usuarios: [
       {
         id: 'u-4',

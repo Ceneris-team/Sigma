@@ -18,7 +18,7 @@ const ESTADO_INICIAL = {
   nombre: '',
   codigo: '',
   icono: 'corporate_fare' as IconoEspacio,
-  modulos: ['fichas_campo', 'reportes_campo'] as ModuloEspacioId[],
+  modulos: ['cronograma', 'personal'] as ModuloEspacioId[],
 };
 
 export function CreateEspacioModal({ open, onClose, onCreate }: CreateEspacioModalProps) {

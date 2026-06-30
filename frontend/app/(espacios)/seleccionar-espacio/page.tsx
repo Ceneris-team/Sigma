@@ -8,6 +8,7 @@ import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel'
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useEspacios } from '@/modules/espacios/hooks';
+import { useLuminaTheme } from '@/modules/espacios/useLuminaTheme';
 import type { Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
@@ -18,7 +19,7 @@ export default function SeleccionarEspacioPage() {
   const { espacios, loading, crear } = useEspacios();
   const [modalOpen, setModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
-  const [modoClaro, setModoClaro] = useState(false);
+  const { modoClaro, toggle: toggleModoClaro } = useLuminaTheme();
 
   function handleSelect(espacio: Espacio) {
     setNavegando(true);
@@ -28,7 +29,7 @@ export default function SeleccionarEspacioPage() {
   }
 
   return (
-    <div className={`page-fade-in h-screen w-screen flex flex-col overflow-hidden ${modoClaro ? 'lumina-light' : ''}`}>
+    <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
       <TransitionOverlay visible={navegando} />
 
       <header className="fixed top-0 left-0 w-full h-16 flex justify-between items-center px-6 bg-[var(--lg-surface)]/50 backdrop-blur-xl border-b border-white/5 z-50">
@@ -48,7 +49,7 @@ export default function SeleccionarEspacioPage() {
             {usuario?.nombres?.[0]?.toUpperCase() ?? 'U'}
           </div>
           <button
-            onClick={() => setModoClaro((v) => !v)}
+            onClick={toggleModoClaro}
             className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] transition-colors"
             aria-label={modoClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
           >

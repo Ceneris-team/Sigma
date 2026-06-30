@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { IconMoon, IconSun } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import { useLuminaTheme } from '@/modules/espacios/useLuminaTheme';
 import type { Espacio } from '@/modules/espacios/types';
 import { ExitEspacioModal } from './ExitEspacioModal';
 
@@ -27,13 +29,14 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
   const router = useRouter();
   const { usuario } = useAuth();
   const [exitModalOpen, setExitModalOpen] = useState(false);
+  const { modoClaro, toggle: toggleModoClaro } = useLuminaTheme();
 
   const esOwner = usuario?.rol?.nombre?.toLowerCase() === ROL_OWNER;
   const notificacionesNoLeidas = espacio.notificaciones.filter((n) => !n.leida).length;
 
   return (
     <>
-      <aside className="fixed left-0 top-0 h-full w-[280px] bg-[var(--lg-surface)]/80 backdrop-blur-[30px] border-r border-white/10 shadow-2xl flex flex-col py-6 z-50">
+      <aside className="fixed left-0 top-0 h-full w-[280px] bg-[var(--lg-surface)] border-r border-[var(--lg-outline-variant)] shadow-2xl flex flex-col py-6 z-50 overflow-y-auto">
         <div className="px-6 mb-8">
           <div className="flex items-center gap-3 mb-6">
             <div
@@ -47,7 +50,10 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
               <span className="material-symbols-outlined">{espacio.icono}</span>
             </div>
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold text-[var(--lg-primary)] leading-tight truncate">
+              <h2
+                className="text-lg font-semibold text-[var(--lg-on-surface)] leading-snug break-words"
+                title={espacio.nombre}
+              >
                 {espacio.nombre}
               </h2>
               <p className="text-xs font-semibold tracking-wider text-[var(--lg-on-surface-variant)] truncate">
@@ -66,8 +72,8 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
                 href={tab.href}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
                   active
-                    ? 'text-[var(--lg-primary)] font-bold border-l-4 border-[var(--lg-primary)] bg-[var(--lg-primary)]/10'
-                    : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-bright)]/20'
+                    ? 'text-[var(--lg-primary)] font-bold border-l-4 border-[var(--lg-primary)] bg-[var(--lg-primary)]/[0.08]'
+                    : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)]'
                 }`}
               >
                 <span className="material-symbols-outlined">{tab.icon}</span>
@@ -82,9 +88,17 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
           })}
         </nav>
 
-        <div className="mt-auto px-4 pt-4 border-t border-white/5 space-y-2">
+        <div className="mt-6 px-4 pt-5 pb-2 border-t border-[var(--lg-outline-variant)] space-y-2">
           <button
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-bright)]/20 transition-all text-sm"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)] transition-all text-sm"
+            onClick={toggleModoClaro}
+            aria-label={modoClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
+          >
+            {modoClaro ? <IconMoon size={18} /> : <IconSun size={18} />}
+            {modoClaro ? 'Modo oscuro' : 'Modo claro'}
+          </button>
+          <button
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)] transition-all text-sm"
             onClick={() => router.push(espacio.id === 'cerro-verde' ? '/inicioCV' : '/inicio')}
           >
             <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -92,7 +106,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
           </button>
           {esOwner && (
             <button
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-error)]/80 hover:text-[var(--lg-error)] hover:bg-[var(--lg-error)]/10 transition-all text-sm"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-error)] hover:bg-[var(--lg-error-container)]/30 transition-all text-sm"
               onClick={() => setExitModalOpen(true)}
             >
               <span className="material-symbols-outlined text-base">logout</span>

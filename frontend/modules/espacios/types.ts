@@ -12,11 +12,14 @@ export type IconoEspacio =
   | 'park';
 
 export type ModuloEspacioId =
-  | 'fichas_campo'
-  | 'reportes_campo'
-  | 'gestion_recursos'
-  | 'analitica_avanzada'
-  | 'mapa_operativo';
+  | 'cronograma'
+  | 'personal'
+  | 'equipos'
+  | 'comercial'
+  | 'emergencias'
+  | 'metas_monitoreo'
+  | 'asistencia'
+  | 'admin_cliente_sedes';
 
 export interface ModuloEspacio {
   id: ModuloEspacioId;
