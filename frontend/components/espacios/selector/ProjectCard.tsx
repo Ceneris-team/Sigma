@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
 import type { Espacio } from '@/modules/espacios/types';
@@ -67,21 +66,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
         style={{ background: `linear-gradient(to bottom right, rgba(${color},0.1), transparent)` }}
       />
 
-      <div className="relative z-10 flex justify-between items-start">
-        <div
-          className="w-12 h-12 rounded-lg bg-[var(--lg-surface)]/80 flex items-center justify-center group-hover:scale-110 transition-transform"
-          style={{
-            border: `1px solid rgba(${color}, 0.5)`,
-            color: `rgb(${color})`,
-            boxShadow: `0 0 10px rgba(${color}, 0.5)`,
-          }}
-        >
-          {espacio.id === 'san-martin' ? (
-            <Image src="/images/global_group.png" alt="" width={40} height={40} className="object-contain" />
-          ) : (
-            <span className="material-symbols-outlined">{espacio.icono}</span>
-          )}
-        </div>
+      <div className="relative z-10 flex justify-end items-start">
         <span className="px-2 py-1 bg-[var(--lg-surface-container-highest)]/80 rounded text-[10px] uppercase tracking-wider text-[var(--lg-on-surface-variant)] font-bold border border-white/5">
           {espacio.estado === 'activo' ? 'Activo' : 'Inactivo'}
         </span>
