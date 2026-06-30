@@ -85,7 +85,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
         <div className="mt-auto px-4 pt-4 border-t border-white/5 space-y-2">
           <button
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-bright)]/20 transition-all text-sm"
-            onClick={() => router.push('/inicio')}
+            onClick={() => router.push(espacio.id === 'cerro-verde' ? '/inicioCV' : '/inicio')}
           >
             <span className="material-symbols-outlined text-base">arrow_forward</span>
             Ir al sitio operativo

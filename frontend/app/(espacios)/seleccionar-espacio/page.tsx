@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { IconLogout } from '@tabler/icons-react';
+import { IconLogout, IconMoon, IconSun } from '@tabler/icons-react';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
@@ -18,6 +18,7 @@ export default function SeleccionarEspacioPage() {
   const { espacios, loading, crear } = useEspacios();
   const [modalOpen, setModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
+  const [modoClaro, setModoClaro] = useState(false);
 
   function handleSelect(espacio: Espacio) {
     setNavegando(true);
@@ -27,7 +28,7 @@ export default function SeleccionarEspacioPage() {
   }
 
   return (
-    <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
+    <div className={`page-fade-in h-screen w-screen flex flex-col overflow-hidden ${modoClaro ? 'lumina-light' : ''}`}>
       <TransitionOverlay visible={navegando} />
 
       <header className="fixed top-0 left-0 w-full h-16 flex justify-between items-center px-6 bg-[var(--lg-surface)]/50 backdrop-blur-xl border-b border-white/5 z-50">
@@ -46,6 +47,13 @@ export default function SeleccionarEspacioPage() {
           <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10 flex items-center justify-center bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] text-sm font-bold">
             {usuario?.nombres?.[0]?.toUpperCase() ?? 'U'}
           </div>
+          <button
+            onClick={() => setModoClaro((v) => !v)}
+            className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] transition-colors"
+            aria-label={modoClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
+          >
+            {modoClaro ? <IconMoon size={20} /> : <IconSun size={20} />}
+          </button>
           <button
             onClick={() => void logout()}
             className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors"

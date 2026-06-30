@@ -71,6 +71,10 @@
 /* Carrusel 3D coverflow (Pantalla 1) */
 .lumina-glass .carousel-container {
   perspective: 1400px;
+  /* El contenedor en sí no debe interceptar clics: solo las tarjetas
+     individuales (.carousel-item, con pointer-events:auto inline) y los
+     botones de navegación deben ser interactivos. */
+  pointer-events: none;
 }
 
 .lumina-glass .carousel {
@@ -78,6 +82,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 .lumina-glass .carousel-item {
@@ -86,7 +91,7 @@
   top: 50%;
   width: 280px;
   height: 400px;
-  transition: transform 350ms ease, opacity 350ms ease, box-shadow 350ms ease, border-color 350ms ease;
+  transition: transform 350ms ease-in-out, opacity 350ms ease-in-out, box-shadow 350ms ease-in-out, border-color 350ms ease-in-out;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.5) 100%);
@@ -111,6 +116,7 @@
   -webkit-backdrop-filter: blur(16px);
   color: var(--lg-on-surface);
   transition: all 200ms ease;
+  pointer-events: auto;
 }
 
 .lumina-glass .carousel-nav-btn:hover:not(:disabled) {
@@ -127,6 +133,51 @@
 
 .lumina-glass .transition-overlay {
   transition: opacity 0.5s ease;
+}
+
+/* Variante clara, scoped al subárbol donde se aplique (no al .lumina-glass
+   global del layout) — usada solo en la pantalla "Seleccionar Proyecto" para
+   no afectar el resto de pantallas del grupo (espacios)/. */
+.lumina-light {
+  --lg-surface: #f5f5f4;
+  --lg-surface-dim: #e7e5e4;
+  --lg-surface-bright: #ffffff;
+  --lg-surface-container-lowest: #ffffff;
+  --lg-surface-container-low: #f0eee9;
+  --lg-surface-container: #e9e7e2;
+  --lg-surface-container-high: #ddd9d2;
+  --lg-surface-container-highest: #d1ccc3;
+  --lg-on-surface: #1c1b1a;
+  --lg-on-surface-variant: #44423d;
+  --lg-outline: #75726b;
+  --lg-outline-variant: #c5c2ba;
+  --lg-background: #f5f5f4;
+  --lg-on-background: #1c1b1a;
+
+  background-color: var(--lg-background);
+  color: var(--lg-on-background);
+}
+
+.lumina-light .glass-card {
+  background:
+    radial-gradient(circle at top left, rgba(0, 0, 0, 0.03) 0%, transparent 60%),
+    rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.lumina-light .carousel-item {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(0, 0, 0, 0.04) 100%);
+}
+
+.lumina-light .carousel-nav-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: var(--lg-on-surface);
+}
+
+.lumina-light .carousel-nav-btn:hover:not(:disabled) {
+  background: rgba(0, 220, 229, 0.08);
 }
 
 .lumina-glass .material-symbols-outlined {
