@@ -14,6 +14,27 @@ import type {
 
 const STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+export interface ResumenEspacio {
+  subproyectos: number;
+  agentesHigiene: number;
+}
+
+/**
+ * Vincula el espacio con su cliente real en el backend por nombre, hasta que
+ * exista un campo explícito que los relacione (ver backend `obtenerResumenPorCliente`).
+ */
+export async function fetchResumenEspacio(nombreEspacio: string): Promise<ResumenEspacio> {
+  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
+  try {
+    const res = await fetch(`${API}/proyectos/resumen-cliente?nombre=${encodeURIComponent(nombreCliente)}`);
+    if (!res.ok) return { subproyectos: 0, agentesHigiene: 0 };
+    return (await res.json()) as ResumenEspacio;
+  } catch {
+    return { subproyectos: 0, agentesHigiene: 0 };
+  }
+}
 
 function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));

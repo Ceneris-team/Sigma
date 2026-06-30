@@ -15,7 +15,7 @@ const TRANSITION_MS = 600;
 
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
-  const { usuario, logout } = useAuth();
+  const { logout } = useAuth();
   const { espacios, loading, crear } = useEspacios();
   const [modalOpen, setModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
@@ -34,7 +34,7 @@ export default function SeleccionarEspacioPage() {
 
       <header className="fixed top-0 left-0 w-full h-16 flex justify-between items-center px-6 bg-[var(--lg-surface)]/50 backdrop-blur-xl border-b border-white/5 z-50">
         <span className="logo-enter font-bold text-2xl text-[var(--lg-primary)] tracking-tight">
-          Monolith System
+          Sistema Sigma
         </span>
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2 bg-[var(--lg-secondary-container)]/20 border border-[var(--lg-secondary)]/30 px-3 py-1 rounded-full shadow-[0_0_15px_rgba(232,179,255,0.2)]">
@@ -44,9 +44,6 @@ export default function SeleccionarEspacioPage() {
             <span className="text-xs font-semibold text-[var(--lg-secondary)] uppercase tracking-widest">
               Owner Role
             </span>
-          </div>
-          <div className="w-10 h-10 rounded-full overflow-hidden border border-white/10 flex items-center justify-center bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] text-sm font-bold">
-            {usuario?.nombres?.[0]?.toUpperCase() ?? 'U'}
           </div>
           <button
             onClick={toggleModoClaro}

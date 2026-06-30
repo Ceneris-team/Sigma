@@ -6,7 +6,6 @@ import { apiFetch, ApiError } from '@/lib/api';
 import {
   configMedicionPorAgente,
   DNI_DEMO_CAMPO,
-  TOTAL_AGENTES_MONITOREO,
   horaFinEsPosteriorAInicio,
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
@@ -855,7 +854,7 @@ function CampoPageContent() {
             <div>
               <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
               <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-                {indiceAgenteSeleccionado ?? '—'} de {TOTAL_AGENTES_MONITOREO} agentes disponibles
+                {indiceAgenteSeleccionado ?? '—'} de {agentes.length} agentes disponibles
               </p>
             </div>
           </div>

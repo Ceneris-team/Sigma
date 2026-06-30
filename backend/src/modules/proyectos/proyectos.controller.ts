@@ -62,6 +62,16 @@ export class ProyectosController {
   }
 
   /**
+   * GET /proyectos/resumen-cliente?nombre=... — conteo de subproyectos activos
+   * del cliente que coincide con `nombre`, y del catálogo activo de agentes
+   * de higiene (global). Usado por el selector de espacios (Sigma).
+   */
+  @Get('resumen-cliente')
+  async resumenPorCliente(@Query('nombre') nombre: string) {
+    return this.proyectosService.obtenerResumenPorCliente(nombre ?? '');
+  }
+
+  /**
    * GET /proyectos/:id — detalle de un proyecto
    */
   @Get(':id')

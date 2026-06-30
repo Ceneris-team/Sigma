@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
 import type { Espacio } from '@/modules/espacios/types';
 
 interface ProjectCardProps {
@@ -15,6 +17,18 @@ const STEP_Z = 130;
 
 export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardProps) {
   const color = espacio.colorRgb;
+  const [resumen, setResumen] = useState<ResumenEspacio>({ subproyectos: 0, agentesHigiene: 0 });
+
+  useEffect(() => {
+    let cancelado = false;
+    fetchResumenEspacio(espacio.nombre).then((data) => {
+      if (!cancelado) setResumen(data);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [espacio.nombre]);
+
   const absOffset = Math.abs(offset);
   const sign = Math.sign(offset);
   const hidden = absOffset > MAX_VISIBLE_OFFSET;
@@ -78,11 +92,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
           {espacio.nombre}
         </h3>
         <div className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] text-sm">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: `rgb(${color})`, boxShadow: `0 0 5px rgb(${color})` }}
-          />
-          <span>Sistema Operativo</span>
+          <span>{`◈ ${resumen.subproyectos} subproyectos · ⚠ ${resumen.agentesHigiene} agentes de higiene`}</span>
         </div>
       </div>
 

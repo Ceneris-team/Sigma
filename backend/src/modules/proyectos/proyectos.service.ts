@@ -5,7 +5,7 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql, ilike } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
@@ -1637,5 +1637,62 @@ export class ProyectosService {
     }));
 
     return { items, total, page, limit };
+  }
+
+  // ─── Resumen por cliente (selector de espacios) ────────────────────────────
+
+  /**
+   * Vincula un "espacio" (workspace del selector) con su cliente real por
+   * coincidencia de razón social, hasta que exista un campo explícito que
+   * los relacione. `agentesHigiene` es el catálogo activo de agentes de
+   * monitoreo (global, no depende del cliente).
+   *
+   * "San Martín" no es un cliente real en `clientes`: es la plataforma
+   * misma, así que su resumen cuenta todos los proyectos activos del
+   * sistema (mismo criterio que usa /cronograma para "en curso"), en vez
+   * de filtrar por un cliente que no existe.
+   */
+  async obtenerResumenPorCliente(
+    nombreCliente: string,
+  ): Promise<{ subproyectos: number; agentesHigiene: number }> {
+    const [agentesRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true));
+    const agentesHigiene = agentesRow?.count ?? 0;
+
+    const nombre = nombreCliente.trim();
+    if (!nombre) return { subproyectos: 0, agentesHigiene };
+
+    const esPlataformaSanMartin = nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase() === 'san martin';
+
+    if (esPlataformaSanMartin) {
+      const [todosRow] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(proyectos)
+        .where(inArray(proyectos.estado, ['activo', 'reprogramado']));
+      return { subproyectos: todosRow?.count ?? 0, agentesHigiene };
+    }
+
+    const [cliente] = await this.db
+      .select({ id: clientes.id })
+      .from(clientes)
+      .where(ilike(clientes.razonSocial, nombre))
+      .limit(1);
+
+    if (!cliente) return { subproyectos: 0, agentesHigiene };
+
+    const [subproyectosRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(proyectos)
+      .where(and(eq(proyectos.clienteId, cliente.id), eq(proyectos.estado, 'activo')));
+
+    return {
+      subproyectos: subproyectosRow?.count ?? 0,
+      agentesHigiene,
+    };
   }
 }
