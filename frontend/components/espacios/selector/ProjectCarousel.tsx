@@ -10,7 +10,7 @@ interface ProjectCarouselProps {
 }
 
 export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
-  const [paused, setPaused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   if (espacios.length === 0) {
     return (
@@ -20,26 +20,58 @@ export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
     );
   }
 
-  // Más cards → radio mayor, para que no se encimen.
-  const radius = Math.max(420, espacios.length * 90);
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex === espacios.length - 1;
+
+  function goPrev() {
+    setActiveIndex((i) => Math.max(0, i - 1));
+  }
+
+  function goNext() {
+    setActiveIndex((i) => Math.min(espacios.length - 1, i + 1));
+  }
+
+  function handleCardClick(index: number, espacio: Espacio) {
+    if (index === activeIndex) {
+      onSelect(espacio);
+    } else {
+      setActiveIndex(index);
+    }
+  }
 
   return (
-    <div className="carousel-container w-full h-full flex items-center justify-center">
-      <div
-        className={`carousel ${paused ? 'paused' : ''}`}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+    <div className="carousel-container w-full h-full flex items-center justify-center relative">
+      <button
+        type="button"
+        aria-label="Proyecto anterior"
+        disabled={isFirst}
+        onClick={goPrev}
+        className="carousel-nav-btn left-6 md:left-12"
       >
+        <span className="material-symbols-outlined">chevron_left</span>
+      </button>
+
+      <div className="carousel">
         {espacios.map((espacio, i) => (
           <ProjectCard
             key={espacio.id}
             espacio={espacio}
-            angle={(i * 360) / espacios.length}
-            radius={radius}
-            onClick={() => onSelect(espacio)}
+            offset={i - activeIndex}
+            isActive={i === activeIndex}
+            onClick={() => handleCardClick(i, espacio)}
           />
         ))}
       </div>
+
+      <button
+        type="button"
+        aria-label="Proyecto siguiente"
+        disabled={isLast}
+        onClick={goNext}
+        className="carousel-nav-btn right-6 md:right-12"
+      >
+        <span className="material-symbols-outlined">chevron_right</span>
+      </button>
     </div>
   );
 }

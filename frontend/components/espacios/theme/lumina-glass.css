@@ -68,10 +68,9 @@
   box-shadow: 0 1px 0 var(--lg-primary-fixed-dim);
 }
 
-/* Carrusel 3D (Pantalla 1) */
+/* Carrusel 3D coverflow (Pantalla 1) */
 .lumina-glass .carousel-container {
-  perspective: 1200px;
-  transform-style: preserve-3d;
+  perspective: 1400px;
 }
 
 .lumina-glass .carousel {
@@ -79,20 +78,6 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  animation: lg-rotate-carousel 40s infinite linear;
-}
-
-.lumina-glass .carousel.paused {
-  animation-play-state: paused;
-}
-
-@keyframes lg-rotate-carousel {
-  from {
-    transform: rotateY(0deg);
-  }
-  to {
-    transform: rotateY(360deg);
-  }
 }
 
 .lumina-glass .carousel-item {
@@ -101,22 +86,43 @@
   top: 50%;
   width: 280px;
   height: 400px;
-  margin-left: -140px;
-  margin-top: -200px;
-  transition: transform 0.5s ease, box-shadow 0.5s ease;
+  transition: transform 350ms ease, opacity 350ms ease, box-shadow 350ms ease, border-color 350ms ease;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.5) 100%);
-  /* Oculta la cara trasera (texto/iconos en espejo) cuando la tarjeta gira
-     más de 90° respecto al espectador — crítico con pocas tarjetas, donde
-     siempre hay alguna mirando "hacia atrás" en todo momento. */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
-.lumina-glass .carousel-item:hover {
-  transform: scale(1.1) translateZ(50px) !important;
-  z-index: 10;
+.lumina-glass .carousel-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 200;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--lg-on-surface);
+  transition: all 200ms ease;
+}
+
+.lumina-glass .carousel-nav-btn:hover:not(:disabled) {
+  background: rgba(0, 220, 229, 0.1);
+  border-color: rgba(0, 220, 229, 0.4);
+  box-shadow: 0 0 15px rgba(0, 220, 229, 0.3);
+  transform: translateY(-50%) scale(1.05);
+}
+
+.lumina-glass .carousel-nav-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
 }
 
 .lumina-glass .transition-overlay {

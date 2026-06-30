@@ -2,25 +2,47 @@ import type { Espacio } from '@/modules/espacios/types';
 
 interface ProjectCardProps {
   espacio: Espacio;
-  angle: number;
-  radius: number;
+  offset: number;
+  isActive: boolean;
   onClick: () => void;
 }
 
-export function ProjectCard({ espacio, angle, radius, onClick }: ProjectCardProps) {
+const MAX_VISIBLE_OFFSET = 4;
+const STEP_X = 230;
+const STEP_ROTATE = 38;
+const STEP_Z = 90;
+
+export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardProps) {
   const color = espacio.colorRgb;
+  const absOffset = Math.abs(offset);
+  const sign = Math.sign(offset);
+  const hidden = absOffset > MAX_VISIBLE_OFFSET;
+
+  const translateX = offset * STEP_X;
+  const rotateY = isActive ? 0 : -sign * STEP_ROTATE;
+  const translateZ = isActive ? 0 : -absOffset * STEP_Z;
+  const scale = isActive ? 1 : Math.max(0.72, 1 - absOffset * 0.1);
+  const opacity = hidden ? 0 : isActive ? 1 : Math.max(0.3, 1 - absOffset * 0.22);
+  const zIndex = 100 - absOffset;
 
   return (
     <div
-      className="carousel-item rounded-xl cursor-pointer flex flex-col justify-between p-6 overflow-hidden group"
+      className="carousel-item rounded-xl flex flex-col justify-between p-6 overflow-hidden group"
       style={{
-        transform: `rotateY(${angle}deg) translateZ(${radius}px)`,
-        boxShadow: `0 0 15px rgba(${color}, 0.2), inset 0 0 20px rgba(${color}, 0.1)`,
-        border: `1px solid rgba(${color}, 0.3)`,
+        transform: `translate(-50%, -50%) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+        opacity,
+        zIndex,
+        pointerEvents: hidden ? 'none' : 'auto',
+        cursor: 'pointer',
+        boxShadow: isActive
+          ? `0 0 30px rgba(${color}, 0.35), inset 0 0 20px rgba(${color}, 0.12)`
+          : `0 0 15px rgba(${color}, 0.15), inset 0 0 20px rgba(${color}, 0.08)`,
+        border: `1px solid rgba(${color}, ${isActive ? 0.45 : 0.25})`,
       }}
       onClick={onClick}
       role="button"
       tabIndex={0}
+      aria-current={isActive}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onClick();
       }}
