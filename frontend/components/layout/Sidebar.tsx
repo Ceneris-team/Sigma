@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -20,6 +20,7 @@ import {
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
+import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista } from '@/modules/auth/monitorista-access';
 import SigmaLogo from '@/components/SigmaLogo';
 
 
@@ -134,17 +135,41 @@ const NAV_SECTIONS: NavSection[] = [
 ];
 
 // Flatten for horizontal layout (expand subItems to individual items)
-const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(s =>
-  s.items.flatMap(item =>
-    item.subItems
-      ? item.subItems.map((sub) => ({
-          icon: sub.icon ?? item.icon,
-          label: sub.label,
-          href: sub.href,
-        }))
-      : [item],
-  ),
-);
+function flattenNavItems(sections: NavSection[]): NavItem[] {
+  return sections.flatMap(s =>
+    s.items.flatMap(item =>
+      item.subItems
+        ? item.subItems.map((sub) => ({
+            icon: sub.icon ?? item.icon,
+            label: sub.label,
+            href: sub.href,
+          }))
+        : [item],
+    ),
+  );
+}
+
+/**
+ * Mínimo privilegio: el rol Monitorista de Campo solo ve los módulos
+ * habilitados en `esRutaPermitidaParaMonitorista`. Cualquier otro rol ve
+ * el menú completo (sin cambios respecto al comportamiento existente).
+ */
+function filtrarSeccionesPorRol(rolNombre: string | undefined): NavSection[] {
+  if (rolNombre !== ROL_MONITORISTA) return NAV_SECTIONS;
+
+  return NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items
+      .map((item) => {
+        if (item.subItems) {
+          const subItems = item.subItems.filter((sub) => esRutaPermitidaParaMonitorista(sub.href));
+          return subItems.length ? { ...item, subItems } : null;
+        }
+        return item.href && esRutaPermitidaParaMonitorista(item.href) ? item : null;
+      })
+      .filter((item): item is NavItem => item !== null),
+  })).filter((section) => section.items.length > 0);
+}
 
 interface SidebarProps {
   menuType: MenuType;
@@ -158,13 +183,16 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const { logout, usuario } = useAuth();
   const { count: contadorSolicitudes } = useContadorSolicitudes();
 
+  const navSections = useMemo(() => filtrarSeccionesPorRol(usuario?.rol?.nombre), [usuario?.rol?.nombre]);
+  const allNavItems = useMemo(() => flattenNavItems(navSections), [navSections]);
+
   const isSlim       = menuType === 'slim';
   const isHorizontal = menuType === 'horizontal';
   const expanded     = !isSlim || hovered;
 
   // Auto-expand items whose subItems include the current route
   useEffect(() => {
-    for (const section of NAV_SECTIONS) {
+    for (const section of navSections) {
       for (const item of section.items) {
         if (item.subItems?.some(sub => pathname.startsWith(sub.href))) {
           const label = item.label;
@@ -272,7 +300,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
         {/* Nav centrada */}
         <nav className="flex-1 flex items-center justify-center gap-[2px]">
-          {ALL_NAV_ITEMS.map((item, i) => {
+          {allNavItems.map((item, i) => {
             const active = isActive(item.href);
             const itemClassName = `
               flex items-center gap-[7px] px-3 h-[34px] rounded-lg text-[12.5px]
@@ -366,7 +394,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 px-2 py-2 flex flex-col gap-[1px] overflow-y-auto overflow-x-hidden sidebar-nav-anim">
-        {NAV_SECTIONS.map((section, si) => (
+        {navSections.map((section, si) => (
           <div key={si} className="sidebar-section" style={{ animationDelay: `${si * 0.1}s` }}>
             {si > 0 && !section.title && (
               <div className={`h-px mx-2 my-[5px] ${isDark ? 'bg-white/[0.07]' : 'bg-black/[0.06]'}`} />

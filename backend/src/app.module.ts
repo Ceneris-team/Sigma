@@ -10,6 +10,7 @@ import { EmosSyncModule } from './modules/emos-sync/emos-sync.module';
 import { PersonalModule } from './modules/personal/personal.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
+import { MonitoristaScopeGuard } from './modules/auth/guards/monitorista-scope.guard';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { DrizzleModule } from './db/drizzle.module';
@@ -66,8 +67,12 @@ import { HeadcountsModule } from './modules/headcounts/headcounts.module';
     },
     {
       provide: APP_GUARD,
+      useClass: MonitoristaScopeGuard,
+    },
+    {
+      provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

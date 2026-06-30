@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
+import { ROL_MONITORISTA, RUTA_INICIO_MONITORISTA } from '../monitorista-access';
 
 // Solo permitimos rutas internas en `next` para evitar open-redirect
-function safeNext(raw: string | null): string {
-  if (!raw) return '/inicio';
-  if (!raw.startsWith('/') || raw.startsWith('//')) return '/inicio';
-  if (raw === '/login') return '/inicio';
+function safeNext(raw: string | null, defaultRoute: string): string {
+  if (!raw) return defaultRoute;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return defaultRoute;
+  if (raw === '/login') return defaultRoute;
   return raw;
 }
 
@@ -49,9 +50,12 @@ export function useAuth() {
     setLoading(true);
     setError(null);
     try {
-      await authService.login(dto);
+      const data = await authService.login(dto);
       if (!opts?.skipRedirect) {
-        const next = safeNext(readNextFromUrl());
+        const defaultRoute = data.usuario?.rol?.nombre === ROL_MONITORISTA
+          ? RUTA_INICIO_MONITORISTA
+          : '/inicio';
+        const next = safeNext(readNextFromUrl(), defaultRoute);
         router.replace(next);
       }
       return true;

@@ -26,6 +26,8 @@ import { equiposService } from '../../../modules/equipos/equipos.service';
 import type { Equipo, EstadoCalibracion, CertificadoHistorial, TipoUbicacion } from '../../../modules/equipos/types';
 import { UBICACION_OPTS, UBICACION_LABEL, UBICACION_COLOR } from '../../../modules/equipos/constants';
 import { PanelDetalle } from './_components/PanelDetalle';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
 // ── Helpers visuales ──────────────────────────────────────────────────────────
 
@@ -92,6 +94,8 @@ function equiposPath(params: URLSearchParams) {
 // ── Página ────────────────────────────────────────────────────────────────────
 function EquiposPageContent() {
   const router = useRouter();
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
   const searchParams = useSearchParams();
   const equipoIdUrl = searchParams.get('equipoId');
   const qFromUrl = searchParams.get('q');
@@ -209,12 +213,14 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               Estado de calibración y operatividad
             </p>
           </div>
-          <button
-            onClick={() => setModalRegistrar(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
-          >
-            <IconPlus size={13} /> Registrar equipo
-          </button>
+          {!esMonitorista && (
+            <button
+              onClick={() => setModalRegistrar(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+            >
+              <IconPlus size={13} /> Registrar equipo
+            </button>
+          )}
         </div>
 
         {/* Tarjetas de resumen */}
@@ -332,6 +338,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               <EquipoCard
                 key={e.id}
                 equipo={e}
+                puedeCargarCertificado={!esMonitorista}
                 onVerDetalle={() => abrirPanel(e)}
                 onCargar={() => abrirCargar(e)}
                 onHistorial={() => abrirHistorial(e)}
@@ -414,11 +421,13 @@ export default function EquiposPage() {
 // ── Tarjeta de equipo ─────────────────────────────────────────────────────────
 function EquipoCard({
   equipo: e,
+  puedeCargarCertificado = true,
   onVerDetalle,
   onCargar,
   onHistorial,
 }: {
   equipo: Equipo;
+  puedeCargarCertificado?: boolean;
   onVerDetalle: () => void;
   onCargar: () => void;
   onHistorial: () => void;
@@ -470,12 +479,14 @@ function EquipoCard({
         >
           <IconHistory size={13} /> Historial
         </button>
-        <button
-          onClick={e => { e.stopPropagation(); onCargar(); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
-        >
-          <IconUpload size={13} /> Cargar certificado
-        </button>
+        {puedeCargarCertificado && (
+          <button
+            onClick={e => { e.stopPropagation(); onCargar(); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+          >
+            <IconUpload size={13} /> Cargar certificado
+          </button>
+        )}
       </div>
     </div>
   );
