@@ -14,10 +14,8 @@ import {
   IconUsers,
   IconTarget,
   IconAlertTriangle,
-  IconMail,
   IconClock,
   IconBriefcase,
-  IconChartDots,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -29,6 +27,7 @@ interface SubItem {
   label: string;
   href: string;
   icon?: React.ReactNode;
+  badgeKey?: string;
 }
 
 interface NavItem {
@@ -108,10 +107,27 @@ const NAV_SECTIONS: NavSection[] = [
         ],
       },
       { icon: <IconTarget size={17} />, label: 'Metas de monitoreo', href: '/metas-monitoreo' },
-      { icon: <IconMail size={17} />, label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes' },
-      { icon: <IconClock size={17} />, label: 'Horas extra', href: '/horas-extra' },
-      { icon: <IconClipboardList size={17} />, label: 'Fichas de campo', href: '/campo' },
-      { icon: <IconChartDots size={17} />, label: 'Reportes de Campo', href: '/reportes-campo' },
+    ],
+  },
+  {
+    title: 'Gestión',
+    items: [
+      {
+        icon: <IconClock size={17} />,
+        label: 'Asistencia',
+        subItems: [
+          { label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes', badgeKey: 'solicitudes' },
+          { label: 'Horas extra', href: '/horas-extra' },
+        ],
+      },
+      {
+        icon: <IconClipboardList size={17} />,
+        label: 'Campo',
+        subItems: [
+          { label: 'Fichas de campo', href: '/campo' },
+          { label: 'Reportes de Campo', href: '/reportes-campo' },
+        ],
+      },
       { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
     ],
   },
@@ -365,6 +381,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
               if (item.subItems) {
                 const parentActive = isParentActive(item);
                 const isExpanded   = expandedItem === item.label;
+                const hasPendingBadge = item.subItems.some(
+                  sub => sub.badgeKey === 'solicitudes' && contadorSolicitudes > 0,
+                );
 
                 return (
                   <div key={ii}>
@@ -373,10 +392,20 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                       onClick={() => setExpandedItem(isExpanded ? null : item.label)}
                       className={parentBtnCls(parentActive, isSlim && !hovered)}
                     >
-                      <span className="flex-shrink-0">{item.icon}</span>
+                      <span className="relative flex-shrink-0">
+                        {item.icon}
+                        {hasPendingBadge && !isExpanded && (
+                          <span className="absolute -top-[2px] -right-[2px] w-[6px] h-[6px] rounded-full bg-[#185FA5]" />
+                        )}
+                      </span>
                       {expanded && (
                         <>
                           <span className="flex-1 text-left overflow-hidden text-ellipsis">{item.label}</span>
+                          {hasPendingBadge && !isExpanded && (
+                            <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
+                              {contadorSolicitudes}
+                            </span>
+                          )}
                           <IconChevronDown
                             size={13}
                             className={`flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
@@ -409,7 +438,12 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
                               `}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${subActive ? 'bg-current' : 'bg-current opacity-30'}`} />
-                              {sub.label}
+                              <span className="flex-1 text-left overflow-hidden text-ellipsis">{sub.label}</span>
+                              {sub.badgeKey === 'solicitudes' && contadorSolicitudes > 0 && (
+                                <span className={`text-[9px] font-medium px-[6px] py-[2px] rounded-full flex-shrink-0 ${activeBg} ${activeText}`}>
+                                  {contadorSolicitudes}
+                                </span>
+                              )}
                             </Link>
                           );
                         })}
