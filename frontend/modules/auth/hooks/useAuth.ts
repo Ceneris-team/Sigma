@@ -34,7 +34,7 @@ export function useAuth() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
-  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(() => authService.getUsuario());
 
   // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard)
   useEffect(() => {
