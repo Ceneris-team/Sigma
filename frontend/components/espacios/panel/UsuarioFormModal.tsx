@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { ROL_LABEL } from '@/modules/espacios/constants';
-import type { CrearUsuarioEspacioInput, RolUsuarioEspacio } from '@/modules/espacios/types';
+import { useEffect, useRef, useState } from 'react';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import type { CrearUsuarioEspacioInput } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
@@ -13,28 +13,138 @@ interface UsuarioFormModalProps {
   onCreate: (input: CrearUsuarioEspacioInput) => Promise<unknown>;
 }
 
-const ESTADO_INICIAL: CrearUsuarioEspacioInput = {
+const ROLES = [
+  { value: 'owner', label: 'Owner', icono: 'shield_person' },
+  { value: 'administrador', label: 'Administrador', icono: 'manage_accounts' },
+  { value: 'lider', label: 'Líder de Proyecto', icono: 'supervisor_account' },
+  { value: 'monitorista', label: 'Monitorista', icono: 'monitoring' },
+] as const;
+
+const ESTADO_INICIAL = {
   nombre: '',
   email: '',
   contrasena: '',
-  rol: 'monitorista',
+  rol: '' as CrearUsuarioEspacioInput['rol'] | '',
 };
+
+function RolSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (val: CrearUsuarioEspacioInput['rol']) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  const selected = ROLES.find((r) => r.value === value);
+
+  return (
+    <div ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full flex items-center justify-between bg-white/5 border-b px-4 py-3 text-base rounded-t-md transition-colors focus:outline-none ${
+          open
+            ? 'border-[var(--lg-primary-fixed-dim)] bg-white/10'
+            : 'border-white/10 hover:bg-white/8'
+        }`}
+      >
+        <span
+          className={
+            selected
+              ? 'text-[var(--lg-on-surface)] flex items-center gap-2'
+              : 'text-[var(--lg-on-surface-variant)]'
+          }
+        >
+          {selected ? (
+            <>
+              <span className="material-symbols-outlined text-[16px] text-[var(--lg-primary)]">
+                {selected.icono}
+              </span>
+              {selected.label}
+            </>
+          ) : (
+            'Seleccionar rol'
+          )}
+        </span>
+        <span
+          className={`material-symbols-outlined text-[18px] text-[var(--lg-on-surface-variant)] transition-transform duration-200 ${
+            open ? 'rotate-180' : ''
+          }`}
+        >
+          expand_more
+        </span>
+      </button>
+
+      {open && (
+        <div className="mt-1.5 rounded-xl border border-white/10 bg-[var(--lg-surface-container)] shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden">
+          {ROLES.map((rol) => {
+            const activo = value === rol.value;
+            return (
+              <button
+                type="button"
+                key={rol.value}
+                onClick={() => {
+                  onChange(rol.value);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-4 py-3 text-sm flex items-center gap-3 transition-colors ${
+                  activo
+                    ? 'bg-[var(--lg-primary)]/15 text-[var(--lg-primary)]'
+                    : 'text-[var(--lg-on-surface-variant)] hover:bg-white/5 hover:text-[var(--lg-on-surface)]'
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-[17px] ${
+                    activo ? 'text-[var(--lg-primary)]' : 'text-[var(--lg-on-surface-variant)]/60'
+                  }`}
+                >
+                  {rol.icono}
+                </span>
+                <span className="flex-1">{rol.label}</span>
+                {activo && (
+                  <span className="material-symbols-outlined text-[15px] text-[var(--lg-primary)]">
+                    check
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalProps) {
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [saving, setSaving] = useState(false);
+  const [verContrasena, setVerContrasena] = useState(false);
 
   function handleClose() {
     setForm(ESTADO_INICIAL);
+    setVerContrasena(false);
     onClose();
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.nombre.trim() || !form.email.trim()) return;
+    if (!form.nombre.trim() || !form.email.trim() || !form.rol) return;
     setSaving(true);
     try {
-      await onCreate(form);
+      await onCreate(form as CrearUsuarioEspacioInput);
       handleClose();
     } finally {
       setSaving(false);
@@ -62,35 +172,37 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
           />
         </GlassField>
         <GlassField label="Contraseña">
-          <GlassInput
-            type="password"
-            value={form.contrasena}
-            onChange={(e) => setForm((p) => ({ ...p, contrasena: e.target.value }))}
-            placeholder="Contraseña"
-            required
-          />
-        </GlassField>
-        <GlassField label="Rol">
-          <div className="flex gap-2">
-            {(Object.keys(ROL_LABEL) as RolUsuarioEspacio[]).map((rol) => (
-              <button
-                type="button"
-                key={rol}
-                onClick={() => setForm((p) => ({ ...p, rol }))}
-                className={`px-4 py-2 rounded-lg text-sm flex-1 transition-colors ${
-                  form.rol === rol
-                    ? 'bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)]'
-                    : 'bg-white/5 border border-white/10 text-[var(--lg-on-surface-variant)] hover:border-white/30'
-                }`}
-              >
-                {ROL_LABEL[rol]}
-              </button>
-            ))}
+          <div className="relative">
+            <GlassInput
+              type={verContrasena ? 'text' : 'password'}
+              value={form.contrasena}
+              onChange={(e) => setForm((p) => ({ ...p, contrasena: e.target.value }))}
+              placeholder="Contraseña"
+              className="pr-12"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setVerContrasena((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+              tabIndex={-1}
+              aria-label={verContrasena ? 'Ocultar contraseña' : 'Ver contraseña'}
+            >
+              {verContrasena ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+            </button>
           </div>
         </GlassField>
-        <GlassButton type="submit" className="w-full" disabled={saving}>
-          {saving ? 'Guardando…' : 'Añadir usuario'}
-        </GlassButton>
+        <GlassField label="Rol">
+          <RolSelect
+            value={form.rol}
+            onChange={(rol) => setForm((p) => ({ ...p, rol }))}
+          />
+        </GlassField>
+        <div className="pt-2">
+          <GlassButton type="submit" className="w-full" disabled={saving || !form.rol}>
+            {saving ? 'Guardando…' : 'Añadir usuario'}
+          </GlassButton>
+        </div>
       </form>
     </GlassModal>
   );

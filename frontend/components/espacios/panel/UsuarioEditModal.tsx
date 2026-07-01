@@ -14,14 +14,14 @@ interface UsuarioEditModalProps {
 }
 
 export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEditModalProps) {
-  const [form, setForm] = useState<EditarUsuarioEspacioInput>({ nombre: '', email: '', contrasena: '' });
+  const [form, setForm] = useState<EditarUsuarioEspacioInput>({ nombre: '', email: '' });
   const [saving, setSaving] = useState(false);
   const [usuarioPrevio, setUsuarioPrevio] = useState<UsuarioEspacio | null>(null);
 
   if (usuario !== usuarioPrevio) {
     setUsuarioPrevio(usuario);
     if (usuario) {
-      setForm({ nombre: usuario.nombre, email: usuario.email, contrasena: '' });
+      setForm({ nombre: usuario.nombre, email: usuario.email });
     }
   }
 
@@ -59,14 +59,6 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
             onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
             placeholder="maria.lopez@sigma.com"
             required
-          />
-        </GlassField>
-        <GlassField label="Contraseña">
-          <GlassInput
-            type="password"
-            value={form.contrasena}
-            onChange={(e) => setForm((p) => ({ ...p, contrasena: e.target.value }))}
-            placeholder="Dejar en blanco para no cambiarla"
           />
         </GlassField>
         <GlassButton type="submit" className="w-full" disabled={saving}>

@@ -27,7 +27,7 @@ export interface ModuloEspacio {
   icono: string;
 }
 
-export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider';
+export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider' | 'owner';
 
 export interface UsuarioEspacio {
   id: string;
@@ -79,5 +79,4 @@ export interface CrearUsuarioEspacioInput {
 export interface EditarUsuarioEspacioInput {
   nombre: string;
   email: string;
-  contrasena?: string;
 }

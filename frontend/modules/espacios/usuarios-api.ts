@@ -5,11 +5,17 @@ import type { CrearUsuarioEspacioInput, EditarUsuarioEspacioInput, RolUsuarioEsp
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+const OWNER_EMAIL = 'owner@sigma.pe';
+
 export async function fetchUsuariosReales(): Promise<UsuarioEspacio[]> {
   const res = await fetch(`${API}/usuarios`);
   if (!res.ok) throw new Error('No se pudieron cargar los usuarios');
   const usuarios = (await res.json()) as UsuarioEspacio[];
-  return usuarios.map((u) => ({ ...u, fotoUrl: u.fotoUrl ?? null }));
+  return usuarios.map((u) => ({
+    ...u,
+    fotoUrl: u.fotoUrl ?? null,
+    rol: u.email === OWNER_EMAIL ? ('owner' as RolUsuarioEspacio) : u.rol,
+  }));
 }
 
 export async function crearUsuarioReal(input: CrearUsuarioEspacioInput): Promise<UsuarioEspacio> {
@@ -30,15 +36,27 @@ export async function editarUsuarioReal(
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      nombre: input.nombre,
-      email: input.email,
-      ...(input.contrasena ? { contrasena: input.contrasena } : {}),
-    }),
+    body: JSON.stringify({ nombre: input.nombre, email: input.email }),
   });
   if (!res.ok) throw new Error('No se pudo editar el usuario');
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
+
+export async function resetearContrasenaUsuarioReal(usuarioId: string, contrasena: string): Promise<UsuarioEspacio> {
+  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}/contrasena`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contrasena }),
+  });
+  if (!res.ok) throw new Error('No se pudo restablecer la contraseña');
+  const usuario = (await res.json()) as UsuarioEspacio;
+  return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
+
+export async function eliminarUsuarioReal(usuarioId: string): Promise<void> {
+  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('No se pudo eliminar el usuario');
 }
 
 export async function cambiarRolUsuarioReal(usuarioId: string, rol: RolUsuarioEspacio): Promise<UsuarioEspacio> {

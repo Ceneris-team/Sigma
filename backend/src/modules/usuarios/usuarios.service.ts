@@ -8,6 +8,7 @@ import { roles, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { ROL_FRONTEND_A_DB, rolDbAFrontend } from './usuarios.constants';
 
@@ -70,19 +71,34 @@ export class UsuariosService {
     await this._verificarEmailDisponible(dto.email, id);
 
     const { nombres, apellidos } = this._separarNombre(dto.nombre);
-    const cambios: Partial<typeof usuarios.$inferInsert> = {
-      nombres,
-      apellidos,
-      email: dto.email,
-      updatedAt: new Date().toISOString(),
-    };
-    if (dto.contrasena) {
-      cambios.passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
-    }
-
-    await this.db.update(usuarios).set(cambios).where(eq(usuarios.id, id));
+    await this.db
+      .update(usuarios)
+      .set({
+        nombres,
+        apellidos,
+        email: dto.email,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(usuarios.id, id));
 
     return this._obtenerPorId(id);
+  }
+
+  async resetearContrasena(id: string, dto: ResetPasswordDto): Promise<UsuarioResponse> {
+    await this._verificarExiste(id);
+    const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
+
+    await this.db
+      .update(usuarios)
+      .set({ passwordHash, updatedAt: new Date().toISOString() })
+      .where(eq(usuarios.id, id));
+
+    return this._obtenerPorId(id);
+  }
+
+  async eliminar(id: string): Promise<void> {
+    await this._verificarExiste(id);
+    await this.db.delete(usuarios).where(eq(usuarios.id, id));
   }
 
   async cambiarRol(id: string, dto: CambiarRolDto): Promise<UsuarioResponse> {

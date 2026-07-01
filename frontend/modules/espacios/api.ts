@@ -13,7 +13,14 @@ import type {
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
-import { cambiarRolUsuarioReal, crearUsuarioReal, editarUsuarioReal, fetchUsuariosReales } from './usuarios-api';
+import {
+  cambiarRolUsuarioReal,
+  crearUsuarioReal,
+  editarUsuarioReal,
+  eliminarUsuarioReal,
+  fetchUsuariosReales,
+  resetearContrasenaUsuarioReal,
+} from './usuarios-api';
 
 const STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
@@ -213,6 +220,34 @@ export async function editarUsuarioEspacio(
   nuevos[idx] = { ...nuevos[idx], usuarios };
   writeStore(nuevos);
   return delay(usuarioActualizado);
+}
+
+export async function resetearContrasenaUsuario(
+  espacioId: string,
+  usuarioId: string,
+  contrasena: string,
+): Promise<UsuarioEspacio> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarioActualizado = espacios[idx].usuarios.find((u) => u.id === usuarioId);
+  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
+  return delay(usuarioActualizado);
+}
+
+export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: string): Promise<void> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return eliminarUsuarioReal(usuarioId);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarios = espacios[idx].usuarios.filter((u) => u.id !== usuarioId);
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios };
+  writeStore(nuevos);
+  return delay(undefined);
 }
 
 export async function marcarNotificacionLeida(

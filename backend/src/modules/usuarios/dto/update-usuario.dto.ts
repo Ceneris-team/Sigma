@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
+import { IsEmail, IsString, Length } from 'class-validator';
 
 export class UpdateUsuarioDto {
   @IsString()
@@ -8,9 +8,4 @@ export class UpdateUsuarioDto {
   @IsEmail()
   @Length(1, 150)
   email!: string;
-
-  @IsOptional()
-  @IsString()
-  @Length(8, 100)
-  contrasena?: string;
 }

@@ -8,6 +8,7 @@ import type {
   EditarUsuarioEspacioInput,
   Espacio,
   RolUsuarioEspacio,
+  UsuarioEspacio,
 } from './types';
 
 export function useEspacios() {
@@ -103,7 +104,22 @@ export function useUsuariosEspacio(espacioId: string) {
     [espacioId],
   );
 
-  return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, recargar };
+  const resetearContrasena = useCallback(
+    async (usuarioId: string, contrasena: string): Promise<UsuarioEspacio> => {
+      return api.resetearContrasenaUsuario(espacioId, usuarioId, contrasena);
+    },
+    [espacioId],
+  );
+
+  const eliminarUsuario = useCallback(
+    async (usuarioId: string) => {
+      await api.eliminarUsuarioEspacio(espacioId, usuarioId);
+      setUsuarios((prev) => prev.filter((u) => u.id !== usuarioId));
+    },
+    [espacioId],
+  );
+
+  return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
 }
 
 export function useNotificacionesEspacio(espacioId: string, seed: Espacio['notificaciones']) {
