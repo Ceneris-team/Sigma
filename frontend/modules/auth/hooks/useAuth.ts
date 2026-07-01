@@ -34,14 +34,19 @@ export function useAuth() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
-  // Lazy initializer: se ejecuta solo en el primer render (cliente).
-  // Sirve el caché de localStorage sin provocar un re-render extra.
-  const [usuario, setUsuario] = useState<UsuarioAuth | null>(() =>
-    typeof window !== 'undefined' ? authService.getUsuario() : null
-  );
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
 
-  // Verifica la sesión contra el backend y actualiza con datos frescos.
+  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard).
+  // El estado inicial es null para que SSR y la hidratación del cliente coincidan.
+  // localStorage no existe en SSR; no se puede leer en un inicializador
+  // perezoso sin provocar un mismatch de hidratación, así que se difiere
+  // la lectura de caché a este efecto de montaje, y luego verificamos
+  // contra el backend para obtener datos frescos.
   useEffect(() => {
+    const cached = authService.getUsuario();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cached) setUsuario(cached);
+
     let active = true;
     (async () => {
       const session = await authService.verifySession();
