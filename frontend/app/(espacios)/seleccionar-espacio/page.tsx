@@ -6,7 +6,10 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
+import { GlassModal } from '@/components/espacios/ui/GlassModal';
+import { GlassButton } from '@/components/espacios/ui/GlassButton';
 import { useEspacios } from '@/modules/espacios/hooks';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 import type { Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
@@ -14,7 +17,9 @@ const TRANSITION_MS = 600;
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
   const { espacios, loading, crear } = useEspacios();
+  const { logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
+  const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
 
   function handleSelect(espacio: Espacio) {
@@ -28,7 +33,7 @@ export default function SeleccionarEspacioPage() {
     <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
       <TransitionOverlay visible={navegando} />
 
-      <AppHeader />
+      <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
 
       <main className="flex-1 w-full h-full relative flex items-center justify-center overflow-hidden pt-16">
         <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
@@ -54,6 +59,21 @@ export default function SeleccionarEspacioPage() {
       </button>
 
       <CreateEspacioModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crear} />
+
+      <GlassModal open={exitModalOpen} onClose={() => setExitModalOpen(false)} title="Salir del panel de proyectos">
+        <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
+          Vas a salir del <span className="text-[var(--lg-on-surface)] font-medium">panel de proyectos</span> y
+          volverás al inicio de sesión.
+        </p>
+        <div className="flex gap-3">
+          <GlassButton variant="danger" type="button" className="flex-1" onClick={logout}>
+            Salir del panel
+          </GlassButton>
+          <GlassButton variant="ghost" type="button" className="flex-1" onClick={() => setExitModalOpen(false)}>
+            Cancelar
+          </GlassButton>
+        </div>
+      </GlassModal>
 
       <style jsx>{`
         .page-fade-in {
