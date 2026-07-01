@@ -53,7 +53,7 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
       <div className="min-h-screen flex" style={accentStyle}>
         <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
         <EspacioSidebar espacio={espacio} />
-        <main className="flex-1 ml-[280px] pt-24 md:pt-28 px-8 md:px-12 pb-8 md:pb-12 overflow-y-auto">
+        <main className="flex-1 ml-[280px] pt-24 md:pt-28 pl-12 pr-8 md:pl-20 md:pr-12 pb-8 md:pb-12 overflow-y-auto">
           {children}
         </main>
       </div>

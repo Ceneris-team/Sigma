@@ -169,7 +169,9 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
 
 export async function actualizarEspacio(
   id: string,
-  cambios: Partial<Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos'>>,
+  cambios: Partial<
+    Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos' | 'estado'>
+  >,
 ): Promise<Espacio> {
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === id);

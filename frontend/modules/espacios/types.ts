@@ -29,6 +29,8 @@ export interface ModuloEspacio {
 
 export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider' | 'owner';
 
+export type EstadoEspacio = 'activo' | 'completado' | 'inactivo' | 'en_construccion';
+
 export interface UsuarioEspacio {
   id: string;
   nombre: string;
@@ -54,7 +56,7 @@ export interface Espacio {
   imagenUrl: string | null;
   ubicacion: string | null;
   responsable: string | null;
-  estado: 'activo' | 'inactivo';
+  estado: EstadoEspacio;
   modulos: ModuloEspacioId[];
   usuarios: UsuarioEspacio[];
   notificaciones: NotificacionEspacio[];

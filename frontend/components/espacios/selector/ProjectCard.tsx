@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
+import { ESTADO_COLOR, ESTADO_LABEL } from '@/modules/espacios/constants';
 import type { Espacio } from '@/modules/espacios/types';
 
 interface ProjectCardProps {
@@ -27,6 +28,9 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
       cancelado = true;
     };
   }, [espacio.nombre]);
+
+  const estadoColor = ESTADO_COLOR[espacio.estado];
+  const estadoLabel = ESTADO_LABEL[espacio.estado];
 
   const absOffset = Math.abs(offset);
   const sign = Math.sign(offset);
@@ -67,10 +71,29 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
       />
 
       <div className="relative z-10 flex justify-end items-start">
-        <span className="px-2 py-1 bg-[var(--lg-surface-container-highest)]/80 rounded text-[10px] uppercase tracking-wider text-[var(--lg-on-surface-variant)] font-bold border border-white/5">
-          {espacio.estado === 'activo' ? 'Activo' : 'Inactivo'}
+        <span
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border backdrop-blur-sm"
+          style={{
+            background: `rgba(${estadoColor}, 0.16)`,
+            borderColor: `rgba(${estadoColor}, 0.5)`,
+            color: `rgb(${estadoColor})`,
+          }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: `rgb(${estadoColor})`, boxShadow: `0 0 6px rgba(${estadoColor}, 0.8)` }}
+          />
+          {estadoLabel}
         </span>
       </div>
+
+      {espacio.imagenUrl && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <div className="w-24 h-24 rounded-full overflow-hidden border border-white/10 shadow-lg">
+            <img src={espacio.imagenUrl} alt={espacio.nombre} className="w-full h-full object-cover" />
+          </div>
+        </div>
+      )}
 
       <div className="relative z-10 mt-auto">
         <h3 className="text-xl font-medium text-[var(--lg-on-surface)] mb-2 drop-shadow-md transition-colors">
