@@ -4,6 +4,7 @@
 // acotado a este archivo.
 import { colorParaIndice } from './constants';
 import { ESPACIOS_SEED } from './mock-data';
+import { ESPACIO_A_PROGRAMA_CODIGO, actualizarPrograma, fetchPrograma } from './programa-api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
@@ -73,9 +74,27 @@ export async function fetchEspacios(): Promise<Espacio[]> {
   return delay(readStore());
 }
 
+async function conDatosReales(espacio: Espacio): Promise<Espacio> {
+  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacio.id];
+  if (!codigoPrograma) return espacio;
+
+  const programa = await fetchPrograma(codigoPrograma);
+  if (!programa) return espacio;
+
+  return {
+    ...espacio,
+    codigo: programa.codigo,
+    nombre: programa.nombre,
+    ubicacion: programa.ubicacion,
+    responsable: programa.responsable?.email ?? null,
+  };
+}
+
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
   const espacios = readStore();
-  return delay(espacios.find((e) => e.id === id) ?? null);
+  const espacio = espacios.find((e) => e.id === id) ?? null;
+  if (!espacio) return delay(null);
+  return delay(await conDatosReales(espacio));
 }
 
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
@@ -102,16 +121,28 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
 
 export async function actualizarEspacio(
   id: string,
-  cambios: Partial<Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'modulos'>>,
+  cambios: Partial<Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos'>>,
 ): Promise<Espacio> {
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === id);
   if (idx === -1) throw new Error('Espacio no encontrado');
+
+  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[id];
+  if (codigoPrograma && (cambios.nombre !== undefined || cambios.codigo !== undefined)) {
+    const programa = await actualizarPrograma(codigoPrograma, {
+      nombre: cambios.nombre,
+      codigo: cambios.codigo,
+    });
+    if (programa) {
+      ESPACIO_A_PROGRAMA_CODIGO[id] = programa.codigo;
+    }
+  }
+
   const actualizado = { ...espacios[idx], ...cambios };
   const nuevos = [...espacios];
   nuevos[idx] = actualizado;
   writeStore(nuevos);
-  return delay(actualizado);
+  return delay(await conDatosReales(actualizado));
 }
 
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {

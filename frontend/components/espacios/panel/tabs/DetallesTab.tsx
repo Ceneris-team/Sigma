@@ -1,5 +1,6 @@
 'use client';
 
+import type { FocusEvent } from 'react';
 import { MODULO_LABEL, MODULOS_DISPONIBLES } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
@@ -13,6 +14,18 @@ export function DetallesTab() {
       ? espacio.modulos.filter((m) => m !== id)
       : [...espacio.modulos, id];
     actualizar({ modulos });
+  }
+
+  function guardarNombre(e: FocusEvent<HTMLInputElement>) {
+    const valor = e.target.value.trim();
+    if (valor && valor !== espacio.nombre) actualizar({ nombre: valor });
+    else e.target.value = espacio.nombre;
+  }
+
+  function guardarCodigo(e: FocusEvent<HTMLInputElement>) {
+    const valor = e.target.value.trim();
+    if (valor && valor !== espacio.codigo) actualizar({ codigo: valor });
+    else e.target.value = espacio.codigo;
   }
 
   return (
@@ -36,11 +49,25 @@ export function DetallesTab() {
             <div className="space-y-7">
               <div>
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
+                  Nombre del Proyecto
+                </label>
+                <input
+                  key={`nombre-${espacio.id}-${espacio.nombre}`}
+                  defaultValue={espacio.nombre}
+                  onBlur={guardarNombre}
+                  className="w-full text-[var(--lg-on-surface)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
                   Código de Proyecto
                 </label>
-                <div className="text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2">
-                  {espacio.codigo}
-                </div>
+                <input
+                  key={`codigo-${espacio.id}-${espacio.codigo}`}
+                  defaultValue={espacio.codigo}
+                  onBlur={guardarCodigo}
+                  className="w-full text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)]"
+                />
               </div>
               <div>
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
@@ -53,15 +80,17 @@ export function DetallesTab() {
                   <span className="text-[var(--lg-on-surface)]">{espacio.responsable ?? 'Sin asignar'}</span>
                 </div>
               </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
-                  Ubicación
-                </label>
-                <div className="text-[var(--lg-on-surface)] flex items-center gap-2 bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2">
-                  <span className="material-symbols-outlined text-[var(--lg-primary)] text-sm">location_on</span>
-                  {espacio.ubicacion ?? 'Sin definir'}
+              {espacio.ubicacion && (
+                <div>
+                  <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
+                    Ubicación
+                  </label>
+                  <div className="text-[var(--lg-on-surface)] flex items-center gap-2 bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2">
+                    <span className="material-symbols-outlined text-[var(--lg-primary)] text-sm">location_on</span>
+                    {espacio.ubicacion}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </GlassCard>
 

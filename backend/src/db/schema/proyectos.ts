@@ -69,12 +69,31 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	unique("agentes_monitoreo_nombre_key").on(table.nombre),
 ]);
 
+export const programas = pgTable("programas", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	nombre: varchar({ length: 200 }).notNull(),
+	codigo: varchar({ length: 20 }).notNull(),
+	responsableUsuarioId: uuid("responsable_usuario_id"),
+	ubicacion: varchar({ length: 300 }),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.responsableUsuarioId],
+		foreignColumns: [usuarios.id],
+		name: "programas_responsable_usuario_id_fkey"
+	}).onDelete("set null"),
+	unique("programas_codigo_key").on(table.codigo),
+]);
+
 export const proyectos = pgTable("proyectos", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	codigo: varchar({ length: 50 }),
 	nombre: varchar({ length: 300 }).notNull(),
 	clienteId: uuid("cliente_id").notNull(),
 	sedeMineraId: uuid("sede_minera_id").notNull(),
+	programaId: uuid("programa_id"),
 	tipoServicio: varchar("tipo_servicio", { length: 150 }),
 	fechaInicio: date("fecha_inicio").notNull(),
 	fechaFin: date("fecha_fin").notNull(),
@@ -107,6 +126,11 @@ export const proyectos = pgTable("proyectos", {
 		foreignColumns: [sedesMineras.id],
 		name: "proyectos_sede_minera_id_fkey"
 	}),
+	foreignKey({
+		columns: [table.programaId],
+		foreignColumns: [programas.id],
+		name: "proyectos_programa_id_fkey"
+	}).onDelete("set null"),
 	foreignKey({
 		columns: [table.creadoPor],
 		foreignColumns: [usuarios.id],
