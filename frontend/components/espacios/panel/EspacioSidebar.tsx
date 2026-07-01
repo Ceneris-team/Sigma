@@ -7,6 +7,7 @@ import type { Espacio } from '@/modules/espacios/types';
 function tabs(espacioId: string) {
   return [
     { href: `/espacios/${espacioId}/detalles`, label: 'Detalles', icon: 'analytics' },
+    { href: `/espacios/${espacioId}/subproyectos`, label: 'Subproyectos', icon: 'account_tree' },
     { href: `/espacios/${espacioId}/usuarios`, label: 'Usuarios permitidos', icon: 'group' },
     { href: `/espacios/${espacioId}/notificaciones`, label: 'Notificaciones', icon: 'notifications_active' },
     { href: `/espacios/${espacioId}/configuracion`, label: 'Configuración', icon: 'settings' },
