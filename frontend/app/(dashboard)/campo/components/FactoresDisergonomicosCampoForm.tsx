@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -506,6 +507,7 @@ export function FactoresDisergonomicosCampoForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      void notificarFichaRegistrada('Factores Disergonómicos');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));

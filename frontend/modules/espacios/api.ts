@@ -289,6 +289,23 @@ export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: strin
   return delay(undefined);
 }
 
+export async function agregarNotificacion(
+  espacioId: string,
+  notif: Omit<import('./types').NotificacionEspacio, 'id'>,
+): Promise<void> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) return;
+  const nueva = {
+    ...notif,
+    id: `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+  };
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], notificaciones: [nueva, ...nuevos[idx].notificaciones] };
+  writeStore(nuevos);
+  await delay(undefined);
+}
+
 export async function marcarNotificacionLeida(
   espacioId: string,
   notificacionId: string,
