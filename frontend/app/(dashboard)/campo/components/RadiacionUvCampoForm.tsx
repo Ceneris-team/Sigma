@@ -14,7 +14,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPerso
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const textareaCls = `${inputCls} min-h-[56px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';

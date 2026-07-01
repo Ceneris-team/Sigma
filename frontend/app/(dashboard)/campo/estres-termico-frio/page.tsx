@@ -28,11 +28,11 @@ import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] min-h-[64px] resize-y';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 min-h-[64px] resize-y';
 const selectCls = inputCls + ' cursor-pointer';
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
@@ -674,7 +674,7 @@ function EstresTermicoFrioForm() {
                     <select
                       value={row.tasaMetabolicaId ?? ''}
                       onChange={(e) => setMedicionField(idx, 'tasaMetabolicaId', e.target.value || null)}
-                      className="w-full px-1.5 py-1 text-[11px] bg-white dark:bg-[#0a1828] outline-none cursor-pointer"
+                      className="w-full px-1.5 py-1 text-[11px] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 outline-none cursor-pointer"
                     >
                       <option value="">—</option>
                       {catalogoTasa.map((c) => (
