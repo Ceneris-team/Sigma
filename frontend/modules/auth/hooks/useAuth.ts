@@ -34,9 +34,13 @@ export function useAuth() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
-  const [usuario, setUsuario] = useState<UsuarioAuth | null>(() => authService.getUsuario());
+  // Lazy initializer: se ejecuta solo en el primer render (cliente).
+  // Sirve el caché de localStorage sin provocar un re-render extra.
+  const [usuario, setUsuario] = useState<UsuarioAuth | null>(() =>
+    typeof window !== 'undefined' ? authService.getUsuario() : null
+  );
 
-  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard)
+  // Verifica la sesión contra el backend y actualiza con datos frescos.
   useEffect(() => {
     let active = true;
     (async () => {
