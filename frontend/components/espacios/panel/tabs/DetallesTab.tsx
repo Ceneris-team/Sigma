@@ -1,15 +1,35 @@
 'use client';
 
-import type { FocusEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MODULO_LABEL, MODULOS_DISPONIBLES } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
+import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+
+const TOAST_DURATION_MS = 3000;
+
+type Toast = { type: 'success' | 'error'; message: string };
 
 export function DetallesTab() {
   const { espacio, actualizar } = useEspacioContext();
   const { usuarios: usuariosEspacio } = useUsuariosEspacio(espacio.id);
+
+  const [nombre, setNombre] = useState(espacio.nombre);
+  const [codigo, setCodigo] = useState(espacio.codigo);
+  const [editandoNombre, setEditandoNombre] = useState(false);
+  const [editandoCodigo, setEditandoCodigo] = useState(false);
+  const nombreInputRef = useRef<HTMLInputElement>(null);
+  const codigoInputRef = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const lideres = usuariosEspacio.filter((u) => u.rol === 'lider');
 
@@ -20,16 +40,18 @@ export function DetallesTab() {
     actualizar({ modulos });
   }
 
-  function guardarNombre(e: FocusEvent<HTMLInputElement>) {
-    const valor = e.target.value.trim();
-    if (valor && valor !== espacio.nombre) actualizar({ nombre: valor });
-    else e.target.value = espacio.nombre;
-  }
-
-  function guardarCodigo(e: FocusEvent<HTMLInputElement>) {
-    const valor = e.target.value.trim();
-    if (valor && valor !== espacio.codigo) actualizar({ codigo: valor });
-    else e.target.value = espacio.codigo;
+  async function handleGuardar() {
+    setSaving(true);
+    try {
+      await actualizar({ nombre: nombre.trim(), codigo: codigo.trim() });
+      setEditandoNombre(false);
+      setEditandoCodigo(false);
+      setToast({ type: 'success', message: 'Cambios aplicados correctamente' });
+    } catch {
+      setToast({ type: 'error', message: 'No se pudieron guardar los cambios' });
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -55,23 +77,57 @@ export function DetallesTab() {
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
                   Nombre del Proyecto
                 </label>
-                <input
-                  key={`nombre-${espacio.id}-${espacio.nombre}`}
-                  defaultValue={espacio.nombre}
-                  onBlur={guardarNombre}
-                  className="w-full text-[var(--lg-on-surface)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)]"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={nombreInputRef}
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    readOnly={!editandoNombre}
+                    className={`w-full text-[var(--lg-on-surface)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)] ${
+                      editandoNombre ? '' : 'cursor-default opacity-80'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNombre(espacio.nombre);
+                      setEditandoNombre(true);
+                      setTimeout(() => nombreInputRef.current?.focus(), 0);
+                    }}
+                    className="shrink-0 flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] hover:border-[var(--lg-primary)]/50 transition-colors"
+                    aria-label="Editar nombre del proyecto"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
                   Código de Proyecto
                 </label>
-                <input
-                  key={`codigo-${espacio.id}-${espacio.codigo}`}
-                  defaultValue={espacio.codigo}
-                  onBlur={guardarCodigo}
-                  className="w-full text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)]"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={codigoInputRef}
+                    value={codigo}
+                    onChange={(e) => setCodigo(e.target.value)}
+                    readOnly={!editandoCodigo}
+                    className={`w-full text-[var(--lg-primary)] font-medium bg-[var(--lg-surface-container-high)] border border-[var(--lg-outline-variant)] rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--lg-primary)] ${
+                      editandoCodigo ? '' : 'cursor-default opacity-80'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCodigo(espacio.codigo);
+                      setEditandoCodigo(true);
+                      setTimeout(() => codigoInputRef.current?.focus(), 0);
+                    }}
+                    className="shrink-0 flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--lg-outline-variant)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] hover:border-[var(--lg-primary)]/50 transition-colors"
+                    aria-label="Editar código de proyecto"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="text-xs font-medium text-[var(--lg-on-surface-variant)] block mb-1">
@@ -115,6 +171,11 @@ export function DetallesTab() {
                 </div>
               )}
             </div>
+            <div className="mt-8 pt-6 border-t border-[var(--lg-outline-variant)] flex justify-end">
+              <GlassButton type="button" onClick={handleGuardar} disabled={saving}>
+                {saving ? 'Guardando…' : 'Guardar cambios'}
+              </GlassButton>
+            </div>
           </GlassCard>
 
           <GlassCard>
@@ -142,6 +203,25 @@ export function DetallesTab() {
             </div>
           </GlassCard>
 
+      </div>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={`fixed top-24 right-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl transition-all duration-300 ease-out bg-[var(--lg-surface-container-high)] ${
+          toast?.type === 'error' ? 'border-red-500/30' : 'border-[var(--lg-primary)]/30'
+        } ${toast ? 'opacity-100 translate-y-0' : 'pointer-events-none opacity-0 -translate-y-2'}`}
+      >
+        {toast?.type === 'error' ? (
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-red-400">
+            <span className="material-symbols-outlined text-base">close</span>
+          </span>
+        ) : (
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+            <span className="material-symbols-outlined text-base">check</span>
+          </span>
+        )}
+        <span className="text-sm font-medium text-[var(--lg-on-surface)]">{toast?.message}</span>
       </div>
     </div>
   );

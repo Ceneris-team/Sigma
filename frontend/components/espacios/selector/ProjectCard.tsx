@@ -45,7 +45,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
 
   return (
     <div
-      className="carousel-item rounded-xl flex flex-col justify-between p-6 overflow-hidden group"
+      className="carousel-item rounded-xl flex flex-col overflow-hidden group"
       style={{
         transform: `translate(-50%, -50%) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
         opacity,
@@ -65,18 +65,40 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
         if (e.key === 'Enter' || e.key === ' ') onClick();
       }}
     >
+      {/* Fondo: imagen de portada a pantalla completa de la tarjeta */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        {espacio.imagenUrl ? (
+          <img
+            src={espacio.imagenUrl}
+            alt={espacio.nombre}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        ) : (
+          <div
+            className="absolute inset-0"
+            style={{ background: `linear-gradient(135deg, rgba(${color},0.35), rgba(${color},0.05))` }}
+          />
+        )}
+      </div>
+
+      {/* Overlay oscuro: transparente arriba, sólido abajo, para legibilidad del texto */}
       <div
-        className="absolute inset-0 opacity-50 pointer-events-none"
+        className="absolute inset-0 z-[5] pointer-events-none"
+        style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.88) 100%)' }}
+      />
+      <div
+        className="absolute inset-0 z-[5] opacity-50 pointer-events-none"
         style={{ background: `linear-gradient(to bottom right, rgba(${color},0.1), transparent)` }}
       />
 
-      <div className="relative z-10 flex justify-end items-start">
+      <div className="absolute top-4 right-4 z-20">
         <span
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border backdrop-blur-sm"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider font-bold border shadow-sm backdrop-blur-md"
           style={{
-            background: `rgba(${estadoColor}, 0.16)`,
-            borderColor: `rgba(${estadoColor}, 0.5)`,
+            background: `rgba(${estadoColor}, 0.22)`,
+            borderColor: `rgba(${estadoColor}, 0.55)`,
             color: `rgb(${estadoColor})`,
+            boxShadow: `0 2px 8px rgba(0, 0, 0, 0.35)`,
           }}
         >
           <span
@@ -87,16 +109,8 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
         </span>
       </div>
 
-      {espacio.imagenUrl && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-          <div className="w-24 h-24 rounded-full overflow-hidden border border-white/10 shadow-lg">
-            <img src={espacio.imagenUrl} alt={espacio.nombre} className="w-full h-full object-cover" />
-          </div>
-        </div>
-      )}
-
-      <div className="relative z-10 mt-auto">
-        <h3 className="text-xl font-medium text-[var(--lg-on-surface)] mb-2 drop-shadow-md transition-colors">
+      <div className="relative z-10 flex flex-1 flex-col justify-end gap-2 px-6 pb-6 pt-3">
+        <h3 className="text-xl font-medium text-[var(--lg-on-surface)] drop-shadow-md transition-colors">
           {espacio.nombre}
         </h3>
         <div className="flex items-center gap-2 text-[var(--lg-on-surface-variant)] text-sm">
@@ -105,7 +119,7 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
       </div>
 
       <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+        className="absolute inset-0 z-[15] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
         style={{ background: `rgba(${color}, 0.05)` }}
       />
     </div>
