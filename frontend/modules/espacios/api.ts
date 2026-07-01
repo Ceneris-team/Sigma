@@ -46,6 +46,45 @@ export async function fetchResumenEspacio(nombreEspacio: string): Promise<Resume
   }
 }
 
+export interface SubproyectoEspacio {
+  id: string;
+  codigo: string;
+  nombre: string;
+  clienteRazonSocial: string;
+  sedeNombre: string;
+  fechaInicio: string;
+  fechaFin: string | null;
+  estado: string;
+}
+
+function normalizarNombre(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Lista los subproyectos (`proyectos` en backend) del espacio. "San Martín"
+ * no es un cliente real: representa toda la plataforma, así que ve todos los
+ * proyectos activos del sistema (mismo criterio que `obtenerResumenPorCliente`).
+ * El resto de espacios se filtra por coincidencia de razón social del cliente.
+ */
+export async function fetchSubproyectosEspacio(nombreEspacio: string): Promise<SubproyectoEspacio[]> {
+  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
+  try {
+    const res = await fetch(`${API}/proyectos`);
+    if (!res.ok) return [];
+    const todos = (await res.json()) as SubproyectoEspacio[];
+
+    if (normalizarNombre(nombreCliente) === 'san martin') return todos;
+    return todos.filter((p) => normalizarNombre(p.clienteRazonSocial) === normalizarNombre(nombreCliente));
+  } catch {
+    return [];
+  }
+}
+
 function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
 }

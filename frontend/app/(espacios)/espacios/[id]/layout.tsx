@@ -1,7 +1,10 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { AppHeader } from '@/components/layout/AppHeader';
 import { EspacioSidebar } from '@/components/espacios/panel/EspacioSidebar';
+import { ExitEspacioModal } from '@/components/espacios/panel/ExitEspacioModal';
 import { EspacioContext } from '@/modules/espacios/EspacioContext';
 import { useEspacio } from '@/modules/espacios/hooks';
 import { useLuminaTheme } from '@/modules/espacios/useLuminaTheme';
@@ -22,8 +25,10 @@ const LIGHT_ACCENTS: Record<string, Record<string, string>> = {
 
 export default function EspacioLayout({ children }: { children: React.ReactNode }) {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { espacio, loading, recargar, actualizar } = useEspacio(params.id);
   const { modoClaro } = useLuminaTheme();
+  const [exitModalOpen, setExitModalOpen] = useState(false);
 
   if (loading) {
     return (
@@ -46,9 +51,19 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   return (
     <EspacioContext.Provider value={{ espacio, recargar, actualizar }}>
       <div className="min-h-screen flex" style={accentStyle}>
+        <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
         <EspacioSidebar espacio={espacio} />
-        <main className="flex-1 ml-[280px] p-8 md:p-12 overflow-y-auto">{children}</main>
+        <main className="flex-1 ml-[280px] pt-24 md:pt-28 px-8 md:px-12 pb-8 md:pb-12 overflow-y-auto">
+          {children}
+        </main>
       </div>
+
+      <ExitEspacioModal
+        open={exitModalOpen}
+        onClose={() => setExitModalOpen(false)}
+        nombreEspacio={espacio.nombre}
+        onConfirm={() => router.push('/seleccionar-espacio')}
+      />
     </EspacioContext.Provider>
   );
 }

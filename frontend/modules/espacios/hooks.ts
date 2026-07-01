@@ -122,6 +122,23 @@ export function useUsuariosEspacio(espacioId: string) {
   return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
 }
 
+export function useSubproyectosEspacio(nombreEspacio: string) {
+  const [subproyectos, setSubproyectos] = useState<api.SubproyectoEspacio[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    const data = await api.fetchSubproyectosEspacio(nombreEspacio);
+    setSubproyectos(data);
+    setLoading(false);
+  }, [nombreEspacio]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void recargar(); }, [recargar]);
+
+  return { subproyectos, loading, recargar };
+}
+
 export function useNotificacionesEspacio(espacioId: string, seed: Espacio['notificaciones']) {
   const [notificaciones, setNotificaciones] = useState(seed);
 

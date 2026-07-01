@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { IconMoon, IconSun } from '@tabler/icons-react';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_OWNER } from '@/modules/auth/monitorista-access';
-import { useLuminaTheme } from '@/modules/espacios/useLuminaTheme';
 import type { Espacio } from '@/modules/espacios/types';
-import { ExitEspacioModal } from './ExitEspacioModal';
 
 function tabs(espacioId: string) {
   return [
@@ -26,16 +20,11 @@ interface EspacioSidebarProps {
 export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { usuario } = useAuth();
-  const [exitModalOpen, setExitModalOpen] = useState(false);
-  const { modoClaro, toggle: toggleModoClaro } = useLuminaTheme();
 
-  const esOwner = usuario?.rol?.nombre?.toLowerCase() === ROL_OWNER;
   const notificacionesNoLeidas = espacio.notificaciones.filter((n) => !n.leida).length;
 
   return (
-    <>
-      <aside className="fixed left-0 top-0 h-full w-[280px] bg-[var(--lg-surface)] border-r border-[var(--lg-outline-variant)] shadow-2xl flex flex-col py-6 z-50 overflow-y-auto">
+    <aside className="fixed left-0 top-16 bottom-0 w-[280px] bg-[var(--lg-surface)] border-r border-[var(--lg-outline-variant)] shadow-2xl flex flex-col py-6 z-40 overflow-y-auto">
         <div className="px-6 mb-8">
           <div className="flex items-center gap-3 mb-6">
             <div
@@ -87,15 +76,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
           })}
         </nav>
 
-        <div className="mt-6 px-4 pt-5 pb-2 border-t border-[var(--lg-outline-variant)] space-y-2">
-          <button
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)] transition-all text-sm"
-            onClick={toggleModoClaro}
-            aria-label={modoClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
-          >
-            {modoClaro ? <IconMoon size={18} /> : <IconSun size={18} />}
-            {modoClaro ? 'Modo oscuro' : 'Modo claro'}
-          </button>
+        <div className="mt-6 px-4 pt-5 pb-2 border-t border-[var(--lg-outline-variant)]">
           <button
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)] transition-all text-sm"
             onClick={() => router.push(espacio.id === 'cerro-verde' ? '/inicioCV' : '/inicio')}
@@ -103,24 +84,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
             <span className="material-symbols-outlined text-base">arrow_forward</span>
             Ir al sitio operativo
           </button>
-          {esOwner && (
-            <button
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-error)] hover:bg-[var(--lg-error-container)]/30 transition-all text-sm"
-              onClick={() => setExitModalOpen(true)}
-            >
-              <span className="material-symbols-outlined text-base">logout</span>
-              Salir del proyecto
-            </button>
-          )}
         </div>
       </aside>
-
-      <ExitEspacioModal
-        open={exitModalOpen}
-        onClose={() => setExitModalOpen(false)}
-        nombreEspacio={espacio.nombre}
-        onConfirm={() => router.push('/seleccionar-espacio')}
-      />
-    </>
   );
 }

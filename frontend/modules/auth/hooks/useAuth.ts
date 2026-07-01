@@ -24,8 +24,9 @@ function readNextFromUrl(): string | null {
 }
 
 export function rutaInicioParaRol(rolNombre: string | undefined): string {
-  if (rolNombre === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
-  if (rolNombre === ROL_OWNER) return RUTA_INICIO_OWNER;
+  const rol = rolNombre?.toLowerCase();
+  if (rol === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
+  if (rol === ROL_OWNER) return RUTA_INICIO_OWNER;
   return '/inicio';
 }
 
