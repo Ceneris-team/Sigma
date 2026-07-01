@@ -1004,19 +1004,19 @@ function DosimetriaForm() {
                     <td className="px-2 py-1 border border-black/[0.1] dark:border-white/[0.08] text-center text-gray-500 w-8">{i + 1}</td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input type="time" value={row.hora} onChange={(e) => setTareaField(i, 'hora', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px] text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.ubicacion} onChange={(e) => setTareaField(i, 'ubicacion', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px] text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.fuente} onChange={(e) => setTareaField(i, 'fuente', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px] text-gray-900 dark:text-gray-100" />
                     </td>
                   </tr>
                 ))}

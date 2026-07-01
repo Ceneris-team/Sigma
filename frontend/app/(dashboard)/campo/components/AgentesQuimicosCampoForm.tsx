@@ -698,7 +698,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
                 step="0.1"
                 value={flujoEvaluacion}
                 onChange={(e) => setFlujoEvaluacion(e.target.value)}
-                className="flex-1 min-w-0 px-3 py-2 text-[12px] border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+                className="flex-1 min-w-0 px-3 py-2 text-[12px] border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-[#185FA5] text-gray-900 dark:text-gray-100"
               />
               <span className="px-3 py-2 text-[11px] font-medium text-gray-500 bg-gray-50 dark:bg-[#0e1c2f] border-l border-black/[0.08] dark:border-white/[0.08] shrink-0">
                 L/min

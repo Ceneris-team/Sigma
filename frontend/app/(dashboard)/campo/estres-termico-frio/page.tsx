@@ -668,7 +668,7 @@ function EstresTermicoFrioForm() {
                     {row.item}
                   </td>
                   <td className="p-0.5 border border-black/[0.1] dark:border-white/[0.08]">
-                    <input value={row.actividad} onChange={(e) => setMedicionField(idx, 'actividad', e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none" />
+                    <input value={row.actividad} onChange={(e) => setMedicionField(idx, 'actividad', e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none text-gray-900 dark:text-gray-100" />
                   </td>
                   <td className="p-0.5 border border-black/[0.1] dark:border-white/[0.08]">
                     <select
@@ -689,7 +689,7 @@ function EstresTermicoFrioForm() {
                         step="0.1"
                         value={row[field]}
                         onChange={(e) => setMedicionField(idx, field, e.target.value)}
-                        className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none text-center"
+                        className="w-full px-2 py-1.5 text-[11px] bg-transparent outline-none text-center text-gray-900 dark:text-gray-100"
                       />
                     </td>
                   ))}
