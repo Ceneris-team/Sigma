@@ -5,6 +5,7 @@ import * as api from './api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
   Espacio,
   RolUsuarioEspacio,
 } from './types';
@@ -93,7 +94,16 @@ export function useUsuariosEspacio(espacioId: string) {
     [espacioId],
   );
 
-  return { usuarios, loading, crearUsuario, cambiarRol, recargar };
+  const editarUsuario = useCallback(
+    async (usuarioId: string, input: EditarUsuarioEspacioInput) => {
+      const actualizado = await api.editarUsuarioEspacio(espacioId, usuarioId, input);
+      setUsuarios((prev) => prev.map((u) => (u.id === usuarioId ? actualizado : u)));
+      return actualizado;
+    },
+    [espacioId],
+  );
+
+  return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, recargar };
 }
 
 export function useNotificacionesEspacio(espacioId: string, seed: Espacio['notificaciones']) {

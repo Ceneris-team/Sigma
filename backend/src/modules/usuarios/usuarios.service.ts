@@ -1,15 +1,156 @@
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { hash } from 'bcrypt';
+import { eq, ne, and } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+
+import * as schema from '../../db/schema';
+import { roles, usuarios } from '../../db/schema/auth';
+import { DB } from '../../db/tokens';
+import { CambiarRolDto } from './dto/cambiar-rol.dto';
+import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import { ROL_FRONTEND_A_DB, rolDbAFrontend } from './usuarios.constants';
+
+export interface UsuarioResponse {
+  id: string;
+  nombre: string;
+  email: string;
+  rol: ReturnType<typeof rolDbAFrontend>;
+}
+
+const BCRYPT_ROUNDS = 12;
 
 @Injectable()
 export class UsuariosService {
-  private usuarios = [];
+  constructor(
+    @Inject(DB)
+    private readonly db: PostgresJsDatabase<typeof schema>,
+  ) {}
 
-  findAll() {
-    return this.usuarios;
+  async listar(): Promise<UsuarioResponse[]> {
+    const filas = await this.db
+      .select({
+        id: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        email: usuarios.email,
+        rolNombre: roles.nombre,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .orderBy(usuarios.nombres);
+
+    return filas.map(this._mapear);
   }
 
-  create(data: any) {
-    // this.usuarios.push(data);
-    return data;
+  async crear(dto: CreateUsuarioDto): Promise<UsuarioResponse> {
+    await this._verificarEmailDisponible(dto.email);
+
+    const rolId = await this._resolverRolId(ROL_FRONTEND_A_DB[dto.rol]);
+    const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
+    const { nombres, apellidos } = this._separarNombre(dto.nombre);
+
+    const [creado] = await this.db
+      .insert(usuarios)
+      .values({
+        rolId,
+        nombres,
+        apellidos,
+        email: dto.email,
+        passwordHash,
+        activo: true,
+      })
+      .returning({ id: usuarios.id });
+
+    return this._obtenerPorId(creado.id);
+  }
+
+  async actualizar(id: string, dto: UpdateUsuarioDto): Promise<UsuarioResponse> {
+    await this._verificarExiste(id);
+    await this._verificarEmailDisponible(dto.email, id);
+
+    const { nombres, apellidos } = this._separarNombre(dto.nombre);
+    const cambios: Partial<typeof usuarios.$inferInsert> = {
+      nombres,
+      apellidos,
+      email: dto.email,
+      updatedAt: new Date().toISOString(),
+    };
+    if (dto.contrasena) {
+      cambios.passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
+    }
+
+    await this.db.update(usuarios).set(cambios).where(eq(usuarios.id, id));
+
+    return this._obtenerPorId(id);
+  }
+
+  async cambiarRol(id: string, dto: CambiarRolDto): Promise<UsuarioResponse> {
+    await this._verificarExiste(id);
+    const rolId = await this._resolverRolId(ROL_FRONTEND_A_DB[dto.rol]);
+
+    await this.db
+      .update(usuarios)
+      .set({ rolId, updatedAt: new Date().toISOString() })
+      .where(eq(usuarios.id, id));
+
+    return this._obtenerPorId(id);
+  }
+
+  private async _obtenerPorId(id: string): Promise<UsuarioResponse> {
+    const [fila] = await this.db
+      .select({
+        id: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        email: usuarios.email,
+        rolNombre: roles.nombre,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(usuarios.id, id))
+      .limit(1);
+
+    if (!fila) throw new NotFoundException('Usuario no encontrado');
+    return this._mapear(fila);
+  }
+
+  private async _verificarExiste(id: string): Promise<void> {
+    const [fila] = await this.db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.id, id)).limit(1);
+    if (!fila) throw new NotFoundException('Usuario no encontrado');
+  }
+
+  private async _verificarEmailDisponible(email: string, excluirId?: string): Promise<void> {
+    const condicion = excluirId
+      ? and(eq(usuarios.email, email), ne(usuarios.id, excluirId))
+      : eq(usuarios.email, email);
+    const [existente] = await this.db.select({ id: usuarios.id }).from(usuarios).where(condicion).limit(1);
+    if (existente) throw new ConflictException(`Ya existe un usuario con el email ${email}.`);
+  }
+
+  private async _resolverRolId(rolNombre: string): Promise<string> {
+    const [rol] = await this.db.select({ id: roles.id }).from(roles).where(eq(roles.nombre, rolNombre)).limit(1);
+    if (!rol) throw new NotFoundException(`Rol ${rolNombre} no encontrado`);
+    return rol.id;
+  }
+
+  private _separarNombre(nombreCompleto: string): { nombres: string; apellidos: string } {
+    const partes = nombreCompleto.trim().split(/\s+/);
+    return { nombres: partes[0] ?? '', apellidos: partes.slice(1).join(' ') };
+  }
+
+  private _mapear(fila: {
+    id: string;
+    nombres: string;
+    apellidos: string;
+    email: string;
+    rolNombre: string;
+  }): UsuarioResponse {
+    return {
+      id: fila.id,
+      nombre: [fila.nombres, fila.apellidos].filter(Boolean).join(' '),
+      email: fila.email,
+      rol: rolDbAFrontend(fila.rolNombre),
+    };
   }
 }

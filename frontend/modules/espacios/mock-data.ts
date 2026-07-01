@@ -13,32 +13,9 @@ export const ESPACIOS_SEED: Espacio[] = [
     responsable: 'Elena Rostova',
     estado: 'activo',
     modulos: ['cronograma', 'personal', 'equipos', 'comercial', 'emergencias', 'metas_monitoreo', 'asistencia', 'admin_cliente_sedes'],
-    usuarios: [
-      {
-        id: 'u-1',
-        nombre: 'Elena Rostova',
-        email: 'elena.rostova@sigma.com',
-        telefono: '+51 999 111 222',
-        fotoUrl: null,
-        rol: 'administrador',
-      },
-      {
-        id: 'u-2',
-        nombre: 'Carlos Medina',
-        email: 'carlos.medina@sigma.com',
-        telefono: '+51 999 333 444',
-        fotoUrl: null,
-        rol: 'monitorista',
-      },
-      {
-        id: 'u-3',
-        nombre: 'Ana Quispe',
-        email: 'ana.quispe@sigma.com',
-        telefono: '+51 999 555 666',
-        fotoUrl: null,
-        rol: 'lider',
-      },
-    ],
+    // Usuarios reales (tabla `usuarios`/`roles`): ver `usuarios-api.ts`.
+    // Este seed ya no se usa para san-martin (fetchUsuariosEspacio delega al backend).
+    usuarios: [],
     notificaciones: [
       {
         id: 'n-1',
@@ -73,7 +50,6 @@ export const ESPACIOS_SEED: Espacio[] = [
         id: 'u-4',
         nombre: 'Jorge Salazar',
         email: 'jorge.salazar@sigma.com',
-        telefono: '+51 999 777 888',
         fotoUrl: null,
         rol: 'administrador',
       },
@@ -81,7 +57,6 @@ export const ESPACIOS_SEED: Espacio[] = [
         id: 'u-5',
         nombre: 'Lucía Fernández',
         email: 'lucia.fernandez@sigma.com',
-        telefono: '+51 999 222 333',
         fotoUrl: null,
         rol: 'monitorista',
       },

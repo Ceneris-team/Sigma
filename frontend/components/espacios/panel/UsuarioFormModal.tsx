@@ -16,7 +16,7 @@ interface UsuarioFormModalProps {
 const ESTADO_INICIAL: CrearUsuarioEspacioInput = {
   nombre: '',
   email: '',
-  telefono: '',
+  contrasena: '',
   rol: 'monitorista',
 };
 
@@ -61,11 +61,13 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
             required
           />
         </GlassField>
-        <GlassField label="Teléfono">
+        <GlassField label="Contraseña">
           <GlassInput
-            value={form.telefono}
-            onChange={(e) => setForm((p) => ({ ...p, telefono: e.target.value }))}
-            placeholder="+51 999 000 000"
+            type="password"
+            value={form.contrasena}
+            onChange={(e) => setForm((p) => ({ ...p, contrasena: e.target.value }))}
+            placeholder="Contraseña"
+            required
           />
         </GlassField>
         <GlassField label="Rol">

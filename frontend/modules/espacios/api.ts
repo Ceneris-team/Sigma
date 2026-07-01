@@ -8,10 +8,12 @@ import { ESPACIO_A_PROGRAMA_CODIGO, actualizarPrograma, fetchPrograma } from './
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
   Espacio,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import { cambiarRolUsuarioReal, crearUsuarioReal, editarUsuarioReal, fetchUsuariosReales } from './usuarios-api';
 
 const STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
@@ -146,6 +148,7 @@ export async function actualizarEspacio(
 }
 
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[id]) return fetchUsuariosReales();
   const espacio = await fetchEspacio(id);
   return espacio?.usuarios ?? [];
 }
@@ -154,6 +157,8 @@ export async function crearUsuarioEspacio(
   espacioId: string,
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return crearUsuarioReal(input);
+
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
   if (idx === -1) throw new Error('Espacio no encontrado');
@@ -161,7 +166,6 @@ export async function crearUsuarioEspacio(
     id: `u-${Date.now().toString(36)}`,
     nombre: input.nombre,
     email: input.email,
-    telefono: input.telefono,
     fotoUrl: input.fotoUrl ?? null,
     rol: input.rol,
   };
@@ -176,10 +180,33 @@ export async function cambiarRolUsuario(
   usuarioId: string,
   rol: RolUsuarioEspacio,
 ): Promise<UsuarioEspacio> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return cambiarRolUsuarioReal(usuarioId, rol);
+
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
   if (idx === -1) throw new Error('Espacio no encontrado');
   const usuarios = espacios[idx].usuarios.map((u) => (u.id === usuarioId ? { ...u, rol } : u));
+  const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
+  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios };
+  writeStore(nuevos);
+  return delay(usuarioActualizado);
+}
+
+export async function editarUsuarioEspacio(
+  espacioId: string,
+  usuarioId: string,
+  input: EditarUsuarioEspacioInput,
+): Promise<UsuarioEspacio> {
+  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return editarUsuarioReal(usuarioId, input);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarios = espacios[idx].usuarios.map((u) =>
+    u.id === usuarioId ? { ...u, nombre: input.nombre, email: input.email } : u,
+  );
   const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
   if (!usuarioActualizado) throw new Error('Usuario no encontrado');
   const nuevos = [...espacios];

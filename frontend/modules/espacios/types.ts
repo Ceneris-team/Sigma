@@ -33,7 +33,6 @@ export interface UsuarioEspacio {
   id: string;
   nombre: string;
   email: string;
-  telefono: string;
   fotoUrl: string | null;
   rol: RolUsuarioEspacio;
 }
@@ -72,7 +71,13 @@ export interface CrearEspacioInput {
 export interface CrearUsuarioEspacioInput {
   nombre: string;
   email: string;
-  telefono: string;
+  contrasena: string;
   rol: RolUsuarioEspacio;
   fotoUrl?: string | null;
+}
+
+export interface EditarUsuarioEspacioInput {
+  nombre: string;
+  email: string;
+  contrasena?: string;
 }

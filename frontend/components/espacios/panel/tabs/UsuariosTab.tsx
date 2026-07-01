@@ -4,19 +4,24 @@ import { useState } from 'react';
 import { ROL_LABEL } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
-import type { RolUsuarioEspacio } from '@/modules/espacios/types';
+import type { RolUsuarioEspacio, UsuarioEspacio } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
 
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
-  const { usuarios, loading, crearUsuario, cambiarRol } = useUsuariosEspacio(espacio.id);
+  const { usuarios, loading, crearUsuario, cambiarRol, editarUsuario } = useUsuariosEspacio(espacio.id);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editando, setEditando] = useState<UsuarioEspacio | null>(null);
 
-  function toggleRolMonitoristaAdmin(usuarioId: string, rolActual: RolUsuarioEspacio) {
-    if (rolActual !== 'monitorista' && rolActual !== 'administrador') return;
-    cambiarRol(usuarioId, rolActual === 'monitorista' ? 'administrador' : 'monitorista');
+  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'administrador', 'lider'];
+
+  function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
+    const idx = ORDEN_ROLES.indexOf(rolActual);
+    const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
+    cambiarRol(usuarioId, siguiente);
   }
 
   return (
@@ -40,8 +45,8 @@ export function UsuariosTab() {
             <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-white/10">
               <th className="px-6 py-4 font-semibold">Usuario</th>
               <th className="px-6 py-4 font-semibold">Email</th>
-              <th className="px-6 py-4 font-semibold">Teléfono</th>
               <th className="px-6 py-4 font-semibold">Rol</th>
+              <th className="px-6 py-4 font-semibold"></th>
             </tr>
           </thead>
           <tbody>
@@ -61,22 +66,28 @@ export function UsuariosTab() {
                   <span className="text-[var(--lg-on-surface)]">{usuario.nombre}</span>
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
-                <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.telefono}</td>
                 <td className="px-6 py-4">
-                  {usuario.rol === 'lider' ? (
-                    <span className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-secondary-container)]/20 border border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)]">
-                      {ROL_LABEL.lider}
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => toggleRolMonitoristaAdmin(usuario.id, usuario.rol)}
-                      className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20 transition-colors"
-                      title="Cambiar rol"
-                    >
-                      {ROL_LABEL[usuario.rol]}
-                      <span className="material-symbols-outlined text-[14px] ml-1 align-middle">sync_alt</span>
-                    </button>
-                  )}
+                  <button
+                    onClick={() => siguienteRol(usuario.id, usuario.rol)}
+                    className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+                      usuario.rol === 'lider'
+                        ? 'bg-[var(--lg-secondary-container)]/20 border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary-container)]/30'
+                        : 'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20'
+                    }`}
+                    title="Cambiar rol"
+                  >
+                    {ROL_LABEL[usuario.rol]}
+                    <span className="material-symbols-outlined text-[14px] ml-1 align-middle">sync_alt</span>
+                  </button>
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <button
+                    onClick={() => setEditando(usuario)}
+                    className="p-1.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/10 transition-colors"
+                    title="Editar usuario"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
                 </td>
               </tr>
             ))}
@@ -85,6 +96,12 @@ export function UsuariosTab() {
       </GlassCard>
 
       <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crearUsuario} />
+      <UsuarioEditModal
+        open={editando !== null}
+        usuario={editando}
+        onClose={() => setEditando(null)}
+        onEdit={editarUsuario}
+      />
     </div>
   );
 }

@@ -1,0 +1,53 @@
+// frontend/modules/espacios/usuarios-api.ts
+// Usuarios reales (tabla `usuarios` + `roles`) para los espacios que ya tienen
+// backend real (ver `ESPACIO_A_PROGRAMA_CODIGO` en programa-api.ts).
+import type { CrearUsuarioEspacioInput, EditarUsuarioEspacioInput, RolUsuarioEspacio, UsuarioEspacio } from './types';
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+export async function fetchUsuariosReales(): Promise<UsuarioEspacio[]> {
+  const res = await fetch(`${API}/usuarios`);
+  if (!res.ok) throw new Error('No se pudieron cargar los usuarios');
+  const usuarios = (await res.json()) as UsuarioEspacio[];
+  return usuarios.map((u) => ({ ...u, fotoUrl: u.fotoUrl ?? null }));
+}
+
+export async function crearUsuarioReal(input: CrearUsuarioEspacioInput): Promise<UsuarioEspacio> {
+  const res = await fetch(`${API}/usuarios`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre: input.nombre, email: input.email, contrasena: input.contrasena, rol: input.rol }),
+  });
+  if (!res.ok) throw new Error('No se pudo crear el usuario');
+  const usuario = (await res.json()) as UsuarioEspacio;
+  return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
+
+export async function editarUsuarioReal(
+  usuarioId: string,
+  input: EditarUsuarioEspacioInput,
+): Promise<UsuarioEspacio> {
+  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nombre: input.nombre,
+      email: input.email,
+      ...(input.contrasena ? { contrasena: input.contrasena } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error('No se pudo editar el usuario');
+  const usuario = (await res.json()) as UsuarioEspacio;
+  return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
+
+export async function cambiarRolUsuarioReal(usuarioId: string, rol: RolUsuarioEspacio): Promise<UsuarioEspacio> {
+  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}/rol`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rol }),
+  });
+  if (!res.ok) throw new Error('No se pudo cambiar el rol');
+  const usuario = (await res.json()) as UsuarioEspacio;
+  return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
+}
