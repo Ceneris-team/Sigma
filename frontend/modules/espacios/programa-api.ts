@@ -20,6 +20,7 @@ export interface Programa {
 /** Códigos de espacio (id de `Espacio`) que ya tienen un programa real en la BD. */
 export const ESPACIO_A_PROGRAMA_CODIGO: Record<string, string> = {
   'san-martin': 'SM',
+  'cerro-verde': 'CV',
 };
 
 export async function fetchPrograma(codigo: string): Promise<Programa | null> {

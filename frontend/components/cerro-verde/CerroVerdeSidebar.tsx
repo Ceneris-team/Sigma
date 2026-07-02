@@ -1,0 +1,145 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  IconLayoutDashboard,
+  IconClipboardList,
+  IconLink,
+  IconLogout,
+  IconChevronLeft,
+} from '@tabler/icons-react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
+  { label: 'Fichas de campo', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
+];
+
+export function CerroVerdeSidebar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { usuario, logout } = useAuth();
+
+  const isActive = (href: string) =>
+    href === '/inicioCV' ? pathname === '/inicioCV' : pathname.startsWith(href);
+
+  return (
+    <aside className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-white/[0.06] bg-[var(--lg-surface)]/80 backdrop-blur-xl">
+      {/* Marca */}
+      <div className="flex items-center gap-3 px-5 h-[74px] border-b border-white/[0.06]">
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{
+            border: `1px solid rgba(255, 225, 108, 0.45)`,
+            color: CV_ACCENT,
+            boxShadow: `0 0 16px rgba(255, 225, 108, 0.22)`,
+            background: 'rgba(255, 225, 108, 0.06)',
+          }}
+        >
+          <span className="material-symbols-outlined">park</span>
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[var(--lg-on-surface)] leading-tight truncate">
+            Cerro Verde
+          </p>
+          <p className="text-[10px] tracking-wider text-[var(--lg-on-surface-variant)] uppercase truncate">
+            Gestión operativa
+          </p>
+        </div>
+      </div>
+
+      {/* Navegación */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <span className="block px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
+          Módulos
+        </span>
+        <div className="flex flex-col gap-1">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
+                  active
+                    ? 'font-semibold text-[var(--lg-on-surface)]'
+                    : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-white/[0.04]'
+                }`}
+                style={
+                  active
+                    ? {
+                        background: 'rgba(255, 225, 108, 0.10)',
+                        boxShadow: 'inset 0 0 0 1px rgba(255, 225, 108, 0.30)',
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
+                  style={{
+                    color: active ? CV_ACCENT : undefined,
+                    background: active ? 'rgba(255, 225, 108, 0.12)' : 'rgba(255,255,255,0.04)',
+                  }}
+                >
+                  {item.icon}
+                </span>
+                <span className="flex-1 truncate">{item.label}</span>
+                {active && (
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV_ACCENT }} />
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Volver a proyectos */}
+      <div className="px-3 pb-2">
+        <button
+          onClick={() => router.push('/seleccionar-espacio')}
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-white/[0.04] transition-colors"
+        >
+          <IconChevronLeft size={16} />
+          Volver a proyectos
+        </button>
+      </div>
+
+      {/* Usuario */}
+      <div className="border-t border-white/[0.06] px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-black"
+            style={{ background: CV_ACCENT }}
+          >
+            {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium text-[var(--lg-on-surface)]">
+              {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
+            </p>
+            <p className="truncate text-[10px] text-[var(--lg-on-surface-variant)]">
+              {usuario?.rol?.etiqueta ?? ''}
+            </p>
+          </div>
+          <button
+            onClick={() => void logout()}
+            className="shrink-0 text-[var(--lg-on-surface-variant)] transition-colors hover:text-red-400"
+            aria-label="Cerrar sesión"
+          >
+            <IconLogout size={16} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}

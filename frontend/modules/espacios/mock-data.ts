@@ -45,31 +45,12 @@ export const ESPACIOS_SEED: Espacio[] = [
     responsable: 'Jorge Salazar',
     estado: 'activo',
     modulos: ['cronograma', 'personal'],
-    usuarios: [
-      {
-        id: 'u-4',
-        nombre: 'Jorge Salazar',
-        email: 'jorge.salazar@sigma.com',
-        fotoUrl: null,
-        rol: 'administrador',
-      },
-      {
-        id: 'u-5',
-        nombre: 'Lucía Fernández',
-        email: 'lucia.fernandez@sigma.com',
-        fotoUrl: null,
-        rol: 'monitorista',
-      },
-    ],
-    notificaciones: [
-      {
-        id: 'n-3',
-        titulo: 'Reporte pendiente de firma',
-        mensaje: 'El informe semanal de Cerro Verde está pendiente de firma.',
-        fecha: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-        leida: false,
-      },
-    ],
+    // Cerro Verde arranca sin usuarios ni notificaciones propios: los datos
+    // generales (nombre/código/ubicación/responsable) vienen de la BD vía el
+    // programa 'CV' (ver ESPACIO_A_PROGRAMA_CODIGO). No se siembran usuarios ni
+    // avisos ficticios para no mostrar registros que nadie creó.
+    usuarios: [],
+    notificaciones: [],
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
   },
 ];

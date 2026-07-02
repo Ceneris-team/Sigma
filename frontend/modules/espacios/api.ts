@@ -22,7 +22,11 @@ import {
   resetearContrasenaUsuarioReal,
 } from './usuarios-api';
 
-const STORAGE_KEY = 'sigma:espacios';
+// v2: migra el store local para eliminar los usuarios/notificaciones ficticios
+// que Cerro Verde traía en el seed anterior, PERO conservando lo que el usuario
+// personalizó (imágenes de las tarjetas, espacios creados, etc.). Ver readStore.
+const STORAGE_KEY = 'sigma:espacios:v2';
+const LEGACY_STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -89,18 +93,46 @@ function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
 }
 
+/**
+ * Espacios cuyos usuarios provienen de la tabla global `usuarios` del backend.
+ * Hoy solo San Martín, que representa toda la plataforma. El resto de espacios
+ * (p. ej. Cerro Verde) mantiene su propia lista hasta que exista alcance de
+ * usuarios por programa en el backend; así no se muestran usuarios que el
+ * usuario nunca registró para ese espacio.
+ */
+function usaUsuariosGlobales(espacioId: string): boolean {
+  return espacioId === 'san-martin';
+}
+
 function readStore(): Espacio[] {
   if (typeof window === 'undefined') return ESPACIOS_SEED;
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ESPACIOS_SEED));
-    return ESPACIOS_SEED;
+  if (raw) {
+    try {
+      return JSON.parse(raw) as Espacio[];
+    } catch {
+      return ESPACIOS_SEED;
+    }
   }
-  try {
-    return JSON.parse(raw) as Espacio[];
-  } catch {
-    return ESPACIOS_SEED;
+  // Migración desde la versión anterior: conserva las personalizaciones del
+  // usuario (imágenes de las tarjetas, espacios creados, estados de lectura…) y
+  // solo descarta los usuarios/notificaciones ficticios que Cerro Verde traía en
+  // el seed viejo.
+  const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+  if (legacyRaw) {
+    try {
+      const legacy = JSON.parse(legacyRaw) as Espacio[];
+      const migrado = legacy.map((e) =>
+        e.id === 'cerro-verde' ? { ...e, usuarios: [], notificaciones: [] } : e,
+      );
+      writeStore(migrado);
+      return migrado;
+    } catch {
+      /* si el store viejo está corrupto, cae al seed limpio */
+    }
   }
+  writeStore(ESPACIOS_SEED);
+  return ESPACIOS_SEED;
 }
 
 function writeStore(espacios: Espacio[]): void {
@@ -196,7 +228,7 @@ export async function actualizarEspacio(
 }
 
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[id]) return fetchUsuariosReales();
+  if (usaUsuariosGlobales(id)) return fetchUsuariosReales();
   const espacio = await fetchEspacio(id);
   return espacio?.usuarios ?? [];
 }
@@ -205,7 +237,7 @@ export async function crearUsuarioEspacio(
   espacioId: string,
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return crearUsuarioReal(input);
+  if (usaUsuariosGlobales(espacioId)) return crearUsuarioReal(input);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -228,7 +260,7 @@ export async function cambiarRolUsuario(
   usuarioId: string,
   rol: RolUsuarioEspacio,
 ): Promise<UsuarioEspacio> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return cambiarRolUsuarioReal(usuarioId, rol);
+  if (usaUsuariosGlobales(espacioId)) return cambiarRolUsuarioReal(usuarioId, rol);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -247,7 +279,7 @@ export async function editarUsuarioEspacio(
   usuarioId: string,
   input: EditarUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return editarUsuarioReal(usuarioId, input);
+  if (usaUsuariosGlobales(espacioId)) return editarUsuarioReal(usuarioId, input);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -268,7 +300,7 @@ export async function resetearContrasenaUsuario(
   usuarioId: string,
   contrasena: string,
 ): Promise<UsuarioEspacio> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
+  if (usaUsuariosGlobales(espacioId)) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -279,7 +311,7 @@ export async function resetearContrasenaUsuario(
 }
 
 export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: string): Promise<void> {
-  if (ESPACIO_A_PROGRAMA_CODIGO[espacioId]) return eliminarUsuarioReal(usuarioId);
+  if (usaUsuariosGlobales(espacioId)) return eliminarUsuarioReal(usuarioId);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
