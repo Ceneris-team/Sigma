@@ -183,17 +183,17 @@ function NuevaFichaCerroVerdeContent() {
                     Ficha de {agenteSeleccionado.nombre}
                   </p>
                   <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
-                    {agenteSeleccionado.id === 'dosimetria'
+                    {agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion'
                       ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
                       : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
                   </p>
                 </div>
               </div>
-              {agenteSeleccionado.id === 'dosimetria' && (
+              {(agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion') && (
                 <button
                   type="button"
                   disabled={!proyectoId}
-                  onClick={() => router.push(`/inicioCV/dosimetria?proyectoId=${proyectoId}`)}
+                  onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
                   className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ background: CV_ACCENT }}
                 >

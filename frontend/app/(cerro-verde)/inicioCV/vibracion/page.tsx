@@ -1,0 +1,788 @@
+'use client';
+
+import { useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
+import { apiFetch, getErrorMessage } from '@/lib/api';
+import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+
+const inputCls =
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-10 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
+const selectCls = `${inputCls} appearance-none`;
+const textareaCls =
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
+const fileCls =
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-1.5';
+const btnSecondary =
+  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-10 text-[13px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+const btnPrimary =
+  'inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-[13px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+
+// ── Catálogos fijos ─────────────────────────────────────────────────────────
+
+const JORNADA_OPTS = ['8 horas', '12 horas'];
+const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
+const SISTEMA_AMORTIGUACION_OPTS = ['Mecánico', 'Hidráulico', 'No aplica'];
+const ESTADO_ASIENTO_OPTS = ['Sin Irregularidades', 'Con Irregularidades', 'No aplica'];
+const SUPERVISORES_RESPONSABLES = [
+  'Christopher Begazo',
+  'Jeysson Solís',
+  'Victor Quiñones',
+  'Marjorie Costa',
+  'Daniel Otazú',
+  'Andreina Cornejo',
+  'Henry Cerpa',
+  'Ronald Cornejo',
+  'Paolo Linares',
+];
+
+// ── Tipos ────────────────────────────────────────────────────────────────
+
+interface ProyectoCV {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+}
+interface AgenteApi {
+  id: string;
+  nombre: string;
+}
+interface FotoDinamica {
+  id: string;
+  file: File | null;
+  previewUrl: string | null;
+  descripcion: string;
+}
+
+function nuevaFotoDinamica(): FotoDinamica {
+  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+}
+
+function fechaHoyLocal(): string {
+  const d = new Date();
+  const offsetMs = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+function numOrUndef(v: string): number | undefined {
+  if (v.trim() === '') return undefined;
+  const n = Number(v);
+  return Number.isNaN(n) ? undefined : n;
+}
+
+function Field({ label, required, children }: { label: ReactNode; required?: boolean; children: ReactNode }) {
+  return (
+    <div>
+      <label className={labelCls}>
+        {label}
+        {required && <span className="text-red-400"> *</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  return (
+    <section className="glass-card rounded-2xl p-6 flex flex-col gap-4">
+      <div>
+        <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">{title}</h2>
+        {subtitle && <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">{subtitle}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function VibracionCerroVerdeContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+
+  const agenteInfo = useMemo(() => AGENTES_CERRO_VERDE.find((a) => a.id === 'vibracion'), []);
+
+  const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
+  const [agentes, setAgentes] = useState<AgenteApi[]>([]);
+  const [cargando, setCargando] = useState(() => !!proyectoIdParam);
+  const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+
+  // Tipo de vibración (excluyente)
+  const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
+  const [codigoVibracion, setCodigoVibracion] = useState('');
+
+  // Datos del puesto y personal evaluado
+  const [superintendencia, setSuperintendencia] = useState('');
+  const [supervisor, setSupervisor] = useState('');
+  const [puestoTrabajo, setPuestoTrabajo] = useState('');
+  const [numeroEquipo, setNumeroEquipo] = useState('');
+  const [seg, setSeg] = useState('');
+  const [nombreColaborador, setNombreColaborador] = useState('');
+  const [dniColaborador, setDniColaborador] = useState('');
+  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [jornadaLaboral, setJornadaLaboral] = useState('');
+  const [regimen, setRegimen] = useState('');
+
+  // Registro fotográfico (recuadros estáticos)
+  const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
+  const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
+
+  // Tareas del puesto de trabajo
+  const [tareasPuesto, setTareasPuesto] = useState('');
+
+  // Información técnica
+  const [vibrometroModelo, setVibrometroModelo] = useState('');
+  const [numeroSerie, setNumeroSerie] = useState('');
+  const [posicionColaborador, setPosicionColaborador] = useState<'Sentado' | 'Parado' | 'Recostado' | ''>('');
+  const [coefEjeX1, setCoefEjeX1] = useState('');
+  const [coefEjeY1, setCoefEjeY1] = useState('');
+  const [coefEjeZ1, setCoefEjeZ1] = useState('');
+  const [coefEjeX2, setCoefEjeX2] = useState('');
+  const [coefEjeY2, setCoefEjeY2] = useState('');
+  const [coefEjeZ2, setCoefEjeZ2] = useState('');
+  const [horaInicio, setHoraInicio] = useState('');
+  const [horaFin, setHoraFin] = useState('');
+  const [dataFila1, setDataFila1] = useState(() => fechaHoyLocal());
+  const [obsFila1, setObsFila1] = useState('');
+  const [dataFila2, setDataFila2] = useState(() => fechaHoyLocal());
+  const [obsFila2, setObsFila2] = useState('');
+  const [guanteAntivibracion, setGuanteAntivibracion] = useState('');
+  const [guanteMarca, setGuanteMarca] = useState('');
+  const [guanteUso, setGuanteUso] = useState('');
+  const [marcaModelo, setMarcaModelo] = useState('');
+  const [fechaFuncionamiento, setFechaFuncionamiento] = useState('');
+  const [tiempoMantenimiento, setTiempoMantenimiento] = useState('');
+  const [tiempoUsoDia, setTiempoUsoDia] = useState('');
+  const [sistemaAmortiguacion, setSistemaAmortiguacion] = useState('');
+  const [estadoAsiento, setEstadoAsiento] = useState('');
+  const [otros, setOtros] = useState('');
+  const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
+
+  // Registro fotográfico dinámico — Ambiente de trabajo
+  const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
+    nuevaFotoDinamica(),
+    nuevaFotoDinamica(),
+    nuevaFotoDinamica(),
+    nuevaFotoDinamica(),
+  ]);
+  const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
+
+  const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
+  const removePhotoField = (id: string) =>
+    setPhotoFields((prev) => {
+      if (prev.length <= 1) return prev;
+      const target = prev.find((f) => f.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((f) => f.id !== id);
+    });
+  const setPhotoFieldFile = (id: string, file: File | null) =>
+    setPhotoFields((prev) =>
+      prev.map((f) => {
+        if (f.id !== id) return f;
+        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+        return { ...f, file, previewUrl: file ? URL.createObjectURL(file) : null };
+      }),
+    );
+  const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
+    setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
+
+  // Resultados de evaluación
+  const [aeqEjeX, setAeqEjeX] = useState('');
+  const [aeqEjeY, setAeqEjeY] = useState('');
+  const [aeqEjeZ, setAeqEjeZ] = useState('');
+  const [nivelAccion, setNivelAccion] = useState('');
+  const [aeq8EjeX, setAeq8EjeX] = useState('');
+  const [aeq8EjeY, setAeq8EjeY] = useState('');
+  const [aeq8EjeZ, setAeq8EjeZ] = useState('');
+  const [lmp, setLmp] = useState('');
+
+  // Pie de formulario
+  const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    if (!proyectoIdParam) {
+      return;
+    }
+    void (async () => {
+      try {
+        const [proyectos, agentesData] = await Promise.all([
+          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+        ]);
+        if (!activo) return;
+        setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
+        setAgentes(agentesData);
+      } catch (e) {
+        if (activo) setError(getErrorMessage(e, 'No se pudo cargar el contexto del formulario.'));
+      } finally {
+        if (activo) setCargando(false);
+      }
+    })();
+    return () => {
+      activo = false;
+    };
+  }, [proyectoIdParam]);
+
+  const volver = () => {
+    router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
+  };
+
+  const subirFotos = async (fichaId: string) => {
+    const pendientes: { file: File }[] = [];
+    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
+    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
+    if (fotoGraficoHistorico) pendientes.push({ file: fotoGraficoHistorico });
+    for (const f of photoFields) {
+      if (f.file) pendientes.push({ file: f.file });
+    }
+    for (const { file } of pendientes) {
+      const form = new FormData();
+      form.append('foto', file);
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+    }
+  };
+
+  const guardar = async (accion: 'borrador' | 'generar') => {
+    if (!proyecto) {
+      setError('Falta el proyecto. Vuelva a seleccionarlo.');
+      return;
+    }
+    if (!tipoVibracion) {
+      setError('Seleccione el tipo de vibración (Cuerpo Completo o Mano - Brazo).');
+      return;
+    }
+    const nombreAgente = tipoVibracion === 'Cuerpo Completo' ? 'Vibración Cuerpo Completo' : 'Vibración Mano Brazo';
+    const agente = agentes.find((a) => a.nombre === nombreAgente);
+    if (!agente) {
+      setError(`No se encontró el agente "${nombreAgente}". Vuelva a intentarlo.`);
+      return;
+    }
+
+    setError(null);
+    setExito(null);
+    setGuardando(accion);
+    try {
+      const datosAgente = {
+        tipoVibracion,
+        codigoVibracion,
+        superintendencia,
+        supervisor,
+        puestoTrabajo,
+        numeroEquipo,
+        seg,
+        jornadaLaboral,
+        regimen,
+        tareasPuesto,
+        vibrometroModelo,
+        numeroSerie,
+        posicionColaborador,
+        coeficienteFrecuencia: {
+          serie1: { ejeX: numOrUndef(coefEjeX1), ejeY: numOrUndef(coefEjeY1), ejeZ: numOrUndef(coefEjeZ1) },
+          serie2: { ejeX: numOrUndef(coefEjeX2), ejeY: numOrUndef(coefEjeY2), ejeZ: numOrUndef(coefEjeZ2) },
+        },
+        dataObservaciones: [
+          { data: dataFila1, observaciones: obsFila1 },
+          { data: dataFila2, observaciones: obsFila2 },
+        ],
+        guanteAntivibracion,
+        guanteMarca,
+        guanteUso,
+        marcaModelo,
+        fechaFuncionamiento,
+        tiempoMantenimiento,
+        tiempoUsoDia,
+        sistemaAmortiguacion,
+        estadoAsiento,
+        otros,
+        estadoViasSuperficie,
+        aeq8: { ejeX: numOrUndef(aeq8EjeX), ejeY: numOrUndef(aeq8EjeY), ejeZ: numOrUndef(aeq8EjeZ) },
+        lmp: numOrUndef(lmp),
+        responsableEvaluacion,
+        supervisorResponsable,
+        cantidadImagenesRegistro: cantidadImagenes,
+      };
+
+      const dto = {
+        accion,
+        proyectoId: proyecto.id,
+        agenteId: agente.id,
+        fechaCampo,
+        horaInicio,
+        horaFin,
+        dniEvaluado: dniColaborador || undefined,
+        nombreEvaluado: nombreColaborador || undefined,
+        puestoEvaluado: puestoTrabajo || undefined,
+        areaEvaluado: superintendencia || undefined,
+        valorMin: undefined,
+        valorMax: numOrUndef(aeqEjeX) ?? numOrUndef(aeqEjeY) ?? numOrUndef(aeqEjeZ),
+        valorPico: undefined,
+        valorTwa: numOrUndef(aeq8EjeX) ?? numOrUndef(aeq8EjeY) ?? numOrUndef(aeq8EjeZ),
+        limitePermisible: numOrUndef(lmp) ?? numOrUndef(nivelAccion),
+        notasCampo: undefined,
+        datosAgente: {
+          ...datosAgente,
+          aeq: { ejeX: numOrUndef(aeqEjeX), ejeY: numOrUndef(aeqEjeY), ejeZ: numOrUndef(aeqEjeZ) },
+          nivelAccion: numOrUndef(nivelAccion),
+        },
+      };
+
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/vibracion-cv', {
+        method: 'POST',
+        body: dto,
+      });
+
+      await subirFotos(res.fichaId);
+
+      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+    } finally {
+      setGuardando(null);
+    }
+  };
+
+  if (cargando) {
+    return (
+      <div className="mx-auto w-full max-w-4xl">
+        <div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+      </div>
+    );
+  }
+
+  if (!proyectoIdParam || !proyecto) {
+    return (
+      <div className="mx-auto w-full max-w-4xl">
+        <section className="glass-card rounded-2xl p-6 flex flex-col items-start gap-3">
+          <p className="text-sm text-[var(--lg-on-surface)]">
+            No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
+          </p>
+          <button type="button" onClick={volver} className={btnSecondary}>
+            <IconArrowLeft size={16} /> Volver a Fichas de campo
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={volver}
+          className={`${btnSecondary} absolute right-full top-1/2 -translate-y-1/2 mr-3 -translate-x-16 md:-translate-x-10`}
+        >
+          <IconArrowLeft size={16} /> Volver
+        </button>
+
+        {/* Cabecera de contexto */}
+        <section className="glass-card rounded-2xl p-5 flex items-center justify-between gap-4 flex-wrap w-full">
+          <div className="flex items-center gap-3">
+            <span
+              className="flex h-11 w-11 items-center justify-center rounded-xl"
+              style={{
+                backgroundColor: `${agenteInfo?.color ?? '#f97316'}22`,
+                color: agenteInfo?.color ?? '#f97316',
+                border: `1px solid ${agenteInfo?.color ?? '#f97316'}55`,
+              }}
+            >
+              <span className="material-symbols-outlined">{agenteInfo?.icono ?? 'vibration'}</span>
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-[var(--lg-on-surface)]">Registro de Monitoreo - Vibración</p>
+              <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+                {proyecto.codigo ? `${proyecto.codigo} — ${proyecto.nombre}` : proyecto.nombre}
+              </p>
+            </div>
+          </div>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.25)' }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV_ACCENT }} />
+            Vibración — {proyecto.nombre}
+          </span>
+        </section>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
+      )}
+      {exito && (
+        <div
+          className="rounded-xl border px-4 py-3 text-sm"
+          style={{ borderColor: 'rgba(255,225,108,0.4)', background: 'rgba(255,225,108,0.08)', color: 'var(--lg-on-surface)' }}
+        >
+          {exito}
+        </div>
+      )}
+
+      {/* Código y tipo de vibración */}
+      <Section title="Código de vibración y tipo de evaluación">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Código vibración">
+            <input className={inputCls} value={codigoVibracion} onChange={(e) => setCodigoVibracion(e.target.value)} />
+          </Field>
+          <Field label="Tipo de vibración" required>
+            <div className="flex items-center gap-5 h-10">
+              <label className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="radio"
+                  name="tipo_vibracion"
+                  checked={tipoVibracion === 'Cuerpo Completo'}
+                  onChange={() => setTipoVibracion('Cuerpo Completo')}
+                />
+                Cuerpo Completo
+              </label>
+              <label className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="radio"
+                  name="tipo_vibracion"
+                  checked={tipoVibracion === 'Mano - Brazo'}
+                  onChange={() => setTipoVibracion('Mano - Brazo')}
+                />
+                Mano - Brazo
+              </label>
+            </div>
+          </Field>
+        </div>
+      </Section>
+
+      {/* Datos del puesto y personal evaluado */}
+      <Section title="Datos del puesto y personal evaluado">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Superintendencia">
+            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+          </Field>
+          <Field label="Supervisor">
+            <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+          </Field>
+          <Field label="Puesto de trabajo (Posición SAP)">
+            <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
+          </Field>
+          <Field label="Número equipo">
+            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+          </Field>
+          <Field label="SEG">
+            <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+          </Field>
+          <Field label="DNI del colaborador">
+            <input className={inputCls} value={dniColaborador} onChange={(e) => setDniColaborador(e.target.value)} maxLength={8} />
+          </Field>
+          <Field label="Nombre del colaborador" required>
+            <input className={inputCls} value={nombreColaborador} onChange={(e) => setNombreColaborador(e.target.value)} />
+          </Field>
+          <Field label="Fecha de monitoreo" required>
+            <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
+          </Field>
+          <Field label="Jornada laboral">
+            <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {JORNADA_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Régimen">
+            <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {REGIMEN_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </Section>
+
+      {/* Registro fotográfico estático */}
+      <Section title="Registro fotográfico">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Fotografía 1">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+          </Field>
+          <Field label="Fotografía 2">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+          </Field>
+        </div>
+      </Section>
+
+      {/* Tareas del puesto de trabajo */}
+      <Section title="Tareas del puesto de trabajo">
+        <Field label="Descripción de tareas del puesto">
+          <textarea className={textareaCls} rows={3} value={tareasPuesto} onChange={(e) => setTareasPuesto(e.target.value)} />
+        </Field>
+      </Section>
+
+      {/* Información técnica */}
+      <Section title="Información técnica">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Vibrómetro utilizado (modelo)">
+            <input className={inputCls} value={vibrometroModelo} onChange={(e) => setVibrometroModelo(e.target.value)} />
+          </Field>
+          <Field label="N° de serie">
+            <input className={inputCls} value={numeroSerie} onChange={(e) => setNumeroSerie(e.target.value)} />
+          </Field>
+        </div>
+
+        <Field label="Posición del colaborador">
+          <div className="flex items-center gap-5 h-10">
+            {(['Sentado', 'Parado', 'Recostado'] as const).map((p) => (
+              <label key={p} className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="radio"
+                  name="posicion_colaborador"
+                  checked={posicionColaborador === p}
+                  onChange={() => setPosicionColaborador(p)}
+                />
+                {p}
+              </label>
+            ))}
+          </div>
+        </Field>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Coeficiente de frecuencia (serie 1)</h3>
+            <Field label="Eje X">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeX1} onChange={(e) => setCoefEjeX1(e.target.value)} />
+            </Field>
+            <Field label="Eje Y">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeY1} onChange={(e) => setCoefEjeY1(e.target.value)} />
+            </Field>
+            <Field label="Eje Z">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeZ1} onChange={(e) => setCoefEjeZ1(e.target.value)} />
+            </Field>
+          </div>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Coeficiente de frecuencia (serie 2)</h3>
+            <Field label="Eje X">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeX2} onChange={(e) => setCoefEjeX2(e.target.value)} />
+            </Field>
+            <Field label="Eje Y">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeY2} onChange={(e) => setCoefEjeY2(e.target.value)} />
+            </Field>
+            <Field label="Eje Z">
+              <input type="number" step="0.01" className={inputCls} value={coefEjeZ2} onChange={(e) => setCoefEjeZ2(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Hora de inicio" required>
+            <input type="time" className={inputCls} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+          </Field>
+          <Field label="Hora de finalización" required>
+            <input type="time" className={inputCls} value={horaFin} onChange={(e) => setHoraFin(e.target.value)} />
+          </Field>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
+                <th className="pb-2 pr-3">Data</th>
+                <th className="pb-2">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-[var(--lg-overlay-border)]">
+                <td className="py-2 pr-3 w-40">
+                  <input type="date" className={inputCls} value={dataFila1} onChange={(e) => setDataFila1(e.target.value)} />
+                </td>
+                <td className="py-2">
+                  <input className={inputCls} value={obsFila1} onChange={(e) => setObsFila1(e.target.value)} />
+                </td>
+              </tr>
+              <tr className="border-t border-[var(--lg-overlay-border)]">
+                <td className="py-2 pr-3 w-40">
+                  <input type="date" className={inputCls} value={dataFila2} onChange={(e) => setDataFila2(e.target.value)} />
+                </td>
+                <td className="py-2">
+                  <input className={inputCls} value={obsFila2} onChange={(e) => setObsFila2(e.target.value)} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Guante antivibración">
+            <input className={inputCls} placeholder="N/A" value={guanteAntivibracion} onChange={(e) => setGuanteAntivibracion(e.target.value)} />
+          </Field>
+          <Field label="Marca">
+            <input className={inputCls} placeholder="N/A" value={guanteMarca} onChange={(e) => setGuanteMarca(e.target.value)} />
+          </Field>
+          <Field label="Uso">
+            <input className={inputCls} placeholder="N/A" value={guanteUso} onChange={(e) => setGuanteUso(e.target.value)} />
+          </Field>
+          <Field label="Marca/Modelo">
+            <input className={inputCls} value={marcaModelo} onChange={(e) => setMarcaModelo(e.target.value)} />
+          </Field>
+          <Field label="Fecha de funcionamiento">
+            <input className={inputCls} placeholder="N/A" value={fechaFuncionamiento} onChange={(e) => setFechaFuncionamiento(e.target.value)} />
+          </Field>
+          <Field label="Tiempo de mantenimiento">
+            <input className={inputCls} placeholder="250 horas" value={tiempoMantenimiento} onChange={(e) => setTiempoMantenimiento(e.target.value)} />
+          </Field>
+          <Field label="Tiempo de uso al día (hrs., min.)">
+            <input className={inputCls} value={tiempoUsoDia} onChange={(e) => setTiempoUsoDia(e.target.value)} />
+          </Field>
+          <Field label="Sistema de amortiguación">
+            <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Estado del asiento (características físicas)">
+            <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {ESTADO_ASIENTO_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Otros">
+            <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
+          </Field>
+          <Field label="Estado de vías y superficie de trabajo">
+            <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
+          </Field>
+        </div>
+      </Section>
+
+      {/* Resultados de evaluación */}
+      <Section title="Resultados de evaluación">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <Field label="Niveles de aceleración (eje X) - AEQ (m/s²)">
+            <input type="number" step="0.01" className={inputCls} value={aeqEjeX} onChange={(e) => setAeqEjeX(e.target.value)} />
+          </Field>
+          <Field label="Niveles de aceleración (eje Y) - AEQ (m/s²)">
+            <input type="number" step="0.01" className={inputCls} value={aeqEjeY} onChange={(e) => setAeqEjeY(e.target.value)} />
+          </Field>
+          <Field label="Niveles de aceleración (eje Z) - AEQ (m/s²)">
+            <input type="number" step="0.01" className={inputCls} value={aeqEjeZ} onChange={(e) => setAeqEjeZ(e.target.value)} />
+          </Field>
+          <Field label="Nivel de acción (m/s²)">
+            <input type="number" step="0.01" className={inputCls} value={nivelAccion} onChange={(e) => setNivelAccion(e.target.value)} />
+          </Field>
+          <Field label="Niveles de aceleración (eje X) - AEQ (8)">
+            <input type="number" step="0.01" className={inputCls} value={aeq8EjeX} onChange={(e) => setAeq8EjeX(e.target.value)} />
+          </Field>
+          <Field label="Niveles de aceleración (eje Y) - AEQ (8)">
+            <input type="number" step="0.01" className={inputCls} value={aeq8EjeY} onChange={(e) => setAeq8EjeY(e.target.value)} />
+          </Field>
+          <Field label="Niveles de aceleración (eje Z) - AEQ (8)">
+            <input type="number" step="0.01" className={inputCls} value={aeq8EjeZ} onChange={(e) => setAeq8EjeZ(e.target.value)} />
+          </Field>
+          <Field label="L.M.P (m/s²)">
+            <input type="number" step="0.01" className={inputCls} value={lmp} onChange={(e) => setLmp(e.target.value)} />
+          </Field>
+        </div>
+      </Section>
+
+      <Section title="Gráfico histórico de vibración en minutos">
+        <Field label="Imagen del gráfico">
+          <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+        </Field>
+      </Section>
+
+      {/* Registro fotográfico dinámico — Ambiente de trabajo */}
+      <Section
+        title="Registro fotográfico - Ambiente de trabajo"
+        subtitle={`Cantidad de imágenes en registro: ${cantidadImagenes}`}
+      >
+        <div className="flex flex-col gap-4">
+          {photoFields.map((f, idx) => (
+            <div key={f.id} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Bloque {idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => removePhotoField(f.id)}
+                  disabled={photoFields.length <= 1}
+                  className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <IconTrash size={14} /> Eliminar
+                </button>
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                className={fileCls}
+                onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+              />
+              <input
+                className={inputCls}
+                placeholder="Descripción de la imagen"
+                value={f.descripcion}
+                onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
+          <IconPlus size={16} /> Añadir más campos
+        </button>
+      </Section>
+
+      {/* Pie de formulario */}
+      <Section title="Responsables">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Responsable de la evaluación (monitorista)" required>
+            <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+          </Field>
+          <Field label="Supervisor responsable" required>
+            <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {SUPERVISORES_RESPONSABLES.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </Section>
+
+      {/* Acciones */}
+      <div className="flex items-center justify-end gap-3 pb-10">
+        <button type="button" onClick={volver} className={btnSecondary}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={() => void guardar('borrador')}
+          disabled={guardando !== null}
+          className={btnSecondary}
+        >
+          {guardando === 'borrador' ? 'Guardando...' : 'Guardar borrador'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void guardar('generar')}
+          disabled={guardando !== null}
+          className={btnPrimary}
+          style={{ background: CV_ACCENT }}
+        >
+          <IconFileTypePdf size={16} />
+          {guardando === 'generar' ? 'Generando...' : 'Guardar y generar reporte'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function VibracionCerroVerdePage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+      <VibracionCerroVerdeContent />
+    </Suspense>
+  );
+}
