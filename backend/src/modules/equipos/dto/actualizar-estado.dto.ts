@@ -1,6 +1,7 @@
 import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
 
-const OPERATIVIDADES = ['operativo', 'inoperativo', 'en_mantenimiento'] as const;
+const OPERATIVIDADES = ['operativo', 'inoperativo', 'en_mantenimiento', 'pendiente_revision'] as const;
+const CALIBRACIONES  = ['vigente', 'por_vencer', 'vencida', 'sin_certificado'] as const;
 const UBICACIONES    = ['OFICINA', 'LABORATORIO', 'ALMACEN', 'PLANTA', 'CAMPO', 'CLIENTE', 'REMOTO'] as const;
 
 export class ActualizarEstadoDto {
@@ -8,6 +9,11 @@ export class ActualizarEstadoDto {
   @IsString()
   @IsIn(OPERATIVIDADES)
   estadoOperatividad?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(CALIBRACIONES)
+  estadoCalibracion?: string;
 
   @IsOptional()
   @IsString()
