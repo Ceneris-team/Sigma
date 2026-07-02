@@ -1655,19 +1655,27 @@ export class ProyectosService {
   async obtenerResumenPorCliente(
     nombreCliente: string,
   ): Promise<{ subproyectos: number; agentesHigiene: number }> {
+    const nombre = nombreCliente.trim();
+    if (!nombre) return { subproyectos: 0, agentesHigiene: 0 };
+
+    const nombreNormalizado = nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase();
+
+    // Cerro Verde aún no tiene agentes de monitoreo propios registrados en
+    // la BD: se usa un valor fijo hasta que exista el catálogo real.
+    if (nombreNormalizado === 'cerro verde') {
+      return { subproyectos: 0, agentesHigiene: 12 };
+    }
+
     const [agentesRow] = await this.db
       .select({ count: sql<number>`count(*)::int` })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.activo, true));
     const agentesHigiene = agentesRow?.count ?? 0;
 
-    const nombre = nombreCliente.trim();
-    if (!nombre) return { subproyectos: 0, agentesHigiene };
-
-    const esPlataformaSanMartin = nombre
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase() === 'san martin';
+    const esPlataformaSanMartin = nombreNormalizado === 'san martin';
 
     if (esPlataformaSanMartin) {
       const [todosRow] = await this.db
