@@ -5,7 +5,7 @@ import { IconLoader2 } from '@tabler/icons-react';
 const DNI_MAX_DIGITOS = 8;
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 
 export interface DniTrabajadorResult {
   id: string;

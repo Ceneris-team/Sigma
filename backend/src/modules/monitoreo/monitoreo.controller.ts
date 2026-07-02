@@ -127,8 +127,8 @@ export class MonitoreoController {
   }
 
   @Get('proyectos')
-  listarProyectos() {
-    return this.monitoreoService.listarProyectos();
+  listarProyectos(@Query('programa') programa?: string) {
+    return this.monitoreoService.listarProyectos(programa);
   }
 
   @Get('personal-proyecto')

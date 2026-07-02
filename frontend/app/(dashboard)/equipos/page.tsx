@@ -28,7 +28,7 @@ import {
 } from '@tabler/icons-react';
 
 import { equiposService } from '../../../modules/equipos/equipos.service';
-import type { Equipo, EstadoCalibracion, CertificadoHistorial, TipoUbicacion } from '../../../modules/equipos/types';
+import type { Equipo, EstadoCalibracion, EstadoOperatividad, CertificadoHistorial, TipoUbicacion } from '../../../modules/equipos/types';
 import { UBICACION_OPTS, UBICACION_LABEL, UBICACION_COLOR } from '../../../modules/equipos/constants';
 import { PanelDetalle } from './_components/PanelDetalle';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -1135,7 +1135,7 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
 
       <div className="px-6 py-5 flex flex-col gap-4">
         <Field label="Estado de calibración" required>
-          <select value={estadoCalibracion} onChange={e => setEstadoCalibracion(e.target.value as any)} className={inputCls(false)}>
+          <select value={estadoCalibracion} onChange={e => setEstadoCalibracion(e.target.value as EstadoCalibracion)} className={inputCls(false)}>
             <option value="vigente">Vigente</option>
             <option value="por_vencer">Por vencer</option>
             <option value="vencida">Vencida</option>
@@ -1144,7 +1144,7 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
         </Field>
 
         <Field label="Estado de operatividad" required>
-          <select value={estadoOperatividad} onChange={e => setEstadoOperatividad(e.target.value as any)} className={inputCls(false)}>
+          <select value={estadoOperatividad} onChange={e => setEstadoOperatividad(e.target.value as EstadoOperatividad)} className={inputCls(false)}>
             <option value="operativo">Operativo</option>
             <option value="inoperativo">Inoperativo</option>
             <option value="en_mantenimiento">En mantenimiento</option>
@@ -1153,7 +1153,7 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
         </Field>
 
         <Field label="Ubicación" required>
-          <select value={ubicacion} onChange={e => setUbicacion(e.target.value as any)} className={inputCls(false)}>
+          <select value={ubicacion} onChange={e => setUbicacion(e.target.value as TipoUbicacion)} className={inputCls(false)}>
             {UBICACION_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </Field>

@@ -55,6 +55,8 @@ const MIGRATION_FILES = [
   '0040_evaluaciones_programadas.sql', // tabla de programación de evaluaciones por agente/proyecto (dashboard de avance)
   '0041_historial_ficha.sql', // enum estado_ficha + 'observado'/'anulado' y tabla historial_ficha (revisión simplificada)
   '0042_ficha_aprobacion_informe.sql', // aprobación por ficha dentro de Informes, independiente del flujo de revisión QA/firmas
+  '0045_programas.sql', // tabla programas (San Martín, Cerro Verde, etc.) + proyectos.programa_id + backfill
+  '0046_programa_cerro_verde.sql', // programa 'Cerro Verde' (codigo CV): segundo espacio/programa
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

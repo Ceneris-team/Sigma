@@ -4,19 +4,57 @@ import { useState } from 'react';
 import { ROL_LABEL } from '@/modules/espacios/constants';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
-import type { RolUsuarioEspacio } from '@/modules/espacios/types';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import type {
+  CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
+  RolUsuarioEspacio,
+  UsuarioEspacio,
+} from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
 import { GlassCard } from '../../ui/GlassCard';
+import { EliminarUsuarioModal } from '../EliminarUsuarioModal';
+import { ResetPasswordModal } from '../ResetPasswordModal';
+import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
 
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
-  const { usuarios, loading, crearUsuario, cambiarRol } = useUsuariosEspacio(espacio.id);
-  const [modalOpen, setModalOpen] = useState(false);
+  const { usuario: usuarioActual } = useAuth();
+  const { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario } =
+    useUsuariosEspacio(espacio.id);
 
-  function toggleRolMonitoristaAdmin(usuarioId: string, rolActual: RolUsuarioEspacio) {
-    if (rolActual !== 'monitorista' && rolActual !== 'administrador') return;
-    cambiarRol(usuarioId, rolActual === 'monitorista' ? 'administrador' : 'monitorista');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editando, setEditando] = useState<UsuarioEspacio | null>(null);
+  const [resetando, setResetando] = useState<UsuarioEspacio | null>(null);
+  const [eliminando, setEliminando] = useState<UsuarioEspacio | null>(null);
+
+  const esOwner = usuarioActual?.rol?.nombre?.toLowerCase() === ROL_OWNER;
+
+  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'administrador', 'lider'];
+
+  function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
+    if (rolActual === 'owner') return;
+    const idx = ORDEN_ROLES.indexOf(rolActual);
+    const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
+    cambiarRol(usuarioId, siguiente);
+  }
+
+  async function handleCrear(input: CrearUsuarioEspacioInput) {
+    await crearUsuario(input);
+  }
+
+  async function handleEditar(usuarioId: string, input: EditarUsuarioEspacioInput) {
+    await editarUsuario(usuarioId, input);
+  }
+
+  async function handleResetContrasena(usuarioId: string, contrasena: string) {
+    await resetearContrasena(usuarioId, contrasena);
+  }
+
+  async function handleEliminar(usuarioId: string) {
+    await eliminarUsuario(usuarioId);
   }
 
   return (
@@ -40,8 +78,8 @@ export function UsuariosTab() {
             <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-white/10">
               <th className="px-6 py-4 font-semibold">Usuario</th>
               <th className="px-6 py-4 font-semibold">Email</th>
-              <th className="px-6 py-4 font-semibold">Teléfono</th>
               <th className="px-6 py-4 font-semibold">Rol</th>
+              <th className="px-6 py-4 font-semibold"></th>
             </tr>
           </thead>
           <tbody>
@@ -61,16 +99,20 @@ export function UsuariosTab() {
                   <span className="text-[var(--lg-on-surface)]">{usuario.nombre}</span>
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
-                <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.telefono}</td>
                 <td className="px-6 py-4">
-                  {usuario.rol === 'lider' ? (
-                    <span className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-secondary-container)]/20 border border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)]">
-                      {ROL_LABEL.lider}
+                  {usuario.rol === 'owner' ? (
+                    <span className="px-3 py-1.5 rounded-full text-xs border bg-amber-500/10 border-amber-500/30 text-amber-400 inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">shield_person</span>
+                      {ROL_LABEL[usuario.rol]}
                     </span>
                   ) : (
                     <button
-                      onClick={() => toggleRolMonitoristaAdmin(usuario.id, usuario.rol)}
-                      className="px-3 py-1.5 rounded-full text-xs bg-[var(--lg-primary)]/10 border border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20 transition-colors"
+                      onClick={() => siguienteRol(usuario.id, usuario.rol)}
+                      className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+                        usuario.rol === 'lider'
+                          ? 'bg-[var(--lg-secondary-container)]/20 border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary-container)]/30'
+                          : 'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20'
+                      }`}
                       title="Cambiar rol"
                     >
                       {ROL_LABEL[usuario.rol]}
@@ -78,13 +120,60 @@ export function UsuariosTab() {
                     </button>
                   )}
                 </td>
+                <td className="px-6 py-4 text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    {esOwner && usuario.rol !== 'owner' && (
+                      <button
+                        onClick={() => setResetando(usuario)}
+                        className="p-1.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary)]/10 transition-colors"
+                        title="Restablecer contraseña"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">lock_reset</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setEditando(usuario)}
+                      className="p-1.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/10 transition-colors"
+                      title="Editar usuario"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">edit</span>
+                    </button>
+                    {usuario.rol !== 'owner' && (
+                      <button
+                        onClick={() => setEliminando(usuario)}
+                        className="p-1.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-error)] hover:bg-[var(--lg-error)]/10 transition-colors"
+                        title="Eliminar usuario"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                      </button>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </GlassCard>
 
-      <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crearUsuario} />
+      <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCrear} />
+      <UsuarioEditModal
+        open={editando !== null}
+        usuario={editando}
+        onClose={() => setEditando(null)}
+        onEdit={handleEditar}
+      />
+      <ResetPasswordModal
+        open={resetando !== null}
+        usuario={resetando}
+        onClose={() => setResetando(null)}
+        onReset={handleResetContrasena}
+      />
+      <EliminarUsuarioModal
+        open={eliminando !== null}
+        usuario={eliminando}
+        onClose={() => setEliminando(null)}
+        onConfirm={() => handleEliminar(eliminando!.id)}
+      />
     </div>
   );
 }

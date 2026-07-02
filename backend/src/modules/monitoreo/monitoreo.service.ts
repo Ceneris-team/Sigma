@@ -23,7 +23,7 @@ import {
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
@@ -391,15 +391,28 @@ export class MonitoreoService {
     };
   }
 
-  async listarProyectos() {
-    return this.db
+  /**
+   * Lista proyectos. Con `programaCodigo` (p. ej. 'CV', 'SM') restringe a los
+   * proyectos de ese programa; sin él, devuelve todos (comportamiento previo).
+   * Permite que cada espacio/programa vea solo sus propios proyectos.
+   */
+  async listarProyectos(programaCodigo?: string) {
+    const base = this.db
       .select({
         id: proyectos.id,
         codigo: proyectos.codigo,
         nombre: proyectos.nombre,
       })
-      .from(proyectos)
-      .orderBy(proyectos.nombre);
+      .from(proyectos);
+
+    if (programaCodigo?.trim()) {
+      return base
+        .innerJoin(programas, eq(proyectos.programaId, programas.id))
+        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .orderBy(proyectos.nombre);
+    }
+
+    return base.orderBy(proyectos.nombre);
   }
 
   /** Roster de personal asignado a un proyecto, usado para precargar el caché

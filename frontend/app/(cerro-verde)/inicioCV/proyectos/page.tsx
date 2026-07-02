@@ -1,0 +1,360 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { IconFolderPlus, IconPencil, IconPlus } from '@tabler/icons-react';
+import {
+  actualizarProyectoBasico,
+  crearProyectoPrograma,
+  listarProyectosPrograma,
+  listarSedesActivas,
+  type GuardarProyectoProgramaInput,
+  type ProyectoPrograma,
+  type SedeMineraOption,
+} from '@/modules/proyectos/programa.api';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+const PROGRAMA_CODIGO = 'CV';
+
+const ESTADO_LABEL: Record<string, string> = {
+  en_planificacion: 'En planificación',
+  activo: 'Activo',
+  reprogramado: 'Reprogramado',
+  completado: 'Completado',
+  cerrado: 'Cerrado',
+};
+
+interface FormState {
+  nombre: string;
+  sedeMineraId: string;
+  fechaInicio: string;
+  fechaFin: string;
+}
+
+const FORM_VACIO: FormState = { nombre: '', sedeMineraId: '', fechaInicio: '', fechaFin: '' };
+
+export default function ProyectosCerroVerdePage() {
+  const [proyectos, setProyectos] = useState<ProyectoPrograma[]>([]);
+  const [sedes, setSedes] = useState<SedeMineraOption[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [proyectoEditando, setProyectoEditando] = useState<ProyectoPrograma | null>(null);
+
+  useEffect(() => {
+    const cargarDatos = async () => {
+      setCargando(true);
+      try {
+        const [proyectosData, sedesData] = await Promise.all([
+          listarProyectosPrograma(PROGRAMA_CODIGO),
+          listarSedesActivas(),
+        ]);
+        setProyectos(proyectosData);
+        setSedes(sedesData);
+      } catch {
+        setProyectos([]);
+        setSedes([]);
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    void cargarDatos();
+  }, []);
+
+  const abrirCrear = () => {
+    setProyectoEditando(null);
+    setModalAbierto(true);
+  };
+
+  const abrirEditar = (p: ProyectoPrograma) => {
+    setProyectoEditando(p);
+    setModalAbierto(true);
+  };
+
+  const alGuardar = async () => {
+    setModalAbierto(false);
+    setProyectoEditando(null);
+
+    setCargando(true);
+    try {
+      const [proyectosData, sedesData] = await Promise.all([
+        listarProyectosPrograma(PROGRAMA_CODIGO),
+        listarSedesActivas(),
+      ]);
+      setProyectos(proyectosData);
+      setSedes(sedesData);
+    } catch {
+      setProyectos([]);
+      setSedes([]);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
+      {/* Hero */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+            style={{
+              border: `1px solid rgba(255, 225, 108, 0.45)`,
+              color: CV_ACCENT,
+              boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
+              background: 'rgba(255, 225, 108, 0.06)',
+            }}
+          >
+            <IconFolderPlus size={26} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
+              Crear proyectos para comenzar a modelar
+            </h1>
+            <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
+              Registra los proyectos de Cerro Verde y quedarán disponibles en Fichas de campo.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={abrirCrear}
+          className="flex shrink-0 items-center gap-1.5 rounded-xl px-4 h-11 text-sm font-semibold text-black transition-transform hover:-translate-y-0.5"
+          style={{ background: CV_ACCENT }}
+        >
+          <IconPlus size={18} />
+          Nuevo proyecto
+        </button>
+      </div>
+
+      {/* Listado */}
+      <section className="glass-card rounded-2xl p-6">
+        <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
+          Proyectos registrados
+        </label>
+
+        {cargando ? (
+          <div className="flex flex-col gap-2">
+            <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+            <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+          </div>
+        ) : proyectos.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+            Aún no hay proyectos registrados. Crea el primero con el botón «Nuevo proyecto».
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {proyectos.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[var(--lg-on-surface)] truncate">{p.nombre}</p>
+                  <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                    {p.sedeNombre} · {p.fechaInicio} → {p.fechaFin} · {ESTADO_LABEL[p.estado] ?? p.estado}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => abrirEditar(p)}
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+                >
+                  <IconPencil size={14} />
+                  Editar
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {modalAbierto && (
+        <ProyectoFormModal
+          proyecto={proyectoEditando}
+          sedes={sedes}
+          onCerrar={() => {
+            setModalAbierto(false);
+            setProyectoEditando(null);
+          }}
+          onGuardado={alGuardar}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProyectoFormModal({
+  proyecto,
+  sedes,
+  onCerrar,
+  onGuardado,
+}: {
+  proyecto: ProyectoPrograma | null;
+  sedes: SedeMineraOption[];
+  onCerrar: () => void;
+  onGuardado: () => void | Promise<void>;
+}) {
+  const [form, setForm] = useState<FormState>(
+    proyecto
+      ? {
+          nombre: proyecto.nombre,
+          sedeMineraId: proyecto.sedeMineraId,
+          fechaInicio: proyecto.fechaInicio,
+          fechaFin: proyecto.fechaFin,
+        }
+      : FORM_VACIO,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const esEdicion = proyecto !== null;
+
+  const validar = (): string | null => {
+    if (form.nombre.trim().length < 3) return 'El nombre debe tener al menos 3 caracteres.';
+    if (!form.sedeMineraId) return 'Selecciona una sede.';
+    if (!form.fechaInicio) return 'Selecciona la fecha de inicio.';
+    if (!form.fechaFin) return 'Selecciona la fecha de cierre.';
+    if (form.fechaFin < form.fechaInicio) return 'La fecha de cierre no puede ser anterior a la de inicio.';
+    return null;
+  };
+
+  const guardar = async () => {
+    const mensajeError = validar();
+    if (mensajeError) {
+      setError(mensajeError);
+      return;
+    }
+
+    const payload: GuardarProyectoProgramaInput = {
+      nombre: form.nombre.trim(),
+      sedeMineraId: form.sedeMineraId,
+      fechaInicio: form.fechaInicio,
+      fechaFin: form.fechaFin,
+    };
+
+    setGuardando(true);
+    setError(null);
+    try {
+      if (esEdicion && proyecto) {
+        await actualizarProyectoBasico(proyecto.id, payload);
+      } else {
+        await crearProyectoPrograma(PROGRAMA_CODIGO, payload);
+      }
+      await onGuardado();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo guardar el proyecto.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div
+        className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--lg-overlay-border)] p-6"
+        style={{
+          background: 'var(--lg-surface-container, #1c2426)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.65)',
+        }}
+      >
+        <h2 className="text-lg font-semibold text-[var(--lg-on-surface)]">
+          {esEdicion ? 'Editar proyecto' : 'Nuevo proyecto'}
+        </h2>
+        <p className="text-[12.5px] text-[var(--lg-on-surface-variant)] mt-1 mb-5">
+          {esEdicion
+            ? 'Actualiza los datos básicos del proyecto.'
+            : 'Se registrará dentro del programa Cerro Verde.'}
+        </p>
+
+        <div className="flex flex-col gap-4">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
+              Nombre del proyecto
+            </label>
+            <input
+              type="text"
+              value={form.nombre}
+              onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
+              placeholder="Ej. Monitoreo Tajo Norte"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
+              Sede
+            </label>
+            <div className="relative">
+              <select
+                value={form.sedeMineraId}
+                onChange={(e) => setForm((f) => ({ ...f, sedeMineraId: e.target.value }))}
+                className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+              >
+                <option value="">— Seleccionar sede —</option>
+                {sedes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                  </option>
+                ))}
+              </select>
+              <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]">
+                expand_more
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
+                Fecha de inicio
+              </label>
+              <input
+                type="date"
+                value={form.fechaInicio}
+                onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
+                Fecha de cierre
+              </label>
+              <input
+                type="date"
+                value={form.fechaFin}
+                onChange={(e) => setForm((f) => ({ ...f, fechaFin: e.target.value }))}
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p className="text-[12.5px] text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 mt-6">
+          <button
+            type="button"
+            onClick={onCerrar}
+            disabled={guardando}
+            className="rounded-xl px-4 h-10 text-sm font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => void guardar()}
+            disabled={guardando}
+            className="rounded-xl px-4 h-10 text-sm font-semibold text-black transition-opacity disabled:opacity-60"
+            style={{ background: CV_ACCENT }}
+          >
+            {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear proyecto'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

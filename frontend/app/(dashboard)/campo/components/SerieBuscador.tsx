@@ -122,7 +122,7 @@ export function SerieBuscador({
             }
           }}
           placeholder="Escanear o escribir número de serie"
-          className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+          className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
         />
         {validando && (
           <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />

@@ -12,11 +12,14 @@ export type IconoEspacio =
   | 'park';
 
 export type ModuloEspacioId =
-  | 'fichas_campo'
-  | 'reportes_campo'
-  | 'gestion_recursos'
-  | 'analitica_avanzada'
-  | 'mapa_operativo';
+  | 'cronograma'
+  | 'personal'
+  | 'equipos'
+  | 'comercial'
+  | 'emergencias'
+  | 'metas_monitoreo'
+  | 'asistencia'
+  | 'admin_cliente_sedes';
 
 export interface ModuloEspacio {
   id: ModuloEspacioId;
@@ -24,13 +27,14 @@ export interface ModuloEspacio {
   icono: string;
 }
 
-export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider';
+export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider' | 'owner';
+
+export type EstadoEspacio = 'activo' | 'completado' | 'inactivo' | 'en_construccion';
 
 export interface UsuarioEspacio {
   id: string;
   nombre: string;
   email: string;
-  telefono: string;
   fotoUrl: string | null;
   rol: RolUsuarioEspacio;
 }
@@ -52,7 +56,7 @@ export interface Espacio {
   imagenUrl: string | null;
   ubicacion: string | null;
   responsable: string | null;
-  estado: 'activo' | 'inactivo';
+  estado: EstadoEspacio;
   modulos: ModuloEspacioId[];
   usuarios: UsuarioEspacio[];
   notificaciones: NotificacionEspacio[];
@@ -69,7 +73,12 @@ export interface CrearEspacioInput {
 export interface CrearUsuarioEspacioInput {
   nombre: string;
   email: string;
-  telefono: string;
+  contrasena: string;
   rol: RolUsuarioEspacio;
   fotoUrl?: string | null;
+}
+
+export interface EditarUsuarioEspacioInput {
+  nombre: string;
+  email: string;
 }

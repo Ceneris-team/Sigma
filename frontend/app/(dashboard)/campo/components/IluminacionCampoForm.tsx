@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
@@ -20,7 +21,7 @@ function urlUpload(path: string | null | undefined): string | null {
 }
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
 
 interface Proyecto {
@@ -259,6 +260,7 @@ export function IluminacionCampoForm() {
       }>('/monitoreo/fichas/iluminacion', { method: 'POST', body: buildPayload(accion) });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      void notificarFichaRegistrada('Iluminación');
       if (res.graficoReferencialUrl !== undefined) {
         setGraficoReferencialUrl(res.graficoReferencialUrl);
         setGraficoReferencialImagen(null);

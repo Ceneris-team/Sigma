@@ -22,6 +22,7 @@ import {
   YAxis,
 } from 'recharts';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
@@ -650,6 +651,7 @@ function DosimetriaForm() {
       });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      void notificarFichaRegistrada('Dosimetría');
       if (imagenesLocalesRef.current.length > 0) {
         try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
       }
@@ -757,7 +759,7 @@ function DosimetriaForm() {
                   );
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
             >
               <option value="">Seleccionar proyecto...</option>
               {proyectos.map((p) => (
@@ -785,7 +787,7 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Fecha de campo</label>
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div className="sm:col-span-2">
             <NombreTrabajadorBuscador
@@ -839,18 +841,18 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
             <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)}
               placeholder="Ej. Tajo Atocongo"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio</label>
               <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin</label>
               <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
           </div>
         </div>
@@ -914,7 +916,7 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
             <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as '' | 'SLOW' | 'FAST')}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100">
               <option value="">— Seleccionar —</option>
               <option value="SLOW">SLOW</option>
               <option value="FAST">FAST</option>
@@ -923,12 +925,12 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Tasa de cambio</label>
             <input type="number" step="0.1" value={tasaCambio} onChange={(e) => setTasaCambio(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Ponderación</label>
             <select value={ponderacion} onChange={(e) => setPonderacion(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]">
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100">
               <option value="">— Seleccionar —</option>
               <option value="A">A</option>
               <option value="C">C</option>
@@ -938,30 +940,30 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Pre-calibración dB(A)</label>
             <input type="number" step="0.1" value={precalibracionDb} onChange={(e) => setPrecalibracionDb(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Post-calibración dB(A)</label>
             <input type="number" step="0.1" value={postcalibracionDb} onChange={(e) => setPostcalibracionDb(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">LMP dB(A)</label>
             <input type="number" step="0.1" value={lmp} onChange={(e) => setLmp(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Horas de exposición</label>
           <input value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}
             placeholder="Ej. 12h"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de evaluación</label>
           <input value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}
             placeholder="Ej. 2h"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
         </div>
       </section>
 
@@ -981,7 +983,7 @@ function DosimetriaForm() {
               <label className="text-[10.5px] text-gray-500 block mb-1">{label as string}</label>
               <input type="number" step="0.1" value={val as string}
                 onChange={(e) => (set as (v: string) => void)(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
           ))}
         </div>
@@ -1002,19 +1004,19 @@ function DosimetriaForm() {
                     <td className="px-2 py-1 border border-black/[0.1] dark:border-white/[0.08] text-center text-gray-500 w-8">{i + 1}</td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input type="time" value={row.hora} onChange={(e) => setTareaField(i, 'hora', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.descripcion} onChange={(e) => setTareaField(i, 'descripcion', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[160px] text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.ubicacion} onChange={(e) => setTareaField(i, 'ubicacion', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px] text-gray-900 dark:text-gray-100" />
                     </td>
                     <td className="border border-black/[0.1] dark:border-white/[0.08] p-0">
                       <input value={row.fuente} onChange={(e) => setTareaField(i, 'fuente', e.target.value)}
-                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px]" />
+                        className="w-full px-2 py-1 text-[11px] bg-transparent outline-none min-w-[120px] text-gray-900 dark:text-gray-100" />
                     </td>
                   </tr>
                 ))}
@@ -1033,23 +1035,23 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
             <input value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)}
               placeholder="Ej. Anual"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
               <input value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
               <input value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
               <input type="number" step="0.1" value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <label className="flex items-center gap-2 text-[12px] self-end pb-2">
               <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
@@ -1064,23 +1066,23 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
             <input value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)}
               placeholder="Ej. Al mes"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
               <input value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
               <input value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
               <input type="number" step="0.1" value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
             </div>
             <label className="flex items-center gap-2 text-[12px] self-end pb-2">
               <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
@@ -1095,17 +1097,17 @@ function DosimetriaForm() {
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción del ambiente / observaciones</label>
           <textarea value={descripcionAmbiente} onChange={(e) => setDescripcionAmbiente(e.target.value)} rows={3}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Puestos de labores conjuntas</label>
           <textarea value={puestosLaboresConjuntas} onChange={(e) => setPuestosLaboresConjuntas(e.target.value)} rows={2}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Información adicional</label>
           <textarea value={informacionAdicional} onChange={(e) => setInformacionAdicional(e.target.value)} rows={2}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
         </div>
         <p className="text-[10px] text-gray-400">
           Tras generar el reporte, completa las firmas del trabajador y SOMA. Carga el archivo del dosímetro en{' '}

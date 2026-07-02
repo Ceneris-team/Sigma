@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 import type { Espacio } from './types';
 
 type CambiosEspacio = Partial<
-  Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'modulos'>
+  Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos' | 'estado'>
 >;
 
 interface EspacioContextValue {
