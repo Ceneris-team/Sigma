@@ -5,6 +5,7 @@ import { CerroVerdeSidebar } from '@/components/cerro-verde/CerroVerdeSidebar';
 
 const TITULOS: Record<string, string> = {
   '/inicioCV': 'Inicio',
+  '/inicioCV/proyectos': 'Proyectos',
   '/inicioCV/nueva-ficha': 'Fichas de campo',
   '/inicioCV/cadena-multiple': 'Cadena múltiple',
 };

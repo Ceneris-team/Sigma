@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { IconClipboardList, IconLink, IconArrowRight } from '@tabler/icons-react';
+import { IconClipboardList, IconLink, IconArrowRight, IconFolderPlus } from '@tabler/icons-react';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -13,6 +13,12 @@ interface ModuloCard {
 }
 
 const MODULOS: ModuloCard[] = [
+  {
+    href: '/inicioCV/proyectos',
+    titulo: 'Crear proyectos para comenzar a modelar',
+    descripcion: 'Registrar y editar los proyectos de Cerro Verde',
+    icon: <IconFolderPlus size={24} />,
+  },
   {
     href: '/inicioCV/nueva-ficha',
     titulo: 'Fichas de campo',
