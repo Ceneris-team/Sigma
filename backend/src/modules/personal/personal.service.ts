@@ -1448,9 +1448,10 @@ export class PersonalService {
       .where(eq(personal.activo, true))
       .orderBy(personal.apellidos, personal.nombres);
 
-    // Solo personal sin proyecto o asignado a un proyecto de Cerro Verde.
+    // Solo personal asignado a un proyecto de Cerro Verde (evita filtrar
+    // personal de otros programas que aún no tiene proyecto asignado).
     return rows
-      .filter((r) => !r.proyectoId || r.proyectoProgramaId === programa.id)
+      .filter((r) => r.proyectoId && r.proyectoProgramaId === programa.id)
       .map(({ proyectoProgramaId, ...r }) => r);
   }
 }
