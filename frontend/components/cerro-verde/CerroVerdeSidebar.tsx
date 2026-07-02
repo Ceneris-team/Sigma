@@ -36,9 +36,9 @@ export function CerroVerdeSidebar() {
     href === '/inicioCV' ? pathname === '/inicioCV' : pathname.startsWith(href);
 
   return (
-    <aside className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-white/[0.06] bg-[var(--lg-surface)]/80 backdrop-blur-xl">
+    <aside className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/95 backdrop-blur-xl">
       {/* Marca */}
-      <div className="flex items-center gap-3 px-5 h-[74px] border-b border-white/[0.06]">
+      <div className="flex items-center gap-3 px-5 h-[74px] border-b border-[var(--lg-overlay-border)]">
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           style={{
@@ -75,7 +75,7 @@ export function CerroVerdeSidebar() {
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
                   active
                     ? 'font-semibold text-[var(--lg-on-surface)]'
-                    : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-white/[0.04]'
+                    : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'
                 }`}
                 style={
                   active
@@ -90,7 +90,7 @@ export function CerroVerdeSidebar() {
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
                   style={{
                     color: active ? CV_ACCENT : undefined,
-                    background: active ? 'rgba(255, 225, 108, 0.12)' : 'rgba(255,255,255,0.04)',
+                    background: active ? 'rgba(255, 225, 108, 0.12)' : 'var(--lg-overlay-medium)',
                   }}
                 >
                   {item.icon}
@@ -109,7 +109,7 @@ export function CerroVerdeSidebar() {
       <div className="px-3 pb-2">
         <button
           onClick={() => router.push('/seleccionar-espacio')}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-white/[0.04] transition-colors"
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
         >
           <IconChevronLeft size={16} />
           Volver a proyectos
@@ -117,7 +117,7 @@ export function CerroVerdeSidebar() {
       </div>
 
       {/* Usuario */}
-      <div className="border-t border-white/[0.06] px-4 py-3">
+      <div className="border-t border-[var(--lg-overlay-border)] px-4 py-3">
         <div className="flex items-center gap-3">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-black"

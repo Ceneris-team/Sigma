@@ -35,6 +35,12 @@
   --lg-on-error-container: #ffdad6;
   --lg-background: #0d1515;
   --lg-on-background: #dce4e4;
+  --lg-overlay-soft: rgba(255, 255, 255, 0.02);
+  --lg-overlay-medium: rgba(255, 255, 255, 0.04);
+  --lg-overlay-strong: rgba(255, 255, 255, 0.05);
+  --lg-overlay-border: rgba(255, 255, 255, 0.10);
+  --lg-overlay-border-strong: rgba(255, 255, 255, 0.15);
+  --lg-skeleton: rgba(255, 255, 255, 0.05);
 
   background-color: var(--lg-background);
   color: var(--lg-on-background);
@@ -138,27 +144,27 @@
 }
 
 /* Variante clara, scoped al subárbol donde se aplique (no al .lumina-glass
-   global del layout) — usada solo en la pantalla "Seleccionar Proyecto" para
-   no afectar el resto de pantallas del grupo (espacios)/. */
+   global del layout) — usada en la pantalla "Seleccionar Proyecto" (espacios)
+   y en el dashboard de Cerro Verde (inicioCV) vía toggle claro/oscuro. */
 .lumina-light {
-  /* Paleta unificada modo claro — fondo de página #f8fafc, cards blancas,
-     bordes #e2e8f0, texto #1e293b/#64748b. El acento primario por defecto es
+  /* Paleta unificada modo claro — fondo de página #F9FAFB, cards blancas,
+     bordes #e5e7eb, texto #111827/#4b5563. El acento primario por defecto es
      el morado de San Martín; Cerro Verde lo sobreescribe con ámbar vía estilo
      inline en el layout de cada espacio (ver espacios/[id]/layout.tsx). */
-  --lg-surface: #f8fafc;
-  --lg-surface-dim: #f1f5f9;
+  --lg-surface: #f9fafb;
+  --lg-surface-dim: #f3f4f6;
   --lg-surface-bright: #ffffff;
   --lg-surface-container-lowest: #ffffff;
   --lg-surface-container-low: #ffffff;
   --lg-surface-container: #ffffff;
   --lg-surface-container-high: #ffffff;
-  --lg-surface-container-highest: #f1f5f9;
-  --lg-on-surface: #1e293b;
-  --lg-on-surface-variant: #64748b;
-  --lg-outline: #94a3b8;
-  --lg-outline-variant: #e2e8f0;
-  --lg-background: #f8fafc;
-  --lg-on-background: #1e293b;
+  --lg-surface-container-highest: #f3f4f6;
+  --lg-on-surface: #111827;
+  --lg-on-surface-variant: #4b5563;
+  --lg-outline: #9ca3af;
+  --lg-outline-variant: #e5e7eb;
+  --lg-background: #f9fafb;
+  --lg-on-background: #111827;
   --lg-secondary: #6d28d9;
   --lg-on-secondary: #ffffff;
   --lg-secondary-container: #ede9fe;
@@ -178,6 +184,12 @@
   --lg-on-error: #ffffff;
   --lg-error-container: #fee2e2;
   --lg-on-error-container: #450a0a;
+  --lg-overlay-soft: rgba(17, 24, 39, 0.03);
+  --lg-overlay-medium: rgba(17, 24, 39, 0.05);
+  --lg-overlay-strong: #ffffff;
+  --lg-overlay-border: #e5e7eb;
+  --lg-overlay-border-strong: #d1d5db;
+  --lg-skeleton: #e5e7eb;
 
   background-color: var(--lg-background);
   color: var(--lg-on-background);
@@ -185,7 +197,7 @@
 
 .lumina-light .glass-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 

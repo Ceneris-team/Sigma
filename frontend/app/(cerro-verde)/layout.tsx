@@ -1,5 +1,6 @@
 import { Inter } from 'next/font/google';
 import { AuthGuard } from '@/modules/auth/components/AuthGuard';
+import { CerroVerdeWrapper } from './CerroVerdeWrapper';
 import '@/components/espacios/theme/lumina-glass.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -13,7 +14,7 @@ export default function CerroVerdeLayout({ children }: { children: React.ReactNo
         rel="stylesheet"
       />
       <AuthGuard>
-        <div className={`lumina-glass min-h-screen w-full ${inter.variable}`}>{children}</div>
+        <CerroVerdeWrapper className={inter.variable}>{children}</CerroVerdeWrapper>
       </AuthGuard>
     </>
   );

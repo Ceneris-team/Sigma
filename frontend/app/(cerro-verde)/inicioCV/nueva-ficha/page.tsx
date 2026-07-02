@@ -76,9 +76,9 @@ export default function NuevaFichaCerroVerdePage() {
               Proyecto
             </label>
             {cargandoProyectos ? (
-              <div className="h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div className="h-12 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
             ) : proyectos.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+              <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
                 Aún no hay proyectos asignados a Cerro Verde. Podrá seleccionarlos aquí
                 cuando se registren en el sistema.
               </div>
@@ -87,7 +87,7 @@ export default function NuevaFichaCerroVerdePage() {
                 <select
                   value={proyectoId}
                   onChange={(e) => setProyectoId(e.target.value)}
-                  className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-white/10 px-4 h-12 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                  className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-12 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
                 >
                   <option value="">— Seleccionar proyecto —</option>
                   {proyectos.map((p) => (
@@ -125,7 +125,7 @@ export default function NuevaFichaCerroVerdePage() {
                     className={`group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4 min-h-[118px] text-center transition-all duration-150 ${
                       activo
                         ? 'border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.08)] shadow-[0_8px_28px_rgba(255,225,108,0.18)]'
-                        : 'border-white/10 bg-white/[0.02] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-white/[0.04]'
+                        : 'border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-[var(--lg-overlay-medium)]'
                     }`}
                   >
                     {activo && (

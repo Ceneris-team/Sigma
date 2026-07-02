@@ -134,11 +134,11 @@ export default function ProyectosCerroVerdePage() {
 
         {cargando ? (
           <div className="flex flex-col gap-2">
-            <div className="h-14 rounded-xl bg-white/5 animate-pulse" />
-            <div className="h-14 rounded-xl bg-white/5 animate-pulse" />
+            <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+            <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
           </div>
         ) : proyectos.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
             Aún no hay proyectos registrados. Crea el primero con el botón «Nuevo proyecto».
           </div>
         ) : (
@@ -146,7 +146,7 @@ export default function ProyectosCerroVerdePage() {
             {proyectos.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--lg-on-surface)] truncate">{p.nombre}</p>
@@ -157,7 +157,7 @@ export default function ProyectosCerroVerdePage() {
                 <button
                   type="button"
                   onClick={() => abrirEditar(p)}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
                 >
                   <IconPencil size={14} />
                   Editar
@@ -251,7 +251,7 @@ function ProyectoFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div
-        className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 p-6"
+        className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--lg-overlay-border)] p-6"
         style={{
           background: 'var(--lg-surface-container, #1c2426)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.65)',
@@ -276,7 +276,7 @@ function ProyectoFormModal({
               value={form.nombre}
               onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
               placeholder="Ej. Monitoreo Tajo Norte"
-              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-white/10 px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
             />
           </div>
 
@@ -288,7 +288,7 @@ function ProyectoFormModal({
               <select
                 value={form.sedeMineraId}
                 onChange={(e) => setForm((f) => ({ ...f, sedeMineraId: e.target.value }))}
-                className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-white/10 px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
               >
                 <option value="">— Seleccionar sede —</option>
                 {sedes.map((s) => (
@@ -312,7 +312,7 @@ function ProyectoFormModal({
                 type="date"
                 value={form.fechaInicio}
                 onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-white/10 px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
               />
             </div>
             <div>
@@ -323,7 +323,7 @@ function ProyectoFormModal({
                 type="date"
                 value={form.fechaFin}
                 onChange={(e) => setForm((f) => ({ ...f, fechaFin: e.target.value }))}
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-white/10 px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
               />
             </div>
           </div>

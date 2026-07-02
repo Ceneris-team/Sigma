@@ -42,7 +42,7 @@ export default function InicioCerroVerdePage() {
         style={{
           borderColor: 'rgba(255, 225, 108, 0.18)',
           background:
-            'radial-gradient(circle at top left, rgba(255,225,108,0.08) 0%, transparent 55%), rgba(35, 43, 44, 0.4)',
+            'radial-gradient(circle at top left, rgba(255,225,108,0.08) 0%, transparent 55%), var(--lg-surface-container)',
         }}
       >
         <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: 'rgba(255,225,108,0.10)' }} />
@@ -70,8 +70,8 @@ export default function InicioCerroVerdePage() {
             <Link
               key={m.href}
               href={m.href}
-              className="group relative overflow-hidden flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.04]"
-              style={{ boxShadow: '0 8px 24px rgba(0,0,0,0.20)' }}
+              className="group relative overflow-hidden flex items-center justify-between gap-3 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--lg-overlay-medium)]"
+              style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.10)' }}
             >
               <div
                 className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl opacity-0 transition-opacity group-hover:opacity-100"
