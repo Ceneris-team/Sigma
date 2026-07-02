@@ -57,6 +57,7 @@ const MIGRATION_FILES = [
   '0042_ficha_aprobacion_informe.sql', // aprobación por ficha dentro de Informes, independiente del flujo de revisión QA/firmas
   '0045_programas.sql', // tabla programas (San Martín, Cerro Verde, etc.) + proyectos.programa_id + backfill
   '0046_programa_cerro_verde.sql', // programa 'Cerro Verde' (codigo CV): segundo espacio/programa
+  '0047_ficha_monitoreo_equipo_opcional.sql', // fichas_monitoreo.equipo_id pasa a opcional (Dosimetría Cerro Verde no usa inventario de equipos)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -11,7 +11,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	personalId: uuid("personal_id"),
 	vinculacionTipo: varchar("vinculacion_tipo", { length: 20 }).default('trabajador').notNull(),
 	datosAgente: jsonb("datos_agente").default({}).notNull(),
-	equipoId: uuid("equipo_id").notNull(),
+	equipoId: uuid("equipo_id"),
 	agenteId: uuid("agente_id").notNull(),
 	fechaCampo: date("fecha_campo").notNull(),
 	horaInicio: time("hora_inicio").notNull(),

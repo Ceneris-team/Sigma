@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconFolderPlus, IconPencil, IconPlus } from '@tabler/icons-react';
+import { IconFolderPlus, IconPencil, IconPlus, IconUsers, IconX } from '@tabler/icons-react';
 import {
   actualizarProyectoBasico,
   crearProyectoPrograma,
@@ -11,6 +11,12 @@ import {
   type ProyectoPrograma,
   type SedeMineraOption,
 } from '@/modules/proyectos/programa.api';
+import {
+  asignarPersonalCerroVerde,
+  desasignarPersonalCerroVerde,
+  listarPersonalCerroVerde,
+  type PersonalCerroVerde,
+} from '@/modules/proyectos/personal-cerro-verde.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 const PROGRAMA_CODIGO = 'CV';
@@ -35,29 +41,58 @@ const FORM_VACIO: FormState = { nombre: '', sedeMineraId: '', fechaInicio: '', f
 export default function ProyectosCerroVerdePage() {
   const [proyectos, setProyectos] = useState<ProyectoPrograma[]>([]);
   const [sedes, setSedes] = useState<SedeMineraOption[]>([]);
+  const [personal, setPersonal] = useState<PersonalCerroVerde[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [proyectoEditando, setProyectoEditando] = useState<ProyectoPrograma | null>(null);
+  const [proyectoExpandidoId, setProyectoExpandidoId] = useState<string | null>(null);
+
+  const cargarDatos = async () => {
+    setCargando(true);
+    try {
+      const [proyectosData, sedesData, personalData] = await Promise.all([
+        listarProyectosPrograma(PROGRAMA_CODIGO),
+        listarSedesActivas(),
+        listarPersonalCerroVerde(),
+      ]);
+      setProyectos(proyectosData);
+      setSedes(sedesData);
+      setPersonal(personalData);
+    } catch {
+      setProyectos([]);
+      setSedes([]);
+      setPersonal([]);
+    } finally {
+      setCargando(false);
+    }
+  };
 
   useEffect(() => {
-    const cargarDatos = async () => {
+    let activo = true;
+    void (async () => {
       setCargando(true);
       try {
-        const [proyectosData, sedesData] = await Promise.all([
+        const [proyectosData, sedesData, personalData] = await Promise.all([
           listarProyectosPrograma(PROGRAMA_CODIGO),
           listarSedesActivas(),
+          listarPersonalCerroVerde(),
         ]);
+        if (!activo) return;
         setProyectos(proyectosData);
         setSedes(sedesData);
+        setPersonal(personalData);
       } catch {
+        if (!activo) return;
         setProyectos([]);
         setSedes([]);
+        setPersonal([]);
       } finally {
-        setCargando(false);
+        if (activo) setCargando(false);
       }
+    })();
+    return () => {
+      activo = false;
     };
-
-    void cargarDatos();
   }, []);
 
   const abrirCrear = () => {
@@ -73,21 +108,7 @@ export default function ProyectosCerroVerdePage() {
   const alGuardar = async () => {
     setModalAbierto(false);
     setProyectoEditando(null);
-
-    setCargando(true);
-    try {
-      const [proyectosData, sedesData] = await Promise.all([
-        listarProyectosPrograma(PROGRAMA_CODIGO),
-        listarSedesActivas(),
-      ]);
-      setProyectos(proyectosData);
-      setSedes(sedesData);
-    } catch {
-      setProyectos([]);
-      setSedes([]);
-    } finally {
-      setCargando(false);
-    }
+    await cargarDatos();
   };
 
   return (
@@ -143,27 +164,55 @@ export default function ProyectosCerroVerdePage() {
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {proyectos.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--lg-on-surface)] truncate">{p.nombre}</p>
-                  <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">
-                    {p.sedeNombre} · {p.fechaInicio} → {p.fechaFin} · {ESTADO_LABEL[p.estado] ?? p.estado}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => abrirEditar(p)}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+            {proyectos.map((p) => {
+              const expandido = proyectoExpandidoId === p.id;
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] overflow-hidden"
                 >
-                  <IconPencil size={14} />
-                  Editar
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[var(--lg-on-surface)] truncate">{p.nombre}</p>
+                      <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                        {p.sedeNombre} · {p.fechaInicio} → {p.fechaFin} · {ESTADO_LABEL[p.estado] ?? p.estado}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setProyectoExpandidoId(expandido ? null : p.id)}
+                        className="flex items-center gap-1.5 rounded-lg border px-3 h-9 text-[12.5px] font-medium transition-colors"
+                        style={
+                          expandido
+                            ? { borderColor: 'rgba(255,225,108,0.5)', color: CV_ACCENT, background: 'rgba(255,225,108,0.08)' }
+                            : { borderColor: 'var(--lg-overlay-border)', color: 'var(--lg-on-surface-variant)' }
+                        }
+                      >
+                        <IconUsers size={14} />
+                        Personal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => abrirEditar(p)}
+                        className="flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+                      >
+                        <IconPencil size={14} />
+                        Editar
+                      </button>
+                    </div>
+                  </div>
+
+                  {expandido && (
+                    <PersonalProyectoPanel
+                      proyectoId={p.id}
+                      personal={personal}
+                      onCambio={cargarDatos}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
@@ -355,6 +404,128 @@ function ProyectoFormModal({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function PersonalProyectoPanel({
+  proyectoId,
+  personal,
+  onCambio,
+}: {
+  proyectoId: string;
+  personal: PersonalCerroVerde[];
+  onCambio: () => void | Promise<void>;
+}) {
+  const [procesandoId, setProcesandoId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const asignados = personal.filter((p) => p.proyectoId === proyectoId);
+  const disponibles = personal.filter((p) => !p.proyectoId);
+
+  const asignar = async (personalId: string) => {
+    setProcesandoId(personalId);
+    setError(null);
+    try {
+      await asignarPersonalCerroVerde(personalId, proyectoId);
+      await onCambio();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo asignar al trabajador.');
+    } finally {
+      setProcesandoId(null);
+    }
+  };
+
+  const quitar = async (personalId: string) => {
+    setProcesandoId(personalId);
+    setError(null);
+    try {
+      await desasignarPersonalCerroVerde(personalId, proyectoId);
+      await onCambio();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo quitar al trabajador.');
+    } finally {
+      setProcesandoId(null);
+    }
+  };
+
+  return (
+    <div className="border-t border-[var(--lg-overlay-border)] px-4 py-4 flex flex-col gap-4">
+      <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
+        No todo el personal registrado debe pertenecer a este proyecto — selecciona solo a quienes trabajarán aquí.
+      </p>
+
+      <div>
+        <label className="block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-2">
+          Asignado ({asignados.length})
+        </label>
+        {asignados.length === 0 ? (
+          <p className="text-[12.5px] text-[var(--lg-on-surface-variant)]">Nadie asignado todavía.</p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {asignados.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-lg bg-[var(--lg-overlay-medium)] px-3 py-2"
+              >
+                <span className="text-[13px] text-[var(--lg-on-surface)] truncate">
+                  {p.nombres} {p.apellidos} · <span className="text-[var(--lg-on-surface-variant)]">{p.dni}</span>
+                  {p.cargo ? <span className="text-[var(--lg-on-surface-variant)]"> · {p.cargo}</span> : null}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void quitar(p.id)}
+                  disabled={procesandoId === p.id}
+                  className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors disabled:opacity-50"
+                  aria-label="Quitar del proyecto"
+                >
+                  <IconX size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <label className="block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-2">
+          Personal sin proyecto ({disponibles.length})
+        </label>
+        {disponibles.length === 0 ? (
+          <p className="text-[12.5px] text-[var(--lg-on-surface-variant)]">
+            No hay personal disponible. Regístralo en la sección «Personal».
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {disponibles.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--lg-overlay-border)] px-3 py-2"
+              >
+                <span className="text-[13px] text-[var(--lg-on-surface)] truncate">
+                  {p.nombres} {p.apellidos} · <span className="text-[var(--lg-on-surface-variant)]">{p.dni}</span>
+                  {p.cargo ? <span className="text-[var(--lg-on-surface-variant)]"> · {p.cargo}</span> : null}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void asignar(p.id)}
+                  disabled={procesandoId === p.id}
+                  className="shrink-0 rounded-lg px-2.5 h-7 text-[11.5px] font-semibold text-black disabled:opacity-60"
+                  style={{ background: CV_ACCENT }}
+                >
+                  {procesandoId === p.id ? '…' : 'Asignar'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <p className="text-[12px] text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

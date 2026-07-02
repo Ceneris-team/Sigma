@@ -1212,37 +1212,41 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    const [equipo] = await this.db
-      .select({
-        id: equipos.id,
-        numeroSerie: equipos.numeroSerie,
-        marca: equipos.marca,
-        nombreModelo: equipos.nombreModelo,
-        estadoCalibracion: equipos.estadoCalibracion,
-        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-      })
-      .from(equipos)
-      .where(eq(equipos.id, ficha.equipoId))
-      .limit(1);
+    const [equipo] = ficha.equipoId
+      ? await this.db
+          .select({
+            id: equipos.id,
+            numeroSerie: equipos.numeroSerie,
+            marca: equipos.marca,
+            nombreModelo: equipos.nombreModelo,
+            estadoCalibracion: equipos.estadoCalibracion,
+            fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+          })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
 
-    const [certificadoVigente] = await this.db
-      .select({
-        id: certificadosCalibracion.id,
-        numeroCertificado: certificadosCalibracion.numeroCertificado,
-        laboratorio: certificadosCalibracion.laboratorio,
-        fechaEmision: certificadosCalibracion.fechaEmision,
-        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
-        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
-        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
-      })
-      .from(certificadosCalibracion)
-      .where(
-        and(
-          eq(certificadosCalibracion.equipoId, ficha.equipoId),
-          eq(certificadosCalibracion.vigente, true),
-        ),
-      )
-      .limit(1);
+    const [certificadoVigente] = ficha.equipoId
+      ? await this.db
+          .select({
+            id: certificadosCalibracion.id,
+            numeroCertificado: certificadosCalibracion.numeroCertificado,
+            laboratorio: certificadosCalibracion.laboratorio,
+            fechaEmision: certificadosCalibracion.fechaEmision,
+            fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+            archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
+            archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
+          })
+          .from(certificadosCalibracion)
+          .where(
+            and(
+              eq(certificadosCalibracion.equipoId, ficha.equipoId),
+              eq(certificadosCalibracion.vigente, true),
+            ),
+          )
+          .limit(1)
+      : [];
 
     const archivosEquipo = await this.listarArchivosEquipo(fichaId);
 
@@ -1409,6 +1413,10 @@ export class MonitoreoService {
       throw new NotFoundException('La ficha indicada no existe');
     }
 
+    if (!ficha.equipoId) {
+      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+    }
+
     const [equipo] = await this.db
       .select({ numeroSerie: equipos.numeroSerie })
       .from(equipos)
@@ -1494,6 +1502,10 @@ export class MonitoreoService {
       .limit(1);
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    if (!ficha.equipoId) {
+      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+    }
 
     const [equipo] = await this.db
       .select({ numeroSerie: equipos.numeroSerie })

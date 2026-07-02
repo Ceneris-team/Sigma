@@ -5,7 +5,7 @@ import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
-import { sedesMineras, proyectos, proyectoPersonal, clientes } from '../../db/schema/proyectos';
+import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
@@ -13,6 +13,7 @@ import type { QueryPersonalDto } from './dto/query-personal.dto';
 import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import type { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
+import type { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
 import {
   calcularPeriodoDescansoProyectado,
   etiquetaTipoAusencia,
@@ -1257,5 +1258,199 @@ export class PersonalService {
       grupo: (fila.grupo || '').slice(0, 100) || null,
       grupo2: (fila.grupo2 || '').slice(0, 100) || null,
     };
+  }
+
+  // ── Personal simplificado — Cerro Verde ─────────────────────────────────────
+  // Alta rápida (DNI, nombre, puesto, área) sin las validaciones de EMO/ausencias
+  // de San Martín (HU-14): Cerro Verde aún no gestiona esos datos.
+
+  private async _obtenerProgramaCV() {
+    const [programa] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, 'CV'))
+      .limit(1);
+    if (!programa) {
+      throw new NotFoundException('El programa Cerro Verde no está registrado.');
+    }
+    return programa;
+  }
+
+  private async _asignarPersonalAProyectoCV(personalId: string, proyectoId: string) {
+    const [proyecto] = await this.db
+      .select({ id: proyectos.id, programaId: proyectos.programaId })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!proyecto) {
+      throw new NotFoundException('El proyecto indicado no existe.');
+    }
+    const programa = await this._obtenerProgramaCV();
+    if (proyecto.programaId !== programa.id) {
+      throw new BadRequestException('El proyecto indicado no pertenece a Cerro Verde.');
+    }
+
+    const [yaAsignado] = await this.db
+      .select({ id: proyectoPersonal.id })
+      .from(proyectoPersonal)
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .limit(1);
+    if (yaAsignado) return;
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    await this.db.insert(proyectoPersonal).values({
+      proyectoId,
+      personalId,
+      fechaAsignacion: hoy,
+    });
+  }
+
+  /**
+   * Crea (o reutiliza por DNI) un trabajador con los datos mínimos que usa
+   * Cerro Verde y, si se indica proyectoId, lo asigna de inmediato.
+   */
+  async crearParaCerroVerde(dto: CrearPersonalCerroVerdeDto) {
+    const dni = dto.dni.trim();
+
+    const [existente] = await this.db
+      .select({ id: personal.id })
+      .from(personal)
+      .where(eq(personal.dni, dni))
+      .limit(1);
+
+    let personalId: string;
+    if (existente) {
+      const [actualizado] = await this.db
+        .update(personal)
+        .set({
+          nombres: dto.nombres.trim(),
+          apellidos: dto.apellidos.trim(),
+          cargo: dto.cargo?.trim() || null,
+          areaNombre: dto.areaNombre?.trim() || null,
+          activo: true,
+        })
+        .where(eq(personal.id, existente.id))
+        .returning({ id: personal.id });
+      personalId = actualizado.id;
+    } else {
+      const [creado] = await this.db
+        .insert(personal)
+        .values({
+          dni,
+          nombres: dto.nombres.trim(),
+          apellidos: dto.apellidos.trim(),
+          cargo: dto.cargo?.trim() || null,
+          areaNombre: dto.areaNombre?.trim() || null,
+        })
+        .returning({ id: personal.id });
+      personalId = creado.id;
+    }
+
+    if (dto.proyectoId) {
+      await this._asignarPersonalAProyectoCV(personalId, dto.proyectoId);
+    }
+
+    return this._detallePersonalCV(personalId);
+  }
+
+  async asignarACerroVerde(personalId: string, proyectoId: string) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id })
+      .from(personal)
+      .where(and(eq(personal.id, personalId), eq(personal.activo, true)))
+      .limit(1);
+    if (!trabajador) {
+      throw new NotFoundException('Trabajador no encontrado o inactivo.');
+    }
+    await this._asignarPersonalAProyectoCV(personalId, proyectoId);
+    return this._detallePersonalCV(personalId);
+  }
+
+  async desasignarDeCerroVerde(personalId: string, proyectoId: string) {
+    const hoy = new Date().toISOString().slice(0, 10);
+    await this.db
+      .update(proyectoPersonal)
+      .set({ fechaDesasignacion: hoy })
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      );
+    return { ok: true };
+  }
+
+  private async _detallePersonalCV(personalId: string) {
+    const [row] = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        proyectoId: proyectoPersonal.proyectoId,
+        proyectoNombre: proyectos.nombre,
+      })
+      .from(personal)
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectos.id, proyectoPersonal.proyectoId))
+      .where(eq(personal.id, personalId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /**
+   * Lista el personal creado para Cerro Verde: todo el personal con una
+   * asignación activa a algún proyecto del programa CV, más los que aún no
+   * tienen proyecto asignado pero fueron creados desde este flujo (no hay
+   * forma de distinguir el origen sin una columna nueva, así que se muestra
+   * cualquier personal activo sin asignación vigente a ningún proyecto junto
+   * con los ya asignados a CV).
+   */
+  async listarCerroVerde() {
+    const programa = await this._obtenerProgramaCV();
+
+    const rows = await this.db
+      .select({
+        id: personal.id,
+        dni: personal.dni,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        cargo: personal.cargo,
+        areaNombre: personal.areaNombre,
+        proyectoId: proyectoPersonal.proyectoId,
+        proyectoNombre: proyectos.nombre,
+        proyectoProgramaId: proyectos.programaId,
+      })
+      .from(personal)
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectos.id, proyectoPersonal.proyectoId))
+      .where(eq(personal.activo, true))
+      .orderBy(personal.apellidos, personal.nombres);
+
+    // Solo personal sin proyecto o asignado a un proyecto de Cerro Verde.
+    return rows
+      .filter((r) => !r.proyectoId || r.proyectoProgramaId === programa.id)
+      .map(({ proyectoProgramaId, ...r }) => r);
   }
 }
