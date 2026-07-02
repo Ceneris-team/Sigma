@@ -570,7 +570,7 @@ function DosimetriaCerroVerdeContent() {
       <button
         type="button"
         onClick={volver}
-        className={`${btnSecondary} absolute right-full top-1/2 -translate-y-1/2 mr-3 -translate-x-24 md:-translate-x-28`}
+        className={`${btnSecondary} absolute right-full top-1/2 -translate-y-1/2 mr-3 -translate-x-16 md:-translate-x-10`}
       >
         <IconArrowLeft size={16} /> Volver
       </button>
