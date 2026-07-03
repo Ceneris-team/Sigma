@@ -72,6 +72,35 @@ const ESTADO_EQUIPO_ETIQUETAS = [
   'Funcionamiento sistema de ventilación',
   'Estado de láminas',
 ];
+const FUENTE_RUIDO_OPTS = [
+  'Radio musical',
+  'Radio de comunicación motorola portátil. Cantidad: 1',
+  'Radio de comunicación motorola Base. Cantidad: 1',
+  'Aire acondicionado',
+  'Tránsito de equipo liviano',
+  'Tránsito de equipo pesado y/o línea amarilla',
+  'Funcionamiento de circuito de Área seca',
+  'Funcionamiento de circuito de Área Húmeda',
+  'Funcionamiento de motor de equipos móviles',
+  'Ventana cerrada',
+  'Ventana abierta',
+  'Manipulación de herramientas manuales',
+  'Manipulación de herramientas de poder o neumáticas',
+  'Alarma de retroceso de equipos móviles',
+  'Alarma de Puente Grúa e Izajes',
+  'Funcionamiento de equipos mecánicos en laboratorio',
+  'Carga, Descarga y transporte de material en circuito de área húmeda',
+  'Carga, Descarga y transporte de material en circuito de área Seca',
+  'Trabajos en soldaduras (Arc - air) próximos al punto de evaluación',
+  'Funcionamiento del motor del equipo pesado y/o Línea amarilla',
+  'Pruebas de arranque del motor del equipo pesado y/o Línea amarilla',
+  'Traslado de material y/o herramientas en carretas',
+  'Levantamiento de tolva del equipo pesado',
+  'Bocina de retroceso de equipo pesado y/o línea amarilla',
+  'Funcionamiento de campanas extractoras en Laboratorio',
+  'Manipulación de muestras',
+  'Carga y descarga de material en piso de las Palas',
+];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -94,6 +123,8 @@ interface RosterPersonalCV {
 }
 interface EstadoEquipoFila {
   campo: string;
+  bueno: boolean;
+  deficiente: boolean;
   detalles: string;
 }
 interface TareaRow {
@@ -101,6 +132,10 @@ interface TareaRow {
   descripcion: string;
   ubicacion: string;
   fuente: string;
+}
+interface FuenteRuidoRow {
+  fuente: string;
+  comentario: string;
 }
 interface FotoDinamica {
   id: string;
@@ -126,7 +161,13 @@ type CamposAutocompletables =
   | 'horaFin';
 
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
-const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({ campo: '', detalles: '' }));
+const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({
+  campo: '',
+  bueno: false,
+  deficiente: false,
+  detalles: '',
+}));
+const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
@@ -225,9 +266,19 @@ function numOrUndef(v: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-function Field({ label, required, children }: { label: ReactNode; required?: boolean; children: ReactNode }) {
+function Field({
+  label,
+  required,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div>
+    <div className={className}>
       <label className={labelCls}>
         {label}
         {required && <span className="text-red-400"> *</span>}
@@ -450,9 +501,15 @@ function DosimetriaCerroVerdeContent() {
 
   // Estado del equipo (línea amarilla o pesado)
   const [estadoEquipo, setEstadoEquipo] = useState<EstadoEquipoFila[]>(ESTADO_EQUIPO_VACIO);
-  const setEstadoEquipoCampo = (idx: number, key: keyof EstadoEquipoFila, value: string) => {
+  const setEstadoEquipoCampo = (idx: number, key: 'campo' | 'detalles', value: string) => {
     setEstadoEquipo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
   };
+  const setEstadoEquipoBool = (idx: number, key: 'bueno' | 'deficiente', value: boolean) => {
+    setEstadoEquipo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  };
+  const [otrosEstadoEquipo, setOtrosEstadoEquipo] = useState('');
+  const [zonasTrabajoEquipo, setZonasTrabajoEquipo] = useState('');
+  const [comentariosAdicionalesEquipo, setComentariosAdicionalesEquipo] = useState('');
 
   // Registro fotográfico (recuadros estáticos + gráfico histórico)
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -519,6 +576,15 @@ function DosimetriaCerroVerdeContent() {
   const addTarea = () => setTareas((prev) => [...prev, { ...TAREA_VACIA }]);
   const removeTarea = (idx: number) =>
     setTareas((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+
+  // Fuentes de ruido (tabla dinámica)
+  const [fuentesRuido, setFuentesRuido] = useState<FuenteRuidoRow[]>([{ ...FUENTE_RUIDO_VACIA }]);
+  const setFuenteRuidoCampo = (idx: number, key: keyof FuenteRuidoRow, value: string) =>
+    setFuentesRuido((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  const addFuenteRuido = () => setFuentesRuido((prev) => [...prev, { ...FUENTE_RUIDO_VACIA }]);
+  const removeFuenteRuido = (idx: number) =>
+    setFuentesRuido((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+  const [otrasFuentesRuido, setOtrasFuentesRuido] = useState('');
 
   // Comentarios y otras secciones de texto
   const [notasCampo, setNotasCampo] = useState('');
@@ -607,6 +673,11 @@ function DosimetriaCerroVerdeContent() {
         estrategiaMuestreo,
         lmp: numOrUndef(lmp),
         estadoEquipo,
+        otrosEstadoEquipo,
+        zonasTrabajoEquipo,
+        comentariosAdicionalesEquipo,
+        fuentesRuido: fuentesRuido.filter((f) => f.fuente.trim() || f.comentario.trim()),
+        otrasFuentesRuido,
         obsEpp,
         protOrejerasDescripcion,
         protOrejerasMarca,
@@ -668,7 +739,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (cargando) {
     return (
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-[1600px]">
         <div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
       </div>
     );
@@ -676,7 +747,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (!proyectoIdParam || !proyecto) {
     return (
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-[1600px]">
         <section className="glass-card rounded-2xl p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-[var(--lg-on-surface)]">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
@@ -690,7 +761,7 @@ function DosimetriaCerroVerdeContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl flex flex-col gap-8">
+    <div className="mx-auto w-full max-w-[1600px] flex flex-col gap-8">
       <div className="relative">
       <button
         type="button"
@@ -1094,32 +1165,144 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </Section>
 
-      {/* Estado del equipo */}
-      <Section title="Estado del equipo (línea amarilla o pesado)">
-        <div className="flex flex-col gap-4">
-          {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-            <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <Field label={etiqueta}>
-                <select
-                  className={selectCls}
-                  value={estadoEquipo[idx]?.campo ?? ''}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                >
-                  <option value="">Seleccione...</option>
-                  {ESTADO_EQUIPO_OPTS.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+      {/* Fuentes de ruido, Estado del equipo y comentarios */}
+      <Section title="Estado del equipo y comentarios">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.85fr_0.85fr_1.3fr] gap-8 items-stretch">
+          {/* Columna 1: Fuentes de ruido */}
+          <div className="flex flex-col gap-5">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Fuentes de ruido</h3>
+            <div className="flex flex-col gap-4">
+              {fuentesRuido.map((f, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                  <Field label="Fuente de ruido">
+                    <select
+                      className={selectCls}
+                      value={f.fuente}
+                      onChange={(e) => setFuenteRuidoCampo(idx, 'fuente', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {FUENTE_RUIDO_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Comentarios y/u observaciones">
+                    <input className={inputCls} value={f.comentario} onChange={(e) => setFuenteRuidoCampo(idx, 'comentario', e.target.value)} />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => removeFuenteRuido(idx)}
+                    disabled={fuentesRuido.length <= 1}
+                    className="h-11 inline-flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] px-3 text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                    aria-label="Eliminar fila"
+                  >
+                    <IconTrash size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" onClick={addFuenteRuido} className={btnSecondary + ' self-start'}>
+              <IconPlus size={16} /> Añadir fila
+            </button>
+            <Field label="Otras fuentes de ruido">
+              <input className={inputCls} value={otrasFuentesRuido} onChange={(e) => setOtrasFuentesRuido(e.target.value)} />
+            </Field>
+          </div>
+
+          {/* Columna 2: Actividad de mayor influencia + Fuentes de exposición asociadas */}
+          <div className="flex flex-col gap-5 h-full">
+            <Field label="Actividad de mayor influencia" className="flex-1 flex flex-col">
+              <textarea
+                className={`${textareaCls} flex-1`}
+                value={actividadMayorInfluencia}
+                onChange={(e) => setActividadMayorInfluencia(e.target.value)}
+              />
+            </Field>
+            <Field label="Fuentes de exposición asociadas" className="flex-1 flex flex-col">
+              <textarea
+                className={`${textareaCls} flex-1`}
+                value={fuentesExposicionAsociadas}
+                onChange={(e) => setFuentesExposicionAsociadas(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          {/* Columna 3: Observaciones generales (altura completa) */}
+          <div className="flex flex-col gap-5 h-full">
+            <Field label="Observaciones generales" className="flex-1 flex flex-col">
+              <textarea
+                className={`${textareaCls} flex-1 min-h-[240px]`}
+                value={zonasTrabajo}
+                onChange={(e) => setZonasTrabajo(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          {/* Columna 4: Estado del equipo */}
+          <div className="flex flex-col gap-5">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estado del equipo (línea amarilla o pesado)</h3>
+            <div className="flex flex-col gap-4">
+              {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
+                <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.4fr_auto_auto_1.4fr] gap-4 items-end">
+                  <Field label={etiqueta}>
+                    <select
+                      className={selectCls}
+                      value={estadoEquipo[idx]?.campo ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {ESTADO_EQUIPO_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <div>
+                    <label className={labelCls}>Bueno</label>
+                    <div className="h-11 flex items-center">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-[var(--lg-overlay-border)]"
+                        style={{ accentColor: CV_ACCENT }}
+                        checked={estadoEquipo[idx]?.bueno ?? false}
+                        onChange={(e) => setEstadoEquipoBool(idx, 'bueno', e.target.checked)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Deficiente</label>
+                    <div className="h-11 flex items-center">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-[var(--lg-overlay-border)]"
+                        style={{ accentColor: CV_ACCENT }}
+                        checked={estadoEquipo[idx]?.deficiente ?? false}
+                        onChange={(e) => setEstadoEquipoBool(idx, 'deficiente', e.target.checked)}
+                      />
+                    </div>
+                  </div>
+                  <Field label="Detalles adicionales">
+                    <input
+                      className={inputCls}
+                      value={estadoEquipo[idx]?.detalles ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+              <Field label="Otros">
+                <input className={inputCls} value={otrosEstadoEquipo} onChange={(e) => setOtrosEstadoEquipo(e.target.value)} />
               </Field>
-              <Field label="Detalles adicionales">
-                <input
-                  className={inputCls}
-                  value={estadoEquipo[idx]?.detalles ?? ''}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
-                />
+              <Field label="Zonas de trabajo">
+                <input className={inputCls} value={zonasTrabajoEquipo} onChange={(e) => setZonasTrabajoEquipo(e.target.value)} />
+              </Field>
+              <Field label="Comentarios adicionales">
+                <input className={inputCls} value={comentariosAdicionalesEquipo} onChange={(e) => setComentariosAdicionalesEquipo(e.target.value)} />
               </Field>
             </div>
-          ))}
+          </div>
         </div>
       </Section>
 
@@ -1160,22 +1343,6 @@ function DosimetriaCerroVerdeContent() {
         <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
           <IconPlus size={16} /> Añadir más campos
         </button>
-      </Section>
-
-      {/* Comentarios y secciones complementarias */}
-      <Section title="Comentarios y observaciones">
-        <Field label="Comentarios / Observaciones">
-          <textarea className={textareaCls} rows={3} value={notasCampo} onChange={(e) => setNotasCampo(e.target.value)} />
-        </Field>
-        <Field label="Actividad de mayor influencia">
-          <textarea className={textareaCls} rows={2} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
-        </Field>
-        <Field label="Fuentes de exposición asociadas">
-          <textarea className={textareaCls} rows={2} value={fuentesExposicionAsociadas} onChange={(e) => setFuentesExposicionAsociadas(e.target.value)} />
-        </Field>
-        <Field label="Zonas de trabajo">
-          <textarea className={textareaCls} rows={2} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
-        </Field>
       </Section>
 
       {/* Pie de formulario */}
@@ -1225,7 +1392,7 @@ function DosimetriaCerroVerdeContent() {
 
 export default function DosimetriaCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-7xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-[1600px] h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
       <DosimetriaCerroVerdeContent />
     </Suspense>
   );
