@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconFileTypePdf, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
@@ -83,6 +83,14 @@ interface ProyectoCV {
 interface AgenteApi {
   id: string;
   nombre: string;
+}
+interface RosterPersonalCV {
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  cargo: string | null;
+  area: string | null;
 }
 interface EstadoEquipoFila {
   campo: string;
@@ -250,6 +258,93 @@ function Autocompletado({ activo }: { activo: boolean }) {
   );
 }
 
+/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
+function ColaboradorBuscador({
+  roster,
+  nombre,
+  onNombreChange,
+  onSeleccionar,
+  onLimpiar,
+}: {
+  roster: RosterPersonalCV[];
+  nombre: string;
+  onNombreChange: (valor: string) => void;
+  onSeleccionar: (p: RosterPersonalCV) => void;
+  onLimpiar: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const q = nombre.trim().toLowerCase();
+  const sugerencias = q
+    ? roster
+        .filter((p) => {
+          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
+          return (
+            completo.includes(q) ||
+            p.apellidos.toLowerCase().includes(q) ||
+            p.nombres.toLowerCase().includes(q) ||
+            p.dni.includes(q)
+          );
+        })
+        .slice(0, 10)
+    : [];
+
+  return (
+    <div ref={ref} className="relative">
+      <input
+        className={inputCls}
+        placeholder="Apellido Nombre"
+        value={nombre}
+        onChange={(e) => {
+          onNombreChange(e.target.value);
+          onLimpiar();
+          setAbierto(true);
+        }}
+        onFocus={() => {
+          if (sugerencias.length > 0) setAbierto(true);
+        }}
+      />
+      {abierto && sugerencias.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] shadow-lg z-50">
+          {sugerencias.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onSeleccionar(p);
+                setAbierto(false);
+              }}
+              className="w-full text-left px-3 py-2 text-[12px] hover:bg-[var(--lg-overlay-medium)] border-b border-[var(--lg-overlay-border)] last:border-b-0 transition-colors"
+            >
+              <div className="font-medium text-[var(--lg-on-surface)]">
+                {p.apellidos} {p.nombres}
+              </div>
+              <div className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {abierto && q && sugerencias.length === 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-[var(--lg-on-surface-variant)] bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] rounded-lg z-50">
+          No se encontraron resultados
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DosimetriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -266,12 +361,32 @@ function DosimetriaCerroVerdeContent() {
 
   // Datos del puesto y personal evaluado
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
+  const [personalId, setPersonalId] = useState('');
   const [dniEvaluado, setDniEvaluado] = useState('');
   const [nombreEvaluado, setNombreEvaluado] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [areaEvaluado, setAreaEvaluado] = useState('');
+  const [superintendencia, setSuperintendencia] = useState('');
+  const [numeroEquipo, setNumeroEquipo] = useState('');
+  const [seg, setSeg] = useState('');
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
+
+  const limpiarColaborador = useCallback(() => {
+    setPersonalId('');
+    setDniEvaluado('');
+    setPuestoEvaluado('');
+    setAreaEvaluado('');
+  }, []);
+
+  const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
+    setNombreEvaluado(`${p.apellidos} ${p.nombres}`.trim());
+    setDniEvaluado(p.dni);
+    setPuestoEvaluado(p.cargo ?? '');
+    setAreaEvaluado(p.area ?? '');
+    setPersonalId(p.id);
+  }, []);
 
   // Información técnica
   const [autocompletado, setAutocompletado] = useState<Partial<Record<CamposAutocompletables, boolean>>>({});
@@ -343,6 +458,10 @@ function DosimetriaCerroVerdeContent() {
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
+  const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
+  const [observacionesPrecalibracion, setObservacionesPrecalibracion] = useState('');
+  const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
+  const [observacionesPostcalibracion, setObservacionesPostcalibracion] = useState('');
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -418,14 +537,16 @@ function DosimetriaCerroVerdeContent() {
     }
     void (async () => {
       try {
-        const [proyectos, agentes] = await Promise.all([
+        const [proyectos, agentes, personalProyecto] = await Promise.all([
           apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
           apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
         const dosimetriaAgente = agentes.find((a) => a.nombre === 'Dosimetría');
         if (dosimetriaAgente) setAgenteId(dosimetriaAgente.id);
+        setRoster(personalProyecto);
       } catch (e) {
         if (activo) setError(getErrorMessage(e, 'No se pudo cargar el contexto del formulario.'));
       } finally {
@@ -466,6 +587,9 @@ function DosimetriaCerroVerdeContent() {
     setGuardando(accion);
     try {
       const datosAgente = {
+        superintendencia,
+        numeroEquipo,
+        seg,
         jornadaLaboral,
         regimen,
         modeloDosimetro,
@@ -509,6 +633,7 @@ function DosimetriaCerroVerdeContent() {
       const dto = {
         accion,
         proyectoId: proyecto.id,
+        personalId: personalId || undefined,
         agenteId,
         fechaCampo,
         horaInicio,
@@ -617,23 +742,40 @@ function DosimetriaCerroVerdeContent() {
         </div>
       )}
 
-      {/* Datos del puesto y personal evaluado */}
-      <Section title="Datos del puesto y personal evaluado">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Fecha de monitoreo" required>
-            <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
-          </Field>
-          <Field label="DNI del colaborador" required>
-            <input className={inputCls} value={dniEvaluado} onChange={(e) => setDniEvaluado(e.target.value)} maxLength={8} />
-          </Field>
+      {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
+      <section className="glass-card rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Columna 1: Datos del puesto y personal evaluado */}
+        <div className="flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
-            <input className={inputCls} value={nombreEvaluado} onChange={(e) => setNombreEvaluado(e.target.value)} />
+            <ColaboradorBuscador
+              roster={roster}
+              nombre={nombreEvaluado}
+              onNombreChange={setNombreEvaluado}
+              onSeleccionar={seleccionarColaborador}
+              onLimpiar={limpiarColaborador}
+            />
+          </Field>
+          <Field label="DNI del colaborador">
+            <input className={inputCls} value={dniEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Puesto">
-            <input className={inputCls} value={puestoEvaluado} onChange={(e) => setPuestoEvaluado(e.target.value)} />
+            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Área">
-            <input className={inputCls} value={areaEvaluado} onChange={(e) => setAreaEvaluado(e.target.value)} />
+            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
+          </Field>
+          <Field label="Superintendencia">
+            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+          </Field>
+          <Field label="Número de equipo">
+            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+          </Field>
+          <Field label="SEG">
+            <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+          </Field>
+          <Field label="Fecha de monitoreo" required>
+            <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
           </Field>
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
@@ -652,7 +794,121 @@ function DosimetriaCerroVerdeContent() {
             </select>
           </Field>
         </div>
-      </Section>
+
+        {/* Columna 2: Registro fotográfico */}
+        <div className="flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
+          <Field label="Fotografía 1">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+          </Field>
+          <Field label="Fotografía 2">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+          </Field>
+
+          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Precalibración</h3>
+            <Field label="Foto de precalibración">
+              <input
+                type="file"
+                accept="image/*"
+                className={fileCls}
+                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+            <Field label="Observaciones (opcional)">
+              <textarea
+                className={textareaCls}
+                rows={3}
+                placeholder="Ej. Valor de calibración, fecha, observaciones..."
+                value={observacionesPrecalibracion}
+                onChange={(e) => setObservacionesPrecalibracion(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Post calibración</h3>
+            <Field label="Foto de post calibración">
+              <input
+                type="file"
+                accept="image/*"
+                className={fileCls}
+                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+            <Field label="Observaciones (opcional)">
+              <textarea
+                className={textareaCls}
+                rows={3}
+                placeholder="Ej. Valor de calibración, fecha, observaciones..."
+                value={observacionesPostcalibracion}
+                onChange={(e) => setObservacionesPostcalibracion(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <div
+            className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11px]"
+            style={{ background: 'rgba(255,225,108,0.08)', border: '1px solid rgba(255,225,108,0.25)', color: 'var(--lg-on-surface-variant)' }}
+          >
+            <IconInfoCircle size={16} className="shrink-0 mt-0.5" style={{ color: CV_ACCENT }} />
+            <span>Sube las imágenes de precalibración y post calibración del dosímetro para el registro completo de la evaluación.</span>
+          </div>
+        </div>
+
+        {/* Columna 3: Equipos de protección personal auditiva */}
+        <div className="flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Equipos de protección personal auditiva</h2>
+          <Field label="Obs.">
+            <select className={selectCls} value={obsEpp} onChange={(e) => setObsEpp(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {OBS_EPP_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Orejeras</h3>
+            <Field label="Descripción de uso">
+              <input className={inputCls} value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)} />
+            </Field>
+            <Field label="Marca">
+              <input className={inputCls} value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)} />
+            </Field>
+            <Field label="Modelo">
+              <input className={inputCls} value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)} />
+            </Field>
+            <Field label="NRR (dB)">
+              <input type="number" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+              <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
+              Uso constante
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Tapones</h3>
+            <Field label="Descripción de uso">
+              <input className={inputCls} value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)} />
+            </Field>
+            <Field label="Marca">
+              <input className={inputCls} value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)} />
+            </Field>
+            <Field label="Modelo">
+              <input className={inputCls} value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)} />
+            </Field>
+            <Field label="NRR (dB)">
+              <input type="number" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
+              <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
+              Uso constante
+            </label>
+          </div>
+        </div>
+      </section>
 
       {/* Información técnica */}
       <Section title="Información técnica" subtitle="Puede autocompletar los campos subiendo el PDF de calibración/dosímetro.">
@@ -771,18 +1027,6 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </Section>
 
-      {/* Registro fotográfico estático + gráfico histórico */}
-      <Section title="Registro fotográfico">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Fotografía 1">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
-          </Field>
-          <Field label="Fotografía 2">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
-          </Field>
-        </div>
-      </Section>
-
       <Section title="Gráfico histórico de ruido en minutos">
         <Field label="Imagen del gráfico">
           <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
@@ -826,59 +1070,6 @@ function DosimetriaCerroVerdeContent() {
         <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
           <IconPlus size={16} /> Añadir más campos
         </button>
-      </Section>
-
-      {/* EPP */}
-      <Section title="Equipos de protección personal auditiva">
-        <Field label="Obs.">
-          <select className={selectCls} value={obsEpp} onChange={(e) => setObsEpp(e.target.value)}>
-            <option value="">Seleccione...</option>
-            {OBS_EPP_OPTS.map((o) => (
-              <option key={o} value={o}>{o}</option>
-            ))}
-          </select>
-        </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="flex flex-col gap-3">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Orejeras</h3>
-            <Field label="Descripción de uso">
-              <input className={inputCls} value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)} />
-            </Field>
-            <Field label="Marca">
-              <input className={inputCls} value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)} />
-            </Field>
-            <Field label="Modelo">
-              <input className={inputCls} value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)} />
-            </Field>
-            <Field label="NRR (dB)">
-              <input type="number" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
-            </Field>
-            <label className="flex items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
-              <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
-              Uso constante
-            </label>
-          </div>
-          <div className="flex flex-col gap-3">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Tapones</h3>
-            <Field label="Descripción de uso">
-              <input className={inputCls} value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)} />
-            </Field>
-            <Field label="Marca">
-              <input className={inputCls} value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)} />
-            </Field>
-            <Field label="Modelo">
-              <input className={inputCls} value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)} />
-            </Field>
-            <Field label="NRR (dB)">
-              <input type="number" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
-            </Field>
-            <label className="flex items-center gap-2 text-[12px] text-[var(--lg-on-surface-variant)]">
-              <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
-              Uso constante
-            </label>
-          </div>
-        </div>
       </Section>
 
       {/* Resultados de evaluación */}
