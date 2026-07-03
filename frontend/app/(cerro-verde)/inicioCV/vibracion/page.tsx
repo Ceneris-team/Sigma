@@ -927,12 +927,13 @@ function VibracionCerroVerdeContent() {
             <input type="number" step="0.01" className={inputCls} value={lmp} onChange={(e) => setLmp(e.target.value)} />
           </Field>
         </div>
-      </Section>
 
-      <Section title="Gráfico histórico de vibración en minutos">
-        <Field label="Imagen del gráfico">
-          <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
-        </Field>
+        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Gráfico histórico de vibración en minutos</h3>
+          <Field label="Imagen del gráfico">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+          </Field>
+        </div>
       </Section>
 
       {/* Registro fotográfico dinámico — Ambiente de trabajo */}
