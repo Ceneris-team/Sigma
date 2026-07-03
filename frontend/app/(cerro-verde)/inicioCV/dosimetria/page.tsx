@@ -9,17 +9,17 @@ import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
 const inputCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-10 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3.5 h-11 text-[14px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3.5 py-2.5 text-[14px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
 const fileCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
-const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-1.5';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3.5 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3.5 file:py-2 file:text-[13px] file:font-medium file:text-[var(--lg-on-surface)]';
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-2';
 const btnSecondary =
-  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-10 text-[13px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-11 text-[14px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const btnPrimary =
-  'inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-[13px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 rounded-xl px-4 h-11 text-[14px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 // ── Catálogos fijos de la especificación ───────────────────────────────────
 
@@ -239,7 +239,7 @@ function Field({ label, required, children }: { label: ReactNode; required?: boo
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="glass-card rounded-2xl p-6 flex flex-col gap-4">
+    <section className="glass-card rounded-2xl p-8 flex flex-col gap-5 w-full">
       <div>
         <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">{title}</h2>
         {subtitle && <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">{subtitle}</p>}
@@ -668,7 +668,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (cargando) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-7xl">
         <div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
       </div>
     );
@@ -676,7 +676,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (!proyectoIdParam || !proyecto) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-7xl">
         <section className="glass-card rounded-2xl p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-[var(--lg-on-surface)]">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
@@ -690,7 +690,7 @@ function DosimetriaCerroVerdeContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-7xl flex flex-col gap-8">
       <div className="relative">
       <button
         type="button"
@@ -743,9 +743,9 @@ function DosimetriaCerroVerdeContent() {
       )}
 
       {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
-      <section className="glass-card rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section className="glass-card rounded-2xl p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
         {/* Columna 1: Datos del puesto y personal evaluado */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
             <ColaboradorBuscador
@@ -796,7 +796,7 @@ function DosimetriaCerroVerdeContent() {
         </div>
 
         {/* Columna 2: Registro fotográfico */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
           <Field label="Fotografía 1">
             <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
@@ -857,7 +857,7 @@ function DosimetriaCerroVerdeContent() {
         </div>
 
         {/* Columna 3: Equipos de protección personal auditiva */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Equipos de protección personal auditiva</h2>
           <Field label="Obs.">
             <select className={selectCls} value={obsEpp} onChange={(e) => setObsEpp(e.target.value)}>
@@ -914,7 +914,7 @@ function DosimetriaCerroVerdeContent() {
       <Section title="Información técnica" subtitle="Puede autocompletar los campos subiendo el PDF de calibración/dosímetro.">
         <div className="flex flex-col gap-3">
           <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo de medición</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
               <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
             </Field>
@@ -926,7 +926,7 @@ function DosimetriaCerroVerdeContent() {
 
         <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
           <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo de calibración</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
               <input className={inputCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }} />
             </Field>
@@ -938,7 +938,7 @@ function DosimetriaCerroVerdeContent() {
 
         <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
           <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Configuración de criterios</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
               <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
                 <option value="">Seleccione...</option>
@@ -962,14 +962,14 @@ function DosimetriaCerroVerdeContent() {
 
         <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
           <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estrategia de evaluación</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
               <input className={inputCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }} />
             </Field>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[var(--lg-overlay-border)]">
           <Field label={<>Hora de inicio<Autocompletado activo={!!autocompletado.horaInicio} /></>} required>
             <input type="time" className={inputCls} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
           </Field>
@@ -996,7 +996,7 @@ function DosimetriaCerroVerdeContent() {
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[var(--lg-overlay-border)]">
           <Field label="Subir PDF de calibración/dosímetro para autocompletar">
             <input
               type="file"
@@ -1022,11 +1022,83 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </Section>
 
+      {/* Resultados de evaluación */}
+      <Section title="Resultados de evaluación">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-5 items-end">
+              <Field label="L mín dB(A)">
+                <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
+              </Field>
+              <Field label="L máx dB(A)">
+                <input type="number" step="0.1" className={inputCls} value={valorMax} onChange={(e) => setValorMax(e.target.value)} />
+              </Field>
+              <Field label="L pico dB(C)">
+                <input type="number" step="0.1" className={inputCls} value={valorPico} onChange={(e) => setValorPico(e.target.value)} />
+              </Field>
+              <Field label="TWA dB(A)">
+                <input type="number" step="0.1" className={inputCls} value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} />
+              </Field>
+              <Field label="LpAeqT dB(A)">
+                <input type="number" step="0.1" className={inputCls} value={lpAeqT} onChange={(e) => setLpAeqT(e.target.value)} />
+              </Field>
+              <Field label="DOSIS (%)">
+                <input type="number" step="0.1" min="0" max="100" className={inputCls} value={dosisPorcentaje} onChange={(e) => setDosisPorcentaje(e.target.value)} />
+              </Field>
+              <Field label="TWA(12) dB(A)">
+                <input type="number" step="0.1" className={inputCls} value={twa12DbA} onChange={(e) => setTwa12DbA(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)] flex-1">
+              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Gráfico histórico de ruido en minutos</h3>
+              <Field label="Imagen del gráfico">
+                <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+              </Field>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Descripción de actividades y fuentes de ruido durante la medición</h3>
+            <div className="flex flex-col gap-4">
+              {tareas.map((t, idx) => (
+                <div key={idx} className="grid grid-cols-1 xl:grid-cols-[160px_1fr_1fr_1fr_auto] gap-3 items-end">
+                  <Field label="Hora">
+                    <TimeInput12h value={t.hora} onChange={(hora24) => setTareaCampo(idx, 'hora', hora24)} />
+                  </Field>
+                  <Field label="Descripción de la actividad">
+                    <input className={inputCls} value={t.descripcion} onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)} />
+                  </Field>
+                  <Field label="Ubicación">
+                    <input className={inputCls} value={t.ubicacion} onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)} />
+                  </Field>
+                  <Field label="Fuente de ruido">
+                    <input className={inputCls} value={t.fuente} onChange={(e) => setTareaCampo(idx, 'fuente', e.target.value)} />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => removeTarea(idx)}
+                    disabled={tareas.length <= 1}
+                    className="h-11 inline-flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] px-3 text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                    aria-label="Eliminar fila"
+                  >
+                    <IconTrash size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" onClick={addTarea} className={btnSecondary + ' self-start'}>
+              <IconPlus size={16} /> Añadir fila
+            </button>
+          </div>
+        </div>
+      </Section>
+
       {/* Estado del equipo */}
       <Section title="Estado del equipo (línea amarilla o pesado)">
         <div className="flex flex-col gap-4">
           {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-            <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <Field label={etiqueta}>
                 <select
                   className={selectCls}
@@ -1049,12 +1121,6 @@ function DosimetriaCerroVerdeContent() {
             </div>
           ))}
         </div>
-      </Section>
-
-      <Section title="Gráfico histórico de ruido en minutos">
-        <Field label="Imagen del gráfico">
-          <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
-        </Field>
       </Section>
 
       {/* Registro fotográfico dinámico — Ambiente de trabajo */}
@@ -1096,67 +1162,6 @@ function DosimetriaCerroVerdeContent() {
         </button>
       </Section>
 
-      {/* Resultados de evaluación */}
-      <Section title="Resultados de evaluación">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Field label="L mín dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
-          </Field>
-          <Field label="L máx dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={valorMax} onChange={(e) => setValorMax(e.target.value)} />
-          </Field>
-          <Field label="L pico dB(C)">
-            <input type="number" step="0.1" className={inputCls} value={valorPico} onChange={(e) => setValorPico(e.target.value)} />
-          </Field>
-          <Field label="TWA dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} />
-          </Field>
-          <Field label="LpAeqT dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={lpAeqT} onChange={(e) => setLpAeqT(e.target.value)} />
-          </Field>
-          <Field label="DOSIS (%)">
-            <input type="number" step="0.1" min="0" max="100" className={inputCls} value={dosisPorcentaje} onChange={(e) => setDosisPorcentaje(e.target.value)} />
-          </Field>
-          <Field label="TWA(12) dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={twa12DbA} onChange={(e) => setTwa12DbA(e.target.value)} />
-          </Field>
-        </div>
-      </Section>
-
-      {/* Descripción de actividades / fuentes de ruido */}
-      <Section title="Descripción de actividades y fuentes de ruido durante la medición">
-        <div className="flex flex-col gap-3">
-          {tareas.map((t, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[168px_1fr_1fr_1fr_auto] gap-2 items-end">
-              <Field label="Hora">
-                <TimeInput12h value={t.hora} onChange={(hora24) => setTareaCampo(idx, 'hora', hora24)} />
-              </Field>
-              <Field label="Descripción de la actividad">
-                <input className={inputCls} value={t.descripcion} onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)} />
-              </Field>
-              <Field label="Ubicación">
-                <input className={inputCls} value={t.ubicacion} onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)} />
-              </Field>
-              <Field label="Fuente de ruido">
-                <input className={inputCls} value={t.fuente} onChange={(e) => setTareaCampo(idx, 'fuente', e.target.value)} />
-              </Field>
-              <button
-                type="button"
-                onClick={() => removeTarea(idx)}
-                disabled={tareas.length <= 1}
-                className="h-10 inline-flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] px-2 text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Eliminar fila"
-              >
-                <IconTrash size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-        <button type="button" onClick={addTarea} className={btnSecondary + ' self-start'}>
-          <IconPlus size={16} /> Añadir fila
-        </button>
-      </Section>
-
       {/* Comentarios y secciones complementarias */}
       <Section title="Comentarios y observaciones">
         <Field label="Comentarios / Observaciones">
@@ -1175,7 +1180,7 @@ function DosimetriaCerroVerdeContent() {
 
       {/* Pie de formulario */}
       <Section title="Responsables">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <Field label="Responsable de la evaluación (monitorista)" required>
             <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
           </Field>
@@ -1220,7 +1225,7 @@ function DosimetriaCerroVerdeContent() {
 
 export default function DosimetriaCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-7xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
       <DosimetriaCerroVerdeContent />
     </Suspense>
   );
