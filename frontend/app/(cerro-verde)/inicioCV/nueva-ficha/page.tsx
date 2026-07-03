@@ -4,6 +4,9 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus } from '@tabler/icons-react';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '../cerro-verde-agentes';
+import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
+import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
+import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -15,7 +18,7 @@ interface ProyectoCV {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-function NuevaFichaCerroVerdeContent() {
+function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [proyectos, setProyectos] = useState<ProyectoCV[]>([]);
@@ -202,6 +205,24 @@ function NuevaFichaCerroVerdeContent() {
               )}
             </section>
           )}
+    </div>
+  );
+}
+
+function NuevaFichaCerroVerdeContent() {
+  const searchParams = useSearchParams();
+  const tab = fichasCampoTabFromSearchParams(searchParams.get('tab'));
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+      <FichasCampoTabsNav active={tab} />
+      {tab === 'firmas' ? (
+        <FirmasTabContent />
+      ) : tab === 'informes' ? (
+        <InformesTabContent />
+      ) : (
+        <FichasTabContent />
+      )}
     </div>
   );
 }
