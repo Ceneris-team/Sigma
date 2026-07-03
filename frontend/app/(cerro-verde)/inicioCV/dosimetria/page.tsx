@@ -912,65 +912,64 @@ function DosimetriaCerroVerdeContent() {
 
       {/* Información técnica */}
       <Section title="Información técnica" subtitle="Puede autocompletar los campos subiendo el PDF de calibración/dosímetro.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Subir PDF de calibración/dosímetro para autocompletar">
-            <input
-              type="file"
-              accept=".pdf"
-              className={fileCls}
-              onChange={(e) => {
-                if (e.target.files?.length) aplicarPdf();
-                e.target.value = '';
-              }}
-            />
-          </Field>
-          <Field label="Subir PDF data cortada">
-            <input
-              type="file"
-              accept=".pdf"
-              className={fileCls}
-              onChange={(e) => {
-                if (e.target.files?.length) aplicarPdf();
-                e.target.value = '';
-              }}
-            />
-          </Field>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo de medición</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
+              <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
+            </Field>
+            <Field label={<>Número de serie (dosímetro)<Autocompletado activo={!!autocompletado.numeroSerieDosimetro} /></>}>
+              <input className={inputCls} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
+            </Field>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
-            <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
-          </Field>
-          <Field label={<>Número de serie (dosímetro)<Autocompletado activo={!!autocompletado.numeroSerieDosimetro} /></>}>
-            <input className={inputCls} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
-          </Field>
-          <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
-            <input className={inputCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }} />
-          </Field>
-          <Field label={<>Número de serie (calibrador)<Autocompletado activo={!!autocompletado.numeroSerieCalibrador} /></>}>
-            <input className={inputCls} value={numeroSerieCalibrador} onChange={(e) => { setNumeroSerieCalibrador(e.target.value); marcarManual('numeroSerieCalibrador'); }} />
-          </Field>
-          <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
-            <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
-              <option value="">Seleccione...</option>
-              <option value="SLOW">SLOW</option>
-              <option value="FAST">FAST</option>
-            </select>
-          </Field>
-          <Field label={<>Tasa de cambio<Autocompletado activo={!!autocompletado.tasaCambio} /></>} required>
-            <input className={inputCls} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
-          </Field>
-          <Field label={<>Ponderación<Autocompletado activo={!!autocompletado.ponderacion} /></>} required>
-            <select className={selectCls} value={ponderacion} onChange={(e) => { setPonderacion(e.target.value); marcarManual('ponderacion'); }}>
-              <option value="">Seleccione...</option>
-              <option value="A">A</option>
-              <option value="C">C</option>
-              <option value="Z">Z</option>
-            </select>
-          </Field>
-          <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
-            <input className={inputCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }} />
-          </Field>
+        <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo de calibración</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
+              <input className={inputCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }} />
+            </Field>
+            <Field label={<>Número de serie (calibrador)<Autocompletado activo={!!autocompletado.numeroSerieCalibrador} /></>}>
+              <input className={inputCls} value={numeroSerieCalibrador} onChange={(e) => { setNumeroSerieCalibrador(e.target.value); marcarManual('numeroSerieCalibrador'); }} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Configuración de criterios</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
+              <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
+                <option value="">Seleccione...</option>
+                <option value="SLOW">SLOW</option>
+                <option value="FAST">FAST</option>
+              </select>
+            </Field>
+            <Field label={<>Tasa de cambio<Autocompletado activo={!!autocompletado.tasaCambio} /></>} required>
+              <input className={inputCls} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
+            </Field>
+            <Field label={<>Ponderación<Autocompletado activo={!!autocompletado.ponderacion} /></>} required>
+              <select className={selectCls} value={ponderacion} onChange={(e) => { setPonderacion(e.target.value); marcarManual('ponderacion'); }}>
+                <option value="">Seleccione...</option>
+                <option value="A">A</option>
+                <option value="C">C</option>
+                <option value="Z">Z</option>
+              </select>
+            </Field>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estrategia de evaluación</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
+              <input className={inputCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
           <Field label={<>Hora de inicio<Autocompletado activo={!!autocompletado.horaInicio} /></>} required>
             <input type="time" className={inputCls} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
           </Field>
@@ -994,6 +993,31 @@ function DosimetriaCerroVerdeContent() {
           </Field>
           <Field label={<>Límite máximo permisible dB(A)<Autocompletado activo={!!autocompletado.lmp} /></>} required>
             <input type="number" step="0.1" className={inputCls} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <Field label="Subir PDF de calibración/dosímetro para autocompletar">
+            <input
+              type="file"
+              accept=".pdf"
+              className={fileCls}
+              onChange={(e) => {
+                if (e.target.files?.length) aplicarPdf();
+                e.target.value = '';
+              }}
+            />
+          </Field>
+          <Field label="Subir PDF data cortada">
+            <input
+              type="file"
+              accept=".pdf"
+              className={fileCls}
+              onChange={(e) => {
+                if (e.target.files?.length) aplicarPdf();
+                e.target.value = '';
+              }}
+            />
           </Field>
         </div>
       </Section>
