@@ -10,6 +10,8 @@ import {
   IconUsers,
   IconLogout,
   IconChevronLeft,
+  IconSignature,
+  IconReportAnalytics,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
@@ -27,6 +29,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
   { label: 'Fichas de campo', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
+  { label: 'Firmas', href: '/inicioCV/firmas', icon: <IconSignature size={18} /> },
+  { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} /> },
 ];
 
 export function CerroVerdeSidebar() {
