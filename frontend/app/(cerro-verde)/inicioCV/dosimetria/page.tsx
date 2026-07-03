@@ -1306,12 +1306,12 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </Section>
 
-      {/* Registro fotográfico dinámico — Ambiente de trabajo */}
+      {/* Registro fotográfico — Ambiente de trabajo + Responsables */}
       <Section
         title="Registro fotográfico - Ambiente de trabajo"
         subtitle={`Cantidad de imágenes en registro: ${cantidadImagenes}`}
       >
-        <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
           {photoFields.map((f, idx) => (
             <div key={f.id} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -1343,22 +1343,22 @@ function DosimetriaCerroVerdeContent() {
         <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
           <IconPlus size={16} /> Añadir más campos
         </button>
-      </Section>
 
-      {/* Pie de formulario */}
-      <Section title="Responsables">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <Field label="Responsable de la evaluación (monitorista)" required>
-            <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
-          </Field>
-          <Field label="Supervisor responsable" required>
-            <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {SUPERVISORES_RESPONSABLES.map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
-          </Field>
+        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {SUPERVISORES_RESPONSABLES.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
         </div>
       </Section>
 
