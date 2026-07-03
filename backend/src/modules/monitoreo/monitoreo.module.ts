@@ -10,6 +10,7 @@ import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
 import { MonitoreoVibracionCvService } from './monitoreo-vibracion-cv.service';
+import { MonitoreoPolvoService } from './monitoreo-polvo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
@@ -37,6 +38,7 @@ import { CodigosFichaService } from './codigos-ficha.service';
     MonitoreoVibracionManoBrazoService,
     MonitoreoVibracionCuerpoCompletoService,
     MonitoreoVibracionCvService,
+    MonitoreoPolvoService,
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
@@ -56,6 +58,7 @@ import { CodigosFichaService } from './codigos-ficha.service';
     MonitoreoVibracionManoBrazoService,
     MonitoreoVibracionCuerpoCompletoService,
     MonitoreoVibracionCvService,
+    MonitoreoPolvoService,
     MonitoreoGasesService,
     MonitoreoBiologicosService,
     MonitoreoEstresTermicoCalorService,
