@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus } from '@tabler/icons-react';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '../cerro-verde-agentes';
+import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
+import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
+import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -14,10 +18,12 @@ interface ProyectoCV {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-export default function NuevaFichaCerroVerdePage() {
+function FichasTabContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [proyectos, setProyectos] = useState<ProyectoCV[]>([]);
   const [cargandoProyectos, setCargandoProyectos] = useState(true);
-  const [proyectoId, setProyectoId] = useState('');
+  const [proyectoId, setProyectoId] = useState(() => searchParams.get('proyectoId') ?? '');
   const [agenteId, setAgenteId] = useState('');
 
   useEffect(() => {
@@ -163,28 +169,68 @@ export default function NuevaFichaCerroVerdePage() {
 
           {/* Estado de selección — el formulario por agente llega luego */}
           {agenteSeleccionado && (
-            <section className="glass-card rounded-2xl p-6 flex items-start gap-4">
-              <span
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                style={{
-                  backgroundColor: `${agenteSeleccionado.color}22`,
-                  color: agenteSeleccionado.color,
-                  border: `1px solid ${agenteSeleccionado.color}55`,
-                }}
-              >
-                <span className="material-symbols-outlined">{agenteSeleccionado.icono}</span>
-              </span>
-              <div>
-                <p className="text-sm font-medium text-[var(--lg-on-surface)]">
-                  Ficha de {agenteSeleccionado.nombre}
-                </p>
-                <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
-                  El formulario de campo de este agente está en construcción. Se habilitará
-                  próximamente, iterando agente por agente.
-                </p>
+            <section className="glass-card rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap">
+              <div className="flex items-start gap-4">
+                <span
+                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${agenteSeleccionado.color}22`,
+                    color: agenteSeleccionado.color,
+                    border: `1px solid ${agenteSeleccionado.color}55`,
+                  }}
+                >
+                  <span className="material-symbols-outlined">{agenteSeleccionado.icono}</span>
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-[var(--lg-on-surface)]">
+                    Ficha de {agenteSeleccionado.nombre}
+                  </p>
+                  <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
+                    {agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo'
+                      ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
+                      : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
+                  </p>
+                </div>
               </div>
+              {(agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo') && (
+                <button
+                  type="button"
+                  disabled={!proyectoId}
+                  onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
+                  className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ background: CV_ACCENT }}
+                >
+                  Continuar
+                </button>
+              )}
             </section>
           )}
     </div>
+  );
+}
+
+function NuevaFichaCerroVerdeContent() {
+  const searchParams = useSearchParams();
+  const tab = fichasCampoTabFromSearchParams(searchParams.get('tab'));
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+      <FichasCampoTabsNav active={tab} />
+      {tab === 'firmas' ? (
+        <FirmasTabContent />
+      ) : tab === 'informes' ? (
+        <InformesTabContent />
+      ) : (
+        <FichasTabContent />
+      )}
+    </div>
+  );
+}
+
+export default function NuevaFichaCerroVerdePage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+      <NuevaFichaCerroVerdeContent />
+    </Suspense>
   );
 }

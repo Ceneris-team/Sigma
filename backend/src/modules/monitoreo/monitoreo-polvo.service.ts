@@ -1,0 +1,204 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as schema from '../../db/schema';
+import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import { agentesMonitoreo } from '../../db/schema/proyectos';
+import { DB } from '../../db/tokens';
+import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
+import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { CodigosFichaService } from './codigos-ficha.service';
+
+/** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
+ * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
+ * sin exigir un equipo registrado por FK — la bomba/calibrador se declaran
+ * como texto libre dentro de datosAgente. */
+@Injectable()
+export class MonitoreoPolvoService {
+  constructor(
+    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly cadenasService: CadenasCustodiaService,
+    private readonly codigosFichaService: CodigosFichaService,
+  ) {}
+
+  private async obtenerNombreAgente(agenteId: string): Promise<string> {
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+    if (!agente) throw new NotFoundException('Agente de higiene no encontrado');
+    return agente.nombre;
+  }
+
+  async generarCodigoCadena(
+    proyectoId: string,
+    agenteId: string,
+  ): Promise<{ codigoCadena: string }> {
+    const nombreAgente = await this.obtenerNombreAgente(agenteId);
+    const codigoCadena = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      nombreAgente,
+    );
+    return { codigoCadena };
+  }
+
+  private validarHoras(horaInicio: string, horaFin: string) {
+    if (horaFin <= horaInicio) {
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
+    }
+  }
+
+  private validarGenerar(dto: GuardarFichaPolvoDto) {
+    this.validarHoras(dto.horaInicio, dto.horaFin);
+    if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
+      throw new BadRequestException(
+        'DNI y nombre del colaborador son obligatorios para generar la cadena.',
+      );
+    }
+    if (dto.valorTwa == null && dto.valorMax == null) {
+      throw new BadRequestException(
+        'Ingrese al menos un valor de concentración (TWA o máx.) para generar el reporte.',
+      );
+    }
+  }
+
+  async guardar(dto: GuardarFichaPolvoDto, usuarioId?: string | null) {
+    await validarTrabajadorEvaluadoSiPresente(this.db, {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId,
+      dniEvaluado: dto.dniEvaluado,
+      fechaCampo: dto.fechaCampo,
+    });
+
+    const estricto = dto.accion === 'generar';
+    if (estricto) this.validarGenerar(dto);
+    else if (dto.horaInicio && dto.horaFin) {
+      this.validarHoras(dto.horaInicio, dto.horaFin);
+    }
+
+    const codigoCadena =
+      dto.codigoCadena?.trim() ||
+      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
+        .codigoCadena;
+
+    const datosAgente = { ...dto.datosAgente };
+
+    const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['leo'];
+    const limiteNum =
+      dto.limitePermisible ??
+      (typeof lmpFromDatos === 'number'
+        ? lmpFromDatos
+        : typeof lmpFromDatos === 'string'
+          ? Number(lmpFromDatos)
+          : undefined);
+
+    let superaLimite = dto.superaLimite ?? false;
+    const valorRef = dto.valorTwa ?? dto.valorMax;
+    if (
+      limiteNum != null &&
+      !Number.isNaN(limiteNum) &&
+      valorRef != null &&
+      valorRef > limiteNum
+    ) {
+      superaLimite = true;
+    }
+
+    const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
+    const valores = {
+      proyectoId: dto.proyectoId,
+      personalId: dto.personalId ?? null,
+      vinculacionTipo: 'trabajador' as const,
+      datosAgente,
+      equipoId: null,
+      agenteId: dto.agenteId,
+      fechaCampo: dto.fechaCampo,
+      horaInicio: dto.horaInicio,
+      horaFin: dto.horaFin,
+      dniEvaluado: dto.dniEvaluado ?? null,
+      nombreEvaluado: (dto.nombreEvaluado ?? '').trim() || null,
+      puestoEvaluado: dto.puestoEvaluado ?? null,
+      areaEvaluado: dto.areaEvaluado ?? null,
+      valorMin: dto.valorMin?.toString() ?? null,
+      valorMax: dto.valorMax?.toString() ?? null,
+      valorPico: dto.valorPico?.toString() ?? null,
+      valorTwa: dto.valorTwa?.toString() ?? null,
+      unidad: 'mg/m3',
+      limitePermisible:
+        limiteNum != null && !Number.isNaN(limiteNum)
+          ? String(limiteNum)
+          : null,
+      superaLimite,
+      notasCampo: dto.notasCampo ?? null,
+      codigoCadena,
+      estado,
+      updatedAt: new Date().toISOString(),
+    };
+
+    let fichaId = dto.fichaId;
+    let cadenaCustodiaIdExistente: string | null = null;
+    if (fichaId) {
+      const [existente] = await this.db
+        .select({
+          id: fichasMonitoreo.id,
+          cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+        })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .limit(1);
+      if (!existente) throw new NotFoundException('Ficha no encontrada');
+      cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
+      await this.db
+        .update(fichasMonitoreo)
+        .set(valores)
+        .where(eq(fichasMonitoreo.id, fichaId));
+    } else {
+      const [nueva] = await this.db
+        .insert(fichasMonitoreo)
+        .values({
+          ...valores,
+          creadoPor: usuarioId ?? null,
+          pendienteOffline: false,
+        })
+        .returning({ id: fichasMonitoreo.id });
+      fichaId = nueva.id;
+    }
+
+    let cadena: Awaited<
+      ReturnType<CadenasCustodiaService['generarDesdeFicha']>
+    > | null = null;
+    if (fichaId && cadenaCustodiaIdExistente) {
+      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+    } else if (estricto && fichaId) {
+      cadena = await this.cadenasService.generarDesdeFicha(
+        fichaId,
+        usuarioId ?? '',
+      );
+      await this.db
+        .update(fichasMonitoreo)
+        .set({
+          cadenaCustodiaId: cadena.id,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(fichasMonitoreo.id, fichaId));
+    }
+
+    return {
+      fichaId,
+      codigoCadena,
+      estado,
+      cadena,
+      siguientePaso: estricto ? 'firmas' : 'borrador',
+    };
+  }
+}

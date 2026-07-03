@@ -264,7 +264,8 @@ export class MonitoreoDosimetriaService {
 
   private validarGenerar(dto: GuardarFichaDosimetriaDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
-    if (!dto.equipoId) {
+    const d0 = dto.datosAgente ?? {};
+    if (!dto.equipoId && !d0['numeroSerieDosimetro']) {
       throw new BadRequestException(
         'Debe registrar el dosímetro para generar la cadena.',
       );
@@ -378,7 +379,7 @@ export class MonitoreoDosimetriaService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
-      equipoId: dto.equipoId,
+      equipoId: dto.equipoId ?? null,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,
       horaInicio: dto.horaInicio,

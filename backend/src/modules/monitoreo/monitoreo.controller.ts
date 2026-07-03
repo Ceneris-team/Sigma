@@ -28,6 +28,8 @@ import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
 import { MonitoreoVibracionCuerpoCompletoService } from './monitoreo-vibracion-cuerpo-completo.service';
+import { MonitoreoVibracionCvService } from './monitoreo-vibracion-cv.service';
+import { MonitoreoPolvoService } from './monitoreo-polvo.service';
 import { MonitoreoGasesService } from './monitoreo-gases.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoEstresTermicoCalorService } from './monitoreo-estres-termico-calor.service';
@@ -50,6 +52,8 @@ import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibr
 import { GuardarFichaSiliceDto } from './dto/guardar-ficha-silice.dto';
 import { GuardarFichaSonometriaDto } from './dto/guardar-ficha-sonometria.dto';
 import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion-mano-brazo.dto';
+import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
+import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
@@ -72,6 +76,8 @@ export class MonitoreoController {
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
     private readonly vibracionCuerpoCompletoService: MonitoreoVibracionCuerpoCompletoService,
+    private readonly vibracionCvService: MonitoreoVibracionCvService,
+    private readonly polvoService: MonitoreoPolvoService,
     private readonly gasesService: MonitoreoGasesService,
     private readonly biologicosService: MonitoreoBiologicosService,
     private readonly estresTermicoCalorService: MonitoreoEstresTermicoCalorService,
@@ -482,6 +488,25 @@ export class MonitoreoController {
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.vibracionCuerpoCompletoService.guardar(dto, usuarioId);
+  }
+
+  /** Ficha de Vibración para Cerro Verde (borrador/generar, sin equipo por FK). */
+  @Post('fichas/vibracion-cv')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaVibracionCv(
+    @Body() dto: GuardarFichaVibracionCvDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.vibracionCvService.guardar(dto, usuarioId);
+  }
+
+  /** Ficha de Polvo Respirable y Sílice para Cerro Verde (borrador/generar, sin equipo por FK). */
+  @Post('fichas/polvo')
+  @HttpCode(HttpStatus.CREATED)
+  guardarFichaPolvo(@Body() dto: GuardarFichaPolvoDto, @Request() req: any) {
+    const usuarioId = req.user?.sub ?? null;
+    return this.polvoService.guardar(dto, usuarioId);
   }
 
   /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */

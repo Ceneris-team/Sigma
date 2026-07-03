@@ -12,9 +12,12 @@ import { GuardarHabilitacionDto } from './dto/guardar-habilitacion.dto';
 import { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Public } from '../auth/decorators/public.decorator';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
+import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
+import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
 
 /**
  * Routes:
@@ -117,6 +120,45 @@ export class PersonalController {
       throw new BadRequestException('No se recibió ningún archivo.');
     }
     return this.personalService.importarDesdeExcel(archivo.buffer);
+  }
+
+  // ── Personal simplificado — Cerro Verde (DNI, puesto, área) ─────────────────
+
+  /** GET /personal/cerro-verde — listado con su proyecto de Cerro Verde asignado */
+  @Public()
+  @Get('personal/cerro-verde')
+  listarPersonalCerroVerde() {
+    return this.personalService.listarCerroVerde();
+  }
+
+  /** POST /personal/cerro-verde — crea (o reutiliza por DNI) y asigna opcionalmente a un proyecto */
+  @Public()
+  @Post('personal/cerro-verde')
+  @HttpCode(HttpStatus.CREATED)
+  crearPersonalCerroVerde(@Body() dto: CrearPersonalCerroVerdeDto) {
+    return this.personalService.crearParaCerroVerde(dto);
+  }
+
+  /** POST /personal/cerro-verde/:id/asignar — asigna un trabajador existente a un proyecto */
+  @Public()
+  @Post('personal/cerro-verde/:id/asignar')
+  @HttpCode(HttpStatus.OK)
+  asignarPersonalCerroVerde(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AsignarPersonalCerroVerdeDto,
+  ) {
+    return this.personalService.asignarACerroVerde(id, dto.proyectoId);
+  }
+
+  /** DELETE /personal/cerro-verde/:id/asignar/:proyectoId — desasigna del proyecto */
+  @Public()
+  @Delete('personal/cerro-verde/:id/asignar/:proyectoId')
+  @HttpCode(HttpStatus.OK)
+  desasignarPersonalCerroVerde(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
+  ) {
+    return this.personalService.desasignarDeCerroVerde(id, proyectoId);
   }
 
   // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
