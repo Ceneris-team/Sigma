@@ -81,6 +81,16 @@ function numOrUndef(v: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
+/** Simula la extracción de datos de un PDF de medición de vibración. */
+function mockExtractPdfDataVibracion() {
+  return {
+    vibrometroModelo: 'SV 106',
+    numeroSerie: 'SN-2026-014',
+    horaInicio: '08:00',
+    horaFin: '16:00',
+  };
+}
+
 function Field({
   label,
   required,
@@ -282,9 +292,21 @@ function VibracionCerroVerdeContent() {
   const [tiempoMantenimiento, setTiempoMantenimiento] = useState('');
   const [tiempoUsoDia, setTiempoUsoDia] = useState('');
   const [sistemaAmortiguacion, setSistemaAmortiguacion] = useState('');
+  const [sistemaAmortiguacionBueno, setSistemaAmortiguacionBueno] = useState(false);
+  const [sistemaAmortiguacionDeficiente, setSistemaAmortiguacionDeficiente] = useState(false);
   const [estadoAsiento, setEstadoAsiento] = useState('');
+  const [estadoAsientoBueno, setEstadoAsientoBueno] = useState(false);
+  const [estadoAsientoDeficiente, setEstadoAsientoDeficiente] = useState(false);
   const [otros, setOtros] = useState('');
   const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
+
+  const aplicarPdfVibracion = useCallback(() => {
+    const d = mockExtractPdfDataVibracion();
+    setVibrometroModelo(d.vibrometroModelo);
+    setNumeroSerie(d.numeroSerie);
+    setHoraInicio(d.horaInicio);
+    setHoraFin(d.horaFin);
+  }, []);
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -425,7 +447,11 @@ function VibracionCerroVerdeContent() {
         tiempoMantenimiento,
         tiempoUsoDia,
         sistemaAmortiguacion,
+        sistemaAmortiguacionBueno,
+        sistemaAmortiguacionDeficiente,
         estadoAsiento,
+        estadoAsientoBueno,
+        estadoAsientoDeficiente,
         otros,
         estadoViasSuperficie,
         aeq8: { ejeX: numOrUndef(aeq8EjeX), ejeY: numOrUndef(aeq8EjeY), ejeZ: numOrUndef(aeq8EjeZ) },
@@ -757,7 +783,7 @@ function VibracionCerroVerdeContent() {
           </table>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Field label="Guante antivibración">
             <input className={inputCls} placeholder="N/A" value={guanteAntivibracion} onChange={(e) => setGuanteAntivibracion(e.target.value)} />
           </Field>
@@ -767,40 +793,109 @@ function VibracionCerroVerdeContent() {
           <Field label="Uso">
             <input className={inputCls} placeholder="N/A" value={guanteUso} onChange={(e) => setGuanteUso(e.target.value)} />
           </Field>
-          <Field label="Marca/Modelo">
-            <input className={inputCls} value={marcaModelo} onChange={(e) => setMarcaModelo(e.target.value)} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-[var(--lg-overlay-border)]">
+          {/* Columna izquierda: Equipo / herramienta */}
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo / herramienta</h3>
+            <Field label="Marca/Modelo">
+              <input className={inputCls} value={marcaModelo} onChange={(e) => setMarcaModelo(e.target.value)} />
+            </Field>
+            <Field label="Fecha de funcionamiento">
+              <input className={inputCls} placeholder="N/A" value={fechaFuncionamiento} onChange={(e) => setFechaFuncionamiento(e.target.value)} />
+            </Field>
+            <Field label="Tiempo de mantenimiento">
+              <input className={inputCls} placeholder="250 horas" value={tiempoMantenimiento} onChange={(e) => setTiempoMantenimiento(e.target.value)} />
+            </Field>
+            <Field label="Tiempo de uso al día (hrs., min.)">
+              <input className={inputCls} value={tiempoUsoDia} onChange={(e) => setTiempoUsoDia(e.target.value)} />
+            </Field>
+          </div>
+
+          {/* Columna derecha: estado de equipo */}
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">&nbsp;</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
+              <Field label="Sistema de amortiguación">
+                <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={sistemaAmortiguacionBueno}
+                  onChange={(e) => setSistemaAmortiguacionBueno(e.target.checked)}
+                />
+                Bueno
+              </label>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={sistemaAmortiguacionDeficiente}
+                  onChange={(e) => setSistemaAmortiguacionDeficiente(e.target.checked)}
+                />
+                Deficiente
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
+              <Field label="Estado del asiento (características físicas)">
+                <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {ESTADO_ASIENTO_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={estadoAsientoBueno}
+                  onChange={(e) => setEstadoAsientoBueno(e.target.checked)}
+                />
+                Bueno
+              </label>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={estadoAsientoDeficiente}
+                  onChange={(e) => setEstadoAsientoDeficiente(e.target.checked)}
+                />
+                Deficiente
+              </label>
+            </div>
+
+            <Field label="Otros">
+              <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
+            </Field>
+            <Field label="Estado de vías y superficie de trabajo">
+              <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <Field label="Subir PDF de medición para autocompletar">
+            <input
+              type="file"
+              accept=".pdf"
+              className={fileCls}
+              onChange={(e) => {
+                if (e.target.files?.length) aplicarPdfVibracion();
+                e.target.value = '';
+              }}
+            />
           </Field>
-          <Field label="Fecha de funcionamiento">
-            <input className={inputCls} placeholder="N/A" value={fechaFuncionamiento} onChange={(e) => setFechaFuncionamiento(e.target.value)} />
-          </Field>
-          <Field label="Tiempo de mantenimiento">
-            <input className={inputCls} placeholder="250 horas" value={tiempoMantenimiento} onChange={(e) => setTiempoMantenimiento(e.target.value)} />
-          </Field>
-          <Field label="Tiempo de uso al día (hrs., min.)">
-            <input className={inputCls} value={tiempoUsoDia} onChange={(e) => setTiempoUsoDia(e.target.value)} />
-          </Field>
-          <Field label="Sistema de amortiguación">
-            <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Estado del asiento (características físicas)">
-            <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {ESTADO_ASIENTO_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Otros">
-            <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
-          </Field>
-          <Field label="Estado de vías y superficie de trabajo">
-            <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
-          </Field>
+          <div className="flex items-end">
+            <button type="button" onClick={volver} className={btnSecondary}>
+              Cancelar
+            </button>
+          </div>
         </div>
       </Section>
 
