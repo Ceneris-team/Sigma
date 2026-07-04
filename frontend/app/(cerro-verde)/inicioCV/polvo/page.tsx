@@ -491,7 +491,7 @@ function PolvoCerroVerdeContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-[1600px] flex flex-col gap-6">
       <div className="relative">
         <button
           type="button"
@@ -545,9 +545,11 @@ function PolvoCerroVerdeContent() {
         </div>
       )}
 
-      {/* Tipo de monitoreo y código */}
-      <Section title="Tipo de monitoreo y código">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Tipo de monitoreo y código + Datos del puesto y personal evaluado + Registro
+          fotográfico + Condiciones ambientales/Protector respiratorio (bloque único, 3 columnas) */}
+      <section className="glass-card rounded-2xl p-8 flex flex-col gap-8 w-full">
+        {/* Fila superior: Tipo de monitoreo y código */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-8 border-b border-[var(--lg-overlay-border)]">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
@@ -564,113 +566,112 @@ function PolvoCerroVerdeContent() {
             <input className={inputCls} value={codigoPolvo} onChange={(e) => setCodigoPolvo(e.target.value)} />
           </Field>
         </div>
-      </Section>
 
-      {/* Datos del puesto y personal evaluado */}
-      <Section title="Datos del puesto y personal evaluado">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
-          </Field>
-          <Field label="Supervisor">
-            <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
-          </Field>
-          <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
-          </Field>
-          <Field label="Número equipo">
-            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-          </Field>
-          <Field label="SEG">
-            <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
-          </Field>
-          <Field label="DNI del colaborador">
-            <input className={inputCls} value={dniColaborador} onChange={(e) => setDniColaborador(e.target.value)} maxLength={8} />
-          </Field>
-          <Field label="Nombre del colaborador" required>
-            <input className={inputCls} value={nombreColaborador} onChange={(e) => setNombreColaborador(e.target.value)} />
-          </Field>
-          <Field label="Fecha de monitoreo" required>
-            <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
-          </Field>
-          <Field label="Jornada laboral">
-            <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {JORNADA_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Régimen">
-            <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {REGIMEN_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
-      </Section>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Columna 1: Datos del puesto y personal evaluado */}
+          <div className="flex flex-col gap-5">
+            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
+            <Field label="Superintendencia">
+              <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            </Field>
+            <Field label="Supervisor">
+              <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+            </Field>
+            <Field label="Puesto de trabajo (Posición SAP)">
+              <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
+            </Field>
+            <Field label="Número equipo">
+              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+            </Field>
+            <Field label="SEG">
+              <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+            </Field>
+            <Field label="DNI del colaborador">
+              <input className={inputCls} value={dniColaborador} onChange={(e) => setDniColaborador(e.target.value)} maxLength={8} />
+            </Field>
+            <Field label="Nombre del colaborador" required>
+              <input className={inputCls} value={nombreColaborador} onChange={(e) => setNombreColaborador(e.target.value)} />
+            </Field>
+            <Field label="Fecha de monitoreo" required>
+              <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
+            </Field>
+            <Field label="Jornada laboral">
+              <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {JORNADA_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Régimen">
+              <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {REGIMEN_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
 
-      {/* Registro fotográfico estático */}
-      <Section title="Registro fotográfico">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Fotografía 1">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
-          </Field>
-          <Field label="Fotografía 2">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
-          </Field>
-        </div>
-      </Section>
+          {/* Columna 2: Registro fotográfico */}
+          <div className="flex flex-col gap-5">
+            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
+            <Field label="Fotografía 1">
+              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            </Field>
+            <Field label="Fotografía 2">
+              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            </Field>
+          </div>
 
-      {/* Condiciones ambientales */}
-      <Section title="Condiciones ambientales">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Field label="Temperatura">
-            <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
-          </Field>
-          <Field label="Presión">
-            <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
-          </Field>
-          <Field label="Humedad">
-            <input type="number" step="0.1" className={inputCls} value={humedad} onChange={(e) => setHumedad(e.target.value)} />
-          </Field>
-          <Field label="Clima">
-            <input className={inputCls} value={clima} onChange={(e) => setClima(e.target.value)} />
-          </Field>
-        </div>
-      </Section>
+          {/* Columna 3: Condiciones ambientales + Descripción de uso del protector respiratorio */}
+          <div className="flex flex-col gap-5">
+            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Condiciones ambientales</h2>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Temperatura">
+                <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
+              </Field>
+              <Field label="Presión">
+                <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
+              </Field>
+              <Field label="Humedad">
+                <input type="number" step="0.1" className={inputCls} value={humedad} onChange={(e) => setHumedad(e.target.value)} />
+              </Field>
+              <Field label="Clima">
+                <input className={inputCls} value={clima} onChange={(e) => setClima(e.target.value)} />
+              </Field>
+            </div>
 
-      {/* Descripción de uso del protector respiratorio */}
-      <Section title="Descripción de uso del protector respiratorio">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label="Tipo">
-            <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {TIPO_PROTECTOR_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Marca y modelo">
-            <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {MARCA_MODELO_PROTECTOR_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Filtros usados">
-            <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {FILTROS_USADOS_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
+            <div className="flex flex-col gap-4 pt-5 border-t border-[var(--lg-overlay-border)]">
+              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Descripción de uso del protector respiratorio</h3>
+              <Field label="Tipo">
+                <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {TIPO_PROTECTOR_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Marca y modelo">
+                <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {MARCA_MODELO_PROTECTOR_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Filtros usados">
+                <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {FILTROS_USADOS_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
         </div>
-      </Section>
+      </section>
 
       {/* Información técnica */}
       <Section title="Información técnica">
