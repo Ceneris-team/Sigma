@@ -51,6 +51,7 @@ const CALIBRADOR_OPTS = [
   'SKC / Chek-mate / 22553582',
   'Mesa Labs / Defender 520-M / 164815',
   'SKC / Check-mate / 16537682',
+  'SKC / Chek-mate / 22553582 con rotám.',
   'SKC / Check-mate / 16537682 con rotám.',
 ];
 const CICLON_OPTS = ['Ciclón de aluminio', 'No aplica'];
