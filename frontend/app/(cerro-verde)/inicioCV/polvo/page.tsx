@@ -163,12 +163,15 @@ function numOrUndef(v: string): number | undefined {
 
 function Field({ label, required, children }: { label: ReactNode; required?: boolean; children: ReactNode }) {
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <label className={labelCls}>
         {label}
         {required && <span className="text-red-400"> *</span>}
       </label>
-      {children}
+      {/* mt-auto empuja el input/select/textarea al fondo del bloque, para que
+          los campos de una misma fila queden alineados aunque su label
+          ocupe 1 o 2 líneas de texto. */}
+      <div className="mt-auto">{children}</div>
     </div>
   );
 }
@@ -673,61 +676,105 @@ function PolvoCerroVerdeContent() {
         </div>
       </section>
 
-      {/* Información técnica */}
-      <Section title="Información técnica">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Bomba usada (modelo)">
-            <input className={inputCls} placeholder="XR 5000" value={bombaModelo} onChange={(e) => setBombaModelo(e.target.value)} />
+      {/* Información técnica (bloque único, 3 columnas: datos técnicos / tasa de flujo
+          precal.+postcal. / tasa de flujo independiente) */}
+      <section className="glass-card rounded-2xl p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+        {/* Columna izquierda: datos técnicos del equipo y estrategia de evaluación */}
+        <div className="flex flex-col gap-5">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Información técnica</h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Bomba usada (modelo)">
+              <input className={inputCls} placeholder="XR 5000" value={bombaModelo} onChange={(e) => setBombaModelo(e.target.value)} />
+            </Field>
+            <Field label="Número de serie">
+              <input className={inputCls} value={numeroSerieBomba} onChange={(e) => setNumeroSerieBomba(e.target.value)} />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Modelo y número de serie del calibrador">
+              <select className={selectCls} value={calibrador} onChange={(e) => setCalibrador(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {CALIBRADOR_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Ciclón">
+              <select className={selectCls} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {CICLON_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <Field label="Metodología de muestreo">
+            <textarea
+              className={textareaCls}
+              rows={2}
+              placeholder="NIOSH 0600 P.R. / NIOSH 7500 SILICA"
+              value={metodologiaMuestreo}
+              onChange={(e) => setMetodologiaMuestreo(e.target.value)}
+            />
           </Field>
-          <Field label="Número de serie">
-            <input className={inputCls} value={numeroSerieBomba} onChange={(e) => setNumeroSerieBomba(e.target.value)} />
+          <Field label="Medio de muestreo">
+            <textarea
+              className={textareaCls}
+              rows={2}
+              placeholder="Cassette PVC - 37 mm - pre weight"
+              value={medioMuestreo}
+              onChange={(e) => setMedioMuestreo(e.target.value)}
+            />
           </Field>
-          <Field label="Modelo y número de serie del calibrador">
-            <select className={selectCls} value={calibrador} onChange={(e) => setCalibrador(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {CALIBRADOR_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Ciclón">
-            <select className={selectCls} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {CICLON_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
+
           <Field label="Flujo de evaluación (L/min)">
             <input type="number" step="0.01" className={inputCls} placeholder="2.5" value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} />
           </Field>
-          <Field label="Tasa de flujo (columna 2) (L/min)">
-            <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={tasaFlujoCol2} onChange={(e) => setTasaFlujoCol2(e.target.value)} />
+
+          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estrategia de evaluación</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Periodo de evaluación">
+                <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {PERIODO_EVALUACION_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Estatus de la operación">
+                <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {ESTATUS_OPERACION_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Estrategia de muestreo">
+                <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
+
+          <Field label="* L.E.O. (mg/m3)">
+            <textarea className={textareaCls} rows={2} value={leo} onChange={(e) => setLeo(e.target.value)} />
           </Field>
         </div>
 
-        <Field label="Metodología de muestreo">
-          <textarea
-            className={textareaCls}
-            rows={2}
-            placeholder="NIOSH 0600 P.R. / NIOSH 7500 SILICA"
-            value={metodologiaMuestreo}
-            onChange={(e) => setMetodologiaMuestreo(e.target.value)}
-          />
-        </Field>
-        <Field label="Medio de muestreo">
-          <textarea
-            className={textareaCls}
-            rows={2}
-            placeholder="Cassette PVC - 37 mm - pre weight"
-            value={medioMuestreo}
-            onChange={(e) => setMedioMuestreo(e.target.value)}
-          />
-        </Field>
+        {/* Columna centro: Tasa de flujo (L/min) — Precalibración + Postcalibración */}
+        <div className="flex flex-col gap-5">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min)</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min) — Precalibración</h3>
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Precalibración</h3>
             <Field label="Precalibración">
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
             </Field>
@@ -735,8 +782,9 @@ function PolvoCerroVerdeContent() {
               <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
-          <div className="flex flex-col gap-3">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min) — Postcalibración</h3>
+
+          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Postcalibración</h3>
             <Field label="Postcalibración">
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
             </Field>
@@ -746,37 +794,14 @@ function PolvoCerroVerdeContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label="Periodo de evaluación">
-            <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {PERIODO_EVALUACION_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Estatus de la operación">
-            <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {ESTATUS_OPERACION_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Estrategia de muestreo">
-            <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+        {/* Columna derecha: Tasa de flujo (L/min) independiente, sin foto asociada */}
+        <div className="flex flex-col gap-5">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min)</h2>
+          <Field label="Tasa de flujo (L/min)">
+            <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={tasaFlujoCol2} onChange={(e) => setTasaFlujoCol2(e.target.value)} />
           </Field>
         </div>
-
-        <Field label="* L.E.O. (mg/m3)">
-          <textarea className={textareaCls} rows={2} value={leo} onChange={(e) => setLeo(e.target.value)} />
-        </Field>
-      </Section>
+      </section>
 
       {/* Resultados de evaluación */}
       <Section title="Resultados de evaluación">
