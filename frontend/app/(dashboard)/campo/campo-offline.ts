@@ -1,3 +1,5 @@
+import { precachearFirmasMonitoristas } from './firmas-predefinidas';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export const CACHE_KEYS = {
@@ -9,6 +11,7 @@ export const CACHE_KEYS = {
   personal: 'campo_cache_v1_personal',
   rosterProyecto: 'campo_cache_v1_roster_proyecto',
   pendientes: 'fichas_pendientes',
+  firmasListado: 'campo_cache_v1_firmas_listado',
 } as const;
 
 export type PersonalCache = {
@@ -680,6 +683,10 @@ export async function cargarCatalogosCampo<P, A>(
     const [proyectos, agentes] = await Promise.all([fetchProyectos(), fetchAgentes()]);
     writeCatalogoCache(CACHE_KEYS.proyectos, proyectos);
     writeCatalogoCache(CACHE_KEYS.agentes, agentes);
+    // Hay conexión: precachear las firmas predefinidas de monitoristas en
+    // localStorage para que estén disponibles luego al capturar firmas sin
+    // conexión (el selector de monitorista las lee del caché offline).
+    void precachearFirmasMonitoristas();
     return { proyectos, agentes, offline: false };
   } catch (e) {
     const proyectos = readCatalogoCache<P[]>(CACHE_KEYS.proyectos) ?? [];

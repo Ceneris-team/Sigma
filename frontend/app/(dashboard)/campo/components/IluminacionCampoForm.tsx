@@ -103,45 +103,49 @@ export function IluminacionCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
-    const data = await apiFetch<{
-      agente: { id: string };
-      fechaCampo: string;
-      codigoCadena: string;
-      catalogo: { tiposLuminaria: Array<{ key: string; label: string }> };
-      datosPorDefecto: {
-        area: string;
-        zonaEvaluacion: string;
-        horaMonitoreoInicio: string;
-        horaMonitoreoFin: string;
-        resultados: ResultadoRow[];
-        puestosArea: PuestoRow[];
-        tiposLuminaria: TipoLuminariaRow[];
-        descripcionAmbiente: { pared: string; ventana: string; puerta: string; observaciones: string };
-        graficoReferencialUrl: string | null;
-      };
-    }>(`/monitoreo/iluminacion/prefill?proyecto_id=${pid}`);
+    try {
+      const data = await apiFetch<{
+        agente: { id: string };
+        fechaCampo: string;
+        codigoCadena: string;
+        catalogo: { tiposLuminaria: Array<{ key: string; label: string }> };
+        datosPorDefecto: {
+          area: string;
+          zonaEvaluacion: string;
+          horaMonitoreoInicio: string;
+          horaMonitoreoFin: string;
+          resultados: ResultadoRow[];
+          puestosArea: PuestoRow[];
+          tiposLuminaria: TipoLuminariaRow[];
+          descripcionAmbiente: { pared: string; ventana: string; puerta: string; observaciones: string };
+          graficoReferencialUrl: string | null;
+        };
+      }>(`/monitoreo/iluminacion/prefill?proyecto_id=${pid}`);
 
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    setArea(data.datosPorDefecto.area);
-    setZonaEvaluacion(data.datosPorDefecto.zonaEvaluacion);
-    setHoraInicio(data.datosPorDefecto.horaMonitoreoInicio);
-    setHoraFin(data.datosPorDefecto.horaMonitoreoFin);
-    setResultados(data.datosPorDefecto.resultados);
-    setPuestosArea(data.datosPorDefecto.puestosArea);
-    setTiposLuminaria(
-      data.datosPorDefecto.tiposLuminaria.map((t) => ({
-        ...t,
-        label: data.catalogo.tiposLuminaria.find((c) => c.key === t.key)?.label ?? t.key,
-      })),
-    );
-    setPared(data.datosPorDefecto.descripcionAmbiente.pared);
-    setVentana(data.datosPorDefecto.descripcionAmbiente.ventana);
-    setPuerta(data.datosPorDefecto.descripcionAmbiente.puerta);
-    setObsAmbiente(data.datosPorDefecto.descripcionAmbiente.observaciones);
-    setGraficoReferencialUrl(data.datosPorDefecto.graficoReferencialUrl);
-    setGraficoReferencialImagen(null);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      setArea(data.datosPorDefecto.area);
+      setZonaEvaluacion(data.datosPorDefecto.zonaEvaluacion);
+      setHoraInicio(data.datosPorDefecto.horaMonitoreoInicio);
+      setHoraFin(data.datosPorDefecto.horaMonitoreoFin);
+      setResultados(data.datosPorDefecto.resultados);
+      setPuestosArea(data.datosPorDefecto.puestosArea);
+      setTiposLuminaria(
+        data.datosPorDefecto.tiposLuminaria.map((t) => ({
+          ...t,
+          label: data.catalogo.tiposLuminaria.find((c) => c.key === t.key)?.label ?? t.key,
+        })),
+      );
+      setPared(data.datosPorDefecto.descripcionAmbiente.pared);
+      setVentana(data.datosPorDefecto.descripcionAmbiente.ventana);
+      setPuerta(data.datosPorDefecto.descripcionAmbiente.puerta);
+      setObsAmbiente(data.datosPorDefecto.descripcionAmbiente.observaciones);
+      setGraficoReferencialUrl(data.datosPorDefecto.graficoReferencialUrl);
+      setGraficoReferencialImagen(null);
+    } catch {
+      /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
+    }
   }, []);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);

@@ -78,6 +78,10 @@ export function useAuth() {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');
         else if (err.status === 403) setError(err.message);
+        // status 0: sin conexión con el backend. authService.login ya intentó
+        // el login offline con caché local; si llegamos aquí es porque no
+        // había una sesión guardada en este dispositivo para esta cuenta.
+        else if (err.status === 0) setError(err.message);
         else setError('Error al conectar con el servidor');
       } else {
         setError('Error inesperado. Intenta nuevamente.');

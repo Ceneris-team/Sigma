@@ -180,7 +180,11 @@ export function FichasCampoListado({
       } else if (orden.columna === 'estadoFicha') {
         cmp = a.estadoFicha.localeCompare(b.estadoFicha);
       } else {
-        cmp = a.fechaCampo.localeCompare(b.fechaCampo);
+        // Se compara por `createdAt` (mismo valor que se muestra en la
+        // columna "Fecha", ver fmtFechaHora(f.createdAt) más abajo) en vez
+        // de `fechaCampo`, para que el orden coincida con lo que el usuario
+        // ve renderizado en la tabla.
+        cmp = a.createdAt.localeCompare(b.createdAt);
       }
       return orden.direccion === 'asc' ? cmp : -cmp;
     });
