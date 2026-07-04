@@ -803,8 +803,11 @@ function PolvoCerroVerdeContent() {
         </div>
       </section>
 
-      {/* Resultados de evaluación */}
-      <Section title="Resultados de evaluación">
+      {/* Resultados de evaluación (bloque único, 2 columnas: cassettes+exposición / estado del equipo+consideraciones) */}
+      <section className="glass-card rounded-2xl p-8 flex flex-col gap-6 w-full">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Resultados de evaluación</h2>
+        </div>
         <Field label="Cantidad de cassettes">
           <input
             type="number"
@@ -815,165 +818,176 @@ function PolvoCerroVerdeContent() {
           />
         </Field>
 
-        <div className="flex flex-col gap-3">
-          {muestreo.map((m, idx) => {
-            const tiempoTotal = calcularTiempoTotalMin(m.horaInicio, m.horaFin);
-            return (
-              <div key={idx} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Cassette {idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeMuestreo(idx)}
-                    disabled={muestreo.length <= 1}
-                    className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <IconTrash size={14} /> Eliminar
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <Field label="Hora de inicio">
-                    <input type="time" className={inputCls} value={m.horaInicio} onChange={(e) => setMuestreoCampo(idx, 'horaInicio', e.target.value)} />
-                  </Field>
-                  <Field label="Hora de finalización">
-                    <input type="time" className={inputCls} value={m.horaFin} onChange={(e) => setMuestreoCampo(idx, 'horaFin', e.target.value)} />
-                  </Field>
-                  <Field label="Tiempo total (min)">
-                    <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
-                  </Field>
-                  <Field label="Código de filtro">
-                    <input className={inputCls} value={m.codigoFiltro} onChange={(e) => setMuestreoCampo(idx, 'codigoFiltro', e.target.value)} />
-                  </Field>
-                </div>
-                <Field label="Descripción de actividades">
-                  <textarea
-                    className={textareaCls}
-                    rows={2}
-                    value={m.descripcionActividades}
-                    onChange={(e) => setMuestreoCampo(idx, 'descripcionActividades', e.target.value)}
-                  />
-                </Field>
-                <Field label="Observaciones / Lugar-Área donde realizó las actividades">
-                  <textarea
-                    className={textareaCls}
-                    rows={2}
-                    value={m.observaciones}
-                    onChange={(e) => setMuestreoCampo(idx, 'observaciones', e.target.value)}
-                  />
-                </Field>
-              </div>
-            );
-          })}
-        </div>
-        <button type="button" onClick={addMuestreo} className={btnSecondary + ' self-start'}>
-          <IconPlus size={16} /> Añadir cassette
-        </button>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Columna izquierda: cassettes + fuentes/tiempos de exposición */}
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-3">
+              {muestreo.map((m, idx) => {
+                const tiempoTotal = calcularTiempoTotalMin(m.horaInicio, m.horaFin);
+                return (
+                  <div key={idx} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Cassette {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeMuestreo(idx)}
+                        disabled={muestreo.length <= 1}
+                        className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <IconTrash size={14} /> Eliminar
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <Field label="Hora de inicio">
+                        <input type="time" className={inputCls} value={m.horaInicio} onChange={(e) => setMuestreoCampo(idx, 'horaInicio', e.target.value)} />
+                      </Field>
+                      <Field label="Hora de finalización">
+                        <input type="time" className={inputCls} value={m.horaFin} onChange={(e) => setMuestreoCampo(idx, 'horaFin', e.target.value)} />
+                      </Field>
+                      <Field label="Tiempo total (min)">
+                        <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
+                      </Field>
+                      <Field label="Código de filtro">
+                        <input className={inputCls} value={m.codigoFiltro} onChange={(e) => setMuestreoCampo(idx, 'codigoFiltro', e.target.value)} />
+                      </Field>
+                    </div>
+                    <Field label="Descripción de actividades">
+                      <textarea
+                        className={textareaCls}
+                        rows={2}
+                        value={m.descripcionActividades}
+                        onChange={(e) => setMuestreoCampo(idx, 'descripcionActividades', e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Observaciones / Lugar-Área donde realizó las actividades">
+                      <textarea
+                        className={textareaCls}
+                        rows={2}
+                        value={m.observaciones}
+                        onChange={(e) => setMuestreoCampo(idx, 'observaciones', e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" onClick={addMuestreo} className={btnSecondary + ' self-start'}>
+              <IconPlus size={16} /> Añadir cassette
+            </button>
 
-        <Field label="Fuentes de exposición">
-          <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
-        </Field>
+            <Field label="Fuentes de exposición">
+              <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
+            </Field>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Tiempo total (min.)">
-            <input type="number" step="0.1" className={inputCls} value={tiempoTotalMin} onChange={(e) => setTiempoTotalMin(e.target.value)} />
-          </Field>
-          <Field label="Volumen de aire (L)">
-            <input type="number" step="0.1" className={inputCls} value={volumenAire} onChange={(e) => setVolumenAire(e.target.value)} />
-          </Field>
-        </div>
-
-        <Field label="Actividad de mayor influencia">
-          <textarea className={textareaCls} rows={2} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
-        </Field>
-        <Field label="Fuente de exposición asociada">
-          <textarea className={textareaCls} rows={2} value={fuenteExposicionAsociada} onChange={(e) => setFuenteExposicionAsociada(e.target.value)} />
-        </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Consideraciones adicionales 1">
-            <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
-              <option value="">Seleccione...</option>
-            </select>
-          </Field>
-          <Field label="Consideraciones adicionales 2">
-            <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
-              <option value="">Seleccione...</option>
-            </select>
-          </Field>
-          <Field label="Consideraciones adicionales 3">
-            <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
-              <option value="">Seleccione...</option>
-            </select>
-          </Field>
-          <Field label="Consideraciones adicionales 4">
-            <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
-              <option value="">Seleccione...</option>
-            </select>
-          </Field>
-        </div>
-      </Section>
-
-      {/* Estado del equipo (línea amarilla o pesado) */}
-      <Section title="Estado del equipo línea amarilla o pesado">
-        <div className="flex flex-col gap-4">
-          {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-            <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
-              <Field label={etiqueta}>
-                <select
-                  className={selectCls}
-                  value={estadoEquipo[idx]?.campo ?? ''}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                >
-                  <option value="">Seleccione...</option>
-                  {ESTADO_EQUIPO_OPTS.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Tiempo total (min.)">
+                <input type="number" step="0.1" className={inputCls} value={tiempoTotalMin} onChange={(e) => setTiempoTotalMin(e.target.value)} />
               </Field>
-              <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
-                <input
-                  type="checkbox"
-                  checked={estadoEquipo[idx]?.bueno ?? false}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
-                />
-                Bueno
-              </label>
-              <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
-                <input
-                  type="checkbox"
-                  checked={estadoEquipo[idx]?.deficiente ?? false}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
-                />
-                Deficiente
-              </label>
-              <Field label="Detalles adicionales">
-                <select
-                  className={selectCls}
-                  value={estadoEquipo[idx]?.detalles ?? ''}
-                  onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
-                >
-                  <option value="">Seleccione...</option>
-                  {DETALLES_ADICIONALES_OPTS.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+              <Field label="Volumen de aire (L)">
+                <input type="number" step="0.1" className={inputCls} value={volumenAire} onChange={(e) => setVolumenAire(e.target.value)} />
               </Field>
             </div>
-          ))}
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Otros">
-            <input className={inputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
-          </Field>
-          <Field label="Zonas de trabajo">
-            <input className={inputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
-          </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Actividad de mayor influencia">
+                <textarea className={textareaCls} rows={2} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
+              </Field>
+              <Field label="Fuente de exposición asociada">
+                <textarea className={textareaCls} rows={2} value={fuenteExposicionAsociada} onChange={(e) => setFuenteExposicionAsociada(e.target.value)} />
+              </Field>
+            </div>
+          </div>
+
+          {/* Columna derecha: estado del equipo + consideraciones adicionales */}
+          <div className="flex flex-col gap-5">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estado del equipo línea amarilla o pesado</h3>
+            <div className="flex flex-col gap-4">
+              {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
+                <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
+                  <Field label={etiqueta}>
+                    <select
+                      className={selectCls}
+                      value={estadoEquipo[idx]?.campo ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {ESTADO_EQUIPO_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                    <input
+                      type="checkbox"
+                      checked={estadoEquipo[idx]?.bueno ?? false}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
+                    />
+                    Bueno
+                  </label>
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                    <input
+                      type="checkbox"
+                      checked={estadoEquipo[idx]?.deficiente ?? false}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
+                    />
+                    Deficiente
+                  </label>
+                  <Field label="Detalles adicionales">
+                    <select
+                      className={selectCls}
+                      value={estadoEquipo[idx]?.detalles ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {DETALLES_ADICIONALES_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 border-t border-[var(--lg-overlay-border)]">
+              <Field label="Otros">
+                <input className={inputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
+              </Field>
+              <Field label="Zonas de trabajo">
+                <input className={inputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
+              </Field>
+              <Field label="Comentarios adicionales">
+                <input className={inputCls} value={comentariosAdicionales} onChange={(e) => setComentariosAdicionales(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Consideraciones adicionales</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Consideraciones adicionales 1">
+                  <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 2">
+                  <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 3">
+                  <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 4">
+                  <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </div>
         </div>
-        <Field label="Comentarios adicionales">
-          <input className={inputCls} value={comentariosAdicionales} onChange={(e) => setComentariosAdicionales(e.target.value)} />
-        </Field>
-      </Section>
+      </section>
 
       {/* Registro fotográfico dinámico — Ambiente de trabajo */}
       <Section
