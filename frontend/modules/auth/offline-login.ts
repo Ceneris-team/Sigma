@@ -53,7 +53,7 @@ async function derivarHash(password: string, saltHex: string): Promise<string> {
     ['deriveBits'],
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: hexToBytes(saltHex), iterations: PBKDF2_ITERATIONS, hash: HASH_ALGO },
+    { name: 'PBKDF2', salt: hexToBytes(saltHex) as BufferSource, iterations: PBKDF2_ITERATIONS, hash: HASH_ALGO },
     keyMaterial,
     KEY_LENGTH_BITS,
   );
