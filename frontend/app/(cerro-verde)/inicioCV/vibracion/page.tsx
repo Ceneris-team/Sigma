@@ -235,7 +235,6 @@ function VibracionCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
-  const [puestoTrabajo, setPuestoTrabajo] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -422,7 +421,6 @@ function VibracionCerroVerdeContent() {
         codigoVibracion,
         superintendencia,
         supervisor,
-        puestoTrabajo,
         numeroEquipo,
         seg,
         jornadaLaboral,
@@ -471,7 +469,7 @@ function VibracionCerroVerdeContent() {
         horaFin,
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
-        puestoEvaluado: puestoEvaluado || puestoTrabajo || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
         areaEvaluado: areaEvaluado || undefined,
         valorMin: undefined,
         valorMax: numOrUndef(aeqEjeX) ?? numOrUndef(aeqEjeY) ?? numOrUndef(aeqEjeZ),
@@ -625,7 +623,7 @@ function VibracionCerroVerdeContent() {
           <Field label="DNI del colaborador">
             <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
           </Field>
-          <Field label="Puesto">
+          <Field label="Puesto de trabajo (Posición SAP)">
             <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Área">
@@ -633,9 +631,6 @@ function VibracionCerroVerdeContent() {
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
-          </Field>
-          <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
           </Field>
           <Field label="Número equipo">
             <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />

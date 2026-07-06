@@ -186,13 +186,13 @@ function FichasTabContent() {
                     Ficha de {agenteSeleccionado.nombre}
                   </p>
                   <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
-                    {agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico'
+                    {agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico' || agenteSeleccionado.id === 'humos-metalicos'
                       ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
                       : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
                   </p>
                 </div>
               </div>
-              {(agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico') && (
+              {(agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico' || agenteSeleccionado.id === 'humos-metalicos') && (
                 <button
                   type="button"
                   disabled={!proyectoId}

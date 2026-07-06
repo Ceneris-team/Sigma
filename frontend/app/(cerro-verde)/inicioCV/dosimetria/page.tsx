@@ -830,7 +830,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="DNI del colaborador">
             <input className={inputCls} value={dniEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
-          <Field label="Puesto">
+          <Field label="Puesto de trabajo (Posición SAP)">
             <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Área">

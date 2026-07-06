@@ -323,7 +323,6 @@ function ArsenicoCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
-  const [puestoTrabajo, setPuestoTrabajo] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -515,7 +514,6 @@ function ArsenicoCerroVerdeContent() {
         codigoArsenico,
         superintendencia,
         supervisor,
-        puestoTrabajo,
         numeroEquipo,
         seg,
         jornadaLaboral,
@@ -581,7 +579,7 @@ function ArsenicoCerroVerdeContent() {
         horaFin,
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
-        puestoEvaluado: puestoEvaluado || puestoTrabajo || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
         areaEvaluado: areaEvaluado || superintendencia || undefined,
         datosAgente,
       };
@@ -715,7 +713,7 @@ function ArsenicoCerroVerdeContent() {
           <Field label="DNI del colaborador">
             <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
           </Field>
-          <Field label="Puesto">
+          <Field label="Puesto de trabajo (Posición SAP)">
             <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Área">
@@ -726,9 +724,6 @@ function ArsenicoCerroVerdeContent() {
           </Field>
           <Field label="Supervisor">
             <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
-          </Field>
-          <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
           </Field>
           <Field label="Número de equipo">
             <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />

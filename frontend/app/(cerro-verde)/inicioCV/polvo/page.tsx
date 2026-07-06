@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
@@ -15,6 +15,8 @@ const textareaCls =
   'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
 const fileCls =
   'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
+const fileClsDropzone =
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-4 py-4 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
 const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-1.5';
 const btnSecondary =
   'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-10 text-[13px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
@@ -103,6 +105,14 @@ interface AgenteApi {
   id: string;
   nombre: string;
 }
+interface RosterPersonalCV {
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  cargo: string | null;
+  area: string | null;
+}
 interface FotoDinamica {
   id: string;
   file: File | null;
@@ -189,6 +199,93 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   );
 }
 
+/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
+function ColaboradorBuscador({
+  roster,
+  nombre,
+  onNombreChange,
+  onSeleccionar,
+  onLimpiar,
+}: {
+  roster: RosterPersonalCV[];
+  nombre: string;
+  onNombreChange: (valor: string) => void;
+  onSeleccionar: (p: RosterPersonalCV) => void;
+  onLimpiar: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const q = nombre.trim().toLowerCase();
+  const sugerencias = q
+    ? roster
+        .filter((p) => {
+          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
+          return (
+            completo.includes(q) ||
+            p.apellidos.toLowerCase().includes(q) ||
+            p.nombres.toLowerCase().includes(q) ||
+            p.dni.includes(q)
+          );
+        })
+        .slice(0, 10)
+    : [];
+
+  return (
+    <div ref={ref} className="relative">
+      <input
+        className={inputCls}
+        placeholder="Apellido Nombre"
+        value={nombre}
+        onChange={(e) => {
+          onNombreChange(e.target.value);
+          onLimpiar();
+          setAbierto(true);
+        }}
+        onFocus={() => {
+          if (sugerencias.length > 0) setAbierto(true);
+        }}
+      />
+      {abierto && sugerencias.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] shadow-lg z-50">
+          {sugerencias.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onSeleccionar(p);
+                setAbierto(false);
+              }}
+              className="w-full text-left px-3 py-2 text-[12px] hover:bg-[var(--lg-overlay-medium)] border-b border-[var(--lg-overlay-border)] last:border-b-0 transition-colors"
+            >
+              <div className="font-medium text-[var(--lg-on-surface)]">
+                {p.apellidos} {p.nombres}
+              </div>
+              <div className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {abierto && q && sugerencias.length === 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-[var(--lg-on-surface-variant)] bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] rounded-lg z-50">
+          No se encontraron resultados
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PolvoCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -209,16 +306,34 @@ function PolvoCerroVerdeContent() {
   const [codigoPolvo, setCodigoPolvo] = useState('');
 
   // Datos del puesto y personal evaluado
+  const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
+  const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
-  const [puestoTrabajo, setPuestoTrabajo] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
+  const [puestoEvaluado, setPuestoEvaluado] = useState('');
+  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
+
+  const limpiarColaborador = useCallback(() => {
+    setPersonalId('');
+    setDniColaborador('');
+    setPuestoEvaluado('');
+    setAreaEvaluado('');
+  }, []);
+
+  const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
+    setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
+    setDniColaborador(p.dni);
+    setPuestoEvaluado(p.cargo ?? '');
+    setAreaEvaluado(p.area ?? '');
+    setPersonalId(p.id);
+  }, []);
 
   // Registro fotográfico estático
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -322,13 +437,15 @@ function PolvoCerroVerdeContent() {
     }
     void (async () => {
       try {
-        const [proyectos, agentesData] = await Promise.all([
+        const [proyectos, agentesData, personalProyecto] = await Promise.all([
           apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
           apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
         setAgentes(agentesData);
+        setRoster(personalProyecto);
       } catch (e) {
         if (activo) setError(getErrorMessage(e, 'No se pudo cargar el contexto del formulario.'));
       } finally {
@@ -387,7 +504,6 @@ function PolvoCerroVerdeContent() {
         codigoPolvo,
         superintendencia,
         supervisor,
-        puestoTrabajo,
         numeroEquipo,
         seg,
         jornadaLaboral,
@@ -442,14 +558,15 @@ function PolvoCerroVerdeContent() {
       const dto = {
         accion,
         proyectoId: proyecto.id,
+        personalId: personalId || undefined,
         agenteId: agente.id,
         fechaCampo,
         horaInicio,
         horaFin,
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
-        puestoEvaluado: puestoTrabajo || undefined,
-        areaEvaluado: superintendencia || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
+        areaEvaluado: areaEvaluado || superintendencia || undefined,
         valorMax: numOrUndef(volumenAire),
         limitePermisible: numOrUndef(leo),
         notasCampo: comentariosAdicionales || undefined,
@@ -571,30 +688,39 @@ function PolvoCerroVerdeContent() {
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Columna 1: Datos del puesto y personal evaluado */}
           <div className="flex flex-col gap-5">
             <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
+            <Field label="Nombre del colaborador" required>
+              <ColaboradorBuscador
+                roster={roster}
+                nombre={nombreColaborador}
+                onNombreChange={setNombreColaborador}
+                onSeleccionar={seleccionarColaborador}
+                onLimpiar={limpiarColaborador}
+              />
+            </Field>
+            <Field label="DNI del colaborador">
+              <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
+            </Field>
+            <Field label="Puesto de trabajo (Posición SAP)">
+              <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
+            </Field>
+            <Field label="Área">
+              <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
+            </Field>
             <Field label="Superintendencia">
               <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
             </Field>
             <Field label="Supervisor">
               <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
             </Field>
-            <Field label="Puesto de trabajo (Posición SAP)">
-              <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
-            </Field>
             <Field label="Número equipo">
               <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
             </Field>
             <Field label="SEG">
               <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
-            </Field>
-            <Field label="DNI del colaborador">
-              <input className={inputCls} value={dniColaborador} onChange={(e) => setDniColaborador(e.target.value)} maxLength={8} />
-            </Field>
-            <Field label="Nombre del colaborador" required>
-              <input className={inputCls} value={nombreColaborador} onChange={(e) => setNombreColaborador(e.target.value)} />
             </Field>
             <Field label="Fecha de monitoreo" required>
               <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
@@ -621,10 +747,10 @@ function PolvoCerroVerdeContent() {
           <div className="flex flex-col gap-5">
             <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
             <Field label="Fotografía 1">
-              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+              <input type="file" accept="image/*" className={fileClsDropzone} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
             </Field>
             <Field label="Fotografía 2">
-              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+              <input type="file" accept="image/*" className={fileClsDropzone} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
 
