@@ -4,33 +4,135 @@
 // acotado a este archivo.
 import { colorParaIndice } from './constants';
 import { ESPACIOS_SEED } from './mock-data';
+import { ESPACIO_A_PROGRAMA_CODIGO, actualizarPrograma, fetchPrograma } from './programa-api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
   Espacio,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
+import {
+  cambiarRolUsuarioReal,
+  crearUsuarioReal,
+  editarUsuarioReal,
+  eliminarUsuarioReal,
+  fetchUsuariosReales,
+  resetearContrasenaUsuarioReal,
+} from './usuarios-api';
 
-const STORAGE_KEY = 'sigma:espacios';
+// v2: migra el store local para eliminar los usuarios/notificaciones ficticios
+// que Cerro Verde traía en el seed anterior, PERO conservando lo que el usuario
+// personalizó (imágenes de las tarjetas, espacios creados, etc.). Ver readStore.
+const STORAGE_KEY = 'sigma:espacios:v2';
+const LEGACY_STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+export interface ResumenEspacio {
+  subproyectos: number;
+  agentesHigiene: number;
+}
+
+/**
+ * Vincula el espacio con su cliente real en el backend por nombre, hasta que
+ * exista un campo explícito que los relacione (ver backend `obtenerResumenPorCliente`).
+ */
+export async function fetchResumenEspacio(nombreEspacio: string): Promise<ResumenEspacio> {
+  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
+  try {
+    const res = await fetch(`${API}/proyectos/resumen-cliente?nombre=${encodeURIComponent(nombreCliente)}`);
+    if (!res.ok) return { subproyectos: 0, agentesHigiene: 0 };
+    return (await res.json()) as ResumenEspacio;
+  } catch {
+    return { subproyectos: 0, agentesHigiene: 0 };
+  }
+}
+
+export interface SubproyectoEspacio {
+  id: string;
+  codigo: string;
+  nombre: string;
+  clienteRazonSocial: string;
+  sedeNombre: string;
+  fechaInicio: string;
+  fechaFin: string | null;
+  estado: string;
+}
+
+function normalizarNombre(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Lista los subproyectos (`proyectos` en backend) del espacio. "San Martín"
+ * no es un cliente real: representa toda la plataforma, así que ve todos los
+ * proyectos activos del sistema (mismo criterio que `obtenerResumenPorCliente`).
+ * El resto de espacios se filtra por coincidencia de razón social del cliente.
+ */
+export async function fetchSubproyectosEspacio(nombreEspacio: string): Promise<SubproyectoEspacio[]> {
+  const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
+  try {
+    const res = await fetch(`${API}/proyectos`);
+    if (!res.ok) return [];
+    const todos = (await res.json()) as SubproyectoEspacio[];
+
+    if (normalizarNombre(nombreCliente) === 'san martin') return todos;
+    return todos.filter((p) => normalizarNombre(p.clienteRazonSocial) === normalizarNombre(nombreCliente));
+  } catch {
+    return [];
+  }
+}
 
 function delay<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), LATENCY_MS));
 }
 
+/**
+ * Espacios cuyos usuarios provienen de la tabla global `usuarios` del backend.
+ * Hoy solo San Martín, que representa toda la plataforma. El resto de espacios
+ * (p. ej. Cerro Verde) mantiene su propia lista hasta que exista alcance de
+ * usuarios por programa en el backend; así no se muestran usuarios que el
+ * usuario nunca registró para ese espacio.
+ */
+function usaUsuariosGlobales(espacioId: string): boolean {
+  return espacioId === 'san-martin';
+}
+
 function readStore(): Espacio[] {
   if (typeof window === 'undefined') return ESPACIOS_SEED;
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ESPACIOS_SEED));
-    return ESPACIOS_SEED;
+  if (raw) {
+    try {
+      return JSON.parse(raw) as Espacio[];
+    } catch {
+      return ESPACIOS_SEED;
+    }
   }
-  try {
-    return JSON.parse(raw) as Espacio[];
-  } catch {
-    return ESPACIOS_SEED;
+  // Migración desde la versión anterior: conserva las personalizaciones del
+  // usuario (imágenes de las tarjetas, espacios creados, estados de lectura…) y
+  // solo descarta los usuarios/notificaciones ficticios que Cerro Verde traía en
+  // el seed viejo.
+  const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+  if (legacyRaw) {
+    try {
+      const legacy = JSON.parse(legacyRaw) as Espacio[];
+      const migrado = legacy.map((e) =>
+        e.id === 'cerro-verde' ? { ...e, usuarios: [], notificaciones: [] } : e,
+      );
+      writeStore(migrado);
+      return migrado;
+    } catch {
+      /* si el store viejo está corrupto, cae al seed limpio */
+    }
   }
+  writeStore(ESPACIOS_SEED);
+  return ESPACIOS_SEED;
 }
 
 function writeStore(espacios: Espacio[]): void {
@@ -52,9 +154,27 @@ export async function fetchEspacios(): Promise<Espacio[]> {
   return delay(readStore());
 }
 
+async function conDatosReales(espacio: Espacio): Promise<Espacio> {
+  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacio.id];
+  if (!codigoPrograma) return espacio;
+
+  const programa = await fetchPrograma(codigoPrograma);
+  if (!programa) return espacio;
+
+  return {
+    ...espacio,
+    codigo: programa.codigo,
+    nombre: programa.nombre,
+    ubicacion: programa.ubicacion,
+    responsable: programa.responsable?.email ?? null,
+  };
+}
+
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
   const espacios = readStore();
-  return delay(espacios.find((e) => e.id === id) ?? null);
+  const espacio = espacios.find((e) => e.id === id) ?? null;
+  if (!espacio) return delay(null);
+  return delay(await conDatosReales(espacio));
 }
 
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
@@ -81,19 +201,34 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
 
 export async function actualizarEspacio(
   id: string,
-  cambios: Partial<Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'modulos'>>,
+  cambios: Partial<
+    Pick<Espacio, 'imagenUrl' | 'ubicacion' | 'responsable' | 'nombre' | 'codigo' | 'modulos' | 'estado'>
+  >,
 ): Promise<Espacio> {
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === id);
   if (idx === -1) throw new Error('Espacio no encontrado');
+
+  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[id];
+  if (codigoPrograma && (cambios.nombre !== undefined || cambios.codigo !== undefined)) {
+    const programa = await actualizarPrograma(codigoPrograma, {
+      nombre: cambios.nombre,
+      codigo: cambios.codigo,
+    });
+    if (programa) {
+      ESPACIO_A_PROGRAMA_CODIGO[id] = programa.codigo;
+    }
+  }
+
   const actualizado = { ...espacios[idx], ...cambios };
   const nuevos = [...espacios];
   nuevos[idx] = actualizado;
   writeStore(nuevos);
-  return delay(actualizado);
+  return delay(await conDatosReales(actualizado));
 }
 
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
+  if (usaUsuariosGlobales(id)) return fetchUsuariosReales();
   const espacio = await fetchEspacio(id);
   return espacio?.usuarios ?? [];
 }
@@ -102,6 +237,8 @@ export async function crearUsuarioEspacio(
   espacioId: string,
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
+  if (usaUsuariosGlobales(espacioId)) return crearUsuarioReal(input);
+
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
   if (idx === -1) throw new Error('Espacio no encontrado');
@@ -109,7 +246,6 @@ export async function crearUsuarioEspacio(
     id: `u-${Date.now().toString(36)}`,
     nombre: input.nombre,
     email: input.email,
-    telefono: input.telefono,
     fotoUrl: input.fotoUrl ?? null,
     rol: input.rol,
   };
@@ -124,6 +260,8 @@ export async function cambiarRolUsuario(
   usuarioId: string,
   rol: RolUsuarioEspacio,
 ): Promise<UsuarioEspacio> {
+  if (usaUsuariosGlobales(espacioId)) return cambiarRolUsuarioReal(usuarioId, rol);
+
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
   if (idx === -1) throw new Error('Espacio no encontrado');
@@ -134,6 +272,72 @@ export async function cambiarRolUsuario(
   nuevos[idx] = { ...nuevos[idx], usuarios };
   writeStore(nuevos);
   return delay(usuarioActualizado);
+}
+
+export async function editarUsuarioEspacio(
+  espacioId: string,
+  usuarioId: string,
+  input: EditarUsuarioEspacioInput,
+): Promise<UsuarioEspacio> {
+  if (usaUsuariosGlobales(espacioId)) return editarUsuarioReal(usuarioId, input);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarios = espacios[idx].usuarios.map((u) =>
+    u.id === usuarioId ? { ...u, nombre: input.nombre, email: input.email } : u,
+  );
+  const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
+  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios };
+  writeStore(nuevos);
+  return delay(usuarioActualizado);
+}
+
+export async function resetearContrasenaUsuario(
+  espacioId: string,
+  usuarioId: string,
+  contrasena: string,
+): Promise<UsuarioEspacio> {
+  if (usaUsuariosGlobales(espacioId)) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarioActualizado = espacios[idx].usuarios.find((u) => u.id === usuarioId);
+  if (!usuarioActualizado) throw new Error('Usuario no encontrado');
+  return delay(usuarioActualizado);
+}
+
+export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: string): Promise<void> {
+  if (usaUsuariosGlobales(espacioId)) return eliminarUsuarioReal(usuarioId);
+
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) throw new Error('Espacio no encontrado');
+  const usuarios = espacios[idx].usuarios.filter((u) => u.id !== usuarioId);
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], usuarios };
+  writeStore(nuevos);
+  return delay(undefined);
+}
+
+export async function agregarNotificacion(
+  espacioId: string,
+  notif: Omit<import('./types').NotificacionEspacio, 'id'>,
+): Promise<void> {
+  const espacios = readStore();
+  const idx = espacios.findIndex((e) => e.id === espacioId);
+  if (idx === -1) return;
+  const nueva = {
+    ...notif,
+    id: `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+  };
+  const nuevos = [...espacios];
+  nuevos[idx] = { ...nuevos[idx], notificaciones: [nueva, ...nuevos[idx].notificaciones] };
+  writeStore(nuevos);
+  await delay(undefined);
 }
 
 export async function marcarNotificacionLeida(

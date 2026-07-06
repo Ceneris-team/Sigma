@@ -18,11 +18,11 @@ export function ExitEspacioModal({ open, onClose, onConfirm, nombreEspacio }: Ex
         volver al selector de proyectos. Podrás volver a entrar cuando quieras.
       </p>
       <div className="flex gap-3">
-        <GlassButton variant="ghost" type="button" className="flex-1" onClick={onClose}>
-          Cancelar
-        </GlassButton>
         <GlassButton variant="danger" type="button" className="flex-1" onClick={onConfirm}>
           Salir del proyecto
+        </GlassButton>
+        <GlassButton variant="ghost" type="button" className="flex-1" onClick={onClose}>
+          Cancelar
         </GlassButton>
       </div>
     </GlassModal>

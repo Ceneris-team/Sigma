@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[72px] resize-y`;
@@ -116,20 +117,24 @@ export function BiologicosCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    const data = await apiFetch<{
-      agente: Agente;
-      fechaCampo: string;
-      codigoCadena: string;
-      trabajador: {
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/biologicos/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.trabajador) {
-      setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+    try {
+      const qs = new URLSearchParams({ proyecto_id: pid });
+      const data = await apiFetch<{
+        agente: Agente;
+        fechaCampo: string;
+        codigoCadena: string;
+        trabajador: {
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/biologicos/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.trabajador) {
+        setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+      }
+    } catch {
+      /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
     }
   }, []);
 
@@ -253,6 +258,7 @@ export function BiologicosCampoForm() {
       );
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      void notificarFichaRegistrada('Biológicos');
       if (accion === 'firmas') {
         router.push(`/campo/firmas/${res.fichaId}`);
       }

@@ -23,7 +23,7 @@ import {
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
@@ -391,15 +391,28 @@ export class MonitoreoService {
     };
   }
 
-  async listarProyectos() {
-    return this.db
+  /**
+   * Lista proyectos. Con `programaCodigo` (p. ej. 'CV', 'SM') restringe a los
+   * proyectos de ese programa; sin él, devuelve todos (comportamiento previo).
+   * Permite que cada espacio/programa vea solo sus propios proyectos.
+   */
+  async listarProyectos(programaCodigo?: string) {
+    const base = this.db
       .select({
         id: proyectos.id,
         codigo: proyectos.codigo,
         nombre: proyectos.nombre,
       })
-      .from(proyectos)
-      .orderBy(proyectos.nombre);
+      .from(proyectos);
+
+    if (programaCodigo?.trim()) {
+      return base
+        .innerJoin(programas, eq(proyectos.programaId, programas.id))
+        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .orderBy(proyectos.nombre);
+    }
+
+    return base.orderBy(proyectos.nombre);
   }
 
   /** Roster de personal asignado a un proyecto, usado para precargar el caché
@@ -1199,37 +1212,41 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    const [equipo] = await this.db
-      .select({
-        id: equipos.id,
-        numeroSerie: equipos.numeroSerie,
-        marca: equipos.marca,
-        nombreModelo: equipos.nombreModelo,
-        estadoCalibracion: equipos.estadoCalibracion,
-        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-      })
-      .from(equipos)
-      .where(eq(equipos.id, ficha.equipoId))
-      .limit(1);
+    const [equipo] = ficha.equipoId
+      ? await this.db
+          .select({
+            id: equipos.id,
+            numeroSerie: equipos.numeroSerie,
+            marca: equipos.marca,
+            nombreModelo: equipos.nombreModelo,
+            estadoCalibracion: equipos.estadoCalibracion,
+            fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+          })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
 
-    const [certificadoVigente] = await this.db
-      .select({
-        id: certificadosCalibracion.id,
-        numeroCertificado: certificadosCalibracion.numeroCertificado,
-        laboratorio: certificadosCalibracion.laboratorio,
-        fechaEmision: certificadosCalibracion.fechaEmision,
-        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
-        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
-        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
-      })
-      .from(certificadosCalibracion)
-      .where(
-        and(
-          eq(certificadosCalibracion.equipoId, ficha.equipoId),
-          eq(certificadosCalibracion.vigente, true),
-        ),
-      )
-      .limit(1);
+    const [certificadoVigente] = ficha.equipoId
+      ? await this.db
+          .select({
+            id: certificadosCalibracion.id,
+            numeroCertificado: certificadosCalibracion.numeroCertificado,
+            laboratorio: certificadosCalibracion.laboratorio,
+            fechaEmision: certificadosCalibracion.fechaEmision,
+            fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+            archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
+            archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
+          })
+          .from(certificadosCalibracion)
+          .where(
+            and(
+              eq(certificadosCalibracion.equipoId, ficha.equipoId),
+              eq(certificadosCalibracion.vigente, true),
+            ),
+          )
+          .limit(1)
+      : [];
 
     const archivosEquipo = await this.listarArchivosEquipo(fichaId);
 
@@ -1396,6 +1413,10 @@ export class MonitoreoService {
       throw new NotFoundException('La ficha indicada no existe');
     }
 
+    if (!ficha.equipoId) {
+      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+    }
+
     const [equipo] = await this.db
       .select({ numeroSerie: equipos.numeroSerie })
       .from(equipos)
@@ -1481,6 +1502,10 @@ export class MonitoreoService {
       .limit(1);
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    if (!ficha.equipoId) {
+      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+    }
 
     const [equipo] = await this.db
       .select({ numeroSerie: equipos.numeroSerie })

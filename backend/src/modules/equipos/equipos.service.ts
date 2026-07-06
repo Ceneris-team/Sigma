@@ -21,6 +21,7 @@ import {
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as ExcelJS from 'exceljs';
 
 import * as schema from '../../db/schema';
 import {
@@ -40,7 +41,7 @@ import { CrearEquipoDto } from './dto/crear-equipo.dto';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
 import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
-import { TipoUbicacion, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
+import { TipoUbicacion, TIPOS_UBICACION, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
 import { CalibracionAlertService } from './services/calibracion-alert.service';
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
 
@@ -410,56 +411,78 @@ export class EquiposService {
     archivo:   Express.Multer.File,
     usuarioId: string | null,
   ) {
-    await this._assertEquipoExiste(equipoId);
-
-    if (new Date(dto.fechaVencimiento) <= new Date(dto.fechaEmision)) {
-      throw new BadRequestException(
-        'La fecha de vencimiento debe ser posterior a la fecha de emisión.',
-      );
-    }
-
-    const archivoPdfUrl = this._guardarArchivo(archivo, equipoId);
-
-    const [nuevoCert] = await this.db
-      .insert(certificadosCalibracion)
-      .values({
-        equipoId,
-        numeroCertificado: dto.numeroCertificado,
-        laboratorio:       dto.laboratorio,
-        fechaEmision:      dto.fechaEmision,
-        fechaVencimiento:  dto.fechaVencimiento,
-        archivoPdfUrl,
-        archivoPdfNombre:  archivo.originalname,
-        vigente:           true,
-        subidoPor:         usuarioId,
-      })
-      .returning();
-
-    if (dto.ubicacion) {
-      await this.db
-        .update(equipos)
-        .set({ ubicacion: dto.ubicacion, updatedAt: new Date().toISOString() })
-        .where(eq(equipos.id, equipoId));
-    }
-
+    const logCtx = `[SIGMA:cargarCertificado equipoId=${equipoId}]`;
     try {
-      await this.db.insert(auditoriaAcciones).values({
-        usuarioId,
-        accion:        'certificado_calibracion.cargar',
-        tablaAfectada: 'certificados_calibracion',
-        registroId:    nuevoCert.id,
-        datosDespues: {
+      console.log(`${logCtx} Inicio usuario=${usuarioId ?? 'n/a'}`);
+      console.log(`${logCtx} DTO:`, JSON.stringify(dto));
+      console.log(`${logCtx} Archivo presente:`, !!archivo, archivo ? { originalname: archivo.originalname, size: archivo.size, mimetype: archivo.mimetype } : null);
+
+      await this._assertEquipoExiste(equipoId);
+      console.log(`${logCtx} Equipo existe`);
+
+      if (new Date(dto.fechaVencimiento) <= new Date(dto.fechaEmision)) {
+        throw new BadRequestException(
+          'La fecha de vencimiento debe ser posterior a la fecha de emisión.',
+        );
+      }
+
+      if (!archivo || !archivo.buffer) {
+        throw new BadRequestException('No se recibió el archivo PDF del certificado.');
+      }
+
+      const archivoPdfUrl = this._guardarArchivo(archivo, equipoId);
+      console.log(`${logCtx} Archivo guardado en: ${archivoPdfUrl}`);
+
+      const [nuevoCert] = await this.db
+        .insert(certificadosCalibracion)
+        .values({
           equipoId,
           numeroCertificado: dto.numeroCertificado,
+          laboratorio:       dto.laboratorio,
+          fechaEmision:      dto.fechaEmision,
           fechaVencimiento:  dto.fechaVencimiento,
-        },
-      });
-    } catch {
-      // La auditoría es secundaria; no revertir el certificado ya cargado.
-    }
+          archivoPdfUrl,
+          archivoPdfNombre:  archivo.originalname,
+          vigente:           true,
+          subidoPor:         usuarioId,
+        })
+        .returning();
+      console.log(`${logCtx} Certificado insertado id=${nuevoCert?.id}`);
 
-    await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
-    return this.obtenerPorId(equipoId);
+      if (dto.ubicacion) {
+        await this.db
+          .update(equipos)
+          .set({ ubicacion: dto.ubicacion, updatedAt: new Date().toISOString() })
+          .where(eq(equipos.id, equipoId));
+        console.log(`${logCtx} Ubicación actualizada`);
+      }
+
+      try {
+        await this.db.insert(auditoriaAcciones).values({
+          usuarioId,
+          accion:        'certificado_calibracion.cargar',
+          tablaAfectada: 'certificados_calibracion',
+          registroId:    nuevoCert.id,
+          datosDespues: {
+            equipoId,
+            numeroCertificado: dto.numeroCertificado,
+            fechaVencimiento:  dto.fechaVencimiento,
+          },
+        });
+      } catch (err) {
+        console.warn(`${logCtx} Error auditoría (secundario):`, err);
+      }
+
+      await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
+      console.log(`${logCtx} Alertas marcadas como leídas`);
+
+      const resultado = await this.obtenerPorId(equipoId);
+      console.log(`${logCtx} Finalizado OK`);
+      return resultado;
+    } catch (err: any) {
+      console.error(`${logCtx} ERROR:`, err?.message, err?.stack);
+      throw err;
+    }
   }
 
   // ─── Tipos de equipo ──────────────────────────────────────────────────────
@@ -1036,7 +1059,11 @@ export class EquiposService {
 
   async actualizarEstado(equipoId: string, dto: ActualizarEstadoDto, usuarioId: string) {
     const [actual] = await this.db
-      .select({ estadoOperatividad: equipos.estadoOperatividad, ubicacion: equipos.ubicacion })
+      .select({
+        estadoOperatividad: equipos.estadoOperatividad,
+        estadoCalibracion: equipos.estadoCalibracion,
+        ubicacion: equipos.ubicacion,
+      })
       .from(equipos)
       .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
       .limit(1);
@@ -1046,6 +1073,9 @@ export class EquiposService {
     const cambios: Record<string, string> = {};
     if (dto.estadoOperatividad && dto.estadoOperatividad !== actual.estadoOperatividad) {
       cambios.estadoOperatividad = dto.estadoOperatividad;
+    }
+    if (dto.estadoCalibracion && dto.estadoCalibracion !== actual.estadoCalibracion) {
+      cambios.estadoCalibracion = dto.estadoCalibracion;
     }
     if (dto.ubicacion && dto.ubicacion !== actual.ubicacion) {
       cambios.ubicacion = dto.ubicacion;
@@ -1066,6 +1096,17 @@ export class EquiposService {
         campoModificado: 'estado_operatividad',
         valorAnterior: actual.estadoOperatividad,
         valorNuevo: cambios.estadoOperatividad,
+        motivo,
+        registradoPor: usuarioId,
+      });
+    }
+
+    if (cambios.estadoCalibracion) {
+      await this.db.insert(equiposHistorialEstado).values({
+        equipoId,
+        campoModificado: 'estado_calibracion',
+        valorAnterior: actual.estadoCalibracion,
+        valorNuevo: cambios.estadoCalibracion,
         motivo,
         registradoPor: usuarioId,
       });
@@ -1152,6 +1193,292 @@ export class EquiposService {
     return { data: rows.map((row) => this.mapHistorialEstadoRow(row)) };
   }
 
+  // ─── Exportar equipos a Excel ─────────────────────────────────────────────
+
+  async exportarEquipos(): Promise<Buffer> {
+    const rows = await this.db
+      .select({
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+        estadoCalibracion: equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        ubicacion: equipos.ubicacion,
+        tipoNombre: tiposEquipo.nombre,
+      })
+      .from(equipos)
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+      .where(eq(equipos.activo, true))
+      .orderBy(tiposEquipo.nombre, equipos.numeroSerie);
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Equipos');
+
+    worksheet.columns = [
+      { header: '#', key: 'nro', width: 6 },
+      { header: 'Codigo', key: 'codigo', width: 16 },
+      { header: 'Detalle', key: 'detalle', width: 55 },
+      { header: 'Marca', key: 'marca', width: 20 },
+      { header: 'Modelo', key: 'modelo', width: 25 },
+      { header: 'Numero de serie', key: 'numeroSerie', width: 20 },
+      { header: 'Tipo de equipo', key: 'tipo', width: 25 },
+      { header: 'Estado calibracion', key: 'estadoCalibracion', width: 20 },
+      { header: 'Estado operatividad', key: 'estadoOperatividad', width: 22 },
+      { header: 'Ubicacion', key: 'ubicacion', width: 14 },
+    ];
+
+    rows.forEach((r, idx) => {
+      const detalle = [r.tipoNombre, r.marca, r.nombreModelo, r.numeroSerie]
+        .filter(Boolean)
+        .join(' - ');
+      worksheet.addRow({
+        nro: idx + 1,
+        codigo: '',
+        detalle,
+        marca: r.marca ?? '',
+        modelo: r.nombreModelo ?? '',
+        numeroSerie: r.numeroSerie,
+        tipo: r.tipoNombre,
+        estadoCalibracion: r.estadoCalibracion,
+        estadoOperatividad: r.estadoOperatividad,
+        ubicacion: r.ubicacion,
+      });
+    });
+
+    worksheet.getRow(1).font = { bold: true };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return buffer as unknown as Buffer;
+  }
+
+  // ─── Importar equipos desde Excel ─────────────────────────────────────────
+
+  async importarEquipos(
+    archivo: Express.Multer.File,
+    usuarioId: string | null,
+  ): Promise<{ creados: number; omitidos: number; vacias: number; errores: string[]; detalles: { fila: number; numeroSerie: string; estado: 'creado' | 'omitido_bd' | 'omitido_duplicado_excel' | 'error_tipo' | 'error_insertar'; mensaje?: string }[] }> {
+    const logCtx = '[SIGMA:importarEquipos]';
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(archivo.buffer as any);
+
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) {
+      throw new BadRequestException('El archivo Excel no tiene hojas.');
+    }
+
+    // Buscar la fila de encabezado: primera fila que tenga "serie" y "tipo"
+    let headerRowIndex = 1;
+    let idx: Record<string, number> = {};
+    for (let r = 1; r <= Math.min(worksheet.rowCount, 20); r++) {
+      const rowValues = worksheet.getRow(r).values as unknown[];
+      const headers = rowValues.slice(1).map((h) => this._normalizarHeader(String(h ?? '')));
+      const candidato = this._detectarColumnas(headers);
+      if (candidato.numeroSerie !== undefined && candidato.tipo !== undefined) {
+        headerRowIndex = r;
+        idx = candidato;
+        console.log(`${logCtx} Header detectado en fila ${r}:`, JSON.stringify(idx), 'headers raw:', JSON.stringify(rowValues.slice(1).map((h) => String(h ?? ''))));
+        break;
+      }
+    }
+
+    if (idx.numeroSerie === undefined || idx.tipo === undefined) {
+      const primeraFilaValues = (worksheet.getRow(1).values ?? []) as unknown[];
+      const primeraFila = primeraFilaValues.slice(1).map((h) => String(h ?? '')).join(' | ');
+      throw new BadRequestException(
+        `No se encontraron las columnas requeridas. Encabezados detectados en fila 1: ${primeraFila}. Se necesitan "Numero de serie" y "Tipo de equipo".`,
+      );
+    }
+
+    const tiposExistentes = await this.db
+      .select({ id: tiposEquipo.id, nombre: tiposEquipo.nombre })
+      .from(tiposEquipo);
+
+    const mapaTipos = new Map(tiposExistentes.map((t) => [t.nombre.toLowerCase(), t.id]));
+
+    const todosEquipos = await this.db
+      .select({ numeroSerie: equipos.numeroSerie, activo: equipos.activo })
+      .from(equipos);
+    const seriesExistentes = new Map(todosEquipos.map((e) => [e.numeroSerie.toLowerCase(), e.activo]));
+
+    let creados = 0;
+    let omitidos = 0;
+    let vacias = 0;
+    const errores: string[] = [];
+    const detalles: { fila: number; numeroSerie: string; estado: 'creado' | 'omitido_bd' | 'omitido_duplicado_excel' | 'error_tipo' | 'error_insertar'; mensaje?: string }[] = [];
+
+    const seriesVistasEnExcel = new Set<string>();
+
+    for (let i = headerRowIndex + 1; i <= worksheet.rowCount; i++) {
+      const rowValues = worksheet.getRow(i).values as unknown[];
+      const cells = rowValues.slice(1);
+
+      const numeroSerieRaw = String(cells[idx.numeroSerie] ?? '').trim();
+      const codigoRaw = idx.codigo !== undefined ? String(cells[idx.codigo] ?? '').trim() : '';
+      const detalleRaw = idx.detalle !== undefined ? String(cells[idx.detalle] ?? '').trim() : '';
+
+      const numeroSerieResuelto = this._resolverNumeroSerie(numeroSerieRaw, codigoRaw, detalleRaw, i);
+      if (!numeroSerieResuelto) {
+        vacias++;
+        continue;
+      }
+
+      const numeroSerie = numeroSerieResuelto;
+      const filaLabel = `Fila ${i}`;
+
+      if (seriesVistasEnExcel.has(numeroSerie.toLowerCase())) {
+        omitidos++;
+        detalles.push({ fila: i, numeroSerie, estado: 'omitido_duplicado_excel', mensaje: 'Número de serie duplicado dentro del Excel' });
+        console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} omitido_duplicado_excel`);
+        continue;
+      }
+      seriesVistasEnExcel.add(numeroSerie.toLowerCase());
+
+      if (seriesExistentes.has(numeroSerie.toLowerCase())) {
+        omitidos++;
+        detalles.push({ fila: i, numeroSerie, estado: 'omitido_bd', mensaje: 'Ya existe en la base de datos' });
+        console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} omitido_bd`);
+        continue;
+      }
+
+      const tipoNombreRaw = String(cells[idx.tipo] ?? '').trim();
+      if (!tipoNombreRaw) {
+        const msg = `${filaLabel}: falta el tipo de equipo.`;
+        errores.push(msg);
+        detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+        console.log(`${logCtx} ${msg}`);
+        continue;
+      }
+
+      let tipoEquipoId = mapaTipos.get(tipoNombreRaw.toLowerCase());
+      if (!tipoEquipoId) {
+        const [nuevoTipo] = await this.db
+          .insert(tiposEquipo)
+          .values({ nombre: tipoNombreRaw, activo: true })
+          .returning();
+        if (!nuevoTipo) {
+          const msg = `${filaLabel}: no se pudo crear el tipo de equipo.`;
+          errores.push(msg);
+          detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+          console.log(`${logCtx} ${msg}`);
+          continue;
+        }
+        tipoEquipoId = nuevoTipo.id;
+        mapaTipos.set(tipoNombreRaw.toLowerCase(), tipoEquipoId);
+      }
+
+      if (!tipoEquipoId) {
+        const msg = `${filaLabel}: no se pudo resolver el tipo de equipo.`;
+        errores.push(msg);
+        detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+        console.log(`${logCtx} ${msg}`);
+        continue;
+      }
+
+      const tipoEquipoIdFinal: string = tipoEquipoId;
+      const numeroSerieFinal: string = numeroSerie;
+
+      let detalle = idx.detalle !== undefined ? String(cells[idx.detalle] ?? '').trim() : '';
+      let marca = idx.marca !== undefined ? String(cells[idx.marca] ?? '').trim() : '';
+      let modelo = idx.modelo !== undefined ? String(cells[idx.modelo] ?? '').trim() : '';
+
+      // Si no hay marca/modelo, intentar extraer del detalle
+      if ((!marca || !modelo) && detalle) {
+        const extraidos = this._extraerMarcaModeloDesdeDetalle(detalle);
+        if (!marca) marca = extraidos.marca;
+        if (!modelo) modelo = extraidos.modelo;
+      }
+
+      const estadoCalibracion = this._normalizarEstado(
+        idx.estadoCalibracion !== undefined ? String(cells[idx.estadoCalibracion] ?? '') : '',
+        ['vigente', 'por_vencer', 'vencida', 'sin_certificado'],
+        'sin_certificado',
+      );
+
+      const estadoOperatividad = this._normalizarEstado(
+        idx.estadoOperatividad !== undefined ? String(cells[idx.estadoOperatividad] ?? '') : '',
+        ['operativo', 'inoperativo', 'en_mantenimiento', 'pendiente_revision'],
+        'operativo',
+      );
+
+      const ubicacionRaw = idx.ubicacion !== undefined ? String(cells[idx.ubicacion] ?? '').trim() : '';
+      const ubicacion: TipoUbicacionValor = TIPOS_UBICACION.includes(ubicacionRaw as TipoUbicacionValor)
+        ? (ubicacionRaw as TipoUbicacionValor)
+        : TipoUbicacion.OFICINA;
+
+      try {
+        const [nuevo] = await this.db
+          .insert(equipos)
+          .values({
+            tipoEquipoId: tipoEquipoIdFinal,
+            numeroSerie: numeroSerieFinal,
+            nombreModelo: modelo || null,
+            marca: marca || null,
+            estadoCalibracion,
+            estadoOperatividad,
+            ubicacion,
+            activo: true,
+          } as any)
+          .returning();
+
+        try {
+          await this.db.insert(auditoriaAcciones).values({
+            usuarioId,
+            accion: 'equipo.importar',
+            tablaAfectada: 'equipos',
+            registroId: nuevo.id,
+            datosDespues: { numeroSerie, tipoEquipoId },
+          });
+        } catch {
+          // auditoría secundaria
+        }
+
+        seriesExistentes.set(numeroSerie.toLowerCase(), true);
+        creados++;
+        detalles.push({ fila: i, numeroSerie, estado: 'creado', mensaje: `Tipo: ${tipoNombreRaw}` });
+        console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} creado`);
+      } catch (err: any) {
+        const msg = `${filaLabel}: ${err.message ?? 'Error al insertar'}`;
+        errores.push(msg);
+        detalles.push({ fila: i, numeroSerie, estado: 'error_insertar', mensaje: msg });
+        console.log(`${logCtx} ${msg}`);
+      }
+    }
+
+    console.log(`${logCtx} Resumen: filas=${worksheet.rowCount}, creados=${creados}, omitidos=${omitidos}, vacias=${vacias}, errores=${errores.length}`);
+    return { creados, omitidos, vacias, errores, detalles };
+  }
+
+  // ─── Eliminar equipo (soft delete) ────────────────────────────────────────
+
+  async eliminarEquipo(equipoId: string, usuarioId: string | null) {
+    const [equipo] = await this.db
+      .select({ id: equipos.id, numeroSerie: equipos.numeroSerie })
+      .from(equipos)
+      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .limit(1);
+
+    if (!equipo) throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
+
+    await this.db
+      .update(equipos)
+      .set({ activo: false, updatedAt: new Date().toISOString() })
+      .where(eq(equipos.id, equipoId));
+
+    try {
+      await this.db.insert(auditoriaAcciones).values({
+        usuarioId,
+        accion: 'equipo.eliminar',
+        tablaAfectada: 'equipos',
+        registroId: equipoId,
+        datosDespues: { numeroSerie: equipo.numeroSerie, activo: false },
+      });
+    } catch {
+      // auditoría secundaria
+    }
+
+    return { message: `Equipo ${equipo.numeroSerie} eliminado correctamente.` };
+  }
+
   // ─── Helpers privados ─────────────────────────────────────────────────────
 
   private async _assertEquipoExiste(id: string) {
@@ -1177,5 +1504,107 @@ export class EquiposService {
     const nombreFinal = `${equipoId}_${Date.now()}.pdf`;
     fs.writeFileSync(path.join(uploadDir, nombreFinal), archivo.buffer);
     return `/uploads/certificados/${nombreFinal}`;
+  }
+
+  private _normalizarHeader(header: string): string {
+    return header
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  private _detectarColumnas(headers: string[]): Record<string, number> {
+    const idx: Record<string, number> = {};
+    headers.forEach((h, i) => {
+      const palabras = h.split(' ');
+      const tieneSerie = palabras.some((p) => p === 'serie' || p === 'serieno' || p === 'sn' || p === 's/n');
+      const tieneNumero = palabras.includes('numero') || palabras.includes('nro') || palabras.includes('no') || palabras.includes('n');
+
+      if (h.includes('codigo')) idx.codigo = i;
+      if (h.includes('detalle')) idx.detalle = i;
+      if (h === 'marca') idx.marca = i;
+      if (h === 'modelo') idx.modelo = i;
+      if ((tieneSerie && tieneNumero) || h === 'serie' || h === 'sn' || h === 's/n') idx.numeroSerie = i;
+      if (h.includes('tipo') && (h.includes('equipo') || h === 'tipo')) idx.tipo = i;
+      if (h.includes('calibracion')) idx.estadoCalibracion = i;
+      if (h.includes('operatividad')) idx.estadoOperatividad = i;
+      if (h === 'ubicacion') idx.ubicacion = i;
+    });
+    return idx;
+  }
+
+  private _normalizarEstado(valor: string, permitidos: readonly string[], defecto: string): string {
+    const normalizado = valor
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z_]/g, '');
+    if (permitidos.includes(normalizado)) return normalizado;
+    // alias comunes
+    if (normalizado === 'porescar' || normalizado === 'porvencer') return 'por_vencer';
+    if (normalizado === 'sincertificado') return 'sin_certificado';
+    if (normalizado === 'enmantenimiento') return 'en_mantenimiento';
+    if (normalizado === 'pendienterevision') return 'pendiente_revision';
+    return defecto;
+  }
+
+  private _extraerMarcaModeloDesdeDetalle(detalle: string): { marca: string; modelo: string } {
+    const limpio = detalle.replace(/\s+/g, ' ').trim();
+
+    const marcaMatch = limpio.match(/marca[:\s]+([^,]+)/i);
+    const marca = marcaMatch ? marcaMatch[1].trim() : '';
+
+    const modeloPatterns = [
+      /mod(?:elo)?[:\s]+([^,]+)/i,
+      /modelo[:\s]+([^,]+)/i,
+    ];
+    let modelo = '';
+    for (const pattern of modeloPatterns) {
+      const match = limpio.match(pattern);
+      if (match) {
+        modelo = match[1].trim();
+        break;
+      }
+    }
+
+    return { marca, modelo };
+  }
+
+  /**
+   * Resuelve el número de serie real a partir del valor del Excel.
+   * - Si está vacío o es "-", usa el código como fallback.
+   * - Si está en notación científica (p. ej. IMEI redondeado por Excel),
+   *   intenta extraer IMEI/SN del detalle.
+   */
+  private _resolverNumeroSerie(
+    numeroSerieRaw: string,
+    codigoRaw: string,
+    detalleRaw: string,
+    fila: number,
+  ): string | null {
+    const INVALIDOS = ['', '-', 'n/a', 'na', 's/n', 'sn'];
+    let serie = numeroSerieRaw.trim();
+
+    if (INVALIDOS.includes(serie.toLowerCase())) {
+      serie = codigoRaw.trim();
+    }
+
+    // Notación científica: Excel convierte IMEIs largos a "8.63736E+14"
+    if (/^[0-9.]+[eE][+-]?[0-9]+$/.test(serie) && detalleRaw) {
+      const posibles = [
+        detalleRaw.match(/(?:imei|s\/n|sn|serie)[\s:]*(\S+)/i)?.[1],
+        detalleRaw.match(/\b\d{14,17}\b/)?.[0],
+      ].filter(Boolean);
+      if (posibles.length > 0) {
+        serie = posibles[0]!;
+        console.log(`[SIGMA:importarEquipos] Fila ${fila} notación científica resuelta a: ${serie}`);
+      }
+    }
+
+    return serie || null;
   }
 }

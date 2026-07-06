@@ -50,7 +50,10 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
         return;
       }
       setPendiente(null);
-      router.push('/campo/firmas-pendientes');
+      // Aterrizar en el tab "Pendientes de sincronizar": la ficha recién
+      // guardada vive en localStorage, no en la API (que además está caída
+      // offline). El tab por defecto "Firmas pendientes" saldría vacío.
+      router.push('/campo/firmas-pendientes?tab=pendientes-sync');
     },
     [pendiente, router],
   );

@@ -13,6 +13,8 @@ import {
 } from '@nestjs/common';
 import { ProyectosService } from './proyectos.service';
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
+import { CrearProyectoProgramaDto } from './dto/crear-proyecto-programa.dto';
+import { ActualizarProyectoBasicoDto } from './dto/actualizar-proyecto-basico.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { DesignarEncargadoDto } from './dto/designar-encargado.dto';
 import { CerrarProyectoDto } from './dto/cerrar-proyecto.dto';
@@ -62,6 +64,41 @@ export class ProyectosController {
   }
 
   /**
+   * GET /proyectos/resumen-cliente?nombre=... — conteo de subproyectos activos
+   * del cliente que coincide con `nombre`, y del catálogo activo de agentes
+   * de higiene (global). Usado por el selector de espacios (Sigma).
+   */
+  @Get('resumen-cliente')
+  async resumenPorCliente(@Query('nombre') nombre: string) {
+    return this.proyectosService.obtenerResumenPorCliente(nombre ?? '');
+  }
+
+  /**
+   * GET /proyectos/programa/:codigo — lista de proyectos de un programa
+   * (p. ej. CV) para el módulo "Crear proyectos para comenzar a modelar".
+   */
+  @Get('programa/:codigo')
+  async listarPorPrograma(@Param('codigo') codigo: string) {
+    return this.proyectosService.listarPorPrograma(codigo);
+  }
+
+  /**
+   * POST /proyectos/programa/:codigo — crea un proyecto asociado a un
+   * programa (nombre, sede, fecha inicio/fin) desde el módulo de creación
+   * rápida del dashboard del programa.
+   */
+  @Post('programa/:codigo')
+  @HttpCode(HttpStatus.CREATED)
+  async crearParaPrograma(
+    @Param('codigo') codigo: string,
+    @Body() dto: CrearProyectoProgramaDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.crearParaPrograma(codigo, dto, usuarioId);
+  }
+
+  /**
    * GET /proyectos/:id — detalle de un proyecto
    */
   @Get(':id')
@@ -103,6 +140,21 @@ export class ProyectosController {
   ) {
     const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.actualizarHeadcount(id, dto, usuarioId);
+  }
+
+  /**
+   * PATCH /proyectos/:id/basico — edita nombre, sede y/o fechas de un
+   * proyecto (edición básica usada por el módulo de creación rápida).
+   */
+  @Patch(':id/basico')
+  @HttpCode(HttpStatus.OK)
+  async actualizarBasico(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarProyectoBasicoDto,
+    @Request() req: any,
+  ) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.actualizarBasico(id, dto, usuarioId);
   }
 
   @Patch(':id/sede')

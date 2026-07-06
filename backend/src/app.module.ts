@@ -12,6 +12,7 @@ import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.modul
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { MonitoristaScopeGuard } from './modules/auth/guards/monitorista-scope.guard';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
+import { ProgramasModule } from './modules/programas/programas.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { DrizzleModule } from './db/drizzle.module';
 import { CronogramaModule } from './modules/cronograma/cronograma.module';
@@ -40,6 +41,7 @@ import { HeadcountsModule } from './modules/headcounts/headcounts.module';
     PersonalModule,
     SedesMinérasModule,
     ProyectosModule,
+    ProgramasModule,
     ClientesModule,
     CronogramaModule,
     UploadModule,

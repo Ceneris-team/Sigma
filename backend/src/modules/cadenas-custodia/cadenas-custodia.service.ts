@@ -386,11 +386,13 @@ export class CadenasCustodiaService {
       })
       .returning();
 
-    const [eqRow] = await this.db
-      .select({ numeroSerie: equipos.numeroSerie })
-      .from(equipos)
-      .where(eq(equipos.id, ficha.equipoId))
-      .limit(1);
+    const [eqRow] = ficha.equipoId
+      ? await this.db
+          .select({ numeroSerie: equipos.numeroSerie })
+          .from(equipos)
+          .where(eq(equipos.id, ficha.equipoId))
+          .limit(1)
+      : [];
 
     await this.db.insert(cadenaCustodiaItems).values({
       cadenaCustodiaId: cadena.id,

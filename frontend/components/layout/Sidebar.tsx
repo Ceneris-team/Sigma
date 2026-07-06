@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   IconBuilding,
   IconCalendar,
   IconChevronDown,
+  IconChevronLeft,
   IconClipboardList,
   IconDeviceDesktopAnalytics,
   IconLayoutDashboard,
@@ -20,7 +21,7 @@ import {
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
-import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista } from '@/modules/auth/monitorista-access';
+import { ROL_MONITORISTA, ROL_OWNER, esRutaPermitidaParaMonitorista } from '@/modules/auth/monitorista-access';
 import SigmaLogo from '@/components/SigmaLogo';
 
 
@@ -180,7 +181,9 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
   const [hovered, setHovered] = useState(false);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const { logout, usuario } = useAuth();
+  const esOwner = usuario?.rol?.nombre === ROL_OWNER;
   const { count: contadorSolicitudes } = useContadorSolicitudes();
 
   const navSections = useMemo(() => filtrarSeccionesPorRol(usuario?.rol?.nombre), [usuario?.rol?.nombre]);
@@ -335,10 +338,12 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
         {/* Usuario derecha */}
         <div className="flex items-center gap-2 pl-4 flex-shrink-0" style={{ borderLeft: `1px solid ${divider}` }}>
           <div className={`w-[26px] h-[26px] rounded-full flex items-center justify-center text-[10px] font-medium ${activeBg} ${activeText}`}>
-            IL
+            {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
           </div>
-          <span className={`text-[12px] font-medium ${textMain}`}>Ing. Liliana</span>
-          <button className={`${textMuted} transition-colors ml-1`} aria-label="Cerrar sesión">
+          <span className={`text-[12px] font-medium ${textMain}`}>
+            {usuario ? `${usuario.nombres} ${usuario.apellidos}` : ''}
+          </span>
+          <button onClick={() => void logout()} className={`${textMuted} transition-colors ml-1`} aria-label="Cerrar sesión">
             <IconLogout size={14} />
           </button>
         </div>
@@ -524,11 +529,25 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
         ))}
       </nav>
 
+      {/* Volver a proyectos (solo owner) */}
+      {esOwner && (
+        <div className="px-2 pb-1 flex-shrink-0">
+          <button
+            onClick={() => router.push('/seleccionar-espacio')}
+            title={isSlim && !hovered ? 'Volver a proyectos' : undefined}
+            className={`flex items-center gap-[10px] w-full rounded-lg text-[13px] cursor-pointer transition-colors duration-150 whitespace-nowrap overflow-hidden ${isSlim && !hovered ? 'justify-center p-[10px]' : 'px-[10px] py-[8px]'} ${textMain} ${hoverCls}`}
+          >
+            <IconChevronLeft size={17} className="flex-shrink-0" />
+            {expanded && <span className="flex-1 text-left overflow-hidden text-ellipsis">Volver a proyectos</span>}
+          </button>
+        </div>
+      )}
+
       {/* Footer usuario */}
       <div className={`px-2 py-[10px] border-t flex-shrink-0 ${border}`}>
         <div className={`flex items-center gap-[10px] px-[10px] py-[8px] rounded-lg overflow-hidden ${isSlim && !hovered ? 'justify-center' : ''}`}>
           <div className={`w-[30px] min-w-[30px] h-[30px] rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0 ${activeBg} ${activeText}`}>
-            IL
+            {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
           </div>
           {expanded && (
             <>

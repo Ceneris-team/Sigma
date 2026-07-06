@@ -5,8 +5,10 @@ import * as api from './api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
   Espacio,
   RolUsuarioEspacio,
+  UsuarioEspacio,
 } from './types';
 
 export function useEspacios() {
@@ -93,7 +95,48 @@ export function useUsuariosEspacio(espacioId: string) {
     [espacioId],
   );
 
-  return { usuarios, loading, crearUsuario, cambiarRol, recargar };
+  const editarUsuario = useCallback(
+    async (usuarioId: string, input: EditarUsuarioEspacioInput) => {
+      const actualizado = await api.editarUsuarioEspacio(espacioId, usuarioId, input);
+      setUsuarios((prev) => prev.map((u) => (u.id === usuarioId ? actualizado : u)));
+      return actualizado;
+    },
+    [espacioId],
+  );
+
+  const resetearContrasena = useCallback(
+    async (usuarioId: string, contrasena: string): Promise<UsuarioEspacio> => {
+      return api.resetearContrasenaUsuario(espacioId, usuarioId, contrasena);
+    },
+    [espacioId],
+  );
+
+  const eliminarUsuario = useCallback(
+    async (usuarioId: string) => {
+      await api.eliminarUsuarioEspacio(espacioId, usuarioId);
+      setUsuarios((prev) => prev.filter((u) => u.id !== usuarioId));
+    },
+    [espacioId],
+  );
+
+  return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
+}
+
+export function useSubproyectosEspacio(nombreEspacio: string) {
+  const [subproyectos, setSubproyectos] = useState<api.SubproyectoEspacio[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    setLoading(true);
+    const data = await api.fetchSubproyectosEspacio(nombreEspacio);
+    setSubproyectos(data);
+    setLoading(false);
+  }, [nombreEspacio]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void recargar(); }, [recargar]);
+
+  return { subproyectos, loading, recargar };
 }
 
 export function useNotificacionesEspacio(espacioId: string, seed: Espacio['notificaciones']) {

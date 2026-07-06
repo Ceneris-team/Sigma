@@ -35,6 +35,12 @@
   --lg-on-error-container: #ffdad6;
   --lg-background: #0d1515;
   --lg-on-background: #dce4e4;
+  --lg-overlay-soft: rgba(255, 255, 255, 0.02);
+  --lg-overlay-medium: rgba(255, 255, 255, 0.04);
+  --lg-overlay-strong: rgba(255, 255, 255, 0.05);
+  --lg-overlay-border: rgba(255, 255, 255, 0.10);
+  --lg-overlay-border-strong: rgba(255, 255, 255, 0.15);
+  --lg-skeleton: rgba(255, 255, 255, 0.05);
 
   background-color: var(--lg-background);
   color: var(--lg-on-background);
@@ -52,7 +58,9 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .lumina-glass .neon-glow:hover {
@@ -71,6 +79,10 @@
 /* Carrusel 3D coverflow (Pantalla 1) */
 .lumina-glass .carousel-container {
   perspective: 1400px;
+  /* El contenedor en sí no debe interceptar clics: solo las tarjetas
+     individuales (.carousel-item, con pointer-events:auto inline) y los
+     botones de navegación deben ser interactivos. */
+  pointer-events: none;
 }
 
 .lumina-glass .carousel {
@@ -78,6 +90,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 .lumina-glass .carousel-item {
@@ -86,7 +99,7 @@
   top: 50%;
   width: 280px;
   height: 400px;
-  transition: transform 350ms ease, opacity 350ms ease, box-shadow 350ms ease, border-color 350ms ease;
+  transition: transform 350ms ease-in-out, opacity 350ms ease-in-out, box-shadow 350ms ease-in-out, border-color 350ms ease-in-out;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.5) 100%);
@@ -111,6 +124,7 @@
   -webkit-backdrop-filter: blur(16px);
   color: var(--lg-on-surface);
   transition: all 200ms ease;
+  pointer-events: auto;
 }
 
 .lumina-glass .carousel-nav-btn:hover:not(:disabled) {
@@ -127,6 +141,86 @@
 
 .lumina-glass .transition-overlay {
   transition: opacity 0.5s ease;
+}
+
+/* Variante clara, scoped al subárbol donde se aplique (no al .lumina-glass
+   global del layout) — usada en la pantalla "Seleccionar Proyecto" (espacios)
+   y en el dashboard de Cerro Verde (inicioCV) vía toggle claro/oscuro. */
+.lumina-light {
+  /* Paleta unificada modo claro — fondo de página #F9FAFB, cards blancas,
+     bordes #e5e7eb, texto #111827/#4b5563. El acento primario por defecto es
+     el morado de San Martín; Cerro Verde lo sobreescribe con ámbar vía estilo
+     inline en el layout de cada espacio (ver espacios/[id]/layout.tsx). */
+  --lg-surface: #f9fafb;
+  --lg-surface-dim: #f3f4f6;
+  --lg-surface-bright: #ffffff;
+  --lg-surface-container-lowest: #ffffff;
+  --lg-surface-container-low: #ffffff;
+  --lg-surface-container: #ffffff;
+  --lg-surface-container-high: #ffffff;
+  --lg-surface-container-highest: #f3f4f6;
+  --lg-on-surface: #111827;
+  --lg-on-surface-variant: #4b5563;
+  --lg-outline: #9ca3af;
+  --lg-outline-variant: #e5e7eb;
+  --lg-background: #f9fafb;
+  --lg-on-background: #111827;
+  --lg-secondary: #6d28d9;
+  --lg-on-secondary: #ffffff;
+  --lg-secondary-container: #ede9fe;
+  --lg-on-secondary-container: #4c1d95;
+
+  --lg-primary: #6d28d9;
+  --lg-on-primary: #ffffff;
+  --lg-primary-container: #ede9fe;
+  --lg-on-primary-container: #4c1d95;
+  --lg-primary-fixed: #ede9fe;
+  --lg-primary-fixed-dim: #6d28d9;
+  --lg-tertiary: #92400e;
+  --lg-on-tertiary: #ffffff;
+  --lg-tertiary-container: #fef3c7;
+  --lg-tertiary-fixed: #fef3c7;
+  --lg-error: #b91c1c;
+  --lg-on-error: #ffffff;
+  --lg-error-container: #fee2e2;
+  --lg-on-error-container: #450a0a;
+  --lg-overlay-soft: rgba(17, 24, 39, 0.03);
+  --lg-overlay-medium: rgba(17, 24, 39, 0.05);
+  --lg-overlay-strong: #ffffff;
+  --lg-overlay-border: #e5e7eb;
+  --lg-overlay-border-strong: #d1d5db;
+  --lg-skeleton: #e5e7eb;
+
+  background-color: var(--lg-background);
+  color: var(--lg-on-background);
+}
+
+.lumina-light .glass-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.lumina-light .neon-text-glow {
+  text-shadow: none;
+}
+
+.lumina-light .neon-glow:hover {
+  box-shadow: none;
+}
+
+.lumina-light .carousel-item {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(0, 0, 0, 0.04) 100%);
+}
+
+.lumina-light .carousel-nav-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: var(--lg-on-surface);
+}
+
+.lumina-light .carousel-nav-btn:hover:not(:disabled) {
+  background: rgba(109, 40, 217, 0.08);
 }
 
 .lumina-glass .material-symbols-outlined {

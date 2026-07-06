@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [mounted, setMounted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [showSplash, setShowSplash] = useState(false);
+  const [targetRoute, setTargetRoute] = useState<string | null>(null);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const prevErrorRef = useRef<string | null>(null);
@@ -68,15 +69,13 @@ export default function LoginPage() {
     }
     const usuarioLogueado = await login({ email, password }, { skipRedirect: true });
     if (usuarioLogueado) {
+      setTargetRoute(rutaInicioParaRol(usuarioLogueado.rol?.nombre));
       setShowSplash(true);
-      setTimeout(() => {
-        router.replace(rutaInicioParaRol(usuarioLogueado.rol?.nombre));
-      }, 3000);
     }
   };
 
   if (showSplash) {
-    return <SplashScreen />;
+    return <SplashScreen onComplete={() => targetRoute && router.replace(targetRoute)} />;
   }
 
   return (

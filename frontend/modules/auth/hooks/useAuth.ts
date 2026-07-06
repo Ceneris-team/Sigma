@@ -24,8 +24,9 @@ function readNextFromUrl(): string | null {
 }
 
 export function rutaInicioParaRol(rolNombre: string | undefined): string {
-  if (rolNombre === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
-  if (rolNombre === ROL_OWNER) return RUTA_INICIO_OWNER;
+  const rol = rolNombre?.toLowerCase();
+  if (rol === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
+  if (rol === ROL_OWNER) return RUTA_INICIO_OWNER;
   return '/inicio';
 }
 
@@ -35,8 +36,17 @@ export function useAuth() {
   const [error,   setError]   = useState<string | null>(null);
   const [usuario, setUsuario] = useState<UsuarioAuth | null>(null);
 
-  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard)
+  // Sincronizar usuario y permisos con /auth/me (misma fuente que AuthGuard).
+  // El estado inicial es null para que SSR y la hidratación del cliente coincidan.
+  // localStorage no existe en SSR; no se puede leer en un inicializador
+  // perezoso sin provocar un mismatch de hidratación, así que se difiere
+  // la lectura de caché a este efecto de montaje, y luego verificamos
+  // contra el backend para obtener datos frescos.
   useEffect(() => {
+    const cached = authService.getUsuario();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cached) setUsuario(cached);
+
     let active = true;
     (async () => {
       const session = await authService.verifySession();
@@ -68,6 +78,10 @@ export function useAuth() {
       if (err instanceof ApiError) {
         if (err.status === 401) setError('Correo o contraseña incorrectos');
         else if (err.status === 403) setError(err.message);
+        // status 0: sin conexión con el backend. authService.login ya intentó
+        // el login offline con caché local; si llegamos aquí es porque no
+        // había una sesión guardada en este dispositivo para esta cuenta.
+        else if (err.status === 0) setError(err.message);
         else setError('Error al conectar con el servidor');
       } else {
         setError('Error inesperado. Intenta nuevamente.');

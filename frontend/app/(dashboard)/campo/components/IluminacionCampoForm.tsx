@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
@@ -20,7 +21,7 @@ function urlUpload(path: string | null | undefined): string | null {
 }
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
 
 interface Proyecto {
@@ -102,45 +103,49 @@ export function IluminacionCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
-    const data = await apiFetch<{
-      agente: { id: string };
-      fechaCampo: string;
-      codigoCadena: string;
-      catalogo: { tiposLuminaria: Array<{ key: string; label: string }> };
-      datosPorDefecto: {
-        area: string;
-        zonaEvaluacion: string;
-        horaMonitoreoInicio: string;
-        horaMonitoreoFin: string;
-        resultados: ResultadoRow[];
-        puestosArea: PuestoRow[];
-        tiposLuminaria: TipoLuminariaRow[];
-        descripcionAmbiente: { pared: string; ventana: string; puerta: string; observaciones: string };
-        graficoReferencialUrl: string | null;
-      };
-    }>(`/monitoreo/iluminacion/prefill?proyecto_id=${pid}`);
+    try {
+      const data = await apiFetch<{
+        agente: { id: string };
+        fechaCampo: string;
+        codigoCadena: string;
+        catalogo: { tiposLuminaria: Array<{ key: string; label: string }> };
+        datosPorDefecto: {
+          area: string;
+          zonaEvaluacion: string;
+          horaMonitoreoInicio: string;
+          horaMonitoreoFin: string;
+          resultados: ResultadoRow[];
+          puestosArea: PuestoRow[];
+          tiposLuminaria: TipoLuminariaRow[];
+          descripcionAmbiente: { pared: string; ventana: string; puerta: string; observaciones: string };
+          graficoReferencialUrl: string | null;
+        };
+      }>(`/monitoreo/iluminacion/prefill?proyecto_id=${pid}`);
 
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    setArea(data.datosPorDefecto.area);
-    setZonaEvaluacion(data.datosPorDefecto.zonaEvaluacion);
-    setHoraInicio(data.datosPorDefecto.horaMonitoreoInicio);
-    setHoraFin(data.datosPorDefecto.horaMonitoreoFin);
-    setResultados(data.datosPorDefecto.resultados);
-    setPuestosArea(data.datosPorDefecto.puestosArea);
-    setTiposLuminaria(
-      data.datosPorDefecto.tiposLuminaria.map((t) => ({
-        ...t,
-        label: data.catalogo.tiposLuminaria.find((c) => c.key === t.key)?.label ?? t.key,
-      })),
-    );
-    setPared(data.datosPorDefecto.descripcionAmbiente.pared);
-    setVentana(data.datosPorDefecto.descripcionAmbiente.ventana);
-    setPuerta(data.datosPorDefecto.descripcionAmbiente.puerta);
-    setObsAmbiente(data.datosPorDefecto.descripcionAmbiente.observaciones);
-    setGraficoReferencialUrl(data.datosPorDefecto.graficoReferencialUrl);
-    setGraficoReferencialImagen(null);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      setArea(data.datosPorDefecto.area);
+      setZonaEvaluacion(data.datosPorDefecto.zonaEvaluacion);
+      setHoraInicio(data.datosPorDefecto.horaMonitoreoInicio);
+      setHoraFin(data.datosPorDefecto.horaMonitoreoFin);
+      setResultados(data.datosPorDefecto.resultados);
+      setPuestosArea(data.datosPorDefecto.puestosArea);
+      setTiposLuminaria(
+        data.datosPorDefecto.tiposLuminaria.map((t) => ({
+          ...t,
+          label: data.catalogo.tiposLuminaria.find((c) => c.key === t.key)?.label ?? t.key,
+        })),
+      );
+      setPared(data.datosPorDefecto.descripcionAmbiente.pared);
+      setVentana(data.datosPorDefecto.descripcionAmbiente.ventana);
+      setPuerta(data.datosPorDefecto.descripcionAmbiente.puerta);
+      setObsAmbiente(data.datosPorDefecto.descripcionAmbiente.observaciones);
+      setGraficoReferencialUrl(data.datosPorDefecto.graficoReferencialUrl);
+      setGraficoReferencialImagen(null);
+    } catch {
+      /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
+    }
   }, []);
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
@@ -259,6 +264,7 @@ export function IluminacionCampoForm() {
       }>('/monitoreo/fichas/iluminacion', { method: 'POST', body: buildPayload(accion) });
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
+      void notificarFichaRegistrada('Iluminación');
       if (res.graficoReferencialUrl !== undefined) {
         setGraficoReferencialUrl(res.graficoReferencialUrl);
         setGraficoReferencialImagen(null);

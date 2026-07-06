@@ -39,6 +39,15 @@ export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
     }
   }
 
+  // Renderizamos la tarjeta activa al final para que quede por encima en el
+  // orden de pintado real del navegador: dentro de un contenedor con
+  // transform-style: preserve-3d, el z-index inline no siempre se respeta de
+  // forma consistente frente al orden del DOM, lo que puede hacer que una
+  // tarjeta secundaria intercepte el clic de la tarjeta activa (o viceversa).
+  const renderOrder = espacios
+    .map((espacio, i) => ({ espacio, i }))
+    .sort((a, b) => Number(a.i === activeIndex) - Number(b.i === activeIndex));
+
   return (
     <div className="carousel-container w-full h-full flex items-center justify-center relative">
       <button
@@ -52,7 +61,7 @@ export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
       </button>
 
       <div className="carousel">
-        {espacios.map((espacio, i) => (
+        {renderOrder.map(({ espacio, i }) => (
           <ProjectCard
             key={espacio.id}
             espacio={espacio}

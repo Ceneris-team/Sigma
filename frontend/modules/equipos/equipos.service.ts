@@ -2,7 +2,11 @@
 
 import type { Equipo, EquipoDetalle, CertificadoHistorial, ResumenCalibracion, TipoEquipo, TipoUbicacion, HistorialEstadoRow } from './types';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+// En el navegador usamos el proxy /api de Next.js para conservar la cookie HttpOnly.
+// En SSR usamos la URL absoluta configurada en env.
+const API = typeof window === 'undefined'
+  ? (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001')
+  : '/api';
 
 export interface UltimoUsoData {
   id: string;
@@ -128,12 +132,22 @@ export const equiposService = {
       body: formData,
     });
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(
-        Array.isArray(err.message)
-          ? err.message.join(' · ')
-          : err.message ?? 'Error al cargar el certificado',
-      );
+      let message = 'Error al cargar el certificado';
+      try {
+        const contentType = res.headers.get('content-type') ?? '';
+        if (contentType.includes('application/json')) {
+          const err = await res.json();
+          message = Array.isArray(err.message)
+            ? err.message.join(' · ')
+            : err.message ?? `Error ${res.status}`;
+        } else {
+          const text = await res.text();
+          message = text ? `Error ${res.status}: ${text.slice(0, 200)}` : `Error ${res.status}`;
+        }
+      } catch {
+        message = `Error ${res.status}`;
+      }
+      throw new Error(message);
     }
     return res.json();
   },
@@ -169,7 +183,7 @@ export const equiposService = {
 
   actualizarEstado: async (
     equipoId: string,
-    data: { estadoOperatividad?: string; ubicacion?: string; motivo?: string },
+    data: { estadoOperatividad?: string; estadoCalibracion?: string; ubicacion?: string; motivo?: string },
   ): Promise<EquipoDetalle> => {
     const res = await fetch(`${API}/equipos/${equipoId}/estado`, {
       method: 'PATCH',
@@ -180,6 +194,39 @@ export const equiposService = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({})) as { message?: string };
       throw new Error(err.message ?? 'Error al actualizar estado');
+    }
+    return res.json();
+  },
+
+  exportar: async (): Promise<Blob> => {
+    const res = await fetch(`${API}/equipos/exportar`, { credentials: 'include' });
+    if (!res.ok) throw new Error('Error al exportar equipos');
+    return res.blob();
+  },
+
+  importar: async (archivo: File): Promise<{ creados: number; omitidos: number; vacias: number; errores: string[]; detalles: { fila: number; numeroSerie: string; estado: string; mensaje?: string }[] }> => {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    const res = await fetch(`${API}/equipos/importar`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as { message?: string };
+      throw new Error(err.message ?? 'Error al importar equipos');
+    }
+    return res.json();
+  },
+
+  eliminar: async (equipoId: string): Promise<{ message: string }> => {
+    const res = await fetch(`${API}/equipos/${equipoId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as { message?: string };
+      throw new Error(err.message ?? 'Error al eliminar el equipo');
     }
     return res.json();
   },

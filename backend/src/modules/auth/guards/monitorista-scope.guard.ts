@@ -34,6 +34,8 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   { methods: '*', pattern: /^\/monitoreo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/reportes-campo(\/|$)/ },
   { methods: ['GET'], pattern: /^\/equipos(\/|$)/ },
+  { methods: ['PATCH'], pattern: /^\/equipos\/[^/]+\/estado$/ },
+  { methods: ['DELETE'], pattern: /^\/equipos\/[^/]+$/ },
   { methods: ['GET'], pattern: /^\/proyectos(\/|$)/ },
   { methods: ['GET'], pattern: /^\/ausencias\/control-panel$/ },
   { methods: ['GET'], pattern: /^\/ausencias\/registro-reciente$/ },

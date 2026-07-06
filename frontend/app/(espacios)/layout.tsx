@@ -1,5 +1,6 @@
 import { Inter } from 'next/font/google';
 import { AuthGuard } from '@/modules/auth/components/AuthGuard';
+import { LuminaThemeWrapper } from '@/components/espacios/theme/LuminaThemeWrapper';
 import '@/components/espacios/theme/lumina-glass.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -13,7 +14,9 @@ export default function EspaciosLayout({ children }: { children: React.ReactNode
         rel="stylesheet"
       />
       <AuthGuard>
-        <div className={`lumina-glass min-h-screen w-full ${inter.variable}`}>{children}</div>
+        <LuminaThemeWrapper className={`lumina-glass min-h-screen w-full ${inter.variable}`}>
+          {children}
+        </LuminaThemeWrapper>
       </AuthGuard>
     </>
   );

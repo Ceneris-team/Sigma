@@ -1,0 +1,107 @@
+'use client';
+
+import Link from 'next/link';
+import { IconClipboardList, IconLink, IconArrowRight, IconFolderPlus } from '@tabler/icons-react';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+
+interface ModuloCard {
+  href: string;
+  titulo: string;
+  descripcion: string;
+  icon: React.ReactNode;
+}
+
+const MODULOS: ModuloCard[] = [
+  {
+    href: '/inicioCV/proyectos',
+    titulo: 'Crear proyectos para comenzar a modelar',
+    descripcion: 'Registrar y editar los proyectos de Cerro Verde',
+    icon: <IconFolderPlus size={24} />,
+  },
+  {
+    href: '/inicioCV/nueva-ficha',
+    titulo: 'Fichas de campo',
+    descripcion: 'Registrar una ficha de campo por agente de higiene',
+    icon: <IconClipboardList size={24} />,
+  },
+  {
+    href: '/inicioCV/cadena-multiple',
+    titulo: 'Cadena múltiple',
+    descripcion: 'Generar una cadena de custodia para varias muestras',
+    icon: <IconLink size={24} />,
+  },
+];
+
+export default function InicioCerroVerdePage() {
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Hero */}
+      <section
+        className="relative overflow-hidden rounded-3xl border px-7 py-7 md:px-9"
+        style={{
+          borderColor: 'rgba(255, 225, 108, 0.18)',
+          background:
+            'radial-gradient(circle at top left, rgba(255,225,108,0.08) 0%, transparent 55%), var(--lg-surface-container)',
+        }}
+      >
+        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full blur-3xl" style={{ background: 'rgba(255,225,108,0.10)' }} />
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
+          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)' }}
+        >
+          Sitio operativo
+        </span>
+        <h2 className="mt-2 text-[26px] md:text-[30px] font-bold leading-none tracking-tight text-[var(--lg-on-surface)]">
+          Resumen operativo
+        </h2>
+        <p className="mt-1.5 text-[13px] text-[var(--lg-on-surface-variant)]">
+          Accesos rápidos del monitoreo de higiene — Proyecto Cerro Verde.
+        </p>
+      </section>
+
+      {/* Módulos */}
+      <section>
+        <h3 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
+          Módulos
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {MODULOS.map((m) => (
+            <Link
+              key={m.href}
+              href={m.href}
+              className="group relative overflow-hidden flex items-center justify-between gap-3 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--lg-overlay-medium)]"
+              style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.10)' }}
+            >
+              <div
+                className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl opacity-0 transition-opacity group-hover:opacity-100"
+                style={{ background: 'rgba(255,225,108,0.10)' }}
+              />
+              <div className="relative flex items-center gap-4">
+                <div
+                  className="flex h-12 w-12 items-center justify-center rounded-xl"
+                  style={{
+                    color: CV_ACCENT,
+                    background: 'rgba(255, 225, 108, 0.10)',
+                    border: '1px solid rgba(255, 225, 108, 0.30)',
+                  }}
+                >
+                  {m.icon}
+                </div>
+                <div>
+                  <p className="text-[14.5px] font-semibold text-[var(--lg-on-surface)]">{m.titulo}</p>
+                  <p className="mt-0.5 text-[12px] text-[var(--lg-on-surface-variant)]">{m.descripcion}</p>
+                </div>
+              </div>
+              <IconArrowRight
+                size={18}
+                className="relative shrink-0 text-[var(--lg-on-surface-variant)] transition-transform duration-200 group-hover:translate-x-1"
+                style={{ color: CV_ACCENT }}
+              />
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

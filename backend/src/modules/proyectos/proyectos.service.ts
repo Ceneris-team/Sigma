@@ -5,10 +5,12 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql } from 'drizzle-orm';
+import { eq, and, desc, inArray, isNull, lte, gte, ne, max, sql, ilike } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { CreateProyectoDto } from './dto/create-proyecto.dto';
+import { CrearProyectoProgramaDto } from './dto/crear-proyecto-programa.dto';
+import { ActualizarProyectoBasicoDto } from './dto/actualizar-proyecto-basico.dto';
 import { AsignarPersonalDto } from './dto/asignar-personal.dto';
 import { UpdateSedeProyectoDto } from './dto/update-sede-proyecto.dto';
 import { UpdateHeadcountProyectoDto } from './dto/update-headcount-proyecto.dto';
@@ -31,6 +33,7 @@ import {
   proyectoMetasMonitoreo,
   cronogramaBloques,
   cronogramaDias,
+  programas,
 } from '../../db/schema/proyectos';
 import { RegistrarMetasDto } from './dto/registrar-metas.dto';
 import { personal, usuarios } from '../../db/schema/auth';
@@ -194,6 +197,235 @@ export class ProyectosService {
     });
 
     return this._mapearProyectoCompleto(nuevoProyecto, cliente, sede);
+  }
+
+  // ─── Módulo "Crear proyectos para comenzar a modelar" (por programa) ──────
+  // Creación/edición simplificada de proyectos asociados a un programa
+  // (p. ej. Cerro Verde) desde el dashboard del programa. Solo pide
+  // nombre, sede, fecha de inicio y fecha de cierre; el cliente se resuelve
+  // automáticamente a partir del programa para respetar la FK obligatoria.
+
+  private async _resolverProgramaPorCodigo(codigo: string) {
+    const [programa] = await this.db
+      .select()
+      .from(programas)
+      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .limit(1);
+
+    if (!programa) {
+      throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
+    }
+    return programa;
+  }
+
+  private async _resolverClientePrograma(programa: {
+    id: string;
+    nombre: string;
+  }) {
+    const razonSocial = `Programa ${programa.nombre}`;
+
+    const [existente] = await this.db
+      .select()
+      .from(clientes)
+      .where(eq(clientes.razonSocial, razonSocial))
+      .limit(1);
+
+    if (existente) return existente;
+
+    const [nuevo] = await this.db
+      .insert(clientes)
+      .values({ razonSocial, activo: true })
+      .returning();
+    return nuevo;
+  }
+
+  /** Lista los proyectos de un programa para el módulo de creación rápida. */
+  async listarPorPrograma(codigoPrograma: string) {
+    const programa = await this._resolverProgramaPorCodigo(codigoPrograma);
+
+    return this.db
+      .select({
+        id: proyectos.id,
+        nombre: proyectos.nombre,
+        sedeMineraId: proyectos.sedeMineraId,
+        sedeNombre: sedesMineras.nombre,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+        estado: proyectos.estado,
+      })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.programaId, programa.id))
+      .orderBy(proyectos.nombre);
+  }
+
+  /** Crea un proyecto asociado a un programa (nombre, sede, fechas). */
+  async crearParaPrograma(
+    codigoPrograma: string,
+    dto: CrearProyectoProgramaDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    if (dto.fechaFin < dto.fechaInicio) {
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      );
+    }
+
+    const programa = await this._resolverProgramaPorCodigo(codigoPrograma);
+
+    const [sede] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(
+        and(
+          eq(sedesMineras.id, dto.sedeMineraId),
+          eq(sedesMineras.activa, true),
+        ),
+      )
+      .limit(1);
+
+    if (!sede) {
+      throw new NotFoundException(
+        `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+      );
+    }
+
+    const cliente = await this._resolverClientePrograma(programa);
+
+    const fechaFin = new Date(dto.fechaFin);
+    const corteFacturacion = new Date(fechaFin.getFullYear(), 11, 7);
+    const alertaFacturacion = fechaFin > corteFacturacion;
+
+    const creadorId = await this._resolverUsuarioId(usuarioId);
+    const anioMes = dto.fechaInicio.substring(0, 7);
+    const configSede = await this._resolverConfigSedeMes(sede.id, anioMes);
+
+    const [nuevoProyecto] = await this.db
+      .insert(proyectos)
+      .values({
+        nombre: dto.nombre,
+        clienteId: cliente.id,
+        sedeMineraId: dto.sedeMineraId,
+        programaId: programa.id,
+        fechaInicio: dto.fechaInicio,
+        fechaFin: dto.fechaFin,
+        headcount: configSede.headcount,
+        diasTraslado: configSede.dias_traslado,
+        diasInduccion: configSede.dias_induccion,
+        estado: 'en_planificacion',
+        alertaFacturacion,
+        creadoPor: creadorId,
+      })
+      .returning();
+
+    await this.db.insert(proyectosHistorial).values({
+      proyectoId: nuevoProyecto.id,
+      tipoCambio: 'edicion_basica',
+      campoModificado: 'creacion',
+      valorNuevo: JSON.stringify({
+        nombre: dto.nombre,
+        fechaInicio: dto.fechaInicio,
+        fechaFin: dto.fechaFin,
+        estado: 'en_planificacion',
+      }),
+      estadoNuevo: 'en_planificacion',
+      registradoPor: creadorId,
+    });
+
+    return this._mapearProyectoCompleto(nuevoProyecto, cliente, sede);
+  }
+
+  /** Edita nombre, sede y/o fechas de un proyecto (edición básica). */
+  async actualizarBasico(
+    proyectoId: string,
+    dto: ActualizarProyectoBasicoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const [proyecto] = await this.db
+      .select()
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    const nuevaFechaInicio = dto.fechaInicio ?? proyecto.fechaInicio;
+    const nuevaFechaFin = dto.fechaFin ?? proyecto.fechaFin;
+    if (nuevaFechaFin < nuevaFechaInicio) {
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la fecha de inicio.',
+      );
+    }
+
+    let sedeNueva: typeof sedesMineras.$inferSelect | undefined;
+    if (dto.sedeMineraId && dto.sedeMineraId !== proyecto.sedeMineraId) {
+      [sedeNueva] = await this.db
+        .select()
+        .from(sedesMineras)
+        .where(
+          and(
+            eq(sedesMineras.id, dto.sedeMineraId),
+            eq(sedesMineras.activa, true),
+          ),
+        )
+        .limit(1);
+
+      if (!sedeNueva) {
+        throw new NotFoundException(
+          `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+        );
+      }
+    }
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+    const sedeIdFinal = sedeNueva?.id ?? proyecto.sedeMineraId;
+    const configSede = await this._resolverConfigSedeMes(
+      sedeIdFinal,
+      nuevaFechaInicio.substring(0, 7),
+    );
+
+    const updateData: Record<string, unknown> = {
+      updatedAt: new Date().toISOString(),
+    };
+    if (dto.nombre !== undefined) updateData.nombre = dto.nombre;
+    if (dto.fechaInicio !== undefined) updateData.fechaInicio = dto.fechaInicio;
+    if (dto.fechaFin !== undefined) updateData.fechaFin = dto.fechaFin;
+    if (sedeNueva) {
+      updateData.sedeMineraId = sedeNueva.id;
+      updateData.headcount = configSede.headcount;
+      updateData.diasTraslado = configSede.dias_traslado;
+      updateData.diasInduccion = configSede.dias_induccion;
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set(updateData)
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'edicion_basica',
+        campoModificado: 'edicion_basica',
+        valorAnterior: JSON.stringify({
+          nombre: proyecto.nombre,
+          sedeMineraId: proyecto.sedeMineraId,
+          fechaInicio: proyecto.fechaInicio,
+          fechaFin: proyecto.fechaFin,
+        }),
+        valorNuevo: JSON.stringify({
+          nombre: dto.nombre ?? proyecto.nombre,
+          sedeMineraId: sedeIdFinal,
+          fechaInicio: nuevaFechaInicio,
+          fechaFin: nuevaFechaFin,
+        }),
+        registradoPor,
+      });
+    });
+
+    return this.obtenerPorId(proyectoId);
   }
 
   // ─── Listar proyectos activos ─────────────────────────────────────────────
@@ -1637,5 +1869,70 @@ export class ProyectosService {
     }));
 
     return { items, total, page, limit };
+  }
+
+  // ─── Resumen por cliente (selector de espacios) ────────────────────────────
+
+  /**
+   * Vincula un "espacio" (workspace del selector) con su cliente real por
+   * coincidencia de razón social, hasta que exista un campo explícito que
+   * los relacione. `agentesHigiene` es el catálogo activo de agentes de
+   * monitoreo (global, no depende del cliente).
+   *
+   * "San Martín" no es un cliente real en `clientes`: es la plataforma
+   * misma, así que su resumen cuenta todos los proyectos activos del
+   * sistema (mismo criterio que usa /cronograma para "en curso"), en vez
+   * de filtrar por un cliente que no existe.
+   */
+  async obtenerResumenPorCliente(
+    nombreCliente: string,
+  ): Promise<{ subproyectos: number; agentesHigiene: number }> {
+    const nombre = nombreCliente.trim();
+    if (!nombre) return { subproyectos: 0, agentesHigiene: 0 };
+
+    const nombreNormalizado = nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase();
+
+    // Cerro Verde aún no tiene agentes de monitoreo propios registrados en
+    // la BD: se usa un valor fijo hasta que exista el catálogo real.
+    if (nombreNormalizado === 'cerro verde') {
+      return { subproyectos: 0, agentesHigiene: 12 };
+    }
+
+    const [agentesRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.activo, true));
+    const agentesHigiene = agentesRow?.count ?? 0;
+
+    const esPlataformaSanMartin = nombreNormalizado === 'san martin';
+
+    if (esPlataformaSanMartin) {
+      const [todosRow] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(proyectos)
+        .where(inArray(proyectos.estado, ['activo', 'reprogramado']));
+      return { subproyectos: todosRow?.count ?? 0, agentesHigiene };
+    }
+
+    const [cliente] = await this.db
+      .select({ id: clientes.id })
+      .from(clientes)
+      .where(ilike(clientes.razonSocial, nombre))
+      .limit(1);
+
+    if (!cliente) return { subproyectos: 0, agentesHigiene };
+
+    const [subproyectosRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(proyectos)
+      .where(and(eq(proyectos.clienteId, cliente.id), eq(proyectos.estado, 'activo')));
+
+    return {
+      subproyectos: subproyectosRow?.count ?? 0,
+      agentesHigiene,
+    };
   }
 }
