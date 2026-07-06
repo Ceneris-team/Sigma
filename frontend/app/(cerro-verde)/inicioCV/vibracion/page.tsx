@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
@@ -9,17 +9,17 @@ import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
 const inputCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-10 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3.5 h-11 text-[14px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3.5 py-2.5 text-[14px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
 const fileCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
-const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-1.5';
+  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3.5 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3.5 file:py-2 file:text-[13px] file:font-medium file:text-[var(--lg-on-surface)]';
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-2';
 const btnSecondary =
-  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-10 text-[13px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-11 text-[14px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const btnPrimary =
-  'inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-[13px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 rounded-xl px-4 h-11 text-[14px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 // ── Catálogos fijos ─────────────────────────────────────────────────────────
 
@@ -50,6 +50,14 @@ interface AgenteApi {
   id: string;
   nombre: string;
 }
+interface RosterPersonalCV {
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  cargo: string | null;
+  area: string | null;
+}
 interface FotoDinamica {
   id: string;
   file: File | null;
@@ -73,9 +81,29 @@ function numOrUndef(v: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-function Field({ label, required, children }: { label: ReactNode; required?: boolean; children: ReactNode }) {
+/** Simula la extracción de datos de un PDF de medición de vibración. */
+function mockExtractPdfDataVibracion() {
+  return {
+    vibrometroModelo: 'SV 106',
+    numeroSerie: 'SN-2026-014',
+    horaInicio: '08:00',
+    horaFin: '16:00',
+  };
+}
+
+function Field({
+  label,
+  required,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div>
+    <div className={className}>
       <label className={labelCls}>
         {label}
         {required && <span className="text-red-400"> *</span>}
@@ -87,13 +115,100 @@ function Field({ label, required, children }: { label: ReactNode; required?: boo
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="glass-card rounded-2xl p-6 flex flex-col gap-4">
+    <section className="glass-card rounded-2xl p-8 flex flex-col gap-5 w-full">
       <div>
         <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">{title}</h2>
         {subtitle && <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">{subtitle}</p>}
       </div>
       {children}
     </section>
+  );
+}
+
+/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
+function ColaboradorBuscador({
+  roster,
+  nombre,
+  onNombreChange,
+  onSeleccionar,
+  onLimpiar,
+}: {
+  roster: RosterPersonalCV[];
+  nombre: string;
+  onNombreChange: (valor: string) => void;
+  onSeleccionar: (p: RosterPersonalCV) => void;
+  onLimpiar: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const q = nombre.trim().toLowerCase();
+  const sugerencias = q
+    ? roster
+        .filter((p) => {
+          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
+          return (
+            completo.includes(q) ||
+            p.apellidos.toLowerCase().includes(q) ||
+            p.nombres.toLowerCase().includes(q) ||
+            p.dni.includes(q)
+          );
+        })
+        .slice(0, 10)
+    : [];
+
+  return (
+    <div ref={ref} className="relative">
+      <input
+        className={inputCls}
+        placeholder="Apellido Nombre"
+        value={nombre}
+        onChange={(e) => {
+          onNombreChange(e.target.value);
+          onLimpiar();
+          setAbierto(true);
+        }}
+        onFocus={() => {
+          if (sugerencias.length > 0) setAbierto(true);
+        }}
+      />
+      {abierto && sugerencias.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] shadow-lg z-50">
+          {sugerencias.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onSeleccionar(p);
+                setAbierto(false);
+              }}
+              className="w-full text-left px-3 py-2 text-[12px] hover:bg-[var(--lg-overlay-medium)] border-b border-[var(--lg-overlay-border)] last:border-b-0 transition-colors"
+            >
+              <div className="font-medium text-[var(--lg-on-surface)]">
+                {p.apellidos} {p.nombres}
+              </div>
+              <div className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {abierto && q && sugerencias.length === 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-[var(--lg-on-surface-variant)] bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] rounded-lg z-50">
+          No se encontraron resultados
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -116,16 +231,34 @@ function VibracionCerroVerdeContent() {
   const [codigoVibracion, setCodigoVibracion] = useState('');
 
   // Datos del puesto y personal evaluado
+  const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
+  const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
-  const [puestoTrabajo, setPuestoTrabajo] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
+  const [puestoEvaluado, setPuestoEvaluado] = useState('');
+  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
+
+  const limpiarColaborador = useCallback(() => {
+    setPersonalId('');
+    setDniColaborador('');
+    setPuestoEvaluado('');
+    setAreaEvaluado('');
+  }, []);
+
+  const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
+    setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
+    setDniColaborador(p.dni);
+    setPuestoEvaluado(p.cargo ?? '');
+    setAreaEvaluado(p.area ?? '');
+    setPersonalId(p.id);
+  }, []);
 
   // Registro fotográfico (recuadros estáticos)
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -158,9 +291,21 @@ function VibracionCerroVerdeContent() {
   const [tiempoMantenimiento, setTiempoMantenimiento] = useState('');
   const [tiempoUsoDia, setTiempoUsoDia] = useState('');
   const [sistemaAmortiguacion, setSistemaAmortiguacion] = useState('');
+  const [sistemaAmortiguacionBueno, setSistemaAmortiguacionBueno] = useState(false);
+  const [sistemaAmortiguacionDeficiente, setSistemaAmortiguacionDeficiente] = useState(false);
   const [estadoAsiento, setEstadoAsiento] = useState('');
+  const [estadoAsientoBueno, setEstadoAsientoBueno] = useState(false);
+  const [estadoAsientoDeficiente, setEstadoAsientoDeficiente] = useState(false);
   const [otros, setOtros] = useState('');
   const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
+
+  const aplicarPdfVibracion = useCallback(() => {
+    const d = mockExtractPdfDataVibracion();
+    setVibrometroModelo(d.vibrometroModelo);
+    setNumeroSerie(d.numeroSerie);
+    setHoraInicio(d.horaInicio);
+    setHoraFin(d.horaFin);
+  }, []);
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -212,13 +357,15 @@ function VibracionCerroVerdeContent() {
     }
     void (async () => {
       try {
-        const [proyectos, agentesData] = await Promise.all([
+        const [proyectos, agentesData, personalProyecto] = await Promise.all([
           apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
           apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
         setAgentes(agentesData);
+        setRoster(personalProyecto);
       } catch (e) {
         if (activo) setError(getErrorMessage(e, 'No se pudo cargar el contexto del formulario.'));
       } finally {
@@ -274,7 +421,6 @@ function VibracionCerroVerdeContent() {
         codigoVibracion,
         superintendencia,
         supervisor,
-        puestoTrabajo,
         numeroEquipo,
         seg,
         jornadaLaboral,
@@ -299,7 +445,11 @@ function VibracionCerroVerdeContent() {
         tiempoMantenimiento,
         tiempoUsoDia,
         sistemaAmortiguacion,
+        sistemaAmortiguacionBueno,
+        sistemaAmortiguacionDeficiente,
         estadoAsiento,
+        estadoAsientoBueno,
+        estadoAsientoDeficiente,
         otros,
         estadoViasSuperficie,
         aeq8: { ejeX: numOrUndef(aeq8EjeX), ejeY: numOrUndef(aeq8EjeY), ejeZ: numOrUndef(aeq8EjeZ) },
@@ -312,14 +462,15 @@ function VibracionCerroVerdeContent() {
       const dto = {
         accion,
         proyectoId: proyecto.id,
+        personalId: personalId || undefined,
         agenteId: agente.id,
         fechaCampo,
         horaInicio,
         horaFin,
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
-        puestoEvaluado: puestoTrabajo || undefined,
-        areaEvaluado: superintendencia || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
+        areaEvaluado: areaEvaluado || undefined,
         valorMin: undefined,
         valorMax: numOrUndef(aeqEjeX) ?? numOrUndef(aeqEjeY) ?? numOrUndef(aeqEjeZ),
         valorPico: undefined,
@@ -350,7 +501,7 @@ function VibracionCerroVerdeContent() {
 
   if (cargando) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-[1600px]">
         <div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
       </div>
     );
@@ -358,7 +509,7 @@ function VibracionCerroVerdeContent() {
 
   if (!proyectoIdParam || !proyecto) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-[1600px]">
         <section className="glass-card rounded-2xl p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-[var(--lg-on-surface)]">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
@@ -372,7 +523,7 @@ function VibracionCerroVerdeContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-[1600px] flex flex-col gap-8">
       <div className="relative">
         <button
           type="button"
@@ -455,17 +606,31 @@ function VibracionCerroVerdeContent() {
         </div>
       </Section>
 
-      {/* Datos del puesto y personal evaluado */}
-      <Section title="Datos del puesto y personal evaluado">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+      {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}
+      <section className="glass-card rounded-2xl p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+        {/* Columna 1: Datos del puesto y personal evaluado */}
+        <div className="flex flex-col gap-5">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
+          <Field label="Nombre del colaborador" required>
+            <ColaboradorBuscador
+              roster={roster}
+              nombre={nombreColaborador}
+              onNombreChange={setNombreColaborador}
+              onSeleccionar={seleccionarColaborador}
+              onLimpiar={limpiarColaborador}
+            />
           </Field>
-          <Field label="Supervisor">
-            <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+          <Field label="DNI del colaborador">
+            <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoTrabajo} onChange={(e) => setPuestoTrabajo(e.target.value)} />
+            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
+          </Field>
+          <Field label="Área">
+            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
+          </Field>
+          <Field label="Superintendencia">
+            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
           </Field>
           <Field label="Número equipo">
             <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
@@ -473,11 +638,8 @@ function VibracionCerroVerdeContent() {
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>
-          <Field label="DNI del colaborador">
-            <input className={inputCls} value={dniColaborador} onChange={(e) => setDniColaborador(e.target.value)} maxLength={8} />
-          </Field>
-          <Field label="Nombre del colaborador" required>
-            <input className={inputCls} value={nombreColaborador} onChange={(e) => setNombreColaborador(e.target.value)} />
+          <Field label="Supervisor">
+            <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
           </Field>
           <Field label="Fecha de monitoreo" required>
             <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
@@ -499,11 +661,10 @@ function VibracionCerroVerdeContent() {
             </select>
           </Field>
         </div>
-      </Section>
 
-      {/* Registro fotográfico estático */}
-      <Section title="Registro fotográfico">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Columna 2: Registro fotográfico */}
+        <div className="flex flex-col gap-5">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
           <Field label="Fotografía 1">
             <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
           </Field>
@@ -511,14 +672,19 @@ function VibracionCerroVerdeContent() {
             <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
           </Field>
         </div>
-      </Section>
 
-      {/* Tareas del puesto de trabajo */}
-      <Section title="Tareas del puesto de trabajo">
-        <Field label="Descripción de tareas del puesto">
-          <textarea className={textareaCls} rows={3} value={tareasPuesto} onChange={(e) => setTareasPuesto(e.target.value)} />
-        </Field>
-      </Section>
+        {/* Columna 3: Tareas del puesto de trabajo */}
+        <div className="flex flex-col gap-5 h-full">
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Tareas del puesto de trabajo</h2>
+          <Field label="Descripción de tareas del puesto" className="flex-1 flex flex-col">
+            <textarea
+              className={`${textareaCls} flex-1 min-h-[280px]`}
+              value={tareasPuesto}
+              onChange={(e) => setTareasPuesto(e.target.value)}
+            />
+          </Field>
+        </div>
+      </section>
 
       {/* Información técnica */}
       <Section title="Información técnica">
@@ -612,7 +778,7 @@ function VibracionCerroVerdeContent() {
           </table>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Field label="Guante antivibración">
             <input className={inputCls} placeholder="N/A" value={guanteAntivibracion} onChange={(e) => setGuanteAntivibracion(e.target.value)} />
           </Field>
@@ -622,40 +788,109 @@ function VibracionCerroVerdeContent() {
           <Field label="Uso">
             <input className={inputCls} placeholder="N/A" value={guanteUso} onChange={(e) => setGuanteUso(e.target.value)} />
           </Field>
-          <Field label="Marca/Modelo">
-            <input className={inputCls} value={marcaModelo} onChange={(e) => setMarcaModelo(e.target.value)} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-[var(--lg-overlay-border)]">
+          {/* Columna izquierda: Equipo / herramienta */}
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Equipo / herramienta</h3>
+            <Field label="Marca/Modelo">
+              <input className={inputCls} value={marcaModelo} onChange={(e) => setMarcaModelo(e.target.value)} />
+            </Field>
+            <Field label="Fecha de funcionamiento">
+              <input className={inputCls} placeholder="N/A" value={fechaFuncionamiento} onChange={(e) => setFechaFuncionamiento(e.target.value)} />
+            </Field>
+            <Field label="Tiempo de mantenimiento">
+              <input className={inputCls} placeholder="250 horas" value={tiempoMantenimiento} onChange={(e) => setTiempoMantenimiento(e.target.value)} />
+            </Field>
+            <Field label="Tiempo de uso al día (hrs., min.)">
+              <input className={inputCls} value={tiempoUsoDia} onChange={(e) => setTiempoUsoDia(e.target.value)} />
+            </Field>
+          </div>
+
+          {/* Columna derecha: estado de equipo */}
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">&nbsp;</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
+              <Field label="Sistema de amortiguación">
+                <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={sistemaAmortiguacionBueno}
+                  onChange={(e) => setSistemaAmortiguacionBueno(e.target.checked)}
+                />
+                Bueno
+              </label>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={sistemaAmortiguacionDeficiente}
+                  onChange={(e) => setSistemaAmortiguacionDeficiente(e.target.checked)}
+                />
+                Deficiente
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
+              <Field label="Estado del asiento (características físicas)">
+                <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
+                  <option value="">Seleccione...</option>
+                  {ESTADO_ASIENTO_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={estadoAsientoBueno}
+                  onChange={(e) => setEstadoAsientoBueno(e.target.checked)}
+                />
+                Bueno
+              </label>
+              <label className="flex items-center gap-2 h-11 text-[13px] text-[var(--lg-on-surface)]">
+                <input
+                  type="checkbox"
+                  checked={estadoAsientoDeficiente}
+                  onChange={(e) => setEstadoAsientoDeficiente(e.target.checked)}
+                />
+                Deficiente
+              </label>
+            </div>
+
+            <Field label="Otros">
+              <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
+            </Field>
+            <Field label="Estado de vías y superficie de trabajo">
+              <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <Field label="Subir PDF de medición para autocompletar">
+            <input
+              type="file"
+              accept=".pdf"
+              className={fileCls}
+              onChange={(e) => {
+                if (e.target.files?.length) aplicarPdfVibracion();
+                e.target.value = '';
+              }}
+            />
           </Field>
-          <Field label="Fecha de funcionamiento">
-            <input className={inputCls} placeholder="N/A" value={fechaFuncionamiento} onChange={(e) => setFechaFuncionamiento(e.target.value)} />
-          </Field>
-          <Field label="Tiempo de mantenimiento">
-            <input className={inputCls} placeholder="250 horas" value={tiempoMantenimiento} onChange={(e) => setTiempoMantenimiento(e.target.value)} />
-          </Field>
-          <Field label="Tiempo de uso al día (hrs., min.)">
-            <input className={inputCls} value={tiempoUsoDia} onChange={(e) => setTiempoUsoDia(e.target.value)} />
-          </Field>
-          <Field label="Sistema de amortiguación">
-            <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Estado del asiento (características físicas)">
-            <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {ESTADO_ASIENTO_OPTS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Otros">
-            <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
-          </Field>
-          <Field label="Estado de vías y superficie de trabajo">
-            <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
-          </Field>
+          <div className="flex items-end">
+            <button type="button" onClick={volver} className={btnSecondary}>
+              Cancelar
+            </button>
+          </div>
         </div>
       </Section>
 
@@ -687,20 +922,21 @@ function VibracionCerroVerdeContent() {
             <input type="number" step="0.01" className={inputCls} value={lmp} onChange={(e) => setLmp(e.target.value)} />
           </Field>
         </div>
+
+        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Gráfico histórico de vibración en minutos</h3>
+          <Field label="Imagen del gráfico">
+            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+          </Field>
+        </div>
       </Section>
 
-      <Section title="Gráfico histórico de vibración en minutos">
-        <Field label="Imagen del gráfico">
-          <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
-        </Field>
-      </Section>
-
-      {/* Registro fotográfico dinámico — Ambiente de trabajo */}
+      {/* Registro fotográfico dinámico — Ambiente de trabajo + Responsables */}
       <Section
         title="Registro fotográfico - Ambiente de trabajo"
         subtitle={`Cantidad de imágenes en registro: ${cantidadImagenes}`}
       >
-        <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {photoFields.map((f, idx) => (
             <div key={f.id} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -732,22 +968,22 @@ function VibracionCerroVerdeContent() {
         <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
           <IconPlus size={16} /> Añadir más campos
         </button>
-      </Section>
 
-      {/* Pie de formulario */}
-      <Section title="Responsables">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Responsable de la evaluación (monitorista)" required>
-            <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
-          </Field>
-          <Field label="Supervisor responsable" required>
-            <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {SUPERVISORES_RESPONSABLES.map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
-          </Field>
+        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {SUPERVISORES_RESPONSABLES.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
         </div>
       </Section>
 
@@ -781,7 +1017,7 @@ function VibracionCerroVerdeContent() {
 
 export default function VibracionCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-[1600px] h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
       <VibracionCerroVerdeContent />
     </Suspense>
   );

@@ -249,33 +249,37 @@ export function EstresTermicoCalorCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
     if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    if (dniVal?.trim()) qs.set('dni', dniVal.trim());
-    const data = await apiFetch<{
-      agente: { id: string };
-      fechaCampo: string;
-      codigoCadena: string;
-      trabajador: {
-        personalId: string;
-        dni: string;
-        nombre: string;
-        puesto: string | null;
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/estres-termico-calor/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.trabajador) {
-      setPersonalId(data.trabajador.personalId);
-      setDni(data.trabajador.dni);
-      setNombre(data.trabajador.nombre);
-      setPuesto(data.trabajador.puesto ?? '');
-      setArea(data.trabajador.area ?? '');
-      setErrorDni('');
-    } else if (dniVal?.trim()) {
-      limpiarTrabajador();
-      setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+    try {
+      const qs = new URLSearchParams({ proyecto_id: pid });
+      if (dniVal?.trim()) qs.set('dni', dniVal.trim());
+      const data = await apiFetch<{
+        agente: { id: string };
+        fechaCampo: string;
+        codigoCadena: string;
+        trabajador: {
+          personalId: string;
+          dni: string;
+          nombre: string;
+          puesto: string | null;
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/estres-termico-calor/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.trabajador) {
+        setPersonalId(data.trabajador.personalId);
+        setDni(data.trabajador.dni);
+        setNombre(data.trabajador.nombre);
+        setPuesto(data.trabajador.puesto ?? '');
+        setArea(data.trabajador.area ?? '');
+        setErrorDni('');
+      } else if (dniVal?.trim()) {
+        limpiarTrabajador();
+        setErrorDni('Trabajador no encontrado o no asignado al proyecto.');
+      }
+    } catch {
+      /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
     }
   }, [limpiarTrabajador]);
 

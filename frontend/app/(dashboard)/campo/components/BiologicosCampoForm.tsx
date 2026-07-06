@@ -117,20 +117,24 @@ export function BiologicosCampoForm() {
 
   const cargarPrefill = useCallback(async (pid: string) => {
     if (!pid) return;
-    const qs = new URLSearchParams({ proyecto_id: pid });
-    const data = await apiFetch<{
-      agente: Agente;
-      fechaCampo: string;
-      codigoCadena: string;
-      trabajador: {
-        area: string | null;
-      } | null;
-    }>(`/monitoreo/biologicos/prefill?${qs}`);
-    setAgenteId(data.agente.id);
-    setCodigoCadena(data.codigoCadena);
-    setFechaCampo(data.fechaCampo);
-    if (data.trabajador) {
-      setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+    try {
+      const qs = new URLSearchParams({ proyecto_id: pid });
+      const data = await apiFetch<{
+        agente: Agente;
+        fechaCampo: string;
+        codigoCadena: string;
+        trabajador: {
+          area: string | null;
+        } | null;
+      }>(`/monitoreo/biologicos/prefill?${qs}`);
+      setAgenteId(data.agente.id);
+      setCodigoCadena(data.codigoCadena);
+      setFechaCampo(data.fechaCampo);
+      if (data.trabajador) {
+        setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
+      }
+    } catch {
+      /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
     }
   }, []);
 

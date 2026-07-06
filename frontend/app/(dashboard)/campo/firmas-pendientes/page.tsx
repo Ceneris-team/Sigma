@@ -24,9 +24,12 @@ import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
 import { RevisionFichaModal } from '../components/RevisionFichaModal';
 import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
 import {
+  CACHE_KEYS,
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
+  readCatalogoCache,
   subscribeConnectivity,
+  writeCatalogoCache,
   type ResumenFichaPendiente,
 } from '../campo-offline';
 
@@ -395,6 +398,7 @@ function FirmasPendientesContent() {
   const [data, setData] = useState<ListadoFirmasResponse | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [datosDesactualizados, setDatosDesactualizados] = useState(false);
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
   const [pendientesLocales, setPendientesLocales] = useState<ResumenFichaPendiente[]>([]);
   const [sincronizadasRecientes, setSincronizadasRecientes] = useState<ResumenFichaPendiente[]>([]);
@@ -419,6 +423,18 @@ function FirmasPendientesContent() {
     });
   }, [fichaIdUrl]);
 
+  // Tab inicial vía query param (?tab=pendientes-sync), usado al llegar tras
+  // guardar una ficha offline para mostrar directamente las fichas locales.
+  const tabUrl = searchParams.get('tab');
+  const tabUrlAplicadoRef = useRef(false);
+
+  useEffect(() => {
+    if (tabUrlAplicadoRef.current) return;
+    if (tabUrl !== 'por-completar' && tabUrl !== 'capturadas' && tabUrl !== 'pendientes-sync') return;
+    tabUrlAplicadoRef.current = true;
+    queueMicrotask(() => setTab(tabUrl));
+  }, [tabUrl]);
+
   const refrescarPendientesLocales = useCallback(() => {
     setPendientesLocales(obtenerResumenFichasPendientes());
   }, []);
@@ -429,12 +445,22 @@ function FirmasPendientesContent() {
     try {
       const res = await apiFetch<ListadoFirmasResponse>('/monitoreo/fichas/firmas-pendientes');
       setData(res);
+      writeCatalogoCache(CACHE_KEYS.firmasListado, res);
+      setDatosDesactualizados(false);
       setExpandidaId((prev) => {
         if (prev && res.pendientes.some((p) => p.fichaId === prev)) return prev;
         return null;
       });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Error al cargar el listado');
+      // Sin conexión: mostrar el último listado cacheado en vez de dejar la
+      // pantalla vacía con el banner de error.
+      const cache = readCatalogoCache<ListadoFirmasResponse>(CACHE_KEYS.firmasListado);
+      if (cache) {
+        setData(cache);
+        setDatosDesactualizados(true);
+      } else {
+        setError(e instanceof ApiError ? e.message : 'Error al cargar el listado');
+      }
     } finally {
       setCargando(false);
     }
@@ -526,9 +552,15 @@ function FirmasPendientesContent() {
         </div>
       </div>
 
+      {datosDesactualizados && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-700/40 dark:bg-amber-900/10 dark:text-amber-400">
+          Modo offline: mostrando el último listado guardado en este dispositivo. Puede estar desactualizado; se refrescará automáticamente cuando vuelva la conexión.
+        </div>
+      )}
+
       {error && !apiOnline && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-700/40 dark:bg-amber-900/10 dark:text-amber-400">
-          Modo offline: no se pudo conectar con el servidor. El listado se actualizará automáticamente cuando vuelva la conexión.
+          Modo offline: no se pudo conectar con el servidor y no hay listado guardado en este dispositivo todavía. Abra esta página con conexión al menos una vez.
         </div>
       )}
 

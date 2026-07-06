@@ -4,9 +4,14 @@
 
 import { apiFetch, ApiError } from '@/lib/api';
 import type { LoginDto, LoginResponse, PermisosMap, UsuarioAuth } from '@/types/auth.types';
+import { cachearCredencialOffline, verificarCredencialOffline } from '../offline-login';
 
 const USER_KEY     = 'sigma_user';
 const PERMISOS_KEY = 'sigma_permisos';
+// Marca que la sesión activa se abrió offline (sin cookie JWT real). Al
+// recuperar conexión, verifySession() vuelve a validar contra /auth/me; si
+// el backend responde 401 (no hay cookie real), la sesión offline se limpia.
+const OFFLINE_SESSION_KEY = 'sigma_offline_session';
 
 type LoginResponseBody = Omit<LoginResponse, 'accessToken'>;
 
@@ -47,29 +52,73 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   return null;
 }
 
+/**
+ * En dev/producción sin despliegue separado, el frontend llama a `/api/*`
+ * (ver `getApiUrl`), que Next.js reescribe server-side hacia el backend real
+ * (`next.config.ts`). Si el backend está caído, el `fetch()` del navegador
+ * SÍ llega a Next.js (no hay falla de red pura, status 0) — es Next quien no
+ * puede reenviar la petición y devuelve un error 5xx. Por eso, además de
+ * status 0 (falla de red directa, ej. con NEXT_PUBLIC_API_URL apuntando al
+ * backend sin proxy), tratamos los 5xx típicos de gateway/proxy caído como
+ * "no se pudo contactar al backend" para activar el login offline.
+ */
+function esFalloDeConectividad(err: unknown): err is ApiError {
+  if (!(err instanceof ApiError)) return false;
+  return err.status === 0 || [500, 502, 503, 504].includes(err.status);
+}
+
 function clearStorage() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(PERMISOS_KEY);
+  localStorage.removeItem(OFFLINE_SESSION_KEY);
 }
 
 export const authService = {
   // ── Login ────────────────────────────────────────────────────────────────
   async login(dto: LoginDto): Promise<LoginResponseBody> {
-    // El backend setea cookie HttpOnly con el JWT y devuelve datos del usuario
-    const data = await apiFetch<LoginResponseBody>('/auth/login', {
-      method: 'POST',
-      body: dto,
-    });
+    try {
+      // El backend setea cookie HttpOnly con el JWT y devuelve datos del usuario
+      const data = await apiFetch<LoginResponseBody>('/auth/login', {
+        method: 'POST',
+        body: dto,
+      });
 
-    const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
-    localStorage.setItem(USER_KEY, JSON.stringify(usuario));
+      const usuario = normalizeUsuario(data.usuario) ?? data.usuario;
+      localStorage.setItem(USER_KEY, JSON.stringify(usuario));
+      localStorage.removeItem(OFFLINE_SESSION_KEY);
 
-    // Cargar permisos (también vía cookie, ya autenticado)
-    const permisos = await apiFetch<PermisosMap>('/auth/permisos');
-    localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
+      // Cargar permisos (también vía cookie, ya autenticado)
+      const permisos = await apiFetch<PermisosMap>('/auth/permisos');
+      localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
 
-    return data;
+      // Login online real: guardar hash local (nunca la contraseña) para
+      // que esta cuenta pueda entrar offline en este dispositivo más adelante.
+      void cachearCredencialOffline(dto.email, dto.password, usuario, permisos);
+
+      return data;
+    } catch (err) {
+      // Con credenciales erróneas (401) o cualquier otro error de negocio
+      // (403, 400, etc.), no se intenta el camino offline: se propaga tal cual.
+      if (esFalloDeConectividad(err)) {
+        const offline = await verificarCredencialOffline(dto.email, dto.password);
+        if (offline) {
+          localStorage.setItem(USER_KEY, JSON.stringify(offline.usuario));
+          localStorage.setItem(PERMISOS_KEY, JSON.stringify(offline.permisos));
+          localStorage.setItem(OFFLINE_SESSION_KEY, '1');
+          return {
+            tokenType: 'offline',
+            expiresIn: '0',
+            usuario: offline.usuario,
+          };
+        }
+        throw new ApiError(
+          0,
+          'No se pudo contactar al servidor y esta cuenta no tiene una sesión guardada en este dispositivo. Conéctese a internet para iniciar sesión la primera vez (o verifique la contraseña si ya lo hizo antes).',
+        );
+      }
+      throw err;
+    }
   },
 
   // ── Logout — backend limpia la cookie ────────────────────────────────────
