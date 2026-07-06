@@ -88,6 +88,17 @@ const ESTADO_EQUIPO_ETIQUETAS = [
   'Estado de láminas',
 ];
 const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
+const SUPERVISORES_RESPONSABLES = [
+  'Christopher Begazo',
+  'Jeysson Solís',
+  'Victor Quiñones',
+  'Marjorie Costa',
+  'Daniel Otazú',
+  'Andreina Cornejo',
+  'Henry Cerpa',
+  'Ronald Cornejo',
+  'Paolo Linares',
+];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -120,6 +131,16 @@ interface EstadoEquipoFila {
   bueno: boolean;
   deficiente: boolean;
   detalles: string;
+}
+interface FotoDinamica {
+  id: string;
+  file: File | null;
+  previewUrl: string | null;
+  descripcion: string;
+}
+
+function nuevaFotoDinamica(): FotoDinamica {
+  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
 }
 
 const MUESTREO_VACIO: MuestreoRow = {
@@ -389,6 +410,37 @@ function ArsenicoCerroVerdeContent() {
   const [zonasTrabajo, setZonasTrabajo] = useState('');
   const [comentariosAdicionales, setComentariosAdicionales] = useState('');
 
+  // Registro fotográfico dinámico — Ambiente de trabajo
+  const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
+    nuevaFotoDinamica(),
+    nuevaFotoDinamica(),
+    nuevaFotoDinamica(),
+  ]);
+  const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+
+  const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
+  const removePhotoField = (id: string) =>
+    setPhotoFields((prev) => {
+      if (prev.length <= 1) return prev;
+      const target = prev.find((f) => f.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((f) => f.id !== id);
+    });
+  const setPhotoFieldFile = (id: string, file: File | null) =>
+    setPhotoFields((prev) =>
+      prev.map((f) => {
+        if (f.id !== id) return f;
+        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+        return { ...f, file, previewUrl: file ? URL.createObjectURL(file) : null };
+      }),
+    );
+  const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
+    setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
+
+  // Pie de formulario
+  const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+
   useEffect(() => {
     let activo = true;
     if (!proyectoIdParam) {
@@ -426,6 +478,9 @@ function ArsenicoCerroVerdeContent() {
     if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
     if (fotoPrecalibracion) pendientes.push({ file: fotoPrecalibracion });
     if (fotoPostcalibracion) pendientes.push({ file: fotoPostcalibracion });
+    for (const f of photoFields) {
+      if (f.file) pendientes.push({ file: f.file });
+    }
     for (const { file } of pendientes) {
       const form = new FormData();
       form.append('foto', file);
@@ -511,6 +566,9 @@ function ArsenicoCerroVerdeContent() {
           zonasTrabajo,
           comentariosAdicionales,
         },
+        responsableEvaluacion,
+        supervisorResponsable,
+        cantidadImagenesRegistro: cantidadImagenes,
       };
 
       const dto = {
@@ -1060,6 +1118,62 @@ function ArsenicoCerroVerdeContent() {
           </div>
         </div>
       </section>
+
+      {/* Registro fotográfico dinámico — Ambiente de trabajo + Responsables */}
+      <Section
+        title="Registro fotográfico - Ambiente de trabajo"
+        subtitle={`Cantidad de imágenes en registro: ${cantidadImagenes}`}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {photoFields.map((f, idx) => (
+            <div key={f.id} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Bloque {idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => removePhotoField(f.id)}
+                  disabled={photoFields.length <= 1}
+                  className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <IconTrash size={14} /> Eliminar
+                </button>
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                className={fileCls}
+                onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+              />
+              <input
+                className={inputCls}
+                placeholder="Descripción de la imagen"
+                value={f.descripcion}
+                onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={addPhotoField} className={btnSecondary + ' self-start'}>
+          <IconPlus size={16} /> Añadir más campos
+        </button>
+
+        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
+          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {SUPERVISORES_RESPONSABLES.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </div>
+      </Section>
 
       {/* Acciones */}
       <div className="flex items-center justify-end gap-3 pb-10">
