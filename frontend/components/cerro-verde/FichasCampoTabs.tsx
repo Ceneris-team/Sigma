@@ -33,8 +33,8 @@ export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
   };
 
   return (
-    <div className="flex justify-center">
-      <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] p-1.5">
+    <div className="w-full">
+      <div className="flex w-full items-center gap-1.5 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] p-1.5">
         {TABS.map((tab) => {
           const isActive = tab.id === active;
           return (
@@ -42,7 +42,7 @@ export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
               key={tab.id}
               type="button"
               onClick={() => irATab(tab.id)}
-              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm transition-all duration-300 ease-out ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm transition-all duration-300 ease-out ${
                 isActive
                   ? 'font-semibold'
                   : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'

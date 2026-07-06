@@ -40,4 +40,5 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'arsenico',
   'humos-metalicos',
   'plomo',
+  'metales-pesados',
 ]);
