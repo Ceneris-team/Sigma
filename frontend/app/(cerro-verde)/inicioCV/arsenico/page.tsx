@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconFileTypePdf } from '@tabler/icons-react';
+import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
@@ -55,6 +55,39 @@ const CICLON_OPTS = ['No Aplica'];
 const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
 const ESTATUS_OPERACION_OPTS = ['Capacidad Total', 'Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción'];
 const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
+const ESTADO_EQUIPO_OPTS = [
+  'Estado del sello de puerta',
+  'Estado de gomas de puerta',
+  'Funcionamiento sistema de ventilación',
+  'Estado de láminas',
+  'Colectores de Polvo',
+  'Aspersores de Agua en Fajas',
+  'Chancadora con paneles acústicos (CR-01)',
+  'Presurizador de aire',
+  'Gomas en puertas y ventanas',
+  'Doble puerta',
+  'Aire acondicionado',
+  'Aspersores de Agua en Dump Pocket',
+  'Campanas como Sistema de extracción',
+  'En el sector 5 - sistema de extracción para polvo',
+  'Mangas de extracción de polvo',
+  'Caja acústica para equipos de rotapeo',
+  'Uso de reactivo tenso activo, FC-1100',
+  'Esfera de polipropileno sobre las celdas',
+  'Mantas Nomad',
+  'Uso de adaptador silenciador en pistola',
+  'Uso de máscara Full Face con PAPR',
+  'Uso de pistola para sopleteo marca Silver',
+  'Uso de panel view',
+  'Cámara de corte',
+];
+const ESTADO_EQUIPO_ETIQUETAS = [
+  'Estado del sello de puerta',
+  'Estado de gomas de puerta',
+  'Funcionamiento sistema de ventilación',
+  'Estado de láminas',
+];
+const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -75,12 +108,47 @@ interface RosterPersonalCV {
   cargo: string | null;
   area: string | null;
 }
+interface MuestreoRow {
+  horaInicio: string;
+  horaFin: string;
+  codigoFiltro: string;
+  descripcionActividades: string;
+  observaciones: string;
+}
+interface EstadoEquipoFila {
+  campo: string;
+  bueno: boolean;
+  deficiente: boolean;
+  detalles: string;
+}
+
+const MUESTREO_VACIO: MuestreoRow = {
+  horaInicio: '',
+  horaFin: '',
+  codigoFiltro: '',
+  descripcionActividades: '',
+  observaciones: '',
+};
+const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({
+  campo: '',
+  bueno: false,
+  deficiente: false,
+  detalles: '',
+}));
 
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */
 function fechaHoyLocal(): string {
   const d = new Date();
   const offsetMs = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+function calcularTiempoTotalMin(horaInicio: string, horaFin: string): number | null {
+  if (!/^\d{2}:\d{2}$/.test(horaInicio) || !/^\d{2}:\d{2}$/.test(horaFin)) return null;
+  const [hi, mi] = horaInicio.split(':').map(Number);
+  const [hf, mf] = horaFin.split(':').map(Number);
+  const total = hf * 60 + mf - (hi * 60 + mi);
+  return total > 0 ? total : null;
 }
 
 function numOrUndef(v: string): number | undefined {
@@ -293,6 +361,34 @@ function ArsenicoCerroVerdeContent() {
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
   const [tasaFlujoCol2, setTasaFlujoCol2] = useState('');
 
+  // Resultados de evaluación
+  const [cantidadCassettes, setCantidadCassettes] = useState('1');
+  const [muestreo, setMuestreo] = useState<MuestreoRow[]>([{ ...MUESTREO_VACIO }]);
+  const setMuestreoCampo = (idx: number, key: keyof MuestreoRow, value: string) =>
+    setMuestreo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  const addMuestreo = () => setMuestreo((prev) => [...prev, { ...MUESTREO_VACIO }]);
+  const removeMuestreo = (idx: number) =>
+    setMuestreo((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+
+  const [fuentesExposicion, setFuentesExposicion] = useState('');
+  const [tiempoTotalMin, setTiempoTotalMin] = useState('');
+  const [volumenAire, setVolumenAire] = useState('');
+  const [actividadMayorInfluencia, setActividadMayorInfluencia] = useState('');
+  const [fuenteExposicionAsociada, setFuenteExposicionAsociada] = useState('');
+  const [consideracion1, setConsideracion1] = useState('');
+  const [consideracion2, setConsideracion2] = useState('');
+  const [consideracion3, setConsideracion3] = useState('');
+  const [consideracion4, setConsideracion4] = useState('');
+
+  // Estado del equipo (línea amarilla o pesado)
+  const [estadoEquipo, setEstadoEquipo] = useState<EstadoEquipoFila[]>(ESTADO_EQUIPO_VACIO);
+  const setEstadoEquipoCampo = (idx: number, key: keyof EstadoEquipoFila, value: string | boolean) => {
+    setEstadoEquipo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  };
+  const [otrosEquipo, setOtrosEquipo] = useState('');
+  const [zonasTrabajo, setZonasTrabajo] = useState('');
+  const [comentariosAdicionales, setComentariosAdicionales] = useState('');
+
   useEffect(() => {
     let activo = true;
     if (!proyectoIdParam) {
@@ -352,6 +448,10 @@ function ArsenicoCerroVerdeContent() {
     setExito(null);
     setGuardando(accion);
     try {
+      const primeraMuestra = muestreo[0];
+      const horaInicio = primeraMuestra?.horaInicio ?? '';
+      const horaFin = primeraMuestra?.horaFin ?? '';
+
       const datosAgente = {
         tipoMonitoreo: {
           ocupacional: tipoOcupacional,
@@ -392,6 +492,25 @@ function ArsenicoCerroVerdeContent() {
           postcalibracion: numOrUndef(postcalibracion),
           tasaFlujoCol2: numOrUndef(tasaFlujoCol2),
         },
+        resultadosEvaluacion: {
+          cantidadCassettes: numOrUndef(cantidadCassettes),
+          muestreo: muestreo
+            .filter((m) => m.codigoFiltro.trim() || m.descripcionActividades.trim() || m.observaciones.trim())
+            .map((m) => ({
+              ...m,
+              tiempoTotalMin: calcularTiempoTotalMin(m.horaInicio, m.horaFin),
+            })),
+          fuentesExposicion,
+          tiempoTotalMin: numOrUndef(tiempoTotalMin),
+          volumenAire: numOrUndef(volumenAire),
+          actividadMayorInfluencia,
+          fuenteExposicionAsociada,
+          consideracionesAdicionales: [consideracion1, consideracion2, consideracion3, consideracion4],
+          estadoEquipo,
+          otrosEquipo,
+          zonasTrabajo,
+          comentariosAdicionales,
+        },
       };
 
       const dto = {
@@ -400,8 +519,8 @@ function ArsenicoCerroVerdeContent() {
         personalId: personalId || undefined,
         agenteId: agente.id,
         fechaCampo,
-        horaInicio: '',
-        horaFin: '',
+        horaInicio,
+        horaFin,
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || puestoTrabajo || undefined,
@@ -763,6 +882,182 @@ function ArsenicoCerroVerdeContent() {
           <Field label="Tasa de flujo (L/min)">
             <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={tasaFlujoCol2} onChange={(e) => setTasaFlujoCol2(e.target.value)} />
           </Field>
+        </div>
+      </section>
+
+      {/* Resultados de evaluación (bloque único, 2 columnas: cassettes+exposición / estado del equipo+consideraciones) */}
+      <section className="glass-card rounded-2xl p-8 flex flex-col gap-6 w-full">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Resultados de evaluación</h2>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Columna izquierda: cassettes + fuentes/tiempos de exposición */}
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-3">
+              {muestreo.map((m, idx) => {
+                const tiempoTotal = calcularTiempoTotalMin(m.horaInicio, m.horaFin);
+                return (
+                  <div key={idx} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Cassette {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeMuestreo(idx)}
+                        disabled={muestreo.length <= 1}
+                        className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <IconTrash size={14} /> Eliminar
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <Field label="Hora de inicio">
+                        <input type="time" className={inputCls} value={m.horaInicio} onChange={(e) => setMuestreoCampo(idx, 'horaInicio', e.target.value)} />
+                      </Field>
+                      <Field label="Hora de finalización">
+                        <input type="time" className={inputCls} value={m.horaFin} onChange={(e) => setMuestreoCampo(idx, 'horaFin', e.target.value)} />
+                      </Field>
+                      <Field label="Tiempo total (min)">
+                        <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
+                      </Field>
+                      <Field label="Código de filtro">
+                        <input className={inputCls} value={m.codigoFiltro} onChange={(e) => setMuestreoCampo(idx, 'codigoFiltro', e.target.value)} />
+                      </Field>
+                    </div>
+                    <Field label="Descripción de actividades">
+                      <textarea
+                        className={textareaCls}
+                        rows={2}
+                        value={m.descripcionActividades}
+                        onChange={(e) => setMuestreoCampo(idx, 'descripcionActividades', e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Observaciones / Lugar-Área donde realizó las actividades">
+                      <textarea
+                        className={textareaCls}
+                        rows={2}
+                        value={m.observaciones}
+                        onChange={(e) => setMuestreoCampo(idx, 'observaciones', e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" onClick={addMuestreo} className={btnSecondary + ' self-start'}>
+              <IconPlus size={16} /> Añadir cassette
+            </button>
+
+            <Field label="Fuentes de exposición">
+              <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Tiempo total (min.)">
+                <input type="number" step="0.1" className={inputCls} value={tiempoTotalMin} onChange={(e) => setTiempoTotalMin(e.target.value)} />
+              </Field>
+              <Field label="Volumen de aire (L)">
+                <input type="number" step="0.1" className={inputCls} value={volumenAire} onChange={(e) => setVolumenAire(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Actividad de mayor influencia">
+                <textarea className={textareaCls} rows={2} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
+              </Field>
+              <Field label="Fuente de exposición asociada">
+                <textarea className={textareaCls} rows={2} value={fuenteExposicionAsociada} onChange={(e) => setFuenteExposicionAsociada(e.target.value)} />
+              </Field>
+            </div>
+          </div>
+
+          {/* Columna derecha: estado del equipo + consideraciones adicionales */}
+          <div className="flex flex-col gap-5">
+            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estado del equipo línea amarilla o pesado</h3>
+            <div className="flex flex-col gap-4">
+              {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
+                <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
+                  <Field label={etiqueta} className="flex flex-col h-full">
+                    <select
+                      className={`${selectCls} mt-auto`}
+                      value={estadoEquipo[idx]?.campo ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {ESTADO_EQUIPO_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                    <input
+                      type="checkbox"
+                      checked={estadoEquipo[idx]?.bueno ?? false}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
+                    />
+                    Bueno
+                  </label>
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                    <input
+                      type="checkbox"
+                      checked={estadoEquipo[idx]?.deficiente ?? false}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
+                    />
+                    Deficiente
+                  </label>
+                  <Field label="Detalles adicionales" className="flex flex-col h-full">
+                    <select
+                      className={`${selectCls} mt-auto`}
+                      value={estadoEquipo[idx]?.detalles ?? ''}
+                      onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
+                    >
+                      <option value="">Seleccione...</option>
+                      {DETALLES_ADICIONALES_OPTS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-4 pt-2 border-t border-[var(--lg-overlay-border)]">
+              <Field label="Otros">
+                <input className={inputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
+              </Field>
+              <Field label="Zonas de trabajo">
+                <input className={inputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
+              </Field>
+              <Field label="Comentarios adicionales">
+                <input className={inputCls} value={comentariosAdicionales} onChange={(e) => setComentariosAdicionales(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
+              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Consideraciones adicionales</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Consideraciones adicionales 1">
+                  <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 2">
+                  <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 3">
+                  <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+                <Field label="Consideraciones adicionales 4">
+                  <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
