@@ -33,29 +33,44 @@ export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
   };
 
   return (
-    <div className="flex items-center gap-2 border-b border-[var(--lg-overlay-border)] pb-0">
-      {TABS.map((tab) => {
-        const isActive = tab.id === active;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => irATab(tab.id)}
-            className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm transition-colors border-b-2 -mb-px ${
-              isActive
-                ? 'font-semibold text-[var(--lg-on-surface)]'
-                : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)]'
-            }`}
-            style={{
-              borderColor: isActive ? CV_ACCENT : 'transparent',
-              color: isActive ? CV_ACCENT : undefined,
-            }}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        );
-      })}
+    <div className="flex justify-center">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] p-1.5">
+        {TABS.map((tab) => {
+          const isActive = tab.id === active;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => irATab(tab.id)}
+              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm transition-all duration-300 ease-out ${
+                isActive
+                  ? 'font-semibold'
+                  : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'
+              }`}
+              style={
+                isActive
+                  ? {
+                      color: CV_ACCENT,
+                      background: 'rgba(255, 225, 108, 0.10)',
+                      boxShadow: 'inset 0 0 0 1px rgba(255, 225, 108, 0.35), 0 4px 14px rgba(255, 225, 108, 0.12)',
+                    }
+                  : undefined
+              }
+            >
+              <span
+                className="flex h-6 w-6 items-center justify-center rounded-lg transition-colors duration-300"
+                style={{
+                  color: isActive ? CV_ACCENT : undefined,
+                  background: isActive ? 'rgba(255, 225, 108, 0.14)' : 'var(--lg-overlay-medium)',
+                }}
+              >
+                {tab.icon}
+              </span>
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
