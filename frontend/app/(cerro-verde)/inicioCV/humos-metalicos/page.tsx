@@ -992,6 +992,16 @@ function HumosMetalicosCerroVerdeContent() {
                         onChange={(e) => setMuestreoCampo(idx, 'observaciones', e.target.value)}
                       />
                     </Field>
+                    {idx === 0 && (
+                      <Field label="Fuente de exposición / Tipo de soldadura">
+                        <textarea
+                          className={textareaCls}
+                          rows={2}
+                          value={fuentesExposicion}
+                          onChange={(e) => setFuentesExposicion(e.target.value)}
+                        />
+                      </Field>
+                    )}
                   </div>
                 );
               })}
@@ -999,10 +1009,6 @@ function HumosMetalicosCerroVerdeContent() {
             <button type="button" onClick={addMuestreo} className={btnSecondary + ' self-start'}>
               <IconPlus size={16} /> Añadir cassette
             </button>
-
-            <Field label="Fuentes de exposición">
-              <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
-            </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Tiempo total (min.)">
@@ -1116,7 +1122,7 @@ function HumosMetalicosCerroVerdeContent() {
 
       {/* Registro fotográfico dinámico — Ambiente de trabajo + Responsables */}
       <Section
-        title="Registro fotográfico - Ambiente de trabajo"
+        title="Resultados de evaluación"
         subtitle={`Cantidad de imágenes en registro: ${cantidadImagenes}`}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
