@@ -14,15 +14,15 @@ const SURFACE_BG = '#f5f5f5';
 const BORDER_COLOR = '#ccc';
 
 const inputCls =
-  'w-full border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
 const fileCls =
   'w-full border border-dashed border-[#999] rounded px-2 py-1.5 text-[11px] text-gray-500 bg-white file:mr-2 file:rounded file:border-0 file:bg-[#f0f0f0] file:px-2 file:py-1 file:text-[11px] file:font-medium file:text-gray-700';
 const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
 
-const JORNADA_OPTS = ['Día', 'Noche'];
+const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x2', '4x3', 'Otro'];
 const CLIMA_OPTS = ['Soleado', 'Nublado', 'Lluvioso', 'Ventoso'];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];

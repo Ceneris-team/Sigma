@@ -2,26 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconFileTypePdf, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
+const HEADER_BG = '#37474F';
+const BTN_PRIMARY_BG = '#d4541e';
+const SURFACE_BG = '#f5f5f5';
 
 const inputCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-10 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors placeholder:text-[var(--lg-on-surface-variant)] disabled:opacity-60';
+  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 h-10 text-[13px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors placeholder:text-gray-400 disabled:opacity-60';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 py-2 text-[13px] text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors resize-y';
+  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 py-2 text-[13px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors resize-y';
 const fileCls =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-2 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
+  'w-full min-w-0 rounded-lg bg-white border border-dashed border-[#999] px-3 py-2 text-[12px] text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f0f0f0] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-gray-700';
 const fileClsDropzone =
-  'w-full rounded-lg bg-[var(--lg-surface-container)] border border-dashed border-[var(--lg-overlay-border-strong)] px-4 py-4 text-[12px] text-[var(--lg-on-surface-variant)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(255,225,108,0.14)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--lg-on-surface)]';
-const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-on-surface-variant)] mb-1.5';
+  'w-full min-w-0 rounded-lg bg-white border border-dashed border-[#999] px-4 py-4 text-[12px] text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f0f0f0] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-gray-700';
+const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-600 mb-1.5';
 const btnSecondary =
-  'inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-4 h-10 text-[13px] font-medium text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-const btnPrimary =
-  'inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-[13px] font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 rounded-xl border border-[#ccc] px-4 h-10 text-[13px] font-medium text-gray-800 hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 // ── Catálogos fijos de la especificación ───────────────────────────────────
 
@@ -177,7 +176,7 @@ function Field({ label, required, children }: { label: ReactNode; required?: boo
     <div className="flex h-full flex-col">
       <label className={labelCls}>
         {label}
-        {required && <span className="text-red-400"> *</span>}
+        {required && <span className="text-red-500"> *</span>}
       </label>
       {/* mt-auto empuja el input/select/textarea al fondo del bloque, para que
           los campos de una misma fila queden alineados aunque su label
@@ -189,10 +188,10 @@ function Field({ label, required, children }: { label: ReactNode; required?: boo
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="glass-card rounded-2xl p-6 flex flex-col gap-4">
+    <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col gap-4">
       <div>
-        <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">{title}</h2>
-        {subtitle && <p className="text-[12px] text-[var(--lg-on-surface-variant)] mt-0.5">{subtitle}</p>}
+        <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>{title}</h2>
+        {subtitle && <p className="text-[12px] text-gray-600 mt-0.5">{subtitle}</p>}
       </div>
       {children}
     </section>
@@ -255,7 +254,7 @@ function ColaboradorBuscador({
         }}
       />
       {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] shadow-lg z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[#ccc] bg-white shadow-lg z-50">
           {sugerencias.map((p) => (
             <button
               key={p.id}
@@ -265,12 +264,12 @@ function ColaboradorBuscador({
                 onSeleccionar(p);
                 setAbierto(false);
               }}
-              className="w-full text-left px-3 py-2 text-[12px] hover:bg-[var(--lg-overlay-medium)] border-b border-[var(--lg-overlay-border)] last:border-b-0 transition-colors"
+              className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
             >
-              <div className="font-medium text-[var(--lg-on-surface)]">
+              <div className="font-medium text-gray-800">
                 {p.apellidos} {p.nombres}
               </div>
-              <div className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
+              <div className="text-[11px] text-gray-600 mt-0.5">
                 DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
               </div>
             </button>
@@ -278,7 +277,7 @@ function ColaboradorBuscador({
         </div>
       )}
       {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-[var(--lg-on-surface-variant)] bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] rounded-lg z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
           No se encontraron resultados
         </div>
       )}
@@ -291,7 +290,6 @@ function PolvoCerroVerdeContent() {
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
-  const agenteInfo = useMemo(() => AGENTES_CERRO_VERDE.find((a) => a.id === 'polvo'), []);
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
@@ -591,7 +589,7 @@ function PolvoCerroVerdeContent() {
   if (cargando) {
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+        <div className="h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />
       </div>
     );
   }
@@ -599,8 +597,8 @@ function PolvoCerroVerdeContent() {
   if (!proyectoIdParam || !proyecto) {
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <section className="glass-card rounded-2xl p-6 flex flex-col items-start gap-3">
-          <p className="text-sm text-[var(--lg-on-surface)]">
+        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col items-start gap-3">
+          <p className="text-sm text-gray-800">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
           </p>
           <button type="button" onClick={volver} className={btnSecondary}>
@@ -612,73 +610,60 @@ function PolvoCerroVerdeContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] flex flex-col gap-6">
-      <div className="relative">
-        <button
-          type="button"
-          onClick={volver}
-          className={`${btnSecondary} absolute right-full top-1/2 -translate-y-1/2 mr-3 -translate-x-16 md:-translate-x-10`}
-        >
-          <IconArrowLeft size={16} /> Volver
-        </button>
-
-        {/* Cabecera de contexto */}
-        <section className="glass-card rounded-2xl p-5 flex items-center justify-between gap-4 flex-wrap w-full">
-          <div className="flex items-center gap-3">
-            <span
-              className="flex h-11 w-11 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: `${agenteInfo?.color ?? '#d97706'}22`,
-                color: agenteInfo?.color ?? '#d97706',
-                border: `1px solid ${agenteInfo?.color ?? '#d97706'}55`,
-              }}
-            >
-              <span className="material-symbols-outlined">{agenteInfo?.icono ?? 'grain'}</span>
+    <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      {/* HEADER FIJO */}
+      <header className="sticky top-0 z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+        <div className="flex items-center gap-2">
+          <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
+            <span className="inline-flex items-center gap-1">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" stroke="#d4541e" strokeWidth="2" fill="none"/>
+                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="#d4541e"/>
+              </svg>
+              Ceneris
             </span>
-            <div>
-              <p className="text-sm font-semibold text-[var(--lg-on-surface)]">
-                Registro de Monitoreo - Polvo Respirable y Sílice
-              </p>
-              <p className="text-[12px] text-[var(--lg-on-surface-variant)]">
-                {proyecto.codigo ? `${proyecto.codigo} — ${proyecto.nombre}` : proyecto.nombre}
-              </p>
-            </div>
-          </div>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
-            style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.25)' }}
-          >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV_ACCENT }} />
-            Polvo — {proyecto.nombre}
           </span>
-        </section>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
-      )}
-      {exito && (
-        <div
-          className="rounded-xl border px-4 py-3 text-sm"
-          style={{ borderColor: 'rgba(255,225,108,0.4)', background: 'rgba(255,225,108,0.08)', color: 'var(--lg-on-surface)' }}
-        >
-          {exito}
         </div>
-      )}
+        <h1 className="text-white text-sm font-bold uppercase tracking-wider hidden sm:block">
+          <span className="material-symbols-outlined text-base align-middle mr-1">grain</span>
+          Registro de Monitoreo - Polvo
+        </h1>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+          </button>
+          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+          </button>
+          <button type="button" onClick={volver}
+            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            CANCELAR
+          </button>
+        </div>
+      </header>
 
-      {/* Tipo de monitoreo y código + Datos del puesto y personal evaluado + Registro
+      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
+        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+
+        {/* Tipo de monitoreo y código + Datos del puesto y personal evaluado + Registro
           fotográfico + Condiciones ambientales/Protector respiratorio (bloque único, 3 columnas) */}
-      <section className="glass-card rounded-2xl p-8 flex flex-col gap-8 w-full">
+      <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 flex flex-col gap-8 w-full">
         {/* Fila superior: Tipo de monitoreo y código */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-8 border-b border-[var(--lg-overlay-border)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-8 border-b border-[#ccc]">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
-              <label className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
-                <input type="checkbox" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)} />
+              <label className="flex items-center gap-2 text-[13px] text-gray-800">
+                <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)} />
                 Ocupacional
               </label>
-              <label className="flex items-center gap-2 text-[13px] text-[var(--lg-on-surface)]">
-                <input type="checkbox" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)} />
+              <label className="flex items-center gap-2 text-[13px] text-gray-800">
+                <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)} />
                 Ambiental
               </label>
             </div>
@@ -691,7 +676,7 @@ function PolvoCerroVerdeContent() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Columna 1: Datos del puesto y personal evaluado */}
           <div className="flex flex-col gap-5">
-            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Datos del puesto y personal evaluado</h2>
+            <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
             <Field label="Nombre del colaborador" required>
               <ColaboradorBuscador
                 roster={roster}
@@ -745,7 +730,7 @@ function PolvoCerroVerdeContent() {
 
           {/* Columna 2: Registro fotográfico */}
           <div className="flex flex-col gap-5">
-            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Registro fotográfico</h2>
+            <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
             <Field label="Fotografía 1">
               <input type="file" accept="image/*" className={fileClsDropzone} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
             </Field>
@@ -756,7 +741,7 @@ function PolvoCerroVerdeContent() {
 
           {/* Columna 3: Condiciones ambientales + Descripción de uso del protector respiratorio */}
           <div className="flex flex-col gap-5">
-            <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Condiciones ambientales</h2>
+            <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Condiciones ambientales</h2>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Temperatura">
                 <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
@@ -772,8 +757,8 @@ function PolvoCerroVerdeContent() {
               </Field>
             </div>
 
-            <div className="flex flex-col gap-4 pt-5 border-t border-[var(--lg-overlay-border)]">
-              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Descripción de uso del protector respiratorio</h3>
+            <div className="flex flex-col gap-4 pt-5 border-t border-[#ccc]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Descripción de uso del protector respiratorio</h3>
               <Field label="Tipo">
                 <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                   <option value="">Seleccione...</option>
@@ -805,10 +790,10 @@ function PolvoCerroVerdeContent() {
 
       {/* Información técnica (bloque único, 3 columnas: datos técnicos / tasa de flujo
           precal.+postcal. / tasa de flujo independiente) */}
-      <section className="glass-card rounded-2xl p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+      <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
         {/* Columna izquierda: datos técnicos del equipo y estrategia de evaluación */}
         <div className="flex flex-col gap-5">
-          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Información técnica</h2>
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Información técnica</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Bomba usada (modelo)">
@@ -861,8 +846,8 @@ function PolvoCerroVerdeContent() {
             <input type="number" step="0.01" className={inputCls} placeholder="2.5" value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} />
           </Field>
 
-          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estrategia de evaluación</h3>
+          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estrategia de evaluación</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Periodo de evaluación">
                 <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
@@ -898,10 +883,10 @@ function PolvoCerroVerdeContent() {
 
         {/* Columna centro: Tasa de flujo (L/min) — Precalibración + Postcalibración */}
         <div className="flex flex-col gap-5">
-          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min)</h2>
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Tasa de flujo (L/min)</h2>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Precalibración</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
             <Field label="Precalibración">
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
             </Field>
@@ -910,8 +895,8 @@ function PolvoCerroVerdeContent() {
             </Field>
           </div>
 
-          <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Postcalibración</h3>
+          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Postcalibración</h3>
             <Field label="Postcalibración">
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
             </Field>
@@ -923,7 +908,7 @@ function PolvoCerroVerdeContent() {
 
         {/* Columna derecha: Tasa de flujo (L/min) independiente, sin foto asociada */}
         <div className="flex flex-col gap-5">
-          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Tasa de flujo (L/min)</h2>
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Tasa de flujo (L/min)</h2>
           <Field label="Tasa de flujo (L/min)">
             <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={tasaFlujoCol2} onChange={(e) => setTasaFlujoCol2(e.target.value)} />
           </Field>
@@ -931,9 +916,9 @@ function PolvoCerroVerdeContent() {
       </section>
 
       {/* Resultados de evaluación (bloque único, 2 columnas: cassettes+exposición / estado del equipo+consideraciones) */}
-      <section className="glass-card rounded-2xl p-8 flex flex-col gap-6 w-full">
+      <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 flex flex-col gap-6 w-full">
         <div>
-          <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Resultados de evaluación</h2>
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Resultados de evaluación</h2>
         </div>
         <Field label="Cantidad de cassettes">
           <input
@@ -952,14 +937,14 @@ function PolvoCerroVerdeContent() {
               {muestreo.map((m, idx) => {
                 const tiempoTotal = calcularTiempoTotalMin(m.horaInicio, m.horaFin);
                 return (
-                  <div key={idx} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+                  <div key={idx} className="rounded-xl border border-[#ccc] p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Cassette {idx + 1}</span>
+                      <span className="text-[12px] font-semibold text-gray-600">Cassette {idx + 1}</span>
                       <button
                         type="button"
                         onClick={() => removeMuestreo(idx)}
                         disabled={muestreo.length <= 1}
-                        className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 text-[12px] text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <IconTrash size={14} /> Eliminar
                       </button>
@@ -1027,7 +1012,7 @@ function PolvoCerroVerdeContent() {
 
           {/* Columna derecha: estado del equipo + consideraciones adicionales */}
           <div className="flex flex-col gap-5">
-            <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Estado del equipo línea amarilla o pesado</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo línea amarilla o pesado</h3>
             <div className="flex flex-col gap-4">
               {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
                 <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
@@ -1043,17 +1028,19 @@ function PolvoCerroVerdeContent() {
                       ))}
                     </select>
                   </Field>
-                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input
                       type="checkbox"
+                      className="w-3.5 h-3.5 accent-[#d4541e]"
                       checked={estadoEquipo[idx]?.bueno ?? false}
                       onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
                     />
                     Bueno
                   </label>
-                  <label className="flex items-center gap-2 h-10 text-[13px] text-[var(--lg-on-surface)]">
+                  <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input
                       type="checkbox"
+                      className="w-3.5 h-3.5 accent-[#d4541e]"
                       checked={estadoEquipo[idx]?.deficiente ?? false}
                       onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
                     />
@@ -1075,7 +1062,7 @@ function PolvoCerroVerdeContent() {
               ))}
             </div>
 
-            <div className="flex flex-col gap-4 pt-2 border-t border-[var(--lg-overlay-border)]">
+            <div className="flex flex-col gap-4 pt-2 border-t border-[#ccc]">
               <Field label="Otros">
                 <input className={inputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
               </Field>
@@ -1087,8 +1074,8 @@ function PolvoCerroVerdeContent() {
               </Field>
             </div>
 
-            <div className="flex flex-col gap-3 pt-2 border-t border-[var(--lg-overlay-border)]">
-              <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Consideraciones adicionales</h3>
+            <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Consideraciones adicionales</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Consideraciones adicionales 1">
                   <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
@@ -1123,14 +1110,14 @@ function PolvoCerroVerdeContent() {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {photoFields.map((f, idx) => (
-            <div key={f.id} className="rounded-xl border border-[var(--lg-overlay-border)] p-4 flex flex-col gap-3">
+            <div key={f.id} className="rounded-xl border border-[#ccc] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-[var(--lg-on-surface-variant)]">Bloque {idx + 1}</span>
+                <span className="text-[12px] font-semibold text-gray-600">Bloque {idx + 1}</span>
                 <button
                   type="button"
                   onClick={() => removePhotoField(f.id)}
                   disabled={photoFields.length <= 1}
-                  className="inline-flex items-center gap-1 text-[12px] text-red-300 hover:text-red-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 text-[12px] text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <IconTrash size={14} /> Eliminar
                 </button>
@@ -1154,8 +1141,8 @@ function PolvoCerroVerdeContent() {
           <IconPlus size={16} /> Añadir más campos
         </button>
 
-        <div className="flex flex-col gap-4 pt-4 border-t border-[var(--lg-overlay-border)]">
-          <h3 className="text-[13px] font-semibold text-[var(--lg-on-surface)]">Responsables</h3>
+        <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Responsable de la evaluación (monitorista)" required>
               <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
@@ -1172,29 +1159,6 @@ function PolvoCerroVerdeContent() {
         </div>
       </Section>
 
-      {/* Acciones */}
-      <div className="flex items-center justify-end gap-3 pb-10">
-        <button type="button" onClick={volver} className={btnSecondary}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          onClick={() => void guardar('borrador')}
-          disabled={guardando !== null}
-          className={btnSecondary}
-        >
-          {guardando === 'borrador' ? 'Guardando...' : 'Guardar borrador'}
-        </button>
-        <button
-          type="button"
-          onClick={() => void guardar('generar')}
-          disabled={guardando !== null}
-          className={btnPrimary}
-          style={{ background: CV_ACCENT }}
-        >
-          <IconFileTypePdf size={16} />
-          {guardando === 'generar' ? 'Generando...' : 'Guardar y generar reporte'}
-        </button>
       </div>
     </div>
   );
@@ -1202,7 +1166,7 @@ function PolvoCerroVerdeContent() {
 
 export default function PolvoCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
       <PolvoCerroVerdeContent />
     </Suspense>
   );
