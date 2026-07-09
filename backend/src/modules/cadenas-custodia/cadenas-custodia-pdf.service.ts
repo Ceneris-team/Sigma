@@ -1275,9 +1275,9 @@ export class CadenasCustodiaPdfService {
 
   private _renderPagina1(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO");
 
-    y = this._drawBanner2(doc, y, 'DOSIMETRÍA DE RUIDO', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
@@ -1300,7 +1300,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderPagina2(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO");
     y += 4;
     y = this._drawProteccionAuditiva(doc, y, d.proteccionAuditiva);
     y += 6;
@@ -1326,8 +1326,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderQuimicoPagina1(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'AGENTES QUÍMICOS', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - AGENTES QUÍMICOS");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
@@ -1347,11 +1347,11 @@ export class CadenasCustodiaPdfService {
 
   private _renderHumosMetalicosPagina1(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - HUMOS METÁLICOS");
     y = this._drawBanner2(
       doc,
       y,
-      'AGENTES QUÍMICOS - HUMOS METÁLICOS',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -1368,8 +1368,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderCuerpoCompletoPagina1(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'VIBRACIÓN CUERPO ENTERO', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'D.N.I.', d.dni);
     y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador);
@@ -1396,7 +1396,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderCuerpoCompletoPagina2(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO");
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO', d.descripcionCondicionesAsiento, 36, 64);
     y = this._drawEquipoVibracion(doc, y, d.equipoTrabajo);
@@ -1465,8 +1465,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderVibracionPagina1(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'VIBRACIÓN MANO-BRAZO', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador);
     y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'ZONA DONDE LABORA', d.zonaLabora);
@@ -1491,7 +1491,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderVibracionPagina2(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO");
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
     y = this._drawEquipoVibracion(doc, y, d.equipoVibracion);
@@ -1743,8 +1743,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderSonometriaPagina1(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'SONOMETRÍA DE RUIDO', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawEquipoRow(doc, y, 'SONÓMETRO (MARCA / MODELO)', d.sonometroMarcaModelo, d.sonometroSerie);
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
@@ -1764,7 +1764,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderSonometriaPagina2(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 1', d.descripcionFuente1, 28, 40);
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 2', d.descripcionFuente2, 28, 40);
@@ -2160,7 +2160,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderQuimicoPagina2(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - AGENTES QUÍMICOS");
     y += 4;
     y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
     y += 6;
@@ -2179,7 +2179,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderHumosMetalicosPagina2(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - HUMOS METÁLICOS");
     y += 4;
     y = this._drawProteccionRespiratoriaHumos(doc, y, d.proteccionRespiratoria);
     y += 6;
@@ -2198,11 +2198,11 @@ export class CadenasCustodiaPdfService {
 
   private _renderGasesPagina1(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - COV's Y GASES");
     y = this._drawBanner2(
       doc,
       y,
-      "COV's y GASES (Lectura directa)",
+      'Lectura directa',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2267,11 +2267,11 @@ export class CadenasCustodiaPdfService {
     const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (SUPERFICIE)");
     y = this._drawBanner2(
       doc,
       y,
-      'BIOLÓGICOS (Superficie)',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2392,11 +2392,11 @@ export class CadenasCustodiaPdfService {
     const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (AIRE)");
     y = this._drawBanner2(
       doc,
       y,
-      'BIOLÓGICOS (Aire)',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2707,11 +2707,11 @@ export class CadenasCustodiaPdfService {
 
   private _renderEtCalorPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR CALOR");
     y = this._drawBanner2(
       doc,
       y,
-      'ESTRÉS TÉRMICO',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2781,7 +2781,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderEtCalorPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR CALOR");
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE LABOR');
     y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesLabor);
@@ -2794,8 +2794,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderEstresTermicoFrioPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
-    y = this._drawBanner2(doc, y, 'ESTRÉS TÉRMICO POR FRÍO (<+10 °C)', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
+    y = this._drawBanner2(doc, y, '< +10 °C', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2ClipFd(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
     y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
@@ -2942,7 +2942,7 @@ export class CadenasCustodiaPdfService {
   /** Página 2: Tabla N° 07 — Icl (conjunto de ropa). */
   private _renderEstresTermicoFrioPagina2TablaIcl(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
     y += 4;
 
     // Título de la tabla
@@ -3003,7 +3003,7 @@ export class CadenasCustodiaPdfService {
   /** Página 3: Tabla N° 06 — Tasa Metabólica. */
   private _renderEstresTermicoFrioPagina3TasaMetabolica(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
     y += 4;
 
     const titleH = 14;
@@ -3055,7 +3055,7 @@ export class CadenasCustodiaPdfService {
   /** Página 4: Resultados de mediciones, observaciones y firmas. */
   private _renderEstresTermicoFrioPagina4(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE ACTIVIDADES REALIZADAS', d.actividadesRealizadas, 32, 48);
     y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES');
@@ -3662,7 +3662,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderGasesPagina2(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - COV's Y GASES");
     y += 4;
     y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
     y += 6;
@@ -4408,7 +4408,7 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string): number {
+  private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string, titulo = 'FICHA DE CAMPO'): number {
     const logoSize = 60;
     const metaH = 54;
     const headerH = Math.max(logoSize, metaH);
@@ -4421,10 +4421,15 @@ export class CadenasCustodiaPdfService {
       }
     }
 
-    doc.fillColor(COLORS.navy).font('Helvetica-Bold').fontSize(16);
-    doc.text('FICHA DE CAMPO', PAGE.margin + logoSize + 8, y + headerH / 2 - 8, {
-      width: USABLE_W - logoSize - 150,
+    const tituloW = USABLE_W - logoSize - 150;
+    doc.fillColor(COLORS.navy).font('Helvetica-Bold');
+    let tituloFs = 16;
+    while (tituloFs > 9 && doc.fontSize(tituloFs).widthOfString(titulo) > tituloW) tituloFs -= 1;
+    doc.fontSize(tituloFs);
+    doc.text(titulo, PAGE.margin + logoSize + 8, y + headerH / 2 - tituloFs / 2, {
+      width: tituloW,
       align: 'center',
+      lineBreak: false,
     });
 
     const metaX = PAGE.w - PAGE.margin - 128;
@@ -4447,14 +4452,17 @@ export class CadenasCustodiaPdfService {
 
   private _drawBanner2(doc: PDFKit.PDFDocument, y: number, left: string, right: string): number {
     const h = 18;
-    const colW = USABLE_W / 2;
-    doc.rect(PAGE.margin, y, USABLE_W, h).stroke(COLORS.border);
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + h).stroke(COLORS.border);
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(8);
-    doc.text(left, PAGE.margin + 4, y + 5, { width: colW - 8, align: 'center' });
-    doc.text(right, PAGE.margin + colW + 4, y + 5, { width: colW - 8, align: 'center' });
+    if (left) {
+      const colW = USABLE_W / 2;
+      doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + h).stroke(COLORS.border);
+      doc.text(left, PAGE.margin + 4, y + 5, { width: colW - 8, align: 'center' });
+      doc.text(right, PAGE.margin + colW + 4, y + 5, { width: colW - 8, align: 'center' });
+    } else {
+      doc.text(right, PAGE.margin + 4, y + 5, { width: USABLE_W - 8, align: 'center' });
+    }
     return y + h;
   }
 
@@ -5402,11 +5410,11 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina1(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
     y = this._drawBanner2(
       doc,
       y,
-      'FACTORES DISERGONÓMICOS',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -5579,7 +5587,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina2(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
     y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
@@ -5711,7 +5719,7 @@ export class CadenasCustodiaPdfService {
     const contentMax = firmasY - 6;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
     y += 4;
     y = this._drawTituloSeccion(doc, y, '2. TAREAS REPETITIVAS');
     y = this._drawTablaTareasRepetitivasFd(doc, y, d.tareasRepetitivas);
@@ -6149,24 +6157,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawBannerPsicosocial(doc: PDFKit.PDFDocument, y: number, codigoEvaluacion: string): number {
-    const h = 18;
-    const colW = USABLE_W / 2;
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + h).stroke(COLORS.border);
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
-    doc.text('PSICOSOCIAL (versión corta)', PAGE.margin + 4, y + 5, {
-      width: colW - 8,
-      align: 'center',
-      lineBreak: false,
-    });
-    doc.fontSize(6.5);
-    doc.text(`CÓDIGO DE EVALUACIÓN: ${codigoEvaluacion}`, PAGE.margin + colW + 4, y + 5, {
-      width: colW - 8,
-      align: 'center',
-      lineBreak: false,
-    });
-    return y + h;
+    return this._drawBanner2(doc, y, 'Versión corta', `CÓDIGO DE EVALUACIÓN: ${codigoEvaluacion}`);
   }
 
   private _drawApartadoBar(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
@@ -6384,7 +6375,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderPsicosocialPagina1(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - PSICOSOCIAL");
     y = this._drawBannerPsicosocial(doc, y, d.codigoEvaluacion);
     y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow3ClipFd(
@@ -6414,7 +6405,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderPsicosocialPagina2(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - PSICOSOCIAL");
     y += 4;
     y = this._drawApartadoBar(doc, y, 'APARTADO 2');
     y += 2;
@@ -6443,7 +6434,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderPsicosocialPagina3(doc: PDFKit.PDFDocument, d: PsicosocialFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - PSICOSOCIAL");
     y += 4;
     y = this._drawApartadoBar(doc, y, 'APARTADO 4');
     y += 2;
@@ -6480,7 +6471,7 @@ export class CadenasCustodiaPdfService {
     const firmasY = pieTop - FD_FIRMAS_H - 4;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - PSICOSOCIAL");
     y += 4;
     doc.font('Helvetica-Oblique').fontSize(5.5).fillColor(COLORS.muted);
     doc.text('Elige una sola respuesta para cada una de las siguientes preguntas:', PAGE.margin, y, {
@@ -6579,8 +6570,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'ILUMINACIÓN', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2Clip(doc, y, 'ÁREA', d.area, 'ZONA DE EVALUACIÓN', d.zonaEvaluacion);
     y = this._drawEquipoRow(doc, y, 'LUXÓMETRO (MARCA / MODELO)', d.luxometroMarcaModelo, d.luxometroSerie);
@@ -6597,7 +6588,7 @@ export class CadenasCustodiaPdfService {
   private _renderIluminacionPagina2(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
     const firmasY = IL_PAGE_BOTTOM - IL_FIRMAS_H - 2;
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
     y += IL_SECTION_GAP;
     y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, firmasY - y - IL_SECTION_GAP);
     this._drawFirmasIluminacion(doc, firmasY, d);
@@ -6945,8 +6936,8 @@ export class CadenasCustodiaPdfService {
 
   private _renderRadiacionUvPagina1(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
-    y = this._drawBanner2(doc, y, 'RADIACIÓN UV', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
+    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y = this._drawRow2Clip(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'REGISTRO / D.N.I.', d.dni);
     y = this._drawRow1Clip(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 32);
@@ -6976,7 +6967,7 @@ export class CadenasCustodiaPdfService {
     const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
     const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
     y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
     y += UV_SECTION_GAP;
@@ -7248,11 +7239,11 @@ export class CadenasCustodiaPdfService {
 
   private _renderUsoPantallasPagina1(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
     y = this._drawBanner2(
       doc,
       y,
-      'USO DE PANTALLAS DE VISUALIZACIÓN',
+      '',
       `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
     );
     y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -7287,7 +7278,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderUsoPantallasPagina2(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'EVALUACIÓN ERGONÓMICA DE PUESTO DE TRABAJO');
     this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, PAGE1_CONTENT_BOTTOM);
@@ -7296,7 +7287,7 @@ export class CadenasCustodiaPdfService {
 
   private _renderUsoPantallasPagina3(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined);
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
     y += 16;
     y = this._drawTituloSeccion(doc, y, 'FIRMAS');
     y += 4;

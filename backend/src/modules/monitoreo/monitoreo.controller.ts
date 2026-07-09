@@ -531,7 +531,16 @@ export class MonitoreoController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    // El nombre puede traer tildes/símbolos fuera de ASCII (p. ej. desde el
+    // nombre del colaborador); un Content-Disposition crudo con esos
+    // caracteres hace que Node lance ERR_INVALID_CHAR. Se envía un nombre
+    // ASCII de respaldo más la variante UTF-8 (RFC 5987) para navegadores
+    // modernos.
+    const fileNameAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, "'");
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${fileNameAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    );
     res.send(buffer);
   }
 

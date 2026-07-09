@@ -13,7 +13,7 @@ import {
 /**
  * Genera el código de evaluación de fichas de campo, de forma centralizada y
  * a salvo de condiciones de carrera (contador atómico vía INSERT ... ON CONFLICT).
- * Formato: {CODIGO_PROYECTO}-{SIGLA_AGENTE}-{CORRELATIVO_4_DIGITOS}-{AÑO}
+ * Formato: {CODIGO_PROYECTO}-{SIGLA_AGENTE}-{CORRELATIVO_3_DIGITOS}
  */
 @Injectable()
 export class CodigosFichaService {
@@ -61,8 +61,7 @@ export class CodigosFichaService {
       })
       .returning({ contador: contadoresCodigoFicha.contador });
 
-    const anio = new Date().getFullYear();
     const proyectoCodigo = proy.codigo ?? 'SM';
-    return `${proyectoCodigo}-${siglaFinal}-${String(contador).padStart(4, '0')}-${anio}`;
+    return `${proyectoCodigo}-${siglaFinal}-${String(contador).padStart(3, '0')}`;
   }
 }
