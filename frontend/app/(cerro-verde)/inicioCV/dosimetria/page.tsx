@@ -762,7 +762,7 @@ function DosimetriaCerroVerdeContent() {
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
       {/* HEADER FIJO */}
-      <header className="sticky top-0 z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -792,7 +792,7 @@ function DosimetriaCerroVerdeContent() {
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
-            CANCELAR
+            REGRESAR
           </button>
         </div>
       </header>
