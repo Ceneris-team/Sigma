@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -622,10 +623,10 @@ function VibracionCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
           </Field>
           <Field label="Fotografía 2">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
           </Field>
         </div>
 
@@ -886,7 +887,7 @@ function VibracionCerroVerdeContent() {
         <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de vibración en minutos</h3>
           <Field label="Imagen del gráfico">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
           </Field>
         </div>
       </Section>
@@ -910,10 +911,7 @@ function VibracionCerroVerdeContent() {
                   <IconTrash size={14} /> Eliminar
                 </button>
               </div>
-              <input
-                type="file"
-                accept="image/*"
-                className={fileCls}
+              <ImagePasteInput className={fileCls}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
               />
               <input

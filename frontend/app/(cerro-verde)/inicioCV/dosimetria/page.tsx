@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 
 const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
@@ -15,6 +16,8 @@ const inputCls =
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
   'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3.5 py-2.5 text-[14px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors resize-y';
+const timeInputCls =
+  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-2 h-11 text-[14px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors disabled:opacity-60';
 const fileCls =
   'w-full min-w-0 rounded-lg bg-white border border-dashed border-[#999] px-3.5 py-2.5 text-[13px] text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f0f0f0] file:px-3.5 file:py-2 file:text-[13px] file:font-medium file:text-gray-700';
 const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-600 mb-2';
@@ -29,6 +32,28 @@ const OBS_EPP_OPTS = [
   'El trabajador, solo utiliza protección auditiva cuando realiza actividad en campo.',
   'El trabajador, durante su jornada, no utiliza protección auditivia.',
 ];
+const OREJERAS_MARCA_MODELO_OPTS = [
+  'MSA / HPE',
+  '3M / Peltor X4P51E',
+  '3M / Peltor X4P5',
+  '3M / Peltor X4A/37273',
+  '3M / ProTac XPI',
+  'MSA / Left-Right',
+  'Honeywell / VS130DH',
+  '3M / Pro-Grade 90565-4DC-PS',
+  '3M / ProTac III (Slim)',
+  '3M / ProTac III',
+  '3M / ProTac III (Slim) tipo vincha',
+  '3M / ProTac III tipo vincha',
+  '3M / Peltor WS ProTac XPI',
+  'No Aplica',
+];
+const TAPONES_MARCA_MODELO_OPTS = ['3M / 1270', '3M / 1110', 'Moldex / Meteors', 'No Aplica'];
+const MODELO_CALIBRADOR_OPTS = ['CAL 150', '3M/AC-300'];
+const NUMERO_SERIE_CALIBRADOR_OPTS = ['6014', '6447', 'AC300001505', '6446', '3723', '4893', '7033'];
+const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
+const ESTATUS_OPERACION_OPTS = ['Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción', 'Demolición', 'Capacidad Total'];
+const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
 const SUPERVISORES_RESPONSABLES = [
   'Christopher Begazo',
   'Jeysson Solís',
@@ -178,57 +203,6 @@ function fechaHoyLocal(): string {
   const d = new Date();
   const offsetMs = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
-}
-
-function parseHora24(hora: string): { h12: number; minuto: number; ampm: 'AM' | 'PM' } {
-  if (!/^\d{2}:\d{2}$/.test(hora)) return { h12: 12, minuto: 0, ampm: 'AM' };
-  const [h, m] = hora.split(':').map(Number);
-  const ampm: 'AM' | 'PM' = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return { h12, minuto: m, ampm };
-}
-
-function toHora24(h12: number, minuto: number, ampm: 'AM' | 'PM'): string {
-  const h = ampm === 'PM' ? (h12 % 12) + 12 : h12 % 12;
-  return `${String(h).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`;
-}
-
-const HORAS_12 = Array.from({ length: 12 }, (_, i) => i + 1);
-const MINUTOS_60 = Array.from({ length: 60 }, (_, i) => i);
-
-/** Selector de hora en formato 12h con AM/PM explícito (input type="time" nativo no muestra AM/PM en todos los locales). */
-function TimeInput12h({ value, onChange }: { value: string; onChange: (hora24: string) => void }) {
-  const { h12, minuto, ampm } = parseHora24(value);
-  return (
-    <div className="flex gap-1">
-      <select
-        className={selectCls}
-        value={h12}
-        onChange={(e) => onChange(toHora24(Number(e.target.value), minuto, ampm))}
-      >
-        {HORAS_12.map((h) => (
-          <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
-        ))}
-      </select>
-      <select
-        className={selectCls}
-        value={minuto}
-        onChange={(e) => onChange(toHora24(h12, Number(e.target.value), ampm))}
-      >
-        {MINUTOS_60.map((m) => (
-          <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
-        ))}
-      </select>
-      <select
-        className={selectCls}
-        value={ampm}
-        onChange={(e) => onChange(toHora24(h12, minuto, e.target.value as 'AM' | 'PM'))}
-      >
-        <option value="AM">AM</option>
-        <option value="PM">PM</option>
-      </select>
-    </div>
-  );
 }
 
 /** Simula la extracción de datos de un PDF de calibración/dosímetro (§4 de la spec). */
@@ -738,7 +712,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (cargando) {
     return (
-      <div className="mx-auto w-full max-w-[1600px]">
+      <div className="mx-auto w-full max-w-[2400px]">
         <div className="h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />
       </div>
     );
@@ -746,7 +720,7 @@ function DosimetriaCerroVerdeContent() {
 
   if (!proyectoIdParam || !proyecto) {
     return (
-      <div className="mx-auto w-full max-w-[1600px]">
+      <div className="mx-auto w-full max-w-[2400px]">
         <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-gray-800">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
@@ -797,7 +771,7 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
+      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[2400px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
@@ -858,19 +832,16 @@ function DosimetriaCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
           </Field>
           <Field label="Fotografía 2">
-            <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
             <Field label="Foto de precalibración">
-              <input
-                type="file"
-                accept="image/*"
-                className={fileCls}
+              <ImagePasteInput className={fileCls}
                 onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
               />
             </Field>
@@ -888,10 +859,7 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Post calibración</h3>
             <Field label="Foto de post calibración">
-              <input
-                type="file"
-                accept="image/*"
-                className={fileCls}
+              <ImagePasteInput className={fileCls}
                 onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
               />
             </Field>
@@ -929,106 +897,129 @@ function DosimetriaCerroVerdeContent() {
 
           <div className="flex flex-col gap-3">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Orejeras</h3>
-            <Field label="Descripción de uso">
-              <input className={inputCls} value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)} />
-            </Field>
-            <Field label="Marca">
-              <input className={inputCls} value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)} />
-            </Field>
-            <Field label="Modelo">
-              <input className={inputCls} value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)} />
+            <Field label="Marca y modelo">
+              <select
+                className={selectCls}
+                value={protOrejerasMarca && protOrejerasModelo ? `${protOrejerasMarca} / ${protOrejerasModelo}` : protOrejerasMarca}
+                onChange={(e) => {
+                  const [marca, ...resto] = e.target.value.split(' / ');
+                  setProtOrejerasMarca(marca ?? '');
+                  setProtOrejerasModelo(resto.join(' / '));
+                }}
+              >
+                <option value="">Seleccione...</option>
+                {OREJERAS_MARCA_MODELO_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
             </Field>
             <Field label="NRR (dB)">
               <input type="number" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
             </Field>
-            <label className="flex items-center gap-2 text-[12px] text-gray-600">
-              <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
-              Uso constante
-            </label>
           </div>
 
           <div className="flex flex-col gap-3">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Tapones</h3>
-            <Field label="Descripción de uso">
-              <input className={inputCls} value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)} />
-            </Field>
-            <Field label="Marca">
-              <input className={inputCls} value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)} />
-            </Field>
-            <Field label="Modelo">
-              <input className={inputCls} value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)} />
+            <Field label="Marca y modelo">
+              <select
+                className={selectCls}
+                value={protTaponesMarca && protTaponesModelo ? `${protTaponesMarca} / ${protTaponesModelo}` : protTaponesMarca}
+                onChange={(e) => {
+                  const [marca, ...resto] = e.target.value.split(' / ');
+                  setProtTaponesMarca(marca ?? '');
+                  setProtTaponesModelo(resto.join(' / '));
+                }}
+              >
+                <option value="">Seleccione...</option>
+                {TAPONES_MARCA_MODELO_OPTS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
             </Field>
             <Field label="NRR (dB)">
               <input type="number" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
             </Field>
-            <label className="flex items-center gap-2 text-[12px] text-gray-600">
-              <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
-              Uso constante
-            </label>
           </div>
         </div>
       </section>
 
       {/* Información técnica */}
       <Section title="Información técnica" subtitle="Puede autocompletar los campos subiendo el PDF de calibración/dosímetro.">
-        <div className="flex flex-col gap-3">
-          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de medición</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
-              <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
-            </Field>
-            <Field label={<>Número de serie (dosímetro)<Autocompletado activo={!!autocompletado.numeroSerieDosimetro} /></>}>
-              <input className={inputCls} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
-            </Field>
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-0 lg:divide-x lg:divide-[#ccc]">
+          <div className="flex flex-col gap-4 lg:pr-8 lg:flex-[2] min-w-0">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de medición</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+              <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
+                <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
+              </Field>
+              <Field label={<>Número de serie (dosímetro)<Autocompletado activo={!!autocompletado.numeroSerieDosimetro} /></>}>
+                <input className={inputCls} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
+              </Field>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 lg:px-8 lg:flex-[2] min-w-0">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de calibración</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+              <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
+                <select className={selectCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }}>
+                  <option value="">Seleccione...</option>
+                  {MODELO_CALIBRADOR_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={<>Número de serie (calibrador)<Autocompletado activo={!!autocompletado.numeroSerieCalibrador} /></>}>
+                <select className={selectCls} value={numeroSerieCalibrador} onChange={(e) => { setNumeroSerieCalibrador(e.target.value); marcarManual('numeroSerieCalibrador'); }}>
+                  <option value="">Seleccione...</option>
+                  {NUMERO_SERIE_CALIBRADOR_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 lg:px-8 lg:flex-[3] min-w-0">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Configuración de criterios</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-end">
+              <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
+                <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
+                  <option value="">Seleccione...</option>
+                  <option value="SLOW">SLOW</option>
+                  <option value="FAST">FAST</option>
+                </select>
+              </Field>
+              <Field label={<>Tasa de cambio<Autocompletado activo={!!autocompletado.tasaCambio} /></>} required>
+                <input className={inputCls} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
+              </Field>
+              <Field label={<>Ponderación<Autocompletado activo={!!autocompletado.ponderacion} /></>} required>
+                <select className={selectCls} value={ponderacion} onChange={(e) => { setPonderacion(e.target.value); marcarManual('ponderacion'); }}>
+                  <option value="">Seleccione...</option>
+                  <option value="A">A</option>
+                  <option value="C">C</option>
+                  <option value="Z">Z</option>
+                </select>
+              </Field>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 lg:pl-8 lg:flex-[1] min-w-0">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estrategia de evaluación</h3>
+            <div className="grid grid-cols-1 gap-5 items-end">
+              <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
+                <select className={selectCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }}>
+                  <option value="">Seleccione...</option>
+                  {PERIODO_EVALUACION_OPTS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 pt-4 border-t border-[#ccc]">
-          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de calibración</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
-              <input className={inputCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }} />
-            </Field>
-            <Field label={<>Número de serie (calibrador)<Autocompletado activo={!!autocompletado.numeroSerieCalibrador} /></>}>
-              <input className={inputCls} value={numeroSerieCalibrador} onChange={(e) => { setNumeroSerieCalibrador(e.target.value); marcarManual('numeroSerieCalibrador'); }} />
-            </Field>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 pt-4 border-t border-[#ccc]">
-          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Configuración de criterios</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
-              <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
-                <option value="">Seleccione...</option>
-                <option value="SLOW">SLOW</option>
-                <option value="FAST">FAST</option>
-              </select>
-            </Field>
-            <Field label={<>Tasa de cambio<Autocompletado activo={!!autocompletado.tasaCambio} /></>} required>
-              <input className={inputCls} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
-            </Field>
-            <Field label={<>Ponderación<Autocompletado activo={!!autocompletado.ponderacion} /></>} required>
-              <select className={selectCls} value={ponderacion} onChange={(e) => { setPonderacion(e.target.value); marcarManual('ponderacion'); }}>
-                <option value="">Seleccione...</option>
-                <option value="A">A</option>
-                <option value="C">C</option>
-                <option value="Z">Z</option>
-              </select>
-            </Field>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 pt-4 border-t border-[#ccc]">
-          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estrategia de evaluación</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
-              <input className={inputCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }} />
-            </Field>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#ccc]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 pt-6 border-t border-[#ccc] items-end">
           <Field label={<>Hora de inicio<Autocompletado activo={!!autocompletado.horaInicio} /></>} required>
             <input type="time" className={inputCls} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
           </Field>
@@ -1045,17 +1036,27 @@ function DosimetriaCerroVerdeContent() {
             <input type="number" step="0.1" className={inputCls} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
           </Field>
           <Field label={<>Estatus de la operación<Autocompletado activo={!!autocompletado.estatusOperacion} /></>}>
-            <input className={inputCls} value={estatusOperacion} onChange={(e) => { setEstatusOperacion(e.target.value); marcarManual('estatusOperacion'); }} />
+            <select className={selectCls} value={estatusOperacion} onChange={(e) => { setEstatusOperacion(e.target.value); marcarManual('estatusOperacion'); }}>
+              <option value="">Seleccione...</option>
+              {ESTATUS_OPERACION_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
           </Field>
           <Field label={<>Estrategia de muestreo<Autocompletado activo={!!autocompletado.estrategiaMuestreo} /></>} required>
-            <input className={inputCls} value={estrategiaMuestreo} onChange={(e) => { setEstrategiaMuestreo(e.target.value); marcarManual('estrategiaMuestreo'); }} />
+            <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => { setEstrategiaMuestreo(e.target.value); marcarManual('estrategiaMuestreo'); }}>
+              <option value="">Seleccione...</option>
+              {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
           </Field>
           <Field label={<>Límite máximo permisible dB(A)<Autocompletado activo={!!autocompletado.lmp} /></>} required>
             <input type="number" step="0.1" className={inputCls} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#ccc]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 border-t border-[#ccc]">
           <Field label="Subir PDF de calibración/dosímetro para autocompletar">
             <input
               type="file"
@@ -1083,62 +1084,74 @@ function DosimetriaCerroVerdeContent() {
 
       {/* Resultados de evaluación */}
       <Section title="Resultados de evaluación">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-5 items-end">
-              <Field label="L mín dB(A)">
-                <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
-              </Field>
-              <Field label="L máx dB(A)">
-                <input type="number" step="0.1" className={inputCls} value={valorMax} onChange={(e) => setValorMax(e.target.value)} />
-              </Field>
-              <Field label="L pico dB(C)">
-                <input type="number" step="0.1" className={inputCls} value={valorPico} onChange={(e) => setValorPico(e.target.value)} />
-              </Field>
-              <Field label="TWA dB(A)">
-                <input type="number" step="0.1" className={inputCls} value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} />
-              </Field>
-              <Field label="LpAeqT dB(A)">
-                <input type="number" step="0.1" className={inputCls} value={lpAeqT} onChange={(e) => setLpAeqT(e.target.value)} />
-              </Field>
-              <Field label="DOSIS (%)">
-                <input type="number" step="0.1" min="0" max="100" className={inputCls} value={dosisPorcentaje} onChange={(e) => setDosisPorcentaje(e.target.value)} />
-              </Field>
-              <Field label="TWA(12) dB(A)">
-                <input type="number" step="0.1" className={inputCls} value={twa12DbA} onChange={(e) => setTwa12DbA(e.target.value)} />
-              </Field>
-            </div>
+        {/* Fila 1: Métricas en una fila horizontal */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-5 items-end">
+          <Field label="L máx dB(A)">
+            <input type="number" step="0.1" className={inputCls} value={valorMax} onChange={(e) => setValorMax(e.target.value)} />
+          </Field>
+          <Field label="L mín dB(A)">
+            <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
+          </Field>
+          <Field label="L pico dB(C)">
+            <input type="number" step="0.1" className={inputCls} value={valorPico} onChange={(e) => setValorPico(e.target.value)} />
+          </Field>
+          <Field label="LpAeqT dB(A)">
+            <input type="number" step="0.1" className={inputCls} value={lpAeqT} onChange={(e) => setLpAeqT(e.target.value)} />
+          </Field>
+          <Field label="DOSIS (%)">
+            <input type="number" step="0.1" min="0" max="100" className={inputCls} value={dosisPorcentaje} onChange={(e) => setDosisPorcentaje(e.target.value)} />
+          </Field>
+          <Field label="TWA dB(A)">
+            <input type="number" step="0.1" className={inputCls} value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} />
+          </Field>
+          <Field label="TWA(12) dB(A)">
+            <input type="number" step="0.1" className={inputCls} value={twa12DbA} onChange={(e) => setTwa12DbA(e.target.value)} />
+          </Field>
+        </div>
 
-            <div className="flex flex-col gap-3 pt-4 border-t border-[#ccc] flex-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
-              <Field label="Imagen del gráfico">
-                <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
-              </Field>
-            </div>
+        {/* Fila 2: Gráfico (izq) + Descripción de actividades (der) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-10 pt-6 border-t border-[#ccc]">
+          <div className="flex flex-col gap-4">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
+            <Field label="Imagen del gráfico">
+              <ImagePasteInput className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+            </Field>
           </div>
 
           <div className="flex flex-col gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Descripción de actividades y fuentes de ruido durante la medición</h3>
-            <div className="flex flex-col gap-4">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Descripción de las actividades durante la medición</h3>
+            <div className="flex flex-col gap-3">
               {tareas.map((t, idx) => (
-                <div key={idx} className="grid grid-cols-1 xl:grid-cols-[160px_1fr_1fr_1fr_auto] gap-3 items-end">
-                  <Field label="Hora">
-                    <TimeInput12h value={t.hora} onChange={(hora24) => setTareaCampo(idx, 'hora', hora24)} />
+                <div key={idx} className="grid grid-cols-[130px_130px_minmax(0,1fr)_auto] gap-2 items-start">
+                  <Field label={idx === 0 ? 'Hora inicio' : ''}>
+                    <input
+                      type="time"
+                      className={timeInputCls}
+                      value={t.hora}
+                      onChange={(e) => setTareaCampo(idx, 'hora', e.target.value)}
+                    />
                   </Field>
-                  <Field label="Descripción de la actividad">
-                    <input className={inputCls} value={t.descripcion} onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)} />
+                  <Field label={idx === 0 ? 'Hora fin' : ''}>
+                    <input
+                      type="time"
+                      className={timeInputCls}
+                      value={t.ubicacion}
+                      onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)}
+                    />
                   </Field>
-                  <Field label="Ubicación">
-                    <input className={inputCls} value={t.ubicacion} onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)} />
-                  </Field>
-                  <Field label="Fuente de ruido">
-                    <input className={inputCls} value={t.fuente} onChange={(e) => setTareaCampo(idx, 'fuente', e.target.value)} />
+                  <Field label={idx === 0 ? 'Descripción' : ''}>
+                    <textarea
+                      rows={2}
+                      className={textareaCls}
+                      value={t.descripcion}
+                      onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)}
+                    />
                   </Field>
                   <button
                     type="button"
                     onClick={() => removeTarea(idx)}
                     disabled={tareas.length <= 1}
-                    className="h-11 inline-flex items-center justify-center rounded-lg border border-[#ccc] px-3 text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="mt-[26px] h-11 inline-flex items-center justify-center rounded-lg border border-[#ccc] px-2 text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
                     aria-label="Eliminar fila"
                   >
                     <IconTrash size={14} />
@@ -1151,32 +1164,30 @@ function DosimetriaCerroVerdeContent() {
             </button>
           </div>
         </div>
-      </Section>
 
-      {/* Fuentes de ruido, Estado del equipo y comentarios */}
-      <Section title="Estado del equipo y comentarios">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.85fr_0.85fr_1.3fr] gap-8 items-stretch">
-          {/* Columna 1: Fuentes de ruido */}
-          <div className="flex flex-col gap-5">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Fuentes de ruido</h3>
+        {/* Fila 3: Fuentes de ruido + actividad/observaciones (izq) | Estado del equipo (der) */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 pt-6 border-t border-[#ccc]">
+          {/* Panel izquierdo */}
+          <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600 self-center">Fuentes de ruido</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600 self-center">Comentarios y/u observaciones</h3>
+                <div className="w-[42px]" />
+              </div>
               {fuentesRuido.map((f, idx) => (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-                  <Field label="Fuente de ruido">
-                    <select
-                      className={selectCls}
-                      value={f.fuente}
-                      onChange={(e) => setFuenteRuidoCampo(idx, 'fuente', e.target.value)}
-                    >
-                      <option value="">Seleccione...</option>
-                      {FUENTE_RUIDO_OPTS.map((o) => (
-                        <option key={o} value={o}>{o}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Comentarios y/u observaciones">
-                    <input className={inputCls} value={f.comentario} onChange={(e) => setFuenteRuidoCampo(idx, 'comentario', e.target.value)} />
-                  </Field>
+                <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                  <select
+                    className={selectCls}
+                    value={f.fuente}
+                    onChange={(e) => setFuenteRuidoCampo(idx, 'fuente', e.target.value)}
+                  >
+                    <option value="">Seleccione...</option>
+                    {FUENTE_RUIDO_OPTS.map((o) => (
+                      <option key={o} value={o}>{o}</option>
+                    ))}
+                  </select>
+                  <input className={inputCls} value={f.comentario} onChange={(e) => setFuenteRuidoCampo(idx, 'comentario', e.target.value)} />
                   <button
                     type="button"
                     onClick={() => removeFuenteRuido(idx)}
@@ -1188,50 +1199,36 @@ function DosimetriaCerroVerdeContent() {
                   </button>
                 </div>
               ))}
+              <button type="button" onClick={addFuenteRuido} className={btnSecondary + ' self-start'}>
+                <IconPlus size={16} /> Añadir fila
+              </button>
             </div>
-            <button type="button" onClick={addFuenteRuido} className={btnSecondary + ' self-start'}>
-              <IconPlus size={16} /> Añadir fila
-            </button>
-            <Field label="Otras fuentes de ruido">
-              <input className={inputCls} value={otrasFuentesRuido} onChange={(e) => setOtrasFuentesRuido(e.target.value)} />
-            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <Field label="Actividad de mayor influencia" className="flex flex-col">
+                <textarea className={`${textareaCls} min-h-[160px]`} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
+              </Field>
+              <Field label="Observaciones generales" className="flex flex-col">
+                <textarea className={`${textareaCls} min-h-[160px]`} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <Field label="Fuentes de exposición asociadas" className="flex flex-col">
+                <textarea className={`${textareaCls} min-h-[120px]`} value={fuentesExposicionAsociadas} onChange={(e) => setFuentesExposicionAsociadas(e.target.value)} />
+              </Field>
+              <Field label="Otras fuentes de ruido">
+                <input className={inputCls} value={otrasFuentesRuido} onChange={(e) => setOtrasFuentesRuido(e.target.value)} />
+              </Field>
+            </div>
           </div>
 
-          {/* Columna 2: Actividad de mayor influencia + Fuentes de exposición asociadas */}
-          <div className="flex flex-col gap-5 h-full">
-            <Field label="Actividad de mayor influencia" className="flex-1 flex flex-col">
-              <textarea
-                className={`${textareaCls} flex-1`}
-                value={actividadMayorInfluencia}
-                onChange={(e) => setActividadMayorInfluencia(e.target.value)}
-              />
-            </Field>
-            <Field label="Fuentes de exposición asociadas" className="flex-1 flex flex-col">
-              <textarea
-                className={`${textareaCls} flex-1`}
-                value={fuentesExposicionAsociadas}
-                onChange={(e) => setFuentesExposicionAsociadas(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          {/* Columna 3: Observaciones generales (altura completa) */}
-          <div className="flex flex-col gap-5 h-full">
-            <Field label="Observaciones generales" className="flex-1 flex flex-col">
-              <textarea
-                className={`${textareaCls} flex-1 min-h-[240px]`}
-                value={zonasTrabajo}
-                onChange={(e) => setZonasTrabajo(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          {/* Columna 4: Estado del equipo */}
+          {/* Panel derecho: Estado del equipo */}
           <div className="flex flex-col gap-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo (línea amarilla o pesado)</h3>
             <div className="flex flex-col gap-4">
               {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-                <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.4fr_auto_auto_1.4fr] gap-4 items-end">
+                <div key={etiqueta} className="grid grid-cols-[1.4fr_auto_auto_1fr] gap-3 items-end">
                   <Field label={etiqueta}>
                     <select
                       className={selectCls}
@@ -1246,10 +1243,10 @@ function DosimetriaCerroVerdeContent() {
                   </Field>
                   <div>
                     <label className={labelCls}>Bueno</label>
-                    <div className="h-11 flex items-center">
+                    <div className="h-11 flex items-center justify-center">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-[#d4541e]"
+                        className="h-4 w-4 rounded"
                         style={{ accentColor: CV_ACCENT }}
                         checked={estadoEquipo[idx]?.bueno ?? false}
                         onChange={(e) => setEstadoEquipoBool(idx, 'bueno', e.target.checked)}
@@ -1258,10 +1255,10 @@ function DosimetriaCerroVerdeContent() {
                   </div>
                   <div>
                     <label className={labelCls}>Deficiente</label>
-                    <div className="h-11 flex items-center">
+                    <div className="h-11 flex items-center justify-center">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded accent-[#d4541e]"
+                        className="h-4 w-4 rounded"
                         style={{ accentColor: CV_ACCENT }}
                         checked={estadoEquipo[idx]?.deficiente ?? false}
                         onChange={(e) => setEstadoEquipoBool(idx, 'deficiente', e.target.checked)}
@@ -1313,10 +1310,7 @@ function DosimetriaCerroVerdeContent() {
                   <IconTrash size={14} /> Eliminar
                 </button>
               </div>
-              <input
-                type="file"
-                accept="image/*"
-                className={fileCls}
+              <ImagePasteInput className={fileCls}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
               />
               <input
@@ -1357,7 +1351,7 @@ function DosimetriaCerroVerdeContent() {
 
 export default function DosimetriaCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-[1600px] h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-[2400px] h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
       <DosimetriaCerroVerdeContent />
     </Suspense>
   );

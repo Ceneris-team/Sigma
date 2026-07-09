@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
 const HEADER_BG = '#37474F';
@@ -630,9 +631,8 @@ function NeblinaAcidaCerroVerdeContent() {
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
-                    <input type="file" accept="image/*"
-                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)}
-                      className="absolute inset-0 opacity-0 cursor-pointer" />
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
                   </div>
                   <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
                     {fotoPreview2 ? (
@@ -640,9 +640,8 @@ function NeblinaAcidaCerroVerdeContent() {
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
-                    <input type="file" accept="image/*"
-                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)}
-                      className="absolute inset-0 opacity-0 cursor-pointer" />
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
                   </div>
                 </div>
               </div>
@@ -726,8 +725,7 @@ function NeblinaAcidaCerroVerdeContent() {
               </div>
               <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
                 <span className="text-gray-500 text-[10px]">Foto precalibración</span>
-                <input type="file" accept="image/*" onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
-                  className="absolute inset-0 opacity-0 cursor-pointer" />
+                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
               </div>
             </div>
 
@@ -761,8 +759,7 @@ function NeblinaAcidaCerroVerdeContent() {
               </div>
               <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
                 <span className="text-gray-500 text-[10px]">Foto postcalibración</span>
-                <input type="file" accept="image/*" onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
-                  className="absolute inset-0 opacity-0 cursor-pointer" />
+                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
               </div>
             </div>
 
@@ -945,9 +942,8 @@ function NeblinaAcidaCerroVerdeContent() {
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
-                    <input type="file" accept="image/*"
-                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
-                      className="absolute inset-0 opacity-0 cursor-pointer" />
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
                     {photoFields.length > 1 && (
                       <button type="button" onClick={() => removePhotoField(f.id)}
                         className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">

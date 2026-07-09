@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -732,10 +733,10 @@ function PolvoCerroVerdeContent() {
           <div className="flex flex-col gap-5">
             <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
             <Field label="Fotografía 1">
-              <input type="file" accept="image/*" className={fileClsDropzone} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput className={fileClsDropzone} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
             </Field>
             <Field label="Fotografía 2">
-              <input type="file" accept="image/*" className={fileClsDropzone} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput className={fileClsDropzone} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
 
@@ -891,7 +892,7 @@ function PolvoCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de precalibración">
-              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
 
@@ -901,7 +902,7 @@ function PolvoCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de postcalibración">
-              <input type="file" accept="image/*" className={fileCls} onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
         </div>
@@ -1122,10 +1123,7 @@ function PolvoCerroVerdeContent() {
                   <IconTrash size={14} /> Eliminar
                 </button>
               </div>
-              <input
-                type="file"
-                accept="image/*"
-                className={fileCls}
+              <ImagePasteInput className={fileCls}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
               />
               <input
