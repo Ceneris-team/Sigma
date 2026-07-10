@@ -17,7 +17,7 @@ import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.confi
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
-import type { EppFichaValor } from '../epp-dinamico.config';
+import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -89,22 +89,24 @@ function promedioFlujo(...vals: string[]): string | undefined {
 
 /**
  * Deriva la estructura legacy `proteccionRespiratoria` (que consume el PDF actual)
- * a partir del EPP dinámico basado en checkboxes.
+ * a partir del ítem de catálogo elegido en el grupo "Protección respiratoria".
  */
 function derivarProteccionRespiratoria(epp: EppFichaValor | null) {
-  const tipos = epp?.categoria === 'respiratoria' && epp.cuenta === true ? epp.tipos : [];
+  const item = epp?.seleccion.respiratoria ?? '';
+  const esFiltro =
+    item === 'cartucho_gas_acido_vapor_org_6003' || item === 'filtro_p100_respir_2091_07000';
   return {
-    cuentaRespirador: tipos.includes('media_cara') || tipos.includes('full_face'),
+    cuentaRespirador: item === 'respirador_media_cara',
     marcaModeloSerie: undefined,
     frecuenciaCambio: undefined,
-    cuentaFiltro: false,
-    filtroTipo: undefined,
+    cuentaFiltro: esFiltro,
+    filtroTipo: esFiltro ? labelItemEpp('respiratoria', item) : undefined,
     filtroCodigo: undefined,
     filtroFrecuencia: undefined,
-    cuentaMascarilla: tipos.includes('mascarilla'),
-    mascarillaModelo: undefined,
+    cuentaMascarilla: item === 'respirador_particulas_n95',
+    mascarillaModelo: item === 'respirador_particulas_n95' ? labelItemEpp('respiratoria', item) : undefined,
     mascarillaFrecuencia: undefined,
-    cuentaCaretaSoldar: tipos.includes('careta_soldar'),
+    cuentaCaretaSoldar: false,
     caretaMarcaModeloSerie: undefined,
   };
 }
@@ -400,8 +402,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         },
         flujoPromedio: flujoPromedio ?? '—',
         tareasMonitoreo: armarTareasPayload(),
-        // EPP dinámico (estructura nueva, normalizada por categoría).
-        epp: epp ?? undefined,
+        // EPP dinámico (catálogo, selección única por grupo). `labels` permite que
+        // el PDF muestre el nombre del producto sin depender del catálogo del frontend.
+        epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
         // Compatibilidad hacia atrás: el PDF actual lee `proteccionRespiratoria`.
         proteccionRespiratoria: derivarProteccionRespiratoria(epp),
         fuenteExposicion: fuenteExposicion || undefined,

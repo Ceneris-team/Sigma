@@ -12,6 +12,8 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { EppDinamico, eppInicial } from './EppDinamico';
+import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -105,6 +107,10 @@ export function RadiacionUvCampoForm() {
 
   const [filtroSolar, setFiltroSolar] = useState('');
   const [prendas, setPrendas] = useState('');
+  // EPP dinámico (catálogo: cabeza + ojos y cara + cuerpo + otros para Radiación UV).
+  const [epp, setEpp] = useState<EppFichaValor | null>(() =>
+    eppInicial('Radiación UV', 'trabajador'),
+  );
 
   const monitoristaNombre = useMemo(() => {
     if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
@@ -285,7 +291,13 @@ export function RadiacionUvCampoForm() {
       horaEvaluacion: horaEvaluacion || undefined,
       descripcionAmbiente: { ubicacion, superficie, nubosidad },
       exposicion: { tareas, partesExpuestas, zonaDescanso, zonaIngesta },
-      medidasProteccion: { filtroSolar, prendas },
+      // Compatibilidad hacia atrás: el PDF actual lee `medidasProteccion.filtroSolar/prendas`.
+      medidasProteccion: {
+        filtroSolar: labelItemEpp('otros', epp?.seleccion.otros) || filtroSolar,
+        prendas: labelItemEpp('cuerpo', epp?.seleccion.cuerpo) || prendas,
+      },
+      // EPP dinámico (catálogo, selección única por grupo).
+      epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
       monitorista: monitoristaNombre || undefined,
     },
   });
@@ -525,17 +537,12 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-2">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Medidas de protección</h2>
-        <label className="block text-[10px] text-gray-500">
-          Filtro solar (marca / SPF / aplicación)
-          <input value={filtroSolar} onChange={(e) => setFiltroSolar(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Prendas
-          <textarea value={prendas} onChange={(e) => setPrendas(e.target.value)} className={`${textareaCls} mt-1`} />
-        </label>
-      </section>
+      <EppDinamico
+        agenteNombre="Radiación UV"
+        vinculacionEfectiva="trabajador"
+        valor={epp}
+        onChange={setEpp}
+      />
 
       {modalOffline}
 

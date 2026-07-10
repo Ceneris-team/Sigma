@@ -59,6 +59,7 @@ import {
   type VibracionCuerpoCompletoFichaPdfData,
   type ResultadosCuerpoCompletoPdf,
   type EvidenciaVisualFotoPdf,
+  type EppCatalogoItemPdf,
 } from './cadenas-custodia-pdf.service';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import { CodigosFichaService } from '../monitoreo/codigos-ficha.service';
@@ -96,6 +97,19 @@ export class CadenasCustodiaService {
     private readonly pdfService: CadenasCustodiaPdfService,
     private readonly codigosFichaService: CodigosFichaService,
   ) {}
+
+  /**
+   * Lee `datos.epp.labels` (guardado por el formulario) y arma las filas del catálogo
+   * EPP para el PDF, sin que el backend necesite conocer el catálogo del frontend.
+   */
+  private _eppCatalogoDesdeDatos(
+    datos: Record<string, unknown>,
+    grupos: Array<{ grupo: string; titulo: string }>,
+  ): EppCatalogoItemPdf[] {
+    const epp = (datos['epp'] ?? {}) as { labels?: Record<string, string> };
+    const labels = epp.labels ?? {};
+    return grupos.map(({ grupo, titulo }) => ({ titulo, label: labels[grupo] }));
+  }
 
   private async _obtenerOGenerarCodigo(
     fichaId: string,
@@ -663,15 +677,15 @@ export class CadenasCustodiaService {
           Boolean(prot['tapones'] ?? datos['proteccionTapones']),
         ),
         ...(() => {
-          const epp = datos['epp'] as
-            | { categoria?: string; cuenta?: boolean | null; tipos?: string[]; otrosDetalle?: string }
-            | undefined;
-          if (!epp || epp.categoria !== 'auditiva') return {};
-          return {
-            cuenta: epp.cuenta ?? null,
-            tipos: Array.isArray(epp.tipos) ? epp.tipos : [],
-            otrosDetalle: epp.otrosDetalle ?? '',
-          };
+          const epp = datos['epp'] as { seleccion?: Record<string, string> } | undefined;
+          const oidos = epp?.seleccion?.['oidos'];
+          if (oidos === undefined) return {};
+          const tipos: string[] = oidos
+            ? [
+                oidos === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera',
+              ]
+            : [];
+          return { cuenta: Boolean(oidos), tipos, otrosDetalle: '' };
         })(),
       },
       descripcionAmbiente:
@@ -2865,6 +2879,10 @@ export class CadenasCustodiaService {
         filtroSolar: String(protRaw['filtroSolar'] ?? '—'),
         prendas: String(protRaw['prendas'] ?? '—'),
       },
+      epp: this._eppCatalogoDesdeDatos(datos, [
+        { grupo: 'cabeza', titulo: 'Protección para cabeza' },
+        { grupo: 'ojosYCara', titulo: 'Protección para ojos y cara' },
+      ]),
       monitorista:
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
         (datos['monitorista'] as string | undefined) ??
@@ -3449,6 +3467,7 @@ export class CadenasCustodiaService {
       equipoVibracion,
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      epp: this._eppCatalogoDesdeDatos(datos, [{ grupo: 'manos', titulo: 'Protección para manos' }]),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
@@ -3625,6 +3644,10 @@ export class CadenasCustodiaService {
       tipoSuperficie: String(datos['tipoSuperficie'] ?? '—'),
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      epp: this._eppCatalogoDesdeDatos(datos, [
+        { grupo: 'manos', titulo: 'Protección para manos' },
+        { grupo: 'pies', titulo: 'Protección para pies' },
+      ]),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({

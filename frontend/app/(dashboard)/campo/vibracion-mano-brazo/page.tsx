@@ -28,6 +28,8 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
+import { EppDinamico, eppInicial } from '../components/EppDinamico';
+import { resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
 import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
@@ -229,6 +231,10 @@ function VibracionManoBrazoForm() {
   const [aplicaFechaUltMantenimiento, setAplicaFechaUltMantenimiento] = useState<boolean | null>(null);
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [observaciones, setObservaciones] = useState('');
+  // EPP dinámico (catálogo, grupo "manos" para Vibración Mano Brazo).
+  const [epp, setEpp] = useState<EppFichaValor | null>(() =>
+    eppInicial('Vibración Mano Brazo', 'trabajador'),
+  );
 
   const [archivoHvmNombre, setArchivoHvmNombre] = useState('');
   const [cargandoArchivoHvm, setCargandoArchivoHvm] = useState(false);
@@ -705,6 +711,8 @@ function VibracionManoBrazoForm() {
       },
       descripcionAmbiente: descripcionAmbiente.trim() || undefined,
       observaciones: observaciones.trim() || undefined,
+      // EPP dinámico (catálogo, selección única por grupo).
+      epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
       serieVibrometro,
       serieTemporal: serieTemporalParaPdf.length > 0 ? serieTemporalParaPdf : undefined,
       incluirGraficaPdf,
@@ -1263,6 +1271,13 @@ function VibracionManoBrazoForm() {
           </div>
         </div>
       </section>
+
+      <EppDinamico
+        agenteNombre="Vibración Mano Brazo"
+        vinculacionEfectiva="trabajador"
+        valor={epp}
+        onChange={setEpp}
+      />
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Observaciones</h2>

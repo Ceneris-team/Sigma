@@ -470,6 +470,8 @@ export interface RadiacionUvFichaPdfData {
     zonaIngesta: string;
   };
   medidasProteccion: { filtroSolar: string; prendas: string };
+  /** EPP dinámico (catálogo) para los grupos sin equivalente legacy: cabeza, ojos y cara. */
+  epp?: EppCatalogoItemPdf[];
   monitorista: string | null;
   firmas: FirmaPdfData[];
   generadoEn: string;
@@ -722,6 +724,13 @@ export interface EquipoVibracionPdf {
   fechaUltMantenimiento: string;
 }
 
+/** Un grupo del catálogo EPP (ej. "Protección para manos") con el ítem elegido. */
+export interface EppCatalogoItemPdf {
+  titulo: string;
+  /** Nombre del producto seleccionado, o vacío/undefined si no se eligió ninguno. */
+  label?: string;
+}
+
 export interface VibracionManoBrazoFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -756,6 +765,8 @@ export interface VibracionManoBrazoFichaPdfData {
   equipoVibracion: EquipoVibracionPdf;
   descripcionAmbiente: string;
   observaciones: string;
+  /** EPP dinámico (catálogo). Cada entrada es un grupo con su ítem seleccionado. */
+  epp?: EppCatalogoItemPdf[];
   monitorista: string | null;
   firmas: FirmaPdfData[];
   fotos?: EvidenciaVisualFotoPdf[];
@@ -810,6 +821,8 @@ export interface VibracionCuerpoCompletoFichaPdfData {
   tipoSuperficie: string;
   descripcionAmbiente: string;
   observaciones: string;
+  /** EPP dinámico (catálogo). Cada entrada es un grupo con su ítem seleccionado. */
+  epp?: EppCatalogoItemPdf[];
   monitorista: string | null;
   firmas: FirmaPdfData[];
   fotos?: EvidenciaVisualFotoPdf[];
@@ -1408,6 +1421,7 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO', d.descripcionCondicionesAsiento, 36, 64);
     y = this._drawEquipoVibracion(doc, y, d.equipoTrabajo);
+    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(doc, y, 'ZONA DE TRÁNSITO', d.zonaTransito, 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', d.tipoSuperficie, 32, 48);
     y = this._drawRow2(
       doc,
@@ -1503,6 +1517,7 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
     y = this._drawEquipoVibracion(doc, y, d.equipoVibracion);
+    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(
       doc,
       y,
@@ -4217,6 +4232,15 @@ export class CadenasCustodiaPdfService {
     maxBottom: number,
   ): number {
     return this._drawFirmasTres(doc, y, d as unknown as AgentesQuimicosFichaPdfData, maxBottom);
+  }
+
+  /** Dibuja el bloque "Descripción del equipo de protección" del catálogo EPP dinámico. */
+  private _drawEppCatalogo(doc: PDFKit.PDFDocument, y: number, items: EppCatalogoItemPdf[] | undefined): number {
+    if (!items?.length) return y;
+    for (const item of items) {
+      y = this._drawRow1(doc, y, item.titulo.toUpperCase(), item.label || 'NO APLICA', 22, 30);
+    }
+    return y;
   }
 
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
@@ -7010,6 +7034,7 @@ export class CadenasCustodiaPdfService {
     y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
     y += UV_SECTION_GAP;
+    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
     this._drawPieRadiacionUv(doc, 2, 2);
