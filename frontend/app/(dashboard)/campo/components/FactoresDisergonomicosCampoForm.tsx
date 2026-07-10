@@ -9,6 +9,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { AgregarFilasLote } from './AgregarFilasLote';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
@@ -288,6 +289,28 @@ export function FactoresDisergonomicosCampoForm() {
   const [condicionesMobiliarioPvd, setCondicionesMobiliarioPvd] = useState('');
   const [observacionesPvd, setObservacionesPvd] = useState('');
   const [evaluacionPvd, setEvaluacionPvd] = useState<Record<string, EvaluacionItem>>(() => evaluacionPvdVacia());
+
+  const agregarFilasTareasPuesto = (cantidad: number) => {
+    setTareasPuesto((prev) => [
+      ...prev,
+      ...Array.from({ length: cantidad }, (_, i) => ({
+        item: String(prev.length + i + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      })),
+    ]);
+  };
+
+  const agregarFilasTareasPuestoPvd = (cantidad: number) => {
+    setTareasPuestoPvd((prev) => [
+      ...prev,
+      ...Array.from({ length: cantidad }, (_, i) => ({
+        item: String(prev.length + i + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      })),
+    ]);
+  };
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -731,6 +754,7 @@ export function FactoresDisergonomicosCampoForm() {
                 ))}
               </tbody>
             </table>
+            <AgregarFilasLote onAgregar={agregarFilasTareasPuesto} etiqueta="tareas" />
             <label className="block">
               <span className="text-[10px] text-gray-500 uppercase">
                 Descripción del área de trabajo / observaciones / incidencias / controles
@@ -928,6 +952,7 @@ export function FactoresDisergonomicosCampoForm() {
                 ))}
               </tbody>
             </table>
+            <AgregarFilasLote onAgregar={agregarFilasTareasPuestoPvd} etiqueta="tareas" />
           </section>
 
           <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">

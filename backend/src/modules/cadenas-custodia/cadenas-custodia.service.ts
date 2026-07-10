@@ -704,7 +704,7 @@ export class CadenasCustodiaService {
               ? 'Colaborador'
               : f.rolFirmante === 'monitorista'
                 ? 'Monitorista'
-                : 'Jefe SSOMAC / Supervisor',
+                : 'Jefe SSOMAC / Representante SM',
           nombre: f.nombreFirmante,
           firmaImagenUrl: f.firmaImagenUrl,
         })),
@@ -2165,7 +2165,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2481,7 +2481,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2607,7 +2607,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2748,7 +2748,7 @@ export class CadenasCustodiaService {
       luxometroSerie: luxometro?.serie ?? '—',
       horaInicio: horaIni,
       horaFin,
-      resultados: resultados.slice(0, 6),
+      resultados,
       puestosArea: puestosArea.slice(0, 4),
       tiposLuminaria,
       descripcionAmbiente: {
@@ -2771,7 +2771,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2895,7 +2895,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),

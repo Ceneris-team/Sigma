@@ -23,7 +23,7 @@ export function CapturaFirmasOfflinePanel({
   hasColaborador,
   nombreEvaluado,
   dniEvaluado,
-  labelCliente = 'Jefe SSOMAC / Supervisor',
+  labelCliente = 'Jefe SSOMAC / Representante SM',
   onFinalizar,
 }: CapturaFirmasOfflinePanelProps) {
   const [metodoTrabajador, setMetodoTrabajador] = useState<'imagen' | 'digital'>('imagen');

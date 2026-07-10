@@ -10,6 +10,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from './EquipoSelector';
 import { SignaturePad } from './SignaturePad';
+import { AgregarFilasLote } from './AgregarFilasLote';
 import { getApiUrl } from '@/lib/api-url';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
@@ -147,6 +148,20 @@ export function IluminacionCampoForm() {
       /* Sin conexión: el agente ya se resolvió desde el catálogo cacheado. */
     }
   }, []);
+
+  const agregarFilasResultados = (cantidad: number) => {
+    setResultados((prev) => [
+      ...prev,
+      ...Array.from({ length: cantidad }, (_, i) => ({
+        numero: String(prev.length + i + 1).padStart(2, '0'),
+        max: '',
+        min: '',
+        avg: '',
+        puntoReferencial: '',
+        observaciones: '',
+      })),
+    ]);
+  };
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
 
@@ -412,6 +427,7 @@ export function IluminacionCampoForm() {
             </tbody>
           </table>
         </div>
+        <AgregarFilasLote onAgregar={agregarFilasResultados} etiqueta="puntos de medición" />
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">

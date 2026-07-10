@@ -139,7 +139,7 @@ export function CapturaFirmasPanel({
   const esDosimetria = contexto?.ficha.plantillaFichaCampo === 'dosimetria';
 
   const labelRolMonitorista = esDisergonomicoPantallas ? 'Proyectista' : 'Monitorista';
-  const labelRolCliente = esDisergonomicoPantallas ? 'Cliente' : 'Jefe SSOMAC / Supervisor';
+  const labelRolCliente = esDisergonomicoPantallas ? 'Cliente' : 'Jefe SSOMAC / Representante SM';
 
   const trabajador = contexto?.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado');
   const monitorista = contexto?.firmas.find((f) => f.rolFirmante === 'monitorista');
@@ -156,11 +156,14 @@ export function CapturaFirmasPanel({
   const necesitaMonitorista = !monitoristaCapturada;
   const necesitaCliente = !clienteCapturada;
 
+  // La firma de "Jefe SSOMAC / Representante SM" (cliente) es opcional: la ficha
+  // puede completarse con o sin ella, solo la firma del monitorista es obligatoria.
   const puedeGuardar =
     (necesitaTrabajador ? !!firmaTrabajador : true) &&
     (necesitaMonitorista ? !!firmaMonitorista : true) &&
-    (necesitaCliente ? !!firmaCliente : true) &&
-    (necesitaTrabajador || necesitaMonitorista || necesitaCliente);
+    ((necesitaTrabajador && !!firmaTrabajador) ||
+      (necesitaMonitorista && !!firmaMonitorista) ||
+      (necesitaCliente && !!firmaCliente));
 
   const firmasCompletas = (data: ContextoFirmas) => {
     const tOk =
@@ -169,13 +172,10 @@ export function CapturaFirmasPanel({
     const mOk =
       data.firmas.find((f) => f.rolFirmante === 'monitorista')?.estadoFirma === 'capturada' &&
       !!data.firmas.find((f) => f.rolFirmante === 'monitorista')?.firmaImagenUrl;
-    const cOk =
-      data.firmas.find((f) => f.rolFirmante === 'cliente')?.estadoFirma === 'capturada' &&
-      !!data.firmas.find((f) => f.rolFirmante === 'cliente')?.firmaImagenUrl;
     const sinColaborador =
       data.ficha.plantillaFichaCampo === 'sonometria' || Boolean(data.ficha.colaboradorNoAplica);
-    if (sinColaborador) return mOk && cOk;
-    return tOk && mOk && cOk;
+    if (sinColaborador) return mOk;
+    return tOk && mOk;
   };
 
   const manejarSeleccionMonitoristaProyecto = (id: string) => {
@@ -305,9 +305,7 @@ export function CapturaFirmasPanel({
   }
 
   const todasCapturadas =
-    (esColaboradorNoAplica || trabajadorCapturada) &&
-    monitoristaCapturada &&
-    clienteCapturada;
+    (esColaboradorNoAplica || trabajadorCapturada) && monitoristaCapturada;
 
   const inputNombreCls =
     'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white';

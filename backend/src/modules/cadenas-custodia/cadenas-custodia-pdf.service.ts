@@ -1129,6 +1129,7 @@ export class CadenasCustodiaPdfService {
   }
 
   async generarIluminacion(data: IluminacionFichaPdfData): Promise<Buffer> {
+    let paginasDatos = 1;
     const raw = await new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ size: 'A4', margin: PAGE.margin, bufferPages: true });
@@ -1136,7 +1137,7 @@ export class CadenasCustodiaPdfService {
         doc.on('data', (c) => chunks.push(c));
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
-        this._renderIluminacionPagina1(doc, data);
+        paginasDatos = this._renderIluminacionPagina1(doc, data);
         doc.addPage();
         this._renderIluminacionPagina2(doc, data);
         doc.end();
@@ -1144,7 +1145,7 @@ export class CadenasCustodiaPdfService {
         reject(e);
       }
     });
-    return this._trimPdfToMaxPages(raw, 2);
+    return this._trimPdfToMaxPages(raw, paginasDatos + 1);
   }
 
   async generarRadiacionUv(data: RadiacionUvFichaPdfData): Promise<Buffer> {
@@ -6631,7 +6632,8 @@ export class CadenasCustodiaPdfService {
     );
   }
 
-  private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
+  /** Renderiza la página 1 (y continuaciones si hay más de 6 puntos de medición). Devuelve el total de páginas usadas. */
+  private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData): number {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
     y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
@@ -6640,12 +6642,44 @@ export class CadenasCustodiaPdfService {
     y = this._drawEquipoRow(doc, y, 'LUXÓMETRO (MARCA / MODELO)', d.luxometroMarcaModelo, d.luxometroSerie);
     y = this._drawRow2Clip(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
     y += IL_SECTION_GAP;
-    y = this._drawTablaResultadosIluminacion(doc, y, d.resultados);
+
+    const puestosH = 14 + Math.max(d.puestosArea.length, 4) * 11;
+    const splitH = this._calcSplitLuminariaAmbienteHeight(d.tiposLuminaria);
+    const colaH = IL_SECTION_GAP + puestosH + IL_SECTION_GAP + splitH;
+
+    let pendientes = d.resultados;
+    let paginas = 1;
+    let primerBloque = true;
+    while (pendientes.length > 0) {
+      const disponible = IL_PAGE_BOTTOM - y - (primerBloque ? colaH : 0);
+      const rowsFit = this._filasResultadosIluminacionQueCaben(disponible, pendientes.length);
+      const bloque = pendientes.slice(0, rowsFit);
+      y = this._drawTablaResultadosIluminacion(doc, y, bloque, !primerBloque);
+      pendientes = pendientes.slice(rowsFit);
+      primerBloque = false;
+      if (pendientes.length > 0) {
+        doc.addPage();
+        paginas += 1;
+        y = PAGE.margin;
+        y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
+        y += IL_SECTION_GAP;
+      }
+    }
+
     y += IL_SECTION_GAP;
     y = this._drawTablaPuestosIluminacion(doc, y, d.puestosArea);
     y += IL_SECTION_GAP;
-    const splitH = this._calcSplitLuminariaAmbienteHeight(d.tiposLuminaria);
     this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
+    return paginas;
+  }
+
+  /** Cuántas filas de la tabla de resultados de iluminación caben en el alto disponible (mínimo 1). */
+  private _filasResultadosIluminacionQueCaben(disponibleH: number, totalPendientes: number): number {
+    const titleH = 12;
+    const headerH = 14;
+    const rowH = 11;
+    const maxRows = Math.floor((disponibleH - titleH - headerH) / rowH);
+    return Math.min(Math.max(maxRows, 1), totalPendientes);
   }
 
   private _renderIluminacionPagina2(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData) {
@@ -6670,7 +6704,8 @@ export class CadenasCustodiaPdfService {
   private _drawTablaResultadosIluminacion(
     doc: PDFKit.PDFDocument,
     y: number,
-    filas: FilaResultadoIluminacionPdf[],
+    rows: FilaResultadoIluminacionPdf[],
+    continuacion = false,
   ): number {
     const wNum = 18;
     const wVal = 34;
@@ -6681,23 +6716,12 @@ export class CadenasCustodiaPdfService {
     const titleH = 12;
     const headerH = 14;
     const rowH = 11;
-    const rows = filas.length >= 6 ? filas.slice(0, 6) : [
-      ...filas,
-      ...Array.from({ length: 6 - filas.length }, (_, i) => ({
-        numero: String(filas.length + i + 1).padStart(2, '0'),
-        max: '',
-        min: '',
-        avg: '',
-        puntoReferencial: '',
-        observaciones: '',
-      })),
-    ];
     const totalH = titleH + headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text('RESULTADOS DE EVALUACIÓN', PAGE.margin, y + 2, {
+    doc.text(continuacion ? 'RESULTADOS DE EVALUACIÓN (CONTINUACIÓN)' : 'RESULTADOS DE EVALUACIÓN', PAGE.margin, y + 2, {
       width: USABLE_W,
       align: 'center',
       lineBreak: false,
