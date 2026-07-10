@@ -68,6 +68,14 @@ export interface ProteccionAuditivaItemPdf {
 export interface ProteccionAuditivaPdf {
   orejeras: ProteccionAuditivaItemPdf;
   tapones: ProteccionAuditivaItemPdf;
+  /**
+   * EPP dinámico. `undefined` = ficha antigua sin este dato → se muestran ambas
+   * filas (comportamiento heredado). `false` = no cuenta con protección auditiva.
+   * `true` = solo se muestran las filas indicadas en `tipos`.
+   */
+  cuenta?: boolean | null;
+  tipos?: string[];
+  otrosDetalle?: string;
 }
 
 export interface FlujoCalibracionPdf {
@@ -4737,28 +4745,59 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const filas: { textos: [string, string, string, string, string]; usoConstante: boolean }[] = [
-      {
-        textos: [
-          p.orejeras.descripcionUso || '—',
-          'OREJERAS',
-          p.orejeras.marca || '—',
-          p.orejeras.modelo || '—',
-          p.orejeras.nrr || '—',
-        ],
-        usoConstante: p.orejeras.usoConstante,
-      },
-      {
-        textos: [
-          p.tapones.descripcionUso || '—',
-          'TAPONES',
-          p.tapones.marca || '—',
-          p.tapones.modelo || '—',
-          p.tapones.nrr || '—',
-        ],
-        usoConstante: p.tapones.usoConstante,
-      },
-    ];
+    // "No cuenta con protección auditiva": una sola fila informativa.
+    if (p.cuenta === false) {
+      const rowH = 18;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica-Oblique').fontSize(7);
+      doc.text('NO CUENTA CON PROTECCIÓN AUDITIVA', PAGE.margin + 2, y + 5, {
+        width: USABLE_W - 4,
+        align: 'center',
+      });
+      doc.font('Helvetica');
+      return y + rowH;
+    }
+
+    const orejerasFila = {
+      textos: [
+        p.orejeras.descripcionUso || '—',
+        'OREJERAS',
+        p.orejeras.marca || '—',
+        p.orejeras.modelo || '—',
+        p.orejeras.nrr || '—',
+      ] as [string, string, string, string, string],
+      usoConstante: p.orejeras.usoConstante,
+    };
+    const taponesFila = {
+      textos: [
+        p.tapones.descripcionUso || '—',
+        'TAPONES',
+        p.tapones.marca || '—',
+        p.tapones.modelo || '—',
+        p.tapones.nrr || '—',
+      ] as [string, string, string, string, string],
+      usoConstante: p.tapones.usoConstante,
+    };
+
+    let filas: { textos: [string, string, string, string, string]; usoConstante: boolean }[];
+    if (p.tipos === undefined) {
+      // Ficha heredada (sin EPP dinámico): comportamiento original, ambas filas.
+      filas = [orejerasFila, taponesFila];
+    } else {
+      filas = [];
+      if (p.tipos.includes('orejera') || p.tipos.includes('doble_proteccion')) {
+        filas.push(orejerasFila);
+      }
+      if (p.tipos.includes('tapon') || p.tipos.includes('doble_proteccion')) {
+        filas.push(taponesFila);
+      }
+      if (p.tipos.includes('otros') && (p.otrosDetalle ?? '').trim()) {
+        filas.push({
+          textos: [p.otrosDetalle as string, 'OTROS', '—', '—', '—'],
+          usoConstante: false,
+        });
+      }
+    }
 
     for (const fila of filas) {
       const rowH = 18;

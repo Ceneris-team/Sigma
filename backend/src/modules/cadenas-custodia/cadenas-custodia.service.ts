@@ -662,6 +662,17 @@ export class CadenasCustodiaService {
           prot['tapones'],
           Boolean(prot['tapones'] ?? datos['proteccionTapones']),
         ),
+        ...(() => {
+          const epp = datos['epp'] as
+            | { categoria?: string; cuenta?: boolean | null; tipos?: string[]; otrosDetalle?: string }
+            | undefined;
+          if (!epp || epp.categoria !== 'auditiva') return {};
+          return {
+            cuenta: epp.cuenta ?? null,
+            tipos: Array.isArray(epp.tipos) ? epp.tipos : [],
+            otrosDetalle: epp.otrosDetalle ?? '',
+          };
+        })(),
       },
       descripcionAmbiente:
         ficha.notasCampo ??

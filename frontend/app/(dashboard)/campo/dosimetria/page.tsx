@@ -29,6 +29,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABas
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
+import { CATEGORIAS_EPP } from '../epp-dinamico.config';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -283,6 +284,17 @@ function DosimetriaForm() {
   const [protTaponesModelo, setProtTaponesModelo] = useState('');
   const [protTaponesNrr, setProtTaponesNrr] = useState('');
   const [protTaponesUsoConstante, setProtTaponesUsoConstante] = useState(false);
+  // EPP auditiva dinámica: gate Sí/No + tipos (orejera/tapón/doble/otros).
+  const [auditivaCuenta, setAuditivaCuenta] = useState<boolean | null>(null);
+  const [auditivaTipos, setAuditivaTipos] = useState<string[]>([]);
+  const [auditivaOtros, setAuditivaOtros] = useState('');
+  const mostrarOrejeras = auditivaTipos.includes('orejera') || auditivaTipos.includes('doble_proteccion');
+  const mostrarTapones = auditivaTipos.includes('tapon') || auditivaTipos.includes('doble_proteccion');
+  const mostrarOtrosAuditiva = auditivaTipos.includes('otros');
+  const toggleAuditivaTipo = (valor: string) =>
+    setAuditivaTipos((prev) =>
+      prev.includes(valor) ? prev.filter((t) => t !== valor) : [...prev, valor],
+    );
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -504,21 +516,35 @@ function DosimetriaForm() {
       descripcionAmbiente: descripcionAmbiente || undefined,
       puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
       informacionAdicional: informacionAdicional || undefined,
+      // EPP dinámico (categoría auditiva). El PDF lo usa para mostrar solo lo que aplica.
+      epp: {
+        categoria: 'auditiva' as const,
+        cuenta: auditivaCuenta,
+        tipos: auditivaCuenta === true ? auditivaTipos : [],
+        otrosDetalle:
+          auditivaCuenta === true && mostrarOtrosAuditiva ? auditivaOtros || undefined : undefined,
+      },
       proteccionAuditiva: {
-        orejeras: {
-          descripcionUso: protOrejerasDescripcion || undefined,
-          marca: protOrejerasMarca || undefined,
-          modelo: protOrejerasModelo || undefined,
-          nrr: protOrejerasNrr ? Number(protOrejerasNrr) : undefined,
-          usoConstante: protOrejerasUsoConstante,
-        },
-        tapones: {
-          descripcionUso: protTaponesDescripcion || undefined,
-          marca: protTaponesMarca || undefined,
-          modelo: protTaponesModelo || undefined,
-          nrr: protTaponesNrr ? Number(protTaponesNrr) : undefined,
-          usoConstante: protTaponesUsoConstante,
-        },
+        orejeras:
+          auditivaCuenta === true && mostrarOrejeras
+            ? {
+                descripcionUso: protOrejerasDescripcion || undefined,
+                marca: protOrejerasMarca || undefined,
+                modelo: protOrejerasModelo || undefined,
+                nrr: protOrejerasNrr ? Number(protOrejerasNrr) : undefined,
+                usoConstante: protOrejerasUsoConstante,
+              }
+            : undefined,
+        tapones:
+          auditivaCuenta === true && mostrarTapones
+            ? {
+                descripcionUso: protTaponesDescripcion || undefined,
+                marca: protTaponesMarca || undefined,
+                modelo: protTaponesModelo || undefined,
+                nrr: protTaponesNrr ? Number(protTaponesNrr) : undefined,
+                usoConstante: protTaponesUsoConstante,
+              }
+            : undefined,
       },
       monitorista: monitoristaNombre,
       serieDosimetro,
@@ -1027,69 +1053,120 @@ function DosimetriaForm() {
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Protección auditiva</h2>
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+          Descripción del equipo de protección:{' '}
+          <span className="text-[#185FA5] dark:text-[#8ab4cc]">Auditiva</span>
+        </h2>
 
         <div className="space-y-3">
-          <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Orejeras</p>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
-            <input value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)}
-              placeholder="Ej. Anual"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
-              <input value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
-              <input value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
-              <input type="number" step="0.1" value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <label className="flex items-center gap-2 text-[12px] self-end pb-2">
-              <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
-              Uso constante
+          <p className="text-[11px] text-gray-600 dark:text-gray-300">
+            {CATEGORIAS_EPP.auditiva.pregunta}
+          </p>
+          <div className="flex items-center gap-4 text-[12px]">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="epp-auditiva" checked={auditivaCuenta === true}
+                onChange={() => setAuditivaCuenta(true)} />
+              Sí
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="epp-auditiva" checked={auditivaCuenta === false}
+                onChange={() => { setAuditivaCuenta(false); setAuditivaTipos([]); setAuditivaOtros(''); }} />
+              No
             </label>
           </div>
         </div>
 
-        <div className="space-y-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Tapones</p>
-          <div>
-            <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
-            <input value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)}
-              placeholder="Ej. Al mes"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+        {auditivaCuenta === true && (
+          <div className="pl-1 border-l-2 border-[#185FA5]/30 space-y-4 pt-1">
+            <div>
+              <p className="text-[10.5px] text-gray-500 mb-2">Seleccione una o más opciones:</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {CATEGORIAS_EPP.auditiva.opciones.map((op) => (
+                  <label key={op.valor} className="flex items-center gap-2 text-[12px] cursor-pointer text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" className="h-4 w-4 cursor-pointer"
+                      checked={auditivaTipos.includes(op.valor)}
+                      onChange={() => toggleAuditivaTipo(op.valor)} />
+                    {op.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {mostrarOrejeras && (
+              <div className="space-y-3">
+                <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Orejeras</p>
+                <div>
+                  <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+                  <input value={protOrejerasDescripcion} onChange={(e) => setProtOrejerasDescripcion(e.target.value)}
+                    placeholder="Ej. Anual"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+                    <input value={protOrejerasMarca} onChange={(e) => setProtOrejerasMarca(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+                    <input value={protOrejerasModelo} onChange={(e) => setProtOrejerasModelo(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+                    <input type="number" step="0.1" value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <label className="flex items-center gap-2 text-[12px] self-end pb-2">
+                    <input type="checkbox" checked={protOrejerasUsoConstante} onChange={(e) => setProtOrejerasUsoConstante(e.target.checked)} />
+                    Uso constante
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {mostrarTapones && (
+              <div className="space-y-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+                <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Tapones</p>
+                <div>
+                  <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+                  <input value={protTaponesDescripcion} onChange={(e) => setProtTaponesDescripcion(e.target.value)}
+                    placeholder="Ej. Al mes"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+                    <input value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+                    <input value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+                    <input type="number" step="0.1" value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <label className="flex items-center gap-2 text-[12px] self-end pb-2">
+                    <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
+                    Uso constante
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {mostrarOtrosAuditiva && (
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+                <label className="text-[10.5px] text-gray-500 block mb-1">Otros (especifique)</label>
+                <input value={auditivaOtros} onChange={(e) => setAuditivaOtros(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              </div>
+            )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
-              <input value={protTaponesMarca} onChange={(e) => setProtTaponesMarca(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
-              <input value={protTaponesModelo} onChange={(e) => setProtTaponesModelo(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
-              <input type="number" step="0.1" value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <label className="flex items-center gap-2 text-[12px] self-end pb-2">
-              <input type="checkbox" checked={protTaponesUsoConstante} onChange={(e) => setProtTaponesUsoConstante(e.target.checked)} />
-              Uso constante
-            </label>
-          </div>
-        </div>
+        )}
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
