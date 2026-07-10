@@ -4215,14 +4215,16 @@ export class CadenasCustodiaPdfService {
       22,
       24,
     );
-    y = this._drawRow1(
-      doc,
-      y,
-      'MARCA/MODELO / N° SERIE (CARETA)',
-      p.cuentaCaretaSoldar ? p.caretaMarcaModeloSerie ?? '—' : '—',
-      22,
-      24,
-    );
+    if (p.cuentaCaretaSoldar && p.caretaMarcaModeloSerie && p.caretaMarcaModeloSerie.trim().length > 0) {
+      y = this._drawRow1(
+        doc,
+        y,
+        'MARCA/MODELO / N° SERIE (CARETA)',
+        p.caretaMarcaModeloSerie,
+        22,
+        24,
+      );
+    }
     return y;
   }
 
@@ -4246,6 +4248,7 @@ export class CadenasCustodiaPdfService {
 
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
     const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
+    const tieneTexto = (v?: string) => !!v && v.trim().length > 0 && v.trim() !== '—';
 
     y = this._drawRow1(
       doc,
@@ -4255,16 +4258,18 @@ export class CadenasCustodiaPdfService {
       22,
       24,
     );
-    y = this._drawRow2(
-      doc,
-      y,
-      'MARCA/MODELO / N° SERIE',
-      p.cuentaRespirador ? p.marcaModeloSerie : '—',
-      'FRECUENCIA DE CAMBIO',
-      p.cuentaRespirador ? p.frecuenciaCambio : '—',
-      24,
-      28,
-    );
+    if (p.cuentaRespirador && (tieneTexto(p.marcaModeloSerie) || tieneTexto(p.frecuenciaCambio))) {
+      y = this._drawRow2(
+        doc,
+        y,
+        'MARCA/MODELO / N° SERIE',
+        tieneTexto(p.marcaModeloSerie) ? p.marcaModeloSerie : '—',
+        'FRECUENCIA DE CAMBIO',
+        tieneTexto(p.frecuenciaCambio) ? p.frecuenciaCambio : '—',
+        24,
+        28,
+      );
+    }
     y = this._drawRow1(
       doc,
       y,
@@ -4273,28 +4278,35 @@ export class CadenasCustodiaPdfService {
       22,
       24,
     );
-    y = this._drawRow3(
-      doc,
-      y,
-      'TIPO',
-      p.cuentaFiltro ? p.filtroTipo : '—',
-      'CÓDIGO',
-      p.cuentaFiltro ? p.filtroCodigo : '—',
-      'FRECUENCIA DE CAMBIO',
-      p.cuentaFiltro ? p.filtroFrecuencia : '—',
-      30,
-    );
+    if (
+      p.cuentaFiltro &&
+      (tieneTexto(p.filtroTipo) || tieneTexto(p.filtroCodigo) || tieneTexto(p.filtroFrecuencia))
+    ) {
+      y = this._drawRow3(
+        doc,
+        y,
+        'TIPO',
+        tieneTexto(p.filtroTipo) ? p.filtroTipo : '—',
+        'CÓDIGO',
+        tieneTexto(p.filtroCodigo) ? p.filtroCodigo : '—',
+        'FRECUENCIA DE CAMBIO',
+        tieneTexto(p.filtroFrecuencia) ? p.filtroFrecuencia : '—',
+        30,
+      );
+    }
     y = this._drawRow1(doc, y, 'CUENTA Y USA MASCARILLA', checkSiNo(p.cuentaMascarilla), 22, 24);
-    y = this._drawRow2(
-      doc,
-      y,
-      'MODELO',
-      p.cuentaMascarilla ? p.mascarillaModelo : '—',
-      'FRECUENCIA DE CAMBIO',
-      p.cuentaMascarilla ? p.mascarillaFrecuencia : '—',
-      24,
-      28,
-    );
+    if (p.cuentaMascarilla && (tieneTexto(p.mascarillaModelo) || tieneTexto(p.mascarillaFrecuencia))) {
+      y = this._drawRow2(
+        doc,
+        y,
+        'MODELO',
+        tieneTexto(p.mascarillaModelo) ? p.mascarillaModelo : '—',
+        'FRECUENCIA DE CAMBIO',
+        tieneTexto(p.mascarillaFrecuencia) ? p.mascarillaFrecuencia : '—',
+        24,
+        28,
+      );
+    }
     return y;
   }
 
