@@ -668,6 +668,8 @@ function DosimetriaForm() {
       }
       if (accion === 'generar') {
         router.push(`/campo/firmas/${res.fichaId}`);
+      } else {
+        router.push('/campo/borradores');
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar.');
@@ -1307,11 +1309,17 @@ function DosimetriaForm() {
           <IconX size={14} /> Cancelar
         </button>
         <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={guardando}
+            onClick={() => void guardar('borrador')}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50">
+            {guardando && <IconLoader2 size={14} className="animate-spin" />}
+            Guardar borrador
+          </button>
           <button type="button" disabled={guardando || !proyectoId || !equipoId || !dni || !nombre}
             onClick={() => void guardar('generar')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50">
             {guardando && <IconLoader2 size={14} className="animate-spin" />}
-            Guardar y generar reporte
+            Guardar y firmar
           </button>
         </div>
       </div>

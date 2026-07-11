@@ -611,6 +611,7 @@ export function GasesCampoForm() {
         try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
       }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+      else router.push('/campo/borradores');
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -1205,6 +1206,15 @@ export function GasesCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/5 disabled:opacity-50"
+        >
+          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
+          Guardar borrador
+        </button>
         <button
           type="button"
           disabled={guardando}

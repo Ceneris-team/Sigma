@@ -22,6 +22,7 @@ import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
 import { randomBytes } from 'crypto';
+import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
@@ -524,10 +525,16 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const generadoPor = req.user?.email?.trim() || 'SIGMA';
-    const { buffer, fileName } = await this.cadenasCustodiaService.descargarPdfPorFicha(
+    const { buffer, fileName, esBorrador } = await this.cadenasCustodiaService.descargarPdfPorFicha(
       fichaId,
       generadoPor,
     );
+
+    let pdfBuffer: Buffer | Uint8Array = buffer;
+    if (esBorrador) {
+      pdfBuffer = await this.estamparMarcaAguaBorrador(buffer);
+    }
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
@@ -541,7 +548,25 @@ export class MonitoreoController {
       'Content-Disposition',
       `inline; filename="${fileNameAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     );
-    res.send(buffer);
+    res.send(pdfBuffer);
+  }
+
+  private async estamparMarcaAguaBorrador(buffer: Buffer): Promise<Uint8Array> {
+    const pdfDoc = await PDFDocument.load(buffer);
+    const pages = pdfDoc.getPages();
+    for (const page of pages) {
+      const { width, height } = page.getSize();
+      const fontSize = Math.min(width, height) * 0.12;
+      page.drawText('BORRADOR', {
+        x: width / 2 - fontSize * 2.2,
+        y: height / 2 - fontSize * 0.3,
+        size: fontSize,
+        color: rgb(0.85, 0.2, 0.2),
+        opacity: 0.18,
+        rotate: degrees(-45),
+      });
+    }
+    return pdfDoc.save();
   }
 
   @Post('fichas')
@@ -554,6 +579,14 @@ export class MonitoreoController {
   @Get('fichas')
   listarFichas(@Query('proyecto_id') proyectoId?: string) {
     return this.monitoreoService.listarFichas(proyectoId);
+  }
+
+  @Get('fichas/borradores')
+  listarBorradores(
+    @Query('proyecto_id') proyectoId?: string,
+    @Query('agente_id') agenteId?: string,
+  ) {
+    return this.monitoreoService.listarBorradores(proyectoId, agenteId);
   }
 
   /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */

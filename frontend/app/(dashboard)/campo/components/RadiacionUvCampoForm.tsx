@@ -339,6 +339,7 @@ export function RadiacionUvCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Radiación UV');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+      else router.push('/campo/borradores');
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -563,10 +564,18 @@ export function RadiacionUvCampoForm() {
         <button
           type="button"
           disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/5 disabled:opacity-50"
+        >
+          Guardar borrador
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
           onClick={() => void guardar('firmas')}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#134a84] disabled:opacity-50"
         >
-          Continuar a firmas
+          Guardar y firmar
         </button>
       </div>
     </div>

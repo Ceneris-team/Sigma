@@ -458,6 +458,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada(config.titulo);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+      else router.push('/campo/borradores');
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -917,11 +918,20 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           <button
             type="button"
             disabled={guardando}
+            onClick={() => void guardar('borrador')}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50 cursor-pointer"
+          >
+            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
+            Guardar borrador
+          </button>
+          <button
+            type="button"
+            disabled={guardando}
             onClick={() => void guardar('firmas')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
-            Guardar y capturar firmas
+            Guardar y firmar
           </button>
         </div>
       </div>

@@ -23,6 +23,11 @@ const TABS: TabDef[] = [
     match: (p) => p === '/campo',
   },
   {
+    href: '/campo/borradores',
+    label: 'Borradores',
+    match: (p) => p.startsWith('/campo/borradores'),
+  },
+  {
     href: '/campo/firmas-pendientes',
     label: 'Firmas',
     match: (p) => p.startsWith('/campo/firmas-pendientes'),
@@ -76,12 +81,12 @@ export function CampoInformesTabs({
 
   return (
     <nav className="max-w-4xl mx-auto mb-5 animate-fade-in">
-      <div className="relative grid grid-cols-3 gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm">
+      <div className={`relative grid gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm`} style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
         {/* Indicador deslizable */}
         <div
           className="absolute inset-y-1.5 left-2 rounded-full bg-gradient-to-br from-[#1E3A5F] to-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
-            width: 'calc((100% - 1rem) / 3)',
+            width: `calc((100% - 1rem) / ${TABS.length})`,
             transform: `translateX(calc(${indiceActivo} * (100% + 0.15rem)))`,
           }}
         />

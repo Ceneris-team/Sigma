@@ -980,6 +980,7 @@ export class CadenasCustodiaService {
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
         codigoCadena: fichasMonitoreo.codigoCadena,
         agenteNombre: agentesMonitoreo.nombre,
+        estado: fichasMonitoreo.estado,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
@@ -988,6 +989,7 @@ export class CadenasCustodiaService {
 
     if (!row) throw new NotFoundException('Ficha no encontrada');
 
+    const esBorrador = row.estado === 'borrador';
     const plantilla = plantillaFichaCampoPorAgente(row.agenteNombre ?? '');
     if (!plantilla) {
       throw new NotFoundException('Este agente no tiene plantilla de FICHA DE CAMPO.');
@@ -1003,6 +1005,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'dosimetria'}.pdf`,
       };
     }
@@ -1017,6 +1020,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -1031,6 +1035,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -1045,6 +1050,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -1062,6 +1068,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'biologicos'}.pdf`,
       };
     }
@@ -1076,6 +1083,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'estres_termico'}.pdf`,
       };
     }
@@ -1090,6 +1098,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'estres_termico_frio'}.pdf`,
       };
     }
@@ -1113,6 +1122,7 @@ export class CadenasCustodiaService {
           .slice(0, 40);
         return {
           buffer,
+          esBorrador,
           fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'pantallas_pvd'}.pdf`,
         };
       }
@@ -1126,6 +1136,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'disergonomicos'}.pdf`,
       };
     }
@@ -1140,6 +1151,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'psicosocial'}.pdf`,
       };
     }
@@ -1154,6 +1166,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'iluminacion'}.pdf`,
       };
     }
@@ -1168,6 +1181,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'radiacion_uv'}.pdf`,
       };
     }
@@ -1182,6 +1196,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'uso_pantallas'}.pdf`,
       };
     }
@@ -1196,6 +1211,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'sonometria'}.pdf`,
       };
     }
@@ -1210,6 +1226,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'vibracion'}.pdf`,
       };
     }
@@ -1224,6 +1241,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'vibracion'}.pdf`,
       };
     }
@@ -1234,7 +1252,8 @@ export class CadenasCustodiaService {
       );
     }
     await this.regenerarPdfDesdeFicha(fichaId, generadoPor);
-    return this.descargarPdf(row.cadenaCustodiaId);
+    const resultado = await this.descargarPdf(row.cadenaCustodiaId);
+    return { ...resultado, esBorrador };
   }
 
   private async _armarPdfAgentesQuimicos(
