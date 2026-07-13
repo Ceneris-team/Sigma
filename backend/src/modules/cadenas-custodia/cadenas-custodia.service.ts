@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, asc, desc, sql, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
@@ -61,6 +61,11 @@ import {
   type EvidenciaVisualFotoPdf,
   type EppCatalogoItemPdf,
 } from './cadenas-custodia-pdf.service';
+import {
+  codigoInformePorAgente,
+  numeroAgente,
+  numeroProyectoDeCodigo,
+} from './codigo-informe.constants';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import { CodigosFichaService } from '../monitoreo/codigos-ficha.service';
 import {
@@ -475,6 +480,83 @@ export class CadenasCustodiaService {
     return this.obtener(cadena.id);
   }
 
+  async regenerarFichasCampoPorAgente(
+    proyectoId: string,
+    agenteId: string,
+    generadoPor?: string,
+  ): Promise<{ regeneradas: number; errores: number }> {
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+
+    const numProy = await this.codigosFichaService.numeroProyecto(proyectoId);
+    const numAgente = numeroAgente(agente?.nombre ?? '');
+    const esBiologicos = agente?.nombre === 'Biológicos';
+
+    // Se traen todas las fichas del agente ordenadas por fecha de creación. El
+    // correlativo se deriva de la POSICIÓN de cada ficha dentro de su grupo
+    // (proyecto + agente + subtipo), no de un contador mutable. Así el proceso
+    // es idempotente: volver a pulsar "Actualizar" siempre produce 001, 002…
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        datosAgente: fichasMonitoreo.datosAgente,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+        ),
+      )
+      .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
+
+    // Contador posicional por subtipo (biológicos separa AMB de SUP; el resto
+    // usa una sola serie con clave '').
+    const correlativos = new Map<string, number>();
+
+    let regeneradas = 0;
+    let errores = 0;
+
+    for (const ficha of fichas) {
+      try {
+        const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+        const subtipo = esBiologicos
+          ? datos['tipoBiologico'] === 'aire'
+            ? 'AMB'
+            : 'SUP'
+          : '';
+
+        const posicion = (correlativos.get(subtipo) ?? 0) + 1;
+        correlativos.set(subtipo, posicion);
+        const correlativo = String(posicion).padStart(3, '0');
+
+        const yy = (String(ficha.fechaCampo ?? '').slice(0, 4) ||
+          String(new Date().getFullYear())).slice(-2);
+
+        const nuevoCodigo = subtipo
+          ? `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`
+          : `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
+
+        // Basta con actualizar el código en BD: el PDF de la ficha de campo se
+        // regenera on-demand en cada descarga y toma el código vigente.
+        await this.db
+          .update(fichasMonitoreo)
+          .set({ codigoCadena: nuevoCodigo })
+          .where(eq(fichasMonitoreo.id, ficha.id));
+
+        regeneradas++;
+      } catch {
+        errores++;
+      }
+    }
+
+    return { regeneradas, errores };
+  }
+
   /** Regenera el PDF de ficha dosimetría (p. ej. tras capturar firmas). */
   async regenerarPdfDesdeFicha(fichaId: string, generadoPor?: string) {
     const [ficha] = await this.db
@@ -632,7 +714,7 @@ export class CadenasCustodiaService {
     );
 
     return {
-      codigoDocumento: 'SIGMA-PY-PR-01-F-01',
+      codigoDocumento: codigoInformePorAgente('Dosimetría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1355,7 +1437,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-09',
+      codigoDocumento: codigoInformePorAgente(agente?.nombre ?? 'Sílice', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1460,7 +1542,7 @@ export class CadenasCustodiaService {
     const zona = base.zonaLabora ?? '—';
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-11',
+      codigoDocumento: codigoInformePorAgente('Humos Metálicos', numeroProyectoDeCodigo(base.codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion: base.codigoEvaluacion,
@@ -1595,7 +1677,7 @@ export class CadenasCustodiaService {
     const vacio = (s: string) => !s.trim() || s.trim() === '—' || s.trim() === '---';
 
     const base = {
-      codigoDocumento: tipoBiologico === 'aire' ? 'GLO-PY-PR-01-F-13' : 'GLO-PY-PR-01-F-12',
+      codigoDocumento: codigoInformePorAgente('Biológicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1819,7 +1901,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-06',
+      codigoDocumento: codigoInformePorAgente('Estrés Térmico por Calor', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1987,7 +2069,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-17',
+      codigoDocumento: codigoInformePorAgente('Estrés Térmico por Frío', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2155,7 +2237,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-14',
+      codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2346,7 +2428,7 @@ export class CadenasCustodiaService {
     });
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-15',
+      codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2474,7 +2556,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-15',
+      codigoDocumento: codigoInformePorAgente('Uso de Pantallas', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2595,7 +2677,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-16',
+      codigoDocumento: codigoInformePorAgente('F. Psicosociales', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2754,7 +2836,7 @@ export class CadenasCustodiaService {
     const ambRaw = (datos['descripcionAmbiente'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-08',
+      codigoDocumento: codigoInformePorAgente('Iluminación', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2856,7 +2938,7 @@ export class CadenasCustodiaService {
       (ficha.horaInicio && ficha.horaFin ? `${ficha.horaInicio} - ${ficha.horaFin}` : '—');
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-07',
+      codigoDocumento: codigoInformePorAgente('Radiación UV', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2936,6 +3018,12 @@ export class CadenasCustodiaService {
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
+    const [agenteGas] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
+
     const [ctx] = await this.db
       .select({
         proyectoCodigo: proyectos.codigo,
@@ -2995,7 +3083,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-10',
+      codigoDocumento: codigoInformePorAgente(agenteGas?.nombre ?? 'Gases', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3276,7 +3364,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-02',
+      codigoDocumento: codigoInformePorAgente('Sonometría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3453,7 +3541,7 @@ export class CadenasCustodiaService {
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-03',
+      codigoDocumento: codigoInformePorAgente('Vibración Mano Brazo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3628,7 +3716,7 @@ export class CadenasCustodiaService {
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-04',
+      codigoDocumento: codigoInformePorAgente('Vibración Cuerpo Completo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
