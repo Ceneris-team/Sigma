@@ -139,6 +139,130 @@ body {
   animation: agentCardIn 250ms ease calc(var(--i, 0) * 30ms) both;
 }
 
+/* Entrada del título con leve escala — solo visual */
+@keyframes titleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-title-in {
+  transform-origin: left center;
+  animation: titleIn 350ms ease-out both;
+}
+
+/* Entrada desde arriba (dropdown de proyecto) — solo visual */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-down {
+  animation: fadeInDown 300ms ease-out both;
+}
+
+/* Checkmark de tarjeta seleccionada — pop con rebote corto */
+@keyframes checkPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-check-pop {
+  animation: checkPop 250ms ease-out both;
+}
+
+/* Shimmer ámbar para skeleton loaders — solo visual */
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--lg-skeleton) 40%,
+    rgba(255, 225, 108, 0.16) 50%,
+    var(--lg-skeleton) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Toast: entrada deslizada desde la derecha — solo visual */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 300ms ease-out both;
+}
+
+/* Ripple ámbar en tarjetas al hacer click — solo visual */
+@keyframes cardRipple {
+  from {
+    opacity: 0.35;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+.card-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: rgba(255, 225, 108, 0.45);
+  animation: cardRipple 450ms ease-out both;
+}
+
+/* Barra lateral activa del sidebar — se desliza al aparecer */
+@keyframes navBarIn {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-nav-bar-in {
+  transform-origin: center;
+  animation: navBarIn 300ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in-up,
   .animate-fade-in,
@@ -146,7 +270,14 @@ body {
   .animate-pulse-dot,
   .animate-slide-up-fade,
   .animate-dropdown-open,
-  .animate-agent-card-in {
+  .animate-agent-card-in,
+  .animate-title-in,
+  .animate-fade-in-down,
+  .animate-check-pop,
+  .skeleton-shimmer,
+  .animate-toast-in,
+  .card-ripple,
+  .animate-nav-bar-in {
     animation: none;
   }
 }

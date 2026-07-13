@@ -1,20 +1,12 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { contadoresCodigoFicha } from '../../db/schema/monitoreo';
 import { proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import {
-  SIGLAS_AGENTE_HIGIENE,
-  siglaFallback,
-} from './siglas-agentes.constants';
+import { numeroAgente } from '../cadenas-custodia/codigo-informe.constants';
 
-/**
- * Genera el código de evaluación de fichas de campo, de forma centralizada y
- * a salvo de condiciones de carrera (contador atómico vía INSERT ... ON CONFLICT).
- * Formato: {CODIGO_PROYECTO}-{SIGLA_AGENTE}-{CORRELATIVO_4_DIGITOS}-{AÑO}
- */
 @Injectable()
 export class CodigosFichaService {
   private readonly logger = new Logger(CodigosFichaService.name);
@@ -22,6 +14,21 @@ export class CodigosFichaService {
   constructor(
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
+
+  /**
+   * Número de proyecto (2 dígitos) según el orden de creación de los proyectos.
+   * El primer proyecto creado es 01, el segundo 02, etc.
+   */
+  async numeroProyecto(proyectoId: string): Promise<string> {
+    const todos = await this.db
+      .select({ id: proyectos.id })
+      .from(proyectos)
+      .orderBy(asc(proyectos.createdAt));
+
+    const indice = todos.findIndex((p) => p.id === proyectoId);
+    const posicion = indice >= 0 ? indice + 1 : 1;
+    return String(posicion).padStart(2, '0');
+  }
 
   async generarCodigo(
     proyectoId: string,
@@ -35,15 +42,6 @@ export class CodigosFichaService {
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
     if (!proy) throw new NotFoundException('Proyecto no encontrado');
-
-    let sigla = SIGLAS_AGENTE_HIGIENE[agenteNombre];
-    if (!sigla) {
-      sigla = siglaFallback(agenteNombre);
-      this.logger.warn(
-        `Agente "${agenteNombre}" sin sigla configurada en SIGLAS_AGENTE_HIGIENE; usando respaldo "${sigla}".`,
-      );
-    }
-    const siglaFinal = subtipo ? `${sigla}-${subtipo}` : sigla;
 
     const [{ contador }] = await this.db
       .insert(contadoresCodigoFicha)
@@ -61,8 +59,14 @@ export class CodigosFichaService {
       })
       .returning({ contador: contadoresCodigoFicha.contador });
 
-    const anio = new Date().getFullYear();
-    const proyectoCodigo = proy.codigo ?? 'SM';
-    return `${proyectoCodigo}-${siglaFinal}-${String(contador).padStart(4, '0')}-${anio}`;
+    const numProy = await this.numeroProyecto(proyectoId);
+    const numAgente = numeroAgente(agenteNombre);
+    const yy = String(new Date().getFullYear()).slice(-2);
+    const correlativo = String(contador).padStart(3, '0');
+
+    if (subtipo) {
+      return `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`;
+    }
+    return `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
   }
 }

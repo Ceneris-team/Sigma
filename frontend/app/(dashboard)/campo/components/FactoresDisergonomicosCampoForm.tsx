@@ -9,6 +9,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
+import { AgregarFilasLote } from './AgregarFilasLote';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 
@@ -289,6 +290,28 @@ export function FactoresDisergonomicosCampoForm() {
   const [observacionesPvd, setObservacionesPvd] = useState('');
   const [evaluacionPvd, setEvaluacionPvd] = useState<Record<string, EvaluacionItem>>(() => evaluacionPvdVacia());
 
+  const agregarFilasTareasPuesto = (cantidad: number) => {
+    setTareasPuesto((prev) => [
+      ...prev,
+      ...Array.from({ length: cantidad }, (_, i) => ({
+        item: String(prev.length + i + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      })),
+    ]);
+  };
+
+  const agregarFilasTareasPuestoPvd = (cantidad: number) => {
+    setTareasPuestoPvd((prev) => [
+      ...prev,
+      ...Array.from({ length: cantidad }, (_, i) => ({
+        item: String(prev.length + i + 1).padStart(2, '0'),
+        descripcion: '',
+        duracion: '',
+      })),
+    ]);
+  };
+
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
     setNombre('');
@@ -509,6 +532,7 @@ export function FactoresDisergonomicosCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Factores Disergonómicos');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+      else router.push('/campo/borradores');
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -731,6 +755,7 @@ export function FactoresDisergonomicosCampoForm() {
                 ))}
               </tbody>
             </table>
+            <AgregarFilasLote onAgregar={agregarFilasTareasPuesto} etiqueta="tareas" />
             <label className="block">
               <span className="text-[10px] text-gray-500 uppercase">
                 Descripción del área de trabajo / observaciones / incidencias / controles
@@ -928,6 +953,7 @@ export function FactoresDisergonomicosCampoForm() {
                 ))}
               </tbody>
             </table>
+            <AgregarFilasLote onAgregar={agregarFilasTareasPuestoPvd} etiqueta="tareas" />
           </section>
 
           <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
@@ -1023,6 +1049,15 @@ export function FactoresDisergonomicosCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] hover:bg-[#185FA5]/5 disabled:opacity-50"
+        >
+          {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
+          Guardar borrador
+        </button>
         <button
           type="button"
           disabled={guardando}

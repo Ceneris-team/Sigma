@@ -17,6 +17,7 @@ import {
   agenteSoportaFichaCampo,
   plantillaFichaCampoPorAgente,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 
 ChartJsInstance.register(...chartJsRegisterables);
 const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
@@ -54,6 +55,7 @@ export class InformesService {
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfGenerator: PdfGeneratorService,
     private readonly monitoreoService: MonitoreoService,
+    private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
   private _resolverFuenteExposicion(
@@ -584,6 +586,10 @@ export class InformesService {
       })
       .returning();
 
+    const fichasCampoResult = await this.cadenasCustodiaService
+      .regenerarFichasCampoPorAgente(proyectoId, agenteId, usuarioNombre)
+      .catch(() => ({ regeneradas: 0, errores: 0 }));
+
     return {
       mensaje: 'Informe técnico generado correctamente',
       informeId,
@@ -591,6 +597,7 @@ export class InformesService {
       version: versionNum,
       archivoNombre: fileName,
       totalFichas: fichas.length,
+      fichasCampoRegeneradas: fichasCampoResult.regeneradas,
     };
   }
 

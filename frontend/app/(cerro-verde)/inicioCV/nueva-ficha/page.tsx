@@ -1,9 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardPlus } from '@tabler/icons-react';
-import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '../cerro-verde-agentes';
+import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
+import { AGENTES_CERRO_VERDE, AGENTES_CV_HABILITADOS, type AgenteCerroVerde } from '../cerro-verde-agentes';
 import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
 import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
 import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
@@ -18,6 +18,116 @@ interface ProyectoCV {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
+interface RippleData {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+/** Tarjeta de agente con ripple, tooltip y badge de disponibilidad. */
+function AgenteCard({
+  agente,
+  activo,
+  index,
+  onToggle,
+}: {
+  agente: AgenteCerroVerde;
+  activo: boolean;
+  index: number;
+  onToggle: () => void;
+}) {
+  const [ripples, setRipples] = useState<RippleData[]>([]);
+  const disponible = AGENTES_CV_HABILITADOS.has(agente.id);
+
+  const lanzarRipple = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple: RippleData = {
+      id: Date.now(),
+      x: e.clientX - rect.left - size / 2,
+      y: e.clientY - rect.top - size / 2,
+      size,
+    };
+    setRipples((prev) => [...prev, ripple]);
+    setTimeout(() => setRipples((prev) => prev.filter((r) => r.id !== ripple.id)), 500);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      onMouseDown={lanzarRipple}
+      className={`group relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border p-4 min-h-[128px] text-center transition-all duration-300 ease-out animate-agent-card-in ${
+        activo
+          ? 'border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.08)] shadow-[0_8px_28px_rgba(255,225,108,0.18)]'
+          : 'border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-[var(--lg-overlay-medium)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.12),0_4px_12px_rgba(255,225,108,0.10)]'
+      }`}
+      style={{ ['--i' as string]: index }}
+    >
+      {ripples.map((r) => (
+        <span
+          key={r.id}
+          className="card-ripple"
+          style={{ left: r.x, top: r.y, width: r.size, height: r.size }}
+        />
+      ))}
+
+      {activo && (
+        <span
+          className="animate-check-pop absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-black"
+          style={{ backgroundColor: CV_ACCENT, boxShadow: '0 0 12px rgba(255,225,108,0.6)' }}
+        >
+          ✓
+        </span>
+      )}
+
+      {/* Badge de disponibilidad */}
+      <span
+        className={`absolute left-2 top-2 flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+          disponible ? 'text-emerald-500' : 'text-[var(--lg-on-surface-variant)]'
+        }`}
+        style={{
+          background: disponible ? 'rgba(16,185,129,0.10)' : 'var(--lg-overlay-medium)',
+          border: `1px solid ${disponible ? 'rgba(16,185,129,0.30)' : 'var(--lg-overlay-border)'}`,
+        }}
+      >
+        <span
+          className={`h-1 w-1 rounded-full ${disponible ? 'animate-pulse-dot bg-emerald-500' : 'bg-[var(--lg-on-surface-variant)]'}`}
+        />
+        {disponible ? 'Disponible' : 'Pronto'}
+      </span>
+
+      <span
+        className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-300 ease-out group-hover:scale-110"
+        style={{
+          background: `linear-gradient(145deg, ${agente.color}30, rgba(255,255,255,0.06))`,
+          color: agente.color,
+          border: `1px solid ${agente.color}55`,
+        }}
+      >
+        <span className="material-symbols-outlined">{agente.icono}</span>
+      </span>
+      <span
+        className={`text-[13px] leading-tight ${
+          activo
+            ? 'font-bold text-[var(--lg-on-surface)]'
+            : 'font-medium text-[var(--lg-on-surface-variant)] group-hover:text-[var(--lg-on-surface)]'
+        }`}
+      >
+        {agente.nombre}
+      </span>
+
+      {/* Tooltip con descripción */}
+      <span
+        className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[180px] -translate-x-1/2 translate-y-1 rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] px-2.5 py-1.5 text-[11px] text-[var(--lg-on-surface)] opacity-0 shadow-lg transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100"
+      >
+        {agente.descripcion}
+      </span>
+    </button>
+  );
+}
+
 function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -25,6 +135,21 @@ function FichasTabContent() {
   const [cargandoProyectos, setCargandoProyectos] = useState(true);
   const [proyectoId, setProyectoId] = useState(() => searchParams.get('proyectoId') ?? '');
   const [agenteId, setAgenteId] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const mostrarToast = (mensaje: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(mensaje);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -50,13 +175,40 @@ function FichasTabContent() {
     [agenteId],
   );
 
+  const q = busqueda.trim().toLowerCase();
+  const agentesFiltrados = useMemo(
+    () =>
+      q
+        ? AGENTES_CERRO_VERDE.filter(
+            (a) => a.nombre.toLowerCase().includes(q) || a.descripcion.toLowerCase().includes(q),
+          )
+        : AGENTES_CERRO_VERDE,
+    [q],
+  );
+
+  const seleccionarAgente = (agente: AgenteCerroVerde) => {
+    const activo = agente.id === agenteId;
+    setAgenteId(activo ? '' : agente.id);
+    if (!activo) mostrarToast(`Agente seleccionado: ${agente.nombre}`);
+  };
+
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
+
+          {/* Toast de selección */}
+          {toast && (
+            <div className="fixed right-6 top-24 z-50 animate-toast-in rounded-xl border px-4 py-3 text-sm font-medium text-[var(--lg-on-surface)] shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
+              style={{ borderColor: 'rgba(255,225,108,0.45)', background: 'var(--lg-surface-container)' }}
+            >
+              <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: CV_ACCENT }}>✓</span>
+              {toast}
+            </div>
+          )}
 
           {/* Hero */}
           <div className="flex items-start gap-4">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 animate-fade-in"
               style={{
                 border: `1px solid rgba(255, 225, 108, 0.45)`,
                 color: CV_ACCENT,
@@ -66,7 +218,7 @@ function FichasTabContent() {
             >
               <IconClipboardPlus size={26} />
             </div>
-            <div>
+            <div className="animate-title-in">
               <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
                 Nueva ficha de campo
               </h1>
@@ -77,12 +229,12 @@ function FichasTabContent() {
           </div>
 
           {/* Proyecto */}
-          <section className="glass-card rounded-2xl p-6">
+          <section className="glass-card rounded-2xl p-6 animate-fade-in-down">
             <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-2">
               Proyecto
             </label>
             {cargandoProyectos ? (
-              <div className="h-12 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+              <div className="h-12 rounded-xl skeleton-shimmer" />
             ) : proyectos.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
                 Aún no hay proyectos asignados a Cerro Verde. Podrá seleccionarlos aquí
@@ -110,66 +262,64 @@ function FichasTabContent() {
           </section>
 
           {/* Agentes de higiene */}
-          <section className="glass-card rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-5">
+          <section className="glass-card rounded-2xl p-6 animate-fade-in-up">
+            <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
               <div>
                 <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">Agente de higiene</h2>
                 <p className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
-                  {agenteSeleccionado ? agenteSeleccionado.nombre : `${AGENTES_CERRO_VERDE.length} agentes disponibles`}
+                  {agenteSeleccionado
+                    ? agenteSeleccionado.nombre
+                    : `${AGENTES_CV_HABILITADOS.size} de ${AGENTES_CERRO_VERDE.length} agentes con formulario disponible`}
                 </p>
+              </div>
+
+              {/* Buscador con expansión al enfocar */}
+              <div className="relative">
+                <IconSearch
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]"
+                />
+                <input
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar agente..."
+                  className="h-10 w-44 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] pl-9 pr-8 text-[13px] text-[var(--lg-on-surface)] outline-none transition-all duration-300 ease-out placeholder:text-[var(--lg-on-surface-variant)] focus:w-64 focus:border-[rgba(255,225,108,0.6)] focus:shadow-[0_0_0_3px_rgba(255,225,108,0.12)]"
+                />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <IconX size={14} />
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {AGENTES_CERRO_VERDE.map((agente) => {
-                const activo = agente.id === agenteId;
-                return (
-                  <button
+            {agentesFiltrados.length === 0 ? (
+              <div className="animate-fade-in rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-6 text-center text-sm text-[var(--lg-on-surface-variant)]">
+                Ningún agente coincide con &ldquo;{busqueda}&rdquo;.
+              </div>
+            ) : (
+              <div key={q} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {agentesFiltrados.map((agente, index) => (
+                  <AgenteCard
                     key={agente.id}
-                    type="button"
-                    onClick={() => setAgenteId(activo ? '' : agente.id)}
-                    className={`group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4 min-h-[118px] text-center transition-all duration-150 ${
-                      activo
-                        ? 'border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.08)] shadow-[0_8px_28px_rgba(255,225,108,0.18)]'
-                        : 'border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-[var(--lg-overlay-medium)]'
-                    }`}
-                  >
-                    {activo && (
-                      <span
-                        className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-black"
-                        style={{ backgroundColor: CV_ACCENT }}
-                      >
-                        ✓
-                      </span>
-                    )}
-                    <span
-                      className="flex h-11 w-11 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: `${agente.color}22`,
-                        color: agente.color,
-                        border: `1px solid ${agente.color}55`,
-                      }}
-                    >
-                      <span className="material-symbols-outlined">{agente.icono}</span>
-                    </span>
-                    <span
-                      className={`text-[13px] leading-tight ${
-                        activo
-                          ? 'font-bold text-[var(--lg-on-surface)]'
-                          : 'font-medium text-[var(--lg-on-surface-variant)] group-hover:text-[var(--lg-on-surface)]'
-                      }`}
-                    >
-                      {agente.nombre}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    agente={agente}
+                    index={index}
+                    activo={agente.id === agenteId}
+                    onToggle={() => seleccionarAgente(agente)}
+                  />
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Estado de selección — el formulario por agente llega luego */}
           {agenteSeleccionado && (
-            <section className="glass-card rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap">
+            <section key={agenteSeleccionado.id} className="glass-card rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap animate-slide-up-fade">
               <div className="flex items-start gap-4">
                 <span
                   className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
@@ -186,18 +336,18 @@ function FichasTabContent() {
                     Ficha de {agenteSeleccionado.nombre}
                   </p>
                   <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
-                    {agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico' || agenteSeleccionado.id === 'humos-metalicos'
+                    {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id)
                       ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
                       : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
                   </p>
                 </div>
               </div>
-              {(agenteSeleccionado.id === 'dosimetria' || agenteSeleccionado.id === 'vibracion' || agenteSeleccionado.id === 'polvo' || agenteSeleccionado.id === 'arsenico' || agenteSeleccionado.id === 'humos-metalicos') && (
+              {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
                 <button
                   type="button"
                   disabled={!proyectoId}
                   onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
-                  className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(255,225,108,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
                   style={{ background: CV_ACCENT }}
                 >
                   Continuar

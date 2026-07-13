@@ -261,6 +261,8 @@ export function BiologicosCampoForm() {
       void notificarFichaRegistrada('Biológicos');
       if (accion === 'firmas') {
         router.push(`/campo/firmas/${res.fichaId}`);
+      } else {
+        router.push('/campo/borradores');
       }
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar la ficha.'));
@@ -541,10 +543,18 @@ export function BiologicosCampoForm() {
         <button
           type="button"
           disabled={guardando}
+          onClick={() => void guardar('borrador')}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-sm hover:bg-[#185FA5]/5 disabled:opacity-50"
+        >
+          Guardar borrador
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
           onClick={() => void guardar('firmas')}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B2341] text-white text-sm"
         >
-          Guardar y firmas
+          Guardar y firmar
         </button>
       </div>
     </div>
