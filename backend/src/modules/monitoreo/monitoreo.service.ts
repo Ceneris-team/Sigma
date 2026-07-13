@@ -1094,7 +1094,19 @@ export class MonitoreoService {
 
     return this.db
       .select({
-        ...getTableColumns(fichasMonitoreo),
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,

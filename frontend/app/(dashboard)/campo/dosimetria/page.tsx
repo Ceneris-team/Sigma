@@ -664,7 +664,7 @@ function DosimetriaForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Dosimetría');
       if (imagenesLocalesRef.current.length > 0) {
-        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+        subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }
       if (accion === 'generar') {
         router.push(`/campo/firmas/${res.fichaId}`);

@@ -769,7 +769,7 @@ function VibracionManoBrazoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Vibración Mano-Brazo');
       if (imagenesLocalesRef.current.length > 0) {
-        try { await subirImagenesPendientes(res.fichaId); } catch { /* se maneja en errorBlaze */ }
+        subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else router.push('/campo/borradores');
