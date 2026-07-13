@@ -83,7 +83,7 @@ function fmtFechaHistorial(iso: string): string {
 const ROL_LABEL: Record<string, string> = {
   trabajador_evaluado: 'Colaborador',
   monitorista: 'Monitorista',
-  cliente: 'Jefe SSOMAC / Supervisor',
+  cliente: 'Jefe SSOMAC / Representante SM',
   soma: 'SOMA',
 };
 

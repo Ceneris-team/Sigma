@@ -74,7 +74,7 @@ export function CerroVerdeSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
+                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-300 ease-out ${
                   active
                     ? 'font-semibold text-[var(--lg-on-surface)]'
                     : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'
@@ -88,8 +88,14 @@ export function CerroVerdeSidebar() {
                     : undefined
                 }
               >
+                {active && (
+                  <span
+                    className="animate-nav-bar-in absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full"
+                    style={{ background: CV_ACCENT, boxShadow: '0 0 8px rgba(255,225,108,0.5)' }}
+                  />
+                )}
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300"
                   style={{
                     color: active ? CV_ACCENT : undefined,
                     background: active ? 'rgba(255, 225, 108, 0.12)' : 'var(--lg-overlay-medium)',
@@ -99,7 +105,7 @@ export function CerroVerdeSidebar() {
                 </span>
                 <span className="flex-1 truncate">{item.label}</span>
                 {active && (
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: CV_ACCENT }} />
+                  <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: CV_ACCENT }} />
                 )}
               </Link>
             );

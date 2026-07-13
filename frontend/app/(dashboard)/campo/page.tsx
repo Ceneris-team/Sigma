@@ -14,6 +14,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CustomSelect } from '@/components/campo/CustomSelect';
 import { AgentPicker } from '@/components/campo/AgentPicker';
+import { getAgentVisual } from '@/components/campo/agentIcons';
 import {
   buscarEquipoCacheado,
   CACHE_KEYS,
@@ -172,11 +173,6 @@ function CampoPageContent() {
   const [proyectoHeadcount, setProyectoHeadcount] = useState('');
 
   const agenteSeleccionado = agentes.find((a) => a.id === agenteId);
-  const indiceAgenteSeleccionado = useMemo(() => {
-    if (!agenteId) return null;
-    const idx = agentes.findIndex((a) => a.id === agenteId);
-    return idx >= 0 ? idx + 1 : null;
-  }, [agenteId, agentes]);
   const configFicha = useMemo(
     () => configFichaPorAgente(agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia),
     [agenteSeleccionado?.nombre, agenteSeleccionado?.tipoReferencia],
@@ -284,7 +280,15 @@ function CampoPageContent() {
     setErrorSerie(null);
   }, []);
 
-  const handleAgenteChange = useCallback(
+  const seleccionarAgente = useCallback(
+    (nextId: string) => {
+      setAgenteId(nextId);
+      limpiarEquipoAlCambiarAgente();
+    },
+    [limpiarEquipoAlCambiarAgente],
+  );
+
+  const irAFormularioAgente = useCallback(
     (nextId: string) => {
       const ag = agentes.find((a) => a.id === nextId);
       if (ag?.nombre === 'Dosimetría') {
@@ -374,11 +378,16 @@ function CampoPageContent() {
         router.push(`/campo/vibracion-cuerpo-completo${qs}`);
         return;
       }
-      setAgenteId(nextId);
-      limpiarEquipoAlCambiarAgente();
+      // Agentes sin ruta dedicada: el formulario ya está visible en esta
+      // misma página (más abajo) desde que se seleccionó el agente.
     },
-    [limpiarEquipoAlCambiarAgente, agentes, proyectoId, router],
+    [agentes, proyectoId, router],
   );
+
+  const handleContinuar = useCallback(() => {
+    if (!agenteId) return;
+    irAFormularioAgente(agenteId);
+  }, [agenteId, irAFormularioAgente]);
 
   const proyectoIdUrl = searchParams.get('proyecto_id');
   const proyectoIdUrlAplicadoRef = useRef(false);
@@ -733,7 +742,7 @@ function CampoPageContent() {
   return (
     <>
       <CampoInformesTabs proyectoId={proyectoId} />
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-6xl mx-auto">
       {/* Header — solo visual: tipografía, jerarquía y animación de entrada */}
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Generar ficha nueva</h1>
@@ -854,28 +863,63 @@ function CampoPageContent() {
             <div>
               <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
               <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
-                {indiceAgenteSeleccionado ?? '—'} de {agentes.length} agentes disponibles
+                {agenteSeleccionado
+                  ? agenteSeleccionado.nombre
+                  : `${agentes.length} de ${agentes.length} agentes disponibles`}
               </p>
             </div>
           </div>
 
-          {/* Selección de Agente */}
-          <div>
-            <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B] block mb-1.5">
-              Seleccionar agente
-            </label>
-            {/* solo visual: wrapper con key para re-disparar la animación de selección */}
-            <div key={`agente-${agenteId}`} className={agenteId ? 'animate-select-pop' : ''}>
-              <AgentPicker
-                value={agenteId}
-                onChange={(nextId) => handleAgenteChange(nextId)}
-                required
-                placeholder="— Seleccionar agente —"
-                options={agentes.map((a) => ({ id: a.id, nombre: a.nombre }))}
-              />
-            </div>
+          {/* Selección de Agente — grid de tarjetas, misma estructura que Cerro Verde */}
+          {/* solo visual: wrapper con key para re-disparar la animación de selección */}
+          <div key={`agente-${agenteId}`} className={agenteId ? 'animate-select-pop' : ''}>
+            <AgentPicker
+              value={agenteId}
+              onChange={(nextId) => seleccionarAgente(nextId)}
+              required
+              options={agentes.map((a) => ({ id: a.id, nombre: a.nombre }))}
+            />
           </div>
         </div>
+
+        {/* Botón Continuar — solo visual: aparece tras seleccionar agente, misma estructura que Cerro Verde */}
+        {agenteSeleccionado && (
+          <div
+            key={`continuar-${agenteId}`}
+            className="bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap shadow-[0_4px_24px_rgba(30,58,95,0.08)] animate-slide-up-fade"
+          >
+            <div className="flex items-start gap-3">
+              {(() => {
+                const idx = agentes.findIndex((a) => a.id === agenteSeleccionado.id);
+                const { Icon, color } = getAgentVisual(agenteSeleccionado.nombre, idx);
+                return (
+                  <span
+                    className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-2 shadow-md"
+                    style={{ backgroundColor: color }}
+                  >
+                    <Icon />
+                  </span>
+                );
+              })()}
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-[#8ab4cc]">
+                  Ficha de {agenteSeleccionado.nombre}
+                </p>
+                <p className="text-[13px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                  Complete el proyecto y continúe para abrir el formulario de campo.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={!proyectoId}
+              onClick={handleContinuar}
+              className="rounded-xl px-5 h-11 text-sm font-semibold text-white bg-[#2563EB] transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(37,99,235,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
+            >
+              Continuar
+            </button>
+          </div>
+        )}
 
       </div>
       </div>

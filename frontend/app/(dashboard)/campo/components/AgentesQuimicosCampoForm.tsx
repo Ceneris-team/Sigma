@@ -16,6 +16,8 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.config';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { EppDinamico, eppInicial } from './EppDinamico';
+import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -76,43 +78,6 @@ function filasTareaVacias(): TareaRow[] {
   }));
 }
 
-function SiNoOpciones({
-  groupName,
-  valor,
-  onChange,
-  disabled,
-}: {
-  groupName: string;
-  valor: boolean | null;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-4 text-[12px]">
-      <label className="flex items-center gap-1.5 cursor-pointer">
-        <input
-          type="radio"
-          name={groupName}
-          checked={valor === true}
-          onChange={() => onChange(true)}
-          disabled={disabled}
-        />
-        Sí
-      </label>
-      <label className="flex items-center gap-1.5 cursor-pointer">
-        <input
-          type="radio"
-          name={groupName}
-          checked={valor === false}
-          onChange={() => onChange(false)}
-          disabled={disabled}
-        />
-        No
-      </label>
-    </div>
-  );
-}
-
 function promedioFlujo(...vals: string[]): string | undefined {
   const nums = vals
     .filter((val) => val.trim())
@@ -120,6 +85,30 @@ function promedioFlujo(...vals: string[]): string | undefined {
     .filter((n) => !Number.isNaN(n));
   if (!nums.length) return undefined;
   return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3);
+}
+
+/**
+ * Deriva la estructura legacy `proteccionRespiratoria` (que consume el PDF actual)
+ * a partir del ítem de catálogo elegido en el grupo "Protección respiratoria".
+ */
+function derivarProteccionRespiratoria(epp: EppFichaValor | null) {
+  const item = epp?.seleccion.respiratoria ?? '';
+  const esFiltro =
+    item === 'cartucho_gas_acido_vapor_org_6003' || item === 'filtro_p100_respir_2091_07000';
+  return {
+    cuentaRespirador: item === 'respirador_media_cara',
+    marcaModeloSerie: undefined,
+    frecuenciaCambio: undefined,
+    cuentaFiltro: esFiltro,
+    filtroTipo: esFiltro ? labelItemEpp('respiratoria', item) : undefined,
+    filtroCodigo: undefined,
+    filtroFrecuencia: undefined,
+    cuentaMascarilla: item === 'respirador_particulas_n95',
+    mascarillaModelo: item === 'respirador_particulas_n95' ? labelItemEpp('respiratoria', item) : undefined,
+    mascarillaFrecuencia: undefined,
+    cuentaCaretaSoldar: false,
+    caretaMarcaModeloSerie: undefined,
+  };
 }
 
 export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCampoConfig }) {
@@ -178,18 +167,10 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [metalBase, setMetalBase] = useState('');
   const [tareaMonitoreo, setTareaMonitoreo] = useState('');
 
-  const [cuentaRespirador, setCuentaRespirador] = useState<boolean | null>(null);
-  const [respiradorMarcaModelo, setRespiradorMarcaModelo] = useState('');
-  const [respiradorFrecuencia, setRespiradorFrecuencia] = useState('');
-  const [cuentaFiltro, setCuentaFiltro] = useState<boolean | null>(null);
-  const [filtroTipo, setFiltroTipo] = useState('');
-  const [filtroCodigo, setFiltroCodigo] = useState('');
-  const [filtroFrecuencia, setFiltroFrecuencia] = useState('');
-  const [cuentaMascarilla, setCuentaMascarilla] = useState<boolean | null>(null);
-  const [mascarillaModelo, setMascarillaModelo] = useState('');
-  const [mascarillaFrecuencia, setMascarillaFrecuencia] = useState('');
-  const [cuentaCaretaSoldar, setCuentaCaretaSoldar] = useState<boolean | null>(null);
-  const [caretaMarcaModelo, setCaretaMarcaModelo] = useState('');
+  // EPP dinámico según el agente (respiratoria para agentes químicos).
+  const [epp, setEpp] = useState<EppFichaValor | null>(() =>
+    eppInicial(config.agenteNombre, 'trabajador'),
+  );
 
   const [fuenteExposicion, setFuenteExposicion] = useState('');
   const [medidasControl, setMedidasControl] = useState('');
@@ -421,21 +402,11 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         },
         flujoPromedio: flujoPromedio ?? '—',
         tareasMonitoreo: armarTareasPayload(),
-        proteccionRespiratoria: {
-          cuentaRespirador: cuentaRespirador === true,
-          marcaModeloSerie: cuentaRespirador === true ? respiradorMarcaModelo || undefined : undefined,
-          frecuenciaCambio: cuentaRespirador === true ? respiradorFrecuencia || undefined : undefined,
-          cuentaFiltro: cuentaFiltro === true,
-          filtroTipo: cuentaFiltro === true ? filtroTipo || undefined : undefined,
-          filtroCodigo: cuentaFiltro === true ? filtroCodigo || undefined : undefined,
-          filtroFrecuencia: cuentaFiltro === true ? filtroFrecuencia || undefined : undefined,
-          cuentaMascarilla: cuentaMascarilla === true,
-          mascarillaModelo: cuentaMascarilla === true ? mascarillaModelo || undefined : undefined,
-          mascarillaFrecuencia: cuentaMascarilla === true ? mascarillaFrecuencia || undefined : undefined,
-          cuentaCaretaSoldar: cuentaCaretaSoldar === true,
-          caretaMarcaModeloSerie:
-            cuentaCaretaSoldar === true ? caretaMarcaModelo || undefined : undefined,
-        },
+        // EPP dinámico (catálogo, selección única por grupo). `labels` permite que
+        // el PDF muestre el nombre del producto sin depender del catálogo del frontend.
+        epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+        // Compatibilidad hacia atrás: el PDF actual lee `proteccionRespiratoria`.
+        proteccionRespiratoria: derivarProteccionRespiratoria(epp),
         fuenteExposicion: fuenteExposicion || undefined,
         medidasControl: medidasControl || undefined,
         serieBomba,
@@ -487,6 +458,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada(config.titulo);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
+      else router.push('/campo/borradores');
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -893,80 +865,13 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         </div>
       </section>
 
-      {/* EPP respiratoria */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-4">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Protección respiratoria</h2>
-
-        <div className="space-y-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-          <p className="text-[11px] text-gray-600 dark:text-gray-300">
-            Cuenta con respirador media cara y/o full face
-          </p>
-          <SiNoOpciones groupName="respirador" valor={cuentaRespirador} onChange={setCuentaRespirador} />
-          {cuentaRespirador === true && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Marca / modelo / N° serie</label>
-                <input value={respiradorMarcaModelo} onChange={(e) => setRespiradorMarcaModelo(e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
-                <input value={respiradorFrecuencia} onChange={(e) => setRespiradorFrecuencia(e.target.value)} className={inputCls} />
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-          <p className="text-[11px] text-gray-600 dark:text-gray-300">Filtro(s) o cartucho(s)</p>
-          <SiNoOpciones groupName="filtro" valor={cuentaFiltro} onChange={setCuentaFiltro} />
-          {cuentaFiltro === true && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Tipo</label>
-                <input value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} placeholder="Ej. Filtro" className={inputCls} />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Código</label>
-                <input value={filtroCodigo} onChange={(e) => setFiltroCodigo(e.target.value)} placeholder="Ej. 2091" className={inputCls} />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
-                <input value={filtroFrecuencia} onChange={(e) => setFiltroFrecuencia(e.target.value)} placeholder="Ej. 6 meses" className={inputCls} />
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <p className="text-[11px] text-gray-600 dark:text-gray-300">Cuenta y usa mascarilla</p>
-          <SiNoOpciones groupName="mascarilla" valor={cuentaMascarilla} onChange={setCuentaMascarilla} />
-          {cuentaMascarilla === true && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-1 border-l-2 border-[#185FA5]/30">
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
-                <input value={mascarillaModelo} onChange={(e) => setMascarillaModelo(e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Frecuencia de cambio</label>
-                <input value={mascarillaFrecuencia} onChange={(e) => setMascarillaFrecuencia(e.target.value)} className={inputCls} />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {esHumos && (
-          <div className="space-y-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
-            <p className="text-[11px] text-gray-600 dark:text-gray-300">Careta para soldar</p>
-            <SiNoOpciones groupName="careta" valor={cuentaCaretaSoldar} onChange={setCuentaCaretaSoldar} />
-            {cuentaCaretaSoldar === true && (
-              <div className="pl-1 border-l-2 border-[#185FA5]/30">
-                <label className="text-[10.5px] text-gray-500 block mb-1">Marca / modelo / N° serie</label>
-                <input value={caretaMarcaModelo} onChange={(e) => setCaretaMarcaModelo(e.target.value)} className={inputCls} />
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      {/* EPP dinámico según el agente de higiene */}
+      <EppDinamico
+        agenteNombre={config.agenteNombre}
+        vinculacionEfectiva="trabajador"
+        valor={epp}
+        onChange={setEpp}
+      />
 
       {/* Exposición */}
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
@@ -1013,11 +918,20 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           <button
             type="button"
             disabled={guardando}
+            onClick={() => void guardar('borrador')}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50 cursor-pointer"
+          >
+            {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
+            Guardar borrador
+          </button>
+          <button
+            type="button"
+            disabled={guardando}
             onClick={() => void guardar('firmas')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
-            Guardar y capturar firmas
+            Guardar y firmar
           </button>
         </div>
       </div>

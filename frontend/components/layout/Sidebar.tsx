@@ -127,6 +127,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Campo',
         subItems: [
           { label: 'Fichas de campo', href: '/campo' },
+          { label: 'Borradores', href: '/campo/borradores' },
           { label: 'Reportes de Campo', href: '/reportes-campo' },
         ],
       },

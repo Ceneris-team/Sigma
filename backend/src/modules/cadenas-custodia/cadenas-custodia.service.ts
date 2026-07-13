@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, asc, desc, sql, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { createHash } from 'crypto';
 import * as fs from 'fs/promises';
@@ -59,8 +59,15 @@ import {
   type VibracionCuerpoCompletoFichaPdfData,
   type ResultadosCuerpoCompletoPdf,
   type EvidenciaVisualFotoPdf,
+  type EppCatalogoItemPdf,
 } from './cadenas-custodia-pdf.service';
+import {
+  codigoInformePorAgente,
+  numeroAgente,
+  numeroProyectoDeCodigo,
+} from './codigo-informe.constants';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
+import { CodigosFichaService } from '../monitoreo/codigos-ficha.service';
 import {
   FACTORES_DISERGONOMICOS,
   type RespuestaFactorDisergonomico,
@@ -93,7 +100,52 @@ export class CadenasCustodiaService {
   constructor(
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly pdfService: CadenasCustodiaPdfService,
+    private readonly codigosFichaService: CodigosFichaService,
   ) {}
+
+  /**
+   * Lee `datos.epp.labels` (guardado por el formulario) y arma las filas del catálogo
+   * EPP para el PDF, sin que el backend necesite conocer el catálogo del frontend.
+   */
+  private _eppCatalogoDesdeDatos(
+    datos: Record<string, unknown>,
+    grupos: Array<{ grupo: string; titulo: string }>,
+  ): EppCatalogoItemPdf[] {
+    const epp = (datos['epp'] ?? {}) as { labels?: Record<string, string> };
+    const labels = epp.labels ?? {};
+    return grupos.map(({ grupo, titulo }) => ({ titulo, label: labels[grupo] }));
+  }
+
+  private async _obtenerOGenerarCodigo(
+    fichaId: string,
+    codigoCadenaExistente: string | null,
+    proyectoId: string,
+    agenteId: string,
+    subtipo = '',
+  ): Promise<string> {
+    const existente = codigoCadenaExistente?.trim();
+    if (existente) return existente;
+
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+
+    const codigo = await this.codigosFichaService.generarCodigo(
+      proyectoId,
+      agenteId,
+      agente?.nombre ?? '',
+      subtipo,
+    );
+
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ codigoCadena: codigo })
+      .where(eq(fichasMonitoreo.id, fichaId));
+
+    return codigo;
+  }
 
   private async _generarCodigo(proyectoCodigo: string | null, agenteId: string): Promise<string> {
     const prefijo = `CC-${proyectoCodigo ?? 'SM'}-`;
@@ -428,6 +480,83 @@ export class CadenasCustodiaService {
     return this.obtener(cadena.id);
   }
 
+  async regenerarFichasCampoPorAgente(
+    proyectoId: string,
+    agenteId: string,
+    generadoPor?: string,
+  ): Promise<{ regeneradas: number; errores: number }> {
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, agenteId))
+      .limit(1);
+
+    const numProy = await this.codigosFichaService.numeroProyecto(proyectoId);
+    const numAgente = numeroAgente(agente?.nombre ?? '');
+    const esBiologicos = agente?.nombre === 'Biológicos';
+
+    // Se traen todas las fichas del agente ordenadas por fecha de creación. El
+    // correlativo se deriva de la POSICIÓN de cada ficha dentro de su grupo
+    // (proyecto + agente + subtipo), no de un contador mutable. Así el proceso
+    // es idempotente: volver a pulsar "Actualizar" siempre produce 001, 002…
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        datosAgente: fichasMonitoreo.datosAgente,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+        ),
+      )
+      .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
+
+    // Contador posicional por subtipo (biológicos separa AMB de SUP; el resto
+    // usa una sola serie con clave '').
+    const correlativos = new Map<string, number>();
+
+    let regeneradas = 0;
+    let errores = 0;
+
+    for (const ficha of fichas) {
+      try {
+        const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+        const subtipo = esBiologicos
+          ? datos['tipoBiologico'] === 'aire'
+            ? 'AMB'
+            : 'SUP'
+          : '';
+
+        const posicion = (correlativos.get(subtipo) ?? 0) + 1;
+        correlativos.set(subtipo, posicion);
+        const correlativo = String(posicion).padStart(3, '0');
+
+        const yy = (String(ficha.fechaCampo ?? '').slice(0, 4) ||
+          String(new Date().getFullYear())).slice(-2);
+
+        const nuevoCodigo = subtipo
+          ? `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`
+          : `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
+
+        // Basta con actualizar el código en BD: el PDF de la ficha de campo se
+        // regenera on-demand en cada descarga y toma el código vigente.
+        await this.db
+          .update(fichasMonitoreo)
+          .set({ codigoCadena: nuevoCodigo })
+          .where(eq(fichasMonitoreo.id, ficha.id));
+
+        regeneradas++;
+      } catch {
+        errores++;
+      }
+    }
+
+    return { regeneradas, errores };
+  }
+
   /** Regenera el PDF de ficha dosimetría (p. ej. tras capturar firmas). */
   async regenerarPdfDesdeFicha(fichaId: string, generadoPor?: string) {
     const [ficha] = await this.db
@@ -498,6 +627,7 @@ export class CadenasCustodiaService {
     const [ctx] = await this.db
       .select({
         proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
         cliente: clientes.razonSocial,
         sede: sedesMineras.nombre,
       })
@@ -579,11 +709,15 @@ export class CadenasCustodiaService {
       };
     };
 
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
+
     return {
-      codigoDocumento: 'SIGMA-PY-PR-01-F-01',
+      codigoDocumento: codigoInformePorAgente('Dosimetría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
-      codigoEvaluacion: ficha.codigoCadena ?? '—',
+      codigoEvaluacion,
       empresa: ctx?.cliente ?? ctx?.proyectoNombre ?? '—',
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
@@ -624,6 +758,17 @@ export class CadenasCustodiaService {
           prot['tapones'],
           Boolean(prot['tapones'] ?? datos['proteccionTapones']),
         ),
+        ...(() => {
+          const epp = datos['epp'] as { seleccion?: Record<string, string> } | undefined;
+          const oidos = epp?.seleccion?.['oidos'];
+          if (oidos === undefined) return {};
+          const tipos: string[] = oidos
+            ? [
+                oidos === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera',
+              ]
+            : [];
+          return { cuenta: Boolean(oidos), tipos, otrosDetalle: '' };
+        })(),
       },
       descripcionAmbiente:
         ficha.notasCampo ??
@@ -641,7 +786,7 @@ export class CadenasCustodiaService {
               ? 'Colaborador'
               : f.rolFirmante === 'monitorista'
                 ? 'Monitorista'
-                : 'Jefe SSOMAC / Supervisor',
+                : 'Jefe SSOMAC / Representante SM',
           nombre: f.nombreFirmante,
           firmaImagenUrl: f.firmaImagenUrl,
         })),
@@ -917,6 +1062,7 @@ export class CadenasCustodiaService {
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
         codigoCadena: fichasMonitoreo.codigoCadena,
         agenteNombre: agentesMonitoreo.nombre,
+        estado: fichasMonitoreo.estado,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
@@ -925,6 +1071,7 @@ export class CadenasCustodiaService {
 
     if (!row) throw new NotFoundException('Ficha no encontrada');
 
+    const esBorrador = row.estado === 'borrador';
     const plantilla = plantillaFichaCampoPorAgente(row.agenteNombre ?? '');
     if (!plantilla) {
       throw new NotFoundException('Este agente no tiene plantilla de FICHA DE CAMPO.');
@@ -940,6 +1087,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'dosimetria'}.pdf`,
       };
     }
@@ -954,6 +1102,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -968,6 +1117,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -982,6 +1132,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'campo'}.pdf`,
       };
     }
@@ -999,6 +1150,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'biologicos'}.pdf`,
       };
     }
@@ -1013,6 +1165,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'estres_termico'}.pdf`,
       };
     }
@@ -1027,6 +1180,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'estres_termico_frio'}.pdf`,
       };
     }
@@ -1050,6 +1204,7 @@ export class CadenasCustodiaService {
           .slice(0, 40);
         return {
           buffer,
+          esBorrador,
           fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'pantallas_pvd'}.pdf`,
         };
       }
@@ -1063,6 +1218,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'disergonomicos'}.pdf`,
       };
     }
@@ -1077,6 +1233,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'psicosocial'}.pdf`,
       };
     }
@@ -1091,6 +1248,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'iluminacion'}.pdf`,
       };
     }
@@ -1105,6 +1263,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'radiacion_uv'}.pdf`,
       };
     }
@@ -1119,6 +1278,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'uso_pantallas'}.pdf`,
       };
     }
@@ -1133,6 +1293,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'sonometria'}.pdf`,
       };
     }
@@ -1147,6 +1308,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'vibracion'}.pdf`,
       };
     }
@@ -1161,6 +1323,7 @@ export class CadenasCustodiaService {
         .slice(0, 40);
       return {
         buffer,
+        esBorrador,
         fileName: `Ficha_Campo_${payload.codigoEvaluacion}_${slug || 'vibracion'}.pdf`,
       };
     }
@@ -1171,7 +1334,8 @@ export class CadenasCustodiaService {
       );
     }
     await this.regenerarPdfDesdeFicha(fichaId, generadoPor);
-    return this.descargarPdf(row.cadenaCustodiaId);
+    const resultado = await this.descargarPdf(row.cadenaCustodiaId);
+    return { ...resultado, esBorrador };
   }
 
   private async _armarPdfAgentesQuimicos(
@@ -1246,9 +1410,9 @@ export class CadenasCustodiaService {
     const zona =
       (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `AQ-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const epp = (datos['proteccionRespiratoria'] ?? {}) as Record<string, unknown>;
     const cassettesRaw = datos['cassettes'];
@@ -1273,7 +1437,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-09',
+      codigoDocumento: codigoInformePorAgente(agente?.nombre ?? 'Sílice', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1378,7 +1542,7 @@ export class CadenasCustodiaService {
     const zona = base.zonaLabora ?? '—';
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-11',
+      codigoDocumento: codigoInformePorAgente('Humos Metálicos', numeroProyectoDeCodigo(base.codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion: base.codigoEvaluacion,
@@ -1504,16 +1668,16 @@ export class CadenasCustodiaService {
         ? `${fmtHora(String(ficha.horaInicio))} - ${fmtHora(String(ficha.horaFin))}`
         : '—');
 
-    const prefijoCodigo = tipoBiologico === 'aire' ? 'AI' : 'SU';
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `${prefijoCodigo}-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const subtipoBio = tipoBiologico === 'aire' ? 'AMB' : 'SUP';
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId, subtipoBio,
+    );
 
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
     const vacio = (s: string) => !s.trim() || s.trim() === '—' || s.trim() === '---';
 
     const base = {
-      codigoDocumento: tipoBiologico === 'aire' ? 'GLO-PY-PR-01-F-13' : 'GLO-PY-PR-01-F-12',
+      codigoDocumento: codigoInformePorAgente('Biológicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1704,9 +1868,9 @@ export class CadenasCustodiaService {
     const horario = `${horaIniTrab} / ${horaFinTrab}`;
     const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `ET-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const pos = (datos['posicionMovimiento'] ?? {}) as Record<string, unknown>;
     const tipoTrabajo = (datos['tipoTrabajo'] ?? {}) as Record<string, unknown>;
@@ -1737,7 +1901,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-06',
+      codigoDocumento: codigoInformePorAgente('Estrés Térmico por Calor', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -1868,9 +2032,9 @@ export class CadenasCustodiaService {
     const horario = `${horaIni} / ${horaFin}`;
     const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `EF-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const rawMediciones = datos['mediciones'];
     const mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }> = Array.isArray(rawMediciones)
@@ -1905,7 +2069,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-17',
+      codigoDocumento: codigoInformePorAgente('Estrés Térmico por Frío', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2003,9 +2167,9 @@ export class CadenasCustodiaService {
     const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
     const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `FD-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const factores: FilaFactorDisergonomicoPdf[] = [];
     for (const grupo of FACTORES_DISERGONOMICOS) {
@@ -2073,7 +2237,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-14',
+      codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2102,7 +2266,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2156,9 +2320,9 @@ export class CadenasCustodiaService {
     const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
     const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `FD-PVD-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId, 'PVD',
+    );
 
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
@@ -2264,7 +2428,7 @@ export class CadenasCustodiaService {
     });
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-15',
+      codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2344,9 +2508,9 @@ export class CadenasCustodiaService {
     const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
     const zona = (datos['zonaLabora'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `UP-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
@@ -2392,7 +2556,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-15',
+      codigoDocumento: codigoInformePorAgente('Uso de Pantallas', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2418,7 +2582,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2494,9 +2658,9 @@ export class CadenasCustodiaService {
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
     const horario = `${fmtHora(String(ficha.horaInicio))} / ${fmtHora(String(ficha.horaFin))}`;
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `PS-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
@@ -2513,7 +2677,7 @@ export class CadenasCustodiaService {
     }
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-16',
+      codigoDocumento: codigoInformePorAgente('F. Psicosociales', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2544,7 +2708,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2606,9 +2770,9 @@ export class CadenasCustodiaService {
     const horaIni = fmtHora(String(ficha.horaInicio));
     const horaFin = fmtHora(String(ficha.horaFin));
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `IL-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const rawResultados = datos['resultados'];
     const resultados: FilaResultadoIluminacionPdf[] = Array.isArray(rawResultados)
@@ -2672,7 +2836,7 @@ export class CadenasCustodiaService {
     const ambRaw = (datos['descripcionAmbiente'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-08',
+      codigoDocumento: codigoInformePorAgente('Iluminación', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2685,7 +2849,7 @@ export class CadenasCustodiaService {
       luxometroSerie: luxometro?.serie ?? '—',
       horaInicio: horaIni,
       horaFin,
-      resultados: resultados.slice(0, 6),
+      resultados,
       puestosArea: puestosArea.slice(0, 4),
       tiposLuminaria,
       descripcionAmbiente: {
@@ -2708,7 +2872,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2760,9 +2924,9 @@ export class CadenasCustodiaService {
       .from(fichaFirmas)
       .where(eq(fichaFirmas.fichaId, fichaId));
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `UV-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const medRaw = (datos['medicionesUva'] ?? {}) as Record<string, string>;
     const ambRaw = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
@@ -2774,7 +2938,7 @@ export class CadenasCustodiaService {
       (ficha.horaInicio && ficha.horaFin ? `${ficha.horaInicio} - ${ficha.horaFin}` : '—');
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-07',
+      codigoDocumento: codigoInformePorAgente('Radiación UV', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -2816,6 +2980,10 @@ export class CadenasCustodiaService {
         filtroSolar: String(protRaw['filtroSolar'] ?? '—'),
         prendas: String(protRaw['prendas'] ?? '—'),
       },
+      epp: this._eppCatalogoDesdeDatos(datos, [
+        { grupo: 'cabeza', titulo: 'Protección para cabeza' },
+        { grupo: 'ojosYCara', titulo: 'Protección para ojos y cara' },
+      ]),
       monitorista:
         firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
         (datos['monitorista'] as string | undefined) ??
@@ -2828,7 +2996,7 @@ export class CadenasCustodiaService {
             ? 'Colaborador'
             : f.rolFirmante === 'monitorista'
               ? 'Monitorista'
-              : 'Jefe SSOMAC/Supervisor',
+              : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
@@ -2849,6 +3017,12 @@ export class CadenasCustodiaService {
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const [agenteGas] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
 
     const [ctx] = await this.db
       .select({
@@ -2892,9 +3066,9 @@ export class CadenasCustodiaService {
     const zona =
       (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `CG-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const epp = (datos['proteccionRespiratoria'] ?? {}) as Record<string, unknown>;
     const filasRaw = datos['filasAgentes'];
@@ -2909,7 +3083,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-10',
+      codigoDocumento: codigoInformePorAgente(agenteGas?.nombre ?? 'Gases', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3159,9 +3333,9 @@ export class CadenasCustodiaService {
     const horaIni = fmtHora(String(ficha.horaInicio));
     const horaFin = fmtHora(String(ficha.horaFin));
 
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `SO-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const filasEvalRaw = datos['filasEvaluacion'];
     const filasEvaluacion: FilaEvaluacionSonometriaPdf[] = Array.isArray(filasEvalRaw)
@@ -3190,7 +3364,7 @@ export class CadenasCustodiaService {
       : [];
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-02',
+      codigoDocumento: codigoInformePorAgente('Sonometría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3299,9 +3473,9 @@ export class CadenasCustodiaService {
       .limit(1);
 
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `VM-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const filasTareasRaw = datos['filasTareas'];
     const filasTareas: FilaTareaVibracionPdf[] = Array.isArray(filasTareasRaw)
@@ -3367,7 +3541,7 @@ export class CadenasCustodiaService {
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-03',
+      codigoDocumento: codigoInformePorAgente('Vibración Mano Brazo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3400,6 +3574,7 @@ export class CadenasCustodiaService {
       equipoVibracion,
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      epp: this._eppCatalogoDesdeDatos(datos, [{ grupo: 'manos', titulo: 'Protección para manos' }]),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
@@ -3470,9 +3645,9 @@ export class CadenasCustodiaService {
       .limit(1);
 
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
-    const codigoEvaluacion =
-      ficha.codigoCadena?.trim() ||
-      `VC-${(ctx?.proyectoCodigo ?? 'SM').replace(/[^A-Z0-9]/gi, '').slice(0, 6).toUpperCase()}-${fichaId.slice(0, 4).toUpperCase()}`;
+    const codigoEvaluacion = await this._obtenerOGenerarCodigo(
+      fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
+    );
 
     const filasTareasRaw = datos['filasTareas'];
     const filasTareas: FilaTareaVibracionPdf[] = Array.isArray(filasTareasRaw)
@@ -3541,7 +3716,7 @@ export class CadenasCustodiaService {
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
     return {
-      codigoDocumento: 'GLO-PY-PR-01-F-04',
+      codigoDocumento: codigoInformePorAgente('Vibración Cuerpo Completo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
@@ -3576,6 +3751,10 @@ export class CadenasCustodiaService {
       tipoSuperficie: String(datos['tipoSuperficie'] ?? '—'),
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      epp: this._eppCatalogoDesdeDatos(datos, [
+        { grupo: 'manos', titulo: 'Protección para manos' },
+        { grupo: 'pies', titulo: 'Protección para pies' },
+      ]),
       monitorista: (datos['monitorista'] as string | undefined) ?? null,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
