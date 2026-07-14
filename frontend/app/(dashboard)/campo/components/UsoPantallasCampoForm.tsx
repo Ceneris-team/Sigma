@@ -10,6 +10,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 const inputReadonly = 'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -125,6 +126,7 @@ export function UsoPantallasCampoForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -210,7 +212,8 @@ export function UsoPantallasCampoForm() {
         if (!up && !offline) console.warn('Agente Uso de Pantallas de Visualización no encontrado');
         if (proyectoIdParam) {
           setProyectoId(proyectoIdParam);
-          await cargarPrefill(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (!editandoBorrador) await cargarPrefill(proyectoIdParam);
           await precargarRosterProyecto(
             proyectoIdParam,
             () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
@@ -220,7 +223,28 @@ export function UsoPantallasCampoForm() {
       } catch { /* ignora */ }
       finally { setLoading(false); }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setZonaLabora(f.puntoMonitoreo ?? '');
+    if (Array.isArray(d.tareasPuesto)) setTareasPuesto(d.tareasPuesto as TareaPuestoRow[]);
+    setCondicionesMobiliario(str(d.condicionesMobiliario));
+    setObservaciones(str(d.observaciones) || (f.notasCampo ?? ''));
+    if (d.evaluacion && typeof d.evaluacion === 'object') setEvaluacion(d.evaluacion as Record<string, EvaluacionItem>);
+  });
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion, fichaId, codigoCadena, proyectoId, personalId: personalId || undefined,

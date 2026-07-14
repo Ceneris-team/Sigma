@@ -25,6 +25,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABas
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
 import { parsearCsvGases } from '../gases-data.parser';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -92,6 +93,7 @@ export function GasesCampoForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
   const agenteSlug = searchParams.get('agente') ?? 'gases';
   const esCov = agenteSlug.toLowerCase().includes('cov');
   const agenteEvaluadoDefault = esCov ? 'COVs' : 'Gases';
@@ -279,7 +281,9 @@ export function GasesCampoForm() {
         const ag = agentes.find((a) => a.nombre === (esCov ? 'COV' : 'Gases'));
         if (ag) setAgenteId(ag.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha; no
+          // ejecutamos prefill para no pisar fecha/código/trabajador guardados.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -293,7 +297,72 @@ export function GasesCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill, esCov]);
+  }, [proyectoIdParam, cargarPrefill, esCov, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario con la ficha guardada y fija
+  // `fichaId` para que "Guardar borrador" actualice en vez de crear otra.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setSerieEquipo(str(d.serieEquipo));
+    if (str(d.monitorista)) setMonitoristaPrefill(str(d.monitorista));
+    setUbicacion(str(d.ubicacion) || (f.puntoMonitoreo ?? ''));
+    setHoraMonitoreoInicio(str(d.horaMonitoreoInicio));
+    setHoraMonitoreoFin(str(d.horaMonitoreoFin));
+    setTiempoExposicion(str(d.tiempoExposicion));
+    setMaterialCompuesto(str(d.materialCompuesto));
+    setFrecuenciaTiempoUso(str(d.frecuenciaTiempoUso));
+    setDescripcionActividadesPuesto(str(d.descripcionActividadesPuesto));
+    setDescripcionAreaZona(str(d.descripcionAreaZona));
+    setFuenteExposicion(str(d.fuenteExposicion));
+    setMedidasControl(str(d.medidasControl) || (f.notasCampo ?? ''));
+
+    const agentesGuardados = Array.isArray(d.filasAgentes) ? (d.filasAgentes as Array<Record<string, unknown>>) : [];
+    if (agentesGuardados.length) {
+      const base = filasAgenteVacias();
+      agentesGuardados.forEach((row, i) => {
+        if (i < base.length) base[i] = { agenteEvaluado: str(row.agenteEvaluado), resultado: str(row.resultado) };
+      });
+      setFilasAgentes(base);
+    }
+
+    const tareasGuardadas = Array.isArray(d.filasCaracterizacion) ? (d.filasCaracterizacion as Array<Record<string, unknown>>) : [];
+    if (tareasGuardadas.length) {
+      const base = filasTareasVacias();
+      tareasGuardadas.forEach((row, i) => {
+        if (i < base.length) base[i] = { ubicacion: str(row.ubicacion), descripcion: str(row.descripcion), duracion: str(row.duracion) };
+      });
+      setFilaTareas(base);
+    }
+
+    const pr = (d.proteccionRespiratoria ?? {}) as Record<string, unknown>;
+    setCuentaRespirador(pr.cuentaRespirador === true);
+    setRespiradorMarcaModelo(str(pr.marcaModeloSerie));
+    setRespiradorFrecuencia(str(pr.frecuenciaCambio));
+    setCuentaFiltro(pr.cuentaFiltro === true);
+    setFiltroTipo(str(pr.filtroTipo));
+    setFiltroCodigo(str(pr.filtroCodigo));
+    setFiltroFrecuencia(str(pr.filtroFrecuencia));
+    setCuentaMascarilla(pr.cuentaMascarilla === true);
+    setMascarillaModelo(str(pr.mascarillaModelo));
+    setMascarillaFrecuencia(str(pr.mascarillaFrecuencia));
+
+    if (Array.isArray(d.serieTemporal)) setSerieTemporal(d.serieTemporal as PuntoSerieTemporal[]);
+    if (str(d.serieTemporalUnidad)) setSerieTemporalUnidad(str(d.serieTemporalUnidad));
+    if (str(d.serieTemporalNombre)) setSerieTemporalNombre(str(d.serieTemporalNombre));
+    if (typeof d.incluirGraficaPdf === 'boolean') setIncluirGraficaPdf(d.incluirGraficaPdf);
+  });
 
   const actualizarFilaAgente = (idx: number, campo: keyof FilaAgente, valor: string) => {
     setFilasAgentes((prev) => prev.map((row, i) => (i === idx ? { ...row, [campo]: valor } : row)));
