@@ -12,6 +12,7 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import { AgregarFilasLote } from './AgregarFilasLote';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -246,6 +247,7 @@ export function FactoresDisergonomicosCampoForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -320,7 +322,7 @@ export function FactoresDisergonomicosCampoForm() {
     setErrorDni('');
   }, []);
 
-  const cargarPrefill = useCallback(async (pid: string, dniVal?: string) => {
+  const cargarPrefill = useCallback(async (pid: string, dniVal?: string, editando = false) => {
     if (!pid) return;
     const qs = new URLSearchParams({ proyecto_id: pid });
     if (dniVal?.trim()) qs.set('dni', dniVal.trim());
@@ -348,6 +350,12 @@ export function FactoresDisergonomicosCampoForm() {
         } | null;
       }>(`/monitoreo/disergonomicos/prefill?${qs}`);
       setAgenteId(data.agente.id);
+      // Al editar un borrador solo necesitamos el catálogo de factores; el resto
+      // lo provee `useCargarBorrador` con los datos guardados de la ficha.
+      if (editando) {
+        setCatalogo(data.catalogo.factores);
+        return;
+      }
       setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       setCatalogo(data.catalogo.factores);
@@ -430,8 +438,10 @@ export function FactoresDisergonomicosCampoForm() {
         const fd = agentes.find((a) => a.nombre === 'F. Disergonómicos');
         if (fd) setAgenteId(fd.id);
         if (proyectoIdParam) {
+          // Al editar mantenemos el prefill para traer el catálogo de factores,
+          // pero en modo `editando` no sobrescribe los datos guardados.
           if (offline) setProyectoId(proyectoIdParam);
-          else await cargarPrefill(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam, undefined, editandoBorrador);
           void precargarRosterProyecto(
             proyectoIdParam,
             () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
@@ -444,7 +454,41 @@ export function FactoresDisergonomicosCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setZonaLabora(f.puntoMonitoreo ?? str(d.zonaLabora));
+
+    if (d.tipoDisergonomico === 'pantallas') {
+      setTipoDisergonomico('pantallas');
+      if (Array.isArray(d.tareasPuesto)) setTareasPuestoPvd(d.tareasPuesto as TareaPuestoRow[]);
+      setCondicionesMobiliarioPvd(str(d.condicionesMobiliario));
+      setObservacionesPvd(str(d.observaciones));
+      if (d.evaluacion && typeof d.evaluacion === 'object') setEvaluacionPvd(d.evaluacion as Record<string, EvaluacionItem>);
+    } else {
+      setTipoDisergonomico('general');
+      if (d.factoresRiesgo && typeof d.factoresRiesgo === 'object') setFactoresRiesgo(d.factoresRiesgo as Record<string, RespuestaFactor>);
+      if (Array.isArray(d.tareasPuesto)) setTareasPuesto(d.tareasPuesto as TareaPuestoRow[]);
+      setDescripcionAreaTrabajo(str(d.descripcionAreaTrabajo));
+      if (Array.isArray(d.posturasForzadas)) setPosturasForzadas(d.posturasForzadas as PosturaForzadaRow[]);
+      if (d.tareasRepetitivas && typeof d.tareasRepetitivas === 'object') setTareasRepetitivas(d.tareasRepetitivas as ReturnType<typeof tareasRepetitivasVacias>);
+      if (d.manipulacionCarga && typeof d.manipulacionCarga === 'object') setManipulacionCarga(d.manipulacionCarga as Record<string, string>);
+      if (Array.isArray(d.mobiliarioHerramientas)) setMobiliarioHerramientas(d.mobiliarioHerramientas as MobiliarioRow[]);
+    }
+  });
 
   const setFactor = (id: string, valor: RespuestaFactor) => {
     setFactoresRiesgo((prev) => ({ ...prev, [id]: valor }));

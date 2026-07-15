@@ -11,6 +11,7 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cargarCatalogosCampo, type EquipoProyectoCache, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -182,6 +183,7 @@ export function EstresTermicoCalorCampoForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -305,7 +307,8 @@ export function EstresTermicoCalorCampoForm() {
         const etc = agentes.find((a) => a.nombre === 'Estrés Térmico por Calor');
         if (etc) setAgenteId(etc.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -319,7 +322,76 @@ export function EstresTermicoCalorCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const b = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setZonaLabora(f.puntoMonitoreo ?? str(d.zonaLabora));
+    setSerieEquipo(str(d.serieEquipo));
+    setHoraMonitoreoInicio(hhmm(str(d.horaMonitoreoInicio)));
+    setHoraMonitoreoFin(hhmm(str(d.horaMonitoreoFin)));
+    if (typeof d.aclimatado === 'boolean') setAclimatado(d.aclimatado);
+
+    const pm = obj(d.posicionMovimiento);
+    setPosSentado(b(pm.sentado));
+    setPosAndando(b(pm.andando));
+    setPosDePie(b(pm.dePie));
+    setPosSubida(b(pm.subidaPendiente));
+
+    const tt = obj(d.tipoTrabajo);
+    setTrabajoManual(b(tt.manual));
+    setTrabajoUnBrazo(b(tt.unBrazo));
+    setTrabajoDosBrazos(b(tt.dosBrazos));
+    setTrabajoCuerpo(b(tt.cuerpo));
+
+    const tp = obj(d.tipoPrenda);
+    setPrendaMangaLarga(b(tp.mangaLarga));
+    setPrendaMamelucos(b(tp.mamelucos));
+    setPrendaDobleTejido(b(tp.dobleTejido));
+    setPrendaBarreraVapor(b(tp.barreraVapor));
+    setPrendaPocoPoroso(b(tp.pocoPoroso));
+    setPrendaOtros(str(tp.otros));
+    setPrendasAdicionales(str(d.prendasAdicionales));
+
+    const la = obj(d.lugarActividad);
+    if (typeof la.bajoTecho === 'boolean') setBajoTecho(la.bajoTecho);
+    setCargaSolar(b(la.cargaSolar));
+
+    const hi = obj(d.hidratacion);
+    setHidratacionTipo(str(hi.tipo));
+    setHidratacionFrecuencia(str(hi.frecuencia));
+
+    const acts = Array.isArray(d.actividades) ? (d.actividades as Array<Record<string, unknown>>) : [];
+    if (acts.length) {
+      const base = actividadesVacias();
+      acts.forEach((a, i) => {
+        if (i < base.length) base[i] = { descripcion: str(a.descripcion), ubicacion: str(a.ubicacion), tiempo: str(a.tiempo) };
+      });
+      setActividades(base);
+    }
+    setDescripcionAmbiente(str(d.descripcionAmbiente));
+    const ob = obj(d.observaciones);
+    setTrabajoDescansoPct(str(ob.trabajoDescansoPct));
+    setZonaDescanso(str(ob.zonaDescanso));
+
+    if (d.medicionesLabor && typeof d.medicionesLabor === 'object') setMedicionesLabor(d.medicionesLabor as ZonaMediciones);
+    if (d.medicionesDescanso && typeof d.medicionesDescanso === 'object') setMedicionesDescanso(d.medicionesDescanso as ZonaMediciones);
+  });
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,

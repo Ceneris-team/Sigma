@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   IconEdit,
@@ -82,11 +82,7 @@ export default function BorradoresPage() {
   const [busqueda, setBusqueda] = useState('');
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  const mountedRef = useRef(false);
-
   useEffect(() => {
-    if (mountedRef.current) return;
-    mountedRef.current = true;
     let cancelled = false;
     apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores')
       .then((data) => { if (!cancelled) setBorradores(data); })

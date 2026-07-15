@@ -18,6 +18,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPerso
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
 import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -117,6 +118,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -322,7 +324,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         const ag = agentes.find((a) => a.nombre === config.agenteNombre);
         if (ag) setAgenteId(ag.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha; no
+          // ejecutamos prefill para no pisar los datos guardados.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -336,7 +340,81 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill, config.agenteNombre]);
+  }, [proyectoIdParam, cargarPrefill, config.agenteNombre, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    // Convierte sentinelas de "sin dato" (— / ---) de vuelta a cadena vacía.
+    const limpio = (v: unknown): string => {
+      const s = str(v);
+      return s === '---' || s === '—' ? '' : s;
+    };
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setUbicacion(str(d.ubicacion) || (f.puntoMonitoreo ?? ''));
+    if (f.limitePermisible != null) setLmp(String(f.limitePermisible));
+    else if (d.lmp != null) setLmp(String(d.lmp));
+    setMedidasControl(str(d.medidasControl) || (f.notasCampo ?? ''));
+    setFuenteExposicion(str(d.fuenteExposicion));
+    setSerieBomba(str(d.serieBomba));
+    setSerieCalibrador(str(d.serieCalibrador));
+    if (str(d.flujoMuestreo)) setFlujoEvaluacion(str(d.flujoMuestreo));
+    if (str(d.tiempoExposicion)) setTiempoExposicion(str(d.tiempoExposicion));
+    if (esHumos) {
+      setMaterialAporte(str(d.materialAporte));
+      setMetalBase(str(d.metalBase));
+      setTareaMonitoreo(str(d.tareaMonitoreo));
+    }
+
+    const cs = Array.isArray(d.cassettes) ? (d.cassettes as Array<Record<string, unknown>>) : [];
+    if (cs.length) {
+      setCassettes(cs.map((c) => ({ codigo: str(c.codigo), horaInicio: str(c.horaInicio), horaFin: str(c.horaFin) })));
+    }
+
+    const pre = (d.flujoPre ?? {}) as Record<string, unknown>;
+    setFlujoPre1(limpio(pre.f1));
+    setFlujoPre2(limpio(pre.f2));
+    setFlujoPre3(limpio(pre.f3));
+    const post = (d.flujoPost ?? {}) as Record<string, unknown>;
+    setFlujoPost1(limpio(post.f1));
+    setFlujoPost2(limpio(post.f2));
+    setFlujoPost3(limpio(post.f3));
+
+    const ts = Array.isArray(d.tareasMonitoreo) ? (d.tareasMonitoreo as Array<Record<string, unknown>>) : [];
+    if (ts.length) {
+      const base = filasTareaVacias();
+      ts.forEach((t, i) => {
+        if (i < base.length) {
+          base[i] = {
+            horaInicio: str(t.horaInicio),
+            horaFin: str(t.horaFin),
+            descripcion: limpio(t.descripcion),
+            ubicacion: limpio(t.ubicacion),
+            fuente: limpio(t.fuente),
+          };
+        }
+      });
+      setTareas(base);
+      const mayor = ts.find((t) => t.esMayorGeneracion === true);
+      if (mayor && typeof mayor.numero === 'number') setFilaMayorGeneracion(mayor.numero);
+    }
+
+    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
+      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+    }
+  });
 
   const buildPayload = (accion: 'borrador' | 'firmas') => {
     const preProm = promedioFlujo(flujoPre1, flujoPre2, flujoPre3);

@@ -10,6 +10,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -230,6 +231,7 @@ export function FactoresPsicosocialesCampoForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -274,7 +276,7 @@ export function FactoresPsicosocialesCampoForm() {
   }, []);
 
   const cargarPrefill = useCallback(
-    async (pid: string, dniVal?: string) => {
+    async (pid: string, dniVal?: string, editando = false) => {
       if (!pid) return;
       const qs = new URLSearchParams({ proyecto_id: pid });
       if (dniVal?.trim()) qs.set('dni', dniVal.trim());
@@ -306,9 +308,12 @@ export function FactoresPsicosocialesCampoForm() {
         }>(`/monitoreo/psicosocial/prefill?${qs}`);
 
         setAgenteId(data.agente.id);
+        setCatalogo(data.catalogo);
+        // Al editar un borrador solo necesitamos el catálogo de preguntas; el
+        // resto lo provee `useCargarBorrador` con los datos guardados.
+        if (editando) return;
         setCodigoCadena(data.codigoCadena);
         setFechaCampo(data.fechaCampo);
-        setCatalogo(data.catalogo);
         setTareasPuesto(data.datosPorDefecto.tareasPuesto);
         setApartado1(data.datosPorDefecto.apartado1);
         setApartado2(data.datosPorDefecto.apartado2);
@@ -394,8 +399,9 @@ export function FactoresPsicosocialesCampoForm() {
         const fp = agentes.find((a) => a.nombre === 'F. Psicosociales');
         if (fp) setAgenteId(fp.id);
         if (proyectoIdParam) {
+          // Al editar mantenemos el prefill para el catálogo, sin pisar lo guardado.
           if (offline) setProyectoId(proyectoIdParam);
-          else await cargarPrefill(proyectoIdParam);
+          else await cargarPrefill(proyectoIdParam, undefined, editandoBorrador);
           void precargarRosterProyecto(
             proyectoIdParam,
             () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
@@ -408,7 +414,34 @@ export function FactoresPsicosocialesCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const rec = <T,>(v: unknown): Record<string, T> => (v && typeof v === 'object' ? (v as Record<string, T>) : {});
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '06:30');
+    setHoraFin(hhmm(f.horaFin) || '18:30');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    if (Array.isArray(d.tareasPuesto)) setTareasPuesto(d.tareasPuesto as TareaPuestoRow[]);
+    setApartado1(rec<EscalaFrecuencia>(d.apartado1));
+    setApartado2(rec<EscalaFrecuencia>(d.apartado2));
+    setApartado3(rec<EscalaPreocupacion>(d.apartado3));
+    setApartado4(rec<EscalaFrecuencia>(d.apartado4));
+    if (d.apartado5TrabajoDomestico != null) setApartado5TrabajoDomestico(d.apartado5TrabajoDomestico as OpcionTrabajoDomestico);
+    setApartado5(rec<EscalaFrecuencia>(d.apartado5));
+    setApartado6(rec<EscalaFrecuencia>(d.apartado6));
+    setCambiosPuesto(str(d.cambiosPuesto));
+    setObservacionesCuestionario(str(d.observacionesCuestionario));
+  });
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({
     accion,

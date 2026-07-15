@@ -9,6 +9,7 @@ import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -83,6 +84,7 @@ export function BiologicosCampoForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -151,7 +153,8 @@ export function BiologicosCampoForm() {
         const bio = agentes.find((a) => a.nombre === 'Biológicos');
         if (bio) setAgenteId(bio.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -165,7 +168,64 @@ export function BiologicosCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const limpio = (v: unknown): string => {
+      const s = str(v);
+      return s === CAMPO_VACIO || s === '—' ? '' : s;
+    };
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setArea(f.areaEvaluado ?? str(d.area));
+    setZonaEvaluada(f.puntoMonitoreo ?? str(d.zonaEvaluada));
+    setObservaciones(str(d.observaciones) || (f.notasCampo ?? ''));
+    setVentilacion(str(d.ventilacion));
+    setDescripcionAmbiente(str(d.descripcionAmbiente));
+    setDetallesDesinfeccion(str(d.detallesDesinfeccion));
+    if (d.tipoBiologico === 'aire' || d.tipoBiologico === 'superficie') setTipoBiologico(d.tipoBiologico);
+
+    const ms = Array.isArray(d.muestras) ? (d.muestras as Array<Record<string, unknown>>) : [];
+    if (ms.length) {
+      const base = filasMuestraVacias();
+      ms.forEach((m, i) => {
+        if (i < base.length) {
+          base[i] = {
+            cantidad: limpio(m.cantidad),
+            hora: limpio(m.hora),
+            tipoMuestreo: limpio(m.tipoMuestreo),
+            codigoMuestra: limpio(m.codigoMuestra),
+            eColi: m.eColi === true,
+            salmonella: m.salmonella === true,
+          };
+        }
+      });
+      setMuestras(base);
+    }
+
+    const ma = Array.isArray(d.muestrasAire) ? (d.muestrasAire as Array<Record<string, unknown>>) : [];
+    if (ma.length) {
+      const base = filasMuestraAireVacias();
+      ma.forEach((m, i) => {
+        if (i < base.length) {
+          base[i] = {
+            cantidad: limpio(m.cantidad),
+            hora: limpio(m.hora),
+            tipoMuestreo: limpio(m.tipoMuestreo),
+            codigoMuestra: limpio(m.codigoMuestra),
+            mohos: m.mohos === true,
+            levaduras: m.levaduras === true,
+            aerobiosMesofilos: m.aerobiosMesofilos === true,
+          };
+        }
+      });
+      setMuestrasAire(base);
+    }
+  });
 
   const buildPayload = (accion: 'borrador' | 'firmas') => {
     const horaInicio = '07:00';

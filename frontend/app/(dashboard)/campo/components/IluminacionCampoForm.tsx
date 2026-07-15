@@ -14,6 +14,7 @@ import { AgregarFilasLote } from './AgregarFilasLote';
 import { getApiUrl } from '@/lib/api-url';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 function urlUpload(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -65,6 +66,7 @@ export function IluminacionCampoForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -176,7 +178,8 @@ export function IluminacionCampoForm() {
         const ilum = agentes.find((a) => a.nombre === 'Iluminación');
         if (ilum) setAgenteId(ilum.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -190,7 +193,31 @@ export function IluminacionCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setEquipoId(f.equipoId ?? '');
+    setArea(str(d.area));
+    setZonaEvaluacion(str(d.zonaEvaluacion) || (f.puntoMonitoreo ?? ''));
+    if (Array.isArray(d.resultados)) setResultados(d.resultados as ResultadoRow[]);
+    if (Array.isArray(d.puestosArea)) setPuestosArea(d.puestosArea as PuestoRow[]);
+    if (Array.isArray(d.tiposLuminaria)) setTiposLuminaria(d.tiposLuminaria as TipoLuminariaRow[]);
+    const da = obj(d.descripcionAmbiente);
+    setPared(str(da.pared));
+    setVentana(str(da.ventana));
+    setPuerta(str(da.puerta));
+    setObsAmbiente(str(da.observaciones));
+    if (str(d.graficoReferencialUrl)) setGraficoReferencialUrl(str(d.graficoReferencialUrl));
+  });
 
 
   const buildPayload = (accion: 'borrador' | 'firmas') => ({

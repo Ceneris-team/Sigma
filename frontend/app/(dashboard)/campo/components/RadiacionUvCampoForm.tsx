@@ -14,6 +14,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPerso
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
 import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -57,6 +58,7 @@ export function RadiacionUvCampoForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -229,7 +231,8 @@ export function RadiacionUvCampoForm() {
         const ruv = agentes.find((a) => a.nombre === 'Radiación UV');
         if (ruv) setAgenteId(ruv.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -243,7 +246,45 @@ export function RadiacionUvCampoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setZonaLabora(f.puntoMonitoreo ?? str(d.zonaLabora));
+    if (str(d.horarioTrabajo)) setHorarioTrabajo(str(d.horarioTrabajo));
+    if (d.medicionesUva && typeof d.medicionesUva === 'object') setMediciones(d.medicionesUva as MedicionesUva);
+    setAntiguedadPuesto(str(d.antiguedadPuesto));
+    setTiempoExpDiaria(str(d.tiempoExpDiaria));
+    setHoraEvaluacion(str(d.horaEvaluacion));
+    const da = obj(d.descripcionAmbiente);
+    setUbicacion(str(da.ubicacion));
+    setSuperficie(str(da.superficie));
+    setNubosidad(str(da.nubosidad));
+    const ex = obj(d.exposicion);
+    setTareas(str(ex.tareas));
+    setPartesExpuestas(str(ex.partesExpuestas));
+    setZonaDescanso(str(ex.zonaDescanso));
+    setZonaIngesta(str(ex.zonaIngesta));
+    const mp = obj(d.medidasProteccion);
+    setFiltroSolar(str(mp.filtroSolar));
+    setPrendas(str(mp.prendas));
+    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
+      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+    }
+  });
 
   const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
     setPersonalId(trabajador.id);

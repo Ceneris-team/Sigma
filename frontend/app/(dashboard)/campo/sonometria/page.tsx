@@ -34,6 +34,7 @@ import { cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, precargarR
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -89,6 +90,7 @@ function SonometriaForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -195,7 +197,8 @@ function SonometriaForm() {
         const son = agentes.find((a) => a.nombre === 'Sonometría');
         if (son) setAgenteId(son.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -209,7 +212,70 @@ function SonometriaForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const limpio = (v: unknown): string => {
+      const s = str(v);
+      return s === '—' || s === '---' ? '' : s;
+    };
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio));
+    setHoraFin(hhmm(f.horaFin));
+    setEquipoId(f.equipoId ?? '');
+    setAreaEvaluada(f.puntoMonitoreo ?? str(d.areaEvaluada));
+    setLMin(num(f.valorMin));
+    setLMax(num(f.valorMax));
+    setLPico(num(f.valorPico));
+    setTwa12(f.valorTwa != null ? num(f.valorTwa) : num(d.twa12));
+    setObservaciones(str(d.observaciones) || (f.notasCampo ?? ''));
+    if (str(d.monitorista)) setMonitoristaPrefill(str(d.monitorista));
+    setTasaCambio(num(d.tasaCambio));
+    setPonderacion(str(d.ponderacion));
+    setRespuesta(str(d.respuesta));
+    if (d.ambiente === 'cerro' || d.ambiente === 'abierto' || d.ambiente === 'semi abierto') setAmbiente(d.ambiente);
+    setPrecalibracion(num(d.precalibracion));
+    setPostcalibracion(num(d.postcalibracion));
+    setDosis(num(d.dosis));
+    setLeq(num(d.leq));
+    setDescripcionFuente1(str(d.descripcionFuente1));
+    setDescripcionFuente2(str(d.descripcionFuente2));
+    setDescripcionFuente3(str(d.descripcionFuente3));
+    setDescripcionFuente4(str(d.descripcionFuente4));
+    setDescripcionAmbiente(str(d.descripcionAmbiente));
+    setSerieSonometro(str(d.serieSonometro));
+    setSerieCalibrador(str(d.serieCalibrador));
+    if (Array.isArray(d.serieTemporal)) setSerieTemporal(d.serieTemporal as PuntoSerieTemporal[]);
+    if (Array.isArray(d.estadisticas)) setEstadisticas(d.estadisticas as PuntoEstadistica[]);
+    if (Array.isArray(d.percentiles)) setPercentiles(d.percentiles as PercentilLn[]);
+    if (typeof d.incluirGraficaPdf === 'boolean') setIncluirGraficaPdf(d.incluirGraficaPdf);
+
+    const fe = Array.isArray(d.filasEvaluacion) ? (d.filasEvaluacion as Array<Record<string, unknown>>) : [];
+    if (fe.length) {
+      const base = filasEvaluacionVacias();
+      fe.forEach((r, i) => {
+        if (i < base.length) base[i] = { puesto: limpio(r.puesto), proteccionAuditiva: limpio(r.proteccionAuditiva) };
+      });
+      setFilasEvaluacion(base);
+    }
+    const ff = Array.isArray(d.filasFuente) ? (d.filasFuente as Array<Record<string, unknown>>) : [];
+    if (ff.length) {
+      const base = filasFuenteVacias();
+      ff.forEach((r, i) => {
+        if (i < base.length) base[i] = {
+          fuente: limpio(r.fuente), marca: limpio(r.marca), modelo: limpio(r.modelo),
+          serie: limpio(r.serie), puestoExpuesto: limpio(r.puestoExpuesto), jornada: limpio(r.jornada),
+        };
+      });
+      setFilasFuente(base);
+    }
+  });
 
   const limpiarEquipos = useCallback(() => {
     setEquipoId('');

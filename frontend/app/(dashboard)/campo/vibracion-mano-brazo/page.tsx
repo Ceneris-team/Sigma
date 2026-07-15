@@ -39,6 +39,7 @@ import {
   type PuntoPerfilMagnitud,
   type PuntoSerieTemporalVibracion,
 } from '../vibracion-mano-brazo-xlsx.parser';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 interface EquipoPorSerieResultado {
   id: string;
@@ -169,6 +170,7 @@ function VibracionManoBrazoForm() {
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -445,7 +447,8 @@ function VibracionManoBrazoForm() {
         const vmb = agentes.find((a) => a.nombre === 'Vibración Mano Brazo');
         if (vmb) setAgenteId(vmb.id);
         if (proyectoIdParam) {
-          if (offline) setProyectoId(proyectoIdParam);
+          // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
+          if (offline || editandoBorrador) setProyectoId(proyectoIdParam);
           else await cargarPrefill(proyectoIdParam);
           void precargarRosterProyecto(
             proyectoIdParam,
@@ -459,7 +462,91 @@ function VibracionManoBrazoForm() {
         setLoading(false);
       }
     })();
-  }, [proyectoIdParam, cargarPrefill]);
+  }, [proyectoIdParam, cargarPrefill, editandoBorrador]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const limpio = (v: unknown): string => {
+      const s = str(v);
+      return s === '—' || s === '---' || s === 'NO APLICA' ? '' : s;
+    };
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '08:00');
+    setHoraFin(hhmm(f.horaFin) || '17:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setObservaciones(str(d.observaciones) || (f.notasCampo ?? ''));
+    if (str(d.monitorista)) setMonitoristaPrefill(str(d.monitorista));
+    setZonaLabora(str(d.zonaLabora));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setHorarioTrabajo(str(d.horarioTrabajo));
+    setTipoAdaptador(str(d.tipoAdaptador));
+    const cf = obj(d.coefFrecuencia);
+    setCoefX(str(cf.x)); setCoefY(str(cf.y)); setCoefZ(str(cf.z));
+    const fk = obj(d.factorK);
+    setFactorKX(str(fk.x)); setFactorKY(str(fk.y)); setFactorKZ(str(fk.z));
+    setTiempoExpCont(str(d.tiempoExpCont));
+    setTiempoExpDiaria(str(d.tiempoExpDiaria));
+    setDescripcionCiclos(str(d.descripcionCiclos));
+    setDescripcionAmbiente(str(d.descripcionAmbiente));
+    setSerieVibrometro(str(d.serieVibrometro));
+    if (Array.isArray(d.serieTemporal)) setSerieTemporal(d.serieTemporal as PuntoSerieTemporalVibracion[]);
+    if (Array.isArray(d.calibracionEquipo)) setCalibracionEquipo(d.calibracionEquipo as PuntoCalibracionVibracion[]);
+    if (typeof d.incluirGraficaPdf === 'boolean') setIncluirGraficaPdf(d.incluirGraficaPdf);
+
+    const ts = Array.isArray(d.filasTareas) ? (d.filasTareas as Array<Record<string, unknown>>) : [];
+    if (ts.length) {
+      const base = filasTareaVacias();
+      ts.forEach((t, i) => {
+        if (i < base.length) base[i] = { horaInicio: limpio(t.horaInicio), horaFin: limpio(t.horaFin), descripcion: limpio(t.descripcion), ubicacion: limpio(t.ubicacion) };
+      });
+      setFilasTareas(base);
+    }
+    const rs = Array.isArray(d.filasResultados) ? (d.filasResultados as Array<Record<string, unknown>>) : [];
+    if (rs.length) {
+      const base = filasResultadoVacias();
+      rs.forEach((r, i) => {
+        if (i < base.length) base[i] = { aeqx: limpio(r.aeqx), aeqy: limpio(r.aeqy), aeqz: limpio(r.aeqz), aeqt: limpio(r.aeqt), epp: limpio(r.epp) };
+      });
+      setFilasResultados(base);
+    }
+
+    const ev = obj(d.equipoVibracion);
+    setEquipoVibracion({
+      equipo: str(ev.equipo),
+      marca: str(ev.marca),
+      modelo: str(ev.modelo),
+      codigo: limpio(ev.codigo),
+      fechaFabricacion: limpio(ev.fechaFabricacion),
+      fechaFuncionamiento: limpio(ev.fechaFuncionamiento),
+      frecMantenimiento: str(ev.frecMantenimiento),
+      fechaUltMantenimiento: limpio(ev.fechaUltMantenimiento),
+    });
+    const aplica = (aplicaVal: unknown, valor: unknown): boolean | null => {
+      if (typeof aplicaVal === 'boolean') return aplicaVal;
+      if (str(valor) === 'NO APLICA') return false;
+      if (str(valor)) return true;
+      return null;
+    };
+    setAplicaCodigo(aplica(ev.codigoAplica, ev.codigo));
+    setAplicaFechaFabricacion(aplica(ev.fechaFabricacionAplica, ev.fechaFabricacion));
+    setAplicaFechaFuncionamiento(aplica(ev.fechaFuncionamientoAplica, ev.fechaFuncionamiento));
+    setAplicaFechaUltMantenimiento(aplica(ev.fechaUltMantenimientoAplica, ev.fechaUltMantenimiento));
+
+    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
+      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+    }
+  });
 
 
   useEffect(() => subscribeConnectivity(setApiOnline), []);
