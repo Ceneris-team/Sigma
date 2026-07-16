@@ -65,6 +65,17 @@ export interface ProteccionAuditivaItemPdf {
   usoConstante: boolean;
 }
 
+/** Una fila de la tabla de protección auditiva (un protector con su detalle). */
+export interface ProteccionAuditivaFilaPdf {
+  /** Texto de la columna "PROTECTOR AUDITIVO" (OREJERAS / TAPONES / texto de "Otros"). */
+  protector: string;
+  descripcionUso: string;
+  marca: string;
+  modelo: string;
+  nrr: string;
+  usoConstante: boolean;
+}
+
 export interface ProteccionAuditivaPdf {
   orejeras: ProteccionAuditivaItemPdf;
   tapones: ProteccionAuditivaItemPdf;
@@ -76,6 +87,11 @@ export interface ProteccionAuditivaPdf {
   cuenta?: boolean | null;
   tipos?: string[];
   otrosDetalle?: string;
+  /**
+   * Formato nuevo (multi-selección): una fila por protector marcado, cada una con
+   * su propio detalle. Si está presente, tiene prioridad sobre orejeras/tapones/tipos.
+   */
+  items?: ProteccionAuditivaFilaPdf[];
 }
 
 export interface FlujoCalibracionPdf {
@@ -4817,7 +4833,19 @@ export class CadenasCustodiaPdfService {
     };
 
     let filas: { textos: [string, string, string, string, string]; usoConstante: boolean }[];
-    if (p.tipos === undefined) {
+    if (p.items && p.items.length > 0) {
+      // Formato nuevo (multi-selección): una fila por protector, con su propio detalle.
+      filas = p.items.map((it) => ({
+        textos: [
+          it.descripcionUso || '—',
+          it.protector || '—',
+          it.marca || '—',
+          it.modelo || '—',
+          it.nrr || '—',
+        ] as [string, string, string, string, string],
+        usoConstante: it.usoConstante,
+      }));
+    } else if (p.tipos === undefined) {
       // Ficha heredada (sin EPP dinámico): comportamiento original, ambas filas.
       filas = [orejerasFila, taponesFila];
     } else {
@@ -4834,6 +4862,19 @@ export class CadenasCustodiaPdfService {
           usoConstante: false,
         });
       }
+    }
+
+    // Si se marcó "no cuenta" o no hay protectores, muestra la fila informativa.
+    if (filas.length === 0 && p.items) {
+      const rowH = 18;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica-Oblique').fontSize(7);
+      doc.text('NO CUENTA CON PROTECCIÓN AUDITIVA', PAGE.margin + 2, y + 5, {
+        width: USABLE_W - 4,
+        align: 'center',
+      });
+      doc.font('Helvetica');
+      return y + rowH;
     }
 
     for (const fila of filas) {

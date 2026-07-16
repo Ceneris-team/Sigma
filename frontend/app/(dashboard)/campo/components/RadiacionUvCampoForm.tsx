@@ -13,7 +13,12 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
-import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import {
+  normalizarOtrosEpp,
+  normalizarSeleccionEpp,
+  resolverLabelsEpp,
+  type EppFichaValor,
+} from '../epp-dinamico.config';
 import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
@@ -280,9 +285,12 @@ export function RadiacionUvCampoForm() {
     const mp = obj(d.medidasProteccion);
     setFiltroSolar(str(mp.filtroSolar));
     setPrendas(str(mp.prendas));
-    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown } | undefined;
     if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+      setEpp({
+        seleccion: normalizarSeleccionEpp(eppGuardado.seleccion),
+        otros: normalizarOtrosEpp(eppGuardado.otros),
+      });
     }
   });
 
@@ -334,11 +342,13 @@ export function RadiacionUvCampoForm() {
       exposicion: { tareas, partesExpuestas, zonaDescanso, zonaIngesta },
       // Compatibilidad hacia atrás: el PDF actual lee `medidasProteccion.filtroSolar/prendas`.
       medidasProteccion: {
-        filtroSolar: labelItemEpp('otros', epp?.seleccion.otros) || filtroSolar,
-        prendas: labelItemEpp('cuerpo', epp?.seleccion.cuerpo) || prendas,
+        filtroSolar: (epp ? resolverLabelsEpp(epp.seleccion, epp.otros).otros : undefined) || filtroSolar,
+        prendas: (epp ? resolverLabelsEpp(epp.seleccion, epp.otros).cuerpo : undefined) || prendas,
       },
-      // EPP dinámico (catálogo, selección única por grupo).
-      epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+      // EPP dinámico (catálogo, multi-selección por grupo + "Otros").
+      epp: epp
+        ? { seleccion: epp.seleccion, otros: epp.otros, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
+        : undefined,
       monitorista: monitoristaNombre || undefined,
     },
   });

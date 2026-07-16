@@ -176,8 +176,49 @@ const GRUPOS_POR_AGENTE: Record<string, GrupoEppCatalogo[] | null> = {
 
 /** Estructura persistida en `datosAgente.epp`. */
 export interface EppFichaValor {
-  /** Ítem seleccionado por grupo (valor de ItemEppCatalogo), o '' si no se eligió. */
-  seleccion: Partial<Record<GrupoEppCatalogo, string>>;
+  /** Ítems marcados por grupo (valores de ItemEppCatalogo). Multi-selección. */
+  seleccion: Partial<Record<GrupoEppCatalogo, string[]>>;
+  /** Texto libre "Otros" por grupo (cuando se marca la casilla Otros del grupo). */
+  otros?: Partial<Record<GrupoEppCatalogo, string>>;
+}
+
+/**
+ * Normaliza el valor de selección de un grupo a un arreglo de ítems.
+ * Tolera el formato heredado (un solo string por grupo) de borradores antiguos.
+ */
+export function itemsDeGrupo(valor: unknown): string[] {
+  if (Array.isArray(valor)) {
+    return valor.filter((v): v is string => typeof v === 'string' && v.length > 0);
+  }
+  if (typeof valor === 'string' && valor) return [valor];
+  return [];
+}
+
+/** Migra una selección persistida (string | string[] por grupo) al formato multi-selección. */
+export function normalizarSeleccionEpp(
+  sel: unknown,
+): Partial<Record<GrupoEppCatalogo, string[]>> {
+  const out: Partial<Record<GrupoEppCatalogo, string[]>> = {};
+  if (sel && typeof sel === 'object') {
+    for (const [grupo, valor] of Object.entries(sel as Record<string, unknown>)) {
+      const arr = itemsDeGrupo(valor);
+      if (arr.length) out[grupo as GrupoEppCatalogo] = arr;
+    }
+  }
+  return out;
+}
+
+/** Migra el mapa "otros" persistido a un `Record` de texto libre por grupo. */
+export function normalizarOtrosEpp(
+  otros: unknown,
+): Partial<Record<GrupoEppCatalogo, string>> {
+  const out: Partial<Record<GrupoEppCatalogo, string>> = {};
+  if (otros && typeof otros === 'object') {
+    for (const [grupo, valor] of Object.entries(otros as Record<string, unknown>)) {
+      if (typeof valor === 'string' && valor.trim()) out[grupo as GrupoEppCatalogo] = valor.trim();
+    }
+  }
+  return out;
 }
 
 /**
@@ -210,16 +251,26 @@ export function labelItemEpp(grupo: GrupoEppCatalogo, valor: string | undefined)
 }
 
 /**
- * Resuelve los labels legibles de una selección, para persistirlos junto al código.
- * El PDF (backend) usa estos textos directamente, sin necesidad de conocer el catálogo.
+ * Resuelve los labels legibles de una selección (multi-ítem + "Otros"), para
+ * persistirlos junto al código. El PDF (backend) usa estos textos directamente,
+ * sin necesidad de conocer el catálogo. Los ítems de un grupo se unen con ", ".
  */
 export function resolverLabelsEpp(
-  seleccion: Partial<Record<GrupoEppCatalogo, string>>,
+  seleccion: Partial<Record<GrupoEppCatalogo, string[] | string>>,
+  otros?: Partial<Record<GrupoEppCatalogo, string>>,
 ): Partial<Record<GrupoEppCatalogo, string>> {
   const labels: Partial<Record<GrupoEppCatalogo, string>> = {};
-  (Object.keys(seleccion) as GrupoEppCatalogo[]).forEach((grupo) => {
-    const label = labelItemEpp(grupo, seleccion[grupo]);
-    if (label) labels[grupo] = label;
+  const grupos = new Set<GrupoEppCatalogo>([
+    ...(Object.keys(seleccion) as GrupoEppCatalogo[]),
+    ...((otros ? (Object.keys(otros) as GrupoEppCatalogo[]) : [])),
+  ]);
+  grupos.forEach((grupo) => {
+    const partes = itemsDeGrupo(seleccion[grupo])
+      .map((v) => labelItemEpp(grupo, v))
+      .filter((l): l is string => !!l);
+    const txtOtros = otros?.[grupo]?.trim();
+    if (txtOtros) partes.push(`Otros: ${txtOtros}`);
+    if (partes.length) labels[grupo] = partes.join(', ');
   });
   return labels;
 }

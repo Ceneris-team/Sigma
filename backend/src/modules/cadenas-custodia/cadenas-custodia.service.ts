@@ -759,13 +759,32 @@ export class CadenasCustodiaService {
           Boolean(prot['tapones'] ?? datos['proteccionTapones']),
         ),
         ...(() => {
-          const epp = datos['epp'] as { seleccion?: Record<string, string> } | undefined;
-          const oidos = epp?.seleccion?.['oidos'];
+          // Formato nuevo (multi-selección): una fila por protector, con su detalle.
+          if (Array.isArray(prot['items'])) {
+            const items = (prot['items'] as Array<Record<string, unknown>>).map((it) => {
+              const tipo = String(it['tipo'] ?? '');
+              const protector =
+                tipo === 'otros'
+                  ? String(it['otrosDetalle'] ?? '').trim() || 'OTROS'
+                  : String(it['protector'] ?? (tipo === 'tapon' ? 'TAPONES' : 'OREJERAS'));
+              return {
+                protector,
+                descripcionUso: String(it['descripcionUso'] ?? '—'),
+                marca: String(it['marca'] ?? '—'),
+                modelo: String(it['modelo'] ?? '—'),
+                nrr: it['nrr'] != null ? `${it['nrr']} dB` : '—',
+                usoConstante: Boolean(it['usoConstante']),
+              };
+            });
+            return { cuenta: prot['cuenta'] !== false && items.length > 0, items };
+          }
+          // Formato heredado: selección única en `epp.seleccion.oidos`.
+          const epp = datos['epp'] as { seleccion?: Record<string, unknown> } | undefined;
+          const oidosRaw = epp?.seleccion?.['oidos'];
+          const oidos = Array.isArray(oidosRaw) ? oidosRaw[0] : oidosRaw;
           if (oidos === undefined) return {};
           const tipos: string[] = oidos
-            ? [
-                oidos === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera',
-              ]
+            ? [oidos === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera']
             : [];
           return { cuenta: Boolean(oidos), tipos, otrosDetalle: '' };
         })(),

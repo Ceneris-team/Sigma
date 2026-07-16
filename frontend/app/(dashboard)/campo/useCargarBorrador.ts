@@ -45,28 +45,36 @@ export function hhmm(hora: string | null | undefined): string {
  * para que el formulario rehidrate su estado. Sin esto, cada "Guardar borrador"
  * creaba una ficha nueva en vez de actualizar la existente (duplicados).
  *
- * `onCargar` DEBE ser estable (envolver en `useCallback`); solo referenciar
- * setters de `useState` (que ya son estables).
+ * `onCargar` solo debe referenciar setters de `useState` (que ya son estables).
+ * No hace falta envolverlo en `useCallback`: el hook lo guarda en un ref y el
+ * efecto depende únicamente de `ficha_id`. Antes, al depender de `onCargar`
+ * (recreado en cada render), un re-render disparaba el cleanup y marcaba
+ * `cancelled = true` ANTES de que respondiera la petición, por lo que `onCargar`
+ * nunca se ejecutaba y el formulario quedaba sin rehidratar.
  */
 export function useCargarBorrador(onCargar: (ficha: FichaGuardada) => void): void {
   const searchParams = useSearchParams();
   const fichaIdParam = searchParams.get('ficha_id');
   const cargadoRef = useRef(false);
+  const onCargarRef = useRef(onCargar);
+  // Mantiene el callback más reciente sin que el efecto de carga dependa de él.
+  useEffect(() => {
+    onCargarRef.current = onCargar;
+  });
 
   useEffect(() => {
     if (!fichaIdParam || cargadoRef.current) return;
     cargadoRef.current = true;
-    let cancelled = false;
+    // Sin flag `cancelled`/cleanup: bajo React StrictMode el efecto se monta,
+    // limpia y remonta; un cleanup que cancele abortaría la única petición
+    // (el guard `cargadoRef` evita el re-fetch) y el formulario nunca se
+    // rehidrataría. `onCargar` solo invoca setters idempotentes, así que es
+    // seguro ejecutarlo cuando la respuesta llegue.
     apiFetch<FichaGuardada>(`/monitoreo/fichas/${fichaIdParam}`)
-      .then((ficha) => {
-        if (!cancelled) onCargar(ficha);
-      })
+      .then((ficha) => onCargarRef.current(ficha))
       .catch(() => {
         // Permite reintentar en un re-render si la primera carga falló.
         cargadoRef.current = false;
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [fichaIdParam, onCargar]);
+  }, [fichaIdParam]);
 }

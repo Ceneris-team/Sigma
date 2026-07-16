@@ -28,7 +28,12 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { EppDinamico, eppInicial } from '../components/EppDinamico';
-import { resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import {
+  normalizarOtrosEpp,
+  normalizarSeleccionEpp,
+  resolverLabelsEpp,
+  type EppFichaValor,
+} from '../epp-dinamico.config';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
@@ -540,9 +545,12 @@ function VibracionCuerpoCompletoForm() {
     setAplicaFechaFuncionamiento(aplica(ev.fechaFuncionamientoAplica, ev.fechaFuncionamiento));
     setAplicaFechaUltMantenimiento(aplica(ev.fechaUltMantenimientoAplica, ev.fechaUltMantenimiento));
 
-    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown } | undefined;
     if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+      setEpp({
+        seleccion: normalizarSeleccionEpp(eppGuardado.seleccion),
+        otros: normalizarOtrosEpp(eppGuardado.otros),
+      });
     }
   });
 
@@ -741,7 +749,9 @@ function VibracionCuerpoCompletoForm() {
         descripcionAmbiente: descripcionAmbiente.trim() || undefined,
         observaciones: observaciones.trim() || undefined,
         // EPP dinámico (catálogo, selección única por grupo).
-        epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+        epp: epp
+          ? { seleccion: epp.seleccion, otros: epp.otros, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
+          : undefined,
         serieVibrometro,
         serieTemporal: serieTemporalParaPdf.length > 0 ? serieTemporalParaPdf : undefined,
         incluirGraficaPdf,
