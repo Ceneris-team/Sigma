@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -75,6 +75,7 @@ export function RadiacionUvCampoForm() {
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -367,16 +368,18 @@ export function RadiacionUvCampoForm() {
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/radiacion-uv');
       return;
     }
@@ -394,7 +397,7 @@ export function RadiacionUvCampoForm() {
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

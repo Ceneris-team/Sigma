@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -111,6 +111,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -514,16 +515,18 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), config.saveEndpoint);
       return;
     }
@@ -541,7 +544,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

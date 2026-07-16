@@ -182,6 +182,10 @@ function VibracionCuerpoCompletoForm() {
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Guard síncrono contra doble envío: `guardando` (estado) se actualiza en el
+  // siguiente render, dejando una ventana en la que un segundo click crea otra
+  // ficha. El ref bloquea la reentrada al instante.
+  const guardandoRef = useRef(false);
   const [error, setError] = useState('');
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
@@ -706,7 +710,7 @@ function VibracionCuerpoCompletoForm() {
             horaFin: hf || '—',
             hora: hi && hf ? `${hi} - ${hf}` : hi || hf || '—',
             descripcion: f.descripcion.trim() || '—',
-            ubicacion: f.ubicacion.trim() || zonaLabora.trim() || '—',
+            ubicacion: f.ubicacion.trim() || '—',
           };
         }),
         resultados: {
@@ -778,6 +782,8 @@ function VibracionCuerpoCompletoForm() {
       setError(validacion);
       return;
     }
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setError('');
     setGuardando(true);
 
@@ -785,6 +791,7 @@ function VibracionCuerpoCompletoForm() {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false);
+        guardandoRef.current = false;
         return;
       }
       const fotos = await Promise.all(
@@ -795,6 +802,7 @@ function VibracionCuerpoCompletoForm() {
       );
       setGuardadoOffline(true);
       setGuardando(false);
+      guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/vibracion-cuerpo-completo', fotos);
       return;
     }
@@ -816,6 +824,7 @@ function VibracionCuerpoCompletoForm() {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false);
+      guardandoRef.current = false;
     }
   };
 
@@ -1210,7 +1219,7 @@ function VibracionCuerpoCompletoForm() {
                     <input
                       value={fila.ubicacion}
                       onChange={(e) => actualizarFilaTarea(idx, 'ubicacion', e.target.value)}
-                      placeholder={zonaLabora || 'Zona'}
+                      placeholder="Ubicación de la tarea"
                       className={inputCls}
                     />
                   </td>

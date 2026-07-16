@@ -236,6 +236,7 @@ function DosimetriaForm() {
   }, [monitoristaPrefill, usuario]);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
@@ -805,12 +806,14 @@ function DosimetriaForm() {
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       const fotos = await Promise.all(
@@ -820,7 +823,7 @@ function DosimetriaForm() {
         })),
       );
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/dosimetria', fotos);
       return;
     }
@@ -849,7 +852,7 @@ function DosimetriaForm() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

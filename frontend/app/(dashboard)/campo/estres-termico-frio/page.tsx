@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -79,6 +79,7 @@ function EstresTermicoFrioForm() {
   const [codigoCadena, setCodigoCadena] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -332,12 +333,14 @@ function EstresTermicoFrioForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
     setError('');
     try {
       if (!apiOnline) {
         setGuardadoOffline(true);
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/estres-termico-frio');
         return;
       }
@@ -353,7 +356,7 @@ function EstresTermicoFrioForm() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

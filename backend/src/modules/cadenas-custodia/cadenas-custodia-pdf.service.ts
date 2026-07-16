@@ -1443,7 +1443,6 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO', d.descripcionCondicionesAsiento, 36, 64);
     y = this._drawEquipoVibracion(doc, y, d.equipoTrabajo);
-    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(doc, y, 'ZONA DE TRÁNSITO', d.zonaTransito, 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', d.tipoSuperficie, 32, 48);
     y = this._drawRow2(
       doc,
@@ -1539,7 +1538,6 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
     y = this._drawEquipoVibracion(doc, y, d.equipoVibracion);
-    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(
       doc,
       y,

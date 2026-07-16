@@ -158,8 +158,8 @@ export const CATALOGO_EPP: Record<GrupoEppCatalogo, ConfigGrupoEpp> = {
 const GRUPOS_POR_AGENTE: Record<string, GrupoEppCatalogo[] | null> = {
   Dosimetría: ['oidos'],
   Sonometría: null, // mide el punto, no al colaborador
-  'Vibración Mano Brazo': ['manos'],
-  'Vibración Cuerpo Completo': ['manos', 'pies'],
+  'Vibración Mano Brazo': null, // catálogo EPP retirado de la ficha de campo
+  'Vibración Cuerpo Completo': null, // catálogo EPP retirado de la ficha de campo
   'Estrés Térmico por Frío': null, // medición de área
   'Estrés Térmico por Calor': null, // medición de área
   'Radiación UV': ['cabeza', 'ojosYCara', 'cuerpo', 'otros'],
