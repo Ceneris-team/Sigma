@@ -1503,6 +1503,11 @@ export class CadenasCustodiaService {
         cuentaMascarilla: Boolean(epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false),
         mascarillaModelo: String(epp['mascarillaModelo'] ?? datos['mascarillaModelo'] ?? '—'),
         mascarillaFrecuencia: String(epp['mascarillaFrecuencia'] ?? datos['mascarillaFrecuencia'] ?? '—'),
+        mascarillaMarcaSerie: String(epp['mascarillaMarcaSerie'] ?? '—'),
+        cuentaOtros: Boolean(epp['cuentaOtros'] ?? false),
+        otrosEspecifique: String(epp['otrosEspecifique'] ?? '—'),
+        otrosMarcaSerie: String(epp['otrosMarcaSerie'] ?? '—'),
+        otrosFrecuencia: String(epp['otrosFrecuencia'] ?? '—'),
       },
       fuenteExposicion: String(
         datos['fuenteExposicion'] ??
@@ -3141,6 +3146,11 @@ export class CadenasCustodiaService {
         cuentaMascarilla: Boolean(epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false),
         mascarillaModelo: String(epp['mascarillaModelo'] ?? datos['mascarillaModelo'] ?? '—'),
         mascarillaFrecuencia: String(epp['mascarillaFrecuencia'] ?? datos['mascarillaFrecuencia'] ?? '—'),
+        mascarillaMarcaSerie: String(epp['mascarillaMarcaSerie'] ?? '—'),
+        cuentaOtros: Boolean(epp['cuentaOtros'] ?? false),
+        otrosEspecifique: String(epp['otrosEspecifique'] ?? '—'),
+        otrosMarcaSerie: String(epp['otrosMarcaSerie'] ?? '—'),
+        otrosFrecuencia: String(epp['otrosFrecuencia'] ?? '—'),
       },
       fuenteExposicion: String(datos['fuenteExposicion'] ?? ficha.puntoMonitoreo ?? '—'),
       medidasControl: String(datos['medidasControl'] ?? ficha.notasCampo ?? '—'),

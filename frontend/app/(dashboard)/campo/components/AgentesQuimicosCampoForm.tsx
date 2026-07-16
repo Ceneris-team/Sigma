@@ -18,11 +18,12 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPerso
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
 import {
-  itemsDeGrupo,
-  labelItemEpp,
+  derivarProteccionRespiratoria,
+  migrarSeleccionRespiratoriaLegacy,
   normalizarOtrosEpp,
   normalizarSeleccionEpp,
   resolverLabelsEpp,
+  type DetalleProteccionResp,
   type EppFichaValor,
 } from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
@@ -93,34 +94,6 @@ function promedioFlujo(...vals: string[]): string | undefined {
     .filter((n) => !Number.isNaN(n));
   if (!nums.length) return undefined;
   return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3);
-}
-
-/**
- * Deriva la estructura legacy `proteccionRespiratoria` (que consume el PDF actual)
- * a partir del ítem de catálogo elegido en el grupo "Protección respiratoria".
- */
-function derivarProteccionRespiratoria(epp: EppFichaValor | null) {
-  const items = itemsDeGrupo(epp?.seleccion.respiratoria);
-  const filtros = items.filter(
-    (i) => i === 'cartucho_gas_acido_vapor_org_6003' || i === 'filtro_p100_respir_2091_07000',
-  );
-  const cuentaFiltro = filtros.length > 0;
-  const cuentaMascarilla = items.includes('respirador_particulas_n95');
-  const labelDe = (v: string) => labelItemEpp('respiratoria', v);
-  return {
-    cuentaRespirador: items.includes('respirador_media_cara'),
-    marcaModeloSerie: undefined,
-    frecuenciaCambio: undefined,
-    cuentaFiltro,
-    filtroTipo: cuentaFiltro ? filtros.map(labelDe).filter(Boolean).join(', ') : undefined,
-    filtroCodigo: undefined,
-    filtroFrecuencia: undefined,
-    cuentaMascarilla,
-    mascarillaModelo: cuentaMascarilla ? labelDe('respirador_particulas_n95') : undefined,
-    mascarillaFrecuencia: undefined,
-    cuentaCaretaSoldar: false,
-    caretaMarcaModeloSerie: undefined,
-  };
 }
 
 export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCampoConfig }) {
@@ -421,11 +394,23 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       if (mayor && typeof mayor.numero === 'number') setFilaMayorGeneracion(mayor.numero);
     }
 
-    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown } | undefined;
+    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown; detalles?: unknown; otrosDetalles?: unknown } | undefined;
     if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
+      const selNorm = normalizarSeleccionEpp(eppGuardado.seleccion);
+      const detallesRaw = (eppGuardado.detalles && typeof eppGuardado.detalles === 'object'
+        ? eppGuardado.detalles
+        : {}) as Record<string, DetalleProteccionResp>;
+      const respItems = selNorm.respiratoria ?? [];
+      const { seleccion: respMigrado, detalles: detMigrado } =
+        migrarSeleccionRespiratoriaLegacy(respItems, detallesRaw);
+      const otrosDetRaw = (eppGuardado.otrosDetalles && typeof eppGuardado.otrosDetalles === 'object'
+        ? eppGuardado.otrosDetalles
+        : undefined) as Record<string, DetalleProteccionResp> | undefined;
       setEpp({
-        seleccion: normalizarSeleccionEpp(eppGuardado.seleccion),
+        seleccion: { ...selNorm, ...(respMigrado.length ? { respiratoria: respMigrado } : {}) },
         otros: normalizarOtrosEpp(eppGuardado.otros),
+        detalles: Object.keys(detMigrado).length ? detMigrado : undefined,
+        otrosDetalles: otrosDetRaw,
       });
     }
   });
@@ -497,7 +482,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         // EPP dinámico (catálogo, selección única por grupo). `labels` permite que
         // el PDF muestre el nombre del producto sin depender del catálogo del frontend.
         epp: epp
-          ? { seleccion: epp.seleccion, otros: epp.otros, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
+          ? { seleccion: epp.seleccion, otros: epp.otros, detalles: epp.detalles, otrosDetalles: epp.otrosDetalles, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
           : undefined,
         // Compatibilidad hacia atrás: el PDF actual lee `proteccionRespiratoria`.
         proteccionRespiratoria: derivarProteccionRespiratoria(epp),

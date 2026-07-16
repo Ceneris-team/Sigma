@@ -128,6 +128,11 @@ export interface ProteccionRespiratoriaPdf {
   cuentaMascarilla: boolean;
   mascarillaModelo: string;
   mascarillaFrecuencia: string;
+  mascarillaMarcaSerie?: string;
+  cuentaOtros?: boolean;
+  otrosEspecifique?: string;
+  otrosMarcaSerie?: string;
+  otrosFrecuencia?: string;
   cuentaCaretaSoldar?: boolean;
   caretaMarcaModeloSerie?: string;
 }
@@ -4262,68 +4267,138 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
+  /**
+   * Protección respiratoria en formato de tabla horizontal de 4 columnas
+   * (Media cara/Full face | Filtro(s)/Cartucho(s) | Mascarilla | Otros),
+   * replicando el formato oficial de campo. Cada columna: título + casilla
+   * SI/NO + campos de detalle rellenados.
+   */
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
-    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
     const tieneTexto = (v?: string) => !!v && v.trim().length > 0 && v.trim() !== '—';
+    const val = (v?: string) => (tieneTexto(v) ? v!.trim() : '—');
 
-    y = this._drawRow1(
-      doc,
-      y,
-      'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE',
-      checkSiNo(p.cuentaRespirador),
-      22,
-      24,
-    );
-    if (p.cuentaRespirador && (tieneTexto(p.marcaModeloSerie) || tieneTexto(p.frecuenciaCambio))) {
-      y = this._drawRow2(
-        doc,
-        y,
-        'MARCA/MODELO / N° SERIE',
-        tieneTexto(p.marcaModeloSerie) ? p.marcaModeloSerie : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.frecuenciaCambio) ? p.frecuenciaCambio : '—',
-        24,
-        28,
-      );
-    }
-    y = this._drawRow1(
-      doc,
-      y,
-      'FILTRO(S) O CARTUCHO(S)',
-      checkSiNo(p.cuentaFiltro),
-      22,
-      24,
-    );
-    if (
-      p.cuentaFiltro &&
-      (tieneTexto(p.filtroTipo) || tieneTexto(p.filtroCodigo) || tieneTexto(p.filtroFrecuencia))
-    ) {
-      y = this._drawRow3(
-        doc,
-        y,
-        'TIPO',
-        tieneTexto(p.filtroTipo) ? p.filtroTipo : '—',
-        'CÓDIGO',
-        tieneTexto(p.filtroCodigo) ? p.filtroCodigo : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.filtroFrecuencia) ? p.filtroFrecuencia : '—',
-        30,
-      );
-    }
-    y = this._drawRow1(doc, y, 'CUENTA Y USA MASCARILLA', checkSiNo(p.cuentaMascarilla), 22, 24);
-    if (p.cuentaMascarilla && (tieneTexto(p.mascarillaModelo) || tieneTexto(p.mascarillaFrecuencia))) {
-      y = this._drawRow2(
-        doc,
-        y,
-        'MODELO',
-        tieneTexto(p.mascarillaModelo) ? p.mascarillaModelo : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.mascarillaFrecuencia) ? p.mascarillaFrecuencia : '—',
-        24,
-        28,
-      );
-    }
-    return y;
+    type RespCol = {
+      titulo: string;
+      si: boolean;
+      celdas: Array<{ label: string; value: string }>;
+    };
+    const cols: RespCol[] = [
+      {
+        titulo: 'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE',
+        si: p.cuentaRespirador,
+        celdas: [
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.marcaModeloSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.frecuenciaCambio) },
+        ],
+      },
+      {
+        titulo: 'FILTRO(S) O CARTUCHO(S)',
+        si: p.cuentaFiltro,
+        celdas: [
+          { label: 'TIPO', value: val(p.filtroTipo) },
+          { label: 'CÓDIGO', value: val(p.filtroCodigo) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.filtroFrecuencia) },
+        ],
+      },
+      {
+        titulo: 'CUENTA Y USA MASCARILLA',
+        si: p.cuentaMascarilla,
+        celdas: [
+          { label: 'MODELO', value: val(p.mascarillaModelo) },
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.mascarillaMarcaSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.mascarillaFrecuencia) },
+        ],
+      },
+      {
+        titulo: 'OTROS',
+        si: Boolean(p.cuentaOtros),
+        celdas: [
+          { label: 'ESPECIFIQUE', value: val(p.otrosEspecifique) },
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.otrosMarcaSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.otrosFrecuencia) },
+        ],
+      },
+    ];
+
+    y = this._drawBanner2(doc, y, '', 'DESCRIPCIÓN DE PROTECCIÓN RESPIRATORIA');
+
+    // Alto de cada celda de detalle según el nº de renglones de su valor (los
+    // ítems media cara/full face y cartucho/filtro pueden traer 2 líneas).
+    const lineas = (v: string) => Math.max(1, v.split('\n').length);
+    const colW = USABLE_W / 4;
+    const headerH = 30;
+    const siNoH = 15;
+    const filaBaseH = 24;
+    const lineaH = 11;
+    const alturaCol = (c: (typeof cols)[number]) =>
+      c.celdas.reduce((acc, celda) => acc + filaBaseH + (lineas(celda.value) - 1) * lineaH, 0);
+    const detalleAreaH = Math.max(...cols.map(alturaCol));
+    const tablaH = headerH + siNoH + detalleAreaH;
+
+    cols.forEach((col, i) => {
+      const x = PAGE.margin + i * colW;
+      // Marco exterior de la columna.
+      doc.strokeColor(COLORS.border).rect(x, y, colW, tablaH).stroke();
+
+      // Encabezado (título de la categoría).
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, headerH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, colW, headerH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(col.titulo, x + 3, y + 4, {
+        width: colW - 6,
+        height: headerH - 6,
+        align: 'center',
+        ellipsis: true,
+      });
+
+      // Casilla SI / NO.
+      const siY = y + headerH;
+      doc.strokeColor(COLORS.border).rect(x, siY, colW, siNoH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+      doc.text(col.si ? '[X] SI      [  ] NO' : '[  ] SI      [X] NO', x + 3, siY + 4, {
+        width: colW - 6,
+        align: 'center',
+        lineBreak: false,
+      });
+
+      // Celdas de detalle: cada una a la altura de su contenido; la última se
+      // estira para que todas las columnas terminen a la misma altura.
+      const bottom = siY + siNoH + detalleAreaH;
+      let cy = siY + siNoH;
+      col.celdas.forEach((celda, idx) => {
+        const natural = filaBaseH + (lineas(celda.value) - 1) * lineaH;
+        const esUltima = idx === col.celdas.length - 1;
+        const celdaH = esUltima ? bottom - cy : natural;
+        this._respDetalleCelda(doc, x, cy, colW, celdaH, celda.label, celda.value);
+        cy += celdaH;
+      });
+    });
+
+    return y + tablaH;
+  }
+
+  /** Celda "label (franja gris) + valor" para la tabla de protección respiratoria. */
+  private _respDetalleCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+  ): void {
+    const labelH = 11;
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text(label, x + 3, y + 2.5, { width: w - 6, height: labelH - 3, ellipsis: true, lineBreak: false });
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', x + 3, y + labelH + 1.5, {
+      width: w - 6,
+      height: Math.max(9, h - labelH - 3),
+      lineGap: 1,
+      ellipsis: true,
+    });
   }
 
   private _drawFirmasTres(
