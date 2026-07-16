@@ -57,7 +57,7 @@ const DETALLE_VACIO: DetalleAuditivo = {
 };
 /** Etiqueta del protector para la columna "PROTECTOR AUDITIVO" del PDF. */
 const protectorLabel = (valor: string): string =>
-  valor === 'tapones_auditivo_cordon' ? 'TAPONES' : 'OREJERAS';
+  CATALOGO_EPP.oidos.items.find((i) => i.valor === valor)?.label.toUpperCase() ?? 'OREJERAS';
 
 const SECCIONES_DOSIMETRO = new Set([
   'General Information',

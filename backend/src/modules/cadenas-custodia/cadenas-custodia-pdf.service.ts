@@ -4779,12 +4779,12 @@ export class CadenasCustodiaPdfService {
       'USO\nCONSTANTE',
     ];
     const widths = [
-      USABLE_W * 0.32,
+      USABLE_W * 0.27,
+      USABLE_W * 0.21,
+      USABLE_W * 0.12,
       USABLE_W * 0.14,
-      USABLE_W * 0.14,
-      USABLE_W * 0.16,
       USABLE_W * 0.1,
-      USABLE_W * 0.14,
+      USABLE_W * 0.16,
     ];
     const headerH = 20;
     let x = PAGE.margin;
@@ -4878,13 +4878,19 @@ export class CadenasCustodiaPdfService {
     }
 
     for (const fila of filas) {
-      const rowH = 18;
+      doc.font('Helvetica').fontSize(7);
+      const textH = fila.textos.reduce(
+        (max, v, i) => Math.max(max, doc.heightOfString(v, { width: widths[i] - 4, align: 'center' })),
+        0,
+      );
+      const rowH = Math.max(18, textH + 10);
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       fila.textos.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+        const cellH = doc.heightOfString(v, { width: widths[i] - 4, align: 'center' });
+        doc.text(v, x + 2, y + (rowH - cellH) / 2, { width: widths[i] - 4, align: 'center' });
         x += widths[i];
       });
       // Columna USO CONSTANTE: se dibuja como check (✓) o equis (✗) vectorial
