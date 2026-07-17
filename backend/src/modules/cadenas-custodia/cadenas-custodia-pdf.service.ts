@@ -1177,15 +1177,13 @@ export class CadenasCustodiaPdfService {
         doc.on('data', (c) => chunks.push(c));
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
-        this._renderRadiacionUvPagina1(doc, data);
-        doc.addPage();
-        this._renderRadiacionUvPagina2(doc, data);
+        this._renderRadiacionUv(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
-    return this._trimPdfRadiacionUv(raw);
+    return this._trimPdfToMaxPages(raw, 1);
   }
 
   /** Elimina hojas en blanco extra que PDFKit puede generar por desbordamiento de texto. */
@@ -1198,22 +1196,6 @@ export class CadenasCustodiaPdfService {
       src,
       Array.from({ length: maxPages }, (_, i) => i),
     );
-    copied.forEach((p) => dst.addPage(p));
-    return Buffer.from(await dst.save());
-  }
-
-  /**
-   * Ficha UV: 2 hojas fijas (pág.1 datos + pág.2 exposición/firmas).
-   * Si PDFKit insertó hojas por desborde, conserva hoja 1 y la hoja donde inicia pág.2.
-   */
-  private async _trimPdfRadiacionUv(buffer: Buffer): Promise<Buffer> {
-    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
-    const src = await PdfLibDocument.load(buffer);
-    const total = src.getPageCount();
-    if (total <= 2) return buffer;
-    const page2Index = Math.min(2, total - 1);
-    const dst = await PdfLibDocument.create();
-    const copied = await dst.copyPages(src, [0, page2Index]);
     copied.forEach((p) => dst.addPage(p));
     return Buffer.from(await dst.save());
   }
@@ -7153,7 +7135,14 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _renderRadiacionUvPagina1(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+  /**
+   * Ficha UV en UNA sola hoja (replica el formato oficial de campo): datos del
+   * colaborador, equipo, mediciones UVA, ambiente, exposición y medidas de
+   * protección fluyen de arriba abajo; las firmas quedan fijas al pie.
+   */
+  private _renderRadiacionUv(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
     y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
@@ -7178,21 +7167,13 @@ export class CadenasCustodiaPdfService {
       d.horaEvaluacion,
     );
     y += UV_SECTION_GAP;
-    this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
-    this._drawPaginaRadiacionUv(doc, 1, 2);
-  }
-
-  private _renderRadiacionUvPagina2(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
-    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
-    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
-    let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
+    y = this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
     y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
     y += UV_SECTION_GAP;
-    y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
+    this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
-    this._drawPieRadiacionUv(doc, 2, 2);
+    this._drawPieRadiacionUv(doc, 1, 1);
   }
 
   private _drawTablaUvaRadiacion(
@@ -7442,16 +7423,6 @@ export class CadenasCustodiaPdfService {
       align: 'right',
       lineBreak: false,
     });
-  }
-
-  private _drawPaginaRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
-    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
-    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
-      width: USABLE_W,
-      align: 'right',
-      lineBreak: false,
-    });
-    doc.fillColor(COLORS.text);
   }
 
   /* ── USO DE PANTALLAS DE VISUALIZACIÓN — 2 páginas ──────────────────── */
