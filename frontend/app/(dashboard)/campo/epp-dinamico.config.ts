@@ -162,7 +162,7 @@ const GRUPOS_POR_AGENTE: Record<string, GrupoEppCatalogo[] | null> = {
   'Vibración Cuerpo Completo': null, // catálogo EPP retirado de la ficha de campo
   'Estrés Térmico por Frío': null, // medición de área
   'Estrés Térmico por Calor': null, // medición de área
-  'Radiación UV': ['cabeza', 'ojosYCara', 'cuerpo', 'otros'],
+  'Radiación UV': null, // usa su propio bloque "Medidas de protección" (filtro solar/prendas), no el catálogo EPP
   Iluminación: null, // medición de área
   'Partículas Inhalables': ['respiratoria'],
   'Partículas Respirables': ['respiratoria'],
