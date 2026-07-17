@@ -47,6 +47,7 @@ export const equiposService = {
     busqueda?: string;
     tipoEquipoId?: string;
     ubicacion?: TipoUbicacion;
+    certificado?: string;
   }): Promise<{ data: Equipo[]; total: number; page: number; limit: number; totalPages: number }> => {
     const qs = new URLSearchParams();
     if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
@@ -54,6 +55,7 @@ export const equiposService = {
     if (params?.busqueda) qs.set('busqueda', params.busqueda);
     if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
     if (params?.ubicacion) qs.set('ubicacion', params.ubicacion);
+    if (params?.certificado) qs.set('certificado', params.certificado);
 
     const res = await fetch(`${API}/equipos?${qs.toString()}`, { credentials: 'include' });
   if (!res.ok) {
@@ -198,8 +200,24 @@ export const equiposService = {
     return res.json();
   },
 
-  exportar: async (): Promise<Blob> => {
-    const res = await fetch(`${API}/equipos/exportar`, { credentials: 'include' });
+  exportar: async (params?: {
+    estadoCalibracion?: string;
+    estadoOperatividad?: string;
+    busqueda?: string;
+    tipoEquipoId?: string;
+    ubicacion?: TipoUbicacion;
+    certificado?: string;
+  }): Promise<Blob> => {
+    const qs = new URLSearchParams();
+    if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
+    if (params?.estadoOperatividad) qs.set('estadoOperatividad', params.estadoOperatividad);
+    if (params?.busqueda) qs.set('busqueda', params.busqueda);
+    if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
+    if (params?.ubicacion) qs.set('ubicacion', params.ubicacion);
+    if (params?.certificado) qs.set('certificado', params.certificado);
+
+    const query = qs.toString();
+    const res = await fetch(`${API}/equipos/exportar${query ? `?${query}` : ''}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Error al exportar equipos');
     return res.blob();
   },

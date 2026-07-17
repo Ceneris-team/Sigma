@@ -32,7 +32,7 @@ import type { Equipo, EstadoCalibracion, EstadoOperatividad, CertificadoHistoria
 import { UBICACION_OPTS, UBICACION_LABEL, UBICACION_COLOR } from '../../../modules/equipos/constants';
 import { PanelDetalle } from './_components/PanelDetalle';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
+import { ROL_MONITORISTA, ROL_OWNER } from '@/modules/auth/monitorista-access';
 
 // ── Helpers visuales ──────────────────────────────────────────────────────────
 
@@ -101,6 +101,11 @@ function EquiposPageContent() {
   const router = useRouter();
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
+  // La Líder de Proyecto puede exportar el listado de calibración; owner y
+  // administrador también tienen acceso por su rol de supervisión global.
+  const puedeExportar = ['lider_proyecto', 'administrador', ROL_OWNER].includes(
+    usuario?.rol?.nombre ?? '',
+  );
   const searchParams = useSearchParams();
   const equipoIdUrl = searchParams.get('equipoId');
   const qFromUrl = searchParams.get('q');
@@ -113,6 +118,7 @@ function EquiposPageContent() {
   const [filtroCalib, setFiltroCalib]         = useState('');
   const [filtroOper, setFiltroOper]           = useState('');
   const [filtroUbicacion, setFiltroUbicacion] = useState<TipoUbicacion | ''>('');
+  const [filtroCertificado, setFiltroCertificado] = useState<'' | 'con' | 'sin'>('');
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
   const [modalRegistrar, setModalRegistrar] = useState(false);
@@ -157,11 +163,12 @@ function EquiposPageContent() {
         ...(filtroOper  && { estadoOperatividad: filtroOper }),
         ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
         ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+        ...(filtroCertificado && { certificado: filtroCertificado }),
         ...(busqueda    && { busqueda }),
       });
     }, 300);
     return () => clearTimeout(t);
-  }, [busqueda, filtroCalib, filtroOper, filtroTipo, filtroUbicacion, refresh]);
+  }, [busqueda, filtroCalib, filtroOper, filtroTipo, filtroUbicacion, filtroCertificado, refresh]);
 
   // Cargar equipo por ID para el panel si no está en la lista filtrada
   useEffect(() => {
@@ -204,12 +211,23 @@ function EquiposPageContent() {
   };
 
   const handleExportar = async () => {
+    if (equipos.length === 0) {
+      alert('No hay equipos para exportar.');
+      return;
+    }
     try {
-      const blob = await equiposService.exportar();
+      const blob = await equiposService.exportar({
+        ...(filtroCalib && { estadoCalibracion: filtroCalib }),
+        ...(filtroOper  && { estadoOperatividad: filtroOper }),
+        ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
+        ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+        ...(filtroCertificado && { certificado: filtroCertificado }),
+        ...(busqueda    && { busqueda }),
+      });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `equipos_${new Date().toISOString().split('T')[0]}.xlsx`;
+      a.download = `equipos_calibracion_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -262,12 +280,14 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleExportar}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
-            >
-              <IconFileDownload size={13} /> Exportar
-            </button>
+            {puedeExportar && (
+              <button
+                onClick={handleExportar}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+              >
+                <IconFileDownload size={13} /> Exportar
+              </button>
+            )}
             {!esMonitorista && (
               <button
                 onClick={() => setModalImportar(true)}
@@ -329,7 +349,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               onChange={e => setFiltroOper(e.target.value)}
               className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
             >
-              <option value="">Operatividad</option>
+              <option value="">Todas</option>
               <option value="operativo">Operativo</option>
               <option value="inoperativo">Inoperativo</option>
               <option value="en_mantenimiento">En mantenimiento</option>
@@ -361,7 +381,19 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             </select>
             <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>
-          {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion) && (
+          <div className="relative">
+            <select
+              value={filtroCertificado}
+              onChange={e => setFiltroCertificado(e.target.value as '' | 'con' | 'sin')}
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            >
+              <option value="">Certificado: todos</option>
+              <option value="con">Con certificado</option>
+              <option value="sin">Sin certificado</option>
+            </select>
+            <IconChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion || filtroCertificado) && (
             <button
               onClick={() => {
                 setBusqueda('');
@@ -372,6 +404,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
                 setFiltroOper('');
                 setFiltroTipo('');
                 setFiltroUbicacion('');
+                setFiltroCertificado('');
               }}
               className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
             >
@@ -388,7 +421,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         ) : equipos.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
             <IconTool size={36} className="opacity-30" />
-            {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion) ? (
+            {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion || filtroCertificado) ? (
               <p className="text-[13px]">No se encontraron equipos con esos filtros.</p>
             ) : (
               <p className="text-[13px] text-center max-w-xs">
@@ -453,6 +486,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
                   ...(filtroOper  && { estadoOperatividad: filtroOper }),
                   ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
                   ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+                  ...(filtroCertificado && { certificado: filtroCertificado }),
                   ...(busqueda    && { busqueda }),
                 });
               }}

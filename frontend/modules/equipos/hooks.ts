@@ -46,6 +46,7 @@ const equiposStore = (() => {
     busqueda?: string;
     tipoEquipoId?: string;
     ubicacion?: TipoUbicacion;
+    certificado?: string;
   }) => {
     setState({ loading: true, error: null });
     try {
@@ -74,6 +75,7 @@ export function useEquipos() {
       busqueda?: string;
       tipoEquipoId?: string;
       ubicacion?: TipoUbicacion;
+      certificado?: string;
     }) => equiposStore.refresh(params),
     [],
   );

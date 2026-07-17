@@ -17,6 +17,11 @@ export enum EstadoOperatividadFilter {
   PENDIENTE_REVISION = 'pendiente_revision',
 }
 
+export enum CertificadoFilter {
+  CON = 'con',
+  SIN = 'sin',
+}
+
 export class EquipoQueryDto {
   @IsOptional()
   @IsEnum(EstadoCalibracionFilter)
@@ -38,6 +43,13 @@ export class EquipoQueryDto {
   @IsOptional()
   @IsIn(TIPOS_UBICACION)
   ubicacion?: TipoUbicacion;
+
+  // Filtra por presencia de certificado de calibración:
+  //   'con' → cualquier estado distinto de sin_certificado
+  //   'sin' → solo sin_certificado
+  @IsOptional()
+  @IsEnum(CertificadoFilter)
+  certificado?: CertificadoFilter;
 
   // ── Paginación ──────────────────────────────────────────────────────────────
   // Se agrega aquí porque la lista de equipos para HU-01 puede crecer mucho.
