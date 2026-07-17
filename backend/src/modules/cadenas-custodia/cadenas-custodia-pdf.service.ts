@@ -7190,7 +7190,6 @@ export class CadenasCustodiaPdfService {
     y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
     y += UV_SECTION_GAP;
-    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
     this._drawPieRadiacionUv(doc, 2, 2);

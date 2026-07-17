@@ -12,13 +12,6 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
-import { EppDinamico, eppInicial } from './EppDinamico';
-import {
-  normalizarOtrosEpp,
-  normalizarSeleccionEpp,
-  resolverLabelsEpp,
-  type EppFichaValor,
-} from '../epp-dinamico.config';
 import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
@@ -113,12 +106,9 @@ export function RadiacionUvCampoForm() {
   const [zonaDescanso, setZonaDescanso] = useState('');
   const [zonaIngesta, setZonaIngesta] = useState('');
 
+  // Medidas de protección (formato oficial de campo): filtro solar + prendas.
   const [filtroSolar, setFiltroSolar] = useState('');
   const [prendas, setPrendas] = useState('');
-  // EPP dinámico (catálogo: cabeza + ojos y cara + cuerpo + otros para Radiación UV).
-  const [epp, setEpp] = useState<EppFichaValor | null>(() =>
-    eppInicial('Radiación UV', 'trabajador'),
-  );
 
   const monitoristaNombre = useMemo(() => {
     if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
@@ -286,13 +276,6 @@ export function RadiacionUvCampoForm() {
     const mp = obj(d.medidasProteccion);
     setFiltroSolar(str(mp.filtroSolar));
     setPrendas(str(mp.prendas));
-    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown } | undefined;
-    if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({
-        seleccion: normalizarSeleccionEpp(eppGuardado.seleccion),
-        otros: normalizarOtrosEpp(eppGuardado.otros),
-      });
-    }
   });
 
   const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
@@ -341,15 +324,9 @@ export function RadiacionUvCampoForm() {
       horaEvaluacion: horaEvaluacion || undefined,
       descripcionAmbiente: { ubicacion, superficie, nubosidad },
       exposicion: { tareas, partesExpuestas, zonaDescanso, zonaIngesta },
-      // Compatibilidad hacia atrás: el PDF actual lee `medidasProteccion.filtroSolar/prendas`.
-      medidasProteccion: {
-        filtroSolar: (epp ? resolverLabelsEpp(epp.seleccion, epp.otros).otros : undefined) || filtroSolar,
-        prendas: (epp ? resolverLabelsEpp(epp.seleccion, epp.otros).cuerpo : undefined) || prendas,
-      },
-      // EPP dinámico (catálogo, multi-selección por grupo + "Otros").
-      epp: epp
-        ? { seleccion: epp.seleccion, otros: epp.otros, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
-        : undefined,
+      // El PDF de campo lee `medidasProteccion.filtroSolar/prendas` (bloque
+      // "MEDIDAS DE PROTECCIÓN" del formato oficial).
+      medidasProteccion: { filtroSolar, prendas },
       monitorista: monitoristaNombre || undefined,
     },
   });
@@ -592,12 +569,29 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <EppDinamico
-        agenteNombre="Radiación UV"
-        vinculacionEfectiva="trabajador"
-        valor={epp}
-        onChange={setEpp}
-      />
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+          Descripción del equipo de protección
+        </h2>
+        <label className="block text-[10px] text-gray-500">
+          Filtro solar (marca / SPF / aplicación)
+          <input
+            value={filtroSolar}
+            onChange={(e) => setFiltroSolar(e.target.value)}
+            placeholder="Ej. SunWork FPS 50+ / 2 veces por jornada"
+            className={`${inputCls} mt-1`}
+          />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Prendas
+          <textarea
+            value={prendas}
+            onChange={(e) => setPrendas(e.target.value)}
+            placeholder="Ej. Polo manga larga, pantalón, traje de cuero, careta para soldar y mascarilla de media cara."
+            className={`${textareaCls} mt-1`}
+          />
+        </label>
+      </section>
 
       {modalOffline}
 
