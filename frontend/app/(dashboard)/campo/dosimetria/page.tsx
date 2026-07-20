@@ -29,7 +29,7 @@ import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABas
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
-import { CATALOGO_EPP, resolverLabelsEpp } from '../epp-dinamico.config';
+import { CATALOGO_EPP, itemsDeGrupo, resolverLabelsEpp } from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputReadonly =
@@ -39,6 +39,25 @@ interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
 type TareaRow = { hora: string; descripcion: string; ubicacion: string; fuente: string };
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
+
+/** Detalle marca/modelo/NRR/uso constante de un protector auditivo seleccionado. */
+type DetalleAuditivo = {
+  descripcionUso: string;
+  marca: string;
+  modelo: string;
+  nrr: string;
+  usoConstante: boolean;
+};
+const DETALLE_VACIO: DetalleAuditivo = {
+  descripcionUso: '',
+  marca: '',
+  modelo: '',
+  nrr: '',
+  usoConstante: false,
+};
+/** Etiqueta del protector para la columna "PROTECTOR AUDITIVO" del PDF. */
+const protectorLabel = (valor: string): string =>
+  CATALOGO_EPP.oidos.items.find((i) => i.valor === valor)?.label.toUpperCase() ?? 'OREJERAS';
 
 const SECCIONES_DOSIMETRO = new Set([
   'General Information',
@@ -217,6 +236,7 @@ function DosimetriaForm() {
   }, [monitoristaPrefill, usuario]);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
@@ -276,16 +296,54 @@ function DosimetriaForm() {
   const [descripcionAmbiente, setDescripcionAmbiente] = useState('');
   const [puestosLaboresConjuntas, setPuestosLaboresConjuntas] = useState('');
   const [informacionAdicional, setInformacionAdicional] = useState('');
-  // EPP auditiva (catálogo "Protección para oídos", selección única por dropdown).
-  const [oidosSeleccion, setOidosSeleccion] = useState('');
-  const [protDescripcionUso, setProtDescripcionUso] = useState('');
-  const [protMarca, setProtMarca] = useState('');
-  const [protModelo, setProtModelo] = useState('');
-  const [protNrr, setProtNrr] = useState('');
-  const [protUsoConstante, setProtUsoConstante] = useState(false);
-  const esOrejera =
-    oidosSeleccion === 'orejera_adaptador_casco' || oidosSeleccion === 'orejera_vincha_peltor';
-  const esTapon = oidosSeleccion === 'tapones_auditivo_cordon';
+  // EPP auditiva (catálogo "Protección para oídos", multi-selección + "Otros").
+  // Cada protector marcado abre su propio contenedor de marca/modelo/NRR/uso constante.
+  const [oidosSel, setOidosSel] = useState<string[]>([]);
+  const [oidosOtrosOn, setOidosOtrosOn] = useState(false);
+  const [oidosOtrosTexto, setOidosOtrosTexto] = useState('');
+  const [detallesAuditivos, setDetallesAuditivos] = useState<Record<string, DetalleAuditivo>>({});
+
+  const toggleOido = (valor: string, marcado: boolean) => {
+    setOidosSel((prev) => (marcado ? [...prev, valor] : prev.filter((v) => v !== valor)));
+  };
+  const setDetalle = (keyId: string, campo: keyof DetalleAuditivo, val: string | boolean) => {
+    setDetallesAuditivos((prev) => ({
+      ...prev,
+      [keyId]: { ...(prev[keyId] ?? DETALLE_VACIO), [campo]: val },
+    }));
+  };
+  const inputDetalleCls =
+    'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  const renderDetalleAuditivo = (keyId: string) => {
+    const det = detallesAuditivos[keyId] ?? DETALLE_VACIO;
+    return (
+      <div className="pl-3 border-l-2 border-[#185FA5]/30 space-y-3 pt-2 mt-2">
+        <div>
+          <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
+          <input value={det.descripcionUso} onChange={(e) => setDetalle(keyId, 'descripcionUso', e.target.value)}
+            placeholder="Ej. Cambio cada 6 meses" className={inputDetalleCls} />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
+            <input value={det.marca} onChange={(e) => setDetalle(keyId, 'marca', e.target.value)} className={inputDetalleCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
+            <input value={det.modelo} onChange={(e) => setDetalle(keyId, 'modelo', e.target.value)} className={inputDetalleCls} />
+          </div>
+          <div>
+            <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
+            <input type="number" step="0.1" value={det.nrr} onChange={(e) => setDetalle(keyId, 'nrr', e.target.value)} className={inputDetalleCls} />
+          </div>
+          <label className="flex items-center gap-2 text-[12px] self-end pb-2">
+            <input type="checkbox" checked={det.usoConstante} onChange={(e) => setDetalle(keyId, 'usoConstante', e.target.checked)} />
+            Uso constante
+          </label>
+        </div>
+      </div>
+    );
+  };
 
   const limpiarTrabajador = useCallback(() => {
     setPersonalId('');
@@ -464,16 +522,47 @@ function DosimetriaForm() {
       setTareasRows(base);
     }
 
-    const epp = obj(d.epp);
-    const sel = obj(epp.seleccion);
-    if (str(sel.oidos)) setOidosSeleccion(str(sel.oidos));
     const pa = obj(d.proteccionAuditiva);
-    const prot = Object.keys(obj(pa.orejeras)).length ? obj(pa.orejeras) : obj(pa.tapones);
-    setProtDescripcionUso(str(prot.descripcionUso));
-    setProtMarca(str(prot.marca));
-    setProtModelo(str(prot.modelo));
-    setProtNrr(num(prot.nrr));
-    setProtUsoConstante(prot.usoConstante === true);
+    const detalleDe = (o: Record<string, unknown>): DetalleAuditivo => ({
+      descripcionUso: str(o.descripcionUso),
+      marca: str(o.marca),
+      modelo: str(o.modelo),
+      nrr: num(o.nrr),
+      usoConstante: o.usoConstante === true,
+    });
+    if (Array.isArray(pa.items)) {
+      // Formato nuevo: una entrada por protector, cada una con su propio detalle.
+      const sel: string[] = [];
+      const detalles: Record<string, DetalleAuditivo> = {};
+      let otrosOn = false;
+      let otrosTxt = '';
+      (pa.items as Array<Record<string, unknown>>).forEach((it) => {
+        const tipo = str(it.tipo);
+        if (tipo === 'otros') {
+          otrosOn = true;
+          otrosTxt = str(it.otrosDetalle);
+          detalles.otros = detalleDe(it);
+          return;
+        }
+        const cat =
+          str(it.catalogo) || (tipo === 'tapon' ? 'tapones_auditivo_cordon' : 'orejera_vincha_peltor');
+        sel.push(cat);
+        detalles[cat] = detalleDe(it);
+      });
+      setOidosSel(sel);
+      setOidosOtrosOn(otrosOn);
+      setOidosOtrosTexto(otrosTxt);
+      setDetallesAuditivos(detalles);
+    } else {
+      // Formato heredado: selección única en `epp.seleccion.oidos` + detalle compartido.
+      const oidosLegacy = itemsDeGrupo(obj(obj(d.epp).seleccion).oidos);
+      const prot = Object.keys(obj(pa.orejeras)).length ? obj(pa.orejeras) : obj(pa.tapones);
+      const det = detalleDe(prot);
+      const detalles: Record<string, DetalleAuditivo> = {};
+      oidosLegacy.forEach((v) => { detalles[v] = det; });
+      setOidosSel(oidosLegacy);
+      setDetallesAuditivos(detalles);
+    }
   });
 
   const limpiarEquipos = useCallback(() => {
@@ -530,6 +619,38 @@ function DosimetriaForm() {
     reader.readAsText(file);
   };
 
+  // Arma una fila de protección auditiva por cada protector marcado (+ "Otros"),
+  // cada una con su propio detalle marca/modelo/NRR/uso constante.
+  const buildAuditivaItems = () => {
+    const items: Array<Record<string, unknown>> = [];
+    const filaDe = (keyId: string, extra: Record<string, unknown>) => {
+      const det = detallesAuditivos[keyId] ?? DETALLE_VACIO;
+      return {
+        ...extra,
+        descripcionUso: det.descripcionUso || undefined,
+        marca: det.marca || undefined,
+        modelo: det.modelo || undefined,
+        nrr: det.nrr ? Number(det.nrr) : undefined,
+        usoConstante: det.usoConstante,
+      };
+    };
+    for (const v of oidosSel) {
+      items.push(
+        filaDe(v, {
+          tipo: v === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera',
+          protector: protectorLabel(v),
+          catalogo: v,
+        }),
+      );
+    }
+    if (oidosOtrosOn) {
+      items.push(
+        filaDe('otros', { tipo: 'otros', protector: 'OTROS', otrosDetalle: oidosOtrosTexto || undefined }),
+      );
+    }
+    return items;
+  };
+
   const buildPayload = (accion: 'borrador' | 'generar') => ({
     accion,
     fichaId: fichaIdRef.current,
@@ -571,31 +692,20 @@ function DosimetriaForm() {
       descripcionAmbiente: descripcionAmbiente || undefined,
       puestosLaboresConjuntas: puestosLaboresConjuntas || undefined,
       informacionAdicional: informacionAdicional || undefined,
-      // EPP dinámico (catálogo "Protección para oídos", selección única). `labels` permite
-      // que el PDF muestre el nombre del producto sin depender del catálogo del frontend.
+      // EPP dinámico (catálogo "Protección para oídos", multi-selección + "Otros").
       epp: {
-        seleccion: { oidos: oidosSeleccion || undefined },
-        labels: resolverLabelsEpp({ oidos: oidosSeleccion || undefined }),
+        seleccion: { oidos: oidosSel },
+        otros: { oidos: oidosOtrosOn ? oidosOtrosTexto || undefined : undefined },
+        labels: resolverLabelsEpp(
+          { oidos: oidosSel },
+          { oidos: oidosOtrosOn ? oidosOtrosTexto : '' },
+        ),
       },
+      // Una fila por protector marcado, cada una con su propio detalle. `items` es
+      // el formato nuevo; el PDF lo usa directamente para dibujar N filas.
       proteccionAuditiva: {
-        orejeras: esOrejera
-          ? {
-              descripcionUso: protDescripcionUso || undefined,
-              marca: protMarca || undefined,
-              modelo: protModelo || undefined,
-              nrr: protNrr ? Number(protNrr) : undefined,
-              usoConstante: protUsoConstante,
-            }
-          : undefined,
-        tapones: esTapon
-          ? {
-              descripcionUso: protDescripcionUso || undefined,
-              marca: protMarca || undefined,
-              modelo: protModelo || undefined,
-              nrr: protNrr ? Number(protNrr) : undefined,
-              usoConstante: protUsoConstante,
-            }
-          : undefined,
+        cuenta: oidosSel.length > 0 || oidosOtrosOn,
+        items: buildAuditivaItems(),
       },
       monitorista: monitoristaNombre,
       serieDosimetro,
@@ -696,12 +806,14 @@ function DosimetriaForm() {
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       const fotos = await Promise.all(
@@ -711,7 +823,7 @@ function DosimetriaForm() {
         })),
       );
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/dosimetria', fotos);
       return;
     }
@@ -740,7 +852,7 @@ function DosimetriaForm() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 
@@ -1111,54 +1223,43 @@ function DosimetriaForm() {
         </h2>
 
         <div>
-          <label className="text-[10.5px] text-gray-500 block mb-1">
-            {CATALOGO_EPP.oidos.titulo}
+          <label className="text-[10.5px] text-gray-500 block mb-2">
+            {CATALOGO_EPP.oidos.titulo} — marque los que correspondan
           </label>
-          <select
-            value={oidosSeleccion}
-            onChange={(e) => setOidosSeleccion(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
-          >
-            <option value="">Seleccione...</option>
-            {CATALOGO_EPP.oidos.items.map((item) => (
-              <option key={item.valor} value={item.valor}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div className="space-y-3">
+            {CATALOGO_EPP.oidos.items.map((item) => {
+              const marcado = oidosSel.includes(item.valor);
+              return (
+                <div key={item.valor} className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] p-3">
+                  <label className="flex items-center gap-2 text-[12px] text-gray-800 dark:text-gray-100 font-medium">
+                    <input type="checkbox" checked={marcado}
+                      onChange={(e) => toggleOido(item.valor, e.target.checked)} />
+                    {item.label}
+                  </label>
+                  {marcado && renderDetalleAuditivo(item.valor)}
+                </div>
+              );
+            })}
 
-        {oidosSeleccion && (
-          <div className="pl-1 border-l-2 border-[#185FA5]/30 space-y-3 pt-1">
-            <div>
-              <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
-              <input value={protDescripcionUso} onChange={(e) => setProtDescripcionUso(e.target.value)}
-                placeholder="Ej. Anual"
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Marca</label>
-                <input value={protMarca} onChange={(e) => setProtMarca(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">Modelo</label>
-                <input value={protModelo} onChange={(e) => setProtModelo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label className="text-[10.5px] text-gray-500 block mb-1">NRR (dB)</label>
-                <input type="number" step="0.1" value={protNrr} onChange={(e) => setProtNrr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
-              </div>
-              <label className="flex items-center gap-2 text-[12px] self-end pb-2">
-                <input type="checkbox" checked={protUsoConstante} onChange={(e) => setProtUsoConstante(e.target.checked)} />
-                Uso constante
+            <div className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] p-3">
+              <label className="flex items-center gap-2 text-[12px] text-gray-800 dark:text-gray-100 font-medium">
+                <input type="checkbox" checked={oidosOtrosOn}
+                  onChange={(e) => setOidosOtrosOn(e.target.checked)} />
+                Otros
               </label>
+              {oidosOtrosOn && (
+                <div className="space-y-3 mt-2">
+                  <div>
+                    <label className="text-[10.5px] text-gray-500 block mb-1">Especifique el protector</label>
+                    <input value={oidosOtrosTexto} onChange={(e) => setOidosOtrosTexto(e.target.value)}
+                      placeholder="Ej. Tapón moldeable" className={inputDetalleCls} />
+                  </div>
+                  {renderDetalleAuditivo('otros')}
+                </div>
+              )}
             </div>
           </div>
-        )}
+        </div>
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">

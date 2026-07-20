@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authService } from '../services/auth.service';
-import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista } from '../monitorista-access';
+import { ROL_MONITORISTA, esRutaPermitidaParaMonitorista, esRutaDeProgramaPermitida } from '../monitorista-access';
 
 /**
  * Protege cualquier subárbol del lado del cliente.
@@ -25,6 +25,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname  = usePathname();
   const verified  = useRef(false);
   const [rolNombre, setRolNombre] = useState<string | null>(null);
+  const [programaCodigo, setProgramaCodigo] = useState<string | null>(null);
 
   // Verificamos la sesión UNA vez con /auth/me al montar.
   useEffect(() => {
@@ -41,6 +42,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         return;
       }
       setRolNombre(session.usuario?.rol?.nombre ?? null);
+      setProgramaCodigo(session.usuario?.programa?.codigo ?? null);
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,8 +50,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   // Re-evaluamos en cada cambio de ruta (incluida navegación client-side),
   // usando el rol ya conocido — no requiere golpear de nuevo el backend.
+  // Los usuarios de un programa con dashboard propio (p. ej. Cerro Verde)
+  // pueden navegar ese dashboard aunque su rol sea monitorista.
   const denied =
-    rolNombre === ROL_MONITORISTA && !!pathname && !esRutaPermitidaParaMonitorista(pathname);
+    rolNombre === ROL_MONITORISTA &&
+    !!pathname &&
+    !esRutaPermitidaParaMonitorista(pathname) &&
+    !esRutaDeProgramaPermitida(programaCodigo ?? undefined, pathname);
 
   if (denied) {
     return (

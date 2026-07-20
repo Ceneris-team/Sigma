@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -191,6 +191,7 @@ export function EstresTermicoCalorCampoForm() {
   const [codigoCadena, setCodigoCadena] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -480,16 +481,18 @@ export function EstresTermicoCalorCampoForm() {
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!area.trim() && !zonaLabora.trim()) {
         setError('Indique el área o la zona de labor antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(
         {
           ...buildPayload(accion),
@@ -514,7 +517,7 @@ export function EstresTermicoCalorCampoForm() {
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

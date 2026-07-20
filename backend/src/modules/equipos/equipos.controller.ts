@@ -120,11 +120,13 @@ export class EquiposController {
   }
 
   // GET /equipos/exportar
+  // Respeta los filtros activos del dashboard (tipo, estado, ubicación, búsqueda).
   @Get('exportar')
   @Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-  @Header('Content-Disposition', 'attachment; filename="equipos.xlsx"')
-  async exportar(@Request() req: { user?: { sub?: string } }, @Response() res: ExpressResponse) {
-    const buffer = await this.equiposService.exportarEquipos();
+  async exportar(@Query() query: EquipoQueryDto, @Response() res: ExpressResponse) {
+    const buffer = await this.equiposService.exportarEquipos(query);
+    const fecha = new Date().toISOString().split('T')[0];
+    res.setHeader('Content-Disposition', `attachment; filename="equipos_calibracion_${fecha}.xlsx"`);
     res.send(buffer);
   }
 

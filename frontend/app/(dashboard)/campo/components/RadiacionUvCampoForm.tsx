@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -12,8 +12,6 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
-import { EppDinamico, eppInicial } from './EppDinamico';
-import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
 import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
@@ -70,6 +68,7 @@ export function RadiacionUvCampoForm() {
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -107,12 +106,9 @@ export function RadiacionUvCampoForm() {
   const [zonaDescanso, setZonaDescanso] = useState('');
   const [zonaIngesta, setZonaIngesta] = useState('');
 
+  // Medidas de protección (formato oficial de campo): filtro solar + prendas.
   const [filtroSolar, setFiltroSolar] = useState('');
   const [prendas, setPrendas] = useState('');
-  // EPP dinámico (catálogo: cabeza + ojos y cara + cuerpo + otros para Radiación UV).
-  const [epp, setEpp] = useState<EppFichaValor | null>(() =>
-    eppInicial('Radiación UV', 'trabajador'),
-  );
 
   const monitoristaNombre = useMemo(() => {
     if (usuario) return `${usuario.nombres} ${usuario.apellidos}`.trim();
@@ -280,10 +276,6 @@ export function RadiacionUvCampoForm() {
     const mp = obj(d.medidasProteccion);
     setFiltroSolar(str(mp.filtroSolar));
     setPrendas(str(mp.prendas));
-    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
-    if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
-    }
   });
 
   const seleccionarTrabajador = useCallback((trabajador: DniTrabajadorResult) => {
@@ -332,13 +324,9 @@ export function RadiacionUvCampoForm() {
       horaEvaluacion: horaEvaluacion || undefined,
       descripcionAmbiente: { ubicacion, superficie, nubosidad },
       exposicion: { tareas, partesExpuestas, zonaDescanso, zonaIngesta },
-      // Compatibilidad hacia atrás: el PDF actual lee `medidasProteccion.filtroSolar/prendas`.
-      medidasProteccion: {
-        filtroSolar: labelItemEpp('otros', epp?.seleccion.otros) || filtroSolar,
-        prendas: labelItemEpp('cuerpo', epp?.seleccion.cuerpo) || prendas,
-      },
-      // EPP dinámico (catálogo, selección única por grupo).
-      epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+      // El PDF de campo lee `medidasProteccion.filtroSolar/prendas` (bloque
+      // "MEDIDAS DE PROTECCIÓN" del formato oficial).
+      medidasProteccion: { filtroSolar, prendas },
       monitorista: monitoristaNombre || undefined,
     },
   });
@@ -357,16 +345,18 @@ export function RadiacionUvCampoForm() {
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/radiacion-uv');
       return;
     }
@@ -384,7 +374,7 @@ export function RadiacionUvCampoForm() {
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 
@@ -579,12 +569,29 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <EppDinamico
-        agenteNombre="Radiación UV"
-        vinculacionEfectiva="trabajador"
-        valor={epp}
-        onChange={setEpp}
-      />
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+          Descripción del equipo de protección
+        </h2>
+        <label className="block text-[10px] text-gray-500">
+          Filtro solar (marca / SPF / aplicación)
+          <input
+            value={filtroSolar}
+            onChange={(e) => setFiltroSolar(e.target.value)}
+            placeholder="Ej. SunWork FPS 50+ / 2 veces por jornada"
+            className={`${inputCls} mt-1`}
+          />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Prendas
+          <textarea
+            value={prendas}
+            onChange={(e) => setPrendas(e.target.value)}
+            placeholder="Ej. Polo manga larga, pantalón, traje de cuero, careta para soldar y mascarilla de media cara."
+            className={`${textareaCls} mt-1`}
+          />
+        </label>
+      </section>
 
       {modalOffline}
 

@@ -24,6 +24,19 @@ const RUTAS_EXCLUIDAS_MONITORISTA: ReglaRuta[] = [
 export const RUTA_INICIO_MONITORISTA = '/campo';
 export const RUTA_INICIO_OWNER = '/seleccionar-espacio';
 
+// Programas con dashboard propio: los usuarios de ese programa entran ahí
+// tras el login, sea cual sea su rol. San Martín usa el dashboard general.
+export const PROGRAMA_CODIGO_CERRO_VERDE = 'CV';
+export const RUTA_INICIO_POR_PROGRAMA: Record<string, string> = {
+  [PROGRAMA_CODIGO_CERRO_VERDE]: '/inicioCV',
+};
+
+/** Un usuario del programa CV puede navegar su propio dashboard aunque su rol sea monitorista. */
+export function esRutaDeProgramaPermitida(programaCodigo: string | undefined, pathname: string): boolean {
+  const inicio = programaCodigo ? RUTA_INICIO_POR_PROGRAMA[programaCodigo] : undefined;
+  return !!inicio && (pathname === inicio || pathname.startsWith(`${inicio}/`));
+}
+
 function coincide(regla: ReglaRuta, pathname: string): boolean {
   return regla.tipo === 'exacta'
     ? pathname === regla.ruta

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconLoader2 } from '@tabler/icons-react';
@@ -134,6 +134,7 @@ export function UsoPantallasCampoForm() {
   const [codigoCadena, setCodigoCadena] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -258,10 +259,12 @@ export function UsoPantallasCampoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
     if (!agenteId) { setError('Agente no resuelto. Recargue la página.'); return; }
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true); setError(''); setGuardadoOffline(false);
     try {
       if (!apiOnline) {
-        setGuardadoOffline(true); setGuardando(false);
+        setGuardadoOffline(true); setGuardando(false); guardandoRef.current = false;
         iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/uso-pantallas');
         return;
       }
@@ -273,7 +276,7 @@ export function UsoPantallasCampoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else router.push('/campo/borradores');
     } catch (e) { setError(getErrorMessage(e, 'Error al guardar.')); }
-    finally { setGuardando(false); }
+    finally { setGuardando(false); guardandoRef.current = false; }
   };
 
   if (loading) return <div className="p-8 text-center text-gray-400">Cargando ficha de uso de pantallas...</div>;

@@ -135,6 +135,7 @@ export class EquiposService {
       tipoEquipoId,
       busqueda,
       ubicacion,
+      certificado,
       page  = 1,
       limit = 20,
     } = query;
@@ -163,6 +164,11 @@ export class EquiposService {
     }
     if (ubicacion) {
       condiciones.push(eq(equipos.ubicacion, ubicacion));
+    }
+    if (certificado === 'con') {
+      condiciones.push(ne(equipos.estadoCalibracion, 'sin_certificado'));
+    } else if (certificado === 'sin') {
+      condiciones.push(eq(equipos.estadoCalibracion, 'sin_certificado'));
     }
 
     const whereClause = and(...condiciones);
@@ -1195,53 +1201,100 @@ export class EquiposService {
 
   // ─── Exportar equipos a Excel ─────────────────────────────────────────────
 
-  async exportarEquipos(): Promise<Buffer> {
+  /**
+   * Exporta el listado de equipos a Excel con su estado de calibración.
+   * Respeta los mismos filtros del dashboard (tipo, estado, ubicación, búsqueda)
+   * para que el archivo contenga únicamente los equipos visibles.
+   */
+  async exportarEquipos(filtros: EquipoQueryDto = {}): Promise<Buffer> {
+    const { estadoCalibracion, estadoOperatividad, tipoEquipoId, busqueda, ubicacion, certificado } = filtros;
+
+    const condiciones = [eq(equipos.activo, true)];
+    if (estadoCalibracion) {
+      condiciones.push(eq(equipos.estadoCalibracion, estadoCalibracion));
+    }
+    if (estadoOperatividad) {
+      condiciones.push(eq(equipos.estadoOperatividad, estadoOperatividad));
+    }
+    if (tipoEquipoId) {
+      condiciones.push(eq(equipos.tipoEquipoId, tipoEquipoId));
+    }
+    if (busqueda) {
+      const termino = `%${busqueda}%`;
+      condiciones.push(
+        sql`(
+          ${equipos.numeroSerie} ILIKE ${termino}
+          OR ${equipos.nombreModelo} ILIKE ${termino}
+          OR ${equipos.marca} ILIKE ${termino}
+          OR ${equipos.ubicacion}::text ILIKE ${termino}
+        )`,
+      );
+    }
+    if (ubicacion) {
+      condiciones.push(eq(equipos.ubicacion, ubicacion));
+    }
+    if (certificado === 'con') {
+      condiciones.push(ne(equipos.estadoCalibracion, 'sin_certificado'));
+    } else if (certificado === 'sin') {
+      condiciones.push(eq(equipos.estadoCalibracion, 'sin_certificado'));
+    }
+
     const rows = await this.db
       .select({
         numeroSerie: equipos.numeroSerie,
         nombreModelo: equipos.nombreModelo,
         marca: equipos.marca,
         estadoCalibracion: equipos.estadoCalibracion,
-        estadoOperatividad: equipos.estadoOperatividad,
-        ubicacion: equipos.ubicacion,
+        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
         tipoNombre: tiposEquipo.nombre,
+        ultimaCalibracion: certificadosCalibracion.fechaEmision,
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(eq(equipos.activo, true))
+      .leftJoin(
+        certificadosCalibracion,
+        and(
+          eq(certificadosCalibracion.equipoId, equipos.id),
+          eq(certificadosCalibracion.vigente, true),
+        ),
+      )
+      .where(and(...condiciones))
       .orderBy(tiposEquipo.nombre, equipos.numeroSerie);
+
+    const ESTADO_CALIBRACION_LABEL: Record<string, string> = {
+      vigente: 'Vigente',
+      por_vencer: 'Por vencer',
+      vencida: 'Vencido',
+      sin_certificado: 'Sin certificado',
+    };
+
+    const fmtFecha = (f: string | null): string => {
+      if (!f) return '—';
+      const [y, m, d] = f.split('-');
+      return d && m && y ? `${d}/${m}/${y}` : f;
+    };
 
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Equipos');
 
     worksheet.columns = [
-      { header: '#', key: 'nro', width: 6 },
-      { header: 'Codigo', key: 'codigo', width: 16 },
-      { header: 'Detalle', key: 'detalle', width: 55 },
-      { header: 'Marca', key: 'marca', width: 20 },
-      { header: 'Modelo', key: 'modelo', width: 25 },
+      { header: 'Nombre del equipo', key: 'nombre', width: 32 },
+      { header: 'Tipo', key: 'tipo', width: 25 },
       { header: 'Numero de serie', key: 'numeroSerie', width: 20 },
-      { header: 'Tipo de equipo', key: 'tipo', width: 25 },
-      { header: 'Estado calibracion', key: 'estadoCalibracion', width: 20 },
-      { header: 'Estado operatividad', key: 'estadoOperatividad', width: 22 },
-      { header: 'Ubicacion', key: 'ubicacion', width: 14 },
+      { header: 'Ultima calibracion', key: 'ultimaCalibracion', width: 18 },
+      { header: 'Proxima calibracion', key: 'proximaCalibracion', width: 18 },
+      { header: 'Estado', key: 'estado', width: 16 },
     ];
 
-    rows.forEach((r, idx) => {
-      const detalle = [r.tipoNombre, r.marca, r.nombreModelo, r.numeroSerie]
-        .filter(Boolean)
-        .join(' - ');
+    rows.forEach((r) => {
+      const nombre = [r.marca, r.nombreModelo].filter(Boolean).join(' ') || r.tipoNombre;
       worksheet.addRow({
-        nro: idx + 1,
-        codigo: '',
-        detalle,
-        marca: r.marca ?? '',
-        modelo: r.nombreModelo ?? '',
-        numeroSerie: r.numeroSerie,
+        nombre,
         tipo: r.tipoNombre,
-        estadoCalibracion: r.estadoCalibracion,
-        estadoOperatividad: r.estadoOperatividad,
-        ubicacion: r.ubicacion,
+        numeroSerie: r.numeroSerie,
+        ultimaCalibracion: fmtFecha(r.ultimaCalibracion),
+        proximaCalibracion: fmtFecha(r.fechaProximaCalibracion),
+        estado: ESTADO_CALIBRACION_LABEL[r.estadoCalibracion] ?? r.estadoCalibracion,
       });
     });
 
