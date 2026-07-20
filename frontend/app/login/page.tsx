@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, rutaInicioParaRol } from '@/modules/auth/hooks/useAuth';
+import { useAuth, rutaInicioParaUsuario } from '@/modules/auth/hooks/useAuth';
 import { authService } from '@/modules/auth/services/auth.service';
 import SplashScreen from '@/components/SplashScreen';
 
@@ -28,7 +28,7 @@ export default function LoginPage() {
   useEffect(() => {
     const usuario = authService.getUsuario();
     if (usuario) {
-      router.replace(rutaInicioParaRol(usuario.rol?.nombre));
+      router.replace(rutaInicioParaUsuario(usuario));
     }
   }, [router]);
 
@@ -69,7 +69,7 @@ export default function LoginPage() {
     }
     const usuarioLogueado = await login({ email, password }, { skipRedirect: true });
     if (usuarioLogueado) {
-      setTargetRoute(rutaInicioParaRol(usuarioLogueado.rol?.nombre));
+      setTargetRoute(rutaInicioParaUsuario(usuarioLogueado));
       setShowSplash(true);
     }
   };

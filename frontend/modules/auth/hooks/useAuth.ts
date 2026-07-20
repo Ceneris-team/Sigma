@@ -5,7 +5,13 @@ import { useRouter } from 'next/navigation';
 import { authService } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
-import { ROL_MONITORISTA, RUTA_INICIO_MONITORISTA, ROL_OWNER, RUTA_INICIO_OWNER } from '../monitorista-access';
+import {
+  ROL_MONITORISTA,
+  RUTA_INICIO_MONITORISTA,
+  ROL_OWNER,
+  RUTA_INICIO_OWNER,
+  RUTA_INICIO_POR_PROGRAMA,
+} from '../monitorista-access';
 
 // Solo permitimos rutas internas en `next` para evitar open-redirect
 function safeNext(raw: string | null, defaultRoute: string): string {
@@ -28,6 +34,18 @@ export function rutaInicioParaRol(rolNombre: string | undefined): string {
   if (rol === ROL_MONITORISTA) return RUTA_INICIO_MONITORISTA;
   if (rol === ROL_OWNER) return RUTA_INICIO_OWNER;
   return '/inicio';
+}
+
+/**
+ * Ruta de inicio según el usuario completo: si pertenece a un programa con
+ * dashboard propio (p. ej. Cerro Verde → /inicioCV) entra ahí; si no, se
+ * decide por rol como siempre (San Martín → /inicio, monitorista → /campo…).
+ */
+export function rutaInicioParaUsuario(usuario: UsuarioAuth | null | undefined): string {
+  const codigoPrograma = usuario?.programa?.codigo;
+  const rutaPrograma = codigoPrograma ? RUTA_INICIO_POR_PROGRAMA[codigoPrograma] : undefined;
+  if (rutaPrograma) return rutaPrograma;
+  return rutaInicioParaRol(usuario?.rol?.nombre);
 }
 
 export function useAuth() {
@@ -69,7 +87,7 @@ export function useAuth() {
       const data = await authService.login(dto);
       const usuarioLogueado = data.usuario ?? null;
       if (!opts?.skipRedirect) {
-        const defaultRoute = rutaInicioParaRol(usuarioLogueado?.rol?.nombre);
+        const defaultRoute = rutaInicioParaUsuario(usuarioLogueado);
         const next = safeNext(readNextFromUrl(), defaultRoute);
         router.replace(next);
       }

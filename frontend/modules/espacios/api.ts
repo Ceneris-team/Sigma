@@ -73,16 +73,39 @@ function normalizarNombre(valor: string): string {
  * Lista los subproyectos (`proyectos` en backend) del espacio. "San Martín"
  * no es un cliente real: representa toda la plataforma, así que ve todos los
  * proyectos activos del sistema (mismo criterio que `obtenerResumenPorCliente`).
- * El resto de espacios se filtra por coincidencia de razón social del cliente.
+ * Los espacios con programa propio en BD (p. ej. Cerro Verde) listan por
+ * `programa_id`; el resto se filtra por razón social del cliente.
  */
-export async function fetchSubproyectosEspacio(nombreEspacio: string): Promise<SubproyectoEspacio[]> {
+export async function fetchSubproyectosEspacio(
+  espacioId: string,
+  nombreEspacio: string,
+): Promise<SubproyectoEspacio[]> {
   const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
+  const codigoPrograma = ESPACIO_A_PROGRAMA_CODIGO[espacioId];
+  const esPlataformaSanMartin = normalizarNombre(nombreCliente) === 'san martin';
+
   try {
+    if (codigoPrograma && !esPlataformaSanMartin) {
+      const res = await fetch(`${API}/proyectos/programa/${encodeURIComponent(codigoPrograma)}`);
+      if (!res.ok) return [];
+      const propios = (await res.json()) as Array<
+        Omit<SubproyectoEspacio, 'codigo' | 'clienteRazonSocial'> & {
+          codigo: string | null;
+          clienteRazonSocial: string | null;
+        }
+      >;
+      return propios.map((p) => ({
+        ...p,
+        codigo: p.codigo ?? '—',
+        clienteRazonSocial: p.clienteRazonSocial ?? nombreCliente,
+      }));
+    }
+
     const res = await fetch(`${API}/proyectos`);
     if (!res.ok) return [];
     const todos = (await res.json()) as SubproyectoEspacio[];
 
-    if (normalizarNombre(nombreCliente) === 'san martin') return todos;
+    if (esPlataformaSanMartin) return todos;
     return todos.filter((p) => normalizarNombre(p.clienteRazonSocial) === normalizarNombre(nombreCliente));
   } catch {
     return [];
@@ -94,14 +117,13 @@ function delay<T>(value: T): Promise<T> {
 }
 
 /**
- * Espacios cuyos usuarios provienen de la tabla global `usuarios` del backend.
- * Hoy solo San Martín, que representa toda la plataforma. El resto de espacios
- * (p. ej. Cerro Verde) mantiene su propia lista hasta que exista alcance de
- * usuarios por programa en el backend; así no se muestran usuarios que el
- * usuario nunca registró para ese espacio.
+ * Espacios cuyos usuarios provienen de la tabla real `usuarios` del backend,
+ * con alcance por programa (usuarios.programa_id): San Martín (SM) y Cerro
+ * Verde (CV). Devuelve el código de programa a usar con la API de usuarios,
+ * o null para espacios creados solo en el navegador (siguen en localStorage).
  */
-function usaUsuariosGlobales(espacioId: string): boolean {
-  return espacioId === 'san-martin';
+function programaUsuariosDe(espacioId: string): string | null {
+  return ESPACIO_A_PROGRAMA_CODIGO[espacioId] ?? null;
 }
 
 function readStore(): Espacio[] {
@@ -228,7 +250,8 @@ export async function actualizarEspacio(
 }
 
 export async function fetchUsuariosEspacio(id: string): Promise<UsuarioEspacio[]> {
-  if (usaUsuariosGlobales(id)) return fetchUsuariosReales();
+  const programa = programaUsuariosDe(id);
+  if (programa) return fetchUsuariosReales(programa);
   const espacio = await fetchEspacio(id);
   return espacio?.usuarios ?? [];
 }
@@ -237,7 +260,8 @@ export async function crearUsuarioEspacio(
   espacioId: string,
   input: CrearUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  if (usaUsuariosGlobales(espacioId)) return crearUsuarioReal(input);
+  const programa = programaUsuariosDe(espacioId);
+  if (programa) return crearUsuarioReal(input, programa);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -260,7 +284,7 @@ export async function cambiarRolUsuario(
   usuarioId: string,
   rol: RolUsuarioEspacio,
 ): Promise<UsuarioEspacio> {
-  if (usaUsuariosGlobales(espacioId)) return cambiarRolUsuarioReal(usuarioId, rol);
+  if (programaUsuariosDe(espacioId)) return cambiarRolUsuarioReal(usuarioId, rol);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -279,7 +303,7 @@ export async function editarUsuarioEspacio(
   usuarioId: string,
   input: EditarUsuarioEspacioInput,
 ): Promise<UsuarioEspacio> {
-  if (usaUsuariosGlobales(espacioId)) return editarUsuarioReal(usuarioId, input);
+  if (programaUsuariosDe(espacioId)) return editarUsuarioReal(usuarioId, input);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -300,7 +324,7 @@ export async function resetearContrasenaUsuario(
   usuarioId: string,
   contrasena: string,
 ): Promise<UsuarioEspacio> {
-  if (usaUsuariosGlobales(espacioId)) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
+  if (programaUsuariosDe(espacioId)) return resetearContrasenaUsuarioReal(usuarioId, contrasena);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);
@@ -311,7 +335,7 @@ export async function resetearContrasenaUsuario(
 }
 
 export async function eliminarUsuarioEspacio(espacioId: string, usuarioId: string): Promise<void> {
-  if (usaUsuariosGlobales(espacioId)) return eliminarUsuarioReal(usuarioId);
+  if (programaUsuariosDe(espacioId)) return eliminarUsuarioReal(usuarioId);
 
   const espacios = readStore();
   const idx = espacios.findIndex((e) => e.id === espacioId);

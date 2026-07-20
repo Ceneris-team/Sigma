@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import { Public } from '../auth/decorators/public.decorator';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -11,9 +11,10 @@ import { UsuariosService } from './usuarios.service';
 export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
+  /** GET /usuarios?programa=CV — sin `programa` lista todos (compatibilidad). */
   @Get()
-  listar() {
-    return this.usuariosService.listar();
+  listar(@Query('programa') programa?: string) {
+    return this.usuariosService.listar(programa);
   }
 
   @Post()

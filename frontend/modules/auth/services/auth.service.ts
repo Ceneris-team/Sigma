@@ -24,6 +24,14 @@ type MeResponse = {
 export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   if (!raw || typeof raw !== 'object') return null;
   const u = raw as Record<string, unknown>;
+
+  // Programa/espacio del usuario (SM, CV…). Ausente en respuestas antiguas.
+  let programa: UsuarioAuth['programa'] = null;
+  if (u.programa && typeof u.programa === 'object') {
+    const p = u.programa as { codigo?: string; nombre?: string };
+    if (p.codigo) programa = { codigo: String(p.codigo), nombre: String(p.nombre ?? '') };
+  }
+
   if (u.rol && typeof u.rol === 'object') {
     const rol = u.rol as { nombre?: string; etiqueta?: string };
     return {
@@ -35,6 +43,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
         nombre: String(rol.nombre ?? ''),
         etiqueta: String(rol.etiqueta ?? ''),
       },
+      programa,
     };
   }
   if (u.rolNombre) {
@@ -47,6 +56,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
         nombre: String(u.rolNombre),
         etiqueta: String(u.rolEtiqueta ?? u.rolNombre),
       },
+      programa,
     };
   }
   return null;
