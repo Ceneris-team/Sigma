@@ -65,6 +65,17 @@ export interface ProteccionAuditivaItemPdf {
   usoConstante: boolean;
 }
 
+/** Una fila de la tabla de protección auditiva (un protector con su detalle). */
+export interface ProteccionAuditivaFilaPdf {
+  /** Texto de la columna "PROTECTOR AUDITIVO" (OREJERAS / TAPONES / texto de "Otros"). */
+  protector: string;
+  descripcionUso: string;
+  marca: string;
+  modelo: string;
+  nrr: string;
+  usoConstante: boolean;
+}
+
 export interface ProteccionAuditivaPdf {
   orejeras: ProteccionAuditivaItemPdf;
   tapones: ProteccionAuditivaItemPdf;
@@ -76,6 +87,11 @@ export interface ProteccionAuditivaPdf {
   cuenta?: boolean | null;
   tipos?: string[];
   otrosDetalle?: string;
+  /**
+   * Formato nuevo (multi-selección): una fila por protector marcado, cada una con
+   * su propio detalle. Si está presente, tiene prioridad sobre orejeras/tapones/tipos.
+   */
+  items?: ProteccionAuditivaFilaPdf[];
 }
 
 export interface FlujoCalibracionPdf {
@@ -112,6 +128,11 @@ export interface ProteccionRespiratoriaPdf {
   cuentaMascarilla: boolean;
   mascarillaModelo: string;
   mascarillaFrecuencia: string;
+  mascarillaMarcaSerie?: string;
+  cuentaOtros?: boolean;
+  otrosEspecifique?: string;
+  otrosMarcaSerie?: string;
+  otrosFrecuencia?: string;
   cuentaCaretaSoldar?: boolean;
   caretaMarcaModeloSerie?: string;
 }
@@ -1156,15 +1177,13 @@ export class CadenasCustodiaPdfService {
         doc.on('data', (c) => chunks.push(c));
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
-        this._renderRadiacionUvPagina1(doc, data);
-        doc.addPage();
-        this._renderRadiacionUvPagina2(doc, data);
+        this._renderRadiacionUv(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
-    return this._trimPdfRadiacionUv(raw);
+    return this._trimPdfToMaxPages(raw, 1);
   }
 
   /** Elimina hojas en blanco extra que PDFKit puede generar por desbordamiento de texto. */
@@ -1177,22 +1196,6 @@ export class CadenasCustodiaPdfService {
       src,
       Array.from({ length: maxPages }, (_, i) => i),
     );
-    copied.forEach((p) => dst.addPage(p));
-    return Buffer.from(await dst.save());
-  }
-
-  /**
-   * Ficha UV: 2 hojas fijas (pág.1 datos + pág.2 exposición/firmas).
-   * Si PDFKit insertó hojas por desborde, conserva hoja 1 y la hoja donde inicia pág.2.
-   */
-  private async _trimPdfRadiacionUv(buffer: Buffer): Promise<Buffer> {
-    const { PDFDocument: PdfLibDocument } = await import('pdf-lib');
-    const src = await PdfLibDocument.load(buffer);
-    const total = src.getPageCount();
-    if (total <= 2) return buffer;
-    const page2Index = Math.min(2, total - 1);
-    const dst = await PdfLibDocument.create();
-    const copied = await dst.copyPages(src, [0, page2Index]);
     copied.forEach((p) => dst.addPage(p));
     return Buffer.from(await dst.save());
   }
@@ -1422,7 +1425,6 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO', d.descripcionCondicionesAsiento, 36, 64);
     y = this._drawEquipoVibracion(doc, y, d.equipoTrabajo);
-    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(doc, y, 'ZONA DE TRÁNSITO', d.zonaTransito, 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', d.tipoSuperficie, 32, 48);
     y = this._drawRow2(
       doc,
@@ -1518,7 +1520,6 @@ export class CadenasCustodiaPdfService {
     y += 4;
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
     y = this._drawEquipoVibracion(doc, y, d.equipoVibracion);
-    y = this._drawEppCatalogo(doc, y, d.epp);
     y = this._drawRow2(
       doc,
       y,
@@ -4246,68 +4247,138 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
+  /**
+   * Protección respiratoria en formato de tabla horizontal de 4 columnas
+   * (Media cara/Full face | Filtro(s)/Cartucho(s) | Mascarilla | Otros),
+   * replicando el formato oficial de campo. Cada columna: título + casilla
+   * SI/NO + campos de detalle rellenados.
+   */
   private _drawProteccionRespiratoria(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
-    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
     const tieneTexto = (v?: string) => !!v && v.trim().length > 0 && v.trim() !== '—';
+    const val = (v?: string) => (tieneTexto(v) ? v!.trim() : '—');
 
-    y = this._drawRow1(
-      doc,
-      y,
-      'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE',
-      checkSiNo(p.cuentaRespirador),
-      22,
-      24,
-    );
-    if (p.cuentaRespirador && (tieneTexto(p.marcaModeloSerie) || tieneTexto(p.frecuenciaCambio))) {
-      y = this._drawRow2(
-        doc,
-        y,
-        'MARCA/MODELO / N° SERIE',
-        tieneTexto(p.marcaModeloSerie) ? p.marcaModeloSerie : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.frecuenciaCambio) ? p.frecuenciaCambio : '—',
-        24,
-        28,
-      );
-    }
-    y = this._drawRow1(
-      doc,
-      y,
-      'FILTRO(S) O CARTUCHO(S)',
-      checkSiNo(p.cuentaFiltro),
-      22,
-      24,
-    );
-    if (
-      p.cuentaFiltro &&
-      (tieneTexto(p.filtroTipo) || tieneTexto(p.filtroCodigo) || tieneTexto(p.filtroFrecuencia))
-    ) {
-      y = this._drawRow3(
-        doc,
-        y,
-        'TIPO',
-        tieneTexto(p.filtroTipo) ? p.filtroTipo : '—',
-        'CÓDIGO',
-        tieneTexto(p.filtroCodigo) ? p.filtroCodigo : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.filtroFrecuencia) ? p.filtroFrecuencia : '—',
-        30,
-      );
-    }
-    y = this._drawRow1(doc, y, 'CUENTA Y USA MASCARILLA', checkSiNo(p.cuentaMascarilla), 22, 24);
-    if (p.cuentaMascarilla && (tieneTexto(p.mascarillaModelo) || tieneTexto(p.mascarillaFrecuencia))) {
-      y = this._drawRow2(
-        doc,
-        y,
-        'MODELO',
-        tieneTexto(p.mascarillaModelo) ? p.mascarillaModelo : '—',
-        'FRECUENCIA DE CAMBIO',
-        tieneTexto(p.mascarillaFrecuencia) ? p.mascarillaFrecuencia : '—',
-        24,
-        28,
-      );
-    }
-    return y;
+    type RespCol = {
+      titulo: string;
+      si: boolean;
+      celdas: Array<{ label: string; value: string }>;
+    };
+    const cols: RespCol[] = [
+      {
+        titulo: 'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE',
+        si: p.cuentaRespirador,
+        celdas: [
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.marcaModeloSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.frecuenciaCambio) },
+        ],
+      },
+      {
+        titulo: 'FILTRO(S) O CARTUCHO(S)',
+        si: p.cuentaFiltro,
+        celdas: [
+          { label: 'TIPO', value: val(p.filtroTipo) },
+          { label: 'CÓDIGO', value: val(p.filtroCodigo) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.filtroFrecuencia) },
+        ],
+      },
+      {
+        titulo: 'CUENTA Y USA MASCARILLA',
+        si: p.cuentaMascarilla,
+        celdas: [
+          { label: 'MODELO', value: val(p.mascarillaModelo) },
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.mascarillaMarcaSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.mascarillaFrecuencia) },
+        ],
+      },
+      {
+        titulo: 'OTROS',
+        si: Boolean(p.cuentaOtros),
+        celdas: [
+          { label: 'ESPECIFIQUE', value: val(p.otrosEspecifique) },
+          { label: 'MARCA/MODELO / N° SERIE', value: val(p.otrosMarcaSerie) },
+          { label: 'FRECUENCIA DE CAMBIO', value: val(p.otrosFrecuencia) },
+        ],
+      },
+    ];
+
+    y = this._drawBanner2(doc, y, '', 'DESCRIPCIÓN DE PROTECCIÓN RESPIRATORIA');
+
+    // Alto de cada celda de detalle según el nº de renglones de su valor (los
+    // ítems media cara/full face y cartucho/filtro pueden traer 2 líneas).
+    const lineas = (v: string) => Math.max(1, v.split('\n').length);
+    const colW = USABLE_W / 4;
+    const headerH = 30;
+    const siNoH = 15;
+    const filaBaseH = 24;
+    const lineaH = 11;
+    const alturaCol = (c: (typeof cols)[number]) =>
+      c.celdas.reduce((acc, celda) => acc + filaBaseH + (lineas(celda.value) - 1) * lineaH, 0);
+    const detalleAreaH = Math.max(...cols.map(alturaCol));
+    const tablaH = headerH + siNoH + detalleAreaH;
+
+    cols.forEach((col, i) => {
+      const x = PAGE.margin + i * colW;
+      // Marco exterior de la columna.
+      doc.strokeColor(COLORS.border).rect(x, y, colW, tablaH).stroke();
+
+      // Encabezado (título de la categoría).
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, headerH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, colW, headerH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(col.titulo, x + 3, y + 4, {
+        width: colW - 6,
+        height: headerH - 6,
+        align: 'center',
+        ellipsis: true,
+      });
+
+      // Casilla SI / NO.
+      const siY = y + headerH;
+      doc.strokeColor(COLORS.border).rect(x, siY, colW, siNoH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7.5);
+      doc.text(col.si ? '[X] SI      [  ] NO' : '[  ] SI      [X] NO', x + 3, siY + 4, {
+        width: colW - 6,
+        align: 'center',
+        lineBreak: false,
+      });
+
+      // Celdas de detalle: cada una a la altura de su contenido; la última se
+      // estira para que todas las columnas terminen a la misma altura.
+      const bottom = siY + siNoH + detalleAreaH;
+      let cy = siY + siNoH;
+      col.celdas.forEach((celda, idx) => {
+        const natural = filaBaseH + (lineas(celda.value) - 1) * lineaH;
+        const esUltima = idx === col.celdas.length - 1;
+        const celdaH = esUltima ? bottom - cy : natural;
+        this._respDetalleCelda(doc, x, cy, colW, celdaH, celda.label, celda.value);
+        cy += celdaH;
+      });
+    });
+
+    return y + tablaH;
+  }
+
+  /** Celda "label (franja gris) + valor" para la tabla de protección respiratoria. */
+  private _respDetalleCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+  ): void {
+    const labelH = 11;
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text(label, x + 3, y + 2.5, { width: w - 6, height: labelH - 3, ellipsis: true, lineBreak: false });
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', x + 3, y + labelH + 1.5, {
+      width: w - 6,
+      height: Math.max(9, h - labelH - 3),
+      lineGap: 1,
+      ellipsis: true,
+    });
   }
 
   private _drawFirmasTres(
@@ -4763,12 +4834,12 @@ export class CadenasCustodiaPdfService {
       'USO\nCONSTANTE',
     ];
     const widths = [
-      USABLE_W * 0.32,
+      USABLE_W * 0.27,
+      USABLE_W * 0.21,
+      USABLE_W * 0.12,
       USABLE_W * 0.14,
-      USABLE_W * 0.14,
-      USABLE_W * 0.16,
       USABLE_W * 0.1,
-      USABLE_W * 0.14,
+      USABLE_W * 0.16,
     ];
     const headerH = 20;
     let x = PAGE.margin;
@@ -4817,7 +4888,19 @@ export class CadenasCustodiaPdfService {
     };
 
     let filas: { textos: [string, string, string, string, string]; usoConstante: boolean }[];
-    if (p.tipos === undefined) {
+    if (p.items && p.items.length > 0) {
+      // Formato nuevo (multi-selección): una fila por protector, con su propio detalle.
+      filas = p.items.map((it) => ({
+        textos: [
+          it.descripcionUso || '—',
+          it.protector || '—',
+          it.marca || '—',
+          it.modelo || '—',
+          it.nrr || '—',
+        ] as [string, string, string, string, string],
+        usoConstante: it.usoConstante,
+      }));
+    } else if (p.tipos === undefined) {
       // Ficha heredada (sin EPP dinámico): comportamiento original, ambas filas.
       filas = [orejerasFila, taponesFila];
     } else {
@@ -4836,14 +4919,33 @@ export class CadenasCustodiaPdfService {
       }
     }
 
-    for (const fila of filas) {
+    // Si se marcó "no cuenta" o no hay protectores, muestra la fila informativa.
+    if (filas.length === 0 && p.items) {
       const rowH = 18;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.text).font('Helvetica-Oblique').fontSize(7);
+      doc.text('NO CUENTA CON PROTECCIÓN AUDITIVA', PAGE.margin + 2, y + 5, {
+        width: USABLE_W - 4,
+        align: 'center',
+      });
+      doc.font('Helvetica');
+      return y + rowH;
+    }
+
+    for (const fila of filas) {
+      doc.font('Helvetica').fontSize(7);
+      const textH = fila.textos.reduce(
+        (max, v, i) => Math.max(max, doc.heightOfString(v, { width: widths[i] - 4, align: 'center' })),
+        0,
+      );
+      const rowH = Math.max(18, textH + 10);
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       fila.textos.forEach((v, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v, x + 2, y + 5, { width: widths[i] - 4, align: 'center' });
+        const cellH = doc.heightOfString(v, { width: widths[i] - 4, align: 'center' });
+        doc.text(v, x + 2, y + (rowH - cellH) / 2, { width: widths[i] - 4, align: 'center' });
         x += widths[i];
       });
       // Columna USO CONSTANTE: se dibuja como check (✓) o equis (✗) vectorial
@@ -7033,7 +7135,14 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _renderRadiacionUvPagina1(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+  /**
+   * Ficha UV en UNA sola hoja (replica el formato oficial de campo): datos del
+   * colaborador, equipo, mediciones UVA, ambiente, exposición y medidas de
+   * protección fluyen de arriba abajo; las firmas quedan fijas al pie.
+   */
+  private _renderRadiacionUv(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
+    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
+    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
     y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
@@ -7058,22 +7167,13 @@ export class CadenasCustodiaPdfService {
       d.horaEvaluacion,
     );
     y += UV_SECTION_GAP;
-    this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
-    this._drawPaginaRadiacionUv(doc, 1, 2);
-  }
-
-  private _renderRadiacionUvPagina2(doc: PDFKit.PDFDocument, d: RadiacionUvFichaPdfData) {
-    const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
-    const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
-    let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
+    y = this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
     y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
     y += UV_SECTION_GAP;
-    y = this._drawEppCatalogo(doc, y, d.epp);
-    y = this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
+    this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
-    this._drawPieRadiacionUv(doc, 2, 2);
+    this._drawPieRadiacionUv(doc, 1, 1);
   }
 
   private _drawTablaUvaRadiacion(
@@ -7323,16 +7423,6 @@ export class CadenasCustodiaPdfService {
       align: 'right',
       lineBreak: false,
     });
-  }
-
-  private _drawPaginaRadiacionUv(doc: PDFKit.PDFDocument, pagina: number, total: number) {
-    doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
-    doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
-      width: USABLE_W,
-      align: 'right',
-      lineBreak: false,
-    });
-    doc.fillColor(COLORS.text);
   }
 
   /* ── USO DE PANTALLAS DE VISUALIZACIÓN — 2 páginas ──────────────────── */

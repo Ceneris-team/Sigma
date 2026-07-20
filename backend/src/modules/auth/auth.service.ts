@@ -14,6 +14,7 @@ import {
   sesiones,
   rolesPermisos,
   permisos,
+  programas,
 } from '../../db/schema';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
@@ -38,9 +39,12 @@ export class AuthService {
         rolId:            roles.id,
         rolNombre:        roles.nombre,
         rolEtiqueta:      roles.etiqueta,
+        programaCodigo:   programas.codigo,
+        programaNombre:   programas.nombre,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .leftJoin(programas, eq(usuarios.programaId, programas.id))
       .where(eq(usuarios.email, dto.email.toLowerCase().trim()))
       .limit(1);
 
@@ -117,6 +121,9 @@ export class AuthService {
           nombre:   usuario.rolNombre,
           etiqueta: usuario.rolEtiqueta,
         },
+        programa: usuario.programaCodigo
+          ? { codigo: usuario.programaCodigo, nombre: usuario.programaNombre ?? '' }
+          : null,
       },
     };
   }
@@ -141,9 +148,12 @@ export class AuthService {
         ultimoAcceso: usuarios.ultimoAcceso,
         rolNombre:    roles.nombre,
         rolEtiqueta:  roles.etiqueta,
+        programaCodigo: programas.codigo,
+        programaNombre: programas.nombre,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .leftJoin(programas, eq(usuarios.programaId, programas.id))
       .where(eq(usuarios.id, usuarioId))
       .limit(1);
 
@@ -160,6 +170,9 @@ export class AuthService {
         nombre: row.rolNombre,
         etiqueta: row.rolEtiqueta,
       },
+      programa: row.programaCodigo
+        ? { codigo: row.programaCodigo, nombre: row.programaNombre ?? '' }
+        : null,
     };
   }
 

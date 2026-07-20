@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, notInArray } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -47,6 +47,18 @@ const {
 } = schema;
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'informes');
+
+/**
+ * Estados de ficha que NO deben aparecer en Informes: `borrador` (aún sin firmar,
+ * solo visible en la bandeja de Borradores hasta que se capturen las firmas) y
+ * `anulado` (descartada). El resto (completa, sincronizada, con_incidencia,
+ * aprobada, observado) sí son fichas reales que alimentan el informe.
+ */
+const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador', 'anulado'] as const;
+
+/** Condición reutilizable: la ficha ya no es borrador ni está anulada. */
+const fichaVisibleEnInforme = () =>
+  notInArray(fichasMonitoreo.estado, [...ESTADOS_FICHA_FUERA_DE_INFORME]);
 
 @Injectable()
 export class InformesService {
@@ -134,7 +146,13 @@ export class InformesService {
       })
       .from(fichasMonitoreo)
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
-      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)));
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+          fichaVisibleEnInforme(),
+        ),
+      );
 
     if (rows.length === 0) return [];
 
@@ -383,7 +401,13 @@ export class InformesService {
         const fichasCount = await this.db
           .select({ count: sql<number>`count(*)` })
           .from(fichasMonitoreo)
-          .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, ag.id)));
+          .where(
+            and(
+              eq(fichasMonitoreo.proyectoId, proyectoId),
+              eq(fichasMonitoreo.agenteId, ag.id),
+              fichaVisibleEnInforme(),
+            ),
+          );
 
         const [informeExistente] = await this.db
           .select({ id: informes.id, estado: informes.estado, versionActual: informes.versionActual })
@@ -430,6 +454,7 @@ export class InformesService {
               and(
                 eq(fichasMonitoreo.proyectoId, proyectoId),
                 eq(fichasMonitoreo.agenteId, ag.id),
+                fichaVisibleEnInforme(),
               ),
             )
             .orderBy(desc(fichasMonitoreo.createdAt));
@@ -467,6 +492,7 @@ export class InformesService {
               and(
                 eq(fichasMonitoreo.proyectoId, proyectoId),
                 eq(fichasMonitoreo.agenteId, ag.id),
+                fichaVisibleEnInforme(),
               ),
             )
             .orderBy(desc(fichasMonitoreo.createdAt));
@@ -895,7 +921,13 @@ export class InformesService {
       })
       .from(fichasMonitoreo)
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
-      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)));
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+          fichaVisibleEnInforme(),
+        ),
+      );
 
     fichas.sort((a, b) => this._compararPorAreaYFecha(a, b));
 

@@ -7,8 +7,10 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 const OWNER_EMAIL = 'owner@sigma.pe';
 
-export async function fetchUsuariosReales(): Promise<UsuarioEspacio[]> {
-  const res = await fetch(`${API}/usuarios`);
+/** `programa` (SM, CV…) limita el listado a los usuarios de ese programa/espacio. */
+export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEspacio[]> {
+  const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
+  const res = await fetch(`${API}/usuarios${query}`);
   if (!res.ok) throw new Error('No se pudieron cargar los usuarios');
   const usuarios = (await res.json()) as UsuarioEspacio[];
   return usuarios.map((u) => ({
@@ -18,11 +20,11 @@ export async function fetchUsuariosReales(): Promise<UsuarioEspacio[]> {
   }));
 }
 
-export async function crearUsuarioReal(input: CrearUsuarioEspacioInput): Promise<UsuarioEspacio> {
+export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa?: string): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombre: input.nombre, email: input.email, contrasena: input.contrasena, rol: input.rol }),
+    body: JSON.stringify({ nombre: input.nombre, email: input.email, contrasena: input.contrasena, rol: input.rol, programa }),
   });
   if (!res.ok) throw new Error('No se pudo crear el usuario');
   const usuario = (await res.json()) as UsuarioEspacio;

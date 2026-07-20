@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -17,7 +17,15 @@ import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.confi
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
 import { EppDinamico, eppInicial } from './EppDinamico';
-import { labelItemEpp, resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import {
+  derivarProteccionRespiratoria,
+  migrarSeleccionRespiratoriaLegacy,
+  normalizarOtrosEpp,
+  normalizarSeleccionEpp,
+  resolverLabelsEpp,
+  type DetalleProteccionResp,
+  type EppFichaValor,
+} from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputReadonly =
@@ -88,30 +96,6 @@ function promedioFlujo(...vals: string[]): string | undefined {
   return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3);
 }
 
-/**
- * Deriva la estructura legacy `proteccionRespiratoria` (que consume el PDF actual)
- * a partir del ítem de catálogo elegido en el grupo "Protección respiratoria".
- */
-function derivarProteccionRespiratoria(epp: EppFichaValor | null) {
-  const item = epp?.seleccion.respiratoria ?? '';
-  const esFiltro =
-    item === 'cartucho_gas_acido_vapor_org_6003' || item === 'filtro_p100_respir_2091_07000';
-  return {
-    cuentaRespirador: item === 'respirador_media_cara',
-    marcaModeloSerie: undefined,
-    frecuenciaCambio: undefined,
-    cuentaFiltro: esFiltro,
-    filtroTipo: esFiltro ? labelItemEpp('respiratoria', item) : undefined,
-    filtroCodigo: undefined,
-    filtroFrecuencia: undefined,
-    cuentaMascarilla: item === 'respirador_particulas_n95',
-    mascarillaModelo: item === 'respirador_particulas_n95' ? labelItemEpp('respiratoria', item) : undefined,
-    mascarillaFrecuencia: undefined,
-    cuentaCaretaSoldar: false,
-    caretaMarcaModeloSerie: undefined,
-  };
-}
-
 export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCampoConfig }) {
   const esHumos = config.variant === 'humos_metalicos';
   const requiereLmp = config.requiereLmp !== false;
@@ -127,6 +111,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -410,9 +395,24 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       if (mayor && typeof mayor.numero === 'number') setFilaMayorGeneracion(mayor.numero);
     }
 
-    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown; detalles?: unknown; otrosDetalles?: unknown } | undefined;
     if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+      const selNorm = normalizarSeleccionEpp(eppGuardado.seleccion);
+      const detallesRaw = (eppGuardado.detalles && typeof eppGuardado.detalles === 'object'
+        ? eppGuardado.detalles
+        : {}) as Record<string, DetalleProteccionResp>;
+      const respItems = selNorm.respiratoria ?? [];
+      const { seleccion: respMigrado, detalles: detMigrado } =
+        migrarSeleccionRespiratoriaLegacy(respItems, detallesRaw);
+      const otrosDetRaw = (eppGuardado.otrosDetalles && typeof eppGuardado.otrosDetalles === 'object'
+        ? eppGuardado.otrosDetalles
+        : undefined) as Record<string, DetalleProteccionResp> | undefined;
+      setEpp({
+        seleccion: { ...selNorm, ...(respMigrado.length ? { respiratoria: respMigrado } : {}) },
+        otros: normalizarOtrosEpp(eppGuardado.otros),
+        detalles: Object.keys(detMigrado).length ? detMigrado : undefined,
+        otrosDetalles: otrosDetRaw,
+      });
     }
   });
 
@@ -482,7 +482,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         tareasMonitoreo: armarTareasPayload(),
         // EPP dinámico (catálogo, selección única por grupo). `labels` permite que
         // el PDF muestre el nombre del producto sin depender del catálogo del frontend.
-        epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+        epp: epp
+          ? { seleccion: epp.seleccion, otros: epp.otros, detalles: epp.detalles, otrosDetalles: epp.otrosDetalles, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
+          : undefined,
         // Compatibilidad hacia atrás: el PDF actual lee `proteccionRespiratoria`.
         proteccionRespiratoria: derivarProteccionRespiratoria(epp),
         fuenteExposicion: fuenteExposicion || undefined,
@@ -513,16 +515,18 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), config.saveEndpoint);
       return;
     }
@@ -540,7 +544,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

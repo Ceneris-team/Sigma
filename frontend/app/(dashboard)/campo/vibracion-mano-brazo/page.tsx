@@ -29,7 +29,12 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { EppDinamico, eppInicial } from '../components/EppDinamico';
-import { resolverLabelsEpp, type EppFichaValor } from '../epp-dinamico.config';
+import {
+  normalizarOtrosEpp,
+  normalizarSeleccionEpp,
+  resolverLabelsEpp,
+  type EppFichaValor,
+} from '../epp-dinamico.config';
 import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
@@ -185,6 +190,10 @@ function VibracionManoBrazoForm() {
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Guard síncrono contra doble envío: `guardando` (estado) se actualiza en el
+  // siguiente render, dejando una ventana en la que un segundo click crea otra
+  // ficha. El ref bloquea la reentrada al instante.
+  const guardandoRef = useRef(false);
   const [error, setError] = useState('');
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
@@ -542,9 +551,12 @@ function VibracionManoBrazoForm() {
     setAplicaFechaFuncionamiento(aplica(ev.fechaFuncionamientoAplica, ev.fechaFuncionamiento));
     setAplicaFechaUltMantenimiento(aplica(ev.fechaUltMantenimientoAplica, ev.fechaUltMantenimiento));
 
-    const eppGuardado = d.epp as { seleccion?: unknown } | undefined;
+    const eppGuardado = d.epp as { seleccion?: unknown; otros?: unknown } | undefined;
     if (eppGuardado?.seleccion && typeof eppGuardado.seleccion === 'object') {
-      setEpp({ seleccion: eppGuardado.seleccion } as EppFichaValor);
+      setEpp({
+        seleccion: normalizarSeleccionEpp(eppGuardado.seleccion),
+        otros: normalizarOtrosEpp(eppGuardado.otros),
+      });
     }
   });
 
@@ -759,7 +771,7 @@ function VibracionManoBrazoForm() {
           horaFin: hf || '—',
           hora: hi && hf ? `${hi} - ${hf}` : hi || hf || '—',
           descripcion: f.descripcion.trim() || '—',
-          ubicacion: f.ubicacion.trim() || zonaLabora.trim() || '—',
+          ubicacion: f.ubicacion.trim() || '—',
         };
       }),
       filasResultados: filasResultados.map((f) => ({
@@ -799,7 +811,9 @@ function VibracionManoBrazoForm() {
       descripcionAmbiente: descripcionAmbiente.trim() || undefined,
       observaciones: observaciones.trim() || undefined,
       // EPP dinámico (catálogo, selección única por grupo).
-      epp: epp ? { seleccion: epp.seleccion, labels: resolverLabelsEpp(epp.seleccion) } : undefined,
+      epp: epp
+        ? { seleccion: epp.seleccion, otros: epp.otros, labels: resolverLabelsEpp(epp.seleccion, epp.otros) }
+        : undefined,
       serieVibrometro,
       serieTemporal: serieTemporalParaPdf.length > 0 ? serieTemporalParaPdf : undefined,
       incluirGraficaPdf,
@@ -826,6 +840,8 @@ function VibracionManoBrazoForm() {
       setError(validacion);
       return;
     }
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setError('');
     setGuardando(true);
 
@@ -833,6 +849,7 @@ function VibracionManoBrazoForm() {
       if (!dni.trim()) {
         setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false);
+        guardandoRef.current = false;
         return;
       }
       const fotos = await Promise.all(
@@ -843,6 +860,7 @@ function VibracionManoBrazoForm() {
       );
       setGuardadoOffline(true);
       setGuardando(false);
+      guardandoRef.current = false;
       iniciarGuardadoOffline(buildPayload(accion), '/monitoreo/fichas/vibracion-mano-brazo', fotos);
       return;
     }
@@ -864,6 +882,7 @@ function VibracionManoBrazoForm() {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false);
+      guardandoRef.current = false;
     }
   };
 
@@ -1189,7 +1208,7 @@ function VibracionManoBrazoForm() {
                     <input
                       value={fila.ubicacion}
                       onChange={(e) => actualizarFilaTarea(idx, 'ubicacion', e.target.value)}
-                      placeholder={zonaLabora || 'Zona'}
+                      placeholder="Ubicación de la tarea"
                       className={inputCls}
                     />
                   </td>

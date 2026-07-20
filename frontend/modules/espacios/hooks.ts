@@ -122,16 +122,16 @@ export function useUsuariosEspacio(espacioId: string) {
   return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
 }
 
-export function useSubproyectosEspacio(nombreEspacio: string) {
+export function useSubproyectosEspacio(espacioId: string, nombreEspacio: string) {
   const [subproyectos, setSubproyectos] = useState<api.SubproyectoEspacio[]>([]);
   const [loading, setLoading] = useState(true);
 
   const recargar = useCallback(async () => {
     setLoading(true);
-    const data = await api.fetchSubproyectosEspacio(nombreEspacio);
+    const data = await api.fetchSubproyectosEspacio(espacioId, nombreEspacio);
     setSubproyectos(data);
     setLoading(false);
-  }, [nombreEspacio]);
+  }, [espacioId, nombreEspacio]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void recargar(); }, [recargar]);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -74,6 +74,7 @@ export function IluminacionCampoForm() {
   const [codigoCadena, setCodigoCadena] = useState('');
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
   const [error, setError] = useState('');
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
@@ -272,21 +273,23 @@ export function IluminacionCampoForm() {
       return;
     }
     setError('');
+    if (guardandoRef.current) return; // ya hay un guardado en curso
+    guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!equipoId) {
         setError('Registre el luxómetro por número de serie antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       if (!area.trim() && !zonaEvaluacion.trim()) {
         setError('Indique el área o la zona de evaluación antes de guardar sin conexión.');
-        setGuardando(false);
+        setGuardando(false); guardandoRef.current = false;
         return;
       }
       setGuardadoOffline(true);
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
       iniciarGuardadoOffline(
         {
           ...buildPayload(accion),
@@ -316,7 +319,7 @@ export function IluminacionCampoForm() {
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
-      setGuardando(false);
+      setGuardando(false); guardandoRef.current = false;
     }
   };
 

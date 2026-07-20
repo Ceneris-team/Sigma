@@ -246,7 +246,9 @@ export class ProyectosService {
     return this.db
       .select({
         id: proyectos.id,
+        codigo: proyectos.codigo,
         nombre: proyectos.nombre,
+        clienteRazonSocial: clientes.razonSocial,
         sedeMineraId: proyectos.sedeMineraId,
         sedeNombre: sedesMineras.nombre,
         fechaInicio: proyectos.fechaInicio,
@@ -255,6 +257,7 @@ export class ProyectosService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
       .where(eq(proyectos.programaId, programa.id))
       .orderBy(proyectos.nombre);
   }
@@ -1896,9 +1899,22 @@ export class ProyectosService {
       .toLowerCase();
 
     // Cerro Verde aún no tiene agentes de monitoreo propios registrados en
-    // la BD: se usa un valor fijo hasta que exista el catálogo real.
+    // la BD: se usa un valor fijo hasta que exista el catálogo real. Sus
+    // subproyectos sí son reales: los proyectos creados bajo el programa CV.
     if (nombreNormalizado === 'cerro verde') {
-      return { subproyectos: 0, agentesHigiene: 12 };
+      const [programaCv] = await this.db
+        .select({ id: programas.id })
+        .from(programas)
+        .where(eq(programas.codigo, 'CV'))
+        .limit(1);
+
+      if (!programaCv) return { subproyectos: 0, agentesHigiene: 12 };
+
+      const [cvRow] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(proyectos)
+        .where(eq(proyectos.programaId, programaCv.id));
+      return { subproyectos: cvRow?.count ?? 0, agentesHigiene: 12 };
     }
 
     const [agentesRow] = await this.db

@@ -114,8 +114,11 @@ export const usuarios = pgTable("usuarios", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	personalId: uuid("personal_id"),
+	// Programa (espacio) al que pertenece el usuario: SM, CV, etc. Ver 0048_usuarios_programa.sql
+	programaId: uuid("programa_id"),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
+	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_rol").using("btree", table.rolId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 		columns: [table.rolId],
@@ -127,6 +130,9 @@ export const usuarios = pgTable("usuarios", {
 		foreignColumns: [personal.id],
 		name: "usuarios_personal_id_fkey"
 	}).onDelete("set null"),
+	// La FK usuarios_programa_id_fkey → programas(id) existe en BD (0048), pero no
+	// se declara aquí: usuarios ↔ programas formaría un ciclo de tipos entre
+	// schemas que degrada la inferencia de drizzle a `any`.
 	unique("usuarios_email_key").on(table.email),
 	unique("usuarios_personal_id_key").on(table.personalId),
 ]);

@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsString, Length } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { ROL_FRONTEND_VALUES } from '../usuarios.constants';
 import type { RolFrontend } from '../usuarios.constants';
 
@@ -17,4 +17,10 @@ export class CreateUsuarioDto {
 
   @IsIn(ROL_FRONTEND_VALUES)
   rol!: RolFrontend;
+
+  /** Código del programa dueño del usuario (SM, CV…). Por defecto SM. */
+  @IsOptional()
+  @IsString()
+  @Length(1, 20)
+  programa?: string;
 }

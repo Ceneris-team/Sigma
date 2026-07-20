@@ -14,7 +14,7 @@ const ESTADO_LABEL: Record<string, string> = {
 
 export function SubproyectosTab() {
   const { espacio } = useEspacioContext();
-  const { subproyectos, loading: cargandoSubproyectos } = useSubproyectosEspacio(espacio.nombre);
+  const { subproyectos, loading: cargandoSubproyectos } = useSubproyectosEspacio(espacio.id, espacio.nombre);
 
   return (
     <div className="max-w-6xl mx-auto px-6 md:px-10">

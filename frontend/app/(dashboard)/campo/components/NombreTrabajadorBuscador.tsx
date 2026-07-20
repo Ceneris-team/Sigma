@@ -45,6 +45,9 @@ export function NombreTrabajadorBuscador({
   const ref = useRef<HTMLDivElement>(null);
   // Evita que el efecto reabra el dropdown inmediatamente después de seleccionar
   const acabaDeSeleccionar = useRef(false);
+  // Solo abrir el dropdown si el usuario escribió; no cuando el `nombre` llega
+  // precargado (edición de borrador o prefill por DNI), donde ya se sobreentiende.
+  const usuarioEscribio = useRef(false);
 
   useEffect(() => {
     if (!nombre.trim()) {
@@ -86,7 +89,7 @@ export function NombreTrabajadorBuscador({
     });
 
     setSugerencias(filtradas.slice(0, 15));
-    setAbierto(filtradas.length > 0);
+    setAbierto(usuarioEscribio.current && filtradas.length > 0);
   }, [nombre, roster, seleccionado]);
 
   // Cerrar menú al hacer click fuera
@@ -143,6 +146,7 @@ export function NombreTrabajadorBuscador({
           disabled={!proyectoId}
           onChange={(e) => {
             // Si el usuario escribe manualmente, limpiar la selección previa
+            usuarioEscribio.current = true;
             if (seleccionado) setSeleccionado(null);
             const val = e.target.value;
             onNombreChange(val);

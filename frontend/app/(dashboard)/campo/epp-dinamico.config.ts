@@ -110,9 +110,10 @@ export const CATALOGO_EPP: Record<GrupoEppCatalogo, ConfigGrupoEpp> = {
     titulo: 'Protección respiratoria',
     items: [
       { valor: 'respirador_media_cara', label: 'Respirador de media cara' },
-      { valor: 'respirador_particulas_n95', label: 'Respirador contra partículas N95' },
-      { valor: 'cartucho_gas_acido_vapor_org_6003', label: 'Cartucho gas ácido/vapor org 6003' },
-      { valor: 'filtro_p100_respir_2091_07000', label: 'Filtro P100 respir 2091/07000 (polvo)' },
+      { valor: 'respirador_full_face', label: 'Respirador Full Face' },
+      { valor: 'mascarilla', label: 'Mascarilla' },
+      { valor: 'cartucho', label: 'Cartucho(s)' },
+      { valor: 'filtro', label: 'Filtro(s)' },
     ],
   },
   cuerpo: {
@@ -157,11 +158,11 @@ export const CATALOGO_EPP: Record<GrupoEppCatalogo, ConfigGrupoEpp> = {
 const GRUPOS_POR_AGENTE: Record<string, GrupoEppCatalogo[] | null> = {
   Dosimetría: ['oidos'],
   Sonometría: null, // mide el punto, no al colaborador
-  'Vibración Mano Brazo': ['manos'],
-  'Vibración Cuerpo Completo': ['manos', 'pies'],
+  'Vibración Mano Brazo': null, // catálogo EPP retirado de la ficha de campo
+  'Vibración Cuerpo Completo': null, // catálogo EPP retirado de la ficha de campo
   'Estrés Térmico por Frío': null, // medición de área
   'Estrés Térmico por Calor': null, // medición de área
-  'Radiación UV': ['cabeza', 'ojosYCara', 'cuerpo', 'otros'],
+  'Radiación UV': null, // usa su propio bloque "Medidas de protección" (filtro solar/prendas), no el catálogo EPP
   Iluminación: null, // medición de área
   'Partículas Inhalables': ['respiratoria'],
   'Partículas Respirables': ['respiratoria'],
@@ -174,10 +175,118 @@ const GRUPOS_POR_AGENTE: Record<string, GrupoEppCatalogo[] | null> = {
   'F. Psicosociales': null, // sin EPP
 };
 
+/** Detalle por ítem de protección respiratoria (campos que se muestran al marcar el checkbox). */
+export interface DetalleProteccionResp {
+  [key: string]: string | undefined;
+}
+
+/** Configuración de sub-campos por ítem de protección respiratoria. */
+export interface ConfigProteccionRespItem {
+  campos: Array<{ key: string; label: string }>;
+  /**
+   * Sugerencias del catálogo para el campo "modelo" (combo editable: se puede
+   * elegir una sugerencia o escribir un modelo que no esté en la lista).
+   */
+  sugerenciasModelo?: string[];
+}
+
+export const PROTECCION_RESP_CONFIG: Record<string, ConfigProteccionRespItem> = {
+  respirador_media_cara: {
+    campos: [
+      { key: 'marca', label: 'Marca/Modelo' },
+      { key: 'serie', label: 'N.° de Serie' },
+      { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+    ],
+  },
+  respirador_full_face: {
+    campos: [
+      { key: 'marca', label: 'Marca/Modelo' },
+      { key: 'serie', label: 'N.° de Serie' },
+      { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+    ],
+  },
+  mascarilla: {
+    campos: [
+      { key: 'marca', label: 'Marca/Modelo' },
+      { key: 'serie', label: 'N.° de Serie' },
+      { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+    ],
+    sugerenciasModelo: ['Respirador contra partículas N95'],
+  },
+  cartucho: {
+    campos: [
+      { key: 'marca', label: 'Marca/Modelo' },
+      { key: 'serie', label: 'N.° de Serie' },
+      { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+    ],
+    sugerenciasModelo: ['Cartucho gas ácido/vapor orgánico 6003'],
+  },
+  filtro: {
+    campos: [
+      { key: 'marca', label: 'Marca/Modelo' },
+      { key: 'serie', label: 'N.° de Serie' },
+      { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+    ],
+    sugerenciasModelo: ['Filtro P100 respirador 2091/07000 (Polvo)'],
+  },
+};
+
+/** Sub-campos para el campo "Otros" de protección respiratoria. */
+export const PROTECCION_RESP_OTROS_CAMPOS: Array<{ key: string; label: string }> = [
+  { key: 'marca', label: 'Marca/Modelo' },
+  { key: 'serie', label: 'N.° de Serie' },
+  { key: 'frecuenciaCambio', label: 'Frecuencia de cambio' },
+];
+
 /** Estructura persistida en `datosAgente.epp`. */
 export interface EppFichaValor {
-  /** Ítem seleccionado por grupo (valor de ItemEppCatalogo), o '' si no se eligió. */
-  seleccion: Partial<Record<GrupoEppCatalogo, string>>;
+  /** Ítems marcados por grupo (valores de ItemEppCatalogo). Multi-selección. */
+  seleccion: Partial<Record<GrupoEppCatalogo, string[]>>;
+  /** Texto libre "Otros" por grupo (cuando se marca la casilla Otros del grupo). */
+  otros?: Partial<Record<GrupoEppCatalogo, string>>;
+  /** Campos de detalle por ítem respiratorio (marca, serie, frecuencia, modelo seleccionado). */
+  detalles?: Record<string, DetalleProteccionResp>;
+  /** Campos de detalle para "Otros" de protección respiratoria. */
+  otrosDetalles?: Partial<Record<GrupoEppCatalogo, DetalleProteccionResp>>;
+}
+
+/**
+ * Normaliza el valor de selección de un grupo a un arreglo de ítems.
+ * Tolera el formato heredado (un solo string por grupo) de borradores antiguos.
+ */
+export function itemsDeGrupo(valor: unknown): string[] {
+  if (Array.isArray(valor)) {
+    return valor.filter((v): v is string => typeof v === 'string' && v.length > 0);
+  }
+  if (typeof valor === 'string' && valor) return [valor];
+  return [];
+}
+
+/** Migra una selección persistida (string | string[] por grupo) al formato multi-selección. */
+export function normalizarSeleccionEpp(
+  sel: unknown,
+): Partial<Record<GrupoEppCatalogo, string[]>> {
+  const out: Partial<Record<GrupoEppCatalogo, string[]>> = {};
+  if (sel && typeof sel === 'object') {
+    for (const [grupo, valor] of Object.entries(sel as Record<string, unknown>)) {
+      const arr = itemsDeGrupo(valor);
+      if (arr.length) out[grupo as GrupoEppCatalogo] = arr;
+    }
+  }
+  return out;
+}
+
+/** Migra el mapa "otros" persistido a un `Record` de texto libre por grupo. */
+export function normalizarOtrosEpp(
+  otros: unknown,
+): Partial<Record<GrupoEppCatalogo, string>> {
+  const out: Partial<Record<GrupoEppCatalogo, string>> = {};
+  if (otros && typeof otros === 'object') {
+    for (const [grupo, valor] of Object.entries(otros as Record<string, unknown>)) {
+      if (typeof valor === 'string' && valor.trim()) out[grupo as GrupoEppCatalogo] = valor.trim();
+    }
+  }
+  return out;
 }
 
 /**
@@ -209,17 +318,180 @@ export function labelItemEpp(grupo: GrupoEppCatalogo, valor: string | undefined)
   return CATALOGO_EPP[grupo]?.items.find((i) => i.valor === valor)?.label;
 }
 
+/** Mapeo de claves legacy → padre + campo en detalles (para migrar borradores antiguos). */
+const LEGACY_RESP_MAP: Record<string, { parent: string; detalleKey: string; label: string }> = {
+  respirador_particulas_n95: {
+    parent: 'mascarilla',
+    detalleKey: 'modelo',
+    label: 'Respirador contra partículas N95',
+  },
+  cartucho_gas_acido_vapor_org_6003: {
+    parent: 'cartucho',
+    detalleKey: 'modelo',
+    label: 'Cartucho gas ácido/vapor orgánico 6003',
+  },
+  filtro_p100_respir_2091_07000: {
+    parent: 'filtro',
+    detalleKey: 'modelo',
+    label: 'Filtro P100 respirador 2091/07000 (Polvo)',
+  },
+};
+
+export function migrarSeleccionRespiratoriaLegacy(
+  seleccion: string[],
+  detallesExistentes?: Record<string, DetalleProteccionResp>,
+): { seleccion: string[]; detalles: Record<string, DetalleProteccionResp> } {
+  const nuevaSel: string[] = [];
+  const detalles: Record<string, DetalleProteccionResp> = { ...detallesExistentes };
+  for (const item of seleccion) {
+    const m = LEGACY_RESP_MAP[item];
+    if (m) {
+      if (!nuevaSel.includes(m.parent)) nuevaSel.push(m.parent);
+      if (!detalles[m.parent]) detalles[m.parent] = {};
+      if (!detalles[m.parent].modelo) detalles[m.parent].modelo = m.label;
+    } else {
+      nuevaSel.push(item);
+    }
+  }
+  return { seleccion: nuevaSel, detalles };
+}
+
+/** Estructura legacy `proteccionRespiratoria` que consume el PDF (backend). */
+export interface ProteccionRespiratoriaLegacy {
+  cuentaRespirador: boolean;
+  marcaModeloSerie?: string;
+  frecuenciaCambio?: string;
+  cuentaFiltro: boolean;
+  filtroTipo?: string;
+  filtroCodigo?: string;
+  filtroFrecuencia?: string;
+  cuentaMascarilla: boolean;
+  mascarillaModelo?: string;
+  mascarillaFrecuencia?: string;
+  mascarillaMarcaSerie?: string;
+  cuentaOtros: boolean;
+  otrosEspecifique?: string;
+  otrosMarcaSerie?: string;
+  otrosFrecuencia?: string;
+  cuentaCaretaSoldar: boolean;
+  caretaMarcaModeloSerie?: string;
+}
+
 /**
- * Resuelve los labels legibles de una selección, para persistirlos junto al código.
- * El PDF (backend) usa estos textos directamente, sin necesidad de conocer el catálogo.
+ * Deriva la estructura legacy `proteccionRespiratoria` (que consume el PDF) a
+ * partir de la selección de checkboxes + subcampos del grupo "respiratoria".
+ * - Respirador media cara / full face → marca/modelo/N° serie + frecuencia.
+ * - Cartucho(s) y Filtro(s) → tipo (modelo seleccionado) + frecuencia.
+ * - Mascarilla → modelo seleccionado + frecuencia.
+ */
+export function derivarProteccionRespiratoria(
+  epp: EppFichaValor | null,
+): ProteccionRespiratoriaLegacy {
+  const items = itemsDeGrupo(epp?.seleccion.respiratoria);
+  const det = epp?.detalles ?? {};
+  const d = (item: string): DetalleProteccionResp => det[item] ?? {};
+
+  // Etiqueta cada valor con su tipo para que, cuando se marquen ambos ítems de
+  // una misma columna del PDF, se distinga a cuál pertenece cada dato. Las líneas
+  // se separan con "\n" (el PDF las dibuja en renglones dentro de la misma celda).
+  const guion = '—';
+
+  const tieneMediaCara = items.includes('respirador_media_cara');
+  const tieneFullFace = items.includes('respirador_full_face');
+  const cuentaRespirador = tieneMediaCara || tieneFullFace;
+
+  const RESP_TIPO_LABEL: Record<string, string> = {
+    respirador_media_cara: 'Media cara',
+    respirador_full_face: 'Full face',
+  };
+  const partesMs: string[] = [];
+  const partesFc: string[] = [];
+  for (const key of ['respirador_media_cara', 'respirador_full_face'] as const) {
+    if (!items.includes(key)) continue;
+    const dd = d(key);
+    const ms = [dd.marca, dd.serie].filter(Boolean).join(' / ') || guion;
+    const fc = dd.frecuenciaCambio?.trim() || guion;
+    partesMs.push(`${RESP_TIPO_LABEL[key]}: ${ms}`);
+    partesFc.push(`${RESP_TIPO_LABEL[key]}: ${fc}`);
+  }
+
+  const tieneCartucho = items.includes('cartucho');
+  const tieneFiltro = items.includes('filtro');
+  const cuentaFiltro = tieneCartucho || tieneFiltro;
+  const FILTRO_TIPO_LABEL: Record<string, string> = {
+    cartucho: 'Cartucho',
+    filtro: 'Filtro',
+  };
+  const filtroLabels: string[] = [];
+  const filtroFrecs: string[] = [];
+  const filtroCodigos: string[] = [];
+  for (const key of ['cartucho', 'filtro'] as const) {
+    if (!items.includes(key)) continue;
+    const dd = d(key);
+    const modelo = dd.modelo?.trim() || (key === 'cartucho' ? 'Cartucho(s)' : 'Filtro(s)');
+    const cod = [dd.marca, dd.serie].filter(Boolean).join(' / ') || guion;
+    const frec = dd.frecuenciaCambio?.trim() || guion;
+    filtroLabels.push(`${FILTRO_TIPO_LABEL[key]}: ${modelo}`);
+    filtroCodigos.push(`${FILTRO_TIPO_LABEL[key]}: ${cod}`);
+    filtroFrecs.push(`${FILTRO_TIPO_LABEL[key]}: ${frec}`);
+  }
+
+  const cuentaMascarilla = items.includes('mascarilla');
+  const mascarillaDet = d('mascarilla');
+  const mascarillaModelo = cuentaMascarilla ? mascarillaDet.modelo?.trim() || undefined : undefined;
+  const mascarillaMarcaSerie = cuentaMascarilla
+    ? [mascarillaDet.marca, mascarillaDet.serie].filter(Boolean).join(' / ') || undefined
+    : undefined;
+
+  const otrosTexto = epp?.otros?.respiratoria?.trim() || '';
+  const otrosDet = epp?.otrosDetalles?.respiratoria ?? {};
+  const cuentaOtros = !!otrosTexto;
+  const otrosMarcaSerie = cuentaOtros
+    ? [otrosDet.marca, otrosDet.serie].filter(Boolean).join(' / ') || undefined
+    : undefined;
+
+  return {
+    cuentaRespirador,
+    marcaModeloSerie: cuentaRespirador ? (partesMs.join('\n') || undefined) : undefined,
+    frecuenciaCambio: cuentaRespirador ? (partesFc.join('\n') || undefined) : undefined,
+    cuentaFiltro,
+    filtroTipo: cuentaFiltro ? (filtroLabels.join('\n') || undefined) : undefined,
+    filtroCodigo: cuentaFiltro ? (filtroCodigos.join('\n') || undefined) : undefined,
+    filtroFrecuencia: cuentaFiltro ? (filtroFrecs.join('\n') || undefined) : undefined,
+    cuentaMascarilla,
+    mascarillaModelo: mascarillaModelo ?? undefined,
+    mascarillaFrecuencia: cuentaMascarilla ? (mascarillaDet.frecuenciaCambio || undefined) : undefined,
+    mascarillaMarcaSerie: mascarillaMarcaSerie ?? undefined,
+    cuentaOtros,
+    otrosEspecifique: cuentaOtros ? otrosTexto : undefined,
+    otrosMarcaSerie: otrosMarcaSerie ?? undefined,
+    otrosFrecuencia: cuentaOtros ? (otrosDet.frecuenciaCambio?.trim() || undefined) : undefined,
+    cuentaCaretaSoldar: false,
+    caretaMarcaModeloSerie: undefined,
+  };
+}
+
+/**
+ * Resuelve los labels legibles de una selección (multi-ítem + "Otros"), para
+ * persistirlos junto al código. El PDF (backend) usa estos textos directamente,
+ * sin necesidad de conocer el catálogo. Los ítems de un grupo se unen con ", ".
  */
 export function resolverLabelsEpp(
-  seleccion: Partial<Record<GrupoEppCatalogo, string>>,
+  seleccion: Partial<Record<GrupoEppCatalogo, string[] | string>>,
+  otros?: Partial<Record<GrupoEppCatalogo, string>>,
 ): Partial<Record<GrupoEppCatalogo, string>> {
   const labels: Partial<Record<GrupoEppCatalogo, string>> = {};
-  (Object.keys(seleccion) as GrupoEppCatalogo[]).forEach((grupo) => {
-    const label = labelItemEpp(grupo, seleccion[grupo]);
-    if (label) labels[grupo] = label;
+  const grupos = new Set<GrupoEppCatalogo>([
+    ...(Object.keys(seleccion) as GrupoEppCatalogo[]),
+    ...((otros ? (Object.keys(otros) as GrupoEppCatalogo[]) : [])),
+  ]);
+  grupos.forEach((grupo) => {
+    const partes = itemsDeGrupo(seleccion[grupo])
+      .map((v) => labelItemEpp(grupo, v))
+      .filter((l): l is string => !!l);
+    const txtOtros = otros?.[grupo]?.trim();
+    if (txtOtros) partes.push(`Otros: ${txtOtros}`);
+    if (partes.length) labels[grupo] = partes.join(', ');
   });
   return labels;
 }

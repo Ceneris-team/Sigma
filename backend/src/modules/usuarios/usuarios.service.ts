@@ -5,6 +5,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
 import { roles, usuarios } from '../../db/schema/auth';
+import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -28,7 +29,17 @@ export class UsuariosService {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async listar(): Promise<UsuarioResponse[]> {
+  /**
+   * Lista usuarios; con `programaCodigo` (SM, CV…) filtra solo los del programa,
+   * para que cada espacio del selector vea únicamente sus propios usuarios.
+   */
+  async listar(programaCodigo?: string): Promise<UsuarioResponse[]> {
+    let programaId: string | undefined;
+    if (programaCodigo) {
+      const programa = await this._resolverPrograma(programaCodigo);
+      programaId = programa.id;
+    }
+
     const filas = await this.db
       .select({
         id: usuarios.id,
@@ -39,6 +50,7 @@ export class UsuariosService {
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(programaId ? eq(usuarios.programaId, programaId) : undefined)
       .orderBy(usuarios.nombres);
 
     return filas.map(this._mapear);
@@ -48,6 +60,7 @@ export class UsuariosService {
     await this._verificarEmailDisponible(dto.email);
 
     const rolId = await this._resolverRolId(ROL_FRONTEND_A_DB[dto.rol]);
+    const programa = await this._resolverPrograma(dto.programa ?? 'SM');
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
     const { nombres, apellidos } = this._separarNombre(dto.nombre);
 
@@ -60,6 +73,7 @@ export class UsuariosService {
         email: dto.email,
         passwordHash,
         activo: true,
+        programaId: programa.id,
       })
       .returning({ id: usuarios.id });
 
@@ -142,6 +156,16 @@ export class UsuariosService {
       : eq(usuarios.email, email);
     const [existente] = await this.db.select({ id: usuarios.id }).from(usuarios).where(condicion).limit(1);
     if (existente) throw new ConflictException(`Ya existe un usuario con el email ${email}.`);
+  }
+
+  private async _resolverPrograma(codigo: string): Promise<{ id: string }> {
+    const [programa] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .limit(1);
+    if (!programa) throw new NotFoundException(`Programa con código ${codigo} no encontrado`);
+    return programa;
   }
 
   private async _resolverRolId(rolNombre: string): Promise<string> {
