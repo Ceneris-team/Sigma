@@ -31,6 +31,7 @@ import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { CATALOGO_EPP, itemsDeGrupo, resolverLabelsEpp } from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { nuevoId } from '@/lib/uuid';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -733,7 +734,7 @@ function DosimetriaForm() {
 
   const agregarImagenesBlaze = (files: FileList) => {
     const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
+      id: nuevoId(),
       file,
       previewUrl: URL.createObjectURL(file),
     }));

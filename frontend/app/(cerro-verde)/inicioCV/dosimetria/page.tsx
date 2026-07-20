@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { nuevoId } from '@/lib/uuid';
 
 const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
@@ -195,7 +196,7 @@ const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() =
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
 }
 
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */

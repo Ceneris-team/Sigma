@@ -45,6 +45,7 @@ import {
   type PuntoSerieTemporalVibracion,
 } from '../vibracion-mano-brazo-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { nuevoId } from '@/lib/uuid';
 
 interface EquipoPorSerieResultado {
   id: string;
@@ -276,7 +277,7 @@ function VibracionManoBrazoForm() {
 
   const agregarImagenesBlaze = (files: FileList) => {
     const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
+      id: nuevoId(),
       file,
       previewUrl: URL.createObjectURL(file),
     }));

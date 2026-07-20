@@ -6,6 +6,7 @@ import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
+import { nuevoId } from '@/lib/uuid';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -71,7 +72,7 @@ interface EstadoEquipoFila { campo: string; bueno: boolean; deficiente: boolean;
 interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
 }
 
 const MUESTREO_VACIO: MuestreoRow = { horaInicio: '', horaFin: '', codigoFiltro: '', descripcionActividades: '', observaciones: '' };
