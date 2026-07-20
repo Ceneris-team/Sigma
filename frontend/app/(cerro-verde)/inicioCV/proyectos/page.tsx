@@ -6,10 +6,8 @@ import {
   actualizarProyectoBasico,
   crearProyectoPrograma,
   listarProyectosPrograma,
-  listarSedesActivas,
   type GuardarProyectoProgramaInput,
   type ProyectoPrograma,
-  type SedeMineraOption,
 } from '@/modules/proyectos/programa.api';
 import {
   asignarPersonalCerroVerde,
@@ -31,64 +29,40 @@ const ESTADO_LABEL: Record<string, string> = {
 
 interface FormState {
   nombre: string;
-  sedeMineraId: string;
+  sedeNombre: string;
   fechaInicio: string;
   fechaFin: string;
 }
 
-const FORM_VACIO: FormState = { nombre: '', sedeMineraId: '', fechaInicio: '', fechaFin: '' };
+const FORM_VACIO: FormState = { nombre: '', sedeNombre: '', fechaInicio: '', fechaFin: '' };
 
 export default function ProyectosCerroVerdePage() {
   const [proyectos, setProyectos] = useState<ProyectoPrograma[]>([]);
-  const [sedes, setSedes] = useState<SedeMineraOption[]>([]);
   const [personal, setPersonal] = useState<PersonalCerroVerde[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [proyectoEditando, setProyectoEditando] = useState<ProyectoPrograma | null>(null);
   const [proyectoExpandidoId, setProyectoExpandidoId] = useState<string | null>(null);
 
-  const cargarDatos = async () => {
-    setCargando(true);
-    try {
-      const [proyectosData, sedesData, personalData] = await Promise.all([
-        listarProyectosPrograma(PROGRAMA_CODIGO),
-        listarSedesActivas(),
-        listarPersonalCerroVerde(),
-      ]);
-      setProyectos(proyectosData);
-      setSedes(sedesData);
-      setPersonal(personalData);
-    } catch {
-      setProyectos([]);
-      setSedes([]);
-      setPersonal([]);
-    } finally {
-      setCargando(false);
-    }
+  // allSettled: si una de las cargas falla (backend reiniciándose, red…), la
+  // otra igual se muestra.
+  // No hace setCargando(true) síncrono: en el montaje `cargando` ya inicia en
+  // true, y en las recargas lo activa `recargarDatos`.
+  const cargarDatos = async (sigueActivo: () => boolean = () => true) => {
+    const [proyectosRes, personalRes] = await Promise.allSettled([
+      listarProyectosPrograma(PROGRAMA_CODIGO),
+      listarPersonalCerroVerde(),
+    ]);
+    if (!sigueActivo()) return;
+    setProyectos(proyectosRes.status === 'fulfilled' ? proyectosRes.value : []);
+    setPersonal(personalRes.status === 'fulfilled' ? personalRes.value : []);
+    setCargando(false);
   };
 
   useEffect(() => {
     let activo = true;
     void (async () => {
-      setCargando(true);
-      try {
-        const [proyectosData, sedesData, personalData] = await Promise.all([
-          listarProyectosPrograma(PROGRAMA_CODIGO),
-          listarSedesActivas(),
-          listarPersonalCerroVerde(),
-        ]);
-        if (!activo) return;
-        setProyectos(proyectosData);
-        setSedes(sedesData);
-        setPersonal(personalData);
-      } catch {
-        if (!activo) return;
-        setProyectos([]);
-        setSedes([]);
-        setPersonal([]);
-      } finally {
-        if (activo) setCargando(false);
-      }
+      await cargarDatos(() => activo);
     })();
     return () => {
       activo = false;
@@ -105,10 +79,15 @@ export default function ProyectosCerroVerdePage() {
     setModalAbierto(true);
   };
 
+  const recargarDatos = async () => {
+    setCargando(true);
+    await cargarDatos();
+  };
+
   const alGuardar = async () => {
     setModalAbierto(false);
     setProyectoEditando(null);
-    await cargarDatos();
+    await recargarDatos();
   };
 
   return (
@@ -207,7 +186,7 @@ export default function ProyectosCerroVerdePage() {
                     <PersonalProyectoPanel
                       proyectoId={p.id}
                       personal={personal}
-                      onCambio={cargarDatos}
+                      onCambio={recargarDatos}
                     />
                   )}
                 </div>
@@ -220,7 +199,6 @@ export default function ProyectosCerroVerdePage() {
       {modalAbierto && (
         <ProyectoFormModal
           proyecto={proyectoEditando}
-          sedes={sedes}
           onCerrar={() => {
             setModalAbierto(false);
             setProyectoEditando(null);
@@ -234,12 +212,10 @@ export default function ProyectosCerroVerdePage() {
 
 function ProyectoFormModal({
   proyecto,
-  sedes,
   onCerrar,
   onGuardado,
 }: {
   proyecto: ProyectoPrograma | null;
-  sedes: SedeMineraOption[];
   onCerrar: () => void;
   onGuardado: () => void | Promise<void>;
 }) {
@@ -247,7 +223,7 @@ function ProyectoFormModal({
     proyecto
       ? {
           nombre: proyecto.nombre,
-          sedeMineraId: proyecto.sedeMineraId,
+          sedeNombre: proyecto.sedeNombre,
           fechaInicio: proyecto.fechaInicio,
           fechaFin: proyecto.fechaFin,
         }
@@ -260,7 +236,7 @@ function ProyectoFormModal({
 
   const validar = (): string | null => {
     if (form.nombre.trim().length < 3) return 'El nombre debe tener al menos 3 caracteres.';
-    if (!form.sedeMineraId) return 'Selecciona una sede.';
+    if (form.sedeNombre.trim().length < 2) return 'Escribe la sede (mínimo 2 caracteres).';
     if (!form.fechaInicio) return 'Selecciona la fecha de inicio.';
     if (!form.fechaFin) return 'Selecciona la fecha de cierre.';
     if (form.fechaFin < form.fechaInicio) return 'La fecha de cierre no puede ser anterior a la de inicio.';
@@ -276,7 +252,7 @@ function ProyectoFormModal({
 
     const payload: GuardarProyectoProgramaInput = {
       nombre: form.nombre.trim(),
-      sedeMineraId: form.sedeMineraId,
+      sedeNombre: form.sedeNombre.trim(),
       fechaInicio: form.fechaInicio,
       fechaFin: form.fechaFin,
     };
@@ -333,23 +309,13 @@ function ProyectoFormModal({
             <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
               Sede
             </label>
-            <div className="relative">
-              <select
-                value={form.sedeMineraId}
-                onChange={(e) => setForm((f) => ({ ...f, sedeMineraId: e.target.value }))}
-                className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-              >
-                <option value="">— Seleccionar sede —</option>
-                {sedes.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
-                  </option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]">
-                expand_more
-              </span>
-            </div>
+            <input
+              type="text"
+              value={form.sedeNombre}
+              onChange={(e) => setForm((f) => ({ ...f, sedeNombre: e.target.value }))}
+              placeholder="Ej. Atocongo"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

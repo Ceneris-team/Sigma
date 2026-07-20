@@ -276,21 +276,29 @@ export class ProyectosService {
 
     const programa = await this._resolverProgramaPorCodigo(codigoPrograma);
 
-    const [sede] = await this.db
-      .select()
-      .from(sedesMineras)
-      .where(
-        and(
-          eq(sedesMineras.id, dto.sedeMineraId),
-          eq(sedesMineras.activa, true),
-        ),
-      )
-      .limit(1);
+    let sede: typeof sedesMineras.$inferSelect;
+    if (dto.sedeNombre?.trim()) {
+      sede = await this._resolverOCrearSedePorNombre(dto.sedeNombre);
+    } else if (dto.sedeMineraId) {
+      const [encontrada] = await this.db
+        .select()
+        .from(sedesMineras)
+        .where(
+          and(
+            eq(sedesMineras.id, dto.sedeMineraId),
+            eq(sedesMineras.activa, true),
+          ),
+        )
+        .limit(1);
 
-    if (!sede) {
-      throw new NotFoundException(
-        `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
-      );
+      if (!encontrada) {
+        throw new NotFoundException(
+          `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+        );
+      }
+      sede = encontrada;
+    } else {
+      throw new BadRequestException('Indica la sede del proyecto.');
     }
 
     const cliente = await this._resolverClientePrograma(programa);
@@ -308,7 +316,7 @@ export class ProyectosService {
       .values({
         nombre: dto.nombre,
         clienteId: cliente.id,
-        sedeMineraId: dto.sedeMineraId,
+        sedeMineraId: sede.id,
         programaId: programa.id,
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
@@ -363,7 +371,12 @@ export class ProyectosService {
     }
 
     let sedeNueva: typeof sedesMineras.$inferSelect | undefined;
-    if (dto.sedeMineraId && dto.sedeMineraId !== proyecto.sedeMineraId) {
+    if (dto.sedeNombre?.trim()) {
+      const sedeResuelta = await this._resolverOCrearSedePorNombre(dto.sedeNombre);
+      if (sedeResuelta.id !== proyecto.sedeMineraId) {
+        sedeNueva = sedeResuelta;
+      }
+    } else if (dto.sedeMineraId && dto.sedeMineraId !== proyecto.sedeMineraId) {
       [sedeNueva] = await this.db
         .select()
         .from(sedesMineras)
@@ -1572,6 +1585,41 @@ export class ProyectosService {
       .limit(1);
     if (!proy) throw new NotFoundException(`Proyecto con ID ${id} no encontrado.`);
     return proy;
+  }
+
+  /**
+   * Busca una sede por nombre (sin distinguir mayúsculas) o la crea si no
+   * existe. Si existe pero está inactiva, la reactiva. Usado por el módulo de
+   * creación de proyectos por programa, donde la sede se escribe como texto.
+   */
+  private async _resolverOCrearSedePorNombre(
+    nombre: string,
+  ): Promise<typeof sedesMineras.$inferSelect> {
+    const nombreLimpio = nombre.trim();
+
+    const [existente] = await this.db
+      .select()
+      .from(sedesMineras)
+      .where(sql`lower(${sedesMineras.nombre}) = ${nombreLimpio.toLowerCase()}`)
+      .limit(1);
+
+    if (existente) {
+      if (!existente.activa) {
+        const [reactivada] = await this.db
+          .update(sedesMineras)
+          .set({ activa: true, updatedAt: new Date().toISOString() })
+          .where(eq(sedesMineras.id, existente.id))
+          .returning();
+        return reactivada;
+      }
+      return existente;
+    }
+
+    const [nueva] = await this.db
+      .insert(sedesMineras)
+      .values({ nombre: nombreLimpio.toUpperCase() })
+      .returning();
+    return nueva;
   }
 
   private async _resolverConfigSedeMes(sedeId: string, anioMes: string) {
