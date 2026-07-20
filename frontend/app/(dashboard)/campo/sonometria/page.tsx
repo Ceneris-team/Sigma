@@ -35,6 +35,7 @@ import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineCon
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { nuevoId } from '@/lib/uuid';
 
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -430,7 +431,7 @@ function SonometriaForm() {
 
   const agregarImagenesBlaze = (files: FileList) => {
     const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
+      id: nuevoId(),
       file,
       previewUrl: URL.createObjectURL(file),
     }));

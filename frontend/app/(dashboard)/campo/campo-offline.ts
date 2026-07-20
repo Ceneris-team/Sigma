@@ -1,4 +1,5 @@
 import { precachearFirmasMonitoristas } from './firmas-predefinidas';
+import { nuevoId } from '@/lib/uuid';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -403,7 +404,7 @@ export function construirFichaOfflinePendiente(
   }
 
   ficha._sync = {
-    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    id: nuevoId(),
     endpoint: endpoint ?? null,
     tipoAgente: endpoint ? ETIQUETA_POR_ENDPOINT[endpoint] ?? 'Ficha de campo' : 'Ficha de campo',
     resumen: resumenDeFicha(ficha),
