@@ -16,7 +16,9 @@ export interface ProyectoPrograma {
 
 export interface GuardarProyectoProgramaInput {
   nombre: string;
-  sedeMineraId: string;
+  // Nombre de sede escrito libremente; el backend la busca en el catálogo o la
+  // crea si no existe.
+  sedeNombre: string;
   fechaInicio: string;
   fechaFin: string;
 }

@@ -18,6 +18,14 @@ export class ActualizarProyectoBasicoDto {
   @IsUUID()
   sedeMineraId?: string;
 
+  // Alternativa a sedeMineraId: nombre de sede escrito libremente; el backend
+  // la busca en el catálogo (sin distinguir mayúsculas) o la crea si no existe.
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  sedeNombre?: string;
+
   @IsOptional()
   @IsDateString()
   fechaInicio?: string; // ISO: 'YYYY-MM-DD'

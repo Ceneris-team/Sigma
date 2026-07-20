@@ -44,6 +44,8 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
     pattern: /^\/ausencias\/personal\/[^/]+\/historial-faltas$/,
   },
   { methods: '*', pattern: /^\/informes(\/|$)/ },
+  // Personal simplificado de Cerro Verde: listar, crear y asignar/desasignar.
+  { methods: ['GET', 'POST', 'DELETE'], pattern: /^\/personal\/cerro-verde(\/|$)/ },
 ];
 
 /**
