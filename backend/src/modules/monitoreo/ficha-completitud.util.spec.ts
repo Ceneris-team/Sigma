@@ -103,6 +103,44 @@ describe('evaluarCamposFicha', () => {
     expect(campos.find((c) => c.clave === 'apartado1')?.completo).toBe(false);
   });
 
+  it('no exige EPP en vibración: el catálogo está retirado de esa ficha', () => {
+    const campos = evaluarCamposFicha(
+      {
+        ...FICHA_BASE,
+        dniEvaluado: '12345678',
+        nombreEvaluado: 'Ana Torres',
+        puestoEvaluado: 'Operadora',
+        datosAgente: { monitorista: 'Juan Pérez' },
+      },
+      'vibracion_mano_brazo',
+      false,
+    );
+
+    expect(campos.some((c) => c.clave === 'epp')).toBe(false);
+  });
+
+  it('no exige la observación opcional de cada ítem del cuestionario', () => {
+    const campos = evaluarCamposFicha(
+      {
+        ...FICHA_BASE,
+        dniEvaluado: '12345678',
+        nombreEvaluado: 'Ana Torres',
+        puestoEvaluado: 'Analista',
+        datosAgente: {
+          monitorista: 'Juan Pérez',
+          evaluacion: {
+            item1: { respuesta: 'Sí', observacion: '' },
+            item2: { respuesta: 'No', observacion: '' },
+          },
+        },
+      },
+      'uso_pantallas',
+      false,
+    );
+
+    expect(campos.find((c) => c.clave === 'evaluacion')?.completo).toBe(true);
+  });
+
   it('todos los campos listados son obligatorios', () => {
     const campos = evaluarSonometria({ monitorista: 'Juan Pérez' });
     expect(campos.every((c) => c.obligatorio)).toBe(true);

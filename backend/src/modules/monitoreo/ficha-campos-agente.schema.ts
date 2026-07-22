@@ -27,6 +27,9 @@ export interface DefinicionCampoAgente {
   clave: string;
   etiqueta: string;
   tipo: TipoCampoAgente;
+  /** Sub-claves anotativas dentro del campo que pueden quedar vacías
+   *  (p. ej. la "observación" opcional de cada ítem de un cuestionario). */
+  clavesOpcionales?: string[];
 }
 
 function t(clave: string, etiqueta: string): DefinicionCampoAgente {
@@ -38,8 +41,12 @@ function tabla(clave: string, etiqueta: string): DefinicionCampoAgente {
 function obj(clave: string, etiqueta: string): DefinicionCampoAgente {
   return { clave, etiqueta, tipo: 'objeto' };
 }
-function cuest(clave: string, etiqueta: string): DefinicionCampoAgente {
-  return { clave, etiqueta, tipo: 'cuestionario' };
+function cuest(
+  clave: string,
+  etiqueta: string,
+  clavesOpcionales?: string[],
+): DefinicionCampoAgente {
+  return { clave, etiqueta, tipo: 'cuestionario', clavesOpcionales };
 }
 
 /**
@@ -243,7 +250,8 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('equipoVibracion', 'Equipo / herramienta que genera la vibración'),
     t('descripcionAmbiente', 'Descripción del ambiente'),
     t('observaciones', 'Observaciones'),
-    CAMPOS_EPP,
+    // Sin EPP: el catálogo está retirado de la ficha de campo de vibración
+    // (ver `GRUPOS_POR_AGENTE` en el frontend), así que no hay nada que llenar.
     t('serieVibrometro', 'Serie del vibrómetro'),
     t('calibracionEquipo', 'Calibración del equipo'),
   ],
@@ -266,7 +274,7 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('tipoSuperficie', 'Tipo de superficie'),
     t('descripcionAmbiente', 'Descripción del ambiente'),
     t('observaciones', 'Observaciones'),
-    CAMPOS_EPP,
+    // Sin EPP: catálogo retirado de la ficha de campo de vibración.
     t('serieVibrometro', 'Serie del vibrómetro'),
   ],
 
@@ -294,7 +302,8 @@ const CAMPOS_POR_PLANTILLA: Record<
   uso_pantallas: [
     tabla('tareasPuesto', 'Tareas del puesto'),
     t('condicionesMobiliario', 'Condiciones del mobiliario'),
-    cuest('evaluacion', 'Evaluación de uso de pantallas'),
+    // Cada ítem lleva `respuesta` (obligatoria) y `observacion` (opcional).
+    cuest('evaluacion', 'Evaluación de uso de pantallas', ['observacion']),
     t('observaciones', 'Observaciones'),
   ],
 
@@ -324,16 +333,16 @@ const CAMPOS_VARIANTE_DISERGONOMICOS: Record<
 > = {
   pantallas: [
     t('condicionesMobiliario', 'Condiciones del mobiliario'),
-    cuest('evaluacion', 'Evaluación de puesto con pantallas'),
+    cuest('evaluacion', 'Evaluación de puesto con pantallas', ['observacion']),
     t('observaciones', 'Observaciones'),
   ],
   general: [
     cuest('factoresRiesgo', 'Factores de riesgo disergonómico'),
     t('descripcionAreaTrabajo', 'Descripción del área de trabajo'),
-    cuest('posturasForzadas', 'Posturas forzadas'),
+    tabla('posturasForzadas', 'Posturas forzadas'),
     cuest('tareasRepetitivas', 'Tareas repetitivas'),
     cuest('manipulacionCarga', 'Manipulación manual de carga'),
-    cuest('mobiliarioHerramientas', 'Mobiliario y herramientas'),
+    tabla('mobiliarioHerramientas', 'Mobiliario y herramientas'),
   ],
 };
 

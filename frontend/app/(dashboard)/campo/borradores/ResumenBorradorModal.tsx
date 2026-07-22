@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconEdit, IconLoader2, IconSignature, IconX } from '@tabler/icons-react';
+import { IconCloudUpload, IconEdit, IconLoader2, IconSignature, IconX } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 
 export interface CampoCompletitud {
@@ -47,7 +47,8 @@ function Marca({ ok }: { ok: boolean }) {
 /**
  * Ventana emergente que se abre al entrar a una ficha desde Borradores: a la
  * izquierda el resumen de campos (✅ con el valor ingresado / ❌ pendiente) y a
- * la derecha el estado de firmas, con la opción de continuar editando la ficha.
+ * la derecha el estado de firmas. Desde aquí el monitorista revisa la ficha,
+ * la corrige si hace falta y —cuando está completa— la envía a Informes.
  */
 export function ResumenBorradorModal({
   fichaId,
@@ -55,6 +56,7 @@ export function ResumenBorradorModal({
   onEditar,
   onCompletarFirmas,
   onCerrar,
+  onEnviadoAInformes,
 }: {
   fichaId: string;
   /** Nombre del evaluado o punto de monitoreo, para encabezar el resumen. */
@@ -63,9 +65,12 @@ export function ResumenBorradorModal({
   /** Lleva al apartado de firmas de esta misma ficha (solo si falta alguna). */
   onCompletarFirmas: () => void;
   onCerrar: () => void;
+  /** La ficha pasó a Informes: el listado la quita de Borradores. */
+  onEnviadoAInformes: (mensaje: string) => void;
 }) {
   const [datos, setDatos] = useState<CompletitudFicha | null>(null);
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   // El modal se monta por ficha (`key={fichaId}` en el llamador), así que el
   // estado arranca limpio en cada apertura y el efecto solo carga los datos.
@@ -78,6 +83,23 @@ export function ResumenBorradorModal({
   }, [fichaId]);
 
   const camposPendientes = datos?.campos.filter((c) => c.obligatorio && !c.completo).length ?? 0;
+
+  const enviarAInformes = async () => {
+    if (!datos) return;
+    setEnviando(true);
+    setError('');
+    try {
+      const res = await apiFetch<{ proyectoNombre: string | null }>(
+        `/monitoreo/fichas/${fichaId}/enviar-a-informes`,
+        { method: 'POST' },
+      );
+      const proyecto = res.proyectoNombre ?? datos.proyectoNombre ?? 'el proyecto';
+      onEnviadoAInformes(`Llevado a Informes exitosamente del proyecto ${proyecto}`);
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo llevar la ficha a Informes'));
+      setEnviando(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -217,8 +239,8 @@ export function ResumenBorradorModal({
 
                 <p className="text-[10.5px] text-gray-400 dark:text-[#5b7a8e] leading-relaxed">
                   {datos.listaParaPendiente
-                    ? 'La ficha tiene todo completo: al guardar pasa a Pendiente de aprobación del líder del proyecto.'
-                    : 'La ficha seguirá en Borrador hasta que se completen todos los campos y las firmas.'}
+                    ? 'La ficha está completa: revísela y use "Sincronizar ficha a Informes" para enviarla al líder del proyecto.'
+                    : 'La ficha seguirá en Borrador hasta que se completen todos los campos y la firma del monitorista.'}
                 </p>
               </div>
             </div>
@@ -251,6 +273,22 @@ export function ResumenBorradorModal({
                 <IconEdit size={14} />
                 Editar ficha
               </button>
+              {/* Checkpoint manual: solo aparece con la ficha 100% completa. */}
+              {datos.listaParaPendiente && (
+                <button
+                  type="button"
+                  onClick={() => void enviarAInformes()}
+                  disabled={enviando}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {enviando ? (
+                    <IconLoader2 size={14} className="animate-spin" />
+                  ) : (
+                    <IconCloudUpload size={14} />
+                  )}
+                  Sincronizar ficha a Informes
+                </button>
+              )}
             </div>
           </>
         )}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  IconCircleCheck,
   IconEdit,
   IconExternalLink,
   IconLoader2,
@@ -82,6 +83,7 @@ export default function BorradoresPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [mensaje, setMensaje] = useState('');
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   // Ficha cuyo resumen (campos completos/pendientes + firmas) se está mostrando
   // antes de entrar a editarla.
@@ -147,6 +149,16 @@ export default function BorradoresPage() {
           </button>
         )}
       </div>
+
+      {mensaje && (
+        <div className="flex items-start gap-2 text-[12px] text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/40 px-3 py-2 rounded-lg">
+          <IconCircleCheck size={16} className="shrink-0 mt-px" />
+          <span className="flex-1">{mensaje}</span>
+          <button type="button" onClick={() => setMensaje('')} className="text-emerald-700/70 hover:text-emerald-900">
+            <IconX size={14} />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="text-red-500 text-xs bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</div>
@@ -261,6 +273,12 @@ export default function BorradoresPage() {
           onEditar={() => router.push(rutaEdicion(borradorEnResumen))}
           onCompletarFirmas={() => router.push(`/campo/firmas/${borradorEnResumen.id}`)}
           onCerrar={() => setBorradorEnResumen(null)}
+          onEnviadoAInformes={(mensaje) => {
+            const id = borradorEnResumen.id;
+            setBorradorEnResumen(null);
+            setBorradores((prev) => prev.filter((b) => b.id !== id));
+            setMensaje(mensaje);
+          }}
         />
       )}
     </div>

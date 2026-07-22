@@ -26,8 +26,8 @@ import {
  * campo que se llenaron sin conexión y viven en el almacenamiento local del
  * dispositivo, y subirlas al servidor cuando vuelve el internet.
  *
- * Tras sincronizar, el backend decide dónde queda la ficha: si está completa
- * (todos los campos + firmas) pasa a Informes; si no, queda en Borradores.
+ * Tras sincronizar, la ficha queda en Borradores: el monitorista la revisa y
+ * la envía manualmente a Informes desde ahí.
  */
 export default function SincronizacionOfflinePage() {
   const [pendientes, setPendientes] = useState<ResumenFichaPendiente[]>([]);
@@ -74,7 +74,7 @@ export default function SincronizacionOfflinePage() {
       if (ok > 0) {
         setMensaje(
           `${ok} ficha${ok !== 1 ? 's' : ''} sincronizada${ok !== 1 ? 's' : ''}. ` +
-            'Las fichas completas pasaron a Informes; las incompletas quedaron en Borradores.',
+            'Revísela(s) en Borradores y envíela(s) a Informes cuando esté(n) conforme(s).',
         );
       }
       if (fallidas > 0) {
@@ -95,7 +95,7 @@ export default function SincronizacionOfflinePage() {
     refrescar();
     if (item) setSincronizadas((prev) => [item, ...prev]);
     setMensaje(
-      'Ficha sincronizada. Si está completa la encontrará en Informes; si no, en Borradores.',
+      'Ficha sincronizada. La encontrará en Borradores para revisarla y enviarla a Informes.',
     );
   };
 

@@ -112,22 +112,38 @@ function texto(valor: unknown): string | null {
   return null;
 }
 
-/** Valores simples contenidos en un valor cualquiera (recorre listas y objetos). */
-function hojas(valor: unknown): unknown[] {
-  if (Array.isArray(valor)) return valor.flatMap(hojas);
-  if (valor !== null && typeof valor === 'object' && !(valor instanceof Date)) {
-    return Object.values(valor as Record<string, unknown>).flatMap(hojas);
-  }
-  return [valor];
+interface Hoja {
+  /** Última clave del recorrido, para poder exceptuar sub-campos anotativos. */
+  clave: string | null;
+  valor: unknown;
 }
 
-function hojaLlena(valor: unknown): boolean {
-  return texto(valor) !== null;
+/** Valores simples contenidos en un valor cualquiera (recorre listas y objetos). */
+function hojas(valor: unknown, clave: string | null = null): Hoja[] {
+  if (Array.isArray(valor)) return valor.flatMap((v) => hojas(v, clave));
+  if (valor !== null && typeof valor === 'object' && !(valor instanceof Date)) {
+    return Object.entries(valor as Record<string, unknown>).flatMap(([k, v]) =>
+      hojas(v, k),
+    );
+  }
+  return [{ clave, valor }];
+}
+
+function hojaLlena(hoja: Hoja): boolean {
+  return texto(hoja.valor) !== null;
+}
+
+/** Hojas que el campo exige llenas (excluye las sub-claves opcionales). */
+function hojasExigidas(valor: unknown, clavesOpcionales?: string[]): Hoja[] {
+  const todas = hojas(valor);
+  if (!clavesOpcionales?.length) return todas;
+  const opcionales = new Set(clavesOpcionales);
+  return todas.filter((h) => !h.clave || !opcionales.has(h.clave));
 }
 
 /** Una fila cuenta como completa cuando todas sus celdas tienen valor. */
-function filaCompleta(fila: unknown): boolean {
-  const celdas = hojas(fila);
+function filaCompleta(fila: unknown, clavesOpcionales?: string[]): boolean {
+  const celdas = hojasExigidas(fila, clavesOpcionales);
   return celdas.length > 0 && celdas.every(hojaLlena);
 }
 
@@ -154,6 +170,7 @@ function plural(n: number, singular: string, pluralForma: string): string {
 function evaluarValorCampo(
   tipo: TipoCampoAgente,
   valor: unknown,
+  clavesOpcionales?: string[],
 ): { completo: boolean; valor: string | null } {
   if (valor === null || valor === undefined) return { completo: false, valor: null };
 
@@ -162,7 +179,7 @@ function evaluarValorCampo(
 
   if (tipoEfectivo === 'tabla') {
     const filas = Array.isArray(valor) ? valor : [valor];
-    const completas = filas.filter(filaCompleta).length;
+    const completas = filas.filter((f) => filaCompleta(f, clavesOpcionales)).length;
     return {
       completo: completas > 0,
       valor: completas > 0 ? plural(completas, 'fila completa', 'filas completas') : null,
@@ -170,7 +187,7 @@ function evaluarValorCampo(
   }
 
   if (tipoEfectivo === 'cuestionario') {
-    const respuestas = hojas(valor);
+    const respuestas = hojasExigidas(valor, clavesOpcionales);
     const llenas = respuestas.filter(hojaLlena).length;
     const completo = respuestas.length > 0 && llenas === respuestas.length;
     return {
@@ -205,7 +222,11 @@ function campoAgente(
   def: DefinicionCampoAgente,
   datos: Record<string, unknown>,
 ): CampoFichaResumen {
-  const { completo, valor } = evaluarValorCampo(def.tipo, datos[def.clave]);
+  const { completo, valor } = evaluarValorCampo(
+    def.tipo,
+    datos[def.clave],
+    def.clavesOpcionales,
+  );
   return {
     clave: def.clave,
     etiqueta: def.etiqueta,

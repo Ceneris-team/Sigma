@@ -61,17 +61,11 @@ function urlFirma(path: string | null | undefined): string | null {
 
 interface CapturaFirmasPanelProps {
   fichaId: string;
-  onActualizado?: () => void;
-  onCompletado?: () => void;
-  compact?: boolean;
+  /** Se llama tras guardar (con o sin firmas); el llamador vuelve a Borradores. */
+  onGuardado?: () => void;
 }
 
-export function CapturaFirmasPanel({
-  fichaId,
-  onActualizado,
-  onCompletado,
-  compact,
-}: CapturaFirmasPanelProps) {
+export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelProps) {
   const [contexto, setContexto] = useState<ContextoFirmas | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -136,8 +130,6 @@ export function CapturaFirmasPanel({
     contexto?.ficha.plantillaFichaCampo === 'factores_disergonomicos' &&
     contexto?.ficha.tipoDisergonomico === 'pantallas';
 
-  const esDosimetria = contexto?.ficha.plantillaFichaCampo === 'dosimetria';
-
   const labelRolMonitorista = esDisergonomicoPantallas ? 'Proyectista' : 'Monitorista';
   const labelRolCliente = esDisergonomicoPantallas ? 'Cliente' : 'Jefe SSOMAC / Representante SM';
 
@@ -156,27 +148,15 @@ export function CapturaFirmasPanel({
   const necesitaMonitorista = !monitoristaCapturada;
   const necesitaCliente = !clienteCapturada;
 
-  // La firma de "Jefe SSOMAC / Representante SM" (cliente) es opcional: la ficha
-  // puede completarse con o sin ella, solo la firma del monitorista es obligatoria.
-  const puedeGuardar =
-    (necesitaTrabajador ? !!firmaTrabajador : true) &&
-    (necesitaMonitorista ? !!firmaMonitorista : true) &&
-    ((necesitaTrabajador && !!firmaTrabajador) ||
-      (necesitaMonitorista && !!firmaMonitorista) ||
-      (necesitaCliente && !!firmaCliente));
+  const hayListaMonitoristas = (contexto?.monitoristasProyecto?.length ?? 0) > 0;
 
-  const firmasCompletas = (data: ContextoFirmas) => {
-    const tOk =
-      data.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado')?.estadoFirma === 'capturada' &&
-      !!data.firmas.find((f) => f.rolFirmante === 'trabajador_evaluado')?.firmaImagenUrl;
-    const mOk =
-      data.firmas.find((f) => f.rolFirmante === 'monitorista')?.estadoFirma === 'capturada' &&
-      !!data.firmas.find((f) => f.rolFirmante === 'monitorista')?.firmaImagenUrl;
-    const sinColaborador =
-      data.ficha.plantillaFichaCampo === 'sonometria' || Boolean(data.ficha.colaboradorNoAplica);
-    if (sinColaborador) return mOk;
-    return tOk && mOk;
-  };
+  // El monitorista es quien llena la ficha en campo: seleccionarlo y capturar su
+  // firma es lo único obligatorio. Las firmas del colaborador y del jefe SSOMAC
+  // son opcionales — se guardan si están llenas y se ignoran si no.
+  const monitoristaListo =
+    monitoristaCapturada || (!!firmaMonitorista && (!hayListaMonitoristas || !!monitoristaPersonalId));
+
+  const puedeGuardar = monitoristaListo;
 
   const manejarSeleccionMonitoristaProyecto = (id: string) => {
     setMonitoristaPersonalId(id);
@@ -211,25 +191,15 @@ export function CapturaFirmasPanel({
     }
   };
 
-  const guardarFirmas = async () => {
-    if (!contexto || !puedeGuardar) {
-      setError('Complete las firmas pendientes antes de guardar.');
-      return;
-    }
-    if (
-      necesitaMonitorista &&
-      (contexto.monitoristasProyecto?.length ?? 0) > 0 &&
-      !monitoristaPersonalId
-    ) {
-      setError('Seleccione el monitorista del proyecto que realizó la medición.');
-      return;
-    }
+  /** Firmas capturadas en esta sesión; las vacías simplemente no se envían. */
+  const firmasParaEnviar = () => {
     const firmas: Array<{
       rolFirmante: string;
       imagenBase64: string;
       nombreFirmante?: string;
       dniFirmante?: string;
     }> = [];
+    if (!contexto) return firmas;
     if (necesitaTrabajador && firmaTrabajador) {
       firmas.push({
         rolFirmante: 'trabajador_evaluado',
@@ -252,47 +222,60 @@ export function CapturaFirmasPanel({
         nombreFirmante: nombreCliente.trim() || undefined,
       });
     }
+    return firmas;
+  };
+
+  const enviarFirmas = async (firmas: ReturnType<typeof firmasParaEnviar>) => {
+    await apiFetch(`/monitoreo/fichas/${fichaId}/firmas`, {
+      method: 'POST',
+      body: {
+        firmas,
+        monitoristaPersonalId: monitoristaPersonalId || undefined,
+      },
+    });
+  };
+
+  const guardarFirmas = async () => {
+    if (!contexto) return;
+    if (!monitoristaListo) {
+      setError(
+        hayListaMonitoristas && !monitoristaPersonalId
+          ? 'Seleccione el monitorista del proyecto: es la única firma obligatoria.'
+          : `La firma del ${labelRolMonitorista.toLowerCase()} es obligatoria para guardar.`,
+      );
+      return;
+    }
     setGuardando(true);
     setError(null);
     try {
-      await apiFetch(`/monitoreo/fichas/${fichaId}/firmas`, {
-        method: 'POST',
-        body: {
-          firmas,
-          monitoristaPersonalId: monitoristaPersonalId || undefined,
-        },
-      });
-      const actualizado = await apiFetch<ContextoFirmas>(
-        `/monitoreo/fichas/${fichaId}/firmas/contexto`,
-      );
-      setContexto(actualizado);
-      setFirmaTrabajador(null);
-      setFirmaMonitorista(null);
-      setFirmaCliente(null);
-      onActualizado?.();
-      if (firmasCompletas(actualizado)) onCompletado?.();
+      await enviarFirmas(firmasParaEnviar());
+      onGuardado?.();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al guardar las firmas');
-    } finally {
       setGuardando(false);
     }
   };
 
-  const guardarPendiente = async () => {
+  /** Guarda el progreso tal cual esté: firmas parciales o ninguna. */
+  const guardarBorrador = async () => {
     setGuardando(true);
     setError(null);
     try {
-      await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/pendiente`, {
-        method: 'POST',
-        body: {
-          nombreMonitorista: nombreMonitorista.trim() || undefined,
-          nombreCliente: nombreCliente.trim() || undefined,
-        },
-      });
-      onCompletado?.();
+      const firmas = firmasParaEnviar();
+      if (firmas.length > 0 || monitoristaPersonalId) {
+        await enviarFirmas(firmas);
+      } else {
+        await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/pendiente`, {
+          method: 'POST',
+          body: {
+            nombreMonitorista: nombreMonitorista.trim() || undefined,
+            nombreCliente: nombreCliente.trim() || undefined,
+          },
+        });
+      }
+      onGuardado?.();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Error al marcar firmas pendientes');
-    } finally {
+      setError(e instanceof ApiError ? e.message : 'Error al guardar el borrador');
       setGuardando(false);
     }
   };
@@ -304,43 +287,17 @@ export function CapturaFirmasPanel({
     return <p className="text-sm text-red-600">{error ?? 'Ficha no encontrada'}</p>;
   }
 
-  const todasCapturadas =
-    (esColaboradorNoAplica || trabajadorCapturada) && monitoristaCapturada;
-
   const inputNombreCls =
     'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white';
   const inputNombreReadonlyCls = `${inputNombreCls} bg-gray-50 dark:bg-slate-900/30 cursor-default`;
   const pieFirmaCls = 'mt-2 min-h-[68px]';
 
   return (
-    <div className={compact ? 'pt-2' : ''}>
+    <div>
       {error && (
         <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
           {error}
         </div>
-      )}
-
-      {/* Selector de monitorista — visible cuando no está capturada y hay lista.
-          Cuando no hay colaborador (sonometría, iluminación, etc.) o en dosimetría,
-          se renderiza dentro del cuadrante de Monitorista en vez de aquí, para que
-          quede justo arriba de la firma del monitorista. */}
-      {!esColaboradorNoAplica && !esDosimetria && (contexto.monitoristasProyecto?.length ?? 0) > 0 && !monitoristaCapturada && (
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-3 max-w-md">
-          {labelRolMonitorista} del proyecto (Reportes de Campo)
-          <select
-            value={monitoristaPersonalId}
-            onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
-            className={inputNombreCls}
-          >
-            <option value="">Seleccione monitorista…</option>
-            {contexto.monitoristasProyecto!.map((m) => (
-              <option key={m.personalId} value={m.personalId}>
-                {m.nombreCompleto}
-                {m.dni ? ` · DNI ${m.dni}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
@@ -436,20 +393,27 @@ export function CapturaFirmasPanel({
             </div>
           ) : (
             <>
-              {(esColaboradorNoAplica || esDosimetria) && (contexto.monitoristasProyecto?.length ?? 0) > 0 ? (
-                <select
-                  value={monitoristaPersonalId}
-                  onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
-                  className="w-full text-[11px] font-semibold py-1.5 px-2 mb-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300"
-                >
-                  <option value="">{labelRolMonitorista} del proyecto: seleccione…</option>
-                  {contexto.monitoristasProyecto!.map((m) => (
-                    <option key={m.personalId} value={m.personalId}>
-                      {m.nombreCompleto}
-                      {m.dni ? ` · DNI ${m.dni}` : ''}
-                    </option>
-                  ))}
-                </select>
+              {/* El selector vive dentro de esta columna, justo encima de la
+                  firma del monitorista: es la única firma obligatoria y al
+                  elegirlo se autocompletan nombre y firma predefinida. */}
+              {hayListaMonitoristas ? (
+                <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+                  {labelRolMonitorista} del proyecto (obligatorio)
+                  <select
+                    value={monitoristaPersonalId}
+                    onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
+                    disabled={guardando}
+                    className="mt-1 w-full text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300"
+                  >
+                    <option value="">Seleccione monitorista…</option>
+                    {contexto.monitoristasProyecto!.map((m) => (
+                      <option key={m.personalId} value={m.personalId}>
+                        {m.nombreCompleto}
+                        {m.dni ? ` · DNI ${m.dni}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               ) : (
                 <EspaciadorMetodoFirma />
               )}
@@ -544,29 +508,34 @@ export function CapturaFirmasPanel({
       </div>
 
       <div className="space-y-3 max-w-2xl mx-auto">
-        {(necesitaTrabajador || necesitaMonitorista || necesitaCliente) && (
-          <button
-            type="button"
-            onClick={() => void guardarFirmas()}
-            disabled={guardando || !puedeGuardar}
-            className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-blue-700"
-          >
-            {guardando ? 'Guardando…' : 'Guardar firmas'}
-          </button>
-        )}
-        {!compact && (necesitaTrabajador || necesitaMonitorista || necesitaCliente) && (
-          <button
-            type="button"
-            onClick={() => void guardarPendiente()}
-            disabled={guardando}
-            className="w-full py-3 rounded-xl border-2 border-amber-500 text-amber-700 dark:text-amber-400 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            Guardar sin firmas (Marcar como Pendiente)
-          </button>
-        )}
-        {todasCapturadas && (
-          <p className="text-sm text-green-600 dark:text-green-400 font-medium text-center py-2">
-            ✓ Firmas capturadas
+        <button
+          type="button"
+          onClick={() => void guardarFirmas()}
+          disabled={guardando || !puedeGuardar}
+          title={
+            puedeGuardar
+              ? undefined
+              : `Seleccione el ${labelRolMonitorista.toLowerCase()} y capture su firma`
+          }
+          className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-blue-700"
+        >
+          {guardando ? 'Guardando…' : 'Guardar firmas'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void guardarBorrador()}
+          disabled={guardando}
+          className="w-full py-3 rounded-xl border-2 border-amber-500 text-amber-700 dark:text-amber-400 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        >
+          Guardar borrador
+        </button>
+        <p className="text-[11px] text-gray-500 dark:text-gray-400 text-center">
+          Solo la firma del {labelRolMonitorista.toLowerCase()} es obligatoria. Las firmas del
+          colaborador y del {labelRolCliente.toLowerCase()} son opcionales.
+        </p>
+        {monitoristaCapturada && (
+          <p className="text-sm text-green-600 dark:text-green-400 font-medium text-center py-1">
+            ✓ Firma del {labelRolMonitorista.toLowerCase()} capturada
           </p>
         )}
       </div>

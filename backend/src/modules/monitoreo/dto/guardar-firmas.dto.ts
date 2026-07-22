@@ -6,7 +6,6 @@ import {
   IsUUID,
   MaxLength,
   ValidateNested,
-  ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -31,8 +30,9 @@ export class FirmaCapturaDto {
 }
 
 export class GuardarFirmasDto {
+  /** Puede llegar vacío: guardar el borrador solo con el monitorista asignado
+   *  (o sin cambios en las firmas) es un caso válido del panel de firmas. */
   @IsArray()
-  @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => FirmaCapturaDto)
   firmas: FirmaCapturaDto[];

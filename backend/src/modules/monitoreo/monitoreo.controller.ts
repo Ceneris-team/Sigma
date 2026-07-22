@@ -640,6 +640,14 @@ export class MonitoreoController {
     return this.monitoreoService.evaluarCompletitudFicha(id);
   }
 
+  /** Envío manual del borrador a Informes, una vez que el monitorista revisó
+   *  la ficha. Rechaza la ficha si le falta algún campo o la firma del monitorista. */
+  @Post('fichas/:id/enviar-a-informes')
+  @HttpCode(HttpStatus.OK)
+  enviarFichaAInformes(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.enviarFichaAInformes(id);
+  }
+
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión
    *  del monitorista en "Firmas pendientes → Capturadas". */
   @Get('fichas/:id/revision')
