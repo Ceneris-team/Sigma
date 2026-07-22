@@ -451,11 +451,6 @@ export default function InformesPage() {
                     <span className="font-bold text-gray-700 dark:text-[#7a9ab5]">{item.fichasCount}</span>
                     fichas
                   </span>
-                  {item.informe && (
-                    <span className="inline-flex items-center rounded-md bg-white/70 dark:bg-black/20 px-2 py-1 text-[10.5px] text-gray-500 dark:text-[#5b7a8e] ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06]">
-                      v<span className="font-bold text-gray-700 dark:text-[#7a9ab5]">{item.informe.versionActual}</span>
-                    </span>
-                  )}
                 </div>
 
                 {/* Acciones */}
