@@ -602,9 +602,9 @@ export function RadiacionUvCampoForm() {
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

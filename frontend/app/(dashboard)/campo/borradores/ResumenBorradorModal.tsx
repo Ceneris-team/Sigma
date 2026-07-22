@@ -29,6 +29,10 @@ export interface CompletitudFicha {
   firmas: FirmaCompletitud[];
   camposCompletos: boolean;
   firmasCompletas: boolean;
+  /** Etiquetas de los campos obligatorios sin completar. */
+  camposFaltantes: string[];
+  /** Etiquetas de las firmas obligatorias sin capturar. */
+  firmasFaltantes: string[];
   listaParaPendiente: boolean;
 }
 
@@ -123,6 +127,32 @@ export function ResumenBorradorModal({
 
         {datos && (
           <>
+            {/* Todos los campos de la ficha son obligatorios: si falta alguno,
+                la ficha no puede pasar a Informes y se listan aquí. */}
+            {!datos.listaParaPendiente && (
+              <div className="mx-5 mt-5 rounded-xl border border-amber-200 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/15 px-4 py-3">
+                <p className="text-[12px] font-semibold text-amber-800 dark:text-amber-400">
+                  Falta completar {camposPendientes > 0 && `${camposPendientes} campo${camposPendientes !== 1 ? 's' : ''}`}
+                  {camposPendientes > 0 && datos.firmasFaltantes.length > 0 ? ' y ' : ''}
+                  {datos.firmasFaltantes.length > 0 &&
+                    `${datos.firmasFaltantes.length} firma${datos.firmasFaltantes.length !== 1 ? 's' : ''}`}
+                  . La ficha permanece en Borradores.
+                </p>
+                {datos.camposFaltantes.length > 0 && (
+                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300/90 leading-relaxed">
+                    <span className="font-medium">Campos por rellenar:</span>{' '}
+                    {datos.camposFaltantes.join(' · ')}
+                  </p>
+                )}
+                {datos.firmasFaltantes.length > 0 && (
+                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300/90 leading-relaxed">
+                    <span className="font-medium">Firmas por capturar:</span>{' '}
+                    {datos.firmasFaltantes.join(' · ')}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.06]">
               {/* Izquierda — campos de la ficha */}
               <div className="p-5 space-y-2">

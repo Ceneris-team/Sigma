@@ -21,7 +21,7 @@ interface PendienteState {
  * `iniciarGuardadoOffline`, se abre el modal de decisión ("capturar firmas
  * ahora" o "dejar pendiente"). Recién al resolverse esa decisión se guarda la
  * ficha en localStorage (con las firmas capturadas, si las hubo) y se
- * redirige a Firmas pendientes.
+ * redirige a Sincronización Offline.
  */
 export function useGuardadoOfflineConFirmas(labelCliente?: string) {
   const router = useRouter();
@@ -50,10 +50,9 @@ export function useGuardadoOfflineConFirmas(labelCliente?: string) {
         return;
       }
       setPendiente(null);
-      // Aterrizar en el tab "Pendientes de sincronizar": la ficha recién
-      // guardada vive en localStorage, no en la API (que además está caída
-      // offline). El tab por defecto "Firmas pendientes" saldría vacío.
-      router.push('/campo/firmas-pendientes?tab=pendientes-sync');
+      // Aterrizar en "Sincronización Offline": la ficha recién guardada vive en
+      // localStorage, no en la API (que además está caída offline).
+      router.push('/campo/sincronizacion');
     },
     [pendiente, router],
   );

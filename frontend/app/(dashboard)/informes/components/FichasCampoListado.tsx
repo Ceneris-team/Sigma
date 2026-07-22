@@ -1,19 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   IconExternalLink,
   IconSearch,
   IconX,
   IconChevronUp,
   IconChevronDown,
-  IconAlertCircle,
   IconCheck,
   IconLoader2,
   IconTrash,
 } from '@tabler/icons-react';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
+import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
 import { informesService } from '@/modules/informes/informes.service';
 import type { FichaCampoResumen } from '@/modules/informes/informes.types';
 import {
@@ -57,7 +56,6 @@ export function FichasCampoListado({
   /** Se llama tras aprobar/quitar aprobado para refrescar el listado y el tablero de avance. */
   onCambioAprobacion?: () => void;
 }) {
-  const router = useRouter();
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [fechaDesde, setFechaDesde] = useState('');
@@ -525,58 +523,12 @@ export function FichasCampoListado({
         </>
       )}
 
-      {/* Modal de confirmación — con overlay y animaciones */}
-      {fichaParaRevisar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in">
-          {/* Overlay oscuro */}
-          <button
-            type="button"
-            onClick={() => setFichaParaRevisar(null)}
-            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity"
-            aria-hidden="true"
-          />
-
-          {/* Modal card */}
-          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
-            <div className="flex items-start gap-3 mb-3">
-              <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <IconAlertCircle size={20} className="text-amber-700 dark:text-amber-400" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-sm font-semibold text-[#0B2341] dark:text-white">
-                  Ir a revisión de ficha
-                </h3>
-                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
-                  ¿Deseas ir a <strong>Firmas pendientes</strong> para revisar y completar esta ficha?
-                </p>
-                <p className="text-xs text-[#185FA5] dark:text-[#5a9fd4] font-medium mt-2">
-                  {fichaParaRevisar.nombre}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setFichaParaRevisar(null)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFichaParaRevisar(null);
-                  router.push(`/campo/firmas-pendientes?ficha_id=${fichaParaRevisar.id}`);
-                }}
-                className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#185FA5] text-white hover:bg-[#134a82] transition-colors shadow-sm"
-              >
-                Sí, ir ahora
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* La revisión (aprobar / observar / anular) ocurre dentro de Informes. */}
+      <RevisionFichaModal
+        fichaId={fichaParaRevisar?.id ?? null}
+        onClose={() => setFichaParaRevisar(null)}
+        onActualizado={() => onCambioAprobacion?.()}
+      />
 
       {/* Modal de confirmación de eliminación */}
       {fichaParaEliminar && (

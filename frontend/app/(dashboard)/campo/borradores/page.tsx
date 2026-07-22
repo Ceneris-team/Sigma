@@ -7,6 +7,7 @@ import {
   IconExternalLink,
   IconLoader2,
   IconSearch,
+  IconSignature,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
@@ -212,6 +213,14 @@ export default function BorradoresPage() {
                         title="Abrir borrador (resumen de campos y firmas)"
                       >
                         <IconEdit size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/campo/firmas/${b.id}`)}
+                        className="p-1.5 rounded-md text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                        title="Completar firmas (monitorista, trabajador, SOMA)"
+                      >
+                        <IconSignature size={14} />
                       </button>
                       <a
                         href={urlFichaCampoPdf(b.id)}

@@ -52,6 +52,7 @@ import {
 } from './psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from './iluminacion.constants';
 import {
+  camposFaltantes,
   camposObligatoriosCompletos,
   ESTADO_FICHA_BORRADOR,
   ESTADO_FICHA_PENDIENTE,
@@ -1935,6 +1936,10 @@ export class MonitoreoService {
     const firmas = this.resumenFirmasFicha(firmasPorRol, plantilla, sinColaborador);
     const camposCompletos = camposObligatoriosCompletos(campos);
     const firmasCompletas = firmas.every((f) => !f.obligatoria || f.completa);
+    const faltantes = camposFaltantes(campos);
+    const firmasFaltantes = firmas
+      .filter((f) => f.obligatoria && !f.completa)
+      .map((f) => f.etiqueta);
 
     return {
       fichaId,
@@ -1947,6 +1952,9 @@ export class MonitoreoService {
       firmas,
       camposCompletos,
       firmasCompletas,
+      /** Etiquetas de lo que falta, para mostrarlo al usuario sin recalcular. */
+      camposFaltantes: faltantes,
+      firmasFaltantes,
       /** Todo listo (datos + firmas) para pasar de Borrador a Pendiente. */
       listaParaPendiente: camposCompletos && firmasCompletas,
     };

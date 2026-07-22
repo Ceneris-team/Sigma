@@ -726,7 +726,9 @@ function EstresTermicoFrioForm() {
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará cuando haya conexión. Completa las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">Firmas pendientes</Link>.
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
+            </Link>.
           </p>
         </div>
       )}

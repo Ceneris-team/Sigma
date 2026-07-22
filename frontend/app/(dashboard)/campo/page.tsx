@@ -685,7 +685,7 @@ function CampoPageContent() {
       setPendientesCount(getFichasPendientes().length);
       setExito(true);
       resetForm();
-      router.push('/campo/firmas-pendientes');
+      router.push('/campo/sincronizacion');
       return;
     }
 

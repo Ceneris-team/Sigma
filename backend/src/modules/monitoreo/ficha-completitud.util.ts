@@ -1,4 +1,11 @@
 import type { PlantillaFichaCampo } from '../cadenas-custodia/ficha-campo-agentes.constants';
+import {
+  camposEsperadosDatosAgente,
+  CLAVES_DATOS_AGENTE_TECNICAS,
+  etiquetaDesdeClave,
+  type DefinicionCampoAgente,
+  type TipoCampoAgente,
+} from './ficha-campos-agente.schema';
 
 /**
  * Estados válidos de una ficha de campo en todo el sistema (estandarización):
@@ -73,43 +80,6 @@ const PLANTILLAS_SIN_EQUIPO: PlantillaFichaCampo[] = [
   'uso_pantallas',
 ];
 
-/**
- * Campos de `datos_agente` propios de cada plantilla que se muestran en el
- * resumen del borrador. Son **informativos**: se listan con ✅/❌ pero no
- * bloquean el paso automático a Pendiente (cada agente decide su nivel de
- * detalle en campo). Punto único de extensión si el cliente pide volverlos
- * obligatorios.
- */
-const CAMPOS_EXTRA_POR_PLANTILLA: Partial<
-  Record<PlantillaFichaCampo, { clave: string; etiqueta: string }[]>
-> = {
-  gases: [
-    { clave: 'tiempoExposicion', etiqueta: 'Tiempo de exposición' },
-    { clave: 'medidasControl', etiqueta: 'Medidas de control' },
-  ],
-  agentes_quimicos: [
-    { clave: 'tareaMonitoreo', etiqueta: 'Tarea monitoreada' },
-    { clave: 'medidasControl', etiqueta: 'Medidas de control' },
-  ],
-  humos_metalicos: [
-    { clave: 'materialAporte', etiqueta: 'Material de aporte' },
-    { clave: 'metalBase', etiqueta: 'Metal base' },
-  ],
-  biologicos: [{ clave: 'zonaEvaluada', etiqueta: 'Zona evaluada' }],
-  estres_termico_calor: [
-    { clave: 'zonaLabora', etiqueta: 'Zona donde labora' },
-    { clave: 'horaMonitoreoInicio', etiqueta: 'Hora inicio de monitoreo' },
-    { clave: 'horaMonitoreoFin', etiqueta: 'Hora fin de monitoreo' },
-  ],
-  radiacion_uv: [
-    { clave: 'tiempoExpDiaria', etiqueta: 'Tiempo de exposición diaria' },
-    { clave: 'medidasProteccion', etiqueta: 'Medidas de protección' },
-  ],
-  iluminacion: [
-    { clave: 'descripcionAmbiente', etiqueta: 'Descripción del ambiente' },
-  ],
-};
-
 export interface FichaParaCompletitud {
   fechaCampo: string | Date | null;
   horaInicio: string | null;
@@ -124,16 +94,101 @@ export interface FichaParaCompletitud {
   datosAgente: Record<string, unknown> | null;
 }
 
+/** Marcadores que los formularios escriben en celdas vacías: no son un valor. */
+const PLACEHOLDERS_VACIO = new Set(['—', '-', '--', 'N/A', 'NA', 'n/a', 's/d']);
+
 /** Normaliza a texto legible; los valores no primitivos no cuentan como campo
  *  completo (el resumen solo muestra datos que el agente escribió). */
 function texto(valor: unknown): string | null {
   if (valor === null || valor === undefined) return null;
   if (valor instanceof Date) return valor.toISOString().slice(0, 10);
-  if (typeof valor === 'string') return valor.trim() || null;
+  if (typeof valor === 'string') {
+    const v = valor.trim();
+    return v && !PLACEHOLDERS_VACIO.has(v) ? v : null;
+  }
   if (typeof valor === 'number' || typeof valor === 'boolean') {
     return String(valor);
   }
   return null;
+}
+
+/** Valores simples contenidos en un valor cualquiera (recorre listas y objetos). */
+function hojas(valor: unknown): unknown[] {
+  if (Array.isArray(valor)) return valor.flatMap(hojas);
+  if (valor !== null && typeof valor === 'object' && !(valor instanceof Date)) {
+    return Object.values(valor as Record<string, unknown>).flatMap(hojas);
+  }
+  return [valor];
+}
+
+function hojaLlena(valor: unknown): boolean {
+  return texto(valor) !== null;
+}
+
+/** Una fila cuenta como completa cuando todas sus celdas tienen valor. */
+function filaCompleta(fila: unknown): boolean {
+  const celdas = hojas(fila);
+  return celdas.length > 0 && celdas.every(hojaLlena);
+}
+
+/** Deduce el tipo de un valor que llegó sin definición en el catálogo. */
+function tipoInferido(valor: unknown): TipoCampoAgente {
+  if (Array.isArray(valor)) return 'tabla';
+  if (valor !== null && typeof valor === 'object' && !(valor instanceof Date)) {
+    return 'objeto';
+  }
+  return 'texto';
+}
+
+function plural(n: number, singular: string, pluralForma: string): string {
+  return `${n} ${n === 1 ? singular : pluralForma}`;
+}
+
+/**
+ * Evalúa un campo de `datos_agente` según su tipo:
+ *  - `texto`: debe tener un valor (los marcadores «—» no cuentan).
+ *  - `tabla`: al menos una fila con todas sus celdas llenas.
+ *  - `cuestionario`: todas sus respuestas llenas.
+ *  - `objeto`: al menos un dato ingresado.
+ */
+function evaluarValorCampo(
+  tipo: TipoCampoAgente,
+  valor: unknown,
+): { completo: boolean; valor: string | null } {
+  if (valor === null || valor === undefined) return { completo: false, valor: null };
+
+  const tipoEfectivo =
+    tipo === 'texto' && tipoInferido(valor) !== 'texto' ? tipoInferido(valor) : tipo;
+
+  if (tipoEfectivo === 'tabla') {
+    const filas = Array.isArray(valor) ? valor : [valor];
+    const completas = filas.filter(filaCompleta).length;
+    return {
+      completo: completas > 0,
+      valor: completas > 0 ? plural(completas, 'fila completa', 'filas completas') : null,
+    };
+  }
+
+  if (tipoEfectivo === 'cuestionario') {
+    const respuestas = hojas(valor);
+    const llenas = respuestas.filter(hojaLlena).length;
+    const completo = respuestas.length > 0 && llenas === respuestas.length;
+    return {
+      completo,
+      valor: completo ? plural(llenas, 'respuesta', 'respuestas') : null,
+    };
+  }
+
+  if (tipoEfectivo === 'objeto') {
+    const llenas = hojas(valor).filter(hojaLlena).length;
+    return {
+      completo: llenas > 0,
+      valor: llenas > 0 ? plural(llenas, 'dato registrado', 'datos registrados') : null,
+    };
+  }
+
+  const v = texto(valor);
+  return { completo: v !== null, valor: v };
 }
 
 function campo(
@@ -146,9 +201,28 @@ function campo(
   return { clave, etiqueta, valor: v, completo: v !== null, obligatorio };
 }
 
+function campoAgente(
+  def: DefinicionCampoAgente,
+  datos: Record<string, unknown>,
+): CampoFichaResumen {
+  const { completo, valor } = evaluarValorCampo(def.tipo, datos[def.clave]);
+  return {
+    clave: def.clave,
+    etiqueta: def.etiqueta,
+    valor,
+    completo,
+    // Regla de negocio: todo campo que existe en la ficha es obligatorio.
+    obligatorio: true,
+  };
+}
+
 /**
  * Lista los campos de la ficha con su estado ✅/❌ para el resumen del borrador
  * y para decidir la transición automática Borrador → Pendiente.
+ *
+ * Todos los campos son obligatorios: los de cabecera de la ficha, los que el
+ * catálogo declara para el agente (aunque nunca hayan llegado en
+ * `datos_agente`) y cualquier otro dato que el formulario haya enviado.
  *
  * `sinColaborador` cubre los casos en que la ficha no evalúa a una persona
  * (sonometría/iluminación siempre; biológicos cuando se marca "colaborador no
@@ -200,9 +274,27 @@ export function evaluarCamposFicha(
 
   campos.push(campo('monitorista', 'Monitorista', datos['monitorista']));
 
-  const extras = plantilla ? (CAMPOS_EXTRA_POR_PLANTILLA[plantilla] ?? []) : [];
-  for (const extra of extras) {
-    campos.push(campo(extra.clave, extra.etiqueta, datos[extra.clave], false));
+  // Campos declarados para el agente: se evalúan aunque la clave no exista en
+  // `datos_agente` (clave ausente = campo sin completar).
+  const declarados = camposEsperadosDatosAgente(plantilla, datos);
+  const clavesDeclaradas = new Set(declarados.map((d) => d.clave));
+  for (const def of declarados) {
+    campos.push(campoAgente(def, datos));
+  }
+
+  // Barrido dinámico: cualquier otro dato que el formulario haya enviado y que
+  // no esté en el catálogo también es obligatorio. Así un campo nuevo queda
+  // cubierto sin depender de que se actualice la lista.
+  for (const [clave, valor] of Object.entries(datos)) {
+    if (clavesDeclaradas.has(clave)) continue;
+    if (CLAVES_DATOS_AGENTE_TECNICAS.has(clave)) continue;
+    if (campos.some((c) => c.clave === clave)) continue;
+    campos.push(
+      campoAgente(
+        { clave, etiqueta: etiquetaDesdeClave(clave), tipo: tipoInferido(valor) },
+        datos,
+      ),
+    );
   }
 
   return campos;
@@ -213,4 +305,9 @@ export function camposObligatoriosCompletos(
   campos: CampoFichaResumen[],
 ): boolean {
   return campos.every((c) => !c.obligatorio || c.completo);
+}
+
+/** Etiquetas de los campos obligatorios que faltan por rellenar. */
+export function camposFaltantes(campos: CampoFichaResumen[]): string[] {
+  return campos.filter((c) => c.obligatorio && !c.completo).map((c) => c.etiqueta);
 }
