@@ -17,8 +17,10 @@ import {
   IconEye,
   IconChevronDown,
   IconInbox,
+  IconTrash,
+  IconLoader2,
 } from '@tabler/icons-react';
-import { apiFetch, ApiError } from '@/lib/api';
+import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CapturaFirmasPanel } from '../components/CapturaFirmasPanel';
 import { RevisionFichaModal } from '../components/RevisionFichaModal';
@@ -174,6 +176,8 @@ function FichaCard({
   onActualizado,
   onCompletado,
   onVerDetalle,
+  onEliminar,
+  eliminando,
 }: {
   item: FichaFirmaItem;
   expandida: boolean;
@@ -181,6 +185,9 @@ function FichaCard({
   onActualizado: () => void;
   onCompletado: () => void;
   onVerDetalle?: () => void;
+  /** Solo se ofrece en la bandeja de firmas pendientes (aún no capturadas). */
+  onEliminar?: () => void;
+  eliminando?: boolean;
 }) {
   const esCapturada = item.estadoCaptura === 'capturada';
   const acento = esCapturada
@@ -196,10 +203,21 @@ function FichaCard({
           : 'border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f]'
       }`}
     >
+      {onEliminar && (
+        <button
+          type="button"
+          onClick={onEliminar}
+          disabled={eliminando}
+          title="Eliminar ficha"
+          className="absolute right-3 top-3 z-10 p-1.5 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
+        >
+          {eliminando ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
+        </button>
+      )}
       <button
         type="button"
         onClick={esCapturada ? onVerDetalle : onToggle}
-        className="w-full text-left p-4 pl-5 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5 transition-colors"
+        className="w-full text-left p-4 pl-5 pr-11 flex flex-wrap items-start justify-between gap-3 hover:bg-gray-50/80 dark:hover:bg-white/5 transition-colors"
       >
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -408,6 +426,8 @@ function FirmasPendientesContent() {
   const [revisionFichaId, setRevisionFichaId] = useState<string | null>(null);
   const [previsionFichaId, setPrevisionFichaId] = useState<string | null>(null);
   const [filtroRevision, setFiltroRevision] = useState<'todas' | 'pendiente' | 'aprobada' | 'observado' | 'anulado'>('todas');
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [eliminandoTodas, setEliminandoTodas] = useState(false);
 
   const fichaIdUrl = searchParams.get('ficha_id');
   const fichaIdUrlAplicadoRef = useRef<string | null>(null);
@@ -502,6 +522,19 @@ function FirmasPendientesContent() {
     await cargar();
   };
 
+  const eliminarFicha = async (fichaId: string) => {
+    if (!window.confirm('¿Eliminar esta ficha de campo? Esta acción no se puede deshacer.')) return;
+    setEliminandoId(fichaId);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}`, { method: 'DELETE' });
+      await cargar();
+    } catch (e) {
+      setError(getErrorMessage(e, 'Error al eliminar la ficha'));
+    } finally {
+      setEliminandoId(null);
+    }
+  };
+
   const handleFichaSincronizada = async () => {
     const item = pendientesLocales.find((p) => p.id === previsionFichaId);
     setPrevisionFichaId(null);
@@ -533,6 +566,33 @@ function FirmasPendientesContent() {
     },
     { pendiente: 0, aprobada: 0, observado: 0, anulado: 0 },
   );
+
+  // Borra únicamente las fichas visibles bajo el filtro de revisión activo
+  // (Todas / Pendiente / Aprobadas / Observadas / Anuladas), no toda la bandeja.
+  const eliminarTodasCapturadas = async () => {
+    const items = capturadasFiltradas;
+    if (items.length === 0) return;
+    if (
+      !window.confirm(
+        `¿Eliminar las ${items.length} ficha${items.length !== 1 ? 's' : ''} capturada${items.length !== 1 ? 's' : ''} mostradas con el filtro actual? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return;
+    }
+    setEliminandoTodas(true);
+    try {
+      const resultados = await Promise.allSettled(
+        items.map((item) => apiFetch(`/monitoreo/fichas/${item.fichaId}`, { method: 'DELETE' })),
+      );
+      const fallidas = resultados.filter((r) => r.status === 'rejected').length;
+      if (fallidas > 0) {
+        setError(`No se pudieron eliminar ${fallidas} de ${items.length} fichas.`);
+      }
+      await cargar();
+    } finally {
+      setEliminandoTodas(false);
+    }
+  };
 
   return (
     <>
@@ -610,6 +670,8 @@ function FirmasPendientesContent() {
                       }
                       onActualizado={() => void cargar()}
                       onCompletado={() => void handleCompletado()}
+                      onEliminar={() => void eliminarFicha(item.fichaId)}
+                      eliminando={eliminandoId === item.fichaId}
                     />
                   ))}
                 </div>
@@ -619,27 +681,44 @@ function FirmasPendientesContent() {
 
           {tab === 'capturadas' && (
             <section>
-              <div className="flex flex-wrap gap-2 mb-3">
-                {([
-                  { key: 'todas', label: 'Todas', count: data?.capturadas.length ?? 0 },
-                  { key: 'pendiente', label: 'Pendiente de revisión', count: conteoRevision.pendiente },
-                  { key: 'aprobada', label: '✓ Aprobadas', count: conteoRevision.aprobada },
-                  { key: 'observado', label: '⚠ Observadas', count: conteoRevision.observado },
-                  { key: 'anulado', label: '✕ Anuladas', count: conteoRevision.anulado },
-                ] as const).map((o) => (
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    { key: 'todas', label: 'Todas', count: data?.capturadas.length ?? 0 },
+                    { key: 'pendiente', label: 'Pendiente de revisión', count: conteoRevision.pendiente },
+                    { key: 'aprobada', label: '✓ Aprobadas', count: conteoRevision.aprobada },
+                    { key: 'observado', label: '⚠ Observadas', count: conteoRevision.observado },
+                    { key: 'anulado', label: '✕ Anuladas', count: conteoRevision.anulado },
+                  ] as const).map((o) => (
+                    <button
+                      key={o.key}
+                      type="button"
+                      onClick={() => setFiltroRevision(o.key)}
+                      className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                        filtroRevision === o.key
+                          ? 'bg-[#185FA5] text-white border-[#185FA5]'
+                          : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      {o.label} ({o.count})
+                    </button>
+                  ))}
+                </div>
+                {capturadasFiltradas.length > 0 && (
                   <button
-                    key={o.key}
                     type="button"
-                    onClick={() => setFiltroRevision(o.key)}
-                    className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
-                      filtroRevision === o.key
-                        ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                        : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
-                    }`}
+                    onClick={() => void eliminarTodasCapturadas()}
+                    disabled={eliminandoTodas}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-200 dark:border-red-700/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-colors"
                   >
-                    {o.label} ({o.count})
+                    {eliminandoTodas ? (
+                      <IconLoader2 size={14} className="animate-spin" />
+                    ) : (
+                      <IconTrash size={14} />
+                    )}
+                    Eliminar todas ({capturadasFiltradas.length})
                   </button>
-                ))}
+                )}
               </div>
               {capturadasFiltradas.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 p-10 text-center">

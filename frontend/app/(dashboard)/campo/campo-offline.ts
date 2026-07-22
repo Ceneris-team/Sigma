@@ -199,10 +199,6 @@ export async function precargarRosterProyecto(
 ): Promise<void> {
   if (!proyectoId) return;
 
-  // Evitar refetch si el roster ya está cacheado para este proyecto
-  const rosterExistente = getRosterProyectoCached(proyectoId);
-  if (rosterExistente.length > 0) return;
-
   try {
     const [personal, equipos] = await Promise.all([fetchPersonal(), fetchEquipos()]);
 
