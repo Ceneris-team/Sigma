@@ -1387,6 +1387,38 @@ export class PersonalService {
     return { ok: true };
   }
 
+  /** Eliminar (soft-delete, mismo patrón que equipos): no borra el registro
+   *  para no perder su historial de jornadas/EMOs/habilitaciones, solo lo
+   *  saca de los listados activos. */
+  async eliminarCerroVerde(personalId: string) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id })
+      .from(personal)
+      .where(and(eq(personal.id, personalId), eq(personal.activo, true)))
+      .limit(1);
+    if (!trabajador) {
+      throw new NotFoundException('Trabajador no encontrado o ya eliminado.');
+    }
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    await this.db
+      .update(proyectoPersonal)
+      .set({ fechaDesasignacion: hoy })
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      );
+
+    await this.db
+      .update(personal)
+      .set({ activo: false })
+      .where(eq(personal.id, personalId));
+
+    return { ok: true };
+  }
+
   private async _detallePersonalCV(personalId: string) {
     const [row] = await this.db
       .select({

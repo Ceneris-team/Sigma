@@ -97,7 +97,7 @@ export const historialFicha = pgTable("historial_ficha", {
 		foreignColumns: [usuarios.id],
 		name: "historial_ficha_usuario_id_fkey"
 	}).onDelete("set null"),
-	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada')`),
+	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada', 'enviada')`),
 ]);
 
 // ── Programación de evaluaciones ocupacionales (dashboard de avance) ──────

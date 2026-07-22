@@ -59,6 +59,9 @@ const MIGRATION_FILES = [
   '0046_programa_cerro_verde.sql', // programa 'Cerro Verde' (codigo CV): segundo espacio/programa
   '0047_ficha_monitoreo_equipo_opcional.sql', // fichas_monitoreo.equipo_id pasa a opcional (Dosimetría Cerro Verde no usa inventario de equipos)
   '0048_usuarios_programa.sql', // usuarios.programa_id (SM/CV) + backfill a SM: usuarios por espacio y redirect de login por programa
+  '0049_revision_ficha_permisos.sql', // historial_ficha admite accion 'enviada' + permiso campo.fichas_revisar (gabinete/lider_proyecto/administrador)
+  '0050_fix_proyectos_historial_snapshot.sql', // repara bases donde 0033 quedó marcada aplicada sin crear snapshot_original (fallaba "Crear proyecto" en Cerro Verde)
+  '0051_proyectos_activo.sql', // proyectos.activo (soft-delete, mismo patrón que equipos/personal)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

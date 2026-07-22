@@ -9,6 +9,7 @@ import {
 import {
   eq,
   and,
+  or,
   desc,
   sql,
   count,
@@ -128,7 +129,11 @@ export class EquiposService {
 
   // ─── HU-01: Listar equipos con filtros y paginación ──────────────────────
 
-  async listar(query: EquipoQueryDto): Promise<PaginatedEquipos<unknown>> {
+  async listar(
+    query: EquipoQueryDto,
+    rolNombre?: string,
+    usuarioProgramaId?: string | null,
+  ): Promise<PaginatedEquipos<unknown>> {
     const {
       estadoCalibracion,
       estadoOperatividad,
@@ -141,6 +146,25 @@ export class EquiposService {
     } = query;
 
     const condiciones = [eq(equipos.activo, true)];
+
+    // Aislamiento por programa: un usuario de Cerro Verde no debe ver equipos
+    // asignados a proyectos de San Martín (y viceversa). El equipo sin
+    // proyecto asignado se considera "pool general" y se muestra a todos.
+    // administrador (o sin programaId) no tiene restricción.
+    if (rolNombre !== 'administrador' && usuarioProgramaId) {
+      condiciones.push(
+        or(
+          isNull(equipos.proyectoAsignadoId),
+          inArray(
+            equipos.proyectoAsignadoId,
+            this.db
+              .select({ id: proyectos.id })
+              .from(proyectos)
+              .where(eq(proyectos.programaId, usuarioProgramaId)),
+          ),
+        )!,
+      );
+    }
 
     if (estadoCalibracion) {
       condiciones.push(eq(equipos.estadoCalibracion, estadoCalibracion));

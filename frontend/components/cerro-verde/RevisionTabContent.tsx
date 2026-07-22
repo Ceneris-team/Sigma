@@ -1,0 +1,153 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { IconClipboardCheck } from '@tabler/icons-react';
+import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
+import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
+import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+
+interface FichaPendienteRevision {
+  fichaId: string;
+  estado: string;
+  fechaCampo: string;
+  dniEvaluado: string | null;
+  nombreEvaluado: string | null;
+  proyectoCodigo: string | null;
+  proyectoNombre: string;
+  agenteNombre: string;
+}
+
+export function RevisionTabContent() {
+  const [items, setItems] = useState<FichaPendienteRevision[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
+  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
+
+  const cargar = () => {
+    setCargando(true);
+    setError(null);
+    apiFetch<FichaPendienteRevision[]>('/monitoreo/fichas/pendientes-revision')
+      .then((data) => setItems(data))
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 403) {
+          setSinPermiso(true);
+        } else {
+          setError(getErrorMessage(e, 'No se pudo cargar la bandeja de revisión.'));
+        }
+      })
+      .finally(() => setCargando(false));
+  };
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
+      <div className="flex items-start gap-4">
+        <div
+          className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+          style={{
+            border: `1px solid rgba(255, 225, 108, 0.45)`,
+            color: CV_ACCENT,
+            boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
+            background: 'rgba(255, 225, 108, 0.06)',
+          }}
+        >
+          <IconClipboardCheck size={26} />
+        </div>
+        <div>
+          <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
+            Revisión
+          </h1>
+          <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
+            Fichas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.
+          </p>
+        </div>
+      </div>
+
+      {sinPermiso ? (
+        <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          No tienes permiso para revisar fichas. Solo el rol Analista de Gabinete (u otro revisor asignado) puede acceder a esta bandeja.
+        </div>
+      ) : (
+        <section className="glass-card rounded-2xl p-6">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
+            Pendientes de aprobar u observar
+          </label>
+
+          {error && (
+            <div className="mb-4 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
+
+          {cargando ? (
+            <div className="flex flex-col gap-2">
+              <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+              <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+              No hay fichas pendientes de revisión por ahora.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
+                    <th className="pb-3 pr-3">Proyecto</th>
+                    <th className="pb-3 pr-3">Agente</th>
+                    <th className="pb-3 pr-3">Ficha</th>
+                    <th className="pb-3 pr-3">Estado</th>
+                    <th className="pb-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((f) => (
+                    <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface)]">
+                        {f.proyectoCodigo ? `${f.proyectoCodigo} — ${f.proyectoNombre}` : f.proyectoNombre}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.agenteNombre}</td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.fechaCampo} — {f.nombreEvaluado || 'Sin colaborador asignado'}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(f.estado).className}`}
+                        >
+                          {getEstadoFichaBadge(f.estado).label}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setFichaAbierta(f.fichaId)}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
+                        >
+                          Revisar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      <RevisionFichaModal
+        fichaId={fichaAbierta}
+        onClose={() => setFichaAbierta(null)}
+        onActualizado={cargar}
+      />
+    </div>
+  );
+}

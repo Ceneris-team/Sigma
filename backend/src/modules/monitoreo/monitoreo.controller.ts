@@ -15,6 +15,7 @@ import {
   HttpStatus,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -61,7 +62,9 @@ import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { ObservarFichaDto, AnularFichaDto } from './dto/revisar-ficha.dto';
-import { Public } from '../auth/decorators/public.decorator';
+import { Public, RequiereAuth } from '../auth/decorators/public.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
@@ -157,7 +160,12 @@ export class MonitoreoController {
     return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
   }
 
+  // Requiere auth real (a diferencia del resto de @Post de este controller):
+  // sin esto req.user siempre es undefined y `creadoPor` queda null, lo que
+  // rompe "solo yo veo/borro mis propios borradores" en Cerro Verde.
   @Post('fichas/dosimetria')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -493,6 +501,8 @@ export class MonitoreoController {
 
   /** Ficha de Vibración para Cerro Verde (borrador/generar, sin equipo por FK). */
   @Post('fichas/vibracion-cv')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionCv(
     @Body() dto: GuardarFichaVibracionCvDto,
@@ -502,8 +512,11 @@ export class MonitoreoController {
     return this.vibracionCvService.guardar(dto, usuarioId);
   }
 
-  /** Ficha de Polvo Respirable y Sílice para Cerro Verde (borrador/generar, sin equipo por FK). */
+  /** Ficha de Polvo/Arsénico/H.Metálicos/Plomo/Metales Pesados para Cerro
+   *  Verde (comparten este endpoint genérico, borrador/generar, sin equipo por FK). */
   @Post('fichas/polvo')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaPolvo(@Body() dto: GuardarFichaPolvoDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -581,12 +594,21 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichas(proyectoId);
   }
 
+  /** Bandeja de borradores del usuario actual (administrador/lider_proyecto ven todos). */
   @Get('fichas/borradores')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   listarBorradores(
-    @Query('proyecto_id') proyectoId?: string,
-    @Query('agente_id') agenteId?: string,
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('agente_id') agenteId: string | undefined,
+    @Request() req: any,
   ) {
-    return this.monitoreoService.listarBorradores(proyectoId, agenteId);
+    return this.monitoreoService.listarBorradores(
+      proyectoId,
+      agenteId,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+    );
   }
 
   /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
@@ -615,6 +637,19 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichasFirmasPendientes();
   }
 
+  /** Bandeja de revisión (gabinete/líder/administrador): fichas completas/sincronizadas
+   *  u observadas, acotadas al programa del usuario salvo administrador. */
+  @Get('fichas/pendientes-revision')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasPendientesRevision(@Request() req: any) {
+    return this.monitoreoService.listarFichasPendientesRevision(
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
+  }
+
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión
    *  del monitorista en "Firmas pendientes → Capturadas". */
   @Get('fichas/:id/revision')
@@ -627,9 +662,32 @@ export class MonitoreoController {
     return this.monitoreoService.marcarFichaOrigenOffline(id);
   }
 
+  /** El monitorista culmina su ficha y la envía a revisión (borrador/observado → completa). */
+  @Patch('fichas/:id/enviar-revision')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  enviarRevisionFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.enviarRevisionFicha(
+      id,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+    );
+  }
+
   @Patch('fichas/:id/aprobar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
   aprobarFicha(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
-    return this.monitoreoService.aprobarFicha(id, req.user?.sub ?? null);
+    return this.monitoreoService.aprobarFicha(
+      id,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
   }
 
   @Patch('fichas/:id/aprobar-informe')
@@ -643,21 +701,39 @@ export class MonitoreoController {
   }
 
   @Patch('fichas/:id/observar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
   observarFicha(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ObservarFichaDto,
     @Request() req: any,
   ) {
-    return this.monitoreoService.observarFicha(id, dto.comentario, req.user?.sub ?? null);
+    return this.monitoreoService.observarFicha(
+      id,
+      dto.comentario,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
   }
 
   @Patch('fichas/:id/anular')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
   anularFicha(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AnularFichaDto,
     @Request() req: any,
   ) {
-    return this.monitoreoService.anularFicha(id, dto.motivo, req.user?.sub ?? null);
+    return this.monitoreoService.anularFicha(
+      id,
+      dto.motivo,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
   }
 
   @Patch('fichas/:id/campos-generales')
@@ -791,10 +867,19 @@ export class MonitoreoController {
     return this.monitoreoService.eliminarFotoFicha(fichaId, fotoId);
   }
 
+  /** Elimina una ficha. El monitorista solo puede borrar sus propias fichas
+   *  en borrador/observado; administrador y líder de proyecto no tienen esa
+   *  restricción (ver MonitoreoService.eliminarFicha). */
   @Delete('fichas/:id')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  eliminarFicha(@Param('id', ParseUUIDPipe) fichaId: string) {
-    return this.monitoreoService.eliminarFicha(fichaId);
+  eliminarFicha(@Param('id', ParseUUIDPipe) fichaId: string, @Request() req: any) {
+    return this.monitoreoService.eliminarFicha(
+      fichaId,
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+    );
   }
 
   @Post('fichas/:fichaId/archivos-equipo/:archivoId/procesar')

@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
 const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
@@ -382,6 +384,7 @@ function DosimetriaCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   // Datos del puesto y personal evaluado
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
@@ -422,8 +425,8 @@ function DosimetriaCerroVerdeContent() {
   const [tasaCambio, setTasaCambio] = useState('');
   const [ponderacion, setPonderacion] = useState('');
   const [periodoEvaluacion, setPeriodoEvaluacion] = useState('');
-  const [horaInicio, setHoraInicio] = useState('');
-  const [horaFin, setHoraFin] = useState('');
+  const [horaInicio, setHoraInicio] = useState('08:00');
+  const [horaFin, setHoraFin] = useState('17:00');
   const [precalibracionDb, setPrecalibracionDb] = useState('');
   const [postcalibracionDb, setPostcalibracionDb] = useState('');
   const [estatusOperacion, setEstatusOperacion] = useState('');
@@ -597,6 +600,78 @@ function DosimetriaCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const arr = <T,>(v: unknown): T[] | null => (Array.isArray(v) && v.length ? (v as T[]) : null);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
+    setHoraFin(hhmm(f.horaFin as string) || '17:00');
+    setPersonalId(str(f.personalId));
+    setDniEvaluado(str(f.dniEvaluado));
+    setNombreEvaluado(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+    setValorMin(num(f.valorMin));
+    setValorMax(num(f.valorMax));
+    setValorPico(num(f.valorPico));
+    setValorTwa(num(f.valorTwa));
+    setNotasCampo(str(f.notasCampo));
+
+    setSuperintendencia(str(d.superintendencia));
+    setNumeroEquipo(str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+    setModeloDosimetro(str(d.modeloDosimetro));
+    setNumeroSerieDosimetro(str(d.numeroSerieDosimetro));
+    setModeloCalibrador(str(d.modeloCalibrador));
+    setNumeroSerieCalibrador(str(d.numeroSerieCalibrador));
+    setRespuesta(str(d.respuesta));
+    setTasaCambio(str(d.tasaCambio));
+    setPonderacion(str(d.ponderacion));
+    setPeriodoEvaluacion(str(d.periodoEvaluacion));
+    setPrecalibracionDb(num(d.precalibracionDb));
+    setPostcalibracionDb(num(d.postcalibracionDb));
+    setEstatusOperacion(str(d.estatusOperacion));
+    setEstrategiaMuestreo(str(d.estrategiaMuestreo));
+    setLmp(num(d.lmp));
+    const estadoEquipoArr = arr<EstadoEquipoFila>(d.estadoEquipo);
+    if (estadoEquipoArr) setEstadoEquipo(estadoEquipoArr);
+    setOtrosEstadoEquipo(str(d.otrosEstadoEquipo));
+    setZonasTrabajoEquipo(str(d.zonasTrabajoEquipo));
+    setComentariosAdicionalesEquipo(str(d.comentariosAdicionalesEquipo));
+    const fuentesRuidoArr = arr<FuenteRuidoRow>(d.fuentesRuido);
+    if (fuentesRuidoArr) setFuentesRuido(fuentesRuidoArr);
+    setOtrasFuentesRuido(str(d.otrasFuentesRuido));
+    setObsEpp(str(d.obsEpp));
+    setProtOrejerasDescripcion(str(d.protOrejerasDescripcion));
+    setProtOrejerasMarca(str(d.protOrejerasMarca));
+    setProtOrejerasModelo(str(d.protOrejerasModelo));
+    setProtOrejerasNrr(num(d.protOrejerasNrr));
+    setProtOrejerasUsoConstante(bool(d.protOrejerasUsoConstante));
+    setProtTaponesDescripcion(str(d.protTaponesDescripcion));
+    setProtTaponesMarca(str(d.protTaponesMarca));
+    setProtTaponesModelo(str(d.protTaponesModelo));
+    setProtTaponesNrr(num(d.protTaponesNrr));
+    setProtTaponesUsoConstante(bool(d.protTaponesUsoConstante));
+    setLpAeqT(num(d.lpAeqT));
+    setDosisPorcentaje(num(d.dosisPorcentaje));
+    setTwa12DbA(num(d.twa12DbA));
+    const tareasArr = arr<TareaRow>(d.tareasMonitoreo);
+    if (tareasArr) setTareas(tareasArr);
+    setActividadMayorInfluencia(str(d.actividadMayorInfluencia));
+    setFuentesExposicionAsociadas(str(d.fuentesExposicionAsociadas));
+    setZonasTrabajo(str(d.zonasTrabajo));
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
@@ -606,6 +681,8 @@ function DosimetriaCerroVerdeContent() {
     if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
     if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
     if (fotoGraficoHistorico) pendientes.push({ file: fotoGraficoHistorico });
+    if (fotoPrecalibracion) pendientes.push({ file: fotoPrecalibracion });
+    if (fotoPostcalibracion) pendientes.push({ file: fotoPostcalibracion });
     for (const f of photoFields) {
       if (f.file) pendientes.push({ file: f.file });
     }
@@ -675,6 +752,7 @@ function DosimetriaCerroVerdeContent() {
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -700,6 +778,7 @@ function DosimetriaCerroVerdeContent() {
         body: dto,
       });
 
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
@@ -774,6 +853,7 @@ function DosimetriaCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[2400px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
