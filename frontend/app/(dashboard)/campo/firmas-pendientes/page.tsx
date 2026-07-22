@@ -27,6 +27,7 @@ import { RevisionFichaModal } from '../components/RevisionFichaModal';
 import { PrevisionOfflineModal } from '../components/PrevisionOfflineModal';
 import {
   CACHE_KEYS,
+  eliminarFichaPendientePorId,
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
   readCatalogoCache,
@@ -303,11 +304,15 @@ function PendientesSincronizarSection({
   sincronizadasRecientes,
   mensaje,
   onAbrirFicha,
+  onEliminar,
+  eliminandoId,
 }: {
   items: ResumenFichaPendiente[];
   sincronizadasRecientes: ResumenFichaPendiente[];
   mensaje: string | null;
   onAbrirFicha: (id: string) => void;
+  onEliminar: (id: string) => void;
+  eliminandoId: string | null;
 }) {
   if (items.length === 0 && sincronizadasRecientes.length === 0) return null;
   return (
@@ -322,23 +327,40 @@ function PendientesSincronizarSection({
       )}
       <div className="space-y-2">
         {items.map((item) => (
-          <button
-            type="button"
+          <div
             key={item.id}
-            onClick={() => onAbrirFicha(item.id)}
-            className="group relative w-full text-left rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 p-4 pl-5 flex flex-wrap items-center justify-between gap-3 overflow-hidden transition-all duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)] hover:bg-amber-50 dark:hover:bg-amber-900/20 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-amber-400"
+            className="group relative rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10 overflow-hidden transition-all duration-200 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)] hover:bg-amber-50 dark:hover:bg-amber-900/20 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-amber-400"
           >
-            <div className="min-w-0">
-              <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
-              <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
-              {item.fechaCampo && (
-                <p className="text-[10px] text-gray-400 mt-0.5">Fecha campo: {item.fechaCampo}</p>
+            <button
+              type="button"
+              onClick={() => onEliminar(item.id)}
+              disabled={eliminandoId === item.id}
+              title="Eliminar ficha"
+              className="absolute right-3 top-3 z-10 p-1.5 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50"
+            >
+              {eliminandoId === item.id ? (
+                <IconLoader2 size={14} className="animate-spin" />
+              ) : (
+                <IconTrash size={14} />
               )}
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0 ring-1 ring-inset ring-amber-600/15 group-hover:bg-amber-200/80 transition-colors">
-              <IconEye size={14} stroke={2.2} /> Ver y sincronizar
-            </span>
-          </button>
+            </button>
+            <button
+              type="button"
+              onClick={() => onAbrirFicha(item.id)}
+              className="w-full text-left p-4 pl-5 pr-11 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold text-[#0B2341] dark:text-white text-sm">{item.tipoAgente}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400">{item.resumen}</p>
+                {item.fechaCampo && (
+                  <p className="text-[10px] text-gray-400 mt-0.5">Fecha campo: {item.fechaCampo}</p>
+                )}
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 shrink-0 ring-1 ring-inset ring-amber-600/15 group-hover:bg-amber-200/80 transition-colors">
+                <IconEye size={14} stroke={2.2} /> Ver y sincronizar
+              </span>
+            </button>
+          </div>
         ))}
         {sincronizadasRecientes.map((item) => (
           <div
@@ -428,6 +450,7 @@ function FirmasPendientesContent() {
   const [filtroRevision, setFiltroRevision] = useState<'todas' | 'pendiente' | 'aprobada' | 'observado' | 'anulado'>('todas');
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [eliminandoTodas, setEliminandoTodas] = useState(false);
+  const [eliminandoLocalId, setEliminandoLocalId] = useState<string | null>(null);
 
   const fichaIdUrl = searchParams.get('ficha_id');
   const fichaIdUrlAplicadoRef = useRef<string | null>(null);
@@ -532,6 +555,19 @@ function FirmasPendientesContent() {
       setError(getErrorMessage(e, 'Error al eliminar la ficha'));
     } finally {
       setEliminandoId(null);
+    }
+  };
+
+  const eliminarFichaLocal = (id: string) => {
+    if (!window.confirm('¿Eliminar esta ficha guardada en este dispositivo? Esta acción no se puede deshacer.')) {
+      return;
+    }
+    setEliminandoLocalId(id);
+    try {
+      eliminarFichaPendientePorId(id);
+      refrescarPendientesLocales();
+    } finally {
+      setEliminandoLocalId(null);
     }
   };
 
@@ -644,6 +680,8 @@ function FirmasPendientesContent() {
           sincronizadasRecientes={sincronizadasRecientes}
           mensaje={mensajeSync}
           onAbrirFicha={(id) => setPrevisionFichaId(id)}
+          onEliminar={eliminarFichaLocal}
+          eliminandoId={eliminandoLocalId}
         />
       )}
 

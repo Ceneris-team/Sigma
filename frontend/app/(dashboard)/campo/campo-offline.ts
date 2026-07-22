@@ -559,6 +559,16 @@ export function actualizarFichaPendiente(id: string, cambios: Record<string, unk
   return writeJson(CACHE_KEYS.pendientes, pendientes);
 }
 
+/** Elimina, del localStorage, la ficha pendiente con este `_sync.id` (sin
+ *  intentar sincronizarla). Se usa cuando el usuario decide descartarla desde
+ *  "Pendientes de sincronizar". Devuelve `false` si no se encontró. */
+export function eliminarFichaPendientePorId(id: string): boolean {
+  const pendientes = getFichasPendientes();
+  const restantes = pendientes.filter((f) => idSyncDe(f) !== id);
+  if (restantes.length === pendientes.length) return false;
+  return writeJson(CACHE_KEYS.pendientes, restantes);
+}
+
 /**
  * Sincroniza UNA sola ficha pendiente (identificada por su `_sync.id`), tras
  * la revisión manual del usuario en el modal de "Pendientes de sincronizar".
