@@ -6,6 +6,8 @@ import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
+import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -225,6 +227,7 @@ function VibracionCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   // Tipo de vibración (excluyente)
   const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
@@ -277,8 +280,8 @@ function VibracionCerroVerdeContent() {
   const [coefEjeX2, setCoefEjeX2] = useState('');
   const [coefEjeY2, setCoefEjeY2] = useState('');
   const [coefEjeZ2, setCoefEjeZ2] = useState('');
-  const [horaInicio, setHoraInicio] = useState('');
-  const [horaFin, setHoraFin] = useState('');
+  const [horaInicio, setHoraInicio] = useState('08:00');
+  const [horaFin, setHoraFin] = useState('17:00');
   const [dataFila1, setDataFila1] = useState(() => fechaHoyLocal());
   const [obsFila1, setObsFila1] = useState('');
   const [dataFila2, setDataFila2] = useState(() => fechaHoyLocal());
@@ -377,6 +380,87 @@ function VibracionCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
+    setHoraFin(hhmm(f.horaFin as string) || '17:00');
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+
+    const tv = d.tipoVibracion;
+    if (tv === 'Cuerpo Completo' || tv === 'Mano - Brazo') setTipoVibracion(tv);
+    setCodigoVibracion(str(d.codigoVibracion));
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+    setTareasPuesto(str(d.tareasPuesto));
+    setVibrometroModelo(str(d.vibrometroModelo));
+    setNumeroSerie(str(d.numeroSerie));
+    const posicion = d.posicionColaborador;
+    if (posicion === 'Sentado' || posicion === 'Parado' || posicion === 'Recostado') setPosicionColaborador(posicion);
+
+    const coef = obj(d.coeficienteFrecuencia);
+    const serie1 = obj(coef.serie1);
+    const serie2 = obj(coef.serie2);
+    setCoefEjeX1(num(serie1.ejeX));
+    setCoefEjeY1(num(serie1.ejeY));
+    setCoefEjeZ1(num(serie1.ejeZ));
+    setCoefEjeX2(num(serie2.ejeX));
+    setCoefEjeY2(num(serie2.ejeY));
+    setCoefEjeZ2(num(serie2.ejeZ));
+
+    const dataObs = Array.isArray(d.dataObservaciones) ? (d.dataObservaciones as Record<string, unknown>[]) : [];
+    const fila1 = obj(dataObs[0]);
+    const fila2 = obj(dataObs[1]);
+    setDataFila1(str(fila1.data) || fechaHoyLocal());
+    setObsFila1(str(fila1.observaciones));
+    setDataFila2(str(fila2.data) || fechaHoyLocal());
+    setObsFila2(str(fila2.observaciones));
+
+    setGuanteAntivibracion(str(d.guanteAntivibracion));
+    setGuanteMarca(str(d.guanteMarca));
+    setGuanteUso(str(d.guanteUso));
+    setMarcaModelo(str(d.marcaModelo));
+    setFechaFuncionamiento(str(d.fechaFuncionamiento));
+    setTiempoMantenimiento(str(d.tiempoMantenimiento));
+    setTiempoUsoDia(str(d.tiempoUsoDia));
+    setSistemaAmortiguacion(str(d.sistemaAmortiguacion));
+    setSistemaAmortiguacionBueno(bool(d.sistemaAmortiguacionBueno));
+    setSistemaAmortiguacionDeficiente(bool(d.sistemaAmortiguacionDeficiente));
+    setEstadoAsiento(str(d.estadoAsiento));
+    setEstadoAsientoBueno(bool(d.estadoAsientoBueno));
+    setEstadoAsientoDeficiente(bool(d.estadoAsientoDeficiente));
+    setOtros(str(d.otros));
+    setEstadoViasSuperficie(str(d.estadoViasSuperficie));
+
+    const aeq = obj(d.aeq);
+    setAeqEjeX(num(aeq.ejeX));
+    setAeqEjeY(num(aeq.ejeY));
+    setAeqEjeZ(num(aeq.ejeZ));
+    setNivelAccion(num(d.nivelAccion));
+    const aeq8 = obj(d.aeq8);
+    setAeq8EjeX(num(aeq8.ejeX));
+    setAeq8EjeY(num(aeq8.ejeY));
+    setAeq8EjeZ(num(aeq8.ejeZ));
+    setLmp(num(d.lmp));
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
@@ -460,6 +544,7 @@ function VibracionCerroVerdeContent() {
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -489,6 +574,7 @@ function VibracionCerroVerdeContent() {
         body: dto,
       });
 
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
@@ -563,6 +649,7 @@ function VibracionCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">

@@ -6,6 +6,8 @@ import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
+import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -312,6 +314,7 @@ function ArsenicoCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
@@ -467,6 +470,85 @@ function ArsenicoCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+
+    const tipoMonitoreo = obj(d.tipoMonitoreo);
+    setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
+    setTipoAmbiental(bool(tipoMonitoreo.ambiental));
+    setCodigoArsenico(str(d.codigoArsenico));
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+
+    const condiciones = obj(d.condicionesAmbientales);
+    setTemperatura(num(condiciones.temperatura));
+    setPresion(num(condiciones.presion));
+    setHumedad(num(condiciones.humedad));
+    setClima(str(condiciones.clima));
+
+    const protector = obj(d.protectorRespiratorio);
+    setTipoProtector(str(protector.tipo));
+    setMarcaModeloProtector(str(protector.marcaModelo));
+    setFiltrosUsados(str(protector.filtrosUsados));
+
+    const infoTecnica = obj(d.informacionTecnica);
+    setBombaModelo(str(infoTecnica.bombaModelo));
+    setNumeroSerieBomba(str(infoTecnica.numeroSerieBomba));
+    setCalibrador(str(infoTecnica.calibrador));
+    setCiclon(str(infoTecnica.ciclon));
+    setMetodologiaMuestreo(str(infoTecnica.metodologiaMuestreo));
+    setMedioMuestreo(str(infoTecnica.medioMuestreo));
+    setFlujoEvaluacion(num(infoTecnica.flujoEvaluacion));
+    setPeriodoEvaluacion(str(infoTecnica.periodoEvaluacion));
+    setEstatusOperacion(str(infoTecnica.estatusOperacion));
+    setEstrategiaMuestreo(str(infoTecnica.estrategiaMuestreo));
+    setLeo(str(infoTecnica.leo));
+    setPrecalibracion(num(infoTecnica.precalibracion));
+    setPostcalibracion(num(infoTecnica.postcalibracion));
+    setTasaFlujoCol2(num(infoTecnica.tasaFlujoCol2));
+
+    const resultados = obj(d.resultadosEvaluacion);
+    setCantidadCassettes(num(resultados.cantidadCassettes) || '1');
+    const muestreoArr = arr(resultados.muestreo) as MuestreoRow[];
+    if (muestreoArr.length) setMuestreo(muestreoArr);
+    setFuentesExposicion(str(resultados.fuentesExposicion));
+    setTiempoTotalMin(num(resultados.tiempoTotalMin));
+    setVolumenAire(num(resultados.volumenAire));
+    setActividadMayorInfluencia(str(resultados.actividadMayorInfluencia));
+    setFuenteExposicionAsociada(str(resultados.fuenteExposicionAsociada));
+    const consideraciones = arr(resultados.consideracionesAdicionales) as string[];
+    setConsideracion1(consideraciones[0] ?? '');
+    setConsideracion2(consideraciones[1] ?? '');
+    setConsideracion3(consideraciones[2] ?? '');
+    setConsideracion4(consideraciones[3] ?? '');
+    const estadoEquipoArr = arr(resultados.estadoEquipo) as EstadoEquipoFila[];
+    if (estadoEquipoArr.length) setEstadoEquipo(estadoEquipoArr);
+    setOtrosEquipo(str(resultados.otrosEquipo));
+    setZonasTrabajo(str(resultados.zonasTrabajo));
+    setComentariosAdicionales(str(resultados.comentariosAdicionales));
+
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
@@ -570,6 +652,7 @@ function ArsenicoCerroVerdeContent() {
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -589,6 +672,7 @@ function ArsenicoCerroVerdeContent() {
         body: dto,
       });
 
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
@@ -663,6 +747,7 @@ function ArsenicoCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Tipo de monitoreo y código */}
       <Section title="Tipo de monitoreo y código">

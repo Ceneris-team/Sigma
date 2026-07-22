@@ -39,6 +39,7 @@ export class AuthService {
         rolId:            roles.id,
         rolNombre:        roles.nombre,
         rolEtiqueta:      roles.etiqueta,
+        programaId:       usuarios.programaId,
         programaCodigo:   programas.codigo,
         programaNombre:   programas.nombre,
       })
@@ -100,11 +101,13 @@ export class AuthService {
 
     // 8. Generar JWT con permisos incluidos
     const payload: JwtPayload = {
-      sub:       usuario.id,
-      email:     usuario.email,
-      rolNombre: usuario.rolNombre,
-      rolId:     usuario.rolId,
-      permisos:  listaPermisos,   // ← esto es lo que faltaba
+      sub:            usuario.id,
+      email:          usuario.email,
+      rolNombre:      usuario.rolNombre,
+      rolId:          usuario.rolId,
+      permisos:       listaPermisos,   // ← esto es lo que faltaba
+      programaId:     usuario.programaId ?? null,
+      programaCodigo: usuario.programaCodigo ?? null,
     };
     const accessToken = this.jwtService.sign(payload);
 

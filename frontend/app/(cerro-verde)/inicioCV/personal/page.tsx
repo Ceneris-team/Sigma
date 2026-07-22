@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconUserPlus, IconUsers } from '@tabler/icons-react';
+import { IconTrash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import {
   listarProyectosPrograma,
   type ProyectoPrograma,
 } from '@/modules/proyectos/programa.api';
 import {
   crearPersonalCerroVerde,
+  eliminarPersonalCerroVerde,
   listarPersonalCerroVerde,
   type CrearPersonalCerroVerdeInput,
   type PersonalCerroVerde,
@@ -30,6 +31,8 @@ export default function PersonalCerroVerdePage() {
   const [proyectos, setProyectos] = useState<ProyectoPrograma[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const cargarDatos = async () => {
     setCargando(true);
@@ -73,6 +76,20 @@ export default function PersonalCerroVerdePage() {
     };
   }, []);
 
+  const eliminar = async (p: PersonalCerroVerde) => {
+    if (!window.confirm(`¿Eliminar a ${p.nombres} ${p.apellidos}? Podrás volver a registrarlo con el mismo DNI si te equivocas.`)) return;
+    setEliminandoId(p.id);
+    setError(null);
+    try {
+      await eliminarPersonalCerroVerde(p.id);
+      setPersonal((prev) => prev.filter((x) => x.id !== p.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo eliminar el personal.');
+    } finally {
+      setEliminandoId(null);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
       {/* Hero */}
@@ -115,6 +132,12 @@ export default function PersonalCerroVerdePage() {
           Personal registrado
         </label>
 
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+
         {cargando ? (
           <div className="flex flex-col gap-2">
             <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
@@ -133,7 +156,8 @@ export default function PersonalCerroVerdePage() {
                   <th className="pb-3 pr-3">Nombre</th>
                   <th className="pb-3 pr-3">Puesto</th>
                   <th className="pb-3 pr-3">Área</th>
-                  <th className="pb-3">Proyecto</th>
+                  <th className="pb-3 pr-3">Proyecto</th>
+                  <th className="pb-3" />
                 </tr>
               </thead>
               <tbody>
@@ -145,7 +169,7 @@ export default function PersonalCerroVerdePage() {
                     </td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.cargo || '—'}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.areaNombre || '—'}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-3">
                       {p.proyectoNombre ? (
                         <span
                           className="inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-medium"
@@ -156,6 +180,18 @@ export default function PersonalCerroVerdePage() {
                       ) : (
                         <span className="text-[var(--lg-on-surface-variant)]">Sin asignar</span>
                       )}
+                    </td>
+                    <td className="py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void eliminar(p)}
+                        disabled={eliminandoId === p.id}
+                        className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors disabled:opacity-50"
+                        aria-label="Eliminar personal"
+                        title="Eliminar"
+                      >
+                        <IconTrash size={16} />
+                      </button>
                     </td>
                   </tr>
                 ))}

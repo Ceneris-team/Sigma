@@ -111,6 +111,7 @@ export const proyectos = pgTable("proyectos", {
 	puntajeLiderComentario: text("puntaje_lider_comentario"),
 	puntajeLiderRegistradoPor: uuid("puntaje_lider_registrado_por"),
 	creadoPor: uuid("creado_por"),
+	activo: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

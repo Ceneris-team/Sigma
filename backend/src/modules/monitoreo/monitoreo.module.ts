@@ -4,6 +4,7 @@ import { MonitoreoService } from './monitoreo.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
 import { CadenasCustodiaModule } from '../cadenas-custodia/cadenas-custodia.module';
+import { PushNotificationsModule } from '../push-notifications/push-notifications.module';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
@@ -27,6 +28,7 @@ import { CodigosFichaService } from './codigos-ficha.service';
     DrizzleModule,
     forwardRef(() => InformesModule),
     forwardRef(() => CadenasCustodiaModule),
+    PushNotificationsModule,
   ],
   controllers: [MonitoreoController],
   providers: [

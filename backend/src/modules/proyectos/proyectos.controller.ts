@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Patch,
+  Delete,
   Query,
   Param,
   Body,
@@ -155,6 +156,17 @@ export class ProyectosController {
   ) {
     const usuarioId = req?.user?.sub ?? null;
     return this.proyectosService.actualizarBasico(id, dto, usuarioId);
+  }
+
+  /**
+   * DELETE /proyectos/:id — elimina (soft-delete) un proyecto: no borra
+   * fichas/personal/equipos asociados, solo lo saca de los listados activos.
+   */
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  async eliminar(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    const usuarioId = req?.user?.sub ?? null;
+    return this.proyectosService.eliminarProyecto(id, usuarioId);
   }
 
   @Patch(':id/sede')

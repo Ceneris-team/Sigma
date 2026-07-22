@@ -50,8 +50,12 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
 
 /**
  * Excepciones dentro de los prefijos permitidos arriba: acciones de
- * aprobación/eliminación/programación reservadas a Líder de Proyecto /
- * Administrador. Se evalúan antes que la whitelist, así que ganan siempre.
+ * aprobación/programación reservadas a Líder de Proyecto / Administrador.
+ * Se evalúan antes que la whitelist, así que ganan siempre.
+ *
+ * DELETE /monitoreo/fichas/:id NO está aquí: el monitorista sí puede llegar
+ * a la ruta, pero `MonitoreoService.eliminarFicha` exige que sea el dueño
+ * (creadoPor) y que la ficha siga en borrador/observado antes de borrarla.
  */
 const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
   methods: string[] | '*';
@@ -65,7 +69,6 @@ const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
     methods: ['PATCH'],
     pattern: /^\/monitoreo\/fichas\/[^/]+\/quitar-aprobado-informe$/,
   },
-  { methods: ['DELETE'], pattern: /^\/monitoreo\/fichas\/[^/]+$/ },
   { methods: ['PATCH'], pattern: /^\/informes\/aprobar$/ },
   { methods: '*', pattern: /^\/informes\/proyecto\/[^/]+\/programados$/ },
 ];

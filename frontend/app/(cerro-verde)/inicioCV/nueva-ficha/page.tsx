@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
 import { AGENTES_CERRO_VERDE, AGENTES_CV_HABILITADOS, type AgenteCerroVerde } from '../cerro-verde-agentes';
 import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
+import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabContent';
 import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
+import { RevisionTabContent } from '@/components/cerro-verde/RevisionTabContent';
 import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -366,8 +368,12 @@ function NuevaFichaCerroVerdeContent() {
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} />
-      {tab === 'firmas' ? (
+      {tab === 'borradores' ? (
+        <BorradoresTabContent />
+      ) : tab === 'firmas' ? (
         <FirmasTabContent />
+      ) : tab === 'revision' ? (
+        <RevisionTabContent />
       ) : tab === 'informes' ? (
         <InformesTabContent />
       ) : (

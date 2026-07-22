@@ -76,3 +76,11 @@ export async function desasignarPersonalCerroVerde(
   });
   if (!res.ok) throw new Error(await parseError(res));
 }
+
+export async function eliminarPersonalCerroVerde(personalId: string): Promise<void> {
+  const res = await fetch(`${API}/personal/cerro-verde/${personalId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+}

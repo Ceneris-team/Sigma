@@ -41,7 +41,7 @@ import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
 import { TIPOS_UBICACION } from './dto/tipo-ubicacion.enum';
 import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
 import { PdfFilePipe } from './pipes/pdf-file.pipe';
-import { Public } from '../auth/decorators/public.decorator';
+import { Public, RequiereAuth } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SoporteTecnicoGuard } from './guards/soporte-tecnico.guard';
 import { EstadoEquipoGuard } from './guards/estado-equipo.guard';
@@ -104,10 +104,14 @@ export class EquiposController {
 
   // GET /equipos
   // GET /equipos?estadoCalibracion=vencida&page=1&limit=20
-  @Public()
+  // Requiere sesión real (a diferencia del resto de rutas @Public de este
+  // controller) para poder aislar por programa: un usuario de Cerro Verde
+  // no debe ver equipos asignados a proyectos de San Martín, y viceversa.
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @Get()
-  listar(@Query() query: EquipoQueryDto) {
-    return this.equiposService.listar(query);
+  listar(@Query() query: EquipoQueryDto, @Request() req: any) {
+    return this.equiposService.listar(query, req.user?.rolNombre, req.user?.programaId ?? null);
   }
 
   // POST /equipos

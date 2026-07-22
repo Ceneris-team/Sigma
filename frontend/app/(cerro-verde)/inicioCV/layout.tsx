@@ -8,6 +8,8 @@ import { useTheme } from '@/modules/theme/ThemeContext';
 const TITULOS: Record<string, string> = {
   '/inicioCV': 'Inicio',
   '/inicioCV/proyectos': 'Proyectos',
+  '/inicioCV/personal': 'Personal',
+  '/inicioCV/equipos': 'Equipos',
   '/inicioCV/nueva-ficha': 'Fichas de campo',
   '/inicioCV/cadena-multiple': 'Cadena múltiple',
 };

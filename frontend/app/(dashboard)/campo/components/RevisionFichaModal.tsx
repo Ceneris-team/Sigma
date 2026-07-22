@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { authService } from '@/modules/auth/services/auth.service';
 import type { PuntoSerieTemporal, PuntoEstadistica, PercentilLn } from '../sonometria-xlsx.parser';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -57,7 +58,7 @@ interface FichaDetalle {
 
 interface HistorialItem {
   id: string;
-  accion: 'aprobada' | 'observada' | 'anulada';
+  accion: 'aprobada' | 'observada' | 'anulada' | 'enviada';
   usuarioId: string | null;
   usuarioNombre: string | null;
   comentario: string | null;
@@ -74,6 +75,7 @@ const ACCION_LABEL: Record<HistorialItem['accion'], string> = {
   aprobada: '✓ Aprobada',
   observada: '✎ Observada',
   anulada: '✕ Anulada',
+  enviada: '↗ Enviada a revisión',
 };
 
 function fmtFechaHistorial(iso: string): string {
@@ -473,38 +475,37 @@ export function RevisionFichaModal({
               </div>
             )}
 
-            {!editando && !accionAbierta && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-                {!['aprobada', 'anulado'].includes(data.ficha.estado) && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => setAccionAbierta('anular')}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-red-600 text-white disabled:opacity-50"
-                    >
-                      ✕ Anular
-                    </button>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => setAccionAbierta('observar')}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-600 text-white disabled:opacity-50"
-                    >
-                      ✎ Observar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => void handleAprobar()}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
-                    >
-                      {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+            {!editando &&
+              !accionAbierta &&
+              !['aprobada', 'anulado'].includes(data.ficha.estado) &&
+              authService.tienePermiso('campo', 'fichas_revisar') && (
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => setAccionAbierta('anular')}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-red-600 text-white disabled:opacity-50"
+                  >
+                    ✕ Anular
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => setAccionAbierta('observar')}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-600 text-white disabled:opacity-50"
+                  >
+                    ✎ Observar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => void handleAprobar()}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
+                  >
+                    {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
+                  </button>
+                </div>
+              )}
           </>
         )}
       </div>

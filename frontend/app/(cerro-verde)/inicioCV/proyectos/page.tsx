@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconFolderPlus, IconPencil, IconPlus, IconUsers, IconX } from '@tabler/icons-react';
+import { IconFolderPlus, IconPencil, IconPlus, IconTrash, IconUsers, IconX } from '@tabler/icons-react';
 import {
   actualizarProyectoBasico,
   crearProyectoPrograma,
+  eliminarProyectoPrograma,
   listarProyectosPrograma,
   type GuardarProyectoProgramaInput,
   type ProyectoPrograma,
@@ -43,6 +44,8 @@ export default function ProyectosCerroVerdePage() {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [proyectoEditando, setProyectoEditando] = useState<ProyectoPrograma | null>(null);
   const [proyectoExpandidoId, setProyectoExpandidoId] = useState<string | null>(null);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // allSettled: si una de las cargas falla (backend reiniciándose, red…), la
   // otra igual se muestra.
@@ -90,6 +93,20 @@ export default function ProyectosCerroVerdePage() {
     await recargarDatos();
   };
 
+  const eliminar = async (p: ProyectoPrograma) => {
+    if (!window.confirm(`¿Eliminar el proyecto "${p.nombre}"? No se borran sus fichas, personal ni equipos asociados, pero dejará de aparecer en los listados.`)) return;
+    setEliminandoId(p.id);
+    setError(null);
+    try {
+      await eliminarProyectoPrograma(p.id);
+      setProyectos((prev) => prev.filter((x) => x.id !== p.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo eliminar el proyecto.');
+    } finally {
+      setEliminandoId(null);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
       {/* Hero */}
@@ -131,6 +148,12 @@ export default function ProyectosCerroVerdePage() {
         <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
           Proyectos registrados
         </label>
+
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
 
         {cargando ? (
           <div className="flex flex-col gap-2">
@@ -178,6 +201,16 @@ export default function ProyectosCerroVerdePage() {
                       >
                         <IconPencil size={14} />
                         Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void eliminar(p)}
+                        disabled={eliminandoId === p.id}
+                        className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-red-400 hover:border-red-400/40 transition-colors disabled:opacity-50"
+                        aria-label="Eliminar proyecto"
+                        title="Eliminar"
+                      >
+                        <IconTrash size={14} />
                       </button>
                     </div>
                   </div>

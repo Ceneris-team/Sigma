@@ -71,6 +71,7 @@ import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
+import { PushNotificationService } from '../push-notifications/push-notifications.service';
 
 @Injectable()
 export class MonitoreoService {
@@ -81,6 +82,7 @@ export class MonitoreoService {
     private readonly informesService: InformesService,
     @Inject(forwardRef(() => CadenasCustodiaService))
     private readonly cadenasCustodiaService: CadenasCustodiaService,
+    private readonly pushNotificationService: PushNotificationService,
   ) {}
 
   private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
@@ -418,11 +420,16 @@ export class MonitoreoService {
     if (programaCodigo?.trim()) {
       return base
         .innerJoin(programas, eq(proyectos.programaId, programas.id))
-        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .where(
+          and(
+            eq(programas.codigo, programaCodigo.trim().toUpperCase()),
+            eq(proyectos.activo, true),
+          ),
+        )
         .orderBy(proyectos.nombre);
     }
 
-    return base.orderBy(proyectos.nombre);
+    return base.where(eq(proyectos.activo, true)).orderBy(proyectos.nombre);
   }
 
   /** Roster de personal asignado a un proyecto, usado para precargar el caché
@@ -1097,16 +1104,29 @@ export class MonitoreoService {
     return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
   }
 
-  async listarBorradores(proyectoId?: string, agenteId?: string) {
-    const condiciones = [eq(fichasMonitoreo.estado, 'borrador')];
+  /** Incluye 'observado' además de 'borrador': una ficha devuelta por el revisor
+   *  vuelve a esta misma bandeja para que el monitorista la corrija y reenvíe. */
+  /** Cada monitorista ve solo sus propios borradores; administrador y
+   *  lider_proyecto ven los de todos (supervisión del avance del equipo). */
+  async listarBorradores(
+    proyectoId?: string,
+    agenteId?: string,
+    usuarioId?: string | null,
+    rolNombre?: string,
+  ) {
+    const condiciones = [inArray(fichasMonitoreo.estado, ['borrador', 'observado'])];
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
+    if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    }
 
-    return this.db
+    const fichas = await this.db
       .select({
         id: fichasMonitoreo.id,
         proyectoId: fichasMonitoreo.proyectoId,
         agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
         fechaCampo: fichasMonitoreo.fechaCampo,
         horaInicio: fichasMonitoreo.horaInicio,
         horaFin: fichasMonitoreo.horaFin,
@@ -1127,6 +1147,27 @@ export class MonitoreoService {
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
+
+    const idsObservados = fichas.filter((f) => f.estado === 'observado').map((f) => f.id);
+    const motivoPorFicha = new Map<string, string>();
+    if (idsObservados.length > 0) {
+      const historialObservado = await this.db
+        .select({
+          fichaId: historialFicha.fichaId,
+          comentario: historialFicha.comentario,
+          fecha: historialFicha.fecha,
+        })
+        .from(historialFicha)
+        .where(and(inArray(historialFicha.fichaId, idsObservados), eq(historialFicha.accion, 'observada')))
+        .orderBy(desc(historialFicha.fecha));
+      for (const h of historialObservado) {
+        if (!motivoPorFicha.has(h.fichaId) && h.comentario) {
+          motivoPorFicha.set(h.fichaId, h.comentario);
+        }
+      }
+    }
+
+    return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
   }
 
   /** Clave para unificar fichas repetidas en el selector de carga de data. */
@@ -2297,90 +2338,189 @@ export class MonitoreoService {
     return actualizada;
   }
 
-  /** Aprobación de una ficha ya completa/sincronizada por parte del monitorista. */
-  async aprobarFicha(fichaId: string, usuarioId: string | null = null) {
-    if (!puedeAprobar(usuarioId)) {
-      throw new ForbiddenException('No tiene permiso para aprobar fichas.');
+  /** El monitorista envía su ficha a revisión (borrador/observado → completa). */
+  async enviarRevisionFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (!['borrador', 'observado'].includes(ficha.estado)) {
+      throw new BadRequestException(
+        'Solo se puede enviar a revisión una ficha en borrador o previamente observada.',
+      );
     }
-    const [ficha] = await this.db
-      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .limit(1);
-    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    const puedeEnviar =
+      ficha.creadoPor === usuarioId || ['administrador', 'lider_proyecto'].includes(rolNombre);
+    if (!puedeEnviar) {
+      throw new ForbiddenException(
+        'Solo quien creó la ficha (o un líder de proyecto/administrador) puede enviarla a revisión.',
+      );
+    }
+
+    return this.db.transaction(async (tx) => {
+      const [actualizada] = await tx
+        .update(fichasMonitoreo)
+        .set({ estado: 'completa', updatedAt: new Date().toISOString() })
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .returning();
+
+      await tx.insert(historialFicha).values({ fichaId, accion: 'enviada', usuarioId });
+
+      return actualizada;
+    });
+  }
+
+  /** Aprobación de una ficha ya completa/sincronizada por parte del revisor (gabinete/líder/admin). */
+  async aprobarFicha(
+    fichaId: string,
+    usuarioId: string | null,
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+  ) {
+    const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (!puedeAprobar({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
+      throw new ForbiddenException('No puede aprobar fichas de otro programa.');
+    }
     if (!['completa', 'sincronizada', 'observado'].includes(ficha.estado)) {
       throw new BadRequestException(
         'Solo se pueden aprobar fichas completas, sincronizadas u observadas (con firmas capturadas).',
       );
     }
 
-    const [actualizada] = await this.db
-      .update(fichasMonitoreo)
-      .set({ estado: 'aprobada', updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .returning();
+    return this.db.transaction(async (tx) => {
+      const [actualizada] = await tx
+        .update(fichasMonitoreo)
+        .set({ estado: 'aprobada', updatedAt: new Date().toISOString() })
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .returning();
 
-    await this.db.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId });
+      await tx.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId });
 
-    return actualizada;
+      return actualizada;
+    });
   }
 
   /** Devuelve la ficha a edición con una observación obligatoria del revisor. */
-  async observarFicha(fichaId: string, comentario: string, usuarioId: string | null = null) {
-    if (!puedeObservar(usuarioId)) {
-      throw new ForbiddenException('No tiene permiso para observar fichas.');
-    }
+  async observarFicha(
+    fichaId: string,
+    comentario: string,
+    usuarioId: string | null,
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+  ) {
     if (!comentario?.trim()) {
       throw new BadRequestException('El comentario de la observación es obligatorio.');
     }
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (!puedeObservar({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
+      throw new ForbiddenException('No puede observar fichas de otro programa.');
+    }
     if (['aprobada', 'anulado'].includes(ficha.estado)) {
       throw new BadRequestException('No se puede observar una ficha aprobada o anulada.');
     }
 
-    const [actualizada] = await this.db
-      .update(fichasMonitoreo)
-      .set({ estado: 'observado', updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .returning();
+    const actualizada = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(fichasMonitoreo)
+        .set({ estado: 'observado', updatedAt: new Date().toISOString() })
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .returning();
 
-    await this.db.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario });
+      await tx.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario });
+
+      return row;
+    });
+
+    if (ficha.creadoPor) {
+      try {
+        await this.pushNotificationService.enviarAUsuario(ficha.creadoPor, {
+          title: 'Ficha observada',
+          body: comentario,
+          data: { fichaId },
+        });
+      } catch {
+        // Best-effort: un fallo de push no debe revertir la observación ya guardada.
+      }
+    }
 
     return actualizada;
   }
 
   /** Anula una ficha de forma permanente (no se edita ni se vuelve a aprobar). */
-  async anularFicha(fichaId: string, motivo: string, usuarioId: string | null = null) {
-    if (!puedeAnular(usuarioId)) {
-      throw new ForbiddenException('No tiene permiso para anular fichas.');
-    }
+  async anularFicha(
+    fichaId: string,
+    motivo: string,
+    usuarioId: string | null,
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+  ) {
     if (!motivo?.trim()) {
       throw new BadRequestException('El motivo de anulación es obligatorio.');
     }
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
+    if (!puedeAnular({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
+      throw new ForbiddenException('No puede anular fichas de otro programa.');
+    }
     if (ficha.estado === 'anulado') {
       throw new BadRequestException('La ficha ya está anulada.');
     }
 
-    const [actualizada] = await this.db
-      .update(fichasMonitoreo)
-      .set({ estado: 'anulado', updatedAt: new Date().toISOString() })
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .returning();
+    return this.db.transaction(async (tx) => {
+      const [actualizada] = await tx
+        .update(fichasMonitoreo)
+        .set({ estado: 'anulado', updatedAt: new Date().toISOString() })
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .returning();
 
-    await this.db.insert(historialFicha).values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
+      await tx.insert(historialFicha).values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
 
-    return actualizada;
+      return actualizada;
+    });
   }
 
   private async obtenerFichaParaTransicionEstado(fichaId: string) {
     const [ficha] = await this.db
-      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .select({
+        id: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
+        creadoPor: fichasMonitoreo.creadoPor,
+        programaId: proyectos.programaId,
+      })
       .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
     return ficha;
+  }
+
+  /** Bandeja de revisión: fichas listas para aprobar/observar, acotadas al programa del
+   *  usuario salvo administrador (ve todos los programas). */
+  async listarFichasPendientesRevision(rolNombre: string, usuarioProgramaId: string | null) {
+    const condiciones = [
+      inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
+    ];
+    if (rolNombre !== 'administrador' && usuarioProgramaId) {
+      condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
+    }
+
+    return this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+        programaCodigo: programas.codigo,
+        fichaCreada: fichasMonitoreo.createdAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.createdAt))
+      .limit(200);
   }
 
   /** Edición simple de los campos genéricos de una ficha desde la ventana de
@@ -2880,8 +3020,33 @@ export class MonitoreoService {
     return { eliminada: true, id: fotoId };
   }
 
-  async eliminarFicha(fichaId: string) {
-    await this.assertFichaExiste(fichaId);
+  /** El monitorista solo puede borrar sus propias fichas mientras sigan en
+   *  borrador/observado (evita perder trabajo ajeno o una ficha ya aprobada).
+   *  administrador y lider_proyecto no tienen esa restricción. */
+  async eliminarFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
+    const [ficha] = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
+        creadoPor: fichasMonitoreo.creadoPor,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const esSupervisor = ['administrador', 'lider_proyecto'].includes(rolNombre);
+    if (!esSupervisor) {
+      if (ficha.creadoPor !== usuarioId) {
+        throw new ForbiddenException('Solo puedes eliminar fichas que hayas creado tú.');
+      }
+      if (!['borrador', 'observado'].includes(ficha.estado)) {
+        throw new ForbiddenException(
+          'Solo se pueden eliminar fichas en borrador u observadas. Esta ya fue aprobada.',
+        );
+      }
+    }
+
     await this.db.delete(fichasMonitoreo).where(eq(fichasMonitoreo.id, fichaId));
     return { eliminada: true, id: fichaId };
   }

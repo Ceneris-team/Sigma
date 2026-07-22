@@ -97,7 +97,7 @@ function equiposPath(params: URLSearchParams) {
 }
 
 // ── Página ────────────────────────────────────────────────────────────────────
-function EquiposPageContent() {
+export function EquiposPageContent() {
   const router = useRouter();
   const { usuario } = useAuth();
   const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
@@ -541,7 +541,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
   );
 }
 
-function EquiposPageFallback() {
+export function EquiposPageFallback() {
   return (
     <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
       <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...

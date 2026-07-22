@@ -260,7 +260,7 @@ export class ProyectosService {
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
-      .where(eq(proyectos.programaId, programa.id))
+      .where(and(eq(proyectos.programaId, programa.id), eq(proyectos.activo, true)))
       .orderBy(proyectos.nombre);
   }
 
@@ -446,6 +446,44 @@ export class ProyectosService {
     return this.obtenerPorId(proyectoId);
   }
 
+  /** Elimina (soft-delete) un proyecto: no borra fichas/personal/equipos
+   *  asociados, solo lo saca de los listados activos (mismo patrón que
+   *  equipos.activo / personal.activo). Registra el cambio en el historial. */
+  async eliminarProyecto(proyectoId: string, usuarioId: string | null) {
+    const [proyecto] = await this.db
+      .select({ id: proyectos.id, nombre: proyectos.nombre, activo: proyectos.activo })
+      .from(proyectos)
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (!proyecto) {
+      throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+    if (!proyecto.activo) {
+      throw new BadRequestException('El proyecto ya está eliminado.');
+    }
+
+    const registradoPor = await this._resolverUsuarioId(usuarioId);
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(proyectos)
+        .set({ activo: false, updatedAt: new Date().toISOString() })
+        .where(eq(proyectos.id, proyectoId));
+
+      await tx.insert(proyectosHistorial).values({
+        proyectoId,
+        tipoCambio: 'eliminacion',
+        campoModificado: 'activo',
+        valorAnterior: 'true',
+        valorNuevo: 'false',
+        registradoPor,
+      });
+    });
+
+    return { message: `Proyecto "${proyecto.nombre}" eliminado correctamente.` };
+  }
+
   // ─── Listar proyectos activos ─────────────────────────────────────────────
 
   async listar(): Promise<ProyectoListItemDto[]> {
@@ -465,11 +503,14 @@ export class ProyectosService {
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .where(
-        inArray(proyectos.estado, [
-          'en_planificacion',
-          'activo',
-          'reprogramado',
-        ]),
+        and(
+          inArray(proyectos.estado, [
+            'en_planificacion',
+            'activo',
+            'reprogramado',
+          ]),
+          eq(proyectos.activo, true),
+        ),
       )
       .orderBy(desc(proyectos.fechaInicio));
 
@@ -511,7 +552,12 @@ export class ProyectosService {
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .leftJoin(personal, eq(proyectos.encargadoPersonalId, personal.id))
-      .where(inArray(proyectos.estado, ['completado', 'cerrado']))
+      .where(
+        and(
+          inArray(proyectos.estado, ['completado', 'cerrado']),
+          eq(proyectos.activo, true),
+        ),
+      )
       .orderBy(desc(proyectos.puntajeLiderRegistradoEn), desc(proyectos.fechaFin));
 
     return resultados.map((r) => ({

@@ -8,6 +8,7 @@ import {
   IconLink,
   IconFolderPlus,
   IconUsers,
+  IconTool,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
@@ -25,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
   { label: 'Proyectos', href: '/inicioCV/proyectos', icon: <IconFolderPlus size={18} /> },
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
+  { label: 'Equipos', href: '/inicioCV/equipos', icon: <IconTool size={18} /> },
   { label: 'Fichas de campo', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
 ];

@@ -8,6 +8,7 @@ import {
   IconExternalLink,
   IconLoader2,
   IconSearch,
+  IconSend,
   IconSignature,
   IconTrash,
   IconX,
@@ -15,12 +16,14 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
+import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { ResumenBorradorModal } from './ResumenBorradorModal';
 
 interface BorradorFicha {
   id: string;
   proyectoId: string;
   agenteId: string;
+  estado: string;
   agenteNombre: string;
   proyectoNombre: string;
   proyectoCodigo: string | null;
@@ -34,6 +37,7 @@ interface BorradorFicha {
   puntoMonitoreo: string | null;
   codigoCadena: string | null;
   updatedAt: string;
+  ultimaObservacion: string | null;
 }
 
 const AGENTE_A_RUTA: Record<string, string> = {
@@ -85,6 +89,7 @@ export default function BorradoresPage() {
   const [busqueda, setBusqueda] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [enviandoId, setEnviandoId] = useState<string | null>(null);
   // Ficha cuyo resumen (campos completos/pendientes + firmas) se está mostrando
   // antes de entrar a editarla.
   const [borradorEnResumen, setBorradorEnResumen] = useState<BorradorFicha | null>(null);
@@ -122,6 +127,19 @@ export default function BorradoresPage() {
       setError(getErrorMessage(e, 'Error al eliminar'));
     } finally {
       setEliminandoId(null);
+    }
+  };
+
+  const enviarARevision = async (id: string) => {
+    if (!window.confirm('¿Enviar esta ficha a revisión? Ya no podrá editarla hasta que el revisor la observe.')) return;
+    setEnviandoId(id);
+    try {
+      await apiFetch(`/monitoreo/fichas/${id}/enviar-revision`, { method: 'PATCH' });
+      setBorradores((prev) => prev.filter((b) => b.id !== id));
+    } catch (e) {
+      setError(getErrorMessage(e, 'Error al enviar a revisión'));
+    } finally {
+      setEnviandoId(null);
     }
   };
 
@@ -180,6 +198,7 @@ export default function BorradoresPage() {
             <thead>
               <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <th className="py-2 pr-3 font-medium">Agente</th>
+                <th className="py-2 pr-3 font-medium">Estado</th>
                 <th className="py-2 pr-3 font-medium">Evaluado / Punto</th>
                 <th className="py-2 pr-3 font-medium">Proyecto</th>
                 <th className="py-2 pr-3 font-medium">Fecha campo</th>
@@ -199,6 +218,13 @@ export default function BorradoresPage() {
                       {b.agenteNombre}
                     </span>
                   </td>
+                  <td className="py-2.5 pr-3">
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(b.estado).className}`}
+                    >
+                      {getEstadoFichaBadge(b.estado).label}
+                    </span>
+                  </td>
                   <td className="py-2.5 pr-3 text-gray-700 dark:text-gray-300">
                     <button
                       type="button"
@@ -209,6 +235,11 @@ export default function BorradoresPage() {
                       {b.nombreEvaluado || b.puntoMonitoreo || <span className="italic">Sin completar</span>}
                     </button>
                     {b.dniEvaluado && <span className="text-gray-400 ml-1">({b.dniEvaluado})</span>}
+                    {b.estado === 'observado' && b.ultimaObservacion && (
+                      <p className="text-amber-600 dark:text-amber-400 text-[11px] mt-0.5" title={b.ultimaObservacion}>
+                        ✎ {b.ultimaObservacion}
+                      </p>
+                    )}
                   </td>
                   <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400 max-w-[140px] truncate" title={b.proyectoNombre}>
                     {b.proyectoCodigo ?? ''} {b.proyectoNombre}
@@ -233,6 +264,15 @@ export default function BorradoresPage() {
                         title="Completar firmas (monitorista, trabajador, SOMA)"
                       >
                         <IconSignature size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void enviarARevision(b.id)}
+                        disabled={enviandoId === b.id}
+                        className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-50"
+                        title="Enviar a revisión"
+                      >
+                        {enviandoId === b.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconSend size={14} />}
                       </button>
                       <a
                         href={urlFichaCampoPdf(b.id)}

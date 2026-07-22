@@ -1,20 +1,24 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardList, IconSignature, IconReportAnalytics } from '@tabler/icons-react';
+import { IconClipboardList, IconSignature, IconReportAnalytics, IconClipboardCheck, IconFileText } from '@tabler/icons-react';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-export type FichasCampoTab = 'fichas' | 'firmas' | 'informes';
+export type FichasCampoTab = 'fichas' | 'borradores' | 'firmas' | 'revision' | 'informes';
 
 const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
+  { id: 'borradores', label: 'Borradores', icon: <IconFileText size={16} /> },
   { id: 'firmas', label: 'Firmas', icon: <IconSignature size={16} /> },
+  { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
   { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={16} /> },
 ];
 
 export function fichasCampoTabFromSearchParams(value: string | null): FichasCampoTab {
-  return value === 'firmas' || value === 'informes' ? value : 'fichas';
+  return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'informes'
+    ? value
+    : 'fichas';
 }
 
 export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
