@@ -21,6 +21,7 @@ import {
   getEstadoFichaBadge,
   ESTADO_FICHA_FILTROS,
   fichaCoincideFiltroEstado,
+  esFichaBorrador,
   esFichaPendienteDeRevision,
 } from '@/modules/informes/ficha-estado.util';
 
@@ -156,6 +157,8 @@ export function FichasCampoListado({
     const q = busqueda.trim().toLowerCase();
     return fichasCampo.filter((f) => {
       if (fichasOcultas.has(f.id)) return false;
+      // Las fichas en Borrador viven solo en el módulo de Borradores.
+      if (esFichaBorrador(f.estadoFicha)) return false;
       if (!fichaCoincideFiltroEstado(f.estadoFicha, filtroEstado)) return false;
       if (q) {
         const nombre = (f.nombreEvaluado ?? '').toLowerCase();

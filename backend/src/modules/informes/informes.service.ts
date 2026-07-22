@@ -49,14 +49,15 @@ const {
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'informes');
 
 /**
- * Estados de ficha que NO deben aparecer en Informes: `borrador` (aún sin firmar,
- * solo visible en la bandeja de Borradores hasta que se capturen las firmas) y
- * `anulado` (descartada). El resto (completa, sincronizada, con_incidencia,
- * aprobada, observado) sí son fichas reales que alimentan el informe.
+ * Único estado de ficha que NO debe aparecer nunca en Informes: `borrador` (ficha
+ * en edición, con campos o firmas pendientes; vive solo en el módulo de
+ * Borradores). Los demás estados — Pendiente (completa / sincronizada /
+ * con_incidencia), Aprobada, Observada y Anulada — sí se listan en Informes y se
+ * incluyen al exportar el PDF del agente.
  */
-const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador', 'anulado'] as const;
+const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador'] as const;
 
-/** Condición reutilizable: la ficha ya no es borrador ni está anulada. */
+/** Condición reutilizable: la ficha ya no es un borrador. */
 const fichaVisibleEnInforme = () =>
   notInArray(fichasMonitoreo.estado, [...ESTADOS_FICHA_FUERA_DE_INFORME]);
 

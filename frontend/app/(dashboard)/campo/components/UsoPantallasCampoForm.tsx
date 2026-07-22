@@ -10,6 +10,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -139,6 +140,7 @@ export function UsoPantallasCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas('Cliente');
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -274,7 +276,7 @@ export function UsoPantallasCampoForm() {
       setFichaId(res.fichaId); setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Uso de Pantallas');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) { setError(getErrorMessage(e, 'Error al guardar.')); }
     finally { setGuardando(false); guardandoRef.current = false; }
   };
@@ -390,6 +392,7 @@ export function UsoPantallasCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

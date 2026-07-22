@@ -24,6 +24,7 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
@@ -84,6 +85,7 @@ function EstresTermicoFrioForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
@@ -352,7 +354,7 @@ function EstresTermicoFrioForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Estrés Térmico (Frío)');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
@@ -717,6 +719,7 @@ function EstresTermicoFrioForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

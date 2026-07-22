@@ -91,6 +91,24 @@ export class MonitoreoController {
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
 
+  /**
+   * Envuelve el guardado de una ficha de campo (San Martín) para aplicar la
+   * transición automática de estado: Borrador → Pendiente cuando todos los
+   * campos y firmas quedaron completos, y de vuelta a Borrador si falta algo.
+   * Devuelve el estado resultante en `estadoFicha` para que el formulario pueda
+   * informarlo sin una petición extra.
+   */
+  private async conEstadoRecalculado<T extends { fichaId?: string }>(
+    guardado: Promise<T>,
+  ): Promise<T & { estadoFicha?: string | null }> {
+    const resultado = await guardado;
+    if (!resultado?.fichaId) return resultado;
+    const estadoFicha = await this.monitoreoService.recalcularEstadoFicha(
+      resultado.fichaId,
+    );
+    return { ...resultado, estadoFicha };
+  }
+
   @Get('agentes')
   listarAgentes() {
     return this.monitoreoService.listarAgentes();
@@ -161,7 +179,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.dosimetriaService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.dosimetriaService.guardar(dto, usuarioId));
   }
 
   @Get('silice/prefill')
@@ -210,21 +228,21 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Post('fichas/particulas-respirables')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Post('fichas/particulas-inhalables')
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Get('humos-metalicos/prefill')
@@ -245,7 +263,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Get('gases/prefill')
@@ -267,7 +285,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.gasesService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.gasesService.guardar(dto, usuarioId));
   }
 
   @Get('biologicos/prefill')
@@ -282,7 +300,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.biologicosService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.biologicosService.guardar(dto, usuarioId));
   }
 
   @Get('estres-termico-calor/prefill')
@@ -300,7 +318,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.estresTermicoCalorService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.estresTermicoCalorService.guardar(dto, usuarioId));
   }
 
   @Get('estres-termico-frio/catalogos')
@@ -323,7 +341,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.estresTermicoFrioService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.estresTermicoFrioService.guardar(dto, usuarioId));
   }
 
   @Get('disergonomicos/catalogo')
@@ -343,7 +361,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.disergonomicosService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.disergonomicosService.guardar(dto, usuarioId));
   }
 
   @Get('uso-pantallas/prefill')
@@ -358,7 +376,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaUsoPantallas(@Body() dto: GuardarFichaUsoPantallasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.usoPantallasService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.usoPantallasService.guardar(dto, usuarioId));
   }
 
   @Get('psicosocial/catalogo')
@@ -378,7 +396,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.psicosocialService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.psicosocialService.guardar(dto, usuarioId));
   }
 
   @Get('iluminacion/catalogo')
@@ -398,7 +416,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.iluminacionService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.iluminacionService.guardar(dto, usuarioId));
   }
 
   @Get('radiacion-uv/catalogo')
@@ -427,7 +445,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.radiacionUvService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.radiacionUvService.guardar(dto, usuarioId));
   }
 
   @Get('sonometria/prefill')
@@ -442,7 +460,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.sonometriaService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.sonometriaService.guardar(dto, usuarioId));
   }
 
   @Get('vibracion-mano-brazo/prefill')
@@ -465,7 +483,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.vibracionManoBrazoService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.vibracionManoBrazoService.guardar(dto, usuarioId));
   }
 
   @Get('vibracion-cuerpo-completo/prefill')
@@ -488,7 +506,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.vibracionCuerpoCompletoService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.vibracionCuerpoCompletoService.guardar(dto, usuarioId));
   }
 
   /** Ficha de Vibración para Cerro Verde (borrador/generar, sin equipo por FK). */
@@ -613,6 +631,13 @@ export class MonitoreoController {
   @Get('fichas/firmas-pendientes')
   listarFichasFirmasPendientes() {
     return this.monitoreoService.listarFichasFirmasPendientes();
+  }
+
+  /** Resumen de campos completos/pendientes + estado de firmas, para la ventana
+   *  emergente que se abre al entrar a un borrador. */
+  @Get('fichas/:id/completitud')
+  evaluarCompletitudFicha(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.evaluarCompletitudFicha(id);
   }
 
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión

@@ -12,6 +12,7 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import { AgregarFilasLote } from './AgregarFilasLote';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
@@ -274,6 +275,7 @@ export function FactoresDisergonomicosCampoForm() {
   const [errorDni, setErrorDni] = useState('');
 
   const [tipoDisergonomico, setTipoDisergonomico] = useState<TipoDisergonomico>('general');
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas(
     tipoDisergonomico === 'pantallas' ? 'Cliente' : undefined,
   );
@@ -579,7 +581,7 @@ export function FactoresDisergonomicosCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Factores Disergonómicos');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
       setError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
@@ -1081,6 +1083,7 @@ export function FactoresDisergonomicosCampoForm() {
       )}
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">

@@ -13,6 +13,7 @@ import {
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
+import { ResumenBorradorModal } from './ResumenBorradorModal';
 
 interface BorradorFicha {
   id: string;
@@ -81,6 +82,9 @@ export default function BorradoresPage() {
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  // Ficha cuyo resumen (campos completos/pendientes + firmas) se está mostrando
+  // antes de entrar a editarla.
+  const [borradorEnResumen, setBorradorEnResumen] = useState<BorradorFicha | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,7 +187,14 @@ export default function BorradoresPage() {
                     </span>
                   </td>
                   <td className="py-2.5 pr-3 text-gray-700 dark:text-gray-300">
-                    {b.nombreEvaluado || b.puntoMonitoreo || <span className="text-gray-400 italic">Sin completar</span>}
+                    <button
+                      type="button"
+                      onClick={() => setBorradorEnResumen(b)}
+                      className="text-left text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+                      title="Ver resumen de campos y firmas"
+                    >
+                      {b.nombreEvaluado || b.puntoMonitoreo || <span className="italic">Sin completar</span>}
+                    </button>
                     {b.dniEvaluado && <span className="text-gray-400 ml-1">({b.dniEvaluado})</span>}
                   </td>
                   <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400 max-w-[140px] truncate" title={b.proyectoNombre}>
@@ -196,9 +207,9 @@ export default function BorradoresPage() {
                     <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
-                        onClick={() => router.push(rutaEdicion(b))}
+                        onClick={() => setBorradorEnResumen(b)}
                         className="p-1.5 rounded-md text-[#185FA5] hover:bg-[#185FA5]/10"
-                        title="Editar borrador"
+                        title="Abrir borrador (resumen de campos y firmas)"
                       >
                         <IconEdit size={14} />
                       </button>
@@ -227,6 +238,21 @@ export default function BorradoresPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {borradorEnResumen && (
+        <ResumenBorradorModal
+          key={borradorEnResumen.id}
+          fichaId={borradorEnResumen.id}
+          titulo={
+            borradorEnResumen.nombreEvaluado ||
+            borradorEnResumen.puntoMonitoreo ||
+            'Sin completar'
+          }
+          onEditar={() => router.push(rutaEdicion(borradorEnResumen))}
+          onCompletarFirmas={() => router.push(`/campo/firmas/${borradorEnResumen.id}`)}
+          onCerrar={() => setBorradorEnResumen(null)}
+        />
       )}
     </div>
   );

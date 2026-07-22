@@ -52,6 +52,14 @@ import {
 } from './psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from './iluminacion.constants';
 import {
+  camposObligatoriosCompletos,
+  ESTADO_FICHA_BORRADOR,
+  ESTADO_FICHA_PENDIENTE,
+  esEstadoRecalculable,
+  evaluarCamposFicha,
+  type FirmaFichaResumen,
+} from './ficha-completitud.util';
+import {
   filtrarPersonalIdsSinAusenciaEnFecha,
   normalizarDniTrabajador,
   obtenerAusenciaBloqueoEnFecha,
@@ -1801,6 +1809,184 @@ export class MonitoreoService {
     return roles.has('trabajador_evaluado') && tieneJefe;
   }
 
+  /** Firmas que exige la ficha, con su estado de captura, para el resumen del
+   *  borrador. Las marcadas como `obligatoria` son las que decide
+   *  `firmasCompletasParaAgente` (misma regla, expresada campo a campo). */
+  private resumenFirmasFicha(
+    firmasPorRol: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    plantilla: PlantillaFichaCampo | null,
+    sinColaborador: boolean,
+  ): FirmaFichaResumen[] {
+    const capturada = (rol: string) =>
+      firmasPorRol[rol]?.estadoFirma === 'capturada' && !!firmasPorRol[rol]?.firmaImagenUrl;
+    // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
+    const jefeCapturada = capturada('soma') || capturada('cliente');
+
+    const firmaTrabajador = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'trabajador_evaluado',
+      etiqueta: 'Firma del colaborador',
+      completa: capturada('trabajador_evaluado'),
+      obligatoria,
+    });
+    const firmaMonitorista = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'monitorista',
+      etiqueta: 'Firma del monitorista',
+      completa: capturada('monitorista'),
+      obligatoria,
+    });
+    const firmaJefe = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'cliente',
+      etiqueta: 'Firma jefe SSOMAC / representante',
+      completa: jefeCapturada,
+      obligatoria,
+    });
+
+    if (plantilla === 'factores_disergonomicos') {
+      return [firmaTrabajador(true), firmaMonitorista(true), firmaJefe(true)];
+    }
+
+    if (requiereFirmaMonitoristaEnFicha(plantilla, sinColaborador)) {
+      // Basta la firma del monitorista para completar la ficha; el resto se
+      // muestra en el desglose pero no bloquea el paso a Pendiente.
+      const firmas = [firmaMonitorista(true), firmaJefe(false)];
+      if (!sinColaborador) firmas.push(firmaTrabajador(false));
+      return firmas;
+    }
+
+    return sinColaborador
+      ? [firmaJefe(true)]
+      : [firmaTrabajador(true), firmaJefe(true)];
+  }
+
+  /**
+   * Resumen de completitud de una ficha: qué campos y firmas están completos
+   * (✅) y cuáles faltan (❌). Alimenta la ventana emergente de Borradores y la
+   * transición automática Borrador → Pendiente.
+   */
+  async evaluarCompletitudFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    // El nombre del monitorista puede venir de `datos_agente` (prefill del
+    // formulario) o del firmante registrado al capturar su firma.
+    const monitorista =
+      (datosAgente['monitorista'] as string | undefined) ??
+      firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+      null;
+
+    const campos = evaluarCamposFicha(
+      {
+        fechaCampo: ficha.fechaCampo,
+        horaInicio: ficha.horaInicio,
+        horaFin: ficha.horaFin,
+        dniEvaluado: ficha.dniEvaluado,
+        nombreEvaluado: ficha.nombreEvaluado,
+        puestoEvaluado: ficha.puestoEvaluado,
+        areaEvaluado: ficha.areaEvaluado,
+        puntoMonitoreo: ficha.puntoMonitoreo,
+        codigoCadena: ficha.codigoCadena,
+        // Se muestra el N° de serie (dato legible) en vez del uuid del equipo.
+        equipoId: ficha.numeroSerie,
+        datosAgente: { ...datosAgente, monitorista },
+      },
+      plantilla,
+      sinColaborador,
+    );
+
+    const firmasPorRol: Record<
+      string,
+      { estadoFirma: string; firmaImagenUrl: string | null }
+    > = {};
+    for (const f of firmasRows) {
+      firmasPorRol[f.rolFirmante] = {
+        estadoFirma: f.estadoFirma,
+        firmaImagenUrl: f.firmaImagenUrl,
+      };
+    }
+
+    const firmas = this.resumenFirmasFicha(firmasPorRol, plantilla, sinColaborador);
+    const camposCompletos = camposObligatoriosCompletos(campos);
+    const firmasCompletas = firmas.every((f) => !f.obligatoria || f.completa);
+
+    return {
+      fichaId,
+      estado: ficha.estado,
+      agenteNombre: ficha.agenteNombre,
+      proyectoNombre: ficha.proyectoNombre,
+      proyectoCodigo: ficha.proyectoCodigo,
+      plantillaFichaCampo: plantilla,
+      campos,
+      firmas,
+      camposCompletos,
+      firmasCompletas,
+      /** Todo listo (datos + firmas) para pasar de Borrador a Pendiente. */
+      listaParaPendiente: camposCompletos && firmasCompletas,
+    };
+  }
+
+  /**
+   * Aplica la transición automática de estado tras guardar una ficha o sus
+   * firmas: Borrador → Pendiente cuando todos los campos y firmas están
+   * completos, y Pendiente → Borrador si algo quedó incompleto.
+   *
+   * Nunca toca fichas aprobadas ni anuladas, y una ficha observada solo puede
+   * avanzar a Pendiente (no retrocede a Borrador).
+   */
+  async recalcularEstadoFicha(fichaId: string): Promise<string | null> {
+    let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
+    try {
+      resumen = await this.evaluarCompletitudFicha(fichaId);
+    } catch {
+      return null;
+    }
+
+    if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
+
+    const nuevoEstado = resumen.listaParaPendiente
+      ? ESTADO_FICHA_PENDIENTE
+      : ESTADO_FICHA_BORRADOR;
+
+    if (nuevoEstado === resumen.estado) return resumen.estado;
+    if (resumen.estado === 'observado' && nuevoEstado === ESTADO_FICHA_BORRADOR) {
+      return resumen.estado;
+    }
+
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: nuevoEstado, updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId));
+
+    return nuevoEstado;
+  }
+
   async listarFirmasFicha(fichaId: string) {
     await this.assertFichaExiste(fichaId);
     return this.db
@@ -2191,7 +2377,13 @@ export class MonitoreoService {
       .where(eq(fichasMonitoreo.id, fichaId))
       .returning();
 
-    return actualizada;
+    // Completar campos desde la ventana de revisión también puede llevar la
+    // ficha de Borrador a Pendiente (o devolverla a Borrador si se vacía algo).
+    const estado = await this.recalcularEstadoFicha(fichaId);
+
+    return estado && estado !== actualizada.estado
+      ? { ...actualizada, estado }
+      : actualizada;
   }
 
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {
@@ -2328,12 +2520,9 @@ export class MonitoreoService {
       fichaRow.agenteNombre ?? undefined,
       datosAgente,
     );
-    if (firmasCompletas) {
-      await this.db
-        .update(fichasMonitoreo)
-        .set({ estado: 'completa' })
-        .where(eq(fichasMonitoreo.id, fichaId));
-    }
+    // La ficha solo pasa a Pendiente cuando, además de las firmas, no le falta
+    // ningún campo obligatorio; si algo falta se queda (o vuelve) en Borrador.
+    await this.recalcularEstadoFicha(fichaId);
 
     // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
     // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
