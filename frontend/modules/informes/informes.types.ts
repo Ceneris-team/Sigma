@@ -12,6 +12,15 @@ export interface FichaCampoResumen {
   nombreMonitorista: string | null;
 }
 
+/** Desglose de fichas por estado de revisión (contadores de Informes). */
+export interface ConteoEstadosFicha {
+  /** Enviadas y a la espera del líder (completa / sincronizada / con_incidencia). */
+  pendiente: number;
+  aprobada: number;
+  observada: number;
+  anulada: number;
+}
+
 export interface AgenteConFichas {
   agente: {
     id: string;
@@ -19,6 +28,8 @@ export interface AgenteConFichas {
     descripcion: string | null;
   };
   fichasCount: number;
+  /** Desglose por estado para el contador de la tarjeta del agente. */
+  conteoEstados: ConteoEstadosFicha;
   informe: {
     id: string;
     estado: 'borrador' | 'en_revision' | 'aprobado';
@@ -38,6 +49,8 @@ export interface ProyectoResumen {
 export interface AgentesResponse {
   proyecto: ProyectoResumen;
   agentes: AgenteConFichas[];
+  /** Totales del proyecto por estado, para la barra de resumen. */
+  totalesEstados: ConteoEstadosFicha;
 }
 
 export interface GenerarInformeResponse {

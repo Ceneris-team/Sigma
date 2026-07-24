@@ -308,11 +308,12 @@ export function FichasCampoListado({
           <div className="hidden sm:block rounded-md border border-gray-200 dark:border-white/[0.07] overflow-hidden">
             <table className="w-full text-[10.5px] border-collapse table-fixed">
               <colgroup>
-                <col className="w-[30%]" />
+                <col className="w-[24%]" />
+                <col className="w-[18%]" />
+                <col className="w-[12%]" />
                 <col className="w-[14%]" />
-                <col className="w-[16%]" />
-                <col className={tieneInforme && puedeAprobarYEliminar ? 'w-[28%]' : 'w-[14%]'} />
-                {puedeAprobarYEliminar && <col className="w-[12%]" />}
+                <col className={tieneInforme && puedeAprobarYEliminar ? 'w-[22%]' : 'w-[12%]'} />
+                {puedeAprobarYEliminar && <col className="w-[10%]" />}
               </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
@@ -322,6 +323,7 @@ export function FichasCampoListado({
                   >
                     Trabajador {iconoOrden('nombreEvaluado')}
                   </th>
+                  <th className="px-2.5 py-2 text-left font-semibold">Monitorista</th>
                   <th
                     className="px-2.5 py-2 text-left font-semibold cursor-pointer select-none"
                     onClick={() => cambiarOrden('estadoFicha')}
@@ -357,6 +359,9 @@ export function FichasCampoListado({
                         >
                           {nombreParaMostrar(f, plantillaFichaCampo)}
                         </button>
+                      </td>
+                      <td className="px-2.5 py-2 text-gray-600 dark:text-[#7a9ab5] truncate" title={f.nombreMonitorista ?? undefined}>
+                        {f.nombreMonitorista ?? <span className="text-gray-400 dark:text-[#3d5a72]">—</span>}
                       </td>
                       <td className="px-2.5 py-2 whitespace-nowrap truncate">
                         <span
@@ -432,6 +437,9 @@ export function FichasCampoListado({
                     >
                       {badge.label}
                     </span>
+                  </div>
+                  <div className="text-gray-500 dark:text-[#5b7a8e]">
+                    Monitorista: <span className="text-gray-700 dark:text-[#8ab4cc]">{f.nombreMonitorista ?? '—'}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">

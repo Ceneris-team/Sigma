@@ -25,7 +25,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
-import { personal } from '../../db/schema/auth';
+import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
@@ -1168,6 +1168,88 @@ export class MonitoreoService {
     }
 
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
+  }
+
+  /** Bandeja de "Observadas" del monitorista: solo fichas devueltas por el líder
+   *  (estado `observado`) que el monitorista debe corregir y reenviar. Cada
+   *  monitorista ve solo las suyas; administrador y lider_proyecto ven todas. */
+  async listarFichasObservadas(
+    usuarioId?: string | null,
+    rolNombre?: string,
+    proyectoId?: string,
+  ) {
+    const condiciones = [eq(fichasMonitoreo.estado, 'observado')];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    }
+
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+
+    // Última observación (comentario + fecha + revisor) por ficha.
+    const ids = fichas.map((f) => f.id);
+    const historial = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        comentario: historialFicha.comentario,
+        fecha: historialFicha.fecha,
+        revisorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(historialFicha)
+      .leftJoin(usuarios, eq(historialFicha.usuarioId, usuarios.id))
+      .where(and(inArray(historialFicha.fichaId, ids), eq(historialFicha.accion, 'observada')))
+      .orderBy(desc(historialFicha.fecha));
+
+    const obsPorFicha = new Map<
+      string,
+      { comentario: string | null; fecha: string; revisorNombre: string | null }
+    >();
+    for (const h of historial) {
+      if (!obsPorFicha.has(h.fichaId)) {
+        obsPorFicha.set(h.fichaId, {
+          comentario: h.comentario,
+          fecha: h.fecha,
+          revisorNombre: h.revisorNombre,
+        });
+      }
+    }
+
+    return fichas.map((f) => {
+      const obs = obsPorFicha.get(f.id);
+      return {
+        ...f,
+        ultimaObservacion: obs?.comentario ?? null,
+        observadaEn: obs?.fecha ?? null,
+        revisorNombre: obs?.revisorNombre ?? null,
+      };
+    });
   }
 
   /** Clave para unificar fichas repetidas en el selector de carga de data. */

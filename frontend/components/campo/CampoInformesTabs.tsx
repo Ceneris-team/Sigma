@@ -7,6 +7,7 @@ import {
   EVENTO_FICHAS_SINCRONIZADAS,
   obtenerResumenFichasPendientes,
 } from '@/app/(dashboard)/campo/campo-offline';
+import { apiFetch } from '@/lib/api';
 
 interface TabDef {
   href: string;
@@ -24,6 +25,11 @@ const TABS: TabDef[] = [
     href: '/campo/borradores',
     label: 'Borradores',
     match: (p) => p.startsWith('/campo/borradores'),
+  },
+  {
+    href: '/campo/observadas',
+    label: 'Observadas',
+    match: (p) => p.startsWith('/campo/observadas'),
   },
   {
     href: '/campo/sincronizacion',
@@ -49,6 +55,16 @@ export function CampoInformesTabs({
   const pathname = usePathname();
   const [proyectoIdUrl, setProyectoIdUrl] = useState('');
   const [pendientesSyncLocal, setPendientesSyncLocal] = useState<number | null>(null);
+  const [observadasCount, setObservadasCount] = useState(0);
+
+  // Conteo de fichas observadas del monitorista, para el badge de la pestaña.
+  useEffect(() => {
+    let activo = true;
+    apiFetch<{ id: string }[]>('/monitoreo/fichas/observadas')
+      .then((data) => { if (activo) setObservadasCount(Array.isArray(data) ? data.length : 0); })
+      .catch(() => { if (activo) setObservadasCount(0); });
+    return () => { activo = false; };
+  }, [pathname]);
 
   useEffect(() => {
     if (proyectoId) return;
@@ -101,6 +117,17 @@ export function CampoInformesTabs({
               }`}
             >
               {tab.label}
+              {tab.href === '/campo/observadas' && observadasCount > 0 && (
+                <span
+                  className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${
+                    activo
+                      ? 'bg-white text-amber-600'
+                      : 'bg-gradient-to-br from-amber-500 to-orange-500 text-white animate-pulse'
+                  }`}
+                >
+                  {observadasCount}
+                </span>
+              )}
               {tab.href === '/campo/sincronizacion' && pendientesCount !== null && pendientesCount > 0 && (
                 <span
                   className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${

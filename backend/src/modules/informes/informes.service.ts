@@ -61,6 +61,31 @@ const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador'] as const;
 const fichaVisibleEnInforme = () =>
   notInArray(fichasMonitoreo.estado, [...ESTADOS_FICHA_FUERA_DE_INFORME]);
 
+/** Desglose de fichas por estado de revisión para los contadores de Informes. */
+export interface ConteoEstadosFicha {
+  /** Enviadas y a la espera del líder (completa / sincronizada / con_incidencia). */
+  pendiente: number;
+  aprobada: number;
+  observada: number;
+  anulada: number;
+}
+
+const CONTEO_ESTADOS_VACIO = (): ConteoEstadosFicha => ({
+  pendiente: 0,
+  aprobada: 0,
+  observada: 0,
+  anulada: 0,
+});
+
+/** Agrupa un `estado` de ficha en el bucket que se muestra en los contadores. */
+function bucketEstadoFicha(estado: string): keyof ConteoEstadosFicha | null {
+  if (estado === 'borrador') return null;
+  if (estado === 'aprobada') return 'aprobada';
+  if (estado === 'observado') return 'observada';
+  if (estado === 'anulado') return 'anulada';
+  return 'pendiente'; // completa / sincronizada / con_incidencia
+}
+
 @Injectable()
 export class InformesService {
   constructor(
@@ -396,6 +421,31 @@ export class InformesService {
       .where(eq(agentesMonitoreo.activo, true))
       .orderBy(agentesMonitoreo.nombre);
 
+    // Conteo de fichas por (agente, estado) en una sola consulta agrupada. Sirve
+    // para el contador de cada tarjeta de agente y para la barra de resumen del
+    // proyecto, sin recorrer fichas en el cliente.
+    const filasConteo = await this.db
+      .select({
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        count: sql<number>`count(*)`,
+      })
+      .from(fichasMonitoreo)
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), fichaVisibleEnInforme()))
+      .groupBy(fichasMonitoreo.agenteId, fichasMonitoreo.estado);
+
+    const conteoPorAgente = new Map<string, ConteoEstadosFicha>();
+    const totalesEstados = CONTEO_ESTADOS_VACIO();
+    for (const fila of filasConteo) {
+      const bucket = bucketEstadoFicha(fila.estado);
+      if (!bucket) continue;
+      const n = Number(fila.count) || 0;
+      const acc = conteoPorAgente.get(fila.agenteId) ?? CONTEO_ESTADOS_VACIO();
+      acc[bucket] += n;
+      conteoPorAgente.set(fila.agenteId, acc);
+      totalesEstados[bucket] += n;
+    }
+
     // Para cada agente, contar fichas y buscar si ya existe informe
     const resultado = await Promise.all(
       agentes.map(async (ag) => {
@@ -502,6 +552,7 @@ export class InformesService {
         return {
           agente: ag,
           fichasCount: Number(fichasCount[0]?.count || 0),
+          conteoEstados: conteoPorAgente.get(ag.id) ?? CONTEO_ESTADOS_VACIO(),
           informe: informeExistente || null,
           soportaFichaCampo: agenteSoportaFichaCampo(ag.nombre),
           plantillaFichaCampo: plantillaFicha,
@@ -510,7 +561,7 @@ export class InformesService {
       }),
     );
 
-    return { proyecto: proy, agentes: resultado };
+    return { proyecto: proy, agentes: resultado, totalesEstados };
   }
 
   /* ═══════════════════════════════════════════════════════════════════════

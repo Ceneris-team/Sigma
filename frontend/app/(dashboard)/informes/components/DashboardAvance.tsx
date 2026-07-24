@@ -215,8 +215,10 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
                   idx % 2 === 0 ? 'bg-gray-50/50 dark:bg-[#0a1828]/50' : ''
                 }`}
               >
-                <td className="px-3 py-2 text-left font-medium">{a.agenteNombre}</td>
-                <td className="px-3 py-2 text-center text-gray-600 dark:text-[#7a9ab5]">{a.programado}</td>
+                <td className="px-3 py-2 text-left font-semibold text-gray-900 dark:text-[#c3d4e0]">
+                  {a.agenteNombre}
+                </td>
+                <td className="px-3 py-2 text-center text-gray-700 dark:text-[#7a9ab5]">{a.programado}</td>
                 <td className="px-3 py-2 text-center font-semibold text-emerald-700 dark:text-emerald-400">
                   {a.evaluado}
                 </td>
@@ -227,7 +229,7 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-[#0B2341]/20 bg-[#185FA5]/[0.08] dark:bg-[#185FA5]/15 font-bold">
+            <tr className="border-t-2 border-[#0B2341]/20 bg-[#185FA5]/[0.08] dark:bg-[#185FA5]/15 font-bold text-gray-900 dark:text-[#c3d4e0]">
               <td className="px-3 py-2.5 text-left">TOTAL</td>
               <td className="px-3 py-2.5 text-center">{totales.programado}</td>
               <td className="px-3 py-2.5 text-center text-emerald-700 dark:text-emerald-400">{totales.evaluado}</td>

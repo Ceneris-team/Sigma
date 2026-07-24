@@ -629,6 +629,22 @@ export class MonitoreoController {
     );
   }
 
+  /** Bandeja de "Observadas" del monitorista: fichas devueltas por el líder para
+   *  corregir y reenviar. Cada monitorista ve solo las suyas. */
+  @Get('fichas/observadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarObservadas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarFichasObservadas(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
   /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
   @Get('fichas/carga-data/lista')
   listarFichasCargaData(@Query('proyecto_id') proyectoId?: string) {
