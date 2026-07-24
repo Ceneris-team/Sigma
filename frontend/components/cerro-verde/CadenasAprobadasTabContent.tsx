@@ -1,0 +1,171 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
+import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
+import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
+
+const CV_ACCENT = 'rgb(255, 225, 108)';
+
+interface FichaAprobada {
+  fichaId: string;
+  estado: string;
+  fechaCampo: string;
+  dniEvaluado: string | null;
+  nombreEvaluado: string | null;
+  codigoCadena: string | null;
+  proyectoCodigo: string | null;
+  proyectoNombre: string;
+  agenteNombre: string;
+}
+
+export function CadenasAprobadasTabContent() {
+  const [items, setItems] = useState<FichaAprobada[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
+  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
+
+  const cargar = () => {
+    setCargando(true);
+    setError(null);
+    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
+      .then((data) => setItems(data))
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 403) {
+          setSinPermiso(true);
+        } else {
+          setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
+        }
+      })
+      .finally(() => setCargando(false));
+  };
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+            style={{
+              border: '1px solid rgba(255, 225, 108, 0.45)',
+              color: CV_ACCENT,
+              boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
+              background: 'rgba(255, 225, 108, 0.06)',
+            }}
+          >
+            <IconCircleCheck size={26} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
+              Aprobadas
+            </h1>
+            <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
+              Cadenas que aprobaste y confirmaste como correctas.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            disabled
+            title="Próximamente"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3.5 h-10 text-[13px] font-medium text-[var(--lg-on-surface-variant)] opacity-50 cursor-not-allowed"
+          >
+            <IconFileSpreadsheet size={16} />
+            Excel
+          </button>
+          <button
+            type="button"
+            disabled
+            title="Próximamente"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3.5 h-10 text-[13px] font-medium text-[var(--lg-on-surface-variant)] opacity-50 cursor-not-allowed"
+          >
+            <IconFileTypePdf size={16} />
+            PDF
+          </button>
+        </div>
+      </div>
+
+      {sinPermiso ? (
+        <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          No tienes permiso para ver cadenas aprobadas. Solo el rol Analista de Gabinete (u otro revisor asignado) puede acceder a esta sección.
+        </div>
+      ) : (
+        <section className="glass-card rounded-2xl p-6">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
+            Aprobadas por mí
+          </label>
+
+          {error && (
+            <div className="mb-4 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
+
+          {cargando ? (
+            <div className="flex flex-col gap-2">
+              <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+              <div className="h-14 rounded-xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
+            </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+              Aún no has aprobado ninguna cadena.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
+                    <th className="pb-3 pr-3">Proyecto</th>
+                    <th className="pb-3 pr-3">Agente</th>
+                    <th className="pb-3 pr-3">Ficha</th>
+                    <th className="pb-3 pr-3">Código de cadena</th>
+                    <th className="pb-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((f) => (
+                    <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface)]">
+                        {f.proyectoCodigo ? `${f.proyectoCodigo} — ${f.proyectoNombre}` : f.proyectoNombre}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.agenteNombre}</td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.fechaCampo} — {f.nombreEvaluado || 'Sin colaborador asignado'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)] font-mono text-[12px]">
+                        {f.codigoCadena || '—'}
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setFichaAbierta(f.fichaId)}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
+                        >
+                          Visualizar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      <RevisionFichaModal
+        fichaId={fichaAbierta}
+        onClose={() => setFichaAbierta(null)}
+        onActualizado={cargar}
+      />
+    </div>
+  );
+}

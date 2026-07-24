@@ -11,6 +11,7 @@ export interface PersonalCerroVerde {
   apellidos: string;
   cargo: string | null;
   areaNombre: string | null;
+  codSap: string | null;
   proyectoId: string | null;
   proyectoNombre: string | null;
 }
@@ -21,6 +22,7 @@ export interface CrearPersonalCerroVerdeInput {
   apellidos: string;
   cargo?: string;
   areaNombre?: string;
+  codSap?: string;
   proyectoId?: string;
 }
 

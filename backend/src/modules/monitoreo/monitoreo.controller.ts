@@ -26,6 +26,7 @@ import { randomBytes } from 'crypto';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -76,6 +77,7 @@ export class MonitoreoController {
   constructor(
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
+    private readonly dosimetriaPdfService: DosimetriaPdfService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -158,6 +160,19 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  @Post('dosimetria/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfDosimetria(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.dosimetriaPdfService.extraer(pdf.buffer);
   }
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):
@@ -645,6 +660,19 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasPendientesRevision(@Request() req: any) {
     return this.monitoreoService.listarFichasPendientesRevision(
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
+  }
+
+  /** Fichas aprobadas cuya última acción de aprobación fue del usuario logueado. */
+  @Get('fichas/aprobadas-por-mi')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadasPorMi(@Request() req: any) {
+    return this.monitoreoService.listarFichasAprobadasPorUsuario(
+      req.user?.sub ?? '',
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );

@@ -4,13 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import {
   agentesMonitoreo,
+  programas,
   proyectoPersonal,
   proyectos,
   sedesMineras,
@@ -42,6 +43,12 @@ export class MonitoreoDosimetriaService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId?: string,
+    datosCerroVerde?: {
+      superintendencia?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
   ): Promise<{ codigoCadena: string }> {
     let id = agenteId;
     if (!id) {
@@ -54,12 +61,76 @@ export class MonitoreoDosimetriaService {
         throw new NotFoundException('Agente Dosimetría no configurado');
       id = agente.id;
     }
+
+    const [proyecto] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (proyecto?.programaCodigo === 'CV') {
+      const codigoCadena = await this.generarCodigoCadenaCerroVerde(
+        proyectoId,
+        id,
+        datosCerroVerde,
+      );
+      return { codigoCadena };
+    }
+
     const codigoCadena = await this.codigosFichaService.generarCodigo(
       proyectoId,
       id,
       AGENTE_DOSIMETRIA,
     );
     return { codigoCadena };
+  }
+
+  /**
+   * Código de cadena de Cerro Verde: `{DD.MM}_DOS-{correlativo del día}_{superintendencia}_{puesto}_{código SAP del colaborador}`.
+   * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
+   * el proyecto/agente (no un contador persistente): reinicia solo cada día.
+   */
+  private async generarCodigoCadenaCerroVerde(
+    proyectoId: string,
+    agenteId: string,
+    datos?: {
+      superintendencia?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
+  ): Promise<string> {
+    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
+    const [, mes, dia] = fechaCampo.split('-');
+    const fechaCodigo = `${dia}.${mes}`;
+
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+          eq(fichasMonitoreo.fechaCampo, fechaCampo),
+        ),
+      );
+    const correlativo = String((total ?? 0) + 1).padStart(2, '0');
+
+    let codigoSap = 'SINSAP';
+    if (datos?.personalId) {
+      const [p] = await this.db
+        .select({ codSap: personal.codSap })
+        .from(personal)
+        .where(eq(personal.id, datos.personalId))
+        .limit(1);
+      if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
+    }
+
+    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+    const puesto = datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
+
+    return `${fechaCodigo}_DOS-${correlativo}_${superintendencia}_${puesto}_${codigoSap}`;
   }
 
   async obtenerPrefill(
@@ -289,8 +360,8 @@ export class MonitoreoDosimetriaService {
     req('ponderacion', 'Ponderación');
     req('precalibracionDb', 'Pre-calibración dB(A)');
     req('postcalibracionDb', 'Post-calibración dB(A)');
-    req('periodoEvaluacion', 'Horas de exposición');
-    req('estrategiaMuestreo', 'Tiempo de evaluación');
+    req('periodoEvaluacion', 'Periodo de evaluación');
+    req('estrategiaMuestreo', 'Estrategia de muestreo');
     const tareas = d['tareasMonitoreo'];
     const tieneTareas =
       Array.isArray(tareas) &&
@@ -344,8 +415,17 @@ export class MonitoreoDosimetriaService {
 
     const codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
-        .codigoCadena;
+      (
+        await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
+          superintendencia:
+            typeof dto.datosAgente?.['superintendencia'] === 'string'
+              ? (dto.datosAgente['superintendencia'] as string)
+              : null,
+          puestoTrabajo: dto.puestoEvaluado ?? null,
+          personalId: dto.personalId ?? null,
+          fechaCampo: dto.fechaCampo,
+        })
+      ).codigoCadena;
 
     const datosAgente = {
       ...dto.datosAgente,

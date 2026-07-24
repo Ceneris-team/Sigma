@@ -22,7 +22,7 @@ export class GuardarFichaDosimetriaDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(30)
+  @MaxLength(300)
   codigoCadena?: string;
 
   @IsUUID()

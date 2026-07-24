@@ -27,6 +27,7 @@ import { ComercialModule } from './modules/comercial/comercial.module';
 import { ReportesCampoModule } from './modules/reportes-campo/reportes-campo.module';
 import { PushNotificationsModule } from './modules/push-notifications/push-notifications.module';
 import { HeadcountsModule } from './modules/headcounts/headcounts.module';
+import { CatalogosModule } from './modules/catalogos/catalogos.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { HeadcountsModule } from './modules/headcounts/headcounts.module';
     ReportesCampoModule,
     PushNotificationsModule,
     HeadcountsModule,
+    CatalogosModule,
   ],
   controllers: [AppController],
   providers: [

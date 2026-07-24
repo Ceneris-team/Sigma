@@ -2312,6 +2312,63 @@ export class MonitoreoService {
       .limit(200);
   }
 
+  /** Fichas aprobadas cuya última acción de aprobación (historial_ficha) fue del usuario dado,
+   *  acotadas al programa del usuario salvo administrador (ve todos los programas). */
+  async listarFichasAprobadasPorUsuario(
+    usuarioId: string,
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+  ) {
+    const condiciones = [eq(fichasMonitoreo.estado, 'aprobada')];
+    if (rolNombre !== 'administrador' && usuarioProgramaId) {
+      condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
+    }
+
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+        programaCodigo: programas.codigo,
+        updatedAt: fichasMonitoreo.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+
+    const ids = fichas.map((f) => f.fichaId);
+    const historialAprobadas = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        usuarioId: historialFicha.usuarioId,
+        fecha: historialFicha.fecha,
+      })
+      .from(historialFicha)
+      .where(and(inArray(historialFicha.fichaId, ids), eq(historialFicha.accion, 'aprobada')))
+      .orderBy(desc(historialFicha.fecha));
+
+    const aprobadorPorFicha = new Map<string, string | null>();
+    for (const h of historialAprobadas) {
+      if (!aprobadorPorFicha.has(h.fichaId)) {
+        aprobadorPorFicha.set(h.fichaId, h.usuarioId);
+      }
+    }
+
+    return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+  }
+
   /** Edición simple de los campos genéricos de una ficha desde la ventana de
    *  revisión del monitorista (allow-list, no toca datos_agente ni estado). */
   async actualizarCamposGenericosFicha(fichaId: string, dto: ActualizarCamposGenericosFichaDto) {
