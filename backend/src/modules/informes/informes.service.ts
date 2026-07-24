@@ -720,6 +720,80 @@ export class InformesService {
     };
   }
 
+  /**
+   * Revierte la aprobación del informe (proyecto + agente de la ficha) cuando se
+   * quita el "aprobado" de una de sus fichas de campo. Sin esto, el informe queda
+   * en estado `aprobado`; al re-aprobar la ficha el tablero volvía a pintarse verde
+   * sin pasar de nuevo por la aprobación del líder. Deja el informe y su última
+   * versión listos para una nueva revisión/aprobación manual.
+   */
+  async revertirAprobacionInformePorFicha(
+    fichaId: string,
+  ): Promise<{ revertido: boolean; motivo?: string; informeId?: string }> {
+    const [ficha] = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha?.agenteId || !ficha.proyectoId) {
+      return { revertido: false, motivo: 'ficha_sin_agente_o_proyecto' };
+    }
+
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
+
+    if (!agente) return { revertido: false, motivo: 'agente_no_encontrado' };
+
+    const [informe] = await this.db
+      .select({ id: informes.id, estado: informes.estado })
+      .from(informes)
+      .where(
+        and(
+          eq(informes.proyectoId, ficha.proyectoId),
+          sql`${informes.titulo} ILIKE ${'%' + agente.nombre + '%'}`,
+        ),
+      )
+      .orderBy(desc(informes.updatedAt))
+      .limit(1);
+
+    if (!informe) return { revertido: false, motivo: 'sin_informe_generado' };
+    if (informe.estado !== 'aprobado') {
+      return { revertido: false, motivo: 'informe_no_aprobado' };
+    }
+
+    const ahora = new Date().toISOString();
+
+    // El informe vuelve a revisión: exige que el líder lo apruebe de nuevo.
+    await this.db
+      .update(informes)
+      .set({ estado: 'en_revision', aprobadoPor: null, aprobadoEn: null, updatedAt: ahora })
+      .where(eq(informes.id, informe.id));
+
+    // La última versión aprobada vuelve a borrador para poder re-aprobarse.
+    const [ultimaVersion] = await this.db
+      .select({ id: informeVersiones.id })
+      .from(informeVersiones)
+      .where(eq(informeVersiones.informeId, informe.id))
+      .orderBy(desc(informeVersiones.numeroVersion))
+      .limit(1);
+
+    if (ultimaVersion) {
+      await this.db
+        .update(informeVersiones)
+        .set({ estado: 'borrador', aprobadoPor: null, aprobadoEn: null })
+        .where(eq(informeVersiones.id, ultimaVersion.id));
+    }
+
+    return { revertido: true, informeId: informe.id };
+  }
+
   private async resolverAgenteIdDesdeInforme(
     informe: { titulo: string; proyectoId: string },
   ): Promise<string | null> {

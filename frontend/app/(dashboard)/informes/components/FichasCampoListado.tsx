@@ -21,7 +21,6 @@ import {
   ESTADO_FICHA_FILTROS,
   fichaCoincideFiltroEstado,
   esFichaBorrador,
-  esFichaPendienteDeRevision,
 } from '@/modules/informes/ficha-estado.util';
 
 const FICHAS_POR_PAGINA = 10;
@@ -350,20 +349,14 @@ export function FichasCampoListado({
                       className="border-t border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/80 dark:hover:bg-white/[0.03] transition-colors"
                     >
                       <td className="px-2.5 py-2 font-medium truncate">
-                        {esFichaPendienteDeRevision(f.estadoFicha) ? (
-                          <button
-                            type="button"
-                            onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                            className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
-                            title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
-                          >
-                            {nombreParaMostrar(f, plantillaFichaCampo)}
-                          </button>
-                        ) : (
-                          <span className="text-[#0B2341] dark:text-white">
-                            {nombreParaMostrar(f, plantillaFichaCampo)}
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                          className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                          title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
+                        >
+                          {nombreParaMostrar(f, plantillaFichaCampo)}
+                        </button>
                       </td>
                       <td className="px-2.5 py-2 whitespace-nowrap truncate">
                         <span
@@ -419,20 +412,14 @@ export function FichasCampoListado({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">
-                      {esFichaPendienteDeRevision(f.estadoFicha) ? (
-                        <button
-                          type="button"
-                          onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                          className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
-                          title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
-                        >
-                          {nombreParaMostrar(f, plantillaFichaCampo)}
-                        </button>
-                      ) : (
-                        <span className="font-semibold text-[#0B2341] dark:text-white">
-                          {nombreParaMostrar(f, plantillaFichaCampo)}
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                        className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                        title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
+                      >
+                        {nombreParaMostrar(f, plantillaFichaCampo)}
+                      </button>
                       {f.dniEvaluado ? (
                         <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
                       ) : null}

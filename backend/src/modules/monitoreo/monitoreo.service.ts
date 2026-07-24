@@ -2335,6 +2335,13 @@ export class MonitoreoService {
       })
       .where(eq(fichasMonitoreo.id, fichaId))
       .returning();
+
+    // Si el informe del agente ya estaba aprobado, quitar el aprobado de una
+    // ficha reabre el flujo: el líder debe volver a aprobar el informe. Sin
+    // esto, re-aprobar la ficha volvía a pintar el agente en verde saltándose
+    // la aprobación del líder.
+    await this.informesService.revertirAprobacionInformePorFicha(fichaId);
+
     return actualizada;
   }
 
