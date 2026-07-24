@@ -3383,6 +3383,8 @@ export class CadenasCustodiaService {
           const row = r as Record<string, unknown>;
           return {
             fuente: String(row['fuente'] ?? '—'),
+            horaInicio: String(row['horaInicio'] ?? '—'),
+            horaFin: String(row['horaFin'] ?? '—'),
             marca: String(row['marca'] ?? '—'),
             modelo: String(row['modelo'] ?? '—'),
             serie: String(row['serie'] ?? '—'),

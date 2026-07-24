@@ -64,6 +64,10 @@ interface FilaEvaluacion {
 
 interface FilaFuente {
   fuente: string;
+  /** Horario de operación de la fuente de exposición (inicio, HH:MM 24h). */
+  horaInicio: string;
+  /** Horario de operación de la fuente de exposición (fin, HH:MM 24h). */
+  horaFin: string;
   marca: string;
   modelo: string;
   serie: string;
@@ -79,6 +83,8 @@ function filasEvaluacionVacias(): FilaEvaluacion[] {
 function filasFuenteVacias(): FilaFuente[] {
   return Array.from({ length: 4 }, () => ({
     fuente: '',
+    horaInicio: '',
+    horaFin: '',
     marca: '',
     modelo: '',
     serie: '',
@@ -273,7 +279,8 @@ function SonometriaForm() {
       const base = filasFuenteVacias();
       ff.forEach((r, i) => {
         if (i < base.length) base[i] = {
-          fuente: limpio(r.fuente), marca: limpio(r.marca), modelo: limpio(r.modelo),
+          fuente: limpio(r.fuente), horaInicio: limpio(r.horaInicio), horaFin: limpio(r.horaFin),
+          marca: limpio(r.marca), modelo: limpio(r.modelo),
           serie: limpio(r.serie), puestoExpuesto: limpio(r.puestoExpuesto), jornada: limpio(r.jornada),
         };
       });
@@ -382,6 +389,8 @@ function SonometriaForm() {
       })),
       filasFuente: filasFuente.map((f) => ({
         fuente: f.fuente.trim() || '—',
+        horaInicio: f.horaInicio.trim() || '—',
+        horaFin: f.horaFin.trim() || '—',
         marca: f.marca.trim() || '—',
         modelo: f.modelo.trim() || '—',
         serie: f.serie.trim() || '—',
@@ -906,11 +915,23 @@ function SonometriaForm() {
               <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08]">Fuentes</th>
+                <th className="p-2 border border-black/[0.08] w-24" colSpan={2}>Horario de operación</th>
                 <th className="p-2 border border-black/[0.08]">Marca</th>
                 <th className="p-2 border border-black/[0.08]">Modelo</th>
                 <th className="p-2 border border-black/[0.08]">Serie</th>
                 <th className="p-2 border border-black/[0.08]">Puesto expuesto</th>
                 <th className="p-2 border border-black/[0.08]">Jornada</th>
+              </tr>
+              <tr className="text-[9px] uppercase text-gray-400 bg-gray-50 dark:bg-[#0a1828]/60">
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="p-1 border border-black/[0.08]">Hora inicio</th>
+                <th className="p-1 border border-black/[0.08]">Hora fin</th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
               </tr>
             </thead>
             <tbody>
@@ -919,7 +940,30 @@ function SonometriaForm() {
                   <td className="p-2 border border-black/[0.08] text-center font-semibold">
                     {String(idx + 1).padStart(2, '0')}
                   </td>
-                  {(['fuente', 'marca', 'modelo', 'serie', 'puestoExpuesto', 'jornada'] as const).map((campo) => (
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.fuente}
+                      onChange={(e) => actualizarFilaFuente(idx, 'fuente', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      type="time"
+                      value={fila.horaInicio}
+                      onChange={(e) => actualizarFilaFuente(idx, 'horaInicio', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      type="time"
+                      value={fila.horaFin}
+                      onChange={(e) => actualizarFilaFuente(idx, 'horaFin', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  {(['marca', 'modelo', 'serie', 'puestoExpuesto', 'jornada'] as const).map((campo) => (
                     <td key={campo} className="p-1 border border-black/[0.08]">
                       <input
                         value={fila[campo]}

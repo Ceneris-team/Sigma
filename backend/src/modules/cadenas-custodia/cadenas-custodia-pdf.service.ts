@@ -78,6 +78,43 @@ function filasVisibles<T>(filas: readonly T[], filaVacia: T, max: number): T[] {
   return conDatos.length > 0 ? conDatos : [filaVacia];
 }
 
+/** "14:30" → "02:30pm". Deja pasar textos que no sean HH:MM (p. ej. "—"). */
+function horaAmPm(valor: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(valor.trim());
+  if (!m) return valor;
+  const h = Number(m[1]);
+  const min = m[2];
+  if (h > 23 || Number(min) > 59) return valor;
+  const sufijo = h < 12 ? 'am' : 'pm';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${min}${sufijo}`;
+}
+
+/** Rango de operación de una fuente: "03:51am - 08:40pm" (o "—" si falta). */
+function rangoHorarioAmPm(inicio: string, fin: string): string {
+  const hi = inicio.trim();
+  const hf = fin.trim();
+  const vacio = (v: string) => !celdaConContenido(v);
+  if (vacio(hi) && vacio(hf)) return '—';
+  return `${vacio(hi) ? '—' : horaAmPm(hi)} - ${vacio(hf) ? '—' : horaAmPm(hf)}`;
+}
+
+/**
+ * Convierte a am/pm un texto de hora ya armado, ya sea un rango "07:00 - 19:00"
+ * o una hora suelta "07:00". Los textos que no son horas (p. ej. "---") pasan
+ * intactos.
+ */
+function horaTextoAmPm(texto: string): string {
+  const t = texto.trim();
+  if (t.includes(' - ')) {
+    return t
+      .split(' - ')
+      .map((p) => horaAmPm(p.trim()))
+      .join(' - ');
+  }
+  return horaAmPm(t);
+}
+
 interface FirmaPdfData {
   rol: string;
   etiqueta: string;
@@ -707,6 +744,10 @@ export interface FilaEvaluacionSonometriaPdf {
 
 export interface FilaFuenteSonometriaPdf {
   fuente: string;
+  /** Horario de operación de la fuente (inicio, HH:MM 24h o "—"). */
+  horaInicio: string;
+  /** Horario de operación de la fuente (fin, HH:MM 24h o "—"). */
+  horaFin: string;
   marca: string;
   modelo: string;
   serie: string;
@@ -1920,19 +1961,20 @@ export class CadenasCustodiaPdfService {
   private _drawFuentesSonometria(doc: PDFKit.PDFDocument, y: number, filas: FilaFuenteSonometriaPdf[]): number {
     const headers = [
       'FUENTE(S) DE RUIDO',
+      'HORARIO DE OPERACIÓN',
       'MARCA',
       'MODELO',
       'N° SERIE',
       'PUESTO EXPUESTO DIRECTAMENTE',
       'JORNADA LABORAL',
     ];
-    const widths = [95, 70, 70, 70, USABLE_W - 95 - 70 - 70 - 70 - 70, 70];
+    const widths = [90, 70, 60, 60, 60, USABLE_W - 90 - 70 - 60 - 60 - 60 - 60, 60];
     const headerH = 18;
     const filasCount = 4;
     const rowH = 20;
     const rows = filasVisibles<FilaFuenteSonometriaPdf>(
       filas,
-      { fuente: '', marca: '', modelo: '', serie: '', puestoExpuesto: '', jornada: '' },
+      { fuente: '', horaInicio: '', horaFin: '', marca: '', modelo: '', serie: '', puestoExpuesto: '', jornada: '' },
       filasCount,
     );
     const totalH = headerH + rowH * rows.length;
@@ -1953,6 +1995,7 @@ export class CadenasCustodiaPdfService {
       if (y + rowH > PAGE1_CONTENT_BOTTOM) break;
       const cells = [
         row.fuente,
+        rangoHorarioAmPm(row.horaInicio, row.horaFin),
         row.marca,
         row.modelo,
         row.serie,
@@ -3986,17 +4029,27 @@ export class CadenasCustodiaPdfService {
 
     for (const row of rows) {
       if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
-      const horaCelda = celdaVacia(row.hora);
+      const horaCelda = horaTextoAmPm(celdaVacia(row.hora));
       const descCelda = celdaVacia(row.descripcion);
       const ubCelda = celdaVacia(row.ubicacion);
-      const mayorCelda = row.esMayorGeneracion ? '' : celdaVacia(row.mayorGeneracion);
+      const fuenteCelda = celdaVacia(row.fuente);
+      // Una fila con datos que no se marcó como mayor generación se rotula "X";
+      // las filas de relleno totalmente vacías se quedan en blanco ("---").
+      const filaConDatos = [horaCelda, descCelda, ubCelda, fuenteCelda].some(
+        (c) => c !== '---',
+      );
+      const mayorCelda = row.esMayorGeneracion
+        ? ''
+        : filaConDatos
+          ? 'X'
+          : celdaVacia(row.mayorGeneracion);
       const cells = [
         String(row.numero),
         horaCelda,
         descCelda,
         mayorCelda,
         ubCelda,
-        ...(mostrarFuente ? [celdaVacia(row.fuente)] : []),
+        ...(mostrarFuente ? [fuenteCelda] : []),
       ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, TAREA_ROW_H).stroke(COLORS.border);
