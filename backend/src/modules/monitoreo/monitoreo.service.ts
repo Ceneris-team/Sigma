@@ -39,6 +39,7 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import {
   plantillaFichaCampoPorAgente,
   requiereFirmaMonitoristaEnFicha,
+  ROLES_FIRMA_FICHA_CAMPO,
   type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import {
@@ -2352,10 +2353,40 @@ export class MonitoreoService {
       .limit(1);
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
-    const firmas = await this.listarFirmasFicha(fichaId);
+    const firmas = await this.firmasFichaParaRevision(fichaId);
     const historial = await this.obtenerHistorialFicha(fichaId);
 
     return { ficha, firmas, historial };
+  }
+
+  /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
+   *  (Colaborador → Monitorista → Jefe SSOMAC). Descarta filas de roles ajenos a
+   *  la plantilla —en particular el legacy `soma`, que el panel de captura nunca
+   *  firma y deja filas vacías— y emite un espacio "pendiente" para las que
+   *  faltan, de modo que la firma de monitorista siempre quede visible. */
+  private async firmasFichaParaRevision(fichaId: string) {
+    const filas = await this.listarFirmasFicha(fichaId);
+    const porRol = new Map(filas.map((f) => [f.rolFirmante, f]));
+
+    // Compatibilidad: fichas antiguas capturaron al Jefe SSOMAC bajo `soma`.
+    const somaLegacy = porRol.get('soma');
+    if (somaLegacy?.firmaImagenUrl && !porRol.get('cliente')?.firmaImagenUrl) {
+      porRol.set('cliente', somaLegacy);
+    }
+
+    return ROLES_FIRMA_FICHA_CAMPO.map((rol) => {
+      const firma = porRol.get(rol);
+      if (firma) return { ...firma, rolFirmante: rol };
+      return {
+        id: `pendiente-${rol}`,
+        rolFirmante: rol,
+        nombreFirmante: null,
+        dniFirmante: null,
+        firmaImagenUrl: null,
+        estadoFirma: 'pendiente',
+        firmadoEn: null,
+      };
+    });
   }
 
   /** Historial de acciones de revisión (aprobar/observar/anular) de una ficha. */

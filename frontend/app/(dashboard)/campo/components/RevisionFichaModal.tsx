@@ -91,6 +91,11 @@ const ROL_LABEL: Record<string, string> = {
   soma: 'SOMA',
 };
 
+/** La firma del monitorista es la única obligatoria de la ficha de campo. */
+function esFirmaObligatoria(rolFirmante: string): boolean {
+  return rolFirmante === 'monitorista';
+}
+
 function urlFirma(path: string | null): string | null {
   if (!path) return null;
   if (path.startsWith('http')) return path;
@@ -438,27 +443,56 @@ export function RevisionFichaModal({
             <section className="mb-5">
               <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Firmas</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {data.firmas.map((f) => (
-                  <div
-                    key={f.id}
-                    className="rounded-xl border border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10 p-3"
-                  >
-                    <p className="text-xs font-semibold text-green-800 dark:text-green-400 mb-1">
-                      {ROL_LABEL[f.rolFirmante] ?? f.rolFirmante}
-                    </p>
-                    {f.firmaImagenUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={urlFirma(f.firmaImagenUrl) ?? ''}
-                        alt={`Firma ${f.rolFirmante}`}
-                        className="max-h-24 mx-auto border border-gray-200 rounded bg-white object-contain"
-                      />
-                    ) : (
-                      <p className="text-[11px] text-gray-400">Sin imagen</p>
-                    )}
-                    <p className="text-[10px] text-gray-500 mt-1">{f.nombreFirmante ?? '—'}</p>
-                  </div>
-                ))}
+                {data.firmas.map((f) => {
+                  const capturada = !!f.firmaImagenUrl;
+                  const obligatoria = esFirmaObligatoria(f.rolFirmante);
+                  return (
+                    <div
+                      key={f.id}
+                      className={`rounded-xl border p-3 ${
+                        capturada
+                          ? 'border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10'
+                          : obligatoria
+                            ? 'border-amber-300 dark:border-amber-600/50 bg-amber-50/50 dark:bg-amber-900/10'
+                            : 'border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-white/[0.03]'
+                      }`}
+                    >
+                      <p
+                        className={`text-xs font-semibold mb-1 flex items-center gap-1 ${
+                          capturada
+                            ? 'text-green-800 dark:text-green-400'
+                            : obligatoria
+                              ? 'text-amber-800 dark:text-amber-400'
+                              : 'text-gray-600 dark:text-gray-400'
+                        }`}
+                      >
+                        {ROL_LABEL[f.rolFirmante] ?? f.rolFirmante}
+                        {obligatoria && (
+                          <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                            · obligatoria
+                          </span>
+                        )}
+                      </p>
+                      {capturada ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={urlFirma(f.firmaImagenUrl) ?? ''}
+                          alt={`Firma ${f.rolFirmante}`}
+                          className="max-h-24 mx-auto border border-gray-200 rounded bg-white object-contain"
+                        />
+                      ) : (
+                        <p
+                          className={`text-[11px] py-6 text-center ${
+                            obligatoria ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-gray-400'
+                          }`}
+                        >
+                          {obligatoria ? 'Pendiente de firma' : 'Sin firma registrada'}
+                        </p>
+                      )}
+                      <p className="text-[10px] text-gray-500 mt-1">{f.nombreFirmante ?? '—'}</p>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
