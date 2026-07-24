@@ -37,6 +37,47 @@ const COLORS = {
   muted: '#555555',
 };
 
+/**
+ * Claves de índice de fila (número correlativo) que el servicio siempre rellena
+ * aunque la fila esté vacía. No cuentan como "dato ingresado": si contaran,
+ * ninguna fila se omitiría nunca.
+ */
+const CLAVES_INDICE_FILA: readonly string[] = ['numero', 'item'];
+
+/**
+ * true si el texto de una celda es contenido real: no vacío, ni solo espacios,
+ * ni un placeholder de guiones. El servicio normaliza las celdas vacías a '—' /
+ * '---' antes de llegar aquí, así que esos guiones deben tratarse como vacío.
+ */
+function celdaConContenido(v: string): boolean {
+  return !/^[\s–—-]*$/.test(v);
+}
+
+/**
+ * true si la fila tiene al menos una celda con contenido real. Cuenta como dato
+ * un texto con contenido (ver `celdaConContenido`) o un check marcado (`true`),
+ * ignorando la columna de índice (`numero` / `item`) y los números, que en estas
+ * tablas solo representan el correlativo de la fila, no un dato ingresado.
+ */
+function filaTieneDatos(fila: object): boolean {
+  return Object.entries(fila).some(
+    ([k, v]) =>
+      !CLAVES_INDICE_FILA.includes(k) &&
+      ((typeof v === 'string' && celdaConContenido(v)) || v === true),
+  );
+}
+
+/**
+ * Omite en el PDF las filas totalmente vacías de una tabla repetible: devuelve
+ * solo las filas con datos (hasta `max`). Si ninguna tiene datos, deja una única
+ * fila vacía para conservar el encabezado + una fila en blanco, sin romper el
+ * formato de la tabla.
+ */
+function filasVisibles<T>(filas: readonly T[], filaVacia: T, max: number): T[] {
+  const conDatos = filas.filter((f) => filaTieneDatos(f as object)).slice(0, max);
+  return conDatos.length > 0 ? conDatos : [filaVacia];
+}
+
 interface FirmaPdfData {
   rol: string;
   etiqueta: string;
@@ -1548,7 +1589,12 @@ export class CadenasCustodiaPdfService {
     const headerH = 18;
     const filasCount = 3;
     const rowH = 18;
-    const totalH = headerH + rowH * filasCount;
+    const rows = filasVisibles<FilaTareaVibracionPdf>(
+      filas,
+      { horaInicio: '', horaFin: '', descripcion: '', ubicacion: '' },
+      filasCount,
+    );
+    const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1560,19 +1606,6 @@ export class CadenasCustodiaPdfService {
       x += widths[i];
     });
     y += headerH;
-
-    const rows: FilaTareaVibracionPdf[] =
-      filas.length >= filasCount
-        ? filas.slice(0, filasCount)
-        : [
-            ...filas,
-            ...Array.from({ length: filasCount - filas.length }, (): FilaTareaVibracionPdf => ({
-              horaInicio: '',
-              horaFin: '',
-              descripcion: '',
-              ubicacion: '',
-            })),
-          ];
 
     doc.font('Helvetica').fontSize(6);
     rows.forEach((row, idx) => {
@@ -1605,7 +1638,12 @@ export class CadenasCustodiaPdfService {
     const headerH = 18;
     const filasCount = 3;
     const rowH = 18;
-    const totalH = headerH + rowH * filasCount;
+    const rows = filasVisibles<FilaResultadoVibracionPdf>(
+      filas,
+      { aeqx: '', aeqy: '', aeqz: '', aeqt: '', epp: '' },
+      filasCount,
+    );
+    const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1617,20 +1655,6 @@ export class CadenasCustodiaPdfService {
       x += widths[i];
     });
     y += headerH;
-
-    const rows =
-      filas.length >= filasCount
-        ? filas.slice(0, filasCount)
-        : [
-            ...filas,
-            ...Array.from({ length: filasCount - filas.length }, () => ({
-              aeqx: '',
-              aeqy: '',
-              aeqz: '',
-              aeqt: '',
-              epp: '',
-            })),
-          ];
 
     doc.font('Helvetica').fontSize(6);
     rows.forEach((row, idx) => {
@@ -1867,7 +1891,12 @@ export class CadenasCustodiaPdfService {
     const headerH = 18;
     const filas = 4;
     const rowH = 20;
-    const totalH = headerH + rowH * filas;
+    const rows = filasVisibles(
+      d.filasEvaluacion,
+      { puesto: '', proteccionAuditiva: '' },
+      filas,
+    );
+    const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1876,16 +1905,6 @@ export class CadenasCustodiaPdfService {
     doc.text(headers[1], PAGE.margin + colW + 3, y + 4, { width: colW - 6, align: 'center' });
     doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
     y += headerH;
-
-    const rows = d.filasEvaluacion.length >= filas
-      ? d.filasEvaluacion.slice(0, filas)
-      : [
-          ...d.filasEvaluacion,
-          ...Array.from({ length: filas - d.filasEvaluacion.length }, () => ({
-            puesto: '',
-            proteccionAuditiva: '',
-          })),
-        ];
 
     doc.font('Helvetica').fontSize(6.5);
     for (const row of rows) {
@@ -1911,7 +1930,12 @@ export class CadenasCustodiaPdfService {
     const headerH = 18;
     const filasCount = 4;
     const rowH = 20;
-    const totalH = headerH + rowH * filasCount;
+    const rows = filasVisibles<FilaFuenteSonometriaPdf>(
+      filas,
+      { fuente: '', marca: '', modelo: '', serie: '', puestoExpuesto: '', jornada: '' },
+      filasCount,
+    );
+    const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -1923,20 +1947,6 @@ export class CadenasCustodiaPdfService {
       x += widths[i];
     });
     y += headerH;
-
-    const rows = filas.length >= filasCount
-      ? filas.slice(0, filasCount)
-      : [
-          ...filas,
-          ...Array.from({ length: filasCount - filas.length }, () => ({
-            fuente: '',
-            marca: '',
-            modelo: '',
-            serie: '',
-            puestoExpuesto: '',
-            jornada: '',
-          })),
-        ];
 
     doc.font('Helvetica').fontSize(6);
     for (const row of rows) {
@@ -2351,18 +2361,19 @@ export class CadenasCustodiaPdfService {
     ];
     const headerH = 24;
     const rowH = 20;
-    const filas = muestras.length >= 4 ? muestras.slice(0, 4) : [
-      ...muestras,
-      ...Array.from({ length: 4 - muestras.length }, (_, i) => ({
-        numero: muestras.length + i + 1,
-        cantidad: '---',
-        hora: '---',
-        tipoMuestreo: '---',
-        codigoMuestra: '---',
+    const filas = filasVisibles(
+      muestras,
+      {
+        numero: 1,
+        cantidad: '',
+        hora: '',
+        tipoMuestreo: '',
+        codigoMuestra: '',
         eColi: false,
         salmonella: false,
-      })),
-    ];
+      },
+      4,
+    );
     const totalH = headerH + rowH * filas.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -2478,19 +2489,20 @@ export class CadenasCustodiaPdfService {
     ];
     const headerH = 24;
     const rowH = 20;
-    const filas = muestras.length >= 4 ? muestras.slice(0, 4) : [
-      ...muestras,
-      ...Array.from({ length: 4 - muestras.length }, (_, i) => ({
-        numero: muestras.length + i + 1,
-        cantidad: '---',
-        hora: '---',
-        tipoMuestreo: '---',
-        codigoMuestra: '---',
+    const filas = filasVisibles(
+      muestras,
+      {
+        numero: 1,
+        cantidad: '',
+        hora: '',
+        tipoMuestreo: '',
+        codigoMuestra: '',
         mohos: false,
         levaduras: false,
         aerobiosMesofilos: false,
-      })),
-    ];
+      },
+      4,
+    );
     const totalH = headerH + rowH * filas.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -3109,21 +3121,12 @@ export class CadenasCustodiaPdfService {
     const headerH = 26;
     const rowH = 18;
     const filasCount = 6;
-    const rows = mediciones.length >= filasCount
-      ? mediciones.slice(0, filasCount)
-      : [
-          ...mediciones,
-          ...Array.from({ length: filasCount - mediciones.length }, (_, i) => ({
-            item: String(mediciones.length + i + 1),
-            actividad: '',
-            tasaMetabolica: '',
-            ta: '',
-            tg: '',
-            v: '',
-            hr: '',
-          })),
-        ];
-    const totalH = headerH + rowH * filasCount;
+    const rows = filasVisibles(
+      mediciones,
+      { item: '1', actividad: '', tasaMetabolica: '', ta: '', tg: '', v: '', hr: '' },
+      filasCount,
+    );
+    const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -3508,18 +3511,11 @@ export class CadenasCustodiaPdfService {
     const widths = [22, USABLE_W - 22 - 90 - 55, 90, 55];
     const headerH = 20;
     const rowH = 18;
-    const filas =
-      actividades.length >= 4
-        ? actividades.slice(0, 4)
-        : [
-            ...actividades,
-            ...Array.from({ length: 4 - actividades.length }, (_, i) => ({
-              numero: actividades.length + i + 1,
-              descripcion: '—',
-              ubicacion: '—',
-              tiempo: '—',
-            })),
-          ];
+    const filas = filasVisibles(
+      actividades,
+      { numero: 1, descripcion: '', ubicacion: '', tiempo: '' },
+      4,
+    );
     const totalH = headerH + rowH * filas.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -3715,10 +3711,11 @@ export class CadenasCustodiaPdfService {
     const colW = USABLE_W / 2;
     const headerH = 20;
     const rowH = 20;
-    const rows = filas.length >= 4 ? filas : [
-      ...filas,
-      ...Array.from({ length: 4 - filas.length }, () => ({ agenteEvaluado: '', resultado: '' })),
-    ];
+    const rows = filasVisibles(
+      filas,
+      { agenteEvaluado: '', resultado: '' },
+      Math.max(filas.length, 1),
+    );
     const totalH = headerH + rowH * rows.length;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -3967,20 +3964,19 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const rows = tareas.length >= filas
-      ? tareas.slice(0, filas)
-      : [
-          ...tareas,
-          ...Array.from({ length: filas - tareas.length }, (_, i) => ({
-            numero: tareas.length + i + 1,
-            hora: '---',
-            descripcion: '---',
-            mayorGeneracion: '---',
-            esMayorGeneracion: false,
-            ubicacion: '---',
-            fuente: '---',
-          })),
-        ];
+    const rows = filasVisibles(
+      tareas,
+      {
+        numero: 1,
+        hora: '',
+        descripcion: '',
+        mayorGeneracion: '',
+        esMayorGeneracion: false,
+        ubicacion: '',
+        fuente: '',
+      },
+      filas,
+    );
 
     const celdaVacia = (v?: string) => {
       const t = (v ?? '').trim();
@@ -4163,18 +4159,11 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const rows =
-      tareas.length >= filas
-        ? tareas.slice(0, filas)
-        : [
-            ...tareas,
-            ...Array.from({ length: filas - tareas.length }, (_, i) => ({
-              numero: tareas.length + i + 1,
-              hora: '',
-              descripcion: '',
-              ubicacion: '',
-            })),
-          ];
+    const rows = filasVisibles(
+      tareas,
+      { numero: 1, hora: '', descripcion: '', ubicacion: '' },
+      filas,
+    );
 
     for (const row of rows) {
       if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
@@ -4755,16 +4744,11 @@ export class CadenasCustodiaPdfService {
     });
     y += headerH;
 
-    const rows = tareas.length >= TAREAS_FILAS ? tareas.slice(0, TAREAS_FILAS) : [
-      ...tareas,
-      ...Array.from({ length: TAREAS_FILAS - tareas.length }, (_, i) => ({
-        numero: tareas.length + i + 1,
-        hora: '',
-        descripcion: '',
-        ubicacion: '',
-        fuente: '',
-      })),
-    ];
+    const rows = filasVisibles(
+      tareas,
+      { numero: 1, hora: '', descripcion: '', ubicacion: '', fuente: '' },
+      TAREAS_FILAS,
+    );
 
     const maxChars = [4, 8, 48, 22, 22];
     for (const row of rows) {
@@ -5796,17 +5780,11 @@ export class CadenasCustodiaPdfService {
     const headers = ['ITEM', 'PRINCIPALES TAREAS DEL PUESTO (Descripción)', 'DURACIÓN DE LA TAREA'];
     const headerH = 18;
     const rowH = 18;
-    const rows =
-      filas.length >= 5
-        ? filas.slice(0, 5)
-        : [
-            ...filas,
-            ...Array.from({ length: 5 - filas.length }, (_, i) => ({
-              item: String(filas.length + i + 1).padStart(2, '0'),
-              descripcion: '',
-              duracion: '',
-            })),
-          ];
+    const rows = filasVisibles(
+      filas,
+      { item: '01', descripcion: '', duracion: '' },
+      5,
+    );
     const totalH = headerH + rowH * rows.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -5852,13 +5830,11 @@ export class CadenasCustodiaPdfService {
     const rowH = maxBottom
       ? Math.max(14, Math.min(18, Math.floor((maxBottom - y - headerH) / rowCount)))
       : 18;
-    const rows =
-      filas.length >= 4
-        ? filas.slice(0, 4)
-        : [
-            ...filas,
-            ...Array.from({ length: 4 - filas.length }, () => ({ observacion: '', tiempo: '' })),
-          ];
+    const rows = filasVisibles(
+      filas,
+      { observacion: '', tiempo: '' },
+      4,
+    );
     const totalH = headerH + rowH * rows.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -6124,16 +6100,11 @@ export class CadenasCustodiaPdfService {
     const widths = [28, USABLE_W - 28];
     const headerH = 14;
     const rowH = Math.max(12, Math.min(16, Math.floor((maxHeight - headerH) / 4)));
-    const rows =
-      filas.length >= 4
-        ? filas.slice(0, 4)
-        : [
-            ...filas,
-            ...Array.from({ length: 4 - filas.length }, (_, i) => ({
-              numero: String(filas.length + i + 1).padStart(2, '0'),
-              descripcion: '',
-            })),
-          ];
+    const rows = filasVisibles(
+      filas,
+      { numero: '01', descripcion: '' },
+      4,
+    );
     const totalH = headerH + rowH * rows.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -6367,7 +6338,11 @@ export class CadenasCustodiaPdfService {
     const widths = [USABLE_W - 52, 52];
     const headerH = 16;
     const rowH = 14;
-    const rows = filas.slice(0, 8);
+    const rows = filasVisibles(
+      filas,
+      { descripcion: '', duracionPct: '' },
+      8,
+    );
     const totalH = headerH + rowH * rows.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
@@ -6880,10 +6855,11 @@ export class CadenasCustodiaPdfService {
     const colW = USABLE_W / 2;
     const headerH = 14;
     const rowH = 11;
-    const rows = filas.length >= 4 ? filas.slice(0, 4) : [
-      ...filas,
-      ...Array.from({ length: 4 - filas.length }, () => ({ puesto: '', actividades: '' })),
-    ];
+    const rows = filasVisibles(
+      filas,
+      { puesto: '', actividades: '' },
+      4,
+    );
     const totalH = headerH + rowH * rows.length;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
