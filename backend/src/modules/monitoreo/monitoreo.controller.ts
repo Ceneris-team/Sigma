@@ -645,6 +645,21 @@ export class MonitoreoController {
     );
   }
 
+  /** Grid de monitoristas con conteo de fichas observadas (líder/admin/owner). */
+  @Get('monitoristas-con-observadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarMonitoristasConObservadas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarMonitoristasConObservadas(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
   /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
   @Get('fichas/carga-data/lista')
   listarFichasCargaData(@Query('proyecto_id') proyectoId?: string) {

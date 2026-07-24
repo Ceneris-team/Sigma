@@ -1171,9 +1171,11 @@ export class MonitoreoService {
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
   }
 
-  /** Bandeja de "Observadas" del monitorista: solo fichas devueltas por el líder
-   *  (estado `observado`) que el monitorista debe corregir y reenviar. Cada
-   *  monitorista ve solo las suyas; administrador y lider_proyecto ven todas. */
+  /** Bandeja de "Observadas": para el monitorista devuelve solo sus fichas;
+   *  para administrador y lider_proyecto devuelve las fichas de TODOS los
+   *  monitoristas de su ámbito (el frontend las agrupa en tarjetas por
+   *  monitorista con badge de conteo). Ver también
+   *  {@link listarMonitoristasConObservadas}. */
   async listarFichasObservadas(
     usuarioId?: string | null,
     rolNombre?: string,
@@ -1204,10 +1206,14 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        // Pivote para que el líder agrupe las fichas por monitorista en el UI.
+        creadoPor: fichasMonitoreo.creadoPor,
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
@@ -1244,13 +1250,134 @@ export class MonitoreoService {
 
     return fichas.map((f) => {
       const obs = obsPorFicha.get(f.id);
+      // "Editada tras observación": el monitorista ya tocó la ficha, pero aún no
+      // la reenvió (sigue en estado `observado`). El líder ve una etiqueta para
+      // priorizar su revisión sobre las que ni siquiera se han abierto.
+      const editadaTrasObservacion = !!(
+        obs?.fecha &&
+        f.updatedAt &&
+        new Date(f.updatedAt).getTime() > new Date(obs.fecha).getTime()
+      );
       return {
         ...f,
         ultimaObservacion: obs?.comentario ?? null,
         observadaEn: obs?.fecha ?? null,
         revisorNombre: obs?.revisorNombre ?? null,
+        editadaTrasObservacion,
       };
     });
+  }
+
+  /** Grid de "Observadas" del líder: por cada monitorista de su ámbito devuelve
+   *  el conteo de fichas observadas pendientes (0 = "Al día") y las fichas ya
+   *  editadas tras la observación (para priorizar la revisión). Se listan
+   *  todos los monitoristas con al menos una asignación activa a un proyecto
+   *  del ámbito, aunque no tengan observadas hoy. */
+  async listarMonitoristasConObservadas(
+    usuarioId?: string | null,
+    rolNombre?: string,
+    proyectoId?: string,
+  ) {
+    // Sin permiso de revisión, no tiene sentido llamar a este endpoint.
+    if (!['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+      throw new ForbiddenException(
+        'Solo la líder de proyecto o administrador pueden ver este grid.',
+      );
+    }
+
+    // 1. Monitoristas asignados (activos) a proyectos del ámbito.
+    const scopeProyectoIds = proyectoId ? [proyectoId] : null;
+    const monitoristasRows = await this.db
+      .selectDistinct({
+        personalId: personal.id,
+        usuarioId: usuarios.id,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        dni: personal.dni,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+      .leftJoin(usuarios, eq(usuarios.personalId, personal.id))
+      .where(
+        and(
+          isNull(proyectoPersonal.fechaDesasignacion),
+          ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+          scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+        ),
+      )
+      .orderBy(personal.apellidos, personal.nombres);
+
+    // 2. Fichas observadas de esos monitoristas (ámbito filtrado).
+    const fichas = await this.listarFichasObservadas(usuarioId, rolNombre, proyectoId);
+
+    const fichasPorUsuario = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (!f.creadoPor) continue;
+      const arr = fichasPorUsuario.get(f.creadoPor) ?? [];
+      arr.push(f);
+      fichasPorUsuario.set(f.creadoPor, arr);
+    }
+
+    // 3. Ensamblar filas del grid. Un monitorista puede aparecer con 0 fichas
+    //    (aún no tiene observadas: se muestra "Al día").
+    const monitoristas = monitoristasRows
+      .filter((m) => !!m.usuarioId) // Solo los que ya tienen usuario en el sistema.
+      .map((m) => {
+        const fichasMon = fichasPorUsuario.get(m.usuarioId!) ?? [];
+        const editadas = fichasMon.filter((f) => f.editadaTrasObservacion).length;
+        return {
+          usuarioId: m.usuarioId!,
+          personalId: m.personalId,
+          nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+          nombres: m.nombres,
+          apellidos: m.apellidos,
+          dni: m.dni,
+          totalObservadas: fichasMon.length,
+          editadas,
+          fichas: fichasMon,
+        };
+      });
+
+    // Incluir también monitoristas con observadas que NO están en la asignación
+    // activa (rare: cambio de proyecto tras observarla), para no perder tarea.
+    const enGrid = new Set(monitoristas.map((m) => m.usuarioId));
+    const huerfanos = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (f.creadoPor && !enGrid.has(f.creadoPor)) {
+        const arr = huerfanos.get(f.creadoPor) ?? [];
+        arr.push(f);
+        huerfanos.set(f.creadoPor, arr);
+      }
+    }
+    for (const [uid, fichasMon] of huerfanos) {
+      monitoristas.push({
+        usuarioId: uid,
+        personalId: null,
+        nombreCompleto: fichasMon[0]?.nombreMonitorista ?? 'Monitorista',
+        nombres: null,
+        apellidos: null,
+        dni: null,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    // Orden: primero los que tienen observadas, luego los "Al día".
+    monitoristas.sort((a, b) => {
+      if ((b.totalObservadas > 0 ? 1 : 0) !== (a.totalObservadas > 0 ? 1 : 0)) {
+        return (b.totalObservadas > 0 ? 1 : 0) - (a.totalObservadas > 0 ? 1 : 0);
+      }
+      if (b.totalObservadas !== a.totalObservadas) return b.totalObservadas - a.totalObservadas;
+      return a.nombreCompleto.localeCompare(b.nombreCompleto);
+    });
+
+    return {
+      totalMonitoristas: monitoristas.length,
+      totalObservadas: fichas.length,
+      totalEditadas: fichas.filter((f) => f.editadaTrasObservacion).length,
+      monitoristas,
+    };
   }
 
   /** Clave para unificar fichas repetidas en el selector de carga de data. */
