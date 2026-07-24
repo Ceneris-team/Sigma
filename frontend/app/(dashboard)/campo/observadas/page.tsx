@@ -275,6 +275,52 @@ function HeaderLider() {
    Tarjeta de monitorista (vista del líder)
    ═══════════════════════════════════════════════════════════════════════════ */
 
+type EstadoMonitorista = 'azul' | 'naranja' | 'amarillo' | 'verde';
+
+/**
+ * Estado agregado del monitorista según sus fichas observadas:
+ * - verde: no tiene ninguna ficha observada pendiente (al día / ya reenvió todo).
+ * - naranja: tiene al menos una ficha observada sin editar todavía.
+ * - amarillo: ya editó todas las pendientes pero aún no reenvía ninguna.
+ * - azul: color por defecto, no debería alcanzarse con los datos actuales.
+ */
+function estadoMonitorista(mon: MonitoristaConObservadas): EstadoMonitorista {
+  if (mon.totalObservadas === 0) return 'verde';
+  if (mon.editadas < mon.totalObservadas) return 'naranja';
+  if (mon.editadas === mon.totalObservadas) return 'amarillo';
+  return 'azul';
+}
+
+const ESTILOS_ESTADO: Record<
+  EstadoMonitorista,
+  { bgColor: string; badge: string; badgeText: string; texto: string }
+> = {
+  azul: {
+    bgColor: '#EF4444',
+    badge: 'bg-[#EF4444]',
+    badgeText: 'text-[#EF4444] dark:text-[#f87171]',
+    texto: 'Sin novedades',
+  },
+  naranja: {
+    bgColor: '#F59E0B',
+    badge: 'bg-[#F59E0B]',
+    badgeText: 'text-[#b45309] dark:text-[#fbbf24]',
+    texto: 'Por corregir',
+  },
+  amarillo: {
+    bgColor: '#3B82F6',
+    badge: 'bg-[#3B82F6]',
+    badgeText: 'text-[#3B82F6] dark:text-[#60a5fa]',
+    texto: 'Editada, sin reenviar',
+  },
+  verde: {
+    bgColor: '#22C55E',
+    badge: 'bg-[#22C55E]',
+    badgeText: 'text-[#15803d] dark:text-[#4ade80]',
+    texto: 'Al día',
+  },
+};
+
 function MonitoristaCard({
   mon,
   index,
@@ -284,72 +330,32 @@ function MonitoristaCard({
   index: number;
   onAbrir: () => void;
 }) {
-  const alDia = mon.totalObservadas === 0;
+  const estado = estadoMonitorista(mon);
+  const s = ESTILOS_ESTADO[estado];
   return (
     <button
       type="button"
       onClick={onAbrir}
       style={{ ['--i' as string]: index }}
-      className={`group animate-agent-card-in relative flex flex-col rounded-2xl border overflow-hidden text-left transition-all duration-200 hover:-translate-y-0.5 ${
-        alDia
-          ? 'border-gray-200 dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]'
-          : 'border-amber-200 dark:border-amber-500/25 bg-white dark:bg-[#0e1c2f] hover:shadow-[0_10px_28px_rgba(217,119,6,0.16)]'
-      }`}
+      className="group animate-agent-card-in relative flex aspect-square flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(15,23,42,0.14)]"
     >
-      <div className="flex items-center gap-3 px-4 pt-4 pb-3">
-        <span
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white text-[13px] font-bold ${
-            alDia
-              ? 'bg-gradient-to-br from-slate-400 to-slate-500'
-              : 'bg-gradient-to-br from-[#185FA5] to-[#0B2341]'
-          }`}
-          style={
-            !alDia
-              ? { boxShadow: '0 5px 14px rgba(24,95,165,0.30)' }
-              : undefined
-          }
-        >
-          {iniciales(mon.nombreCompleto)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-semibold text-[#0B2341] dark:text-white truncate">
-            {mon.nombreCompleto || 'Monitorista'}
-          </p>
-          <p className="text-[11px] text-gray-500 dark:text-[#7a9ab5] truncate">
-            {mon.dni ? `DNI ${mon.dni}` : 'Monitorista de campo'}
-          </p>
-        </div>
-      </div>
+      <span
+        className="flex flex-1 w-full items-center justify-center rounded-t-2xl transition-colors duration-200"
+        style={{ background: `linear-gradient(145deg, ${s.bgColor}, ${s.bgColor}dd)` }}
+      >
+        <IconUsers stroke={1.5} className="h-[80%] w-[80%] text-white drop-shadow-sm" />
+      </span>
 
-      <div className={`mx-4 mb-4 rounded-xl px-3.5 py-3 flex items-center gap-3 ${
-        alDia
-          ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/25'
-          : 'bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-500/25'
-      }`}>
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-bold text-white ${
-            alDia ? 'bg-emerald-500' : 'bg-amber-500'
-          }`}
-        >
-          {alDia ? <IconClipboardCheck size={18} /> : <span className="text-[16px] tabular-nums">{mon.totalObservadas}</span>}
+      <span className="flex w-full flex-col items-center gap-1.5 border-t border-slate-100 dark:border-slate-800 px-2 py-2.5">
+        <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2">
+          {mon.nombreCompleto || 'Monitorista'}
+        </p>
+
+        <span className={`inline-flex items-center gap-1.5 rounded-full bg-slate-50 dark:bg-black/25 px-2.5 py-1 text-[10.5px] font-bold ${s.badgeText}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${s.badge}`} />
+          {estado === 'verde' ? s.texto : `${mon.totalObservadas} · ${s.texto}`}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className={`text-[12px] font-semibold ${
-            alDia ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
-          }`}>
-            {alDia
-              ? 'Al día'
-              : `${mon.totalObservadas} ficha${mon.totalObservadas === 1 ? '' : 's'} por corregir`}
-          </p>
-          <p className="text-[10.5px] text-gray-500 dark:text-[#7a9ab5] mt-0.5">
-            {alDia
-              ? 'Sin fichas observadas pendientes'
-              : mon.editadas > 0
-                ? `${mon.editadas} ya editada${mon.editadas === 1 ? '' : 's'}, pendiente${mon.editadas === 1 ? '' : 's'} de reenviar`
-                : 'Aún no las abre para corregir'}
-          </p>
-        </div>
-      </div>
+      </span>
     </button>
   );
 }
@@ -607,7 +613,7 @@ export default function ObservadasPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {monitoristasFiltrados.map((mon, index) => (
               <MonitoristaCard
                 key={mon.usuarioId}

@@ -25,7 +25,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
-import { personal, usuarios } from '../../db/schema/auth';
+import { personal, roles, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
@@ -1183,7 +1183,7 @@ export class MonitoreoService {
   ) {
     const condiciones = [eq(fichasMonitoreo.estado, 'observado')];
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
-    if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
 
@@ -1206,7 +1206,6 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
-        // Pivote para que el líder agrupe las fichas por monitorista en el UI.
         creadoPor: fichasMonitoreo.creadoPor,
         nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
@@ -1278,14 +1277,13 @@ export class MonitoreoService {
     rolNombre?: string,
     proyectoId?: string,
   ) {
-    // Sin permiso de revisión, no tiene sentido llamar a este endpoint.
-    if (!['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+    if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       throw new ForbiddenException(
-        'Solo la líder de proyecto o administrador pueden ver este grid.',
+        'Solo la líder de proyecto, administrador u owner pueden ver este grid.',
       );
     }
 
-    // 1. Monitoristas asignados (activos) a proyectos del ámbito.
+    // 1a. Monitoristas asignados (activos) a proyectos del ámbito via proyecto_personal.
     const scopeProyectoIds = proyectoId ? [proyectoId] : null;
     const monitoristasRows = await this.db
       .selectDistinct({
@@ -1307,6 +1305,18 @@ export class MonitoreoService {
       )
       .orderBy(personal.apellidos, personal.nombres);
 
+    // 1b. Usuarios con rol "monitorista" (cubre monitoristas sin registro en
+    //     personal/proyecto_personal, p. ej. usuarios creados solo en la tabla usuarios).
+    const monitoristasPorRol = await this.db
+      .selectDistinct({
+        usuarioId: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(roles.nombre, 'monitorista'));
+
     // 2. Fichas observadas de esos monitoristas (ámbito filtrado).
     const fichas = await this.listarFichasObservadas(usuarioId, rolNombre, proyectoId);
 
@@ -1318,29 +1328,55 @@ export class MonitoreoService {
       fichasPorUsuario.set(f.creadoPor, arr);
     }
 
-    // 3. Ensamblar filas del grid. Un monitorista puede aparecer con 0 fichas
-    //    (aún no tiene observadas: se muestra "Al día").
-    const monitoristas = monitoristasRows
-      .filter((m) => !!m.usuarioId) // Solo los que ya tienen usuario en el sistema.
-      .map((m) => {
-        const fichasMon = fichasPorUsuario.get(m.usuarioId!) ?? [];
-        const editadas = fichasMon.filter((f) => f.editadaTrasObservacion).length;
-        return {
-          usuarioId: m.usuarioId!,
-          personalId: m.personalId,
-          nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
-          nombres: m.nombres,
-          apellidos: m.apellidos,
-          dni: m.dni,
-          totalObservadas: fichasMon.length,
-          editadas,
-          fichas: fichasMon,
-        };
-      });
+    // 3. Ensamblar filas del grid combinando ambas fuentes.
+    const enGrid = new Set<string>();
+    const monitoristas: Array<{
+      usuarioId: string;
+      personalId: string | null;
+      nombreCompleto: string;
+      nombres: string | null;
+      apellidos: string | null;
+      dni: string | null;
+      totalObservadas: number;
+      editadas: number;
+      fichas: typeof fichas;
+    }> = [];
 
-    // Incluir también monitoristas con observadas que NO están en la asignación
-    // activa (rare: cambio de proyecto tras observarla), para no perder tarea.
-    const enGrid = new Set(monitoristas.map((m) => m.usuarioId));
+    for (const m of monitoristasRows) {
+      if (!m.usuarioId || enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      const fichasMon = fichasPorUsuario.get(m.usuarioId) ?? [];
+      monitoristas.push({
+        usuarioId: m.usuarioId,
+        personalId: m.personalId,
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombres: m.nombres,
+        apellidos: m.apellidos,
+        dni: m.dni,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    for (const m of monitoristasPorRol) {
+      if (enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      const fichasMon = fichasPorUsuario.get(m.usuarioId) ?? [];
+      monitoristas.push({
+        usuarioId: m.usuarioId,
+        personalId: null,
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombres: m.nombres,
+        apellidos: m.apellidos,
+        dni: null,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    // Incluir también monitoristas con observadas que NO están en ninguna fuente.
     const huerfanos = new Map<string, typeof fichas>();
     for (const f of fichas) {
       if (f.creadoPor && !enGrid.has(f.creadoPor)) {
@@ -1349,6 +1385,21 @@ export class MonitoreoService {
         huerfanos.set(f.creadoPor, arr);
       }
     }
+
+    // Filtro estricto: un huérfano solo entra al grid si su rol es "monitorista"
+    // (evita mostrar administradores/líderes que crearon una ficha de prueba).
+    if (huerfanos.size > 0) {
+      const rolesHuerfanos = await this.db
+        .select({ usuarioId: usuarios.id })
+        .from(usuarios)
+        .innerJoin(roles, eq(usuarios.rolId, roles.id))
+        .where(and(eq(roles.nombre, 'monitorista'), inArray(usuarios.id, [...huerfanos.keys()])));
+      const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
+      for (const uid of [...huerfanos.keys()]) {
+        if (!idsMonitoristas.has(uid)) huerfanos.delete(uid);
+      }
+    }
+
     for (const [uid, fichasMon] of huerfanos) {
       monitoristas.push({
         usuarioId: uid,
