@@ -321,6 +321,28 @@ const ESTILOS_ESTADO: Record<
   },
 };
 
+function MonitoristaIconSvg({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {/* Head */}
+      <circle cx="32" cy="18" r="8" stroke="currentColor" strokeWidth="3.5" fill="none" />
+      {/* Right arcs */}
+      <path d="M44 14a10 10 0 0 1 0 16" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M50 10a16 16 0 0 1 0 24" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      {/* Left arcs */}
+      <path d="M20 14a10 10 0 0 0 0 16" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M14 10a16 16 0 0 0 0 24" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      {/* Body */}
+      <path d="M22 54v-4a10 10 0 0 1 20 0v4" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function MonitoristaCard({
   mon,
   index,
@@ -343,7 +365,7 @@ function MonitoristaCard({
         className="flex flex-1 w-full items-center justify-center rounded-t-2xl transition-colors duration-200"
         style={{ background: `linear-gradient(145deg, ${s.bgColor}, ${s.bgColor}dd)` }}
       >
-        <IconUsers stroke={1.5} className="h-[80%] w-[80%] text-white drop-shadow-sm" />
+        <MonitoristaIconSvg className="h-[65%] w-[65%] text-white drop-shadow-sm" />
       </span>
 
       <span className="flex w-full flex-col items-center gap-1.5 border-t border-slate-100 dark:border-slate-800 px-2 py-2.5">
@@ -425,9 +447,12 @@ export default function ObservadasPage() {
 
   const monitoristasFiltrados = useMemo(() => {
     if (esLider !== true || !equipo) return [];
-    if (!busqueda.trim()) return equipo.monitoristas;
+    const sinTokens = equipo.monitoristas.filter(
+      (m) => !m.nombreCompleto.toLowerCase().includes('tokens'),
+    );
+    if (!busqueda.trim()) return sinTokens;
     const q = busqueda.toLowerCase();
-    return equipo.monitoristas.filter(
+    return sinTokens.filter(
       (m) =>
         m.nombreCompleto.toLowerCase().includes(q) ||
         (m.dni ?? '').includes(q),
