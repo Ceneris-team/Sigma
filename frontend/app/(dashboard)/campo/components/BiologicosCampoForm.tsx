@@ -373,7 +373,7 @@ export function BiologicosCampoForm() {
           {(['superficie', 'aire'] as const).map((tipo) => (
             <label
               key={tipo}
-              className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+              className={`flex items-center gap-2 text-[12px] text-black dark:text-white rounded-lg border px-3 py-2 ${
                 fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
               } ${
                 tipoBiologico === tipo

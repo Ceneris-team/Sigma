@@ -234,6 +234,7 @@ export class MonitoreoController {
 
   @Post('fichas/silice')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -242,6 +243,7 @@ export class MonitoreoController {
 
   @Post('fichas/particulas-respirables')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -250,6 +252,7 @@ export class MonitoreoController {
 
   @Post('fichas/particulas-inhalables')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -272,6 +275,7 @@ export class MonitoreoController {
 
   @Post('fichas/humos-metalicos')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -295,6 +299,7 @@ export class MonitoreoController {
 
   @Post('fichas/gases')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -311,6 +316,7 @@ export class MonitoreoController {
 
   @Post('fichas/biologicos')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -327,6 +333,7 @@ export class MonitoreoController {
 
   @Post('fichas/estres-termico-calor')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoCalor(
     @Body() dto: GuardarFichaEstresTermicoCalorDto,
@@ -351,6 +358,7 @@ export class MonitoreoController {
 
   @Post('fichas/estres-termico-frio')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoFrio(
     @Body() dto: GuardarFichaEstresTermicoFrioDto,
@@ -375,6 +383,7 @@ export class MonitoreoController {
 
   @Post('fichas/disergonomicos')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -391,6 +400,7 @@ export class MonitoreoController {
 
   @Post('fichas/uso-pantallas')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaUsoPantallas(@Body() dto: GuardarFichaUsoPantallasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -412,6 +422,7 @@ export class MonitoreoController {
 
   @Post('fichas/psicosocial')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -433,6 +444,7 @@ export class MonitoreoController {
 
   @Post('fichas/iluminacion')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -463,6 +475,7 @@ export class MonitoreoController {
 
   @Post('fichas/radiacion-uv')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -479,6 +492,7 @@ export class MonitoreoController {
 
   @Post('fichas/sonometria')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -500,6 +514,7 @@ export class MonitoreoController {
 
   @Post('fichas/vibracion-mano-brazo')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionManoBrazo(
     @Body() dto: GuardarFichaVibracionManoBrazoDto,
@@ -524,6 +539,7 @@ export class MonitoreoController {
 
   @Post('fichas/vibracion-cuerpo-completo')
   @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionCuerpoCompleto(
     @Body() dto: GuardarFichaVibracionCuerpoCompletoDto,
@@ -670,6 +686,21 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     return this.monitoreoService.listarMonitoristasConObservadas(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
+  /** Grid de monitoristas con conteo de borradores (líder/admin/owner). */
+  @Get('monitoristas-con-borradores')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarMonitoristasConBorradores(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarMonitoristasConBorradores(
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
       proyectoId,

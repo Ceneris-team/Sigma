@@ -22,6 +22,8 @@ import {
   fichaCoincideFiltroEstado,
   esFichaBorrador,
 } from '@/modules/informes/ficha-estado.util';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
 const FICHAS_POR_PAGINA = 10;
 
@@ -55,8 +57,15 @@ export function FichasCampoListado({
   /** Se llama tras aprobar/quitar aprobado para refrescar el listado y el tablero de avance. */
   onCambioAprobacion?: () => void;
 }) {
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
+  const usuarioId = usuario?.id ?? null;
+
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroMonitorista, setFiltroMonitorista] = useState<string>(
+    esMonitorista && usuarioId ? usuarioId : 'todos',
+  );
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [pagina, setPagina] = useState(1);
@@ -147,8 +156,27 @@ export function FichasCampoListado({
     );
   };
 
+  // Opciones para el selector "Filtrar por monitorista": lista única de los
+  // que crearon alguna ficha del agente (los que no tienen creadoPor se
+  // agrupan bajo un rótulo genérico y no aparecen como opción).
+  const opcionesMonitorista = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const f of fichasCampo) {
+      if (!f.creadoPor) continue;
+      const nombre = f.nombreMonitorista?.trim() || 'Sin nombre';
+      if (!mapa.has(f.creadoPor)) mapa.set(f.creadoPor, nombre);
+    }
+    return [...mapa.entries()]
+      .map(([id, nombre]) => ({ id, nombre }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [fichasCampo]);
+
   const hayFiltrosActivos =
-    busqueda.trim() !== '' || filtroEstado !== 'todos' || fechaDesde !== '' || fechaHasta !== '';
+    busqueda.trim() !== '' ||
+    filtroEstado !== 'todos' ||
+    fechaDesde !== '' ||
+    fechaHasta !== '' ||
+    (filtroMonitorista !== 'todos' && !(esMonitorista && filtroMonitorista === usuarioId));
 
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -157,17 +185,33 @@ export function FichasCampoListado({
       // Las fichas en Borrador viven solo en el módulo de Borradores.
       if (esFichaBorrador(f.estadoFicha)) return false;
       if (!fichaCoincideFiltroEstado(f.estadoFicha, filtroEstado)) return false;
+      if (filtroMonitorista !== 'todos' && f.creadoPor !== filtroMonitorista) return false;
       if (q) {
         const nombre = (f.nombreEvaluado ?? '').toLowerCase();
         const codigo = (f.codigoCadena ?? '').toLowerCase();
         const dni = (f.dniEvaluado ?? '').toLowerCase();
-        if (!nombre.includes(q) && !codigo.includes(q) && !dni.includes(q)) return false;
+        const monitorista = (f.nombreMonitorista ?? '').toLowerCase();
+        if (
+          !nombre.includes(q) &&
+          !codigo.includes(q) &&
+          !dni.includes(q) &&
+          !monitorista.includes(q)
+        )
+          return false;
       }
       if (fechaDesde && f.fechaCampo < fechaDesde) return false;
       if (fechaHasta && f.fechaCampo > fechaHasta) return false;
       return true;
     });
-  }, [fichasCampo, busqueda, filtroEstado, fechaDesde, fechaHasta, fichasOcultas]);
+  }, [
+    fichasCampo,
+    busqueda,
+    filtroEstado,
+    filtroMonitorista,
+    fechaDesde,
+    fechaHasta,
+    fichasOcultas,
+  ]);
 
   const ordenadas = useMemo(() => {
     const copia = [...filtradas];
@@ -238,6 +282,31 @@ export function FichasCampoListado({
             className="w-full pl-6.5 pr-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30"
           />
         </div>
+        {(opcionesMonitorista.length > 1 || esMonitorista) && (
+          <select
+            value={filtroMonitorista}
+            onChange={(e) => {
+              setFiltroMonitorista(e.target.value);
+              setPagina(1);
+            }}
+            className="px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30 max-w-[180px]"
+            title="Filtrar por monitorista"
+          >
+            <option value="todos">
+              {esMonitorista ? 'Todos los monitoristas' : 'Todos los monitoristas'}
+            </option>
+            {esMonitorista && usuarioId && (
+              <option value={usuarioId}>Mis fichas</option>
+            )}
+            {opcionesMonitorista
+              .filter((o) => !esMonitorista || o.id !== usuarioId)
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nombre}
+                </option>
+              ))}
+          </select>
+        )}
         <div className="flex items-center gap-1">
           <input
             type="date"

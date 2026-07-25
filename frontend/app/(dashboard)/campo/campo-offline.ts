@@ -478,7 +478,8 @@ async function sincronizarFichaEspecializada(
   ficha: Record<string, unknown>,
   sync: InfoSyncFicha & { endpoint: string },
 ): Promise<void> {
-  const { _sync, ...payload } = ficha;
+  const payload = { ...ficha };
+  delete payload._sync;
   payload.accion = sync.accion ?? 'borrador';
   delete payload.pendienteOffline;
 

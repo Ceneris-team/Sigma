@@ -497,6 +497,7 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              creadoPor: fichasMonitoreo.creadoPor,
               nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
@@ -535,6 +536,7 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              creadoPor: fichasMonitoreo.creadoPor,
               nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
