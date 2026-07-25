@@ -52,6 +52,28 @@ interface BorradorFicha {
   nombreMonitorista: string | null;
 }
 
+interface FichaEnviada {
+  id: string;
+  proyectoId: string;
+  agenteId: string;
+  estado: string;
+  agenteNombre: string;
+  proyectoNombre: string;
+  proyectoCodigo: string | null;
+  fechaCampo: string;
+  horaInicio: string | null;
+  horaFin: string | null;
+  dniEvaluado: string | null;
+  nombreEvaluado: string | null;
+  puestoEvaluado: string | null;
+  areaEvaluado: string | null;
+  puntoMonitoreo: string | null;
+  codigoCadena: string | null;
+  updatedAt: string;
+  creadoPor: string | null;
+  nombreMonitorista: string | null;
+}
+
 interface MonitoristaConBorradores {
   usuarioId: string;
   personalId: string | null;
@@ -61,13 +83,16 @@ interface MonitoristaConBorradores {
   dni: string | null;
   totalBorradores: number;
   totalObservados: number;
+  totalEnviadas: number;
   fichas: BorradorFicha[];
+  fichasEnviadas: FichaEnviada[];
 }
 
 interface MonitoristasBorradoresResponse {
   totalMonitoristas: number;
   totalBorradores: number;
   totalObservados: number;
+  totalEnviadas: number;
   monitoristas: MonitoristaConBorradores[];
 }
 
@@ -226,6 +251,12 @@ function MonitoristaCard({
         >
           <span className={`h-1.5 w-1.5 rounded-full ${s.badge}`} />
           {total === 0 ? s.texto : `${total} · ${s.texto}`}
+        </span>
+        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-gray-400 dark:text-[#5b7a94]">
+          <IconSend size={10} />
+          {mon.totalEnviadas === 0
+            ? 'Sin envíos a informes'
+            : `${mon.totalEnviadas} enviada${mon.totalEnviadas === 1 ? '' : 's'} a informes`}
         </span>
       </span>
     </button>
@@ -388,6 +419,74 @@ function TablaBorradores({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   Tabla de fichas ya enviadas a Informes (solo lectura, para trazabilidad)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function TablaEnviadas({ fichas }: { fichas: FichaEnviada[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-[12px]">
+        <thead>
+          <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-black/[0.06] dark:border-white/[0.06]">
+            <th className="py-2 pr-3 font-medium">Agente</th>
+            <th className="py-2 pr-3 font-medium">Estado</th>
+            <th className="py-2 pr-3 font-medium">Evaluado / Punto</th>
+            <th className="py-2 pr-3 font-medium">Proyecto</th>
+            <th className="py-2 pr-3 font-medium">Fecha campo</th>
+            <th className="py-2 pr-3 font-medium">Actualizado</th>
+            <th className="py-2 font-medium text-right">PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fichas.map((b) => (
+            <tr
+              key={b.id}
+              className="border-b border-black/[0.04] dark:border-white/[0.04] hover:bg-gray-50/50 dark:hover:bg-white/[0.02]"
+            >
+              <td className="py-2.5 pr-3">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                  {b.agenteNombre}
+                </span>
+              </td>
+              <td className="py-2.5 pr-3">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(b.estado).className}`}
+                >
+                  {getEstadoFichaBadge(b.estado).label}
+                </span>
+              </td>
+              <td className="py-2.5 pr-3 text-gray-700 dark:text-gray-300">
+                {b.nombreEvaluado || b.puntoMonitoreo || <span className="italic text-gray-400">Sin datos</span>}
+                {b.dniEvaluado && <span className="text-gray-400 ml-1">({b.dniEvaluado})</span>}
+              </td>
+              <td
+                className="py-2.5 pr-3 text-gray-600 dark:text-gray-400 max-w-[140px] truncate"
+                title={b.proyectoNombre}
+              >
+                {b.proyectoCodigo ?? ''} {b.proyectoNombre}
+              </td>
+              <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">{fmtFecha(b.fechaCampo)}</td>
+              <td className="py-2.5 pr-3 text-gray-400">{fmtFecha(b.updatedAt)}</td>
+              <td className="py-2.5 text-right">
+                <a
+                  href={urlFichaCampoPdf(b.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex p-1.5 rounded-md text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                  title="Ver PDF"
+                >
+                  <IconExternalLink size={14} />
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    Página
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -414,6 +513,7 @@ export default function BorradoresPage() {
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [enviandoId, setEnviandoId] = useState<string | null>(null);
   const [monitoristaAbierto, setMonitoristaAbierto] = useState<string | null>(null);
+  const [tabDrilldown, setTabDrilldown] = useState<'borrador' | 'enviadas'>('borrador');
   const [borradorEnResumen, setBorradorEnResumen] = useState<BorradorFicha | null>(null);
 
   const [recargaKey, setRecargaKey] = useState(0);
@@ -547,6 +647,21 @@ export default function BorradoresPage() {
     );
   }, [monitoristaSel, busqueda]);
 
+  const fichasEnviadasFiltradas = useMemo(() => {
+    if (!monitoristaSel) return [];
+    if (!busqueda.trim()) return monitoristaSel.fichasEnviadas;
+    const q = busqueda.toLowerCase();
+    return monitoristaSel.fichasEnviadas.filter(
+      (b) =>
+        (b.nombreEvaluado ?? '').toLowerCase().includes(q) ||
+        (b.dniEvaluado ?? '').includes(q) ||
+        (b.agenteNombre ?? '').toLowerCase().includes(q) ||
+        (b.proyectoNombre ?? '').toLowerCase().includes(q) ||
+        (b.puntoMonitoreo ?? '').toLowerCase().includes(q) ||
+        (b.codigoCadena ?? '').toLowerCase().includes(q),
+    );
+  }, [monitoristaSel, busqueda]);
+
   const abrirResumen = (b: BorradorFicha) => setBorradorEnResumen(b);
   const irACompletarFirmas = (b: BorradorFicha) => router.push(`/campo/firmas/${b.id}`);
 
@@ -589,7 +704,7 @@ export default function BorradoresPage() {
 
       {/* Chips resumen (solo líder, cuando no está en drill-down) */}
       {esLider && equipo && !monitoristaSel && (
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <div className="flex items-center gap-3 rounded-xl border border-[#185FA5]/20 bg-[#185FA5]/[0.06] dark:border-[#2f6ea8]/30 dark:bg-[#0e2438] px-3.5 py-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-[#185FA5] dark:text-[#5a9fd4]">
               <IconUsers size={18} stroke={1.9} />
@@ -613,6 +728,19 @@ export default function BorradoresPage() {
               </p>
               <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
                 Borradores
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/25 dark:bg-emerald-950/20 px-3.5 py-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-emerald-600 dark:text-emerald-400">
+              <IconSend size={18} stroke={1.9} />
+            </span>
+            <div>
+              <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
+                {equipo.totalEnviadas}
+              </p>
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+                Enviadas a informes
               </p>
             </div>
           </div>
@@ -694,36 +822,84 @@ export default function BorradoresPage() {
                   {monitoristaSel.totalObservados > 0 && (
                     <> · {monitoristaSel.totalObservados} observada{monitoristaSel.totalObservados === 1 ? '' : 's'}</>
                   )}
+                  {' · '}
+                  {monitoristaSel.totalEnviadas} enviada{monitoristaSel.totalEnviadas === 1 ? '' : 's'} a informes
                 </p>
               </div>
             </div>
-            {fichasDelMonitoristaFiltradas.length === 0 ? (
+
+            <div className="flex items-center gap-1 border-b border-black/[0.06] dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setTabDrilldown('borrador')}
+                className={`px-3 py-2 text-[12.5px] font-semibold border-b-2 -mb-px transition-colors ${
+                  tabDrilldown === 'borrador'
+                    ? 'border-[#185FA5] text-[#185FA5] dark:text-[#5a9fd4]'
+                    : 'border-transparent text-gray-500 dark:text-[#7a9ab5] hover:text-gray-700 dark:hover:text-white'
+                }`}
+              >
+                Borrador ({monitoristaSel.fichas.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTabDrilldown('enviadas')}
+                className={`px-3 py-2 text-[12.5px] font-semibold border-b-2 -mb-px transition-colors ${
+                  tabDrilldown === 'enviadas'
+                    ? 'border-[#185FA5] text-[#185FA5] dark:text-[#5a9fd4]'
+                    : 'border-transparent text-gray-500 dark:text-[#7a9ab5] hover:text-gray-700 dark:hover:text-white'
+                }`}
+              >
+                Enviadas ({monitoristaSel.fichasEnviadas.length})
+              </button>
+            </div>
+
+            {tabDrilldown === 'borrador' ? (
+              fichasDelMonitoristaFiltradas.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-14 text-center animate-fade-in">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 mb-3">
+                    <IconClipboardCheck size={26} />
+                  </div>
+                  <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+                    {monitoristaSel.fichas.length === 0
+                      ? 'Sin borradores pendientes'
+                      : 'Sin resultados para esa búsqueda'}
+                  </p>
+                  <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                    {monitoristaSel.fichas.length === 0
+                      ? 'Este monitorista está al día: no tiene fichas en borrador ni observadas por reenviar.'
+                      : 'Prueba con otro término de búsqueda.'}
+                  </p>
+                </div>
+              ) : (
+                <TablaBorradores
+                  fichas={fichasDelMonitoristaFiltradas}
+                  eliminandoId={eliminandoId}
+                  enviandoId={enviandoId}
+                  onAbrirResumen={abrirResumen}
+                  onCompletarFirmas={irACompletarFirmas}
+                  onEnviarRevision={(id) => void enviarARevision(id)}
+                  onEliminar={(id) => void eliminar(id)}
+                  mostrarMonitorista={false}
+                />
+              )
+            ) : fichasEnviadasFiltradas.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-14 text-center animate-fade-in">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 mb-3">
-                  <IconClipboardCheck size={26} />
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-500/10 border border-slate-400/30 text-slate-500 dark:text-slate-400 mb-3">
+                  <IconSend size={24} />
                 </div>
                 <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
-                  {monitoristaSel.fichas.length === 0
-                    ? 'Sin borradores pendientes'
+                  {monitoristaSel.fichasEnviadas.length === 0
+                    ? 'Aún no envió fichas a informes'
                     : 'Sin resultados para esa búsqueda'}
                 </p>
                 <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
-                  {monitoristaSel.fichas.length === 0
-                    ? 'Este monitorista está al día: no tiene fichas en borrador ni observadas por reenviar.'
+                  {monitoristaSel.fichasEnviadas.length === 0
+                    ? 'Cuando envíe una ficha a revisión, aparecerá aquí para trazabilidad.'
                     : 'Prueba con otro término de búsqueda.'}
                 </p>
               </div>
             ) : (
-              <TablaBorradores
-                fichas={fichasDelMonitoristaFiltradas}
-                eliminandoId={eliminandoId}
-                enviandoId={enviandoId}
-                onAbrirResumen={abrirResumen}
-                onCompletarFirmas={irACompletarFirmas}
-                onEnviarRevision={(id) => void enviarARevision(id)}
-                onEliminar={(id) => void eliminar(id)}
-                mostrarMonitorista={false}
-              />
+              <TablaEnviadas fichas={fichasEnviadasFiltradas} />
             )}
           </div>
         ) : monitoristasFiltrados.length === 0 ? (
@@ -749,7 +925,10 @@ export default function BorradoresPage() {
                 key={mon.usuarioId}
                 mon={mon}
                 index={index}
-                onAbrir={() => setMonitoristaAbierto(mon.usuarioId)}
+                onAbrir={() => {
+                  setMonitoristaAbierto(mon.usuarioId);
+                  setTabDrilldown('borrador');
+                }}
               />
             ))}
           </div>

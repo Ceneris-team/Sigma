@@ -1174,6 +1174,54 @@ export class MonitoreoService {
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
   }
 
+  /** Fichas que ya salieron de Borradores (todo estado distinto de `borrador`),
+   *  usadas para el conteo de "enviadas a informes" por monitorista. */
+  async listarFichasEnviadasAInformes(
+    proyectoId?: string,
+    agenteId?: string,
+    usuarioId?: string | null,
+    rolNombre?: string,
+  ) {
+    const condiciones = [ne(fichasMonitoreo.estado, ESTADO_FICHA_BORRADOR)];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
+    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    }
+
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    return fichas;
+  }
+
   /** Bandeja de "Observadas": para el monitorista devuelve solo sus fichas;
    *  para administrador y lider_proyecto devuelve las fichas de TODOS los
    *  monitoristas de su ámbito (el frontend las agrupa en tarjetas por
@@ -1320,6 +1368,12 @@ export class MonitoreoService {
     // Traer todos los borradores (sin filtro de usuario) invocando el listado
     // como líder para que no se acote a `creadoPor`.
     const fichas = await this.listarBorradores(proyectoId, undefined, usuarioId, 'lider_proyecto');
+    const fichasEnviadas = await this.listarFichasEnviadasAInformes(
+      proyectoId,
+      undefined,
+      usuarioId,
+      'lider_proyecto',
+    );
 
     const fichasPorUsuario = new Map<string, typeof fichas>();
     for (const f of fichas) {
@@ -1327,6 +1381,14 @@ export class MonitoreoService {
       const arr = fichasPorUsuario.get(f.creadoPor) ?? [];
       arr.push(f);
       fichasPorUsuario.set(f.creadoPor, arr);
+    }
+
+    const enviadasPorUsuario = new Map<string, typeof fichasEnviadas>();
+    for (const f of fichasEnviadas) {
+      if (!f.creadoPor) continue;
+      const arr = enviadasPorUsuario.get(f.creadoPor) ?? [];
+      arr.push(f);
+      enviadasPorUsuario.set(f.creadoPor, arr);
     }
 
     const enGrid = new Set<string>();
@@ -1339,7 +1401,9 @@ export class MonitoreoService {
       dni: string | null;
       totalBorradores: number;
       totalObservados: number;
+      totalEnviadas: number;
       fichas: typeof fichas;
+      fichasEnviadas: typeof fichasEnviadas;
     }> = [];
 
     const armarFila = (
@@ -1351,6 +1415,7 @@ export class MonitoreoService {
       fallbackNombre?: string | null,
     ) => {
       const fichasMon = fichasPorUsuario.get(usuarioIdMon) ?? [];
+      const enviadasMon = enviadasPorUsuario.get(usuarioIdMon) ?? [];
       const nombreCompleto =
         `${apellidos ?? ''}, ${nombres ?? ''}`.replace(/^,\s*/, '').trim() ||
         (fallbackNombre ?? 'Monitorista');
@@ -1363,7 +1428,9 @@ export class MonitoreoService {
         dni,
         totalBorradores: fichasMon.filter((f) => f.estado === 'borrador').length,
         totalObservados: fichasMon.filter((f) => f.estado === 'observado').length,
+        totalEnviadas: enviadasMon.length,
         fichas: fichasMon,
+        fichasEnviadas: enviadasMon,
       });
     };
 
@@ -1379,14 +1446,17 @@ export class MonitoreoService {
       armarFila(m.usuarioId, null, m.nombres, m.apellidos, null);
     }
 
-    // Huérfanos: creadores con borradores que no calzaron con ninguna fuente,
-    // filtrando estrictamente a los que tengan rol "monitorista".
+    // Huérfanos: creadores con borradores o fichas enviadas que no calzaron con
+    // ninguna fuente, filtrando estrictamente a los que tengan rol "monitorista".
     const huerfanos = new Map<string, typeof fichas>();
     for (const f of fichas) {
-      if (f.creadoPor && !enGrid.has(f.creadoPor)) {
-        const arr = huerfanos.get(f.creadoPor) ?? [];
-        arr.push(f);
-        huerfanos.set(f.creadoPor, arr);
+      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+        huerfanos.set(f.creadoPor, fichasPorUsuario.get(f.creadoPor) ?? []);
+      }
+    }
+    for (const f of fichasEnviadas) {
+      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+        huerfanos.set(f.creadoPor, []);
       }
     }
     if (huerfanos.size > 0) {
@@ -1402,7 +1472,9 @@ export class MonitoreoService {
     }
     for (const [uid, fichasMon] of huerfanos) {
       enGrid.add(uid);
-      armarFila(uid, null, null, null, null, fichasMon[0]?.nombreMonitorista ?? null);
+      const fallback =
+        fichasMon[0]?.nombreMonitorista ?? enviadasPorUsuario.get(uid)?.[0]?.nombreMonitorista ?? null;
+      armarFila(uid, null, null, null, null, fallback);
     }
 
     monitoristas.sort((a, b) => {
@@ -1419,6 +1491,7 @@ export class MonitoreoService {
       totalMonitoristas: monitoristas.length,
       totalBorradores: fichas.filter((f) => f.estado === 'borrador').length,
       totalObservados: fichas.filter((f) => f.estado === 'observado').length,
+      totalEnviadas: fichasEnviadas.length,
       monitoristas,
     };
   }
