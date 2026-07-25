@@ -22,14 +22,13 @@ const TABS: TabDef[] = [
     match: (p) => p === '/campo',
   },
   {
-    href: '/campo/borradores',
-    label: 'Borradores',
-    match: (p) => p.startsWith('/campo/borradores'),
-  },
-  {
-    href: '/campo/observadas',
-    label: 'Observadas',
-    match: (p) => p.startsWith('/campo/observadas'),
+    // Módulo unificado: agrupa las vistas "Borradores" y "Observadas".
+    href: '/campo/seguimiento',
+    label: 'Seguimiento',
+    match: (p) =>
+      p.startsWith('/campo/seguimiento') ||
+      p.startsWith('/campo/borradores') ||
+      p.startsWith('/campo/observadas'),
   },
   {
     href: '/campo/sincronizacion',
@@ -117,7 +116,7 @@ export function CampoInformesTabs({
               }`}
             >
               {tab.label}
-              {tab.href === '/campo/observadas' && observadasCount > 0 && (
+              {tab.href === '/campo/seguimiento' && observadasCount > 0 && (
                 <span
                   className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${
                     activo

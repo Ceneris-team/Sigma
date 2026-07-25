@@ -64,7 +64,7 @@ export default function CapturaFirmasPage() {
           al monitorista a Borradores, donde revisa la ficha y la envía a Informes. */}
       <CapturaFirmasPanel
         fichaId={fichaId}
-        onGuardado={() => router.push('/campo/borradores')}
+        onGuardado={() => router.push('/campo/seguimiento?vista=borradores')}
       />
 
       <div className="mt-8 rounded-xl border border-blue-100 bg-blue-50/80 dark:border-cyan-800/40 dark:bg-cyan-900/15 px-4 py-3 text-xs text-blue-900 dark:text-cyan-100/90">

@@ -32,7 +32,7 @@ export function usePreguntaFirmasBorrador() {
 
   const irABorradores = useCallback(() => {
     setFichaId(null);
-    router.push('/campo/borradores');
+    router.push('/campo/seguimiento?vista=borradores');
   }, [router]);
 
   const modalFirmasBorrador = fichaId ? (
