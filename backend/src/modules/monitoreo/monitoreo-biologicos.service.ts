@@ -160,7 +160,7 @@ export class MonitoreoBiologicosService {
     this.validarHoras(dto.horaInicio, dto.horaFin);
   }
 
-  async guardar(dto: GuardarFichaBiologicosDto, _usuarioId?: string | null) {
+  async guardar(dto: GuardarFichaBiologicosDto, usuarioId?: string | null) {
     await validarTrabajadorEvaluadoSiPresente(this.db, {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId,
@@ -251,6 +251,7 @@ export class MonitoreoBiologicosService {
         .insert(fichasMonitoreo)
         .values({
           ...valores,
+          creadoPor: usuarioId ?? null,
           createdAt: new Date().toISOString(),
         })
         .returning({
