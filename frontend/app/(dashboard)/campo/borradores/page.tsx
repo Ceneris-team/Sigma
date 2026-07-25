@@ -10,11 +10,11 @@ import {
   IconEdit,
   IconExternalLink,
   IconLoader2,
-  IconPencil,
   IconSearch,
   IconSend,
   IconSignature,
   IconTrash,
+  IconUser,
   IconUserCheck,
   IconUsers,
   IconX,
@@ -138,46 +138,44 @@ function estadoMonitorista(mon: MonitoristaConBorradores): EstadoMonitorista {
 
 const ESTILOS_ESTADO: Record<
   EstadoMonitorista,
-  { bgColor: string; badge: string; badgeText: string; texto: string }
+  {
+    color: string;
+    avatarBg: string;
+    avatarBgDark: string;
+    ring: string;
+    badge: string;
+    badgeText: string;
+    texto: string;
+  }
 > = {
   azul: {
-    bgColor: '#185FA5',
+    color: '#185FA5',
+    avatarBg: '#185FA5',
+    avatarBgDark: '#5a9fd4',
+    ring: 'ring-[#185FA5]/25 dark:ring-[#5a9fd4]/30',
     badge: 'bg-[#185FA5]',
     badgeText: 'text-[#185FA5] dark:text-[#5a9fd4]',
     texto: 'Con borradores',
   },
   ambar: {
-    bgColor: '#F59E0B',
+    color: '#F59E0B',
+    avatarBg: '#F59E0B',
+    avatarBgDark: '#fbbf24',
+    ring: 'ring-[#F59E0B]/30 dark:ring-[#fbbf24]/30',
     badge: 'bg-[#F59E0B]',
     badgeText: 'text-[#b45309] dark:text-[#fbbf24]',
     texto: 'Observadas por reenviar',
   },
   verde: {
-    bgColor: '#22C55E',
+    color: '#22C55E',
+    avatarBg: '#22C55E',
+    avatarBgDark: '#4ade80',
+    ring: 'ring-[#22C55E]/20 dark:ring-[#4ade80]/25',
     badge: 'bg-[#22C55E]',
     badgeText: 'text-[#15803d] dark:text-[#4ade80]',
     texto: 'Sin borradores',
   },
 };
-
-function MonitoristaIconSvg({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      <circle cx="32" cy="18" r="8" stroke="currentColor" strokeWidth="3.5" fill="none" />
-      <path d="M44 14a10 10 0 0 1 0 16" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M50 10a16 16 0 0 1 0 24" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M20 14a10 10 0 0 0 0 16" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M14 10a16 16 0 0 0 0 24" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-      <path
-        d="M22 54v-4a10 10 0 0 1 20 0v4"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function MonitoristaCard({
   mon,
@@ -196,15 +194,30 @@ function MonitoristaCard({
       type="button"
       onClick={onAbrir}
       style={{ ['--i' as string]: index }}
-      className="group animate-agent-card-in relative flex aspect-square flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(15,23,42,0.14)]"
+      className="group animate-agent-card-in relative flex aspect-square flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] px-3 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-[0_10px_28px_rgba(15,23,42,0.1)]"
     >
       <span
-        className="flex flex-1 w-full items-center justify-center rounded-t-2xl transition-colors duration-200"
-        style={{ background: `linear-gradient(145deg, ${s.bgColor}, ${s.bgColor}dd)` }}
+        className={`relative flex h-[46%] w-[46%] shrink-0 items-center justify-center rounded-full ring-[6px] transition-transform duration-200 group-hover:scale-105 ${s.ring}`}
+        style={{ backgroundColor: `${s.color}1a` }}
       >
-        <MonitoristaIconSvg className="h-[65%] w-[65%] text-white drop-shadow-sm" />
+        <IconUser
+          className="h-[56%] w-[56%] dark:hidden"
+          style={{ color: s.avatarBg }}
+          stroke={1.75}
+        />
+        <IconUser
+          className="hidden h-[56%] w-[56%] dark:block"
+          style={{ color: s.avatarBgDark }}
+          stroke={1.75}
+        />
+        {estado !== 'verde' && (
+          <span
+            className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-[#0e1a2b]"
+            style={{ backgroundColor: s.color }}
+          />
+        )}
       </span>
-      <span className="flex w-full flex-col items-center gap-1.5 border-t border-slate-100 dark:border-slate-800 px-2 py-2.5">
+      <span className="flex w-full flex-col items-center gap-1.5">
         <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2">
           {mon.nombreCompleto || 'Monitorista'}
         </p>
@@ -576,7 +589,7 @@ export default function BorradoresPage() {
 
       {/* Chips resumen (solo líder, cuando no está en drill-down) */}
       {esLider && equipo && !monitoristaSel && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
           <div className="flex items-center gap-3 rounded-xl border border-[#185FA5]/20 bg-[#185FA5]/[0.06] dark:border-[#2f6ea8]/30 dark:bg-[#0e2438] px-3.5 py-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-[#185FA5] dark:text-[#5a9fd4]">
               <IconUsers size={18} stroke={1.9} />
@@ -600,19 +613,6 @@ export default function BorradoresPage() {
               </p>
               <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
                 Borradores
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-500/25 dark:bg-amber-950/20 px-3.5 py-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-amber-600 dark:text-amber-400">
-              <IconPencil size={18} stroke={1.9} />
-            </span>
-            <div>
-              <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
-                {equipo.totalObservados}
-              </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
-                Observadas por reenviar
               </p>
             </div>
           </div>
