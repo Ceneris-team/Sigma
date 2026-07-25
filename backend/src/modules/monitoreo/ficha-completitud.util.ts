@@ -310,6 +310,17 @@ export function evaluarCamposFicha(
     if (clavesDeclaradas.has(clave)) continue;
     if (CLAVES_DATOS_AGENTE_TECNICAS.has(clave)) continue;
     if (campos.some((c) => c.clave === clave)) continue;
+    // Biológicos manda siempre ambas claves de tabla ('muestras'/'muestrasAire'),
+    // dejando vacía la de la variante (superficie/aire) que no aplica. Solo la
+    // variante activa está en `clavesDeclaradas`; la otra no debe exigirse.
+    // También manda `horarioTrabajo` como placeholder fijo ('—') porque el
+    // formulario de Biológicos no tiene ese campo: nunca debe exigirse.
+    if (
+      plantilla === 'biologicos' &&
+      (clave === 'muestras' || clave === 'muestrasAire' || clave === 'horarioTrabajo')
+    ) {
+      continue;
+    }
     campos.push(
       campoAgente(
         { clave, etiqueta: etiquetaDesdeClave(clave), tipo: tipoInferido(valor) },

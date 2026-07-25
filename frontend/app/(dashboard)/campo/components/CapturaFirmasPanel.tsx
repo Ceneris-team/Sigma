@@ -79,6 +79,13 @@ function urlFirma(path: string | null | undefined): string | null {
   return `${API_URL}${path}`;
 }
 
+export interface ResultadoGuardarFirmas {
+  estado: string;
+  listaParaPendiente: boolean;
+  camposFaltantes: string[];
+  firmasFaltantes: string[];
+}
+
 interface CapturaFirmasPanelProps {
   fichaId: string;
   /** Se llama tras guardar (con o sin firmas); el llamador vuelve a Borradores. */
@@ -106,6 +113,8 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const [monitoristaPredefinidoSeleccionado, setMonitoristaPredefinidoSeleccionado] = useState<string | null>(null);
   const [metodoTrabajador, setMetodoTrabajador] = useState<'imagen' | 'digital'>('imagen');
   const [metodoCliente, setMetodoCliente] = useState<'imagen' | 'digital'>('imagen');
+  const [resultadoGuardado, setResultadoGuardado] = useState<ResultadoGuardarFirmas | null>(null);
+  const [enviandoAInformes, setEnviandoAInformes] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -272,7 +281,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   };
 
   const enviarFirmas = async (firmas: ReturnType<typeof firmasParaEnviar>) => {
-    await apiFetch(`/monitoreo/fichas/${fichaId}/firmas`, {
+    return apiFetch<ResultadoGuardarFirmas>(`/monitoreo/fichas/${fichaId}/firmas`, {
       method: 'POST',
       body: {
         firmas,
@@ -294,8 +303,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     setGuardando(true);
     setError(null);
     try {
-      await enviarFirmas(firmasParaEnviar());
-      onGuardado?.();
+      const resultado = await enviarFirmas(firmasParaEnviar());
+      setGuardando(false);
+      setResultadoGuardado(resultado);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al guardar las firmas');
       setGuardando(false);
@@ -309,7 +319,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     try {
       const firmas = firmasParaEnviar();
       if (firmas.length > 0 || monitoristaPersonalId) {
-        await enviarFirmas(firmas);
+        const resultado = await enviarFirmas(firmas);
+        setGuardando(false);
+        setResultadoGuardado(resultado);
       } else {
         await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/pendiente`, {
           method: 'POST',
@@ -318,8 +330,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
             nombreCliente: nombreCliente.trim() || undefined,
           },
         });
+        setGuardando(false);
+        onGuardado?.();
       }
-      onGuardado?.();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al guardar el borrador');
       setGuardando(false);
@@ -338,8 +351,101 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const inputNombreReadonlyCls = `${inputNombreCls} bg-gray-50 dark:bg-slate-900/30 cursor-default`;
   const pieFirmaCls = 'mt-2 min-h-[68px]';
 
+  const cerrarResultadoGuardado = () => {
+    setResultadoGuardado(null);
+    onGuardado?.();
+  };
+
+  const dejarEnBorradores = () => {
+    cerrarResultadoGuardado();
+  };
+
+  const enviarDirectoAInformes = async () => {
+    setEnviandoAInformes(true);
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/enviar-a-informes`, { method: 'POST' });
+      setEnviandoAInformes(false);
+      cerrarResultadoGuardado();
+    } catch (e) {
+      setEnviandoAInformes(false);
+      setError(e instanceof ApiError ? e.message : 'No se pudo enviar la ficha a Informes');
+    }
+  };
+
+  const faltantesResultado = resultadoGuardado
+    ? [...resultadoGuardado.camposFaltantes, ...resultadoGuardado.firmasFaltantes]
+    : [];
+
   return (
     <div>
+      {resultadoGuardado && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm" aria-hidden="true" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl p-6 text-center space-y-4"
+          >
+            {resultadoGuardado.listaParaPendiente ? (
+              <>
+                <p className="text-3xl">✅</p>
+                <h2 className="text-base font-bold text-[#0B2341] dark:text-white">
+                  Ficha completa
+                </h2>
+                <p className="text-[13px] text-gray-600 dark:text-gray-300">
+                  Todos los campos y la firma del {labelRolMonitorista.toLowerCase()} quedaron
+                  registrados. ¿Desea guardarla en Borradores para revisarla antes, o enviarla
+                  directamente a Informes?
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={dejarEnBorradores}
+                    disabled={enviandoAInformes}
+                    className="px-5 py-2.5 rounded-lg border-2 border-amber-500 text-amber-700 dark:text-amber-400 text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Guardar en Borradores
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void enviarDirectoAInformes()}
+                    disabled={enviandoAInformes}
+                    className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {enviandoAInformes ? 'Enviando…' : 'Enviar a Informes'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-3xl">📝</p>
+                <h2 className="text-base font-bold text-[#0B2341] dark:text-white">
+                  Firma guardada — ficha en Borradores
+                </h2>
+                <p className="text-[13px] text-gray-600 dark:text-gray-300">
+                  Todavía faltan datos por completar, así que la ficha no se envía a Informes
+                  automáticamente. Quedó guardada en Mis Borradores.
+                </p>
+                {faltantesResultado.length > 0 && (
+                  <ul className="text-left text-[12px] text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-700/30 rounded-lg px-3 py-2 space-y-0.5">
+                    {faltantesResultado.map((item) => (
+                      <li key={item}>• {item}</li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  onClick={cerrarResultadoGuardado}
+                  className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors"
+                >
+                  Entendido
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {error && (
         <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-900/20 dark:text-red-300">
           {error}

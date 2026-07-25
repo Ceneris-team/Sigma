@@ -188,8 +188,6 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('empresa', 'Empresa'),
     t('tipoBiologico', 'Tipo de agente biológico'),
     t('zonaEvaluada', 'Zona evaluada'),
-    t('horarioTrabajo', 'Horario de trabajo'),
-    tabla('muestras', 'Muestras tomadas'),
     t('ventilacion', 'Ventilación'),
     t('descripcionAmbiente', 'Descripción del ambiente'),
     t('detallesDesinfeccion', 'Detalles de desinfección'),
@@ -351,6 +349,11 @@ const CAMPOS_BIOLOGICOS_AIRE: DefinicionCampoAgente[] = [
   tabla('muestrasAire', 'Muestras de aire'),
 ];
 
+/** Campos de biológicos que solo aplican cuando se muestrea superficie. */
+const CAMPOS_BIOLOGICOS_SUPERFICIE: DefinicionCampoAgente[] = [
+  tabla('muestras', 'Muestras tomadas'),
+];
+
 /**
  * Campos que debe tener la ficha de esta plantilla, resolviendo las variantes
  * que el propio formulario elige (p. ej. disergonómicos general vs. pantallas).
@@ -367,8 +370,9 @@ export function camposEsperadosDatosAgente(
     return [...base, ...CAMPOS_VARIANTE_DISERGONOMICOS[variante]];
   }
 
-  if (plantilla === 'biologicos' && 'muestrasAire' in datos) {
-    return [...base, ...CAMPOS_BIOLOGICOS_AIRE];
+  if (plantilla === 'biologicos') {
+    const esAire = datos['tipoBiologico'] === 'aire';
+    return [...base, ...(esAire ? CAMPOS_BIOLOGICOS_AIRE : CAMPOS_BIOLOGICOS_SUPERFICIE)];
   }
 
   return base;

@@ -2404,7 +2404,18 @@ export class MonitoreoService {
    *  - Ficha en `pendiente/completa/sincronizada/con_incidencia` que quedó
    *    incompleta al editarla: regresa a Borrador.
    */
-  async recalcularEstadoFicha(fichaId: string): Promise<string | null> {
+  /**
+   * @param permitirAutoPromocion Si es `false`, no sube automáticamente de
+   *   Borrador a Pendiente aunque la ficha esté completa: se usa desde el
+   *   panel de firmas, donde el monitorista decide explícitamente (mediante
+   *   el modal de confirmación) si la ficha queda en Borradores para revisar
+   *   o se envía a Informes. El regreso Pendiente → Borrador por campos
+   *   incompletos nunca se ve afectado por este parámetro.
+   */
+  async recalcularEstadoFicha(
+    fichaId: string,
+    permitirAutoPromocion = true,
+  ): Promise<string | null> {
     let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
     try {
       resumen = await this.evaluarCompletitudFicha(fichaId);
@@ -2418,7 +2429,7 @@ export class MonitoreoService {
     // Borrador → Pendiente (solo cuando la ficha está completa: campos + firma
     // obligatoria del monitorista).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
-      if (!resumen.listaParaPendiente) return resumen.estado;
+      if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
       await this.db
         .update(fichasMonitoreo)
         .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
@@ -3151,7 +3162,11 @@ export class MonitoreoService {
     // Recalcula el estado: si la ficha ya quedó completa (campos + firma del
     // monitorista) sube automáticamente a Pendiente (Informes); si estaba en
     // Informes y quedó incompleta al editar, vuelve a Borrador.
-    await this.recalcularEstadoFicha(fichaId);
+    // No se auto-promueve Borrador → Pendiente aquí: si la ficha queda completa,
+    // el monitorista decide explícitamente (modal en el frontend) si la manda a
+    // Informes o la deja en Borradores para revisarla. El regreso a Borrador por
+    // campos incompletos sí ocurre siempre.
+    const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
 
     // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
     // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
@@ -3202,7 +3217,17 @@ export class MonitoreoService {
       }
     }
 
-    return this.listarFirmasFicha(fichaId);
+    // Informa al frontend si la ficha quedó completa (subió a Pendiente/Informes)
+    // o si permanece en Borrador por campos/firmas faltantes, para que la UI
+    // pueda avisar al usuario en vez de asumir siempre éxito total.
+    const resumen = await this.evaluarCompletitudFicha(fichaId);
+    return {
+      firmas: await this.listarFirmasFicha(fichaId),
+      estado: estadoRecalculado ?? resumen.estado,
+      listaParaPendiente: resumen.listaParaPendiente,
+      camposFaltantes: resumen.camposFaltantes,
+      firmasFaltantes: resumen.firmasFaltantes,
+    };
   }
 
   async marcarFirmasPendiente(fichaId: string, dto: FirmasPendienteDto) {
