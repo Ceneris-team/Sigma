@@ -106,8 +106,15 @@ export class MonitoreoController {
   ): Promise<T & { estadoFicha?: string | null }> {
     const resultado = await guardado;
     if (!resultado?.fichaId) return resultado;
+    // permitirAutoPromocion=false: el guardado de datos de la ficha nunca debe
+    // subirla de Borrador a Pendiente por su cuenta. Esa promoción solo ocurre
+    // cuando el monitorista lo decide explícitamente en el modal de
+    // confirmación del panel de firmas (guardarFirmas / enviar-a-informes).
+    // Si se dejara en `true` acá, completar el último campo de una ficha cuya
+    // firma ya estaba guardada la enviaba a Informes sin pasar por ese modal.
     const estadoFicha = await this.monitoreoService.recalcularEstadoFicha(
       resultado.fichaId,
+      false,
     );
     return { ...resultado, estadoFicha };
   }
