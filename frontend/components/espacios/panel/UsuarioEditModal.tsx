@@ -14,14 +14,14 @@ interface UsuarioEditModalProps {
 }
 
 export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEditModalProps) {
-  const [form, setForm] = useState<EditarUsuarioEspacioInput>({ nombre: '', email: '' });
+  const [form, setForm] = useState<EditarUsuarioEspacioInput>({ apellidos: '', nombres: '', email: '' });
   const [saving, setSaving] = useState(false);
   const [usuarioPrevio, setUsuarioPrevio] = useState<UsuarioEspacio | null>(null);
 
   if (usuario !== usuarioPrevio) {
     setUsuarioPrevio(usuario);
     if (usuario) {
-      setForm({ nombre: usuario.nombre, email: usuario.email });
+      setForm({ apellidos: usuario.apellidos ?? '', nombres: usuario.nombres ?? '', email: usuario.email });
     }
   }
 
@@ -31,7 +31,7 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.nombre.trim() || !form.email.trim()) return;
+    if (!form.apellidos.trim() || !form.nombres.trim() || !form.email.trim()) return;
     setSaving(true);
     try {
       await onEdit(usuario!.id, form);
@@ -44,11 +44,19 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
   return (
     <GlassModal open={open} onClose={handleClose} title="Editar usuario">
       <form className="space-y-6" onSubmit={handleSubmit}>
-        <GlassField label="Nombre completo">
+        <GlassField label="Apellidos">
           <GlassInput
-            value={form.nombre}
-            onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
-            placeholder="Ej. María López"
+            value={form.apellidos}
+            onChange={(e) => setForm((p) => ({ ...p, apellidos: e.target.value }))}
+            placeholder="Ej. López García"
+            required
+          />
+        </GlassField>
+        <GlassField label="Nombres">
+          <GlassInput
+            value={form.nombres}
+            onChange={(e) => setForm((p) => ({ ...p, nombres: e.target.value }))}
+            placeholder="Ej. María"
             required
           />
         </GlassField>
@@ -57,7 +65,7 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
             type="email"
             value={form.email}
             onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-            placeholder="maria.lopez@sigma.com"
+            placeholder="maria.lopez@sigma.pe"
             required
           />
         </GlassField>

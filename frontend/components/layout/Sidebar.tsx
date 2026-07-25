@@ -338,10 +338,10 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
         {/* Usuario derecha */}
         <div className="flex items-center gap-2 pl-4 flex-shrink-0" style={{ borderLeft: `1px solid ${divider}` }}>
           <div className={`w-[26px] h-[26px] rounded-full flex items-center justify-center text-[10px] font-medium ${activeBg} ${activeText}`}>
-            {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
+            {usuario ? `${usuario.apellidos[0] ?? ''}${usuario.nombres[0] ?? ''}`.toUpperCase() : '?'}
           </div>
           <span className={`text-[12px] font-medium ${textMain}`}>
-            {usuario ? `${usuario.nombres} ${usuario.apellidos}` : ''}
+            {usuario ? `${usuario.apellidos}, ${usuario.nombres}` : ''}
           </span>
           <button onClick={() => void logout()} className={`${textMuted} transition-colors ml-1`} aria-label="Cerrar sesión">
             <IconLogout size={14} />
@@ -547,13 +547,13 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
       <div className={`px-2 py-[10px] border-t flex-shrink-0 ${border}`}>
         <div className={`flex items-center gap-[10px] px-[10px] py-[8px] rounded-lg overflow-hidden ${isSlim && !hovered ? 'justify-center' : ''}`}>
           <div className={`w-[30px] min-w-[30px] h-[30px] rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0 ${activeBg} ${activeText}`}>
-            {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
+            {usuario ? `${usuario.apellidos[0] ?? ''}${usuario.nombres[0] ?? ''}`.toUpperCase() : '?'}
           </div>
           {expanded && (
             <>
               <div className="flex-1 overflow-hidden">
                 <div className={`text-[12.5px] font-medium truncate ${textMain}`}>
-                  {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
+                  {usuario ? `${usuario.apellidos}, ${usuario.nombres}` : 'Usuario'}
                 </div>
                 <div className={`text-[10px] truncate ${textMuted}`}>
                   {usuario?.rol?.etiqueta ?? ''}

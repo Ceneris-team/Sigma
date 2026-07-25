@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 import { FirmaImagenUpload } from './FirmaImagenUpload';
 import { SignaturePad } from './SignaturePad';
 import { SelectorMetodoFirma, EspaciadorMetodoFirma } from './SelectorMetodoFirma';
@@ -10,6 +12,24 @@ import {
   buscarMonitoristaPredefinido,
   cargarFirmaMonitoristaPredefinido,
 } from '../firmas-predefinidas';
+
+/** Tokenización espejo de `tokenizarNombrePersona` en firmas-predefinidas.ts:
+ *  compara nombres por palabras completas ignorando tildes, comas y orden. */
+function tokenizarNombre(s: string): string[] {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/,/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function mismaPersona(a: string, b: string): boolean {
+  const ta = tokenizarNombre(a);
+  const tb = new Set(tokenizarNombre(b));
+  return ta.length > 0 && ta.every((t) => tb.has(t));
+}
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -66,6 +86,12 @@ interface CapturaFirmasPanelProps {
 }
 
 export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelProps) {
+  const { usuario: usuarioAuth } = useAuth();
+  const esMonitoristaLogueado = usuarioAuth?.rol?.nombre?.toLowerCase() === ROL_MONITORISTA;
+  const nombreCompletoLogueado = usuarioAuth
+    ? `${usuarioAuth.nombres ?? ''} ${usuarioAuth.apellidos ?? ''}`.trim()
+    : '';
+
   const [contexto, setContexto] = useState<ContextoFirmas | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,9 +120,16 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
 
       setNombreCliente(clienteOk ? (clienteFirma?.nombreFirmante ?? '') : '');
 
-      // Solo pre-poblar monitorista si ya está asignado en la ficha (no auto-seleccionar)
-      const pid = data.ficha.monitoristaPersonalId ?? '';
+      // Solo pre-poblar monitorista si ya está asignado en la ficha (no auto-seleccionar).
+      // Excepción: si el usuario logueado es Monitorista, se autoselecciona su
+      // propio registro dentro de `monitoristasProyecto` (por nombre) y se
+      // precarga su firma predefinida. Un monitorista solo puede firmar por sí.
       const listaMon = data.monitoristasProyecto ?? [];
+      let pid = data.ficha.monitoristaPersonalId ?? '';
+      if (esMonitoristaLogueado && nombreCompletoLogueado) {
+        const propio = listaMon.find((m) => mismaPersona(nombreCompletoLogueado, m.nombreCompleto));
+        if (propio) pid = propio.personalId;
+      }
       const seleccionado = listaMon.find((m) => m.personalId === pid);
       setMonitoristaPersonalId(pid);
       setNombreMonitorista(
@@ -108,12 +141,25 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
       setFirmaTrabajador(null);
       setFirmaMonitorista(null);
       setFirmaCliente(null);
+
+      // Precargar la firma predefinida del monitorista logueado (si aún no está capturada).
+      if (esMonitoristaLogueado && seleccionado && !monOk) {
+        const predefinido = buscarMonitoristaPredefinido(seleccionado.nombreCompleto);
+        if (predefinido) {
+          setMonitoristaPredefinidoSeleccionado(predefinido.nombre);
+          const base64 = await cargarFirmaMonitoristaPredefinido(predefinido.archivo);
+          if (base64) {
+            setFirmaMonitorista(base64);
+            setNombreMonitorista(predefinido.nombre);
+          }
+        }
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'No se pudo cargar la ficha');
     } finally {
       setCargando(false);
     }
-  }, [fichaId]);
+  }, [fichaId, esMonitoristaLogueado, nombreCompletoLogueado]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -398,20 +444,26 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                   elegirlo se autocompletan nombre y firma predefinida. */}
               {hayListaMonitoristas ? (
                 <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
-                  {labelRolMonitorista} del proyecto (obligatorio)
+                  {labelRolMonitorista} del proyecto{esMonitoristaLogueado ? ' (usuario logueado)' : ' (obligatorio)'}
                   <select
                     value={monitoristaPersonalId}
                     onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
-                    disabled={guardando}
-                    className="mt-1 w-full text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300"
+                    disabled={guardando || esMonitoristaLogueado}
+                    className="mt-1 w-full text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     <option value="">Seleccione monitorista…</option>
-                    {contexto.monitoristasProyecto!.map((m) => (
-                      <option key={m.personalId} value={m.personalId}>
-                        {m.nombreCompleto}
-                        {m.dni ? ` · DNI ${m.dni}` : ''}
-                      </option>
-                    ))}
+                    {contexto.monitoristasProyecto!
+                      .filter((m) =>
+                        esMonitoristaLogueado
+                          ? mismaPersona(nombreCompletoLogueado, m.nombreCompleto)
+                          : true,
+                      )
+                      .map((m) => (
+                        <option key={m.personalId} value={m.personalId}>
+                          {m.nombreCompleto}
+                          {m.dni ? ` · DNI ${m.dni}` : ''}
+                        </option>
+                      ))}
                   </select>
                 </label>
               ) : (

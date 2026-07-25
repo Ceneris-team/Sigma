@@ -4,8 +4,12 @@ import type { RolFrontend } from '../usuarios.constants';
 
 export class CreateUsuarioDto {
   @IsString()
-  @Length(1, 150)
-  nombre!: string;
+  @Length(1, 100)
+  apellidos!: string;
+
+  @IsString()
+  @Length(1, 100)
+  nombres!: string;
 
   @IsEmail()
   @Length(1, 150)

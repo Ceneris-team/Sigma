@@ -16,11 +16,17 @@ import { ROL_FRONTEND_A_DB, rolDbAFrontend } from './usuarios.constants';
 export interface UsuarioResponse {
   id: string;
   nombre: string;
+  nombres: string;
+  apellidos: string;
   email: string;
   rol: ReturnType<typeof rolDbAFrontend>;
 }
 
 const BCRYPT_ROUNDS = 12;
+
+function normalizarEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
 
 @Injectable()
 export class UsuariosService {
@@ -51,26 +57,26 @@ export class UsuariosService {
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .where(programaId ? eq(usuarios.programaId, programaId) : undefined)
-      .orderBy(usuarios.nombres);
+      .orderBy(usuarios.apellidos, usuarios.nombres);
 
     return filas.map(this._mapear);
   }
 
   async crear(dto: CreateUsuarioDto): Promise<UsuarioResponse> {
-    await this._verificarEmailDisponible(dto.email);
+    const email = normalizarEmail(dto.email);
+    await this._verificarEmailDisponible(email);
 
     const rolId = await this._resolverRolId(ROL_FRONTEND_A_DB[dto.rol]);
     const programa = await this._resolverPrograma(dto.programa ?? 'SM');
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
-    const { nombres, apellidos } = this._separarNombre(dto.nombre);
 
     const [creado] = await this.db
       .insert(usuarios)
       .values({
         rolId,
-        nombres,
-        apellidos,
-        email: dto.email,
+        nombres: dto.nombres.trim(),
+        apellidos: dto.apellidos.trim(),
+        email,
         passwordHash,
         activo: true,
         programaId: programa.id,
@@ -82,15 +88,15 @@ export class UsuariosService {
 
   async actualizar(id: string, dto: UpdateUsuarioDto): Promise<UsuarioResponse> {
     await this._verificarExiste(id);
-    await this._verificarEmailDisponible(dto.email, id);
+    const email = normalizarEmail(dto.email);
+    await this._verificarEmailDisponible(email, id);
 
-    const { nombres, apellidos } = this._separarNombre(dto.nombre);
     await this.db
       .update(usuarios)
       .set({
-        nombres,
-        apellidos,
-        email: dto.email,
+        nombres: dto.nombres.trim(),
+        apellidos: dto.apellidos.trim(),
+        email,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(usuarios.id, id));
@@ -174,11 +180,6 @@ export class UsuariosService {
     return rol.id;
   }
 
-  private _separarNombre(nombreCompleto: string): { nombres: string; apellidos: string } {
-    const partes = nombreCompleto.trim().split(/\s+/);
-    return { nombres: partes[0] ?? '', apellidos: partes.slice(1).join(' ') };
-  }
-
   private _mapear(fila: {
     id: string;
     nombres: string;
@@ -186,9 +187,13 @@ export class UsuariosService {
     email: string;
     rolNombre: string;
   }): UsuarioResponse {
+    const nombres = fila.nombres ?? '';
+    const apellidos = fila.apellidos ?? '';
     return {
       id: fila.id,
-      nombre: [fila.nombres, fila.apellidos].filter(Boolean).join(' '),
+      nombres,
+      apellidos,
+      nombre: [apellidos, nombres].filter(Boolean).join(', '),
       email: fila.email,
       rol: rolDbAFrontend(fila.rolNombre),
     };

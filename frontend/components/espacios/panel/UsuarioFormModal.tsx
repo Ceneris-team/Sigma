@@ -20,7 +20,8 @@ const ROLES = [
 ] as const;
 
 const ESTADO_INICIAL = {
-  nombre: '',
+  apellidos: '',
+  nombres: '',
   email: '',
   contrasena: '',
   rol: '' as CrearUsuarioEspacioInput['rol'] | '',
@@ -140,7 +141,7 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.nombre.trim() || !form.email.trim() || !form.rol) return;
+    if (!form.apellidos.trim() || !form.nombres.trim() || !form.email.trim() || !form.rol) return;
     setSaving(true);
     try {
       await onCreate(form as CrearUsuarioEspacioInput);
@@ -153,11 +154,19 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
   return (
     <GlassModal open={open} onClose={handleClose} title="Nuevo usuario">
       <form className="space-y-6" onSubmit={handleSubmit}>
-        <GlassField label="Nombre completo">
+        <GlassField label="Apellidos">
           <GlassInput
-            value={form.nombre}
-            onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
-            placeholder="Ej. María López"
+            value={form.apellidos}
+            onChange={(e) => setForm((p) => ({ ...p, apellidos: e.target.value }))}
+            placeholder="Ej. López García"
+            required
+          />
+        </GlassField>
+        <GlassField label="Nombres">
+          <GlassInput
+            value={form.nombres}
+            onChange={(e) => setForm((p) => ({ ...p, nombres: e.target.value }))}
+            placeholder="Ej. María"
             required
           />
         </GlassField>
