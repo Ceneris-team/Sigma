@@ -303,6 +303,7 @@ export class InformesService {
         archivoEquipoNombre: archivo?.archivoNombre ?? null,
         graficaUrl: archivo?.graficaUrl ?? null,
         fotos: fotosPorFicha.get(f.id) ?? undefined,
+        tipoSoldadura: datos['tipoSoldadura'] ? String(datos['tipoSoldadura']) : null,
       };
     });
   }

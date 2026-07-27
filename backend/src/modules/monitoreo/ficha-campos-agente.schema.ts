@@ -161,6 +161,7 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('materialAporte', 'Material de aporte'),
     t('metalBase', 'Metal base'),
     t('tareaMonitoreo', 'Tarea monitoreada'),
+    t('tipoSoldadura', 'Tipo de soldadura'),
   ],
 
   gases: [

@@ -231,6 +231,7 @@ export interface HumosMetalicosFichaPdfData {
   materialAporte: string;
   metalBase: string;
   tareaMonitoreo: string;
+  tipoSoldadura: string;
   empresa: string;
   sede: string;
   fechaCampo: string;
@@ -4086,6 +4087,7 @@ export class CadenasCustodiaPdfService {
     const headers = [
       'AGENTE EVALUADO',
       'MATERIAL DE APORTE',
+      'TIPO DE SOLDADURA',
       'FLUJO DE EVALUACIÓN',
       'METAL BASE',
       'TIEMPO EXP./DÍA',
@@ -4120,6 +4122,7 @@ export class CadenasCustodiaPdfService {
           ? [
               d.agenteEvaluado,
               d.materialAporte,
+              d.tipoSoldadura,
               d.flujoEvaluacion,
               d.metalBase,
               d.tiempoExposicion,
@@ -4128,7 +4131,7 @@ export class CadenasCustodiaPdfService {
               cassette.horaInicio || '—',
               cassette.horaFin || '—',
             ]
-          : ['', '', '', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
+          : ['', '', '', '', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
 
       x = PAGE.margin;
       doc.font('Helvetica').fontSize(5.5);

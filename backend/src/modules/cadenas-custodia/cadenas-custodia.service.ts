@@ -1574,6 +1574,7 @@ export class CadenasCustodiaService {
       materialAporte: String(datos['materialAporte'] ?? '—'),
       metalBase: String(datos['metalBase'] ?? '—'),
       tareaMonitoreo: String(datos['tareaMonitoreo'] ?? datos['descripcionTarea'] ?? '—'),
+      tipoSoldadura: String(datos['tipoSoldadura'] ?? '—'),
       empresa: base.empresa,
       sede: base.sede,
       fechaCampo: base.fechaCampo,

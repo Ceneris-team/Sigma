@@ -156,6 +156,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [materialAporte, setMaterialAporte] = useState('');
   const [metalBase, setMetalBase] = useState('');
   const [tareaMonitoreo, setTareaMonitoreo] = useState('');
+  const [tipoSoldadura, setTipoSoldadura] = useState('');
 
   // EPP dinámico según el agente (respiratoria para agentes químicos).
   const [epp, setEpp] = useState<EppFichaValor | null>(() =>
@@ -363,6 +364,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       setMaterialAporte(str(d.materialAporte));
       setMetalBase(str(d.metalBase));
       setTareaMonitoreo(str(d.tareaMonitoreo));
+      setTipoSoldadura(str(d.tipoSoldadura));
     }
 
     const cs = Array.isArray(d.cassettes) ? (d.cassettes as Array<Record<string, unknown>>) : [];
@@ -458,6 +460,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               materialAporte: materialAporte || undefined,
               metalBase: metalBase || undefined,
               tareaMonitoreo: tareaMonitoreo || undefined,
+              tipoSoldadura: tipoSoldadura || undefined,
             }
           : {}),
         flujoEvaluacion: `${flujoEvaluacion} L/min`,
@@ -730,6 +733,10 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               <div>
                 <label className="text-[10.5px] text-gray-500 block mb-1">Metal base</label>
                 <input value={metalBase} onChange={(e) => setMetalBase(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Tipo de soldadura</label>
+                <input value={tipoSoldadura} onChange={(e) => setTipoSoldadura(e.target.value)} className={inputCls} />
               </div>
             </>
           )}
