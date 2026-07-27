@@ -544,6 +544,19 @@ export class MonitoreoController {
     );
   }
 
+  /**
+   * Catálogo de equipos fuente de vibración disponibles para autocompletar la
+   * ficha. Solo devuelve equipos si el proyecto pertenece a la sede TARMA.
+   */
+  @Get('vibracion-cuerpo-completo/equipos-fuente')
+  equiposFuenteVibracionCuerpoCompleto(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+  ) {
+    return this.vibracionCuerpoCompletoService.listarEquiposFuentePorProyecto(
+      proyectoId,
+    );
+  }
+
   @Post('fichas/vibracion-cuerpo-completo')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)

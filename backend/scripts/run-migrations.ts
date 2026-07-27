@@ -63,6 +63,7 @@ const MIGRATION_FILES = [
   '0049_revision_ficha_permisos.sql', // historial_ficha admite accion 'enviada' + permiso campo.fichas_revisar (gabinete/lider_proyecto/administrador)
   '0050_fix_proyectos_historial_snapshot.sql', // repara bases donde 0033 quedó marcada aplicada sin crear snapshot_original (fallaba "Crear proyecto" en Cerro Verde)
   '0051_proyectos_activo.sql', // proyectos.activo (soft-delete, mismo patrón que equipos/personal)
+  '0052_equipos_fuente_vibracion.sql', // catálogo de equipos fuente de vibración (TARMA) para autocompletar ficha VCC
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -29,6 +29,7 @@
     "db:fixtures:cristina-xlsx": "ts-node scripts/generar-xlsx-cristina-fixtures.ts",
     "db:fixtures:jhonny-xlsx": "ts-node scripts/generar-xlsx-jhonny-velasquez-fixtures.ts",
     "db:seed:agentes": "ts-node scripts/seed-agentes-monitoreo-catalogo.ts",
+    "db:seed:equipos-vibracion-tarma": "ts-node scripts/seed-equipos-fuente-vibracion-tarma.ts",
     "db:seed:ausencias-solicitudes": "node scripts/apply-ausencias-solicitudes-demo.mjs",
     "db:seed:hu10-reemplazos": "node scripts/apply-hu10-reemplazos-parcial.mjs",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",

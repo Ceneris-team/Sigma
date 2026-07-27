@@ -120,6 +120,146 @@ function equipoTrabajoVacio(): EquipoTrabajo {
   };
 }
 
+/** Catálogo de equipos fuente de vibración cargado desde el backend (TARMA). */
+interface EquipoFuenteCatalogo {
+  id: string;
+  equipo: string;
+  marca: string | null;
+  modelo: string | null;
+  codigo: string | null;
+  codigoCliente: string | null;
+  fechaFabricacion: string | null;
+  fechaFuncionamiento: string | null;
+  frecuenciaMantenimiento: string | null;
+  fechaUltimoMantenimiento: string | null;
+  tipoEquipo: string | null;
+  empresaAlquiler: string | null;
+}
+
+/**
+ * Convierte valores de fecha "sueltos" (Excel de fichas técnicas del cliente)
+ * al formato YYYY-MM-DD que espera `<input type="date">`. Devuelve '' si no
+ * se puede parsear con seguridad — en ese caso el operario completa a mano.
+ */
+function normalizarFechaEquipo(v: string | null | undefined): string {
+  if (!v) return '';
+  const s = String(v).trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  const meses: Record<string, string> = {
+    ene: '01', feb: '02', mar: '03', abr: '04', may: '05', jun: '06',
+    jul: '07', ago: '08', set: '09', sep: '09', oct: '10', nov: '11', dic: '12',
+  };
+  const dMY = s.toLowerCase().match(/^(\d{1,2})[\- ]([a-z]{3})[\- ](\d{2,4})$/);
+  if (dMY) {
+    const mm = meses[dMY[2]];
+    if (mm) {
+      const yy = dMY[3].length === 2 ? `20${dMY[3]}` : dMY[3];
+      return `${yy}-${mm}-${dMY[1].padStart(2, '0')}`;
+    }
+  }
+  if (/^\d{4}$/.test(s)) return `${s}-01-01`;
+  return '';
+}
+
+/**
+ * Autocomplete propio (dropdown filtrable) para el Código del equipo fuente
+ * de vibración. Sustituye al <datalist> nativo, que no muestra sugerencias
+ * de manera consistente entre navegadores.
+ */
+function CodigoEquipoAutocomplete({
+  equipos,
+  valor,
+  disabled,
+  placeholder,
+  inputCls,
+  onChangeTexto,
+  onSeleccionar,
+}: {
+  equipos: EquipoFuenteCatalogo[];
+  valor: string;
+  disabled?: boolean;
+  placeholder?: string;
+  inputCls: string;
+  onChangeTexto: (v: string) => void;
+  onSeleccionar: (eq: EquipoFuenteCatalogo) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handleClickAfuera(e: MouseEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickAfuera);
+    return () => document.removeEventListener('mousedown', handleClickAfuera);
+  }, []);
+
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const query = norm(valor.trim());
+  const filtrados = equipos.filter((eq) => {
+    if (!query) return true;
+    const cod = norm(eq.codigo ?? '');
+    return cod.startsWith(query);
+  });
+  const visibles = filtrados.slice(0, 30);
+  const restantes = filtrados.length - visibles.length;
+
+  return (
+    <div ref={contenedorRef} className="relative">
+      <input
+        value={valor}
+        disabled={disabled}
+        placeholder={placeholder}
+        className={inputCls}
+        onChange={(e) => {
+          onChangeTexto(e.target.value);
+          if (!abierto) setAbierto(true);
+        }}
+        onFocus={() => {
+          if (equipos.length > 0) setAbierto(true);
+        }}
+        autoComplete="off"
+      />
+      {abierto && equipos.length > 0 && visibles.length > 0 && (
+        <ul
+          className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-lg border border-black/10 bg-white dark:bg-[#0e1c2f] shadow-lg text-[12px]"
+        >
+          {visibles.map((eq) => {
+            const marcaModelo = [eq.marca, eq.modelo].filter(Boolean).join(' ');
+            const secundario = [eq.equipo, marcaModelo].filter(Boolean).join(' — ');
+            return (
+              <li
+                key={eq.id}
+                className="px-3 py-2 cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex justify-between gap-3"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSeleccionar(eq);
+                  setAbierto(false);
+                }}
+              >
+                <span className="font-medium text-black dark:text-white">{eq.codigo || '(sin código)'}</span>
+                <span className="text-gray-500 truncate">{secundario}</span>
+              </li>
+            );
+          })}
+          {restantes > 0 && (
+            <li className="px-3 py-1.5 text-[10.5px] text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              +{restantes} resultados más — refina la búsqueda…
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function parseNumero(valor: string): number | undefined {
   const t = valor.trim().replace(',', '.');
   if (!t) return undefined;
@@ -139,10 +279,11 @@ function SiNoOpciones({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 text-[11px]">
+    <div className="flex items-center gap-3 text-[11px] text-black">
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black"
           name={groupName}
           checked={valor === true}
           onChange={() => onChange(true)}
@@ -153,6 +294,7 @@ function SiNoOpciones({
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black"
           name={groupName}
           checked={valor === false}
           onChange={() => onChange(false)}
@@ -233,6 +375,7 @@ function VibracionCuerpoCompletoForm() {
   const [resultados, setResultados] = useState<ResultadosEvaluacion>(() => resultadosVacios());
   const [descripcionCondicionesAsiento, setDescripcionCondicionesAsiento] = useState('');
   const [equipoTrabajo, setEquipoTrabajo] = useState<EquipoTrabajo>(() => equipoTrabajoVacio());
+  const [equiposFuente, setEquiposFuente] = useState<EquipoFuenteCatalogo[]>([]);
   const [aplicaCodigo, setAplicaCodigo] = useState<boolean | null>(null);
   const [aplicaFechaFabricacion, setAplicaFechaFabricacion] = useState<boolean | null>(null);
   const [aplicaFechaFuncionamiento, setAplicaFechaFuncionamiento] = useState<boolean | null>(null);
@@ -442,6 +585,49 @@ function VibracionCuerpoCompletoForm() {
       proyectoId,
     });
   }, [proyectoId]);
+
+  // Catálogo de equipos fuente de vibración (solo se pobla si el proyecto es
+  // de sede TARMA — el backend devuelve lista vacía en cualquier otro caso).
+  useEffect(() => {
+    let cancelado = false;
+    void (async () => {
+      if (!proyectoId) {
+        if (!cancelado) setEquiposFuente([]);
+        return;
+      }
+      try {
+        const data = await apiFetch<{ sede: string; equipos: EquipoFuenteCatalogo[] }>(
+          `/monitoreo/vibracion-cuerpo-completo/equipos-fuente?proyecto_id=${proyectoId}`,
+        );
+        if (!cancelado) setEquiposFuente(data.equipos ?? []);
+      } catch {
+        if (!cancelado) setEquiposFuente([]);
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [proyectoId]);
+
+  const aplicarEquipoFuente = useCallback(
+    (eq: EquipoFuenteCatalogo) => {
+      setEquipoTrabajo({
+        equipo: eq.equipo ?? '',
+        marca: eq.marca ?? '',
+        modelo: eq.modelo ?? '',
+        codigo: eq.codigo ?? '',
+        fechaFabricacion: normalizarFechaEquipo(eq.fechaFabricacion),
+        fechaFuncionamiento: normalizarFechaEquipo(eq.fechaFuncionamiento),
+        frecMantenimiento: eq.frecuenciaMantenimiento ?? '',
+        fechaUltMantenimiento: normalizarFechaEquipo(eq.fechaUltimoMantenimiento),
+      });
+      setAplicaCodigo(!!eq.codigo);
+      setAplicaFechaFabricacion(!!normalizarFechaEquipo(eq.fechaFabricacion));
+      setAplicaFechaFuncionamiento(!!normalizarFechaEquipo(eq.fechaFuncionamiento));
+      setAplicaFechaUltMantenimiento(!!normalizarFechaEquipo(eq.fechaUltimoMantenimiento));
+    },
+    [],
+  );
 
   useEffect(() => {
     void (async () => {
@@ -1093,10 +1279,11 @@ function VibracionCuerpoCompletoForm() {
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-2">Posición del sensor</label>
-          <div className="flex flex-wrap gap-4 text-[12px]">
+          <div className="flex flex-wrap gap-4 text-[12px] text-black">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
+                className="accent-black"
                 checked={posicionAsiento}
                 onChange={(e) => setPosicionAsiento(e.target.checked)}
               />
@@ -1105,6 +1292,7 @@ function VibracionCuerpoCompletoForm() {
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
+                className="accent-black"
                 checked={posicionPies}
                 onChange={(e) => setPosicionPies(e.target.checked)}
               />
@@ -1113,6 +1301,7 @@ function VibracionCuerpoCompletoForm() {
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
+                className="accent-black"
                 checked={posicionRespaldar}
                 onChange={(e) => setPosicionRespaldar(e.target.checked)}
               />
@@ -1303,6 +1492,31 @@ function VibracionCuerpoCompletoForm() {
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo fuente de vibración</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2 space-y-1.5">
+            <label className="text-[10.5px] text-gray-500 block">
+              Código
+              {equiposFuente.length > 0 && (
+                <span className="text-gray-400"> (TARMA — al elegir un código se autocompletan los demás campos)</span>
+              )}
+            </label>
+            <SiNoOpciones
+              groupName="vc-aplica-codigo"
+              valor={aplicaCodigo}
+              onChange={(v) => {
+                setAplicaCodigo(v);
+                if (!v) actualizarEquipoTrabajo('codigo', '');
+              }}
+            />
+            <CodigoEquipoAutocomplete
+              equipos={equiposFuente}
+              valor={equipoTrabajo.codigo}
+              disabled={aplicaCodigo === false}
+              placeholder={aplicaCodigo === false ? 'NO APLICA' : 'Código del equipo'}
+              inputCls={aplicaCodigo === false ? inputReadonly : inputCls}
+              onChangeTexto={(v) => actualizarEquipoTrabajo('codigo', v)}
+              onSeleccionar={(eq) => aplicarEquipoFuente(eq)}
+            />
+          </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Equipo</label>
             <input
@@ -1325,24 +1539,6 @@ function VibracionCuerpoCompletoForm() {
               value={equipoTrabajo.modelo}
               onChange={(e) => actualizarEquipoTrabajo('modelo', e.target.value)}
               className={inputCls}
-            />
-          </div>
-          <div className="sm:col-span-2 space-y-1.5">
-            <label className="text-[10.5px] text-gray-500 block">Código</label>
-            <SiNoOpciones
-              groupName="vc-aplica-codigo"
-              valor={aplicaCodigo}
-              onChange={(v) => {
-                setAplicaCodigo(v);
-                if (!v) actualizarEquipoTrabajo('codigo', '');
-              }}
-            />
-            <input
-              value={equipoTrabajo.codigo}
-              onChange={(e) => actualizarEquipoTrabajo('codigo', e.target.value)}
-              disabled={aplicaCodigo === false}
-              placeholder={aplicaCodigo === false ? 'NO APLICA' : 'Código del equipo'}
-              className={aplicaCodigo === false ? inputReadonly : inputCls}
             />
           </div>
           <div className="sm:col-span-2 space-y-1.5">
