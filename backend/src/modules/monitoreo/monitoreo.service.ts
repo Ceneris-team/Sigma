@@ -25,7 +25,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
-import { personal } from '../../db/schema/auth';
+import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
@@ -2297,6 +2297,7 @@ export class MonitoreoService {
         fechaCampo: fichasMonitoreo.fechaCampo,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: agentesMonitoreo.nombre,
@@ -2332,6 +2333,7 @@ export class MonitoreoService {
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         nombreEvaluado: fichasMonitoreo.nombreEvaluado,
         codigoCadena: fichasMonitoreo.codigoCadena,
+        proyectoId: fichasMonitoreo.proyectoId,
         proyectoCodigo: proyectos.codigo,
         proyectoNombre: proyectos.nombre,
         agenteNombre: agentesMonitoreo.nombre,
@@ -2367,6 +2369,86 @@ export class MonitoreoService {
     }
 
     return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+  }
+
+  /**
+   * "Cadenas revisadas" del monitorista: sus fichas ya revisadas por gabinete,
+   * tanto las aprobadas como las devueltas a corregir (con el motivo y quién la
+   * revisó). Administrador/líder ven las de todo su programa.
+   */
+  async listarFichasRevisadasDeUsuario(
+    usuarioId: string,
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+  ) {
+    const condiciones = [
+      inArray(fichasMonitoreo.estado, ['aprobada', 'observado']),
+    ];
+    const esSupervisor = ['administrador', 'lider_proyecto'].includes(rolNombre);
+    if (!esSupervisor) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    } else if (rolNombre !== 'administrador' && usuarioProgramaId) {
+      condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
+    }
+
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        proyectoId: fichasMonitoreo.proyectoId,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+        updatedAt: fichasMonitoreo.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+
+    // Última acción de revisión por ficha (aprobada u observada) con su comentario.
+    const historial = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        accion: historialFicha.accion,
+        comentario: historialFicha.comentario,
+        fecha: historialFicha.fecha,
+        revisorNombres: usuarios.nombres,
+        revisorApellidos: usuarios.apellidos,
+      })
+      .from(historialFicha)
+      .leftJoin(usuarios, eq(historialFicha.usuarioId, usuarios.id))
+      .where(
+        and(
+          inArray(historialFicha.fichaId, fichas.map((f) => f.fichaId)),
+          inArray(historialFicha.accion, ['aprobada', 'observada']),
+        ),
+      )
+      .orderBy(desc(historialFicha.fecha));
+
+    const revisionPorFicha = new Map<string, (typeof historial)[number]>();
+    for (const h of historial) {
+      if (!revisionPorFicha.has(h.fichaId)) revisionPorFicha.set(h.fichaId, h);
+    }
+
+    return fichas.map((f) => {
+      const rev = revisionPorFicha.get(f.fichaId);
+      const nombre = [rev?.revisorNombres, rev?.revisorApellidos].filter(Boolean).join(' ').trim();
+      return {
+        ...f,
+        motivoObservacion: f.estado === 'observado' ? (rev?.comentario ?? null) : null,
+        revisadaPor: nombre || null,
+        revisadaEn: rev?.fecha ?? null,
+      };
+    });
   }
 
   /** Edición simple de los campos genéricos de una ficha desde la ventana de

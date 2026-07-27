@@ -27,6 +27,7 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { DosimetriaExportService } from './dosimetria-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -78,6 +79,7 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
+    private readonly dosimetriaExportService: DosimetriaExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -160,6 +162,23 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/dosimetria-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarDosimetriaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.dosimetriaExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
   }
 
   @Post('dosimetria/extraer-pdf')
@@ -660,6 +679,19 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasPendientesRevision(@Request() req: any) {
     return this.monitoreoService.listarFichasPendientesRevision(
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
+  }
+
+  /** "Cadenas revisadas" del monitorista: sus fichas aprobadas y las devueltas a
+   *  corregir. No exige `fichas_revisar`: lo consulta quien creó la ficha. */
+  @Get('fichas/revisadas-mias')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarFichasRevisadasMias(@Request() req: any) {
+    return this.monitoreoService.listarFichasRevisadasDeUsuario(
+      req.user?.sub ?? '',
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );

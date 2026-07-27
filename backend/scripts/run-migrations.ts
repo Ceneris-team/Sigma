@@ -65,6 +65,7 @@ const MIGRATION_FILES = [
   '0052_catalogo_opciones.sql', // tabla catalogo_opciones + semilla de los <select> de Dosimetría CV
   '0053_codigo_cadena_cerro_verde.sql', // fichas_monitoreo.codigo_cadena a varchar(300) para el formato largo de CV
   '0054_cadenas_custodia_codigo_largo.sql', // cadenas_custodia.codigo a varchar(300), mismo motivo que 0053
+  '0055_historial_ficha_editada.sql', // historial_ficha admite accion 'editada' (correcciones del revisor)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

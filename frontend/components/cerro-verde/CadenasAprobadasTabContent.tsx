@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
+import { descargarCadenaDosimetriaExcel } from '@/modules/monitoreo/export.api';
 import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -14,9 +16,16 @@ interface FichaAprobada {
   dniEvaluado: string | null;
   nombreEvaluado: string | null;
   codigoCadena: string | null;
+  proyectoId: string;
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+}
+
+/** Ruta de la pantalla del agente en modo revisión (solo los agentes que ya la tienen). */
+function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaId: string }): string | null {
+  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
+  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function CadenasAprobadasTabContent() {
@@ -25,6 +34,19 @@ export function CadenasAprobadasTabContent() {
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
+  const [exportando, setExportando] = useState<string | null>(null);
+
+  const exportarExcel = async (f: FichaAprobada) => {
+    setExportando(f.fichaId);
+    setError(null);
+    try {
+      await descargarCadenaDosimetriaExcel(f.fichaId);
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo exportar la cadena a Excel.'));
+    } finally {
+      setExportando(null);
+    }
+  };
 
   const cargar = () => {
     setCargando(true);
@@ -69,26 +91,6 @@ export function CadenasAprobadasTabContent() {
               Cadenas que aprobaste y confirmaste como correctas.
             </p>
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            disabled
-            title="Próximamente"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3.5 h-10 text-[13px] font-medium text-[var(--lg-on-surface-variant)] opacity-50 cursor-not-allowed"
-          >
-            <IconFileSpreadsheet size={16} />
-            Excel
-          </button>
-          <button
-            type="button"
-            disabled
-            title="Próximamente"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3.5 h-10 text-[13px] font-medium text-[var(--lg-on-surface-variant)] opacity-50 cursor-not-allowed"
-          >
-            <IconFileTypePdf size={16} />
-            PDF
-          </button>
         </div>
       </div>
 
@@ -142,15 +144,44 @@ export function CadenasAprobadasTabContent() {
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)] font-mono text-[12px]">
                         {f.codigoCadena || '—'}
                       </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setFichaAbierta(f.fichaId)}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
-                        >
-                          Visualizar
-                        </button>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {rutaFichaCompleta(f) && (
+                            <Link
+                              href={rutaFichaCompleta(f) as string}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                            >
+                              Ver ficha
+                            </Link>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFichaAbierta(f.fichaId)}
+                            className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                            style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
+                          >
+                            Visualizar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void exportarExcel(f)}
+                            disabled={exportando === f.fichaId}
+                            title="Exportar en formato CEN.DS-01.1"
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
+                          >
+                            <IconFileSpreadsheet size={14} />
+                            {exportando === f.fichaId ? '...' : 'Excel'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled
+                            title="Próximamente"
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] opacity-40 cursor-not-allowed"
+                          >
+                            <IconFileTypePdf size={14} />
+                            PDF
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

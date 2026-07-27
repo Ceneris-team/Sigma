@@ -14,6 +14,14 @@ export interface ExtraccionPdfDosimetria {
   precalibracionDb: string | null;
   postcalibracionDb: string | null;
   lmpCandidatos: { doce: string | null; ocho: string | null };
+  /** Resultados de evaluación. Los "candidatos" tienen dos valores posibles en el
+   *  PDF y los resuelve el monitorista desde la UI (no se adivina). */
+  lMaxCandidatos: { lento: string | null; rapido: string | null };
+  lPico: string | null;
+  lpAeqT: string | null;
+  dosisCandidatos: { doce: string | null; ocho: string | null };
+  twaCandidatos: { doce: string | null; ocho: string | null };
+  twa12: string | null;
   graficoBase64: string | null;
 }
 
@@ -56,14 +64,12 @@ export class DosimetriaPdfService {
     );
     const horaFin = horaFinMatch ? `${horaFinMatch[1]}:${horaFinMatch[2]}` : null;
 
-    const precalibracionDb = this.primeraCaptura(
-      texto,
-      /Precalibraci[oó]n[\s\S]{0,80}?Nivel calibrador\s*([\d.]+)\s*dB/,
-    );
-    const postcalibracionDb = this.primeraCaptura(
-      texto,
-      /Post-?Calibraci[oó]n[\s\S]{0,80}?Nivel calibrador\s*([\d.]+)\s*dB/,
-    );
+    // Pre/post calibración NO salen del PDF: "Nivel calibrador" es el valor nominal
+    // del calibrador (114.00 en todos los reportes), mientras que la ficha registra
+    // la lectura real de la pantalla del calibrador (p. ej. 113.55 / 114.02), que el
+    // monitorista toma de las fotos de pre y post calibración.
+    const precalibracionDb = null;
+    const postcalibracionDb = null;
 
     const nivelCriterioMatch = this.ultimoMatch(
       texto,
@@ -73,6 +79,34 @@ export class DosimetriaPdfService {
       doce: nivelCriterioMatch?.[1] ?? null,
       ocho: nivelCriterioMatch?.[2] ?? null,
     };
+
+    // Resultados de evaluación. Todos por "última aparición": en un PDF con
+    // "Resultados Modificados" (data cortada) esa última aparición es justamente
+    // la del bloque recalculado, que es el que se debe usar.
+    const lMaxCandidatos = {
+      lento: this.ultimaCaptura(texto, /^LASmax\s*([\d.]+)\s*dB/m),
+      rapido: this.ultimaCaptura(texto, /^LAFmax\s*([\d.]+)\s*dB/m),
+    };
+    const lPico = this.ultimaCaptura(texto, /^LCpk\s*([\d.]+)\s*dB/m);
+    const lpAeqT = this.ultimaCaptura(texto, /^LAeq\s*([\d.]+)\s*dB/m);
+
+    const dosisMatch = this.ultimoMatch(texto, /Dosis\s*([\d.]+)\s*%\s*([\d.]+)\s*%/);
+    const dosisCandidatos = {
+      doce: dosisMatch?.[1] ?? null,
+      ocho: dosisMatch?.[2] ?? null,
+    };
+
+    const twaMatch = this.ultimoMatch(texto, /TWA\(8\)\s*([\d.]+)\s*dB\s*([\d.]+)\s*dB/);
+    const twaCandidatos = {
+      doce: twaMatch?.[1] ?? null,
+      ocho: twaMatch?.[2] ?? null,
+    };
+    // TWA(12) = fila "TWA proyectado (8)" en la columna SMCV 12h (verificado contra
+    // los Excel emitidos: 84.6 / 75.7 / 91.7, que coinciden con esa fila y no con TWA(8)).
+    const twa12 = this.ultimaCaptura(
+      texto,
+      /TWA proyectado \(8\)\s*([\d.]+)\s*dB/,
+    );
 
     let graficoBase64: string | null = null;
     try {
@@ -90,12 +124,14 @@ export class DosimetriaPdfService {
       precalibracionDb,
       postcalibracionDb,
       lmpCandidatos,
+      lMaxCandidatos,
+      lPico,
+      lpAeqT,
+      dosisCandidatos,
+      twaCandidatos,
+      twa12,
       graficoBase64,
     };
-  }
-
-  private primeraCaptura(texto: string, regex: RegExp): string | null {
-    return texto.match(regex)?.[1]?.trim() ?? null;
   }
 
   private ultimoMatch(texto: string, regex: RegExp): RegExpMatchArray | null {

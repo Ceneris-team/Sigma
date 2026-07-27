@@ -9,6 +9,7 @@ import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabCont
 import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
 import { RevisionTabContent } from '@/components/cerro-verde/RevisionTabContent';
 import { CadenasAprobadasTabContent } from '@/components/cerro-verde/CadenasAprobadasTabContent';
+import { CadenasRevisadasTabContent } from '@/components/cerro-verde/CadenasRevisadasTabContent';
 import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -377,6 +378,8 @@ function NuevaFichaCerroVerdeContent() {
         <RevisionTabContent />
       ) : tab === 'aprobadas' ? (
         <CadenasAprobadasTabContent />
+      ) : tab === 'revisadas' ? (
+        <CadenasRevisadasTabContent />
       ) : tab === 'informes' ? (
         <InformesTabContent />
       ) : (

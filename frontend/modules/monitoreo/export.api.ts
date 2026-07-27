@@ -1,0 +1,36 @@
+import { getApiUrl } from '@/lib/api-url';
+
+/** Descarga un archivo del backend conservando la cookie de sesión. */
+async function descargar(path: string, nombrePorDefecto: string): Promise<void> {
+  const res = await fetch(`${getApiUrl()}${path}`, { credentials: 'include' });
+  if (!res.ok) {
+    let mensaje = `Error del servidor (${res.status})`;
+    try {
+      const j = await res.json();
+      if (j?.message) mensaje = Array.isArray(j.message) ? j.message.join('. ') : String(j.message);
+    } catch {
+      /* respuesta no-JSON: se queda el mensaje genérico */
+    }
+    throw new Error(mensaje);
+  }
+
+  // El backend manda el nombre real en Content-Disposition.
+  const disp = res.headers.get('Content-Disposition') ?? '';
+  const match = disp.match(/filename="?([^"]+)"?/);
+  const nombre = match?.[1] || nombrePorDefecto;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-excel`, `cadena-${fichaId}.xlsx`);
+}

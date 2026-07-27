@@ -7,7 +7,7 @@ import {
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichaArchivosEquipo, fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import {
   agentesMonitoreo,
@@ -393,6 +393,12 @@ export class MonitoreoDosimetriaService {
       fechaCampo: dto.fechaCampo,
     });
 
+    const esEdicionRevision = dto.accion === 'editar_revision';
+    if (esEdicionRevision && !dto.fichaId) {
+      throw new BadRequestException(
+        'Para editar en revisión se requiere el id de la ficha.',
+      );
+    }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
 
@@ -455,6 +461,9 @@ export class MonitoreoDosimetriaService {
 
     const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
     const valores = {
+      // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
+      // (completa/observado/aprobada) y solo cambian los datos corregidos.
+      ...(esEdicionRevision ? {} : { estado }),
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
@@ -480,27 +489,37 @@ export class MonitoreoDosimetriaService {
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
-      estado,
       updatedAt: new Date().toISOString(),
     };
 
     let fichaId = dto.fichaId;
     let cadenaCustodiaIdExistente: string | null = null;
+    let estadoFinal: string = estado;
     if (fichaId) {
       const [existente] = await this.db
         .select({
           id: fichasMonitoreo.id,
           cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+          estado: fichasMonitoreo.estado,
         })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
+      if (esEdicionRevision) estadoFinal = existente.estado;
       await this.db
         .update(fichasMonitoreo)
         .set(valores)
         .where(eq(fichasMonitoreo.id, fichaId));
+      if (esEdicionRevision) {
+        await this.db.insert(historialFicha).values({
+          fichaId,
+          accion: 'editada',
+          usuarioId: usuarioId ?? null,
+          comentario: dto.comentarioEdicion?.trim() || null,
+        });
+      }
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -550,9 +569,9 @@ export class MonitoreoDosimetriaService {
     return {
       fichaId,
       codigoCadena,
-      estado,
+      estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : 'borrador',
+      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
     };
   }
 

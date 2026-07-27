@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
@@ -14,9 +15,16 @@ interface FichaPendienteRevision {
   fechaCampo: string;
   dniEvaluado: string | null;
   nombreEvaluado: string | null;
+  proyectoId: string;
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+}
+
+/** Ruta de la pantalla del agente en modo revisión (solo los agentes que ya la tienen). */
+function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaId: string }): string | null {
+  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
+  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function RevisionTabContent() {
@@ -124,7 +132,15 @@ export function RevisionTabContent() {
                           {getEstadoFichaBadge(f.estado).label}
                         </span>
                       </td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 text-right whitespace-nowrap">
+                        {rutaFichaCompleta(f) && (
+                          <Link
+                            href={rutaFichaCompleta(f) as string}
+                            className="mr-2 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                          >
+                            Ver ficha completa
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => setFichaAbierta(f.fichaId)}

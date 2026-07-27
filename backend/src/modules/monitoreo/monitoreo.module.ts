@@ -23,6 +23,7 @@ import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { DosimetriaExportService } from './dosimetria-export.service';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { DosimetriaPdfService } from './dosimetria-pdf.service';
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
     DosimetriaPdfService,
+    DosimetriaExportService,
   ],
   exports: [
     MonitoreoService,
