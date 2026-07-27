@@ -11,6 +11,8 @@ const PIE_PAGINA2_H = 42;
 const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
 /** Límite vertical de contenido en página 1. */
 const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
+/** Altura del bloque de firmas en la ficha de dosimetría (página 2), usada para anclarlo al fondo. */
+const FIRMAS2_H = 95;
 /** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
 const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
 /** Altura bloque de firmas en hoja 3 FD. */
@@ -26,7 +28,7 @@ const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
 const UV_SECTION_GAP = 6;
-const TAREAS_FILAS = 6;
+const TAREAS_FILAS = 12;
 const TAREA_ROW_H = 18;
 
 const COLORS = {
@@ -1387,19 +1389,60 @@ export class CadenasCustodiaPdfService {
 
     y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow1(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow2(doc, y, 'HORAS DE EXPOSICIÓN', d.horasExposicion ?? '—', 'TIEMPO DE EVALUACIÓN', d.tiempoEvaluacion ?? '—');
-    y = this._drawRow2(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
-    y = this._drawRow1(doc, y, 'L.M.P.', d.lmp ? `${d.lmp} dB(A)` : '—');
-    y = this._drawRow1(doc, y, 'TASA DE CAMBIO / PONDERACIÓN / RESPUESTA', d.tasaPonderacionRespuesta);
+    y += 14;
+    y = this._drawRow2StackedRight(
+      doc,
+      y,
+      'PUESTO DE TRABAJO',
+      d.puestoTrabajo ?? '—',
+      'APELLIDOS Y NOMBRES DEL COLABORADOR',
+      d.nombreColaborador ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
+    );
+    y = this._drawRow2StackedRight(
+      doc,
+      y,
+      'ÁREA A LA QUE PERTENECE',
+      d.area ?? '—',
+      'ZONA DONDE LABORA',
+      d.zonaLabora ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
+    );
+    y += 12;
+    y = this._drawRow2MergedLeftStackedRight(
+      doc,
+      y,
+      'HORAS DE EXPOSICIÓN',
+      d.horasExposicion ?? '—',
+      'TIEMPO DE EVALUACIÓN',
+      d.tiempoEvaluacion ?? '—',
+      'HORA DE INICIO',
+      d.horaInicio,
+      'HORA DE FINALIZACIÓN',
+      d.horaFin,
+    );
+    y = this._drawRow2Custom(
+      doc,
+      y,
+      'L.M.P.',
+      d.lmp ? `${d.lmp} dB(A)` : '—',
+      Math.round(USABLE_W * 0.28),
+      'TASA DE CAMBIO / PONDERACIÓN / RESPUESTA',
+      d.tasaPonderacionRespuesta,
+      USABLE_W - Math.round(USABLE_W * 0.28),
+    );
     y = this._drawEquipoRow(doc, y, 'DOSÍMETRO (MARCA / MODELO)', d.dosimetroMarcaModelo, d.dosimetroSerie);
     y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
 
     y = this._drawTareasTable(doc, y, d.tareas);
-    if (y + 46 <= PAGE1_CONTENT_BOTTOM) {
+    y += 12;
+    const proteccionH = this._medirProteccionAuditiva(doc, d.proteccionAuditiva);
+    if (y + 46 + proteccionH <= PAGE1_CONTENT_BOTTOM) {
+      y = this._drawResultadosEvaluacion(doc, y, d);
+      this._drawProteccionAuditiva(doc, y, d.proteccionAuditiva);
+    } else if (y + 46 <= PAGE1_CONTENT_BOTTOM) {
       this._drawResultadosEvaluacion(doc, y, d);
     }
   }
@@ -1410,8 +1453,6 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO");
     y += 4;
-    y = this._drawProteccionAuditiva(doc, y, d.proteccionAuditiva);
-    y += 6;
     y = this._drawRow2(
       doc,
       y,
@@ -1422,11 +1463,19 @@ export class CadenasCustodiaPdfService {
       40,
       52,
     );
-    y = this._drawRow1(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 36, 48);
+    const tieneGrafica =
+      !!d.graficaCsvUrl && existsSync(this._resolveUploadPath(d.graficaCsvUrl));
+    const tieneFotos = !!d.fotos && d.fotos.length > 0;
 
-    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
-    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
-    y = this._drawFirmasDos(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    y = this._drawRow1Centrado(doc, y, 'INFORMACIÓN ADICIONAL', d.informacionAdicional, 80);
+
+    if (tieneGrafica || tieneFotos) {
+      y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
+      y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
+    }
+
+    const firmasY = PAGE2_CONTENT_BOTTOM - FIRMAS2_H - 8;
+    this._drawFirmasDos(doc, Math.max(y, firmasY), d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
   }
 
@@ -4671,6 +4720,57 @@ export class CadenasCustodiaPdfService {
     return y + h;
   }
 
+  /**
+   * Fila de un solo campo con alto fijo (`h`) y valor centrado verticalmente:
+   * se usa cuando el contenedor se estira para llenar un espacio disponible
+   * (p. ej. "INFORMACIÓN ADICIONAL" en la ficha de dosimetría) y el texto no
+   * debe quedar pegado arriba dejando un vacío debajo.
+   */
+  private _drawRow1Centrado(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    value: string,
+    h: number,
+  ): number {
+    const labelH = 14;
+    doc.rect(PAGE.margin, y, USABLE_W, h).stroke(COLORS.border);
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(label, PAGE.margin + 3, y + 3, { width: USABLE_W - 6, height: labelH - 4, align: 'center', ellipsis: true });
+
+    const text = value || '—';
+    doc.font('Helvetica').fontSize(7.5);
+    doc.text(text, PAGE.margin + 3, y + labelH + 3, { width: USABLE_W - 6 });
+
+    return y + h;
+  }
+
+  /** Fila con 2 campos en un mismo contenedor, con anchos de columna personalizados (no 50/50). */
+  private _drawRow2Custom(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    w1: number,
+    l2: string,
+    v2: string,
+    w2: number,
+    minH = 28,
+  ): number {
+    const h = Math.max(
+      this._cellHeight(doc, v1, w1 - 8) + 16,
+      this._cellHeight(doc, v2, w2 - 8) + 16,
+      minH,
+    );
+    doc.rect(PAGE.margin, y, w1, h).stroke(COLORS.border);
+    doc.rect(PAGE.margin + w1, y, w2, h).stroke(COLORS.border);
+    this._labelValue(doc, PAGE.margin, y, w1, l1, v1, h);
+    this._labelValue(doc, PAGE.margin + w1, y, w2, l2, v2, h);
+    return y + h;
+  }
+
   private _drawRow2(
     doc: PDFKit.PDFDocument,
     y: number,
@@ -4693,6 +4793,141 @@ export class CadenasCustodiaPdfService {
     this._labelValue(doc, PAGE.margin, y, colW, l1, v1, h);
     this._labelValue(doc, PAGE.margin + colW, y, colW, l2, v2, h);
     return y + h;
+  }
+
+  /**
+   * Fila de campo tipo "formulario en papel": etiqueta en un contenedor fijo a la
+   * IZQUIERDA (fondo gris) y valor en un contenedor a la DERECHA, ambos con su propio
+   * borde, dentro de una misma línea. Devuelve el alto usado (según el contenido).
+   */
+  private _drawFieldRowLR(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    labelW: number,
+    label: string,
+    value: string,
+    minH = 18,
+  ): number {
+    doc.fontSize(6.5);
+    const labelH = doc.heightOfString(label, { width: labelW - 8 });
+    const valueH = this._cellHeight(doc, value, w - labelW - 8);
+    const h = Math.max(labelH + 8, valueH + 8, minH);
+
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(label, x + 4, y + 4, { width: labelW - 8 });
+
+    doc.strokeColor(COLORS.border).rect(x + labelW, y, w - labelW, h).stroke();
+    doc.font('Helvetica').fontSize(7.5);
+    doc.text(value || '—', x + labelW + 4, y + 4, { width: w - labelW - 8 });
+
+    return h;
+  }
+
+  /**
+   * Fila compuesta: columna izquierda con 2 campos apilados en formato "etiqueta
+   * izquierda / valor derecha" (cada uno con su propio contenedor), columna derecha
+   * con 1 solo campo cuya celda abarca el alto total de ambos campos de la izquierda
+   * (celda combinada verticalmente, etiqueta arriba / valor abajo).
+   */
+  private _drawRow2StackedRight(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    lTop: string,
+    vTop: string,
+    lBottom: string,
+    vBottom: string,
+    lRight: string,
+    vRight: string,
+    minH = 18,
+  ): number {
+    const leftColW = Math.round(USABLE_W * 0.66);
+    const rightColW = USABLE_W - leftColW;
+    const labelW = 150;
+
+    const hTop = this._drawFieldRowLR(doc, PAGE.margin, y, leftColW, labelW, lTop, vTop, minH);
+    const hBottom = this._drawFieldRowLR(doc, PAGE.margin, y + hTop, leftColW, labelW, lBottom, vBottom, minH);
+    const totalH = hTop + hBottom;
+
+    this._drawMergedRightCell(doc, PAGE.margin + leftColW, y, rightColW, totalH, lRight, vRight);
+
+    return y + totalH;
+  }
+
+  /**
+   * Celda de la columna derecha (p. ej. REGISTRO / D.N.I., HORARIO DE TRABAJO): etiqueta
+   * a la IZQUIERDA (fondo gris, ancho fijo) y valor a la DERECHA, ambos centrados
+   * verticalmente dentro del alto total de la celda combinada (formato horizontal).
+   */
+  private _drawMergedRightCell(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+  ): void {
+    const labelW = Math.min(58, w * 0.42);
+    const labelFontSize = 6.5;
+
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    doc.moveTo(x + labelW, y).lineTo(x + labelW, y + h).stroke(COLORS.border);
+
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(labelFontSize);
+    const labelH = doc.heightOfString(label, { width: labelW - 6, align: 'center' });
+    doc.text(label, x + 3, y + (h - labelH) / 2, { width: labelW - 6, align: 'center' });
+
+    const valorPlano = (value || '—').replace(/\s+[/\-–—]\s+/g, ' – ');
+    const valueFontSize = 10;
+    doc.font('Helvetica').fontSize(valueFontSize);
+    const valueH = doc.heightOfString(valorPlano, { width: w - labelW - 8, align: 'center' });
+    doc.text(valorPlano, x + labelW + 4, y + (h - valueH) / 2, {
+      width: w - labelW - 8,
+      align: 'center',
+    });
+  }
+
+  /**
+   * Fila compuesta (contenedor único): columna izquierda con 2 celdas independientes
+   * (etiqueta arriba / valor abajo, cada una abarcando todo el alto del contenedor —
+   * p. ej. HORAS DE EXPOSICIÓN, TIEMPO DE EVALUACIÓN); columna derecha con 2 campos
+   * apilados en formato "etiqueta izquierda / valor derecha" (p. ej. HORA DE INICIO,
+   * HORA DE FINALIZACIÓN), cuyo alto total define el alto de todo el contenedor.
+   */
+  private _drawRow2MergedLeftStackedRight(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3Top: string,
+    v3Top: string,
+    l3Bottom: string,
+    v3Bottom: string,
+    minH = 18,
+  ): number {
+    const rightColW = Math.round(USABLE_W * 0.3);
+    const leftColW = USABLE_W - rightColW;
+    const leftCellW = leftColW / 2;
+    const labelW = 95;
+    const xRight = PAGE.margin + leftColW;
+
+    const hTop = this._drawFieldRowLR(doc, xRight, y, rightColW, labelW, l3Top, v3Top, minH);
+    const hBottom = this._drawFieldRowLR(doc, xRight, y + hTop, rightColW, labelW, l3Bottom, v3Bottom, minH);
+    const totalH = hTop + hBottom;
+
+    doc.rect(PAGE.margin, y, leftCellW, totalH).stroke(COLORS.border);
+    this._labelValue(doc, PAGE.margin, y, leftCellW, l1, v1, totalH);
+    doc.rect(PAGE.margin + leftCellW, y, leftCellW, totalH).stroke(COLORS.border);
+    this._labelValue(doc, PAGE.margin + leftCellW, y, leftCellW, l2, v2, totalH);
+
+    return y + totalH;
   }
 
   private _labelValue(
@@ -4785,7 +5020,7 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawTareasTable(doc: PDFKit.PDFDocument, y: number, tareas: TareaMonitoreoPdf[]): number {
-    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'UBICACIÓN', 'FUENTE'];
+    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO\nMONITOREADO', 'UBICACIÓN', 'FUENTES DE\nRUIDO'];
     const widths = [22, 58, USABLE_W - 22 - 58 - 95 - 95, 95, 95];
     const headerH = 22;
 
@@ -4795,7 +5030,7 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     headers.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      doc.text(h, x + 2, y + 2, { width: widths[i] - 4, align: 'center' });
       x += widths[i];
     });
     y += headerH;
@@ -4806,23 +5041,26 @@ export class CadenasCustodiaPdfService {
       TAREAS_FILAS,
     );
 
-    const maxChars = [4, 8, 48, 22, 22];
+    doc.font('Helvetica').fontSize(7);
     for (const row of rows) {
-      if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
       const cells = [
         String(row.numero),
-        this._truncate(row.hora || '', maxChars[1]),
-        this._truncate(row.descripcion || '', maxChars[2]),
-        this._truncate(row.ubicacion || '', maxChars[3]),
-        this._truncate(row.fuente || '', maxChars[4]),
+        row.hora || '',
+        row.descripcion || '',
+        row.ubicacion || '',
+        row.fuente || '',
       ];
-      const rowH = TAREA_ROW_H;
+      const contentH = Math.max(
+        ...cells.map((c, i) => doc.heightOfString(c || ' ', { width: widths[i] - 6 })),
+      );
+      const rowH = Math.max(contentH + 6, TAREA_ROW_H);
+      if (y + rowH > PAGE1_CONTENT_BOTTOM) break;
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(c || '', x + 2, y + 4, { width: widths[i] - 4, align: i === 0 ? 'center' : 'left', lineBreak: false });
+        doc.text(c || '', x + 3, y + 3, { width: widths[i] - 6, align: i === 0 ? 'center' : 'left' });
         x += widths[i];
       });
       y += rowH;
@@ -4862,6 +5100,73 @@ export class CadenasCustodiaPdfService {
       doc.text(val || '—', x + 2, y + 14, { width: colW - 4, align: 'center' });
     });
     return y + rowH;
+  }
+
+  /** Calcula el alto total que ocupará _drawProteccionAuditiva, sin dibujar nada. */
+  private _medirProteccionAuditiva(doc: PDFKit.PDFDocument, p: ProteccionAuditivaPdf): number {
+    const widths = [
+      USABLE_W * 0.27,
+      USABLE_W * 0.21,
+      USABLE_W * 0.12,
+      USABLE_W * 0.14,
+      USABLE_W * 0.1,
+      USABLE_W * 0.16,
+    ];
+    const headerH = 20;
+
+    if (p.cuenta === false) {
+      return headerH + 18;
+    }
+
+    const orejerasFila = [
+      p.orejeras.descripcionUso || '—',
+      'OREJERAS',
+      p.orejeras.marca || '—',
+      p.orejeras.modelo || '—',
+      p.orejeras.nrr || '—',
+    ];
+    const taponesFila = [
+      p.tapones.descripcionUso || '—',
+      'TAPONES',
+      p.tapones.marca || '—',
+      p.tapones.modelo || '—',
+      p.tapones.nrr || '—',
+    ];
+
+    let filas: string[][];
+    if (p.items && p.items.length > 0) {
+      filas = p.items.map((it) => [
+        it.descripcionUso || '—',
+        it.protector || '—',
+        it.marca || '—',
+        it.modelo || '—',
+        it.nrr || '—',
+      ]);
+    } else if (p.tipos === undefined) {
+      filas = [orejerasFila, taponesFila];
+    } else {
+      filas = [];
+      if (p.tipos.includes('orejera') || p.tipos.includes('doble_proteccion')) filas.push(orejerasFila);
+      if (p.tipos.includes('tapon') || p.tipos.includes('doble_proteccion')) filas.push(taponesFila);
+      if (p.tipos.includes('otros') && (p.otrosDetalle ?? '').trim()) {
+        filas.push([p.otrosDetalle as string, 'OTROS', '—', '—', '—']);
+      }
+    }
+
+    if (filas.length === 0 && p.items) {
+      return headerH + 18;
+    }
+
+    doc.font('Helvetica').fontSize(7);
+    const rowsH = filas.reduce((sum, textos) => {
+      const textH = textos.reduce(
+        (max, v, i) => Math.max(max, doc.heightOfString(v, { width: widths[i] - 4, align: 'center' })),
+        0,
+      );
+      return sum + Math.max(18, textH + 10);
+    }, 0);
+
+    return headerH + rowsH;
   }
 
   private _drawProteccionAuditiva(doc: PDFKit.PDFDocument, y: number, p: ProteccionAuditivaPdf): number {
