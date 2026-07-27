@@ -7,6 +7,7 @@ import {
   IconChevronDown,
   IconRefresh,
   IconChevronRight,
+  IconBuildingFactory2,
 } from '@tabler/icons-react';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { informesService } from '@/modules/informes/informes.service';
@@ -156,30 +157,43 @@ export default function InformesPage() {
         )}
 
         {/* Selector de proyecto */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <select
-              value={proyectoId}
-              onChange={(e) => setProyectoId(e.target.value)}
-              disabled={loadingProyectos}
-              className="appearance-none pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[13px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30 min-w-[280px]"
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="group relative flex items-center gap-3 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] pl-3 pr-3 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#185FA5]/40 dark:hover:border-[#5a9fd4]/40 hover:shadow-[0_6px_18px_rgba(24,95,165,0.10)] focus-within:border-[#185FA5]/60 focus-within:ring-2 focus-within:ring-[#185FA5]/20 transition-all min-w-[320px]">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white shadow-sm"
+              style={{ background: 'linear-gradient(145deg, #185FA5, #134a82)' }}
             >
-              {proyectos.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
-            <IconChevronDown
-              size={14}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
+              <IconBuildingFactory2 size={18} stroke={1.9} />
+            </span>
+            <div className="flex flex-col leading-tight min-w-0 flex-1">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#5a7a95]">
+                Proyecto
+              </span>
+              <div className="relative">
+                <select
+                  value={proyectoId}
+                  onChange={(e) => setProyectoId(e.target.value)}
+                  disabled={loadingProyectos}
+                  className="appearance-none w-full bg-transparent pr-6 py-0.5 text-[13px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] focus:outline-none cursor-pointer disabled:cursor-not-allowed truncate"
+                >
+                  {proyectos.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#8ab4cc]">
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+                <IconChevronDown
+                  size={14}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-[#185FA5] dark:text-[#5a9fd4] pointer-events-none transition-transform group-hover:translate-y-[-30%]"
+                />
+              </div>
+            </div>
           </div>
 
           <button
             onClick={() => cargarAgentes(proyectoId)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-[12px] font-medium text-gray-600 dark:text-[#7a9ab5] hover:border-[#185FA5]/40 hover:text-[#185FA5] hover:bg-[#185FA5]/[0.04] dark:hover:bg-[#1a3a5c] transition-all disabled:opacity-50 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
           >
             <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
             Actualizar

@@ -16,11 +16,18 @@ import {
   IconBan,
   IconStack2,
   IconFileAnalytics,
+  IconReportAnalytics,
 } from '@tabler/icons-react';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AgenteConFichas, ConteoEstadosFicha } from '@/modules/informes/informes.types';
 import { getAgentVisual } from '@/components/campo/agentIcons';
+import { ORDEN_VISUAL_AGENTES } from '@/components/campo/AgentPicker';
 import { FichasCampoListado } from './FichasCampoListado';
+
+function rangoVisualAgente(nombre: string): number {
+  const i = ORDEN_VISUAL_AGENTES.indexOf(nombre);
+  return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Utilidades
@@ -164,10 +171,12 @@ interface RippleData {
 function AgenteCard({
   item,
   index,
+  numero,
   onSelect,
 }: {
   item: AgenteConFichas;
   index: number;
+  numero: number;
   onSelect: () => void;
 }) {
   const [ripples, setRipples] = useState<RippleData[]>([]);
@@ -194,7 +203,7 @@ function AgenteCard({
       onClick={onSelect}
       onMouseDown={lanzarRipple}
       style={{ ['--i' as string]: index }}
-      className="group animate-agent-card-in relative flex flex-col items-center justify-start gap-2.5 overflow-hidden rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-4 min-h-[132px] text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#185FA5]/40 dark:hover:border-[#5a9fd4]/40 hover:shadow-[0_14px_34px_rgba(24,95,165,0.14)]"
+      className="group animate-agent-card-in relative flex flex-col items-center justify-start gap-2 overflow-hidden rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] pt-7 pb-3.5 px-3 min-h-[148px] text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#185FA5]/40 dark:hover:border-[#5a9fd4]/40 hover:shadow-[0_14px_34px_rgba(24,95,165,0.14)]"
     >
       {ripples.map((r) => (
         <span
@@ -204,28 +213,47 @@ function AgenteCard({
         />
       ))}
 
-      {/* Badges de observadas / anuladas en la esquina */}
-      <div className="absolute right-2 top-2 flex gap-1">
-        {observada > 0 && (
-          <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white shadow-sm" title={`${observada} observada(s)`}>
-            {observada}
-          </span>
-        )}
-        {anulada > 0 && (
-          <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white shadow-sm" title={`${anulada} anulada(s)`}>
-            {anulada}
-          </span>
-        )}
-      </div>
+      {/* Ribbon superior: distingue estas tarjetas (informe) de las de fichas de campo */}
+      <span
+        className="absolute inset-x-0 top-0 flex items-center justify-between px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wide"
+        style={{
+          background: `linear-gradient(90deg, ${color}22, ${color}0f)`,
+          color,
+        }}
+      >
+        <span className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-white/80 dark:bg-black/40 px-1 text-[10px] font-bold tabular-nums shadow-sm">
+          {numero}
+        </span>
+        <span className="flex items-center gap-1 opacity-90">
+          <IconReportAnalytics size={11} stroke={2.2} />
+          Informe
+        </span>
+      </span>
+
+      {/* Badges de observadas / anuladas justo debajo del ribbon */}
+      {(observada > 0 || anulada > 0) && (
+        <div className="absolute right-1.5 top-[22px] flex gap-1">
+          {observada > 0 && (
+            <span className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9.5px] font-bold text-white shadow-sm" title={`${observada} observada(s)`}>
+              {observada}
+            </span>
+          )}
+          {anulada > 0 && (
+            <span className="flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white shadow-sm" title={`${anulada} anulada(s)`}>
+              {anulada}
+            </span>
+          )}
+        </div>
+      )}
 
       <span
-        className="flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-110"
+        className="flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-110"
         style={{
           background: `linear-gradient(145deg, ${color}, ${color}cc)`,
           boxShadow: `0 6px 16px ${color}40`,
         }}
       >
-        <span className="h-6 w-6 [&>svg]:h-6 [&>svg]:w-6">
+        <span className="h-[22px] w-[22px] [&>svg]:h-[22px] [&>svg]:w-[22px]">
           <Icon />
         </span>
       </span>
@@ -235,7 +263,7 @@ function AgenteCard({
       </span>
 
       <span
-        className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
           enviadas > 0
             ? 'bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#5a9fd4]/15 dark:text-[#5a9fd4]'
             : 'bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-[#3d5a72]'
@@ -276,6 +304,14 @@ export function AgentesFichasPanel({
   const agenteSel = useMemo(
     () => agentes.find((a) => a.agente.id === agenteSelId) ?? null,
     [agentes, agenteSelId],
+  );
+
+  const agentesOrdenados = useMemo(
+    () =>
+      [...agentes].sort(
+        (a, b) => rangoVisualAgente(a.agente.nombre) - rangoVisualAgente(b.agente.nombre),
+      ),
+    [agentes],
   );
 
   /* ── Acciones sobre el informe técnico ────────────────────────────── */
@@ -369,12 +405,13 @@ export function AgentesFichasPanel({
               <p className="text-[13px]">No hay agentes configurados</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {agentes.map((item, index) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {agentesOrdenados.map((item, index) => (
                 <AgenteCard
                   key={item.agente.id}
                   item={item}
                   index={index}
+                  numero={index + 1}
                   onSelect={() => {
                     setFichasPdfAbierto(false);
                     setAgenteSelId(item.agente.id);
