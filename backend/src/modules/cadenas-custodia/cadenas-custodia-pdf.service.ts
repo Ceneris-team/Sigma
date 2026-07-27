@@ -1883,33 +1883,27 @@ export class CadenasCustodiaPdfService {
 
   private _renderSonometriaPagina1(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawEquipoRow(doc, y, 'SONÓMETRO (MARCA / MODELO)', d.sonometroMarcaModelo, d.sonometroSerie);
-    y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
-    y = this._drawRow2(
-      doc,
-      y,
-      'TASA DE CAMBIO / PONDERACIÓN / RESPUESTA',
-      d.tasaPonderacionRespuesta,
-      'AMBIENTE (CERRO/ABIERTO)',
-      d.ambiente,
-    );
-    y = this._drawRow2(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
+    y += 12;
+    y = this._drawEquipoRowLR(doc, y, 'SONÓMETRO\n(MARCA / MODELO)', d.sonometroMarcaModelo, d.sonometroSerie);
+    y = this._drawEquipoRowLR(doc, y, 'CALIBRADOR\n(MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
+    y = this._drawRow2LR(doc, y, 'TASA DE CAMBIO /\nPONDERACIÓN / RESPUESTA', d.tasaPonderacionRespuesta, 'AMBIENTE (CERRO/ABIERTO)', d.ambiente);
+    y += 12;
+    y = this._drawHoraCodigoRow(doc, y, d);
+    y = this._drawBanner2(doc, y, '', 'RESULTADOS DE EVALUACIÓN');
     y = this._drawResultadosSonometria(doc, y, d);
+    y += 12;
+    y = this._drawBanner2(doc, y, '', 'DATOS DE EVALUACIÓN');
     y = this._drawEvaluacionSonometria(doc, y, d);
-    this._drawFuentesSonometria(doc, y, d.filasFuente);
-  }
-
-  private _renderSonometriaPagina2(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
-    let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
-    y += 4;
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 1', d.descripcionFuente1, 28, 40);
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 2', d.descripcionFuente2, 28, 40);
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 3', d.descripcionFuente3, 28, 40);
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN FUENTE 4', d.descripcionFuente4, 28, 40);
+    y += 12;
+    y = this._drawBanner2(doc, y, '', 'DATOS DE LA(S) FUENTE(S)');
+    y = this._drawFuentesSonometriaPag2(doc, y, d.filasFuente);
+    y = this._drawBanner2(doc, y, '', 'DESCRIPCIÓN DE LA(S) FUENTE(S) DE RUIDO');
+    y = this._drawDescripcionFuenteHorizontal(doc, y, 'FUENTE 1', d.descripcionFuente1);
+    y = this._drawDescripcionFuenteHorizontal(doc, y, 'FUENTE 2', d.descripcionFuente2);
+    y = this._drawDescripcionFuenteHorizontal(doc, y, 'FUENTE 3', d.descripcionFuente3);
+    y += 12;
     y = this._drawRow2(
       doc,
       y,
@@ -1920,18 +1914,68 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
+    if (d.incluirGraficaPdf && d.percentiles && d.percentiles.length >= 2) {
+      y = this._drawPerfilLnSonometria(doc, y, d.percentiles, PAGE1_CONTENT_BOTTOM);
+    }
+  }
+
+  private _renderSonometriaPagina2(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
+    let y = PAGE.margin;
+    y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
+    y += 4;
     y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
     if (d.incluirGraficaPdf) {
-      if (d.percentiles && d.percentiles.length >= 2) {
-        y = this._drawPerfilLnSonometria(doc, y, d.percentiles, PAGE2_CONTENT_BOTTOM);
-      }
       if (d.serieTemporal && d.serieTemporal.length >= 2) {
         y = this._drawEvolucionTemporalSonometria(doc, y, d.serieTemporal, PAGE2_CONTENT_BOTTOM);
       }
     }
-    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
-    y = this._drawFirmasSonometria(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM - 158);
+    const firmasY = PAGE2_CONTENT_BOTTOM - 148;
+    this._drawFirmasSonometria(doc, firmasY, d, PAGE2_CONTENT_BOTTOM);
     this._drawPiePagina2(doc, d);
+  }
+
+  private _drawHoraCodigoRow(doc: PDFKit.PDFDocument, y: number, d: SonometriaFichaPdfData): number {
+    const h = 22;
+    const col1W = Math.round(USABLE_W * 0.38);
+    const col2W = Math.round(USABLE_W * 0.38);
+    const col3W = USABLE_W - col1W - col2W;
+    const labelFontSize = 6.5;
+    const valueFontSize = 7.5;
+    const labelW1 = 80;
+    const labelW2 = 110;
+    const labelW3 = 30;
+
+    const x1 = PAGE.margin;
+    const x2 = x1 + col1W;
+    const x3 = x2 + col2W;
+
+    doc.fillColor(COLORS.headerBg).rect(x1, y, labelW1, h).fill();
+    doc.fillColor(COLORS.headerBg).rect(x2, y, labelW2, h).fill();
+    doc.fillColor(COLORS.headerBg).rect(x3, y, labelW3, h).fill();
+
+    doc.strokeColor(COLORS.border).rect(x1, y, col1W, h).stroke();
+    doc.strokeColor(COLORS.border).rect(x2, y, col2W, h).stroke();
+    doc.strokeColor(COLORS.border).rect(x3, y, col3W, h).stroke();
+
+    const textY = y + (h / 2) - 3;
+
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(labelFontSize);
+    doc.text('HORA DE INICIO', x1 + 4, textY, { width: labelW1 - 8, lineBreak: false });
+    doc.font('Helvetica').fontSize(valueFontSize);
+    doc.text(d.horaInicio || '—', x1 + labelW1 + 4, textY, { width: col1W - labelW1 - 8, lineBreak: false });
+
+    doc.font('Helvetica-Bold').fontSize(labelFontSize);
+    doc.text('HORA DE FINALIZACIÓN', x2 + 4, textY, { width: labelW2 - 8, lineBreak: false });
+    doc.font('Helvetica').fontSize(valueFontSize);
+    doc.text(d.horaFin || '—', x2 + labelW2 + 4, textY, { width: col2W - labelW2 - 8, lineBreak: false });
+
+    doc.font('Helvetica-Bold').fontSize(labelFontSize);
+    doc.text('COD.', x3 + 4, textY, { width: labelW3 - 8, lineBreak: false });
+    doc.font('Helvetica').fontSize(valueFontSize);
+    doc.text('SO -', x3 + labelW3 + 4, textY, { width: col3W - labelW3 - 8, lineBreak: false });
+
+    return y + h;
   }
 
   private _drawResultadosSonometria(doc: PDFKit.PDFDocument, y: number, d: SonometriaFichaPdfData): number {
@@ -1976,9 +2020,10 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawEvaluacionSonometria(doc: PDFKit.PDFDocument, y: number, d: SonometriaFichaPdfData): number {
-    y = this._drawRow1(doc, y, 'ÁREA EVALUADA', d.areaEvaluada, 28, 40);
-    const headers = ['PUESTOS QUE LABORAN DENTRO DEL ÁREA EVALUADA', 'PROTECCIÓN AUDITIVA (detallar)'];
-    const colW = USABLE_W / 2;
+    const headers = ['ÁREA EVALUADA', 'PUESTOS QUE LABORAN DENTRO DEL ÁREA EVALUADA', 'PROTECCIÓN AUDITIVA (detallar)'];
+    const areaW = Math.round(USABLE_W * 0.22);
+    const puestoW = Math.round(USABLE_W * 0.45);
+    const protW = USABLE_W - areaW - puestoW;
     const headerH = 18;
     const filas = 4;
     const rowH = 20;
@@ -1987,22 +2032,29 @@ export class CadenasCustodiaPdfService {
       { puesto: '', proteccionAuditiva: '' },
       filas,
     );
-    const totalH = headerH + rowH * rows.length;
+    const bodyH = rowH * rows.length;
+    const totalH = headerH + bodyH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    doc.text(headers[0], PAGE.margin + 3, y + 4, { width: colW - 6, align: 'center' });
-    doc.text(headers[1], PAGE.margin + colW + 3, y + 4, { width: colW - 6, align: 'center' });
-    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    doc.text(headers[0], PAGE.margin + 3, y + 4, { width: areaW - 6, align: 'center' });
+    doc.text(headers[1], PAGE.margin + areaW + 3, y + 4, { width: puestoW - 6, align: 'center' });
+    doc.text(headers[2], PAGE.margin + areaW + puestoW + 3, y + 4, { width: protW - 6, align: 'center' });
+    doc.moveTo(PAGE.margin + areaW, y).lineTo(PAGE.margin + areaW, y + totalH).stroke(COLORS.border);
+    doc.moveTo(PAGE.margin + areaW + puestoW, y).lineTo(PAGE.margin + areaW + puestoW, y + totalH).stroke(COLORS.border);
     y += headerH;
 
     doc.font('Helvetica').fontSize(6.5);
+    const areaText = d.areaEvaluada || '—';
+    const areaTextY = y + (bodyH / 2) - 4;
+    doc.text(areaText, PAGE.margin + 3, areaTextY, { width: areaW - 6 });
+
     for (const row of rows) {
-      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
-      doc.text(row.puesto || '—', PAGE.margin + 3, y + 5, { width: colW - 6 });
-      doc.text(row.proteccionAuditiva || '—', PAGE.margin + colW + 3, y + 5, { width: colW - 6 });
-      doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + rowH).stroke(COLORS.border);
+      doc.rect(PAGE.margin + areaW, y, puestoW + protW, rowH).stroke(COLORS.border);
+      doc.text(row.puesto || '—', PAGE.margin + areaW + 3, y + 5, { width: puestoW - 6 });
+      doc.text(row.proteccionAuditiva || '—', PAGE.margin + areaW + puestoW + 3, y + 5, { width: protW - 6 });
+      doc.moveTo(PAGE.margin + areaW + puestoW, y).lineTo(PAGE.margin + areaW + puestoW, y + rowH).stroke(COLORS.border);
       y += rowH;
     }
     return y + 4;
@@ -2062,6 +2114,65 @@ export class CadenasCustodiaPdfService {
       y += rowH;
     }
     return y;
+  }
+
+  private _drawFuentesSonometriaPag2(doc: PDFKit.PDFDocument, y: number, filas: FilaFuenteSonometriaPdf[]): number {
+    const headers = [
+      'FUENTE(S) DE RUIDO',
+      'MARCA',
+      'MODELO',
+      'N° SERIE',
+      'PUESTO EXPUESTO\nDIRECTAMENTE',
+      'JORNADA\nLABORAL',
+    ];
+    const widths = [110, 80, 70, 70, USABLE_W - 110 - 80 - 70 - 70 - 60, 60];
+    const headerH = 22;
+    const filasCount = 4;
+    const rowH = 18;
+    const rows = filasVisibles<FilaFuenteSonometriaPdf>(
+      filas,
+      { fuente: '', horaInicio: '', horaFin: '', marca: '', modelo: '', serie: '', puestoExpuesto: '', jornada: '' },
+      filasCount,
+    );
+    const totalH = headerH + rowH * rows.length;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    let x = PAGE.margin;
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    headers.forEach((h, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 2, y + 3, { width: widths[i] - 4, align: 'center' });
+      x += widths[i];
+    });
+    y += headerH;
+
+    doc.font('Helvetica').fontSize(6);
+    for (const row of rows) {
+      const cells = [row.fuente, row.marca, row.modelo, row.serie, row.puestoExpuesto, row.jornada];
+      x = PAGE.margin;
+      doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
+      cells.forEach((c, i) => {
+        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+        doc.text(c || '—', x + 2, y + 4, { width: widths[i] - 4, lineBreak: false });
+        x += widths[i];
+      });
+      y += rowH;
+    }
+    return y;
+  }
+
+  private _drawDescripcionFuenteHorizontal(doc: PDFKit.PDFDocument, y: number, label: string, value: string): number {
+    const h = 20;
+    const labelW = 60;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.moveTo(PAGE.margin + labelW, y).lineTo(PAGE.margin + labelW, y + h).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(label, PAGE.margin + 4, y + 6, { width: labelW - 8, lineBreak: false });
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', PAGE.margin + labelW + 4, y + 6, { width: USABLE_W - labelW - 8, lineBreak: false });
+    return y + h;
   }
 
   private _drawPerfilLnSonometria(
@@ -2224,66 +2335,70 @@ export class CadenasCustodiaPdfService {
     doc: PDFKit.PDFDocument,
     y: number,
     d: SonometriaFichaPdfData,
-    maxBottom: number,
+    _maxBottom: number,
   ): number {
-    y += 8;
+    y += 12;
     const colW = USABLE_W / 3;
-    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
-    // Prioriza la fila con firma realmente capturada: un registro 'soma'/'cliente'
-    // sin imagen puede ser un placeholder de "firmas pendiente" que no debe tapar
-    // la firma real de Jefe SSOMAC/Supervisor ya capturada.
     const soma =
       d.firmas.find((f) => (f.rol === 'soma' || f.rol === 'cliente') && f.firmaImagenUrl) ??
       d.firmas.find((f) => f.rol === 'soma' || f.rol === 'cliente');
 
     const bloques = [
-      { titulo: 'COLABORADOR', noAplica: !trabajador, nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl },
-      { titulo: 'MONITORISTA', noAplica: false, nombre: monitorista?.nombre ?? d.monitorista, url: monitorista?.firmaImagenUrl },
-      { titulo: 'JEFE SSOMAC / SUPERVISOR', noAplica: false, nombre: soma?.nombre, url: soma?.firmaImagenUrl },
+      { titulo: 'COLABORADOR', noAplica: !trabajador, nombre: trabajador?.nombre ?? 'NO APLICA', url: trabajador?.firmaImagenUrl, pieLabel: 'Firma' },
+      { titulo: 'MONITORISTA', noAplica: false, nombre: monitorista?.nombre ?? d.monitorista, url: monitorista?.firmaImagenUrl, pieLabel: 'Firma' },
+      { titulo: 'JEFE SSOMAC/SUPERVISOR', noAplica: false, nombre: soma?.nombre, url: soma?.firmaImagenUrl, pieLabel: 'Firma/sello' },
     ];
+
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(8);
+    bloques.forEach((b, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.text(b.titulo, x + 4, y, { width: colW - 8, align: 'center' });
+    });
+    y += 12;
+
+    const labelW = 80;
+    const imgFitW = colW * 0.55;
+    const imgFitH = 55;
+    const lineOffsetFromTop = 80;
 
     bloques.forEach((b, i) => {
       const x = PAGE.margin + i * colW;
-      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
-      doc.fillColor(COLORS.headerBg).rect(x, y, colW, 14).fill();
-      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-      doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center' });
+      const lineY = y + lineOffsetFromTop;
 
       if (b.noAplica) {
-        doc.font('Helvetica-Bold').fontSize(8);
-        doc.text('NO APLICA', x + 3, y + (blockH - 8) / 2, {
-          width: colW - 6,
-          align: 'center',
-          lineBreak: false,
-        });
-        return;
-      }
-
-      const imgY = y + 18;
-      if (b.url) {
-        const imgPath = this._resolveUploadPath(b.url);
-        if (existsSync(imgPath)) {
-          try {
-            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
-          } catch {
-            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
-          }
-        } else {
-          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
-        }
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(9);
+        doc.text('NO APLICA', x + 4, y + 20, { width: colW - 8, align: 'center' });
       } else {
-        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        const imgStartY = y + lineOffsetFromTop - imgFitH - 2;
+        doc.fillColor(COLORS.text).font('Helvetica-Oblique').fontSize(7);
+        doc.text('Apellidos y nombres:', x + 4, imgStartY - 14, { width: labelW, lineBreak: false });
+        doc.font('Helvetica').fontSize(7.5);
+        doc.text(b.nombre || '', x + 4 + labelW, imgStartY - 15, { width: colW - labelW - 8, lineBreak: false });
+
+        if (b.url) {
+          const imgPath = this._resolveUploadPath(b.url);
+          if (existsSync(imgPath)) {
+            try {
+              const imgX = x + (colW - imgFitW) / 2;
+              doc.image(imgPath, imgX, imgStartY, { fit: [imgFitW, imgFitH], align: 'center', valign: 'center' });
+            } catch {
+              /* sin imagen */
+            }
+          }
+        }
       }
 
-      doc.font('Helvetica').fontSize(6);
-      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, { width: colW - 8 });
-      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, { width: colW - 8 });
+      doc.strokeColor(COLORS.border).moveTo(x + 6, lineY).lineTo(x + colW - 6, lineY).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+      doc.text(b.pieLabel, x + 4, lineY + 5, { width: colW - 8, align: 'center' });
     });
 
-    return y + blockH;
+    y += lineOffsetFromTop + 20;
+
+    return y + 12;
   }
 
   private _renderQuimicoPagina2(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
@@ -4998,6 +5113,33 @@ export class CadenasCustodiaPdfService {
       'N° DE SERIE',
       serie ?? '—',
     );
+  }
+
+  private _drawEquipoRowLR(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+  ): number {
+    return this._drawRow2LR(doc, y, label, marcaModelo ?? '—', 'N° DE SERIE', serie ?? '—');
+  }
+
+  private _drawRow2LR(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    minH = 22,
+  ): number {
+    const colW = USABLE_W / 2;
+    const label1W = 130;
+    const label2W = 80;
+    const h1 = this._drawFieldRowLR(doc, PAGE.margin, y, colW, label1W, l1, v1, minH);
+    const h2 = this._drawFieldRowLR(doc, PAGE.margin + colW, y, colW, label2W, l2, v2, minH);
+    return y + Math.max(h1, h2);
   }
 
   private _drawEquipoRowClip(
