@@ -14,6 +14,7 @@ import { AgregarFilasLote } from './AgregarFilasLote';
 import { getApiUrl } from '@/lib/api-url';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
@@ -76,7 +77,7 @@ export function IluminacionCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -191,7 +192,7 @@ export function IluminacionCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -255,38 +256,38 @@ export function IluminacionCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente.');
+      mostrarErrorValidacion('No se pudo cargar el agente.');
       return;
     }
     if (accion === 'firmas' && !equipoId) {
-      setError('Registre el luxómetro por número de serie.');
+      mostrarErrorValidacion('Registre el luxómetro por número de serie.');
       return;
     }
     if (accion === 'firmas' && !area.trim()) {
-      setError('El área es obligatoria.');
+      mostrarErrorValidacion('El área es obligatoria.');
       return;
     }
     if (accion === 'firmas' && !zonaEvaluacion.trim()) {
-      setError('La zona de evaluación es obligatoria.');
+      mostrarErrorValidacion('La zona de evaluación es obligatoria.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!equipoId) {
-        setError('Registre el luxómetro por número de serie antes de guardar sin conexión.');
+        mostrarErrorValidacion('Registre el luxómetro por número de serie antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
       if (!area.trim() && !zonaEvaluacion.trim()) {
-        setError('Indique el área o la zona de evaluación antes de guardar sin conexión.');
+        mostrarErrorValidacion('Indique el área o la zona de evaluación antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -319,7 +320,7 @@ export function IluminacionCampoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -380,9 +381,7 @@ export function IluminacionCampoForm() {
         {proyectoId ? <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura /> : null}
       </div>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>

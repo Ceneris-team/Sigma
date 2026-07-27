@@ -9,6 +9,7 @@ import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador } from '../useCargarBorrador';
 
@@ -94,7 +95,7 @@ export function BiologicosCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -166,7 +167,7 @@ export function BiologicosCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -301,10 +302,10 @@ export function BiologicosCampoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const msg = validar(accion);
     if (msg) {
-      setError(msg);
+      mostrarErrorValidacion(msg);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
@@ -330,7 +331,7 @@ export function BiologicosCampoForm() {
         preguntarFirmasBorrador(res.fichaId);
       }
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar la ficha.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar la ficha.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -395,11 +396,7 @@ export function BiologicosCampoForm() {
         </div>
       </section>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg px-4 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <div className="space-y-3 pb-3 border-b border-black/[0.06]">

@@ -18,6 +18,7 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 
 const inputCls =
@@ -99,7 +100,7 @@ export function EstresTermicoFrioCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -342,17 +343,17 @@ export function EstresTermicoFrioCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('Agente no resuelto. Recargue la página.');
+      mostrarErrorValidacion('Agente no resuelto. Recargue la página.');
       return;
     }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
-    setError('');
+    cerrarError();
     setGuardadoOffline(false);
     try {
       if (!apiOnline) {
@@ -370,7 +371,7 @@ export function EstresTermicoFrioCampoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -477,11 +478,7 @@ export function EstresTermicoFrioCampoForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
       {/* SECCIÓN 1: Datos generales del trabajador */}
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">

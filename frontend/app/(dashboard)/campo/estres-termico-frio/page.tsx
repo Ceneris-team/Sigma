@@ -24,6 +24,7 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
@@ -81,7 +82,7 @@ function EstresTermicoFrioForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -259,7 +260,7 @@ function EstresTermicoFrioForm() {
           );
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al cargar datos.');
+        mostrarError(e instanceof Error ? e.message : 'Error al cargar datos.');
       } finally {
         setLoading(false);
       }
@@ -334,11 +335,11 @@ function EstresTermicoFrioForm() {
   });
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
-    if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
+    if (!proyectoId) { mostrarErrorValidacion('Seleccione un proyecto.'); return; }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
-    setError('');
+    cerrarError();
     try {
       if (!apiOnline) {
         setGuardadoOffline(true);
@@ -356,7 +357,7 @@ function EstresTermicoFrioForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      mostrarError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -434,9 +435,7 @@ function EstresTermicoFrioForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       {/* Sección 1 — Datos del colaborador */}
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">

@@ -12,6 +12,7 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador } from '../useCargarBorrador';
 
@@ -71,7 +72,7 @@ export function RadiacionUvCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [dni, setDni] = useState('');
@@ -239,7 +240,7 @@ export function RadiacionUvCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -335,25 +336,25 @@ export function RadiacionUvCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente.');
+      mostrarErrorValidacion('No se pudo cargar el agente.');
       return;
     }
     if (accion === 'firmas' && !equipoId) {
-      setError('Registre el equipo UV por número de serie.');
+      mostrarErrorValidacion('Registre el equipo UV por número de serie.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -374,7 +375,7 @@ export function RadiacionUvCampoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -440,11 +441,7 @@ export function RadiacionUvCampoForm() {
         {proyectoId ? <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura /> : null}
       </div>
 
-      {error && (
-        <div className="text-[12px] text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg px-3 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-4">
         <label className="block text-[10px] text-gray-500">

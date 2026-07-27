@@ -11,6 +11,7 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cargarCatalogosCampo, type EquipoProyectoCache, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
@@ -193,7 +194,7 @@ export function EstresTermicoCalorCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -320,7 +321,7 @@ export function EstresTermicoCalorCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -463,33 +464,33 @@ export function EstresTermicoCalorCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente. Recargue la página.');
+      mostrarErrorValidacion('No se pudo cargar el agente. Recargue la página.');
       return;
     }
     if (!fechaCampo) {
-      setError('Indique la fecha de campo.');
+      mostrarErrorValidacion('Indique la fecha de campo.');
       return;
     }
     if (!equipoId) {
-      setError('Registre el equipo por número de serie.');
+      mostrarErrorValidacion('Registre el equipo por número de serie.');
       return;
     }
     if (accion === 'firmas' && (!dni.trim() || !nombre.trim())) {
-      setError('Complete el colaborador evaluado.');
+      mostrarErrorValidacion('Complete el colaborador evaluado.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!area.trim() && !zonaLabora.trim()) {
-        setError('Indique el área o la zona de labor antes de guardar sin conexión.');
+        mostrarErrorValidacion('Indique el área o la zona de labor antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -517,7 +518,7 @@ export function EstresTermicoCalorCampoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -580,7 +581,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </div>
 
-      {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Colaborador</h2>

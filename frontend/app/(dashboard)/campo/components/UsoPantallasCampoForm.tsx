@@ -10,6 +10,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { DniTrabajadorBuscador } from './DniTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
@@ -136,7 +137,7 @@ export function UsoPantallasCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -259,11 +260,11 @@ export function UsoPantallasCampoForm() {
   });
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
-    if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
-    if (!agenteId) { setError('Agente no resuelto. Recargue la página.'); return; }
+    if (!proyectoId) { mostrarErrorValidacion('Seleccione un proyecto.'); return; }
+    if (!agenteId) { mostrarErrorValidacion('Agente no resuelto. Recargue la página.'); return; }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
-    setGuardando(true); setError(''); setGuardadoOffline(false);
+    setGuardando(true); cerrarError(); setGuardadoOffline(false);
     try {
       if (!apiOnline) {
         setGuardadoOffline(true); setGuardando(false); guardandoRef.current = false;
@@ -277,7 +278,7 @@ export function UsoPantallasCampoForm() {
       void notificarFichaRegistrada('Uso de Pantallas');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
-    } catch (e) { setError(getErrorMessage(e, 'Error al guardar.')); }
+    } catch (e) { mostrarError(getErrorMessage(e, 'Error al guardar.')); }
     finally { setGuardando(false); guardandoRef.current = false; }
   };
 
@@ -304,7 +305,7 @@ export function UsoPantallasCampoForm() {
         </div>
       </div>
 
-      {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>

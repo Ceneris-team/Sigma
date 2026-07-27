@@ -27,6 +27,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
@@ -239,7 +240,7 @@ function DosimetriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -467,7 +468,7 @@ function DosimetriaForm() {
           );
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al cargar datos.');
+        mostrarError(e instanceof Error ? e.message : 'Error al cargar datos.');
       } finally {
         setLoading(false);
       }
@@ -808,14 +809,14 @@ function DosimetriaForm() {
   }, [fichaId]);
 
   const guardar = async (accion: 'borrador' | 'generar') => {
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -853,7 +854,7 @@ function DosimetriaForm() {
         preguntarFirmasBorrador(res.fichaId);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      mostrarError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -971,9 +972,7 @@ function DosimetriaForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Trabajador</h2>

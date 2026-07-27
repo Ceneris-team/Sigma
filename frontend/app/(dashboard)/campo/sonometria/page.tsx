@@ -32,6 +32,7 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { EquipoSelector } from '../components/EquipoSelector';
 import { cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
@@ -114,7 +115,7 @@ function SonometriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -217,7 +218,7 @@ function SonometriaForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -516,17 +517,17 @@ function SonometriaForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!areaEvaluada.trim()) {
-        setError('El área evaluada es obligatoria para guardar sin conexión.');
+        mostrarErrorValidacion('El área evaluada es obligatoria para guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -556,7 +557,7 @@ function SonometriaForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -663,9 +664,7 @@ function SonometriaForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>

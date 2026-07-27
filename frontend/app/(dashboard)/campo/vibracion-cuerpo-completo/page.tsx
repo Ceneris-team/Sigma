@@ -35,9 +35,10 @@ import {
   type EppFichaValor,
 } from '../epp-dinamico.config';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
-import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
+import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity, cacheEquiposFuenteVibracion, getEquiposFuenteVibracionCached, type EquipoFuenteVibracionCache } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { parsearCsvVibracionCuerpoCompleto } from '../vibracion-cuerpo-completo-data.parser';
 import {
   parsearXlsxVibracionCuerpoCompleto,
@@ -121,20 +122,7 @@ function equipoTrabajoVacio(): EquipoTrabajo {
 }
 
 /** Catálogo de equipos fuente de vibración cargado desde el backend (TARMA). */
-interface EquipoFuenteCatalogo {
-  id: string;
-  equipo: string;
-  marca: string | null;
-  modelo: string | null;
-  codigo: string | null;
-  codigoCliente: string | null;
-  fechaFabricacion: string | null;
-  fechaFuncionamiento: string | null;
-  frecuenciaMantenimiento: string | null;
-  fechaUltimoMantenimiento: string | null;
-  tipoEquipo: string | null;
-  empresaAlquiler: string | null;
-}
+type EquipoFuenteCatalogo = EquipoFuenteVibracionCache;
 
 /**
  * Convierte valores de fecha "sueltos" (Excel de fichas técnicas del cliente)
@@ -330,7 +318,10 @@ function VibracionCuerpoCompletoForm() {
   // siguiente render, dejando una ventana en la que un segundo click crea otra
   // ficha. El ref bloquea la reentrada al instante.
   const guardandoRef = useRef(false);
-  const [error, setError] = useState('');
+  // Errores bloqueantes del guardado (validación y red) se muestran como modal
+  // reutilizable para que el operario no tenga que hacer scroll hasta arriba
+  // para ver el mensaje. `mostrarErrorValidacion` = ámbar, `mostrarError` = rojo.
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -586,8 +577,11 @@ function VibracionCuerpoCompletoForm() {
     });
   }, [proyectoId]);
 
-  // Catálogo de equipos fuente de vibración (solo se pobla si el proyecto es
-  // de sede TARMA — el backend devuelve lista vacía en cualquier otro caso).
+  // Catálogo de equipos fuente de vibración (solo trae valores si el proyecto
+  // es de sede TARMA — el backend devuelve lista vacía en cualquier otro caso).
+  // Cache-first: se lee inmediatamente del localStorage para que el operario
+  // vea el listado incluso sin conexión. Si hay red, se refresca en segundo
+  // plano y se actualiza el cache.
   useEffect(() => {
     let cancelado = false;
     void (async () => {
@@ -595,13 +589,21 @@ function VibracionCuerpoCompletoForm() {
         if (!cancelado) setEquiposFuente([]);
         return;
       }
+      // 1. Cache primero (offline-friendly)
+      const cacheado = getEquiposFuenteVibracionCached(proyectoId);
+      if (!cancelado && cacheado.length > 0) setEquiposFuente(cacheado);
+      // 2. Refresh en background si hay red
       try {
         const data = await apiFetch<{ sede: string; equipos: EquipoFuenteCatalogo[] }>(
           `/monitoreo/vibracion-cuerpo-completo/equipos-fuente?proyecto_id=${proyectoId}`,
         );
-        if (!cancelado) setEquiposFuente(data.equipos ?? []);
+        if (!cancelado) {
+          const lista = data.equipos ?? [];
+          setEquiposFuente(lista);
+          cacheEquiposFuenteVibracion(proyectoId, lista);
+        }
       } catch {
-        if (!cancelado) setEquiposFuente([]);
+        // Sin conexión: nos quedamos con lo del cache (o vacío si nunca se cargó online).
       }
     })();
     return () => {
@@ -650,7 +652,7 @@ function VibracionCuerpoCompletoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -968,17 +970,17 @@ function VibracionCuerpoCompletoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
-    setError('');
+    cerrarError();
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false);
         guardandoRef.current = false;
         return;
@@ -1010,7 +1012,7 @@ function VibracionCuerpoCompletoForm() {
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
       else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false);
       guardandoRef.current = false;
@@ -1139,9 +1141,7 @@ function VibracionCuerpoCompletoForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del trabajador</h2>
