@@ -18,6 +18,7 @@ import {
   plantillaFichaCampoPorAgente,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { ReportesCampoService } from '../reportes-campo/reportes-campo.service';
 
 ChartJsInstance.register(...chartJsRegisterables);
 const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
@@ -94,6 +95,7 @@ export class InformesService {
     private readonly pdfGenerator: PdfGeneratorService,
     private readonly monitoreoService: MonitoreoService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
+    private readonly reportesCampoService: ReportesCampoService,
   ) {}
 
   private _resolverFuenteExposicion(
@@ -1431,18 +1433,49 @@ table.resultados th {
       .groupBy(fichasMonitoreo.agenteId);
     const evaluadoPorAgente = new Map(evaluadas.map((e) => [e.agenteId, e.cantidad]));
 
+    const fichasConAvance = await this.db
+      .select({
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          inArray(fichasMonitoreo.estado, ['borrador', 'completa', 'sincronizada', 'aprobada', 'observado']),
+        ),
+      )
+      .groupBy(fichasMonitoreo.agenteId, fichasMonitoreo.estado);
+
+    const desgloseAgente = new Map<string, { borradores: number; observadas: number; completadas: number }>();
+    for (const row of fichasConAvance) {
+      if (!row.agenteId) continue;
+      const d = desgloseAgente.get(row.agenteId) ?? { borradores: 0, observadas: 0, completadas: 0 };
+      const est = row.estado as string;
+      if (est === 'borrador') d.borradores += row.cantidad;
+      else if (est === 'observado') d.observadas += row.cantidad;
+      else d.completadas += row.cantidad;
+      desgloseAgente.set(row.agenteId, d);
+    }
+
     const filas = agentes
       .map((ag) => {
         const programado = programadoPorAgente.get(ag.id) ?? 0;
         const evaluado = evaluadoPorAgente.get(ag.id) ?? 0;
-        const restante = Math.max(0, programado - evaluado);
-        const superaProgramado = evaluado > programado && programado > 0;
-        const porcentaje = programado > 0 ? Math.round((evaluado / programado) * 100) : evaluado > 0 ? 100 : 0;
+        const desglose = desgloseAgente.get(ag.id) ?? { borradores: 0, observadas: 0, completadas: 0 };
+        const totalConAvance = desglose.borradores + desglose.observadas + desglose.completadas;
+        const restante = Math.max(0, programado - totalConAvance);
+        const superaProgramado = totalConAvance > programado && programado > 0;
+        const porcentaje = programado > 0 ? Math.min(100, Math.round((totalConAvance / programado) * 100)) : totalConAvance > 0 ? 100 : 0;
         return {
           agenteId: ag.id,
           agenteNombre: ag.nombre,
           programado,
           evaluado,
+          enBorrador: desglose.borradores,
+          observadas: desglose.observadas,
+          completadas: desglose.completadas,
           restante,
           superaProgramado,
           porcentajeCumplimiento: porcentaje,
@@ -1452,9 +1485,15 @@ table.resultados th {
 
     const totalProgramado = filas.reduce((acc, f) => acc + f.programado, 0);
     const totalEvaluado = filas.reduce((acc, f) => acc + f.evaluado, 0);
+    const totalBorradores = filas.reduce((acc, f) => acc + f.enBorrador, 0);
+    const totalObservadas = filas.reduce((acc, f) => acc + f.observadas, 0);
+    const totalCompletadas = filas.reduce((acc, f) => acc + f.completadas, 0);
     const totalRestante = filas.reduce((acc, f) => acc + f.restante, 0);
+    const totalConAvance = totalBorradores + totalObservadas + totalCompletadas;
     const porcentajeAvanceGeneral =
-      totalProgramado > 0 ? Math.round((totalEvaluado / totalProgramado) * 100) : 0;
+      totalProgramado > 0
+        ? Math.round(((totalProgramado - totalRestante) / totalProgramado) * 100)
+        : 0;
 
     const tendenciaRows = await this.db
       .select({
@@ -1507,6 +1546,9 @@ table.resultados th {
       totales: {
         programado: totalProgramado,
         evaluado: totalEvaluado,
+        enBorrador: totalBorradores,
+        observadas: totalObservadas,
+        completadas: totalCompletadas,
         restante: totalRestante,
         porcentajeAvanceGeneral,
       },
@@ -1592,9 +1634,33 @@ table.resultados th {
     return { avancePorAgente, cumplimiento, distribucion, tendencia };
   }
 
+  /** Renderiza el gráfico de barras apiladas de fichas por monitorista, igual que el frontend. */
+  private async generarGraficoMonitoristasPng(
+    monitoristas: Awaited<ReturnType<ReportesCampoService['obtenerAvanceMonitoristas']>>['monitoristas'],
+  ) {
+    if (monitoristas.length === 0) return null;
+    return chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: monitoristas.map((m) => `${m.apellidos.split(' ')[0]}, ${m.nombres.split(' ')[0]}`),
+        datasets: [
+          { label: 'Borradores', data: monitoristas.map((m) => m.fichasBorrador), backgroundColor: '#f59e0b' },
+          { label: 'Observadas', data: monitoristas.map((m) => m.fichasObservadas), backgroundColor: '#f97316' },
+          { label: 'Completadas', data: monitoristas.map((m) => m.fichasCompletas), backgroundColor: '#10b981' },
+        ],
+      },
+      options: {
+        plugins: { title: { display: true, text: 'Desglose de fichas por monitorista' } },
+        scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } },
+      },
+    });
+  }
+
   async exportarAvanceExcel(proyectoId: string) {
     const avance = await this.obtenerAvance(proyectoId);
     const graficos = await this.generarGraficosAvancePng(avance);
+    const avanceMonitoristas = await this.reportesCampoService.obtenerAvanceMonitoristas(proyectoId);
+    const graficoMonitoristas = await this.generarGraficoMonitoristasPng(avanceMonitoristas.monitoristas);
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1602,7 +1668,9 @@ table.resultados th {
     resumenSheet.columns = [
       { header: 'Agente ocupacional', key: 'agente', width: 28 },
       { header: 'Programado', key: 'programado', width: 14 },
-      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'En Borrador', key: 'enBorrador', width: 14 },
+      { header: 'Observado', key: 'observadas', width: 14 },
+      { header: 'Completado', key: 'completadas', width: 14 },
       { header: 'Restante', key: 'restante', width: 14 },
     ];
     resumenSheet.getRow(1).font = { bold: true };
@@ -1610,14 +1678,18 @@ table.resultados th {
       resumenSheet.addRow({
         agente: f.agenteNombre,
         programado: f.programado,
-        evaluado: f.evaluado,
+        enBorrador: f.enBorrador,
+        observadas: f.observadas,
+        completadas: f.completadas,
         restante: f.restante,
       });
     }
     const totalRow = resumenSheet.addRow({
       agente: 'TOTAL',
       programado: avance.totales.programado,
-      evaluado: avance.totales.evaluado,
+      enBorrador: avance.totales.enBorrador,
+      observadas: avance.totales.observadas,
+      completadas: avance.totales.completadas,
       restante: avance.totales.restante,
     });
     totalRow.font = { bold: true };
@@ -1626,7 +1698,9 @@ table.resultados th {
     detalleSheet.columns = [
       { header: 'Agente ocupacional', key: 'agente', width: 28 },
       { header: 'Programado', key: 'programado', width: 14 },
-      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'En Borrador', key: 'enBorrador', width: 14 },
+      { header: 'Observado', key: 'observadas', width: 14 },
+      { header: 'Completado', key: 'completadas', width: 14 },
       { header: 'Restante', key: 'restante', width: 14 },
       { header: '% Cumplimiento', key: 'porcentaje', width: 16 },
     ];
@@ -1635,7 +1709,9 @@ table.resultados th {
       detalleSheet.addRow({
         agente: f.agenteNombre,
         programado: f.programado,
-        evaluado: f.evaluado,
+        enBorrador: f.enBorrador,
+        observadas: f.observadas,
+        completadas: f.completadas,
         restante: f.restante,
         porcentaje: `${f.porcentajeCumplimiento}%`,
       });
@@ -1666,6 +1742,9 @@ table.resultados th {
     insertarGrafico(graficos.cumplimiento, 19);
     insertarGrafico(graficos.distribucion, 38);
     insertarGrafico(graficos.tendencia, 57);
+    if (graficoMonitoristas) {
+      insertarGrafico(graficoMonitoristas, 76);
+    }
 
     const buffer = await workbook.xlsx.writeBuffer();
     const codigo = avance.proyecto.codigo ?? 'proyecto';

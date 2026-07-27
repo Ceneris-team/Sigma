@@ -137,6 +137,9 @@ export interface AvanceAgente {
   agenteNombre: string;
   programado: number;
   evaluado: number;
+  enBorrador: number;
+  observadas: number;
+  completadas: number;
   restante: number;
   superaProgramado: boolean;
   porcentajeCumplimiento: number;
@@ -173,6 +176,9 @@ export interface AvanceResponse {
   totales: {
     programado: number;
     evaluado: number;
+    enBorrador: number;
+    observadas: number;
+    completadas: number;
     restante: number;
     porcentajeAvanceGeneral: number;
   };

@@ -23,6 +23,9 @@ export interface MonitoristaAvanceItem {
   rolEnProyecto: string | null;
   actividadesCompletadas: number;
   actividadesPlanificadas: number;
+  fichasBorrador: number;
+  fichasObservadas: number;
+  fichasCompletas: number;
   porcentajeAvance: number;
   estado: EstadoAvanceMonitorista;
   requiereAtencion: boolean;
@@ -47,6 +50,13 @@ export interface AvanceMonitoristasResponse {
 
 const ESTADOS_EJECUCION = ['activo', 'reprogramado'] as const;
 const FICHA_COMPLETADA = ['completa', 'sincronizada', 'aprobada'] as const;
+const FICHA_CON_AVANCE = ['borrador', 'completa', 'sincronizada', 'aprobada', 'observado'] as const;
+
+interface DesgloseEstado {
+  borradores: number;
+  observadas: number;
+  completadas: number;
+}
 
 @Injectable()
 export class ReportesCampoService {
@@ -150,17 +160,18 @@ export class ReportesCampoService {
         ? Math.max(1, Math.ceil(planificadoTotal / monitoristas.length))
         : 0;
 
-    const mapaCompletadas = await this._contarFichasCompletadasPorMonitorista(
+    const mapaDesglose = await this._contarFichasPorEstadoYMonitorista(
       proyectoId,
       monitoristas,
     );
 
     const items: MonitoristaAvanceItem[] = monitoristas.map((m) => {
-      const completadas = mapaCompletadas.get(m.personalId) ?? 0;
+      const desglose = mapaDesglose.get(m.personalId) ?? { borradores: 0, observadas: 0, completadas: 0 };
+      const totalConAvance = desglose.borradores + desglose.observadas + desglose.completadas;
       const planificadas = planificadoPorMonitorista;
       const porcentajeAvance =
         planificadas > 0
-          ? Math.min(100, Math.round((completadas / planificadas) * 100))
+          ? Math.min(100, Math.round((totalConAvance / planificadas) * 100))
           : 0;
 
       const estado = this._resolverEstado(porcentajeAvance, avanceEsperadoProyecto);
@@ -174,8 +185,11 @@ export class ReportesCampoService {
         apellidos: m.apellidos,
         dni: m.dni,
         rolEnProyecto: m.rolEnProyecto,
-        actividadesCompletadas: completadas,
+        actividadesCompletadas: totalConAvance,
         actividadesPlanificadas: planificadas,
+        fichasBorrador: desglose.borradores,
+        fichasObservadas: desglose.observadas,
+        fichasCompletas: desglose.completadas,
         porcentajeAvance,
         estado,
         requiereAtencion,
@@ -200,7 +214,7 @@ export class ReportesCampoService {
     };
   }
 
-  private async _contarFichasCompletadasPorMonitorista(
+  private async _contarFichasPorEstadoYMonitorista(
     proyectoId: string,
     monitoristas: Array<{
       personalId: string;
@@ -208,15 +222,16 @@ export class ReportesCampoService {
       apellidos: string;
       dni: string | null;
     }>,
-  ): Promise<Map<string, number>> {
-    const conteo = new Map<string, number>(
-      monitoristas.map((m) => [m.personalId, 0]),
+  ): Promise<Map<string, DesgloseEstado>> {
+    const desglose = new Map<string, DesgloseEstado>(
+      monitoristas.map((m) => [m.personalId, { borradores: 0, observadas: 0, completadas: 0 }]),
     );
     const idsMonitoristas = new Set(monitoristas.map((m) => m.personalId));
 
     const fichas = await this.db
       .select({
         fichaId: fichasMonitoreo.id,
+        estado: fichasMonitoreo.estado,
         dniEvaluado: fichasMonitoreo.dniEvaluado,
         creadorPersonalId: usuarios.personalId,
         datosAgente: fichasMonitoreo.datosAgente,
@@ -226,11 +241,11 @@ export class ReportesCampoService {
       .where(
         and(
           eq(fichasMonitoreo.proyectoId, proyectoId),
-          inArray(fichasMonitoreo.estado, [...FICHA_COMPLETADA]),
+          inArray(fichasMonitoreo.estado, [...FICHA_CON_AVANCE]),
         ),
       );
 
-    if (fichas.length === 0) return conteo;
+    if (fichas.length === 0) return desglose;
 
     const firmas = await this.db
       .select({
@@ -242,7 +257,7 @@ export class ReportesCampoService {
       .where(
         and(
           eq(fichasMonitoreo.proyectoId, proyectoId),
-          inArray(fichasMonitoreo.estado, [...FICHA_COMPLETADA]),
+          inArray(fichasMonitoreo.estado, [...FICHA_CON_AVANCE]),
           eq(fichaFirmas.rolFirmante, 'monitorista'),
           eq(fichaFirmas.estadoFirma, 'capturada'),
         ),
@@ -310,11 +325,19 @@ export class ReportesCampoService {
       }
 
       if (personalId) {
-        conteo.set(personalId, (conteo.get(personalId) ?? 0) + 1);
+        const d = desglose.get(personalId)!;
+        const est = ficha.estado as string;
+        if (est === 'borrador') {
+          d.borradores += 1;
+        } else if (est === 'observado') {
+          d.observadas += 1;
+        } else {
+          d.completadas += 1;
+        }
       }
     }
 
-    return conteo;
+    return desglose;
   }
 
   private _normalizarNombre(texto: string): string {

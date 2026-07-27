@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   IconLoader2,
   IconAlertCircle,
+  IconChartBar,
   IconChevronDown,
   IconRefresh,
   IconChevronRight,
@@ -11,7 +12,9 @@ import {
 } from '@tabler/icons-react';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { informesService } from '@/modules/informes/informes.service';
+import { reportesCampoService } from '@/modules/reportes-campo/reportes-campo.service';
 import type { AgenteConFichas, ConteoEstadosFicha, ProyectoResumen } from '@/modules/informes/informes.types';
+import type { AvanceMonitoristasResponse } from '@/modules/reportes-campo/types';
 import DashboardAvance from './components/DashboardAvance';
 import ProgramacionEvaluaciones from './components/ProgramacionEvaluaciones';
 import { AgentesFichasPanel } from './components/AgentesFichasPanel';
@@ -44,6 +47,7 @@ export default function InformesPage() {
   const [loadingProyectos, setLoadingProyectos] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [datosAvanceMonitoristas, setDatosAvanceMonitoristas] = useState<AvanceMonitoristasResponse | null>(null);
   const [avanceRefreshKey, setAvanceRefreshKey] = useState(0);
   // Ambos paneles arrancan plegados: al entrar a Informes lo primero que se ve
   // es el resumen de fichas por estado, no los tableros desglosados.
@@ -101,6 +105,15 @@ export default function InformesPage() {
         if (!cancelled) setLoading(false);
       }
     })();
+
+    reportesCampoService
+      .obtenerAvanceMonitoristas(proyectoId)
+      .then((res) => {
+        if (!cancelled) setDatosAvanceMonitoristas(res);
+      })
+      .catch(() => {
+        if (!cancelled) setDatosAvanceMonitoristas(null);
+      });
 
     return () => {
       cancelled = true;
@@ -190,6 +203,32 @@ export default function InformesPage() {
             </div>
           </div>
 
+          {datosAvanceMonitoristas != null && (() => {
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const inicio = new Date(datosAvanceMonitoristas.proyecto.fechaInicio + 'T00:00:00');
+            const noIniciado = hoy < inicio;
+            return (
+              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/20 bg-gradient-to-r from-blue-50/80 to-white dark:from-blue-950/20 dark:to-[#0e1c2f] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+                <IconChartBar size={15} className="text-[#185FA5] dark:text-[#5a9fd4] shrink-0" />
+                <div className="leading-tight">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#5a7a95]">
+                    Avance esperado
+                  </p>
+                  {noIniciado ? (
+                    <p className="text-[12px] font-bold text-gray-500 dark:text-[#7a9ab5]">
+                      No iniciado
+                    </p>
+                  ) : (
+                    <p className="text-[14px] font-bold text-[#0B2341] dark:text-[#8ab4cc] tabular-nums">
+                      {datosAvanceMonitoristas.avanceEsperadoProyecto}%
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           <button
             onClick={() => cargarAgentes(proyectoId)}
             disabled={loading}
@@ -238,7 +277,11 @@ export default function InformesPage() {
 
             {avanceAbierto && (
               <div className="mt-3">
-                <DashboardAvance proyectoId={proyectoId} key={`${proyectoId}-${avanceRefreshKey}`} />
+                <DashboardAvance
+                  proyectoId={proyectoId}
+                  key={`${proyectoId}-${avanceRefreshKey}`}
+                  monitoristas={datosAvanceMonitoristas?.monitoristas}
+                />
               </div>
             )}
           </div>

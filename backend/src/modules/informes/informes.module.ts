@@ -5,9 +5,10 @@ import { PdfGeneratorService } from './services/pdf-generator.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { MonitoreoModule } from '../monitoreo/monitoreo.module';
 import { CadenasCustodiaModule } from '../cadenas-custodia/cadenas-custodia.module';
+import { ReportesCampoModule } from '../reportes-campo/reportes-campo.module';
 
 @Module({
-  imports: [DrizzleModule, forwardRef(() => MonitoreoModule), CadenasCustodiaModule],
+  imports: [DrizzleModule, forwardRef(() => MonitoreoModule), CadenasCustodiaModule, ReportesCampoModule],
   controllers: [InformesController],
   providers: [InformesService, PdfGeneratorService],
   exports: [InformesService],
