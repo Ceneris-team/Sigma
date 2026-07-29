@@ -1389,7 +1389,7 @@ export class CadenasCustodiaPdfService {
 
     y = this._drawCodigoEvalRight(doc, y, d.codigoEvaluacion);
     y += 12;
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y += 14;
     y = this._drawRow2StackedRight(
       doc,
@@ -1412,7 +1412,7 @@ export class CadenasCustodiaPdfService {
       d.horarioTrabajo,
     );
     y += 12;
-    y = this._drawRow2MergedLeftStackedRight(
+    y = this._drawRow2MergedLeftStackedRightInline(
       doc,
       y,
       'HORAS DE EXPOSICIÓN',
@@ -1424,18 +1424,19 @@ export class CadenasCustodiaPdfService {
       'HORA DE FINALIZACIÓN',
       d.horaFin,
     );
-    y = this._drawRow2Custom(
+    y = this._drawRow2Inline(
       doc,
       y,
       'L.M.P.',
       d.lmp ? `${d.lmp} dB(A)` : '—',
       Math.round(USABLE_W * 0.28),
+      36,
       'TASA DE CAMBIO / PONDERACIÓN / RESPUESTA',
       d.tasaPonderacionRespuesta,
-      USABLE_W - Math.round(USABLE_W * 0.28),
+      140,
     );
-    y = this._drawEquipoRow(doc, y, 'DOSÍMETRO (MARCA / MODELO)', d.dosimetroMarcaModelo, d.dosimetroSerie);
-    y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
+    y = this._drawEquipoRowInline(doc, y, 'DOSÍMETRO (MARCA / MODELO)', d.dosimetroMarcaModelo, d.dosimetroSerie);
+    y = this._drawEquipoRowInline(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
 
     y = this._drawTareasTable(doc, y, d.tareas);
     y += 12;
@@ -4860,6 +4861,198 @@ export class CadenasCustodiaPdfService {
       this._labelValue(doc, x, y, colW, labels[i], vals[i], h);
     }
     return y + h;
+  }
+
+  /**
+   * Variante horizontal de `_drawRow3` para la ficha de campo de DOSIMETRÍA: en vez de
+   * apilar etiqueta sobre valor en tres columnas iguales, dibuja los tres pares en una
+   * sola línea (etiqueta con fondo gris + celda de valor a su derecha), como en el
+   * formato en papel. Las etiquetas ocupan solo lo que necesita su texto y el ancho
+   * restante se reparte entre los valores según `pesos`.
+   */
+  private _drawRow3Inline(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3: string,
+    v3: string,
+    h = 18,
+    pesos: [number, number, number] = [0.5, 0.3, 0.2],
+  ): number {
+    const labels = [l1, l2, l3];
+    const values = [v1, v2, v3];
+
+    doc.font('Helvetica-Bold').fontSize(7);
+    const labelWs = labels.map((l) => doc.widthOfString(l) + 10);
+    const libre = USABLE_W - labelWs.reduce((a, b) => a + b, 0);
+    const pesoTotal = pesos.reduce((a, b) => a + b, 0);
+    const valueWs = pesos.map((p) => (libre * p) / pesoTotal);
+
+    let x = PAGE.margin;
+    for (let i = 0; i < 3; i++) {
+      const labelW = labelWs[i];
+      // La última celda absorbe el redondeo para que la fila cierre exactamente
+      // en el borde derecho del área útil.
+      const valueW = i === 2 ? PAGE.margin + USABLE_W - (x + labelW) : valueWs[i];
+
+      doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+      doc.text(labels[i], x + 5, y + (h - 7) / 2 - 0.5, { width: labelW - 10, lineBreak: false });
+
+      doc.strokeColor(COLORS.border).rect(x + labelW, y, valueW, h).stroke();
+      const valor = values[i] || '—';
+      doc.font('Helvetica').fontSize(7.5);
+      let fs = 7.5;
+      while (fs > 5.5 && doc.fontSize(fs).widthOfString(valor) > valueW - 8) fs -= 0.5;
+      doc.fontSize(fs);
+      doc.text(valor, x + labelW + 4, y + (h - fs) / 2 - 0.5, {
+        width: valueW - 8,
+        lineBreak: false,
+        ellipsis: true,
+      });
+
+      x += labelW + valueW;
+    }
+
+    return y + h;
+  }
+
+  /**
+   * Campo horizontal de la ficha de DOSIMETRÍA: etiqueta con fondo gris a la izquierda
+   * y valor a la derecha, ambos centrados verticalmente dentro del alto `h` indicado.
+   */
+  private _drawFieldInline(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    labelW: number,
+    label: string,
+    value: string,
+  ) {
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    const labelH = doc.heightOfString(label, { width: labelW - 8 });
+    doc.text(label, x + 4, y + (h - labelH) / 2, { width: labelW - 8 });
+
+    const valueW = w - labelW;
+    doc.strokeColor(COLORS.border).rect(x + labelW, y, valueW, h).stroke();
+    const texto = value || '—';
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7.5);
+    const valueH = doc.heightOfString(texto, { width: valueW - 8 });
+    doc.text(texto, x + labelW + 4, y + (h - valueH) / 2, { width: valueW - 8 });
+  }
+
+  /** Alto que necesita un campo horizontal (`_drawFieldInline`) para su contenido. */
+  private _altoFieldInline(
+    doc: PDFKit.PDFDocument,
+    w: number,
+    labelW: number,
+    label: string,
+    value: string,
+    minH = 18,
+  ): number {
+    doc.font('Helvetica-Bold').fontSize(6.5);
+    const labelH = doc.heightOfString(label, { width: labelW - 8 });
+    doc.font('Helvetica').fontSize(7.5);
+    const valueH = doc.heightOfString(value || '—', { width: w - labelW - 8 });
+    return Math.max(labelH + 8, valueH + 8, minH);
+  }
+
+  /**
+   * Fila de dos campos horizontales (etiqueta izquierda / valor derecha) con anchos de
+   * columna y de etiqueta propios. Variante horizontal de `_drawRow2Custom` usada solo
+   * en la ficha de campo de DOSIMETRÍA.
+   */
+  private _drawRow2Inline(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    w1: number,
+    labelW1: number,
+    l2: string,
+    v2: string,
+    labelW2: number,
+  ): number {
+    const w2 = USABLE_W - w1;
+    const h = Math.max(
+      this._altoFieldInline(doc, w1, labelW1, l1, v1),
+      this._altoFieldInline(doc, w2, labelW2, l2, v2),
+    );
+    this._drawFieldInline(doc, PAGE.margin, y, w1, h, labelW1, l1, v1);
+    this._drawFieldInline(doc, PAGE.margin + w1, y, w2, h, labelW2, l2, v2);
+    return y + h;
+  }
+
+  /**
+   * Variante horizontal de `_drawRow2MergedLeftStackedRight` para la ficha de
+   * DOSIMETRÍA: a la izquierda dos campos (HORAS DE EXPOSICIÓN, TIEMPO DE EVALUACIÓN)
+   * con etiqueta a la izquierda y valor a la derecha, y a la derecha dos campos
+   * apilados (HORA DE INICIO / HORA DE FINALIZACIÓN) que comparten el alto total.
+   */
+  private _drawRow2MergedLeftStackedRightInline(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    l1: string,
+    v1: string,
+    l2: string,
+    v2: string,
+    l3Top: string,
+    v3Top: string,
+    l3Bottom: string,
+    v3Bottom: string,
+  ): number {
+    const rightColW = Math.round(USABLE_W * 0.32);
+    const leftColW = USABLE_W - rightColW;
+    const leftCellW = leftColW / 2;
+    const labelLeftW = 78;
+    const labelRightW = 84;
+    const xRight = PAGE.margin + leftColW;
+
+    const hDerecha =
+      this._altoFieldInline(doc, rightColW, labelRightW, l3Top, v3Top) +
+      this._altoFieldInline(doc, rightColW, labelRightW, l3Bottom, v3Bottom);
+    const hIzquierda = Math.max(
+      this._altoFieldInline(doc, leftCellW, labelLeftW, l1, v1),
+      this._altoFieldInline(doc, leftCellW, labelLeftW, l2, v2),
+    );
+    const totalH = Math.max(hDerecha, hIzquierda);
+    const hFila = totalH / 2;
+
+    this._drawFieldInline(doc, PAGE.margin, y, leftCellW, totalH, labelLeftW, l1, v1);
+    this._drawFieldInline(doc, PAGE.margin + leftCellW, y, leftCellW, totalH, labelLeftW, l2, v2);
+    this._drawFieldInline(doc, xRight, y, rightColW, hFila, labelRightW, l3Top, v3Top);
+    this._drawFieldInline(doc, xRight, y + hFila, rightColW, hFila, labelRightW, l3Bottom, v3Bottom);
+
+    return y + totalH;
+  }
+
+  /** Fila de equipo (MARCA / MODELO + N° DE SERIE) en formato horizontal (dosimetría). */
+  private _drawEquipoRowInline(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+  ): number {
+    return this._drawRow2Inline(
+      doc,
+      y,
+      label,
+      marcaModelo ?? '—',
+      Math.round(USABLE_W * 0.68),
+      118,
+      'N° DE SERIE',
+      serie ?? '—',
+      60,
+    );
   }
 
   private _drawRow1(

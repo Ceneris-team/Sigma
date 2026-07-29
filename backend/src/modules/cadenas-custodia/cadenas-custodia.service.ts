@@ -773,7 +773,7 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: ctx?.cliente ?? ctx?.proyectoNombre ?? '—',
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
