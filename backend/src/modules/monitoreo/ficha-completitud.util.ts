@@ -232,8 +232,9 @@ function campoAgente(
     etiqueta: def.etiqueta,
     valor,
     completo,
-    // Regla de negocio: todo campo que existe en la ficha es obligatorio.
-    obligatorio: true,
+    // Regla de negocio: todo campo que existe en la ficha es obligatorio, salvo
+    // los que el catálogo marca explícitamente como opcionales.
+    obligatorio: !def.opcional,
   };
 }
 

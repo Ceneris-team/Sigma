@@ -1887,7 +1887,7 @@ export class CadenasCustodiaPdfService {
   private _renderSonometriaPagina1(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y += 12;
     y = this._drawEquipoRowLR(doc, y, 'SONÓMETRO\n(MARCA / MODELO)', d.sonometroMarcaModelo, d.sonometroSerie);
     y = this._drawEquipoRowLR(doc, y, 'CALIBRADOR\n(MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
@@ -1926,11 +1926,20 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
     y += 4;
+    const yAntesGrafica = y;
     y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
-    if (d.incluirGraficaPdf) {
-      if (d.serieTemporal && d.serieTemporal.length >= 2) {
-        y = this._drawEvolucionTemporalSonometria(doc, y, d.serieTemporal, PAGE2_CONTENT_BOTTOM);
-      }
+    // "ANÁLISIS GRÁFICO (CSV)" y "EVOLUCIÓN TEMPORAL" se generan de la MISMA
+    // serie (`generarGraficaExposicionSvg(serieTemporal)`), así que dibujar ambos
+    // repetía el gráfico. La evolución temporal solo se dibuja como respaldo
+    // cuando no hay gráfica CSV disponible (p. ej. su archivo SVG no está en disco).
+    const graficaCsvDibujada = y !== yAntesGrafica;
+    if (
+      !graficaCsvDibujada &&
+      d.incluirGraficaPdf &&
+      d.serieTemporal &&
+      d.serieTemporal.length >= 2
+    ) {
+      y = this._drawEvolucionTemporalSonometria(doc, y, d.serieTemporal, PAGE2_CONTENT_BOTTOM);
     }
     y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM - 158);
     const firmasY = PAGE2_CONTENT_BOTTOM - 148;
@@ -2122,13 +2131,15 @@ export class CadenasCustodiaPdfService {
   private _drawFuentesSonometriaPag2(doc: PDFKit.PDFDocument, y: number, filas: FilaFuenteSonometriaPdf[]): number {
     const headers = [
       'FUENTE(S) DE RUIDO',
+      'HORA\nINICIO',
+      'HORA\nFIN',
       'MARCA',
       'MODELO',
       'N° SERIE',
       'PUESTO EXPUESTO\nDIRECTAMENTE',
       'JORNADA\nLABORAL',
     ];
-    const widths = [110, 80, 70, 70, USABLE_W - 110 - 80 - 70 - 70 - 60, 60];
+    const widths = [92, 40, 40, 66, 58, 58, USABLE_W - 92 - 40 - 40 - 66 - 58 - 58 - 55, 55];
     const headerH = 22;
     const filasCount = 4;
     const rowH = 18;
@@ -2152,7 +2163,16 @@ export class CadenasCustodiaPdfService {
 
     doc.font('Helvetica').fontSize(6);
     for (const row of rows) {
-      const cells = [row.fuente, row.marca, row.modelo, row.serie, row.puestoExpuesto, row.jornada];
+      const cells = [
+        row.fuente,
+        row.horaInicio,
+        row.horaFin,
+        row.marca,
+        row.modelo,
+        row.serie,
+        row.puestoExpuesto,
+        row.jornada,
+      ];
       x = PAGE.margin;
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
       cells.forEach((c, i) => {

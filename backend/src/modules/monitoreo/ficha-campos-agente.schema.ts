@@ -30,10 +30,17 @@ export interface DefinicionCampoAgente {
   /** Sub-claves anotativas dentro del campo que pueden quedar vacías
    *  (p. ej. la "observación" opcional de cada ítem de un cuestionario). */
   clavesOpcionales?: string[];
+  /** `true` = el campo se muestra en el desglose pero no bloquea la transición
+   *  Borrador → Pendiente (excepción a "todo campo de la ficha es obligatorio"). */
+  opcional?: boolean;
 }
 
 function t(clave: string, etiqueta: string): DefinicionCampoAgente {
   return { clave, etiqueta, tipo: 'texto' };
+}
+/** Campo de texto opcional (no bloquea el paso a Pendiente). */
+function tOpc(clave: string, etiqueta: string): DefinicionCampoAgente {
+  return { clave, etiqueta, tipo: 'texto', opcional: true };
 }
 function tabla(clave: string, etiqueta: string): DefinicionCampoAgente {
   return { clave, etiqueta, tipo: 'tabla' };
@@ -73,6 +80,11 @@ export const CLAVES_DATOS_AGENTE_TECNICAS: ReadonlySet<string> = new Set([
   'colaboradorNoAplica',
   'tipoDisergonomico',
   'labels',
+  // Referencia interna al equipo calibrador (UUID). Llega a `datos_agente` cuando
+  // la ficha se sincroniza offline (ver `prepararFichasParaSync`), pero no es un
+  // campo que el agente rellene: la presencia del calibrador ya se valida por
+  // `serieCalibrador`. No debe exigirse ni listarse como pendiente.
+  'calibradorEquipoId',
   // El monitorista y el área/punto se evalúan como campos base de la ficha.
   'monitorista',
   'areaEvaluada',
@@ -142,9 +154,10 @@ const CAMPOS_POR_PLANTILLA: Record<
     tabla('filasEvaluacion', 'Puestos que laboran dentro del área evaluada'),
     tabla('filasFuente', 'Fuentes generadoras de ruido'),
     t('descripcionFuente1', 'Descripción de la fuente 1'),
-    t('descripcionFuente2', 'Descripción de la fuente 2'),
-    t('descripcionFuente3', 'Descripción de la fuente 3'),
-    t('descripcionFuente4', 'Descripción de la fuente 4'),
+    // Solo la primera descripción de fuente es obligatoria; las demás son opcionales.
+    tOpc('descripcionFuente2', 'Descripción de la fuente 2'),
+    tOpc('descripcionFuente3', 'Descripción de la fuente 3'),
+    tOpc('descripcionFuente4', 'Descripción de la fuente 4'),
     t('descripcionAmbiente', 'Descripción del ambiente'),
     t('observaciones', 'Observaciones'),
     t('serieSonometro', 'Serie del sonómetro'),
