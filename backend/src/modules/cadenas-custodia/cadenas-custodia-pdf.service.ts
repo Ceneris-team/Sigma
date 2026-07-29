@@ -1385,9 +1385,10 @@ export class CadenasCustodiaPdfService {
 
   private _renderPagina1(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO");
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO", 14);
 
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
+    y = this._drawCodigoEvalRight(doc, y, d.codigoEvaluacion);
+    y += 12;
     y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
     y += 14;
     y = this._drawRow2StackedRight(
@@ -1451,8 +1452,9 @@ export class CadenasCustodiaPdfService {
 
   private _renderPagina2(doc: PDFKit.PDFDocument, d: DosimetriaFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO");
-    y += 4;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO", 14);
+    y = this._drawCodigoEvalRight(doc, y, d.codigoEvaluacion);
+    y += 12;
     y = this._drawRow2(
       doc,
       y,
@@ -4733,9 +4735,20 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawHeader(doc: PDFKit.PDFDocument, y: number, codigo: string, version: string, fecha: string, logoPath?: string, titulo = 'FICHA DE CAMPO'): number {
+  private _drawHeader(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    codigo: string,
+    version: string,
+    fecha: string,
+    logoPath?: string,
+    titulo = 'FICHA DE CAMPO',
+    titleFsMax = 16,
+  ): number {
     const logoSize = 60;
-    const metaH = 54;
+    const metaW = 160;
+    const filaH = 18;
+    const metaH = filaH * 3;
     const headerH = Math.max(logoSize, metaH);
     const resolvedLogo = logoPath ?? this._globalGroupLogoPath() ?? this._sigmaLogoPath();
     if (resolvedLogo) {
@@ -4746,9 +4759,9 @@ export class CadenasCustodiaPdfService {
       }
     }
 
-    const tituloW = USABLE_W - logoSize - 150;
+    const tituloW = USABLE_W - logoSize - metaW - 24;
     doc.fillColor(COLORS.navy).font('Helvetica-Bold');
-    let tituloFs = 16;
+    let tituloFs = titleFsMax;
     while (tituloFs > 9 && doc.fontSize(tituloFs).widthOfString(titulo) > tituloW) tituloFs -= 1;
     doc.fontSize(tituloFs);
     doc.text(titulo, PAGE.margin + logoSize + 8, y + headerH / 2 - tituloFs / 2, {
@@ -4757,12 +4770,11 @@ export class CadenasCustodiaPdfService {
       lineBreak: false,
     });
 
-    const metaX = PAGE.w - PAGE.margin - 128;
-    const metaW = 128;
+    const metaX = PAGE.w - PAGE.margin - metaW;
     doc.rect(metaX, y, metaW, metaH).stroke(COLORS.border);
     this._metaRow(doc, metaX, y, metaW, 'CÓDIGO', codigo);
-    this._metaRow(doc, metaX, y + 18, metaW, 'VERSIÓN', version);
-    this._metaRow(doc, metaX, y + 36, metaW, 'FECHA', this._fmtDate(fecha));
+    this._metaRow(doc, metaX, y + filaH, metaW, 'VERSIÓN', version);
+    this._metaRow(doc, metaX, y + filaH * 2, metaW, 'FECHA', this._fmtDate(fecha));
 
     return y + headerH + 6;
   }
@@ -4773,6 +4785,35 @@ export class CadenasCustodiaPdfService {
     doc.text(label, x + 4, y + 4, { width: 40 });
     doc.font('Helvetica').fontSize(7);
     doc.text(value, x + 46, y + 4, { width: w - 50 });
+  }
+
+  private _drawCodigoEvalRight(doc: PDFKit.PDFDocument, y: number, codigoEvaluacion: string): number {
+    const h = 18;
+    const boxW = 260;
+    const labelW = 118;
+    const valueW = boxW - labelW;
+    const x = PAGE.margin + USABLE_W - boxW;
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+    doc.strokeColor(COLORS.border).rect(x + labelW, y, valueW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(8);
+    doc.text('CÓDIGO DE EVALUACIÓN:', x + 4, y + 5, { width: labelW - 8, align: 'center' });
+
+    // El código de evaluación es lo único que distingue dos fichas de campo del
+    // mismo agente dentro de un proyecto, así que se reduce la fuente antes que
+    // truncar el correlativo final.
+    const valor = codigoEvaluacion?.trim() || '—';
+    let fs = 8;
+    while (fs > 5.5 && doc.font('Helvetica-Bold').fontSize(fs).widthOfString(valor) > valueW - 8) {
+      fs -= 0.5;
+    }
+    doc.fontSize(fs);
+    doc.text(valor, x + labelW + 4, y + (h - fs) / 2 - 0.5, {
+      width: valueW - 8,
+      align: 'center',
+      lineBreak: false,
+    });
+    return y + h;
   }
 
   private _drawBanner2(doc: PDFKit.PDFDocument, y: number, left: string, right: string): number {
