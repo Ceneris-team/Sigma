@@ -86,10 +86,17 @@ export interface ResultadoGuardarFirmas {
   firmasFaltantes: string[];
 }
 
+/** Bandeja donde queda la ficha tras cerrar el modal, para saber adónde navegar. */
+export type DestinoTrasFirmas = 'borradores' | 'informes';
+
 interface CapturaFirmasPanelProps {
   fichaId: string;
-  /** Se llama tras guardar (con o sin firmas); el llamador vuelve a Borradores. */
-  onGuardado?: () => void;
+  /**
+   * Se llama tras guardar (con o sin firmas). `destino` indica en qué bandeja
+   * quedó la ficha: 'informes' solo cuando el monitorista pulsó "Enviar a
+   * Informes" y la promoción se confirmó en el backend.
+   */
+  onGuardado?: (destino: DestinoTrasFirmas) => void;
 }
 
 export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelProps) {
@@ -331,7 +338,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
           },
         });
         setGuardando(false);
-        onGuardado?.();
+        onGuardado?.('borradores');
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al guardar el borrador');
@@ -351,13 +358,13 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const inputNombreReadonlyCls = `${inputNombreCls} bg-gray-50 dark:bg-slate-900/30 cursor-default`;
   const pieFirmaCls = 'mt-2 min-h-[68px]';
 
-  const cerrarResultadoGuardado = () => {
+  const cerrarResultadoGuardado = (destino: DestinoTrasFirmas = 'borradores') => {
     setResultadoGuardado(null);
-    onGuardado?.();
+    onGuardado?.(destino);
   };
 
   const dejarEnBorradores = () => {
-    cerrarResultadoGuardado();
+    cerrarResultadoGuardado('borradores');
   };
 
   const enviarDirectoAInformes = async () => {
@@ -366,7 +373,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     try {
       await apiFetch(`/monitoreo/fichas/${fichaId}/enviar-a-informes`, { method: 'POST' });
       setEnviandoAInformes(false);
-      cerrarResultadoGuardado();
+      // La ficha dejó de ser borrador: llevar al monitorista a Borradores aquí
+      // la hacía "desaparecer" y parecía que el envío no se había aplicado.
+      cerrarResultadoGuardado('informes');
     } catch (e) {
       setEnviandoAInformes(false);
       setError(e instanceof ApiError ? e.message : 'No se pudo enviar la ficha a Informes');
@@ -436,7 +445,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                 )}
                 <button
                   type="button"
-                  onClick={cerrarResultadoGuardado}
+                  onClick={() => cerrarResultadoGuardado('borradores')}
                   className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors"
                 >
                   Entendido

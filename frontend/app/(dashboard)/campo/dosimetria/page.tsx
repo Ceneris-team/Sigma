@@ -917,7 +917,11 @@ function DosimetriaForm() {
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Cadena de custodia:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+              {codigoCadena ? (
+                <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena}</span>
+              ) : (
+                <span className="italic">se asignará al guardar</span>
+              )}
             </p>
           </div>
           <span

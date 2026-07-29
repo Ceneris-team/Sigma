@@ -268,7 +268,7 @@ export async function crearUsuarioEspacio(
   if (idx === -1) throw new Error('Espacio no encontrado');
   const nuevoUsuario: UsuarioEspacio = {
     id: `u-${Date.now().toString(36)}`,
-    nombre: `${input.apellidos}, ${input.nombres}`,
+    nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
     nombres: input.nombres,
     apellidos: input.apellidos,
     email: input.email,
@@ -314,7 +314,7 @@ export async function editarUsuarioEspacio(
     u.id === usuarioId
       ? {
           ...u,
-          nombre: `${input.apellidos}, ${input.nombres}`,
+          nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
           nombres: input.nombres,
           apellidos: input.apellidos,
           email: input.email,

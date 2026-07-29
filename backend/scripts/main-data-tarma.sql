@@ -38,14 +38,17 @@ CREATE TEMP TABLE temp_roles AS SELECT nombre, id FROM roles WHERE nombre IN ('a
 
 -- 3. Usuarios (Liliana + monitoristas)
 -- Contraseñas planas (solo para entrega, luego eliminar):
---   monitorista1@sigma.pe: M0n1t0r1st@2026!Tarma
---   monitorista2@sigma.pe: M0n1t0r2st@2026!Tarma
---   monitorista3@sigma.pe: M0n1t0r3st@2026!Tarma
+--   icuripuri@sigma.pe: y+Kvd-X46+M7t$Me5M
+--   vpuma@sigma.pe: UM#@A+9MrX9373so2R
+--   jrodriguez@sigma.pe: j?oYx4Umg2*%PH9Nv*
 --   liliana@sigma.pe: L1l1@n@2026!Sigma
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f', r.id, 'Monitorista', 'Uno', 'monitorista1@sigma.pe', '$2b$10$qpxqx8e1UBz7cjO0O6rD2uiPlikQk3enAkbvpRRwZxSpE7BCP84TK', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a', r.id, 'Monitorista', 'Dos', 'monitorista2@sigma.pe', '$2b$10$PB4yN0uKUQlnLpolQcZ7bewU37kJbw1.mmWtFbOvlcnPrDDtw5MSS', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'f801ad35-ee31-407d-9103-3c7acd687045', r.id, 'Monitorista', 'Tres', 'monitorista3@sigma.pe', '$2b$10$QF9uVza.ed5H/vvDctIF5eUNp7aeqUgl42wiiaKQHw7GaWhQ8flZS', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
-INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '55555555-5555-4555-a555-555555555555', r.id, 'Liliana', 'Ingeniera', 'liliana@sigma.pe', '$2b$10$jfdHuzIvDkhWrhyVtGOh..qSW6Gn0N.vCV9MyIKof41G.mtuYaJMS', true, 0 FROM temp_roles r WHERE r.nombre = 'lider_proyecto' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+UPDATE usuarios SET email = 'icuripuri@sigma.pe' WHERE email = 'monitorista1@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'icuripuri@sigma.pe');
+UPDATE usuarios SET email = 'vpuma@sigma.pe' WHERE email = 'monitorista2@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'vpuma@sigma.pe');
+UPDATE usuarios SET email = 'jrodriguez@sigma.pe' WHERE email = 'monitorista3@sigma.pe' AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = 'jrodriguez@sigma.pe');
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f', r.id, 'Israel', 'Curipuri Curo', 'icuripuri@sigma.pe', '$2b$10$7aHQTsMJic3ckJHsYdzR8ejOtqfPjo8FHRwwnddgBeaAIeGgOAUby', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a', r.id, 'Vladimir', 'Puma Sandoval', 'vpuma@sigma.pe', '$2b$10$ko.9OO7YNXYAzAzBr02DROJGkiA1DdEjwVaKMRRMjj7AxBTNzByC.', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT 'f801ad35-ee31-407d-9103-3c7acd687045', r.id, 'Jim', 'Rodriguez Tincopa', 'jrodriguez@sigma.pe', '$2b$10$cLBZ5B3XO/QQLA3zd.klOebYUoPAr2VdRSw9VP2eZZUZtzbZ7mg4u', true, 0 FROM temp_roles r WHERE r.nombre = 'monitorista' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
+INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) SELECT '55555555-5555-4555-a555-555555555555', r.id, 'Liliana', '', 'liliana@sigma.pe', '$2b$10$jfdHuzIvDkhWrhyVtGOh..qSW6Gn0N.vCV9MyIKof41G.mtuYaJMS', true, 0 FROM temp_roles r WHERE r.nombre = 'lider_proyecto' ON CONFLICT (email) DO UPDATE SET id = EXCLUDED.id, rol_id = EXCLUDED.rol_id, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos, password_hash = EXCLUDED.password_hash, activo = EXCLUDED.activo, intentos_fallidos = 0;
 
 -- 4. Tipos de equipo
 INSERT INTO tipos_equipo (nombre, descripcion) VALUES
@@ -289,6 +292,21 @@ INSERT INTO equipos (tipo_equipo_id, numero_serie, nombre_modelo, marca, estado_
 INSERT INTO proyecto_equipos (proyecto_id, equipo_id, fecha_asignacion)
 SELECT '7385354b-9ce5-4fbb-93a3-42052acb11d5', e.id, '2026-06-19'
 FROM equipos e WHERE e.numero_serie IN ('18547', 'B9230', '18438', 'B2854', '18449', 'B10900', '17458', 'B12087', '17501', 'B11897', '21609', 'B5452', '21619', 'B12074', '21758', 'B12118', '21546', 'B12089', '21767', 'B8571', '96400', '95508', '99444', '99951', '99446', '99445', '99883', '99414', '99824', '10216', '99441', '99449', '0005026', 'P392233', '0005049', 'P385566', 'P388612', '0006652', '329341', '073843', '6678', '7382', 'Z413094', 'TKQ060001', 'TA010449', 'TA001038', 'A.066795', 'PF1NRMN7', 'N6N0CV05394523H', '863736062447110', '863736062113621', 'Z422606', '22554008', 'CICLON DE ALUMINO 225-01-02', 'HOLDER PARA CASSETTE 225-1', 'Cassettes prepesados (por laboratorio) para evaluacion ocupacional 225-3050LF', 'Morral negro para bombas gravimetricas', 'Extension electrica (02 blancos, 01 gris, 01 rojo)', 'USB Cable', 'Tripode para sonometro, 1.50 m', 'CARGADOR CAMELION 2200MAH CON 4 PILAS RECARGABLES', 'KIT CARGADOR CAMELION CON 2 BATERIAS RECARGABLES 9V', 'Cassette de PVC para muestreo (silice)', 'Cassettes para evaluacion ocupacional HUMOS METALICOS', 'Echerichia coli', 'Muestra Biologica - Salmonella', 'Muestras Microbiologicas - Mohos y Levaduras', '41262', '41277', '40178', '41274', '41325', '41292', '41319', '41273', '41322', '40348', '41346', 'WR9QG1000CCP-N', '20277', '01127', '09-1600');
+
+-- 11. Enlazar cada cuenta de monitorista con su ficha de personal (usuarios.personal_id).
+-- Va al final porque `personal` recién se puebla en el paso 6. Sin este vínculo los
+-- reportes de campo no pueden atribuir las fichas a su autor.
+-- usuarios.personal_id tiene índice UNIQUE: el NOT EXISTS evita el choque si otra
+-- cuenta ya lo ocupa.
+UPDATE usuarios u SET personal_id = p.id
+  FROM personal p WHERE p.dni = '73893293' AND u.email = 'icuripuri@sigma.pe'
+   AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.personal_id = p.id AND u2.id <> u.id);
+UPDATE usuarios u SET personal_id = p.id
+  FROM personal p WHERE p.dni = '72500001' AND u.email = 'vpuma@sigma.pe'
+   AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.personal_id = p.id AND u2.id <> u.id);
+UPDATE usuarios u SET personal_id = p.id
+  FROM personal p WHERE p.dni = '76967181' AND u.email = 'jrodriguez@sigma.pe'
+   AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.personal_id = p.id AND u2.id <> u.id);
 
 DROP TABLE IF EXISTS temp_tipos_equipo;
 COMMIT;

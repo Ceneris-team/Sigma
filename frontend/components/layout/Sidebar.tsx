@@ -340,7 +340,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
             {usuario ? `${usuario.apellidos[0] ?? ''}${usuario.nombres[0] ?? ''}`.toUpperCase() : '?'}
           </div>
           <span className={`text-[12px] font-medium ${textMain}`}>
-            {usuario ? `${usuario.apellidos}, ${usuario.nombres}` : ''}
+            {usuario ? [usuario.apellidos, usuario.nombres].filter(Boolean).join(', ') : ''}
           </span>
           <button onClick={() => void logout()} className={`${textMuted} transition-colors ml-1`} aria-label="Cerrar sesión">
             <IconLogout size={14} />
@@ -552,7 +552,7 @@ export default function Sidebar({ menuType, isDark }: SidebarProps) {
             <>
               <div className="flex-1 overflow-hidden">
                 <div className={`text-[12.5px] font-medium truncate ${textMain}`}>
-                  {usuario ? `${usuario.apellidos}, ${usuario.nombres}` : 'Usuario'}
+                  {usuario ? [usuario.apellidos, usuario.nombres].filter(Boolean).join(', ') : 'Usuario'}
                 </div>
                 <div className={`text-[10px] truncate ${textMuted}`}>
                   {usuario?.rol?.etiqueta ?? ''}

@@ -60,11 +60,16 @@ export default function CapturaFirmasPage() {
         </div>
       </div>
 
-      {/* Ambos botones del panel (guardar firmas / guardar borrador) devuelven
-          al monitorista a Borradores, donde revisa la ficha y la envía a Informes. */}
+      {/* La ficha queda en Borradores salvo que el monitorista pulse "Enviar a
+          Informes": en ese caso ya no es borrador y hay que llevarlo a Informes,
+          o parecería que el envío no se aplicó. */}
       <CapturaFirmasPanel
         fichaId={fichaId}
-        onGuardado={() => router.push('/campo/seguimiento?vista=borradores')}
+        onGuardado={(destino) =>
+          router.push(
+            destino === 'informes' ? '/informes' : '/campo/seguimiento?vista=borradores',
+          )
+        }
       />
 
       <div className="mt-8 rounded-xl border border-blue-100 bg-blue-50/80 dark:border-cyan-800/40 dark:bg-cyan-900/15 px-4 py-3 text-xs text-blue-900 dark:text-cyan-100/90">

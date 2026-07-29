@@ -12,10 +12,11 @@ import { Client } from 'pg';
 // DNIs de los tres monitoristas cuya firma vive en uploads/firmas_monitoristas/.
 // Se empareja por DNI (no por nombre) para no depender de tildes ni del orden
 // de apellidos.
+// En orden alfabético por apellido, igual que la numeración de monitorista1/2/3.
 const MONITORISTAS_DNI = [
   { dni: '73893293', firma: 'Israel Curipuri' },
-  { dni: '76967181', firma: 'Jim Rodriguez' },
   { dni: '72500001', firma: 'Vladimir Puma' },
+  { dni: '76967181', firma: 'Jim Rodriguez' },
 ];
 
 const codigoProyecto = process.argv[2] ?? 'SM-0008';
