@@ -53,6 +53,17 @@ const ET_FRIO_OBS_H = 104;
 /** Límite inferior del contenido de la hoja 1 de esa ficha (deja sitio al pie). */
 const ET_FRIO_PAGE1_BOTTOM = PAGE.h - PAGE.margin - ET_FRIO_PIE_H - 8;
 
+/** Alto de fila de las celdas etiqueta/valor de la ficha de estrés térmico por calor. */
+const ET_CALOR_ROW_H = 20;
+/** Ancho del recuadro de etiqueta de las filas de esa ficha (columna izquierda). */
+const ET_CALOR_LABEL_W = 118;
+/** Ancho de la casilla de marcado al costado de cada opción. */
+const ET_CALOR_CHECK_W = 22;
+/** Tamaño de fuente de las etiquetas (negrita) en las filas de opciones. */
+const ET_CALOR_LABEL_FS = 7.5;
+/** Tamaño de fuente de las opciones. */
+const ET_CALOR_OPTION_FS = 7.5;
+
 const COLORS = {
   navy: '#0B2341',
   headerBg: '#D9D9D9',
@@ -3354,76 +3365,70 @@ export class CadenasCustodiaPdfService {
 
   private _renderEtCalorPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR CALOR");
-    y = this._drawBanner2(
-      doc,
-      y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 22, 26);
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 18, 22);
-    y = this._drawEquipoRow(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
-    y = this._drawRow3HorasConsideracion(
-      doc,
-      y,
-      d.horaMonitoreoInicio,
-      d.horaMonitoreoFin,
-      d.aclimatado,
-    );
-    y = this._drawCheckboxRowEt(doc, y, 'POSICIÓN Y MOVIMIENTO', [
-      { label: 'Sentado', checked: d.posicion.sentado },
-      { label: 'Andando', checked: d.posicion.andando },
-      { label: 'De pie', checked: d.posicion.dePie },
-      { label: 'Subida de una pendiente andando', checked: d.posicion.subidaPendiente },
-    ], 'grid');
-    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE TRABAJO', [
-      { label: 'Trabajo Manual', checked: d.tipoTrabajo.manual },
-      { label: 'Trabajo con un brazo', checked: d.tipoTrabajo.unBrazo },
-      { label: 'Trabajo con dos brazos', checked: d.tipoTrabajo.dosBrazos },
-      { label: 'Trabajo con el cuerpo', checked: d.tipoTrabajo.cuerpo },
-    ], 'grid');
-    y = this._drawCheckboxRowEt(doc, y, 'TIPO DE PRENDA DE TRABAJO', [
-      {
-        label: 'Ropa de trabajo (manga larga en camisa y pantalón)',
-        checked: d.tipoPrenda.mangaLarga,
-      },
-      { label: 'Mamelucos (material tejido)', checked: d.tipoPrenda.mamelucos },
-      { label: 'Ropa de doble tejido', checked: d.tipoPrenda.dobleTejido },
-      {
-        label: 'Ropa de trabajo de uso limitado que sirve de barrera al paso del vapor',
-        checked: d.tipoPrenda.barreraVapor,
-      },
-      { label: 'Ropa térmica poco poroso', checked: d.tipoPrenda.pocoPoroso },
-      {
-        label: `Otros: ${d.tipoPrenda.otros?.trim() || '—'}`,
-        checked: !!d.tipoPrenda.otros?.trim(),
-      },
+    // El código de evaluación va en el recuadro de CÓDIGO / VERSIÓN / FECHA,
+    // no en un banner aparte sobre EMPRESA / SEDE / FECHA.
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR CALOR", 16, d.codigoEvaluacion) + 12;
+    // Cabecera según la ficha en papel: etiqueta y valor en horizontal, en dos
+    // contenedores (empresa/sede/fecha y datos del colaborador).
+    y = this._drawEtCalorBloqueEmpresa(doc, y, d) + 12;
+    y = this._drawEtCalorBloqueColaborador(doc, y, d) + 12;
+    // Bloque de equipo, horas y condiciones: etiqueta y valor en horizontal.
+    y = this._drawEtCalorEquipo(doc, y, d);
+    y = this._drawEtCalorHorasConsideracion(doc, y, d);
+    // Filas de opciones: etiqueta vertical a la izquierda y las alternativas en
+    // celdas horizontales, cada una con su casilla de marcado al costado.
+    y = this._drawEtCalorFilaOpciones(doc, y, 'POSICIÓN Y MOVIMIENTO', [
+      [
+        { label: 'Sentado', checked: d.posicion.sentado },
+        { label: 'Andando', checked: d.posicion.andando },
+        { label: 'De pie', checked: d.posicion.dePie },
+        { label: 'Subida de una pendiente andando', checked: d.posicion.subidaPendiente },
+      ],
     ]);
-    y = this._drawRow1(doc, y, "PRENDAS ADICIONALES (EPP'S)", d.prendasAdicionales, 18, 24);
-    y = this._drawRow2LugarHidratacionEt(
+    y = this._drawEtCalorFilaOpciones(doc, y, 'TIPO DE TRABAJO', [
+      [
+        { label: 'Trabajo Manual', checked: d.tipoTrabajo.manual },
+        { label: 'Trabajo con un brazo', checked: d.tipoTrabajo.unBrazo },
+        { label: 'Trabajo con dos brazos', checked: d.tipoTrabajo.dosBrazos },
+        { label: 'Trabajo con el cuerpo', checked: d.tipoTrabajo.cuerpo },
+      ],
+    ]);
+    y = this._drawEtCalorFilaOpciones(doc, y, 'TIPO DE PRENDA DE TRABAJO', [
+      [
+        {
+          label: 'Ropa de trabajo (manga larga en camisa y pantalón)',
+          checked: d.tipoPrenda.mangaLarga,
+        },
+        { label: 'Mamelucos (material tejido)', checked: d.tipoPrenda.mamelucos },
+        { label: 'Ropa de doble tejido', checked: d.tipoPrenda.dobleTejido },
+      ],
+      [
+        {
+          label: 'Ropa de trabajo de uso limitado que sirve de barrera al paso del vapor',
+          checked: d.tipoPrenda.barreraVapor,
+        },
+        { label: 'Ropa térmica poco poroso', checked: d.tipoPrenda.pocoPoroso },
+        {
+          label: `Otros: ${d.tipoPrenda.otros?.trim() || ''}`,
+          checked: !!d.tipoPrenda.otros?.trim(),
+        },
+      ],
+    ]);
+    y = this._drawCeldaHorizontalEtCalor(
       doc,
+      PAGE.margin,
       y,
-      d.bajoTecho,
-      d.cargaSolar,
-      d.hidratacionTipo,
-      d.hidratacionFrecuencia,
+      USABLE_W,
+      ET_CALOR_ROW_H,
+      "PRENDAS ADICIONALES (EPP'S)",
+      d.prendasAdicionales,
+      ET_CALOR_LABEL_W,
+      'center',
     );
-    y = this._drawTablaActividadesEt(doc, y, d.actividades);
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DEL AMBIENTE', d.descripcionAmbiente, 24, 36);
-    y = this._drawRow2(
-      doc,
-      y,
-      'OBSERVACIONES (Tiempo trabajo – descanso %)',
-      d.trabajoDescansoPct,
-      'Zona de descanso',
-      d.zonaDescanso,
-      20,
-      24,
-    );
+    y = this._drawEtCalorLugarHidratacion(doc, y, d);
+    // Se separa la tabla de actividades del bloque de descripción y observaciones.
+    y = this._drawTablaActividadesEt(doc, y, d.actividades) + 12;
+    y = this._drawEtCalorAmbienteObservaciones(doc, y, d);
   }
 
   private _renderEtCalorPagina2(doc: PDFKit.PDFDocument, d: EstresTermicoCalorFichaPdfData) {
@@ -3435,8 +3440,12 @@ export class CadenasCustodiaPdfService {
     y += 6;
     y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES EN ZONA DE DESCANSO');
     y = this._drawTablaMedicionesTermicas(doc, y, d.medicionesDescanso);
-    y = this._drawFirmasEtCalor(doc, y, d, PAGE2_CONTENT_BOTTOM);
-    this._drawPiePagina2(doc, d);
+
+    // Bloque de firmas anclado al fondo de la hoja.
+    const firmasH = 84;
+    const firmasY = PAGE2_CONTENT_BOTTOM - firmasH;
+    this._drawFirmasEtCalor(doc, firmasY - 8, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d, { ocultarNota: true });
   }
 
   private _renderEstresTermicoFrioPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
@@ -3582,6 +3591,303 @@ export class CadenasCustodiaPdfService {
     this._drawCeldaHorizontalFrio(doc, xr, y + rowH * 2, rightW, rowH * 2, 'HORARIO DE TRABAJO', d.horarioTrabajo, rightLabelW);
 
     return y + rowH * 4;
+  }
+
+  /** Contenedor EMPRESA / SEDE / FECHA en una sola fila horizontal. */
+  private _drawEtCalorBloqueEmpresa(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const h = 16;
+    const empresaW = USABLE_W * 0.46;
+    const sedeW = USABLE_W * 0.26;
+    const fechaW = USABLE_W - empresaW - sedeW;
+    const x0 = PAGE.margin;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, h, 'EMPRESA', d.empresa, 48, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, sedeW, h, 'SEDE', d.sede, 32, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW + sedeW, y, fechaW, h, 'FECHA', this._fmtDate(d.fechaCampo), 36, 'center');
+
+    return y + h;
+  }
+
+  /**
+   * Contenedor con los datos del colaborador: cuatro filas etiqueta/valor a la
+   * izquierda y, a la derecha, REGISTRO / D.N.I. y HORARIO DE TRABAJO abarcando
+   * dos filas cada uno (igual que la ficha en papel).
+   */
+  private _drawEtCalorBloqueColaborador(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const rowH = 16;
+    const rightW = USABLE_W * 0.28;
+    const leftW = USABLE_W - rightW;
+    const leftLabelW = 145;
+    const rightLabelW = 78;
+    const x0 = PAGE.margin;
+    const xr = x0 + leftW;
+
+    const filas: Array<[string, string]> = [
+      ['PUESTO DE TRABAJO', d.puestoTrabajo ?? '—'],
+      ['APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—'],
+      ['ÁREA A LA QUE PERTENECE', d.area ?? '—'],
+      ['ZONA DONDE LABORA', d.zonaLabora ?? '—'],
+    ];
+    filas.forEach(([label, valor], i) => {
+      this._drawCeldaHorizontalFrio(doc, x0, y + i * rowH, leftW, rowH, label, valor, leftLabelW, 'center');
+    });
+
+    // Columna derecha: cada dato abarca dos filas de la izquierda.
+    this._drawCeldaHorizontalFrio(doc, xr, y, rightW, rowH * 2, 'REGISTRO / D.N.I.', d.dni ?? '—', rightLabelW, 'center');
+    this._drawCeldaHorizontalFrio(doc, xr, y + rowH * 2, rightW, rowH * 2, 'HORARIO DE TRABAJO', d.horarioTrabajo, rightLabelW, 'center');
+
+    return y + rowH * 4;
+  }
+
+  /** Celda etiqueta+valor horizontal que devuelve la Y final de la fila. */
+  private _drawCeldaHorizontalEtCalor(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+    labelW: number,
+    alignLabel: 'left' | 'center' = 'left',
+  ): number {
+    this._drawCeldaHorizontalFrio(doc, x, y, w, h, label, value, labelW, alignLabel);
+    return y + h;
+  }
+
+  /** Aspa de marcado (el recuadro lo aporta el borde de la propia celda). */
+  private _drawEtCalorAspa(doc: PDFKit.PDFDocument, cx: number, cy: number, size = 7): void {
+    doc.save();
+    doc
+      .strokeColor(COLORS.text)
+      .lineWidth(0.9)
+      .lineCap('round')
+      .lineJoin('round')
+      .moveTo(cx - size * 0.4, cy)
+      .lineTo(cx - size * 0.1, cy + size * 0.38)
+      .lineTo(cx + size * 0.45, cy - size * 0.4)
+      .stroke();
+    doc.restore();
+  }
+
+  /**
+   * Opción de una fila de alternativas: el texto ocupa la celda y la casilla de
+   * marcado queda en una columna angosta a su derecha, como en la ficha en papel.
+   */
+  private _drawEtCalorOpcion(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    checked: boolean,
+  ): void {
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    const textW = w - ET_CALOR_CHECK_W - 6;
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(ET_CALOR_OPTION_FS);
+    const textH = doc.heightOfString(label, { width: textW, align: 'center' });
+    doc.text(label, x + 3, y + Math.max(1, (h - textH) / 2), {
+      width: textW,
+      height: h - 2,
+      align: 'center',
+      ellipsis: true,
+    });
+    const cx = x + w - ET_CALOR_CHECK_W;
+    doc.strokeColor(COLORS.border).moveTo(cx, y).lineTo(cx, y + h).stroke();
+    if (checked) this._drawEtCalorAspa(doc, cx + ET_CALOR_CHECK_W / 2, y + h / 2);
+  }
+
+  /**
+   * Fila de alternativas: etiqueta sombreada a la izquierda abarcando todas las
+   * filas de opciones, y las opciones repartidas horizontalmente a su derecha.
+   */
+  private _drawEtCalorFilaOpciones(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    filas: Array<Array<{ label: string; checked: boolean }>>,
+  ): number {
+    const x0 = PAGE.margin;
+    const contentX = x0 + ET_CALOR_LABEL_W;
+    const contentW = USABLE_W - ET_CALOR_LABEL_W;
+
+    doc.font('Helvetica').fontSize(ET_CALOR_OPTION_FS);
+    const cols = Math.max(...filas.map((f) => f.length));
+    const colW = contentW / cols;
+    const textW = colW - ET_CALOR_CHECK_W - 6;
+    const alturas = filas.map((fila) => {
+      const maxH = Math.max(
+        ...fila.map((op) => doc.heightOfString(op.label, { width: textW, align: 'center' })),
+      );
+      return Math.max(ET_CALOR_ROW_H, maxH + 8);
+    });
+    if (filas.length > 1) {
+      const uniformH = Math.max(...alturas);
+      alturas.fill(uniformH);
+    }
+    const totalH = alturas.reduce((a, b) => a + b, 0);
+
+    doc.fillColor(COLORS.headerBg).rect(x0, y, ET_CALOR_LABEL_W, totalH).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, ET_CALOR_LABEL_W, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(ET_CALOR_LABEL_FS);
+    const labelH = doc.heightOfString(label, { width: ET_CALOR_LABEL_W - 6 });
+    doc.text(label, x0 + 3, y + Math.max(1, (totalH - labelH) / 2), {
+      width: ET_CALOR_LABEL_W - 6,
+      align: 'center',
+    });
+
+    let filaY = y;
+    filas.forEach((fila, i) => {
+      fila.forEach((op, c) => {
+        this._drawEtCalorOpcion(doc, contentX + c * colW, filaY, colW, alturas[i], op.label, op.checked);
+      });
+      filaY += alturas[i];
+    });
+
+    return y + totalH;
+  }
+
+  /** Fila EQUIPO (MARCA / MODELO) + N° DE SERIE, etiqueta y valor en horizontal. */
+  private _drawEtCalorEquipo(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const h = ET_CALOR_ROW_H;
+    const izqW = USABLE_W * 0.62;
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin, y, izqW, h, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, ET_CALOR_LABEL_W, 'center');
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin + izqW, y, USABLE_W - izqW, h, 'N° DE SERIE', d.equipoSerie, 66, 'center');
+    return y + h;
+  }
+
+  /**
+   * HORA DE INICIO / HORA DE FINALIZACIÓN a la izquierda y, a la derecha,
+   * CONSIDERACIÓN abarcando las dos filas con las opciones de aclimatación.
+   */
+  private _drawEtCalorHorasConsideracion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const rowH = ET_CALOR_ROW_H;
+    const totalH = rowH * 2;
+    const izqW = USABLE_W * 0.5;
+    const considW = 76;
+    const x0 = PAGE.margin;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, izqW, rowH, 'HORA DE INICIO', d.horaMonitoreoInicio || '—', ET_CALOR_LABEL_W, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0, y + rowH, izqW, rowH, 'HORA DE FINALIZACIÓN', d.horaMonitoreoFin || '—', ET_CALOR_LABEL_W, 'center');
+
+    // CONSIDERACIÓN: una sola celda sombreada que abarca las dos filas.
+    const cx = x0 + izqW;
+    doc.fillColor(COLORS.headerBg).rect(cx, y, considW, totalH).fill();
+    doc.strokeColor(COLORS.border).rect(cx, y, considW, totalH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(ET_CALOR_LABEL_FS);
+    doc.text('CONSIDERACIÓN', cx + 3, y + totalH / 2 - 5, { width: considW - 6, align: 'center', lineBreak: false });
+
+    const ox = cx + considW;
+    const oW = USABLE_W - izqW - considW;
+    this._drawEtCalorOpcion(doc, ox, y, oW, rowH, 'Aclimatado (mayor de 7 días)', d.aclimatado);
+    this._drawEtCalorOpcion(doc, ox, y + rowH, oW, rowH, 'No Aclimatado', !d.aclimatado);
+
+    return y + totalH;
+  }
+
+  /** Celda con etiqueta sombreada y casilla de marcado (sin valor de texto). */
+  private _drawEtCalorCeldaMarca(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    checked: boolean,
+    labelW: number,
+  ): void {
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+    doc.strokeColor(COLORS.border).rect(x + labelW, y, w - labelW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(ET_CALOR_LABEL_FS);
+    const labelH = doc.heightOfString(label, { width: labelW - 6 });
+    doc.text(label, x + 3, y + Math.max(1, (h - labelH) / 2), {
+      width: labelW - 6,
+      height: h - 2,
+      align: 'center',
+      ellipsis: true,
+    });
+    if (checked) this._drawEtCalorAspa(doc, x + labelW + (w - labelW) / 2, y + h / 2);
+  }
+
+  /**
+   * Contenedor doble: a la izquierda LUGAR DONDE REALIZA LA ACTIVIDAD con sus
+   * casillas de marcado y a la derecha HIDRATACIÓN con tipo y frecuencia.
+   */
+  private _drawEtCalorLugarHidratacion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const headerH = 14;
+    const rowH = ET_CALOR_ROW_H;
+    const mitad = USABLE_W / 2;
+    const x0 = PAGE.margin;
+    const xm = x0 + mitad;
+    const labelW = ET_CALOR_LABEL_W;
+
+    // Cabeceras sombreadas de los dos contenedores.
+    doc.fillColor(COLORS.headerBg).rect(x0, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, mitad, headerH).stroke();
+    doc.strokeColor(COLORS.border).rect(xm, y, USABLE_W - mitad, headerH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(ET_CALOR_LABEL_FS);
+    doc.text('LUGAR DONDE REALIZA LA ACTIVIDAD', x0 + 4, y + 3, { width: mitad - 8, lineBreak: false });
+    doc.text('HIDRATACIÓN', xm + 4, y + 3, { width: USABLE_W - mitad - 8, align: 'center', lineBreak: false });
+
+    const yy = y + headerH;
+    this._drawEtCalorCeldaMarca(doc, x0, yy, mitad, rowH, 'BAJO TECHO', d.bajoTecho, labelW);
+    this._drawEtCalorCeldaMarca(doc, x0, yy + rowH, mitad, rowH, 'CON CARGA SOLAR', d.cargaSolar, labelW);
+    this._drawCeldaHorizontalFrio(doc, xm, yy, USABLE_W - mitad, rowH, 'TIPO', d.hidratacionTipo, 62, 'center');
+    this._drawCeldaHorizontalFrio(doc, xm, yy + rowH, USABLE_W - mitad, rowH, 'FRECUENCIA', d.hidratacionFrecuencia, 62, 'center');
+
+    return yy + rowH * 2;
+  }
+
+  /**
+   * Bloque final de la hoja 1: DESCRIPCIÓN DEL AMBIENTE y OBSERVACIONES, uno al
+   * lado del otro, con la cabecera sombreada centrada y el texto libre debajo.
+   * En OBSERVACIONES cada dato lleva su rótulo encima del valor.
+   */
+  private _drawEtCalorAmbienteObservaciones(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoCalorFichaPdfData): number {
+    const headerH = 14;
+    const bodyH = 86;
+    const colW = USABLE_W / 2;
+    const x0 = PAGE.margin;
+    const xm = x0 + colW;
+
+    doc.fillColor(COLORS.headerBg).rect(x0, y, USABLE_W, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, colW, headerH).stroke();
+    doc.strokeColor(COLORS.border).rect(xm, y, colW, headerH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('DESCRIPCIÓN DEL AMBIENTE', x0 + 3, y + 4, { width: colW - 6, align: 'center', lineBreak: false });
+    doc.text('OBSERVACIONES', xm + 3, y + 4, { width: colW - 6, align: 'center', lineBreak: false });
+
+    const by = y + headerH;
+    doc.strokeColor(COLORS.border).rect(x0, by, colW, bodyH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+    doc.text(d.descripcionAmbiente || '', x0 + 5, by + 5, {
+      width: colW - 10,
+      height: bodyH - 10,
+      ellipsis: true,
+    });
+
+    // Columna derecha: rótulo en negrita y, debajo, el valor escrito.
+    doc.strokeColor(COLORS.border).rect(xm, by, colW, bodyH).stroke();
+    const mitad = bodyH / 2;
+    const campos: Array<[string, string]> = [
+      ['(Tiempo de trabajo – tiempo de descanso (%)):', d.trabajoDescansoPct],
+      ['Zona de descanso:', d.zonaDescanso],
+    ];
+    campos.forEach(([rotulo, valor], i) => {
+      const cy = by + i * mitad;
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(rotulo, xm + 5, cy + 5, { width: colW - 10 });
+      doc.font('Helvetica').fontSize(7);
+      doc.text(valor || '', xm + 12, cy + 18, {
+        width: colW - 24,
+        height: mitad - 22,
+        ellipsis: true,
+      });
+    });
+
+    return by + bodyH;
   }
 
   /** Celda vertical de ancho completo (campos de descripción libre). */
@@ -4164,210 +4470,6 @@ export class CadenasCustodiaPdfService {
     doc.restore();
   }
 
-  private _etCheckboxTextWidth(maxWidth: number, boxSize = 7, gap = 4): number {
-    return Math.max(maxWidth - boxSize - gap, 20);
-  }
-
-  private _etCheckboxLineHeight(
-    doc: PDFKit.PDFDocument,
-    label: string,
-    maxWidth: number,
-    fontSize = 5.5,
-  ): number {
-    const boxSize = 7;
-    const gap = 4;
-    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
-    doc.font('Helvetica').fontSize(fontSize);
-    const textH = doc.heightOfString(label, { width: textW });
-    return Math.max(textH, boxSize) + 3;
-  }
-
-  private _drawEtCheckboxLine(
-    doc: PDFKit.PDFDocument,
-    x: number,
-    y: number,
-    maxWidth: number,
-    label: string,
-    checked: boolean,
-    fontSize = 5.5,
-  ): number {
-    const boxSize = 7;
-    const gap = 4;
-    const textW = this._etCheckboxTextWidth(maxWidth, boxSize, gap);
-    doc.font('Helvetica').fontSize(fontSize);
-    const textH = doc.heightOfString(label, { width: textW });
-    const lineH = Math.max(textH, boxSize) + 3;
-    const boxY = y + Math.max(0, (Math.min(textH, fontSize + 1) - boxSize) / 2);
-    const textY = y;
-
-    this._drawCheckboxSymbol(doc, x, boxY, checked, boxSize);
-    doc.fillColor(COLORS.text).font('Helvetica').fontSize(fontSize);
-    doc.text(label, x + boxSize + gap, textY, {
-      width: textW,
-      lineBreak: true,
-    });
-    return lineH;
-  }
-
-  private _drawRow3HorasConsideracion(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    horaInicio: string,
-    horaFin: string,
-    aclimatado: boolean,
-  ): number {
-    const colW = USABLE_W / 3;
-    const consideracionOpts = [
-      { label: 'Aclimatado (mayor de 7 días)', checked: aclimatado },
-      { label: 'No Aclimatado', checked: !aclimatado },
-    ];
-    let h3 = 14;
-    consideracionOpts.forEach((op) => {
-      h3 += this._etCheckboxLineHeight(doc, op.label, colW - 12);
-    });
-    const h = Math.max(34, h3 + 4);
-
-    for (let i = 0; i < 2; i++) {
-      const x = PAGE.margin + i * colW;
-      doc.rect(x, y, colW, h).stroke(COLORS.border);
-      const labels = ['HORA DE INICIO', 'HORA DE FINALIZACIÓN'];
-      const vals = [horaInicio || '—', horaFin || '—'];
-      this._labelValue(doc, x, y, colW, labels[i], vals[i], h);
-    }
-
-    const x3 = PAGE.margin + 2 * colW;
-    doc.rect(x3, y, colW, h).stroke(COLORS.border);
-    doc.fillColor(COLORS.headerBg).rect(x3, y, colW, 14).fill();
-    doc.strokeColor(COLORS.border).rect(x3, y, colW, h).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('CONSIDERACIÓN', x3 + 4, y + 3, { width: colW - 8, lineBreak: false });
-    let cy = y + 15;
-    consideracionOpts.forEach((op) => {
-      cy += this._drawEtCheckboxLine(doc, x3 + 6, cy, colW - 12, op.label, op.checked);
-    });
-
-    return y + h;
-  }
-
-  private _drawRow2LugarHidratacionEt(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    bajoTecho: boolean,
-    cargaSolar: boolean,
-    hidratacionTipo: string,
-    hidratacionFrecuencia: string,
-  ): number {
-    const colW = USABLE_W / 2;
-    const lugarOpts = [
-      { label: 'BAJO TECHO', checked: bajoTecho },
-      { label: 'CON CARGA SOLAR', checked: cargaSolar },
-    ];
-    let h1 = 16;
-    lugarOpts.forEach((op) => {
-      h1 += this._etCheckboxLineHeight(doc, op.label, colW - 8);
-    });
-    const hidratacionText = `Tipo: ${hidratacionTipo || '—'}\nFrecuencia: ${hidratacionFrecuencia || '—'}`;
-    const h2 = Math.max(this._cellHeight(doc, hidratacionText, colW - 8) + 16, 28);
-    const h = Math.max(h1 + 6, h2);
-
-    const x1 = PAGE.margin;
-    doc.rect(x1, y, colW, h).stroke(COLORS.border);
-    doc.fillColor(COLORS.headerBg).rect(x1, y, colW, 14).fill();
-    doc.strokeColor(COLORS.border).rect(x1, y, colW, h).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('LUGAR DONDE REALIZA LA ACTIVIDAD', x1 + 4, y + 3, { width: colW - 8, lineBreak: false });
-    let cy = y + 16;
-    lugarOpts.forEach((op) => {
-      cy += this._drawEtCheckboxLine(doc, x1 + 4, cy, colW - 8, op.label, op.checked);
-    });
-
-    const x2 = PAGE.margin + colW;
-    doc.rect(x2, y, colW, h).stroke(COLORS.border);
-    this._labelValue(doc, x2, y, colW, 'HIDRATACIÓN', hidratacionText, h);
-
-    return y + h;
-  }
-
-  private _drawCheckboxRowEtGrid(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    label: string,
-    opciones: Array<{ label: string; checked: boolean }>,
-  ): number {
-    const labelColW = 110;
-    const pad = 4;
-    const contentX = PAGE.margin + labelColW + pad;
-    const contentW = USABLE_W - labelColW - pad * 2;
-    const colW = contentW / 2;
-    const rows = Math.ceil(opciones.length / 2);
-    const rowHeights: number[] = [];
-    for (let r = 0; r < rows; r++) {
-      let maxH = 14;
-      for (let c = 0; c < 2; c++) {
-        const idx = r * 2 + c;
-        if (idx >= opciones.length) break;
-        maxH = Math.max(maxH, this._etCheckboxLineHeight(doc, opciones[idx].label, colW - 4));
-      }
-      rowHeights.push(maxH);
-    }
-    const h = Math.max(rowHeights.reduce((a, b) => a + b, 0) + 8, 30);
-
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
-
-    let rowY = y + 5;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < 2; c++) {
-        const idx = r * 2 + c;
-        if (idx >= opciones.length) break;
-        const op = opciones[idx];
-        const cx = contentX + c * colW;
-        this._drawEtCheckboxLine(doc, cx, rowY, colW - 4, op.label, op.checked);
-      }
-      rowY += rowHeights[r];
-    }
-
-    return y + h;
-  }
-
-  private _drawCheckboxRowEt(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    label: string,
-    opciones: Array<{ label: string; checked: boolean }>,
-    layout: 'vertical' | 'grid' = 'vertical',
-  ): number {
-    if (layout === 'grid') {
-      return this._drawCheckboxRowEtGrid(doc, y, label, opciones);
-    }
-
-    const labelColW = 110;
-    const pad = 4;
-    const contentX = PAGE.margin + labelColW + pad;
-    const contentW = USABLE_W - labelColW - pad * 2;
-    let optsH = 0;
-    opciones.forEach((op) => {
-      optsH += this._etCheckboxLineHeight(doc, op.label, contentW);
-    });
-    const h = Math.max(optsH + 10, 22);
-
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, labelColW, h).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, labelColW, h).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text(label, PAGE.margin + 3, y + 6, { width: labelColW - 6, lineBreak: true });
-
-    let cy = y + 5;
-    opciones.forEach((op) => {
-      cy += this._drawEtCheckboxLine(doc, contentX, cy, contentW, op.label, op.checked);
-    });
-
-    return y + h;
-  }
-
   private _drawTablaActividadesEt(
     doc: PDFKit.PDFDocument,
     y: number,
@@ -4420,15 +4522,15 @@ export class CadenasCustodiaPdfService {
   ): number {
     const headers = [
       'POSICIÓN',
-      'Altura (m)',
-      'TG (°C)',
-      'TBH (°C)',
-      'TA (°C)',
-      'Humedad %',
-      'Viento m/s',
+      'Altura de medición\n(m)',
+      'Temperatura de\nglobo\nTG (°C)',
+      'Temperatura de\nbulbo húmedo\nnatural TBH (°C)',
+      'Temperatura del\naire, TA (°C)',
+      'Humedad\nRelativa',
+      'Velocidad del\nviento m/s',
     ];
-    const widths = [52, 48, 58, 58, 52, 52, USABLE_W - 52 - 48 - 58 - 58 - 52 - 52];
-    const headerH = 18;
+    const widths = [52, 60, 66, 70, 62, 52, USABLE_W - 52 - 60 - 66 - 70 - 62 - 52];
+    const headerH = 32;
     const rowH = 16;
     const filas: Array<{ pos: string; altura: string; m: MedidaTermicaPdf; mergePos?: boolean }> = [
       { pos: 'DE PIE', altura: 'Cabeza 1.7', m: zona.dePie.cabeza },
@@ -4445,7 +4547,8 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
     headers.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      const hAlto = doc.heightOfString(h, { width: widths[i] - 4 });
+      doc.text(h, x + 2, y + Math.max(2, (headerH - hAlto) / 2), { width: widths[i] - 4, align: 'center' });
       x += widths[i];
     });
     y += headerH;
@@ -5287,28 +5390,29 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
       doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
 
-      const imgY = y + 18;
+      const firmaH = Math.max(28, blockH - 46);
+      const imgY = y + 16;
       if (b.url) {
         const imgPath = this._resolveUploadPath(b.url);
         if (existsSync(imgPath)) {
           try {
-            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: firmaH, fit: [colW - 12, firmaH] });
           } catch {
-            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+            doc.moveTo(x + 6, imgY + firmaH).lineTo(x + colW - 6, imgY + firmaH).stroke(COLORS.border);
           }
         } else {
-          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          doc.moveTo(x + 6, imgY + firmaH).lineTo(x + colW - 6, imgY + firmaH).stroke(COLORS.border);
         }
       } else {
-        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        doc.moveTo(x + 6, imgY + firmaH).lineTo(x + colW - 6, imgY + firmaH).stroke(COLORS.border);
       }
 
       doc.font('Helvetica').fontSize(6);
-      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+      doc.text('Apellidos y nombres:', x + 4, y + blockH - 20, {
         width: colW - 8,
         lineBreak: false,
       });
-      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+      doc.text(b.nombre ?? '—', x + 4, y + blockH - 10, {
         width: colW - 8,
         height: 9,
         ellipsis: true,
@@ -6531,7 +6635,7 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _drawPiePagina2(doc: PDFKit.PDFDocument, d: PieFichaPdfData) {
+  private _drawPiePagina2(doc: PDFKit.PDFDocument, d: PieFichaPdfData, opciones: { ocultarNota?: boolean } = {}) {
     const lineY = PAGE.h - PAGE.margin - PIE_PAGINA2_H + 4;
     const notaY = lineY + 10;
     const metaY = notaY + 14;
@@ -6539,12 +6643,14 @@ export class CadenasCustodiaPdfService {
     doc.strokeColor('#CCCCCC').lineWidth(0.5);
     doc.moveTo(PAGE.margin + 24, lineY).lineTo(PAGE.margin + USABLE_W - 24, lineY).stroke();
 
-    const nota = d.valoresDesdeArchivo
-      ? 'Valores extraídos automáticamente del archivo del equipo.'
-      : 'Valores registrados en campo (carga de data del equipo pendiente o manual).';
+    if (!opciones.ocultarNota) {
+      const nota = d.valoresDesdeArchivo
+        ? 'Valores extraídos automáticamente del archivo del equipo.'
+        : 'Valores registrados en campo (carga de data del equipo pendiente o manual).';
 
-    doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(7.5);
-    doc.text(nota, PAGE.margin, notaY, { width: USABLE_W, align: 'center', lineBreak: false });
+      doc.fillColor(COLORS.muted).font('Helvetica-Oblique').fontSize(7.5);
+      doc.text(nota, PAGE.margin, notaY, { width: USABLE_W, align: 'center', lineBreak: false });
+    }
 
     const generadoPor = d.generadoPor?.trim() || 'SIGMA';
     const fechaHora = this._fmtDateTime(d.generadoEn);
