@@ -1669,30 +1669,32 @@ export class CadenasCustodiaPdfService {
   ): number {
     const colW = Math.round(USABLE_W / 2);
     const totalH = 56;
-    const headH = 14;
+    // Ambas cabeceras comparten alto para que la línea horizontal que las cierra
+    // sea continua entre las dos columnas.
+    const tituloH = 28;
     const xRight = PAGE.margin + colW;
 
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, colW, headH * 2).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, colW, headH * 2).stroke();
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, colW, tituloH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, colW, tituloH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     doc.text(
       'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO (tipo de material,\nfecha de mantenimiento, otros)',
       PAGE.margin + 3,
-      y + 5,
+      y + 7,
       { width: colW - 6, align: 'center' },
     );
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y + headH * 2, colW, totalH - headH * 2).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y + tituloH, colW, totalH - tituloH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
-    doc.text(d.asiento?.trim() || '—', PAGE.margin + 4, y + headH * 2 + 3, {
+    doc.text(d.asiento?.trim() || '—', PAGE.margin + 4, y + tituloH + 3, {
       width: colW - 8,
-      height: totalH - headH * 2 - 5,
+      height: totalH - tituloH - 5,
       ellipsis: true,
     });
 
-    doc.fillColor(COLORS.headerBg).rect(xRight, y, colW, headH).fill();
-    doc.strokeColor(COLORS.border).rect(xRight, y, colW, headH).stroke();
+    doc.fillColor(COLORS.headerBg).rect(xRight, y, colW, tituloH).fill();
+    doc.strokeColor(COLORS.border).rect(xRight, y, colW, tituloH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    doc.text('DESCRIPCIÓN DEL AMBIENTE DE TRABAJO', xRight + 3, y + 4, {
+    doc.text('DESCRIPCIÓN DEL AMBIENTE DE TRABAJO', xRight + 3, y + tituloH / 2 - 3, {
       width: colW - 6,
       align: 'center',
       lineBreak: false,
@@ -1704,9 +1706,9 @@ export class CadenasCustodiaPdfService {
       ['Zona de tránsito:', d.zonaTransito],
       ['Tipo de superficie y condiciones de vías:', d.tipoSuperficie],
     ];
-    const filaH = (totalH - headH) / filasAmbiente.length;
+    const filaH = (totalH - tituloH) / filasAmbiente.length;
     filasAmbiente.forEach(([label, valor], i) => {
-      const yy = y + headH + filaH * i;
+      const yy = y + tituloH + filaH * i;
       doc.strokeColor(COLORS.border).rect(xRight, yy, colW, filaH).stroke();
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
       doc.text(label, xRight + 3, yy + 4, { width: colW - 6, lineBreak: false });
@@ -2134,10 +2136,19 @@ export class CadenasCustodiaPdfService {
         align: 'center',
         lineBreak: false,
       });
-      doc.font('Helvetica').fontSize(7);
-      doc.text(valor || '—', PAGE.margin + labelW + 3, yy + 4.5, {
-        width: leftW - labelW - 6,
+      // El valor debe caber en una sola línea: se reduce la fuente hasta 5pt y,
+      // si aún desborda, se recorta con elipsis para no invadir la fila siguiente.
+      const valorTexto = valor?.trim() || '—';
+      const valueW = leftW - labelW - 6;
+      let fs = 7;
+      doc.font('Helvetica');
+      while (fs > 5 && doc.fontSize(fs).widthOfString(valorTexto) > valueW) fs -= 0.25;
+      doc.fontSize(fs);
+      doc.text(valorTexto, PAGE.margin + labelW + 3, yy + (rowH - fs) / 2, {
+        width: valueW,
+        height: rowH - 4,
         lineBreak: false,
+        ellipsis: true,
       });
     });
 
