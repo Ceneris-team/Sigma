@@ -34,3 +34,8 @@ async function descargar(path: string, nombrePorDefecto: string): Promise<void> 
 export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-excel`, `cadena-${fichaId}.xlsx`);
 }
+
+/** La misma cadena CEN.DS-01.1 en PDF (A3 vertical, una página). */
+export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-pdf`, `cadena-${fichaId}.pdf`);
+}

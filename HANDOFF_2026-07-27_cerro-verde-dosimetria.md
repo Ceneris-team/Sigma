@@ -104,7 +104,22 @@ Archivo: `frontend/app/(cerro-verde)/inicioCV/dosimetria/page.tsx` (~1570 línea
 ### ⚠ Dos errores de mapeo corregidos (importantes)
 
 1. **TWA(12)**: al principio se mapeó a `TWA(8)` col 12h (decisión tomada en el chat). Los Excel reales lo desmienten: los 3 archivos dan 84.6 / 75.7 / 91.7, que corresponden a **`TWA proyectado (8)`**, no a `TWA(8)` (83.1 / 74.2 / 90.2). **Corregido.**
-2. **Pre/Post calibración dB(A)**: se autocompletaban con `Nivel calibrador` del PDF. Está **mal**: ese es el valor *nominal* del calibrador (**114.00 idéntico en los 3 reportes**), mientras que los Excel reales traen 113.55/114.02, 113.97/114.49, 113.62/114.12 — la **lectura real de la pantalla del calibrador**, que el monitorista toma de las fotos de pre/post calibración. **Ya no se autocompletan**; quedan manuales.
+2. **Pre/Post calibración dB(A)**: se autocompletaban con `Nivel calibrador` del PDF. Está **mal**: ese es el valor *nominal* del calibrador (**114.00 idéntico en los 3 reportes**), mientras que los Excel reales traen 113.55/114.02, 113.97/114.49, 113.62/114.12. **Ya no se autocompletan así.**
+
+   > **Investigado a fondo el 2026-07-30 — no volver a intentarlo.**
+   >
+   > **PRE no está en el PDF, punto.** Se buscaron los literales `113.55`/`113.97`/`113.62`
+   > en el texto completo de los 3 PDF: **0 apariciones**; el único `11x.xx` del documento
+   > es `114.00`. Tampoco se deriva de la sensibilidad (no hay constante que sirva para los 3).
+   >
+   > **POST sí sería derivable:** `Nivel calibrador` + `Sensibilidad Delta` reproduce los
+   > 3 Excel emitidos al segundo decimal (delta `0.02`→`114.02`, `0.49`→`114.49`,
+   > `0.12`→`114.12`). Se implementó y luego **el cliente pidió quitarlo**: los monitoristas
+   > deben fotografiar la pantalla del calibrador en pre y post y transcribir esa lectura,
+   > porque la foto es lo que audita Cerro Verde. **Ambos campos quedan manuales a propósito.**
+   >
+   > Los inputs de pre/post pasaron de `step="0.1"` a `step="0.01"`: con `0.1` el navegador
+   > marca como inválido un valor de 2 decimales como `113.55`.
 
 ### Extracción de la imagen del gráfico
 
@@ -198,6 +213,21 @@ Para push real hacen falta **proyecto Firebase + credenciales FCM + service work
 
 Cada foto va a su ancla según su `fotoNombre` (`ANCLAS_IMAGEN` en el servicio): Fotografía 1/2, pre/post calibración, gráfico, y las 3 del ambiente de trabajo. **Esto solo funciona gracias al `fotoNombre` de §9.2** — sin esa etiqueta las fotos son indistinguibles.
 
+> **⚠ `br` del ancla es un límite EXCLUSIVO** (corregido el 2026-07-30). Para que una
+> imagen ocupe hasta la fila 73 hay que poner `br.row = 74`. Los tres bloques del
+> registro fotográfico del ambiente tenían `tl.row = br.row = 73` → ancla de **altura
+> cero**, y la foto no aparecía en el Excel. Las otras anclas estaban una fila/columna
+> cortas. Todas se realinearon contra el Excel emitido: **8/8 exactas**.
+>
+> El Excel de referencia expresa `br` a veces entero (`27`) y a veces fraccional
+> (`31.9999`); la última celda ocupada es `ceil(v) - 1` en ambos casos. Si comparas
+> anclas, normaliza así o darás falsos negativos.
+>
+> La consulta de fotos **no tenía `ORDER BY`**: como los 3 bloques del ambiente se
+> llenan por posición, la misma ficha podía exportar las fotos en distinto bloque cada
+> vez. Ahora ordena por `orden, createdAt`. Si hay más de 3 fotos de ambiente, las
+> sobrantes no caben en el formato y se registra un `warn`.
+
 ### ⚠ Cómo se generó la plantilla (repetir si hay que regenerarla)
 
 La plantilla se construyó desde `20.07_DOS-01_...xlsx` vaciando 89 celdas de dato y purgando imágenes. **Cuidado crítico de privacidad:** filtrar solo `ws._media` **no basta** — el binario de las fotos sigue embebido en `wb.media` y se commitearía al repo. Hay que reasignar `wb.media = [logo]` y remapear `imageId = 0`. La primera versión pesaba 1.5 MB con 7 fotos del trabajador dentro; la corregida pesa **25 KB** con solo el logo.
@@ -261,17 +291,39 @@ Se compararon los 83 estados del formulario contra el payload y contra la recupe
 
 ## 10. Pendiente
 
-### 10.1 Export PDF (lo único del pedido original que quedó sin hacer)
+### 10.1 Export PDF — ✅ HECHO (2026-07-30)
 
-**No existe vía para convertir el Excel a PDF dentro del proyecto**: no hay LibreOffice ni navegador headless, y no hay librería JS que haga xlsx→pdf con fidelidad. La única opción real es **redibujar el formato CEN.DS-01.1 en PDFKit**, trabajo comparable a toda esta sesión.
+Confirmado que sigue sin haber LibreOffice ni navegador headless (Excel sí está instalado en la máquina del dev, pero eso no sirve en el servidor y la automatización COM es frágil).
 
-Base aprovechable: `backend/src/modules/cadenas-custodia/cadenas-custodia-pdf.service.ts` ya tiene helpers PDFKit (`_drawHeader`, `_metaRow`, `_drawBanner2`, `_drawTareasTable`, `_drawEvidenciaVisual`).
+**No se redibujó el formato a mano.** `DosimetriaPdfExportService` (`dosimetria-pdf-export.service.ts`) **renderiza con PDFKit la misma hoja Excel ya rellenada**: `DosimetriaExportService.construirWorkbook()` se extrajo de `generarExcel()` y ahora la usan los dos exports. Consecuencia importante: **el PDF no duplica el mapeo de datos ni el layout**, y sigue automáticamente a `templates/cadena-dosimetria-cv.xlsx` si la plantilla cambia.
 
-El botón **PDF** está visible pero **deshabilitado** con título "Próximamente" en `CadenasAprobadasTabContent.tsx`.
+El renderizador recorre la hoja y dibuja rellenos → bordes → imágenes → textos, respetando merges, colores `argb`, fuentes, alineación y anclas de imagen.
 
-### 10.2 Campo SUPERVISOR
+- **Endpoint:** `GET /monitoreo/fichas/:id/export/dosimetria-pdf` (mismo guard que el de Excel).
+- **Frontend:** `descargarCadenaDosimetriaPdf()` en `export.api.ts`; botón PDF activo en *Aprobadas* (gabinete) y *Autorizadas* (monitorista). El estado `exportando` ahora guarda `{fichaId, formato}` para que solo el botón pulsado muestre "…".
+- **Formato: A3 vertical, una página.** La hoja mide 1614×2045 pt; en A3 entra completa a escala ~0.49 (fuentes de 11pt → 5.4pt, legibles). En A4 haría falta 0.33 → 3.7pt, ilegible. Para cambiarlo: constante `PAGINA` del servicio; la escala se recalcula sola.
 
-El Excel CEN.DS trae un campo **SUPERVISOR** en la sección A (ej. "Juan Calizaya"), **distinto** de "Supervisor Responsable" del pie. **No existe en el formulario.** El mapeo del export ya está listo (`J6` ← `datosAgente.supervisor`): en cuanto se agregue el campo al formulario, se llena solo.
+> **⚠ Trampa de PDFKit, no reintroducir:** el primer intento usaba `doc.translate().scale()` y salían **23 páginas**. PDFKit **ignora la matriz de transformación** al decidir si un texto desborda la página: recibía coordenadas de hoja (hasta 2045 pt), las comparaba con el alto de página y paginaba solo. La solución es escalar las coordenadas **en JS** y pasarle todo ya en espacio de página. Además hay que pasar `height` en las opciones de `doc.text()`, no basta con `clip()`.
+>
+> Otra: PDFKit emite los colores como `/DeviceRGB cs … scn`, **no** como `rg`. Si verificas colores en el content stream, busca `scn`.
+>
+> **⚠ Bordes y celdas combinadas.** La primera versión dibujaba el borde de **cada celda**, incluidas las que están dentro de un rango combinado, razonando que "todos son thin, da igual". Es falso: Excel muestra el rango combinado como **una sola caja sin rejilla interna**, así que cada campo salía troceado en cuadritos y la ficha era ilegible. `dibujarBordes` ahora salta las celdas cubiertas y dibuja el **perímetro** del rango, tomando el estilo de las celdas de cada lado (no el de la maestra, que puede no tenerlo). Efecto: 4550 → 962 segmentos.
+>
+> Verificación específica de esto: reconstruir la geometría y comprobar que **ningún segmento cae estrictamente dentro** de alguno de los 185 rangos combinados (0/962 tras el arreglo).
+>
+> **⚠ Anclas de imagen: el índice es 0-indexado.** `interpolar()` usaba `ejes[entero + 1]` cuando `ejes[i]` ya es el borde de la celda 0-indexada `i` (ojo: `rect()` usa `xs[c-1]` porque ahí `c` es 1-indexada). Con el `+1` cada foto salía corrida una celda **y tomaba el alto de la fila siguiente**: la fila 74 mide 203.45 pt pero la 75 solo 5.1 pt, así que las fotos del ambiente se dibujaban de **2.5 pt** — un puntito. Si tocas las anclas, verifica los tamaños dibujados extrayendo la matriz `cm` que precede a cada `Do`.
+>
+> Las imágenes se **estiran al rectángulo del ancla** (`{width, height}`, no `fit`), que es lo que hace Excel con un `twoCellAnchor` y por tanto el export a Excel. Con `fit` quedaban centradas y pequeñas en las casillas cuya proporción no coincide con la foto. Si alguna vez molesta la deformación, `fit: [w, h]` lo revierte, a costa de dejar márgenes.
+>
+> Nota de pruebas: `pdf-parse` lanza `bad XRef entry` de forma intermitente al leer el PDF **desde un Buffer**, pero lo lee bien **desde disco**; `pdf-lib` y Chrome lo abren sin problema en ambos casos. No es un PDF corrupto: escribe el archivo y parsea desde la ruta.
+
+**Verificado:** 1 página, A3 exacto (841.89×1190.55), 0 puntos de dibujo fuera de página, 7 imágenes (6 fotos + logo), colores `#203764` y `#D3D3D3` presentes, 19/19 valores de la ficha recuperables con `pdf-parse`, ~85 ms y ~36 KB. **No se verificó visualmente**: no hay poppler ni pdfjs en el entorno y el panel del navegador no estaba disponible para capturar.
+
+### 10.2 Campo SUPERVISOR — ✅ HECHO (2026-07-30)
+
+El Excel CEN.DS trae un campo **SUPERVISOR** en la sección A (ej. "Juan Calizaya"), **distinto** de "Supervisor Responsable" del pie. Se agregó al formulario justo después de Superintendencia (su orden en el Excel: `B6` / `J6`), como **select con catálogo propio `dosimetria_supervisor`**, administrable desde `/inicioCV/catalogos`.
+
+No hizo falta migración: `CatalogosService.crear()` acepta cualquier `campo`, y la página de catálogos lista los campos desde el array `CATEGORIAS_DOSIMETRIA`. El catálogo **arranca vacío**: hay que cargarle los nombres desde `/inicioCV/catalogos` antes de que el select ofrezca opciones.
 
 ### 10.3 Otros
 

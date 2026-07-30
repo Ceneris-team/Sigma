@@ -28,6 +28,7 @@ const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   { campo: 'dosimetria_estrategia_muestreo', etiqueta: 'Estrategia de muestreo' },
   { campo: 'dosimetria_fuente_ruido', etiqueta: 'Fuentes de ruido' },
   { campo: 'dosimetria_estado_equipo', etiqueta: 'Estado del equipo (línea amarilla / pesado)' },
+  { campo: 'dosimetria_supervisor', etiqueta: 'Supervisor (área del colaborador)' },
   { campo: 'dosimetria_supervisor_responsable', etiqueta: 'Supervisor responsable' },
   { campo: 'dosimetria_responsable_revision', etiqueta: 'Responsable de la revisión' },
 ];

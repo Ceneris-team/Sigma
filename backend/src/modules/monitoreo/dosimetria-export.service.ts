@@ -10,19 +10,27 @@ import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/sc
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
-/** Anclas (col/fila 0-indexadas) de cada imagen en la plantilla CEN.DS-01.1. */
+/**
+ * Anclas (col/fila 0-indexadas) de cada imagen en la plantilla CEN.DS-01.1, copiadas
+ * del Excel emitido de referencia.
+ *
+ * OJO con `br`: es un límite **exclusivo**. Para que una imagen ocupe hasta la fila 73
+ * inclusive hay que poner `br.row = 74`; con `br.row = 73` y `tl.row = 73` el ancla sale
+ * de altura cero y la imagen queda invisible en Excel (así estaban los tres bloques del
+ * registro fotográfico del ambiente, que por eso no aparecían).
+ */
 const ANCLAS_IMAGEN: Record<string, { tl: { col: number; row: number }; br: { col: number; row: number } }> = {
-  'Fotografía 1': { tl: { col: 21, row: 7 }, br: { col: 31, row: 27 } },
-  'Fotografía 2': { tl: { col: 32, row: 7 }, br: { col: 41, row: 27 } },
-  'Foto de precalibración': { tl: { col: 37, row: 42 }, br: { col: 56, row: 47 } },
-  'Gráfico histórico de ruido': { tl: { col: 2, row: 47 }, br: { col: 29, row: 51 } },
-  'Foto de post calibración': { tl: { col: 37, row: 51 }, br: { col: 56, row: 52 } },
+  'Fotografía 1': { tl: { col: 21, row: 7 }, br: { col: 32, row: 27 } },
+  'Fotografía 2': { tl: { col: 32, row: 7 }, br: { col: 42, row: 27 } },
+  'Foto de precalibración': { tl: { col: 37, row: 42 }, br: { col: 57, row: 48 } },
+  'Gráfico histórico de ruido': { tl: { col: 2, row: 47 }, br: { col: 30, row: 52 } },
+  'Foto de post calibración': { tl: { col: 37, row: 51 }, br: { col: 57, row: 53 } },
 };
 /** Los tres bloques de "Registro fotográfico - ambiente de trabajo" (fila 73). */
 const ANCLAS_AMBIENTE = [
-  { tl: { col: 5, row: 73 }, br: { col: 14, row: 73 }, leyenda: 'F76' },
-  { tl: { col: 23, row: 73 }, br: { col: 34, row: 73 }, leyenda: 'Y76' },
-  { tl: { col: 40, row: 73 }, br: { col: 52, row: 73 }, leyenda: 'AP76' },
+  { tl: { col: 5, row: 73 }, br: { col: 15, row: 74 }, leyenda: 'F76' },
+  { tl: { col: 23, row: 73 }, br: { col: 35, row: 74 }, leyenda: 'Y76' },
+  { tl: { col: 40, row: 73 }, br: { col: 53, row: 74 }, leyenda: 'AP76' },
 ];
 
 const FILAS_ACTIVIDAD = [9, 11, 13, 15, 17];
@@ -71,6 +79,9 @@ export class DosimetriaExportService {
 
     if (!row) throw new NotFoundException('Ficha no encontrada.');
 
+    // Con ORDER BY explícito: los bloques del registro fotográfico del ambiente se
+    // llenan por posición, así que sin orden estable la misma ficha podía exportar
+    // las fotos en distinto bloque cada vez.
     const fotos = await this.db
       .select({
         fotoUrl: fichaFotos.fotoUrl,
@@ -78,7 +89,8 @@ export class DosimetriaExportService {
         orden: fichaFotos.orden,
       })
       .from(fichaFotos)
-      .where(eq(fichaFotos.fichaId, fichaId));
+      .where(eq(fichaFotos.fichaId, fichaId))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
 
     return { ...row, fotos };
   }
@@ -96,6 +108,17 @@ export class DosimetriaExportService {
   }
 
   async generarExcel(fichaId: string): Promise<{ buffer: Buffer; nombreArchivo: string }> {
+    const { wb, nombreBase } = await this.construirWorkbook(fichaId);
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    return { buffer, nombreArchivo: `${nombreBase}.xlsx` };
+  }
+
+  /**
+   * Rellena la plantilla y devuelve el workbook en memoria. Lo usa `generarExcel` y
+   * también el export a PDF, que renderiza esta misma hoja: así el PDF no reimplementa
+   * el formato CEN.DS-01.1 ni el mapeo de datos, y sigue a la plantilla si esta cambia.
+   */
+  async construirWorkbook(fichaId: string): Promise<{ wb: ExcelJS.Workbook; nombreBase: string }> {
     const d = await this.obtenerDatos(fichaId);
     const f = d.ficha;
     const da = (f.datosAgente ?? {}) as Record<string, any>;
@@ -207,9 +230,8 @@ export class DosimetriaExportService {
     // ── Imágenes ───────────────────────────────────────────────────────────
     this.insertarImagenes(wb, ws, d.fotos, set);
 
-    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
-    const nombreArchivo = `${(f.codigoCadena || `dosimetria-${fichaId}`).replace(/[\\/:*?"<>|]/g, '_')}.xlsx`;
-    return { buffer, nombreArchivo };
+    const nombreBase = (f.codigoCadena || `dosimetria-${fichaId}`).replace(/[\\/:*?"<>|]/g, '_');
+    return { wb, nombreBase };
   }
 
   private insertarImagenes(
@@ -248,5 +270,13 @@ export class DosimetriaExportService {
       if (!ft) return;
       if (agregar(ft.fotoUrl, ancla)) set(ancla.leyenda, ft.fotoNombre ?? '');
     });
+    if (restantes.length > ANCLAS_AMBIENTE.length) {
+      // El formato CEN.DS-01.1 solo tiene 3 bloques; el resto no cabe en la hoja.
+      const sobran = restantes.slice(ANCLAS_AMBIENTE.length).map((f) => f.fotoNombre ?? '(sin nombre)');
+      this.logger.warn(
+        `La ficha tiene ${restantes.length} fotos de ambiente y el formato solo admite ` +
+          `${ANCLAS_AMBIENTE.length}. No se exportaron: ${sobran.join(', ')}`,
+      );
+    }
   }
 }

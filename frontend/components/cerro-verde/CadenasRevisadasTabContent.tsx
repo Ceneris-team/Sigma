@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconChecklist, IconAlertTriangle, IconCircleCheck, IconFileSpreadsheet } from '@tabler/icons-react';
+import { IconChecklist, IconAlertTriangle, IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { descargarCadenaDosimetriaExcel } from '@/modules/monitoreo/export.api';
+import { descargarCadenaDosimetriaExcel, descargarCadenaDosimetriaPdf } from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -44,19 +44,23 @@ export function CadenasRevisadasTabContent() {
   const [items, setItems] = useState<FichaRevisada[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [exportando, setExportando] = useState<string | null>(null);
+  // Se guarda también el formato para que solo el botón pulsado muestre "...".
+  const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
-  const exportarExcel = async (fichaId: string) => {
-    setExportando(fichaId);
+  const exportar = async (fichaId: string, formato: 'excel' | 'pdf') => {
+    setExportando({ fichaId, formato });
     setError(null);
     try {
-      await descargarCadenaDosimetriaExcel(fichaId);
+      if (formato === 'excel') await descargarCadenaDosimetriaExcel(fichaId);
+      else await descargarCadenaDosimetriaPdf(fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo exportar la cadena a Excel.'));
+      setError(getErrorMessage(e, `No se pudo exportar la cadena a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
     } finally {
       setExportando(null);
     }
   };
+  const ocupado = (fichaId: string, formato: 'excel' | 'pdf') =>
+    exportando?.fichaId === fichaId && exportando.formato === formato;
 
   useEffect(() => {
     let vivo = true;
@@ -228,13 +232,23 @@ export function CadenasRevisadasTabContent() {
                             )}
                             <button
                               type="button"
-                              onClick={() => void exportarExcel(f.fichaId)}
-                              disabled={exportando === f.fichaId}
+                              onClick={() => void exportar(f.fichaId, 'excel')}
+                              disabled={exportando !== null}
                               title="Exportar en formato CEN.DS-01.1"
                               className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
                             >
                               <IconFileSpreadsheet size={14} />
-                              {exportando === f.fichaId ? '...' : 'Excel'}
+                              {ocupado(f.fichaId, 'excel') ? '...' : 'Excel'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void exportar(f.fichaId, 'pdf')}
+                              disabled={exportando !== null}
+                              title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                            >
+                              <IconFileTypePdf size={14} />
+                              {ocupado(f.fichaId, 'pdf') ? '...' : 'PDF'}
                             </button>
                           </div>
                         </td>

@@ -19,6 +19,17 @@ import { ResetPasswordModal } from '../ResetPasswordModal';
 import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
 
+/** Tinte del badge de rol. Gabinete lleva el suyo para no confundirse con monitorista. */
+const COLOR_ROL: Partial<Record<RolUsuarioEspacio, string>> = {
+  lider:
+    'bg-[var(--lg-secondary-container)]/20 border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary-container)]/30',
+  gabinete: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20',
+  monitorista:
+    'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
+  administrador:
+    'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
+};
+
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
   const { usuario: usuarioActual } = useAuth();
@@ -32,7 +43,8 @@ export function UsuariosTab() {
 
   const esOwner = usuarioActual?.rol?.nombre?.toLowerCase() === ROL_OWNER;
 
-  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'administrador', 'lider'];
+  // Orden del ciclo del botón "Cambiar rol", de menor a mayor alcance.
+  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'lider', 'administrador'];
 
   function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
     if (rolActual === 'owner') return;
@@ -109,9 +121,7 @@ export function UsuariosTab() {
                     <button
                       onClick={() => siguienteRol(usuario.id, usuario.rol)}
                       className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
-                        usuario.rol === 'lider'
-                          ? 'bg-[var(--lg-secondary-container)]/20 border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary-container)]/30'
-                          : 'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20'
+                        COLOR_ROL[usuario.rol] ?? COLOR_ROL.monitorista
                       }`}
                       title="Cambiar rol"
                     >

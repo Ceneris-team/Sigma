@@ -28,6 +28,7 @@ import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
+import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -80,6 +81,7 @@ export class MonitoreoController {
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
     private readonly dosimetriaExportService: DosimetriaExportService,
+    private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -177,6 +179,20 @@ export class MonitoreoController {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/dosimetria-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarDosimetriaPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
   }

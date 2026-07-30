@@ -64,10 +64,14 @@ export class DosimetriaPdfService {
     );
     const horaFin = horaFinMatch ? `${horaFinMatch[1]}:${horaFinMatch[2]}` : null;
 
-    // Pre/post calibración NO salen del PDF: "Nivel calibrador" es el valor nominal
-    // del calibrador (114.00 en todos los reportes), mientras que la ficha registra
-    // la lectura real de la pantalla del calibrador (p. ej. 113.55 / 114.02), que el
-    // monitorista toma de las fotos de pre y post calibración.
+    // Pre y post calibración NO se extraen del PDF por decisión del cliente: el
+    // monitorista fotografía la pantalla del calibrador en cada una y transcribe la
+    // lectura de esa foto, que es lo que audita Cerro Verde.
+    //
+    // (Sí serían derivables en parte —POST = `Nivel calibrador` + `Sensibilidad Delta`
+    // reproduce los 3 Excel emitidos al segundo decimal— pero se dejan manuales a
+    // propósito para que el valor de la ficha provenga siempre de la foto. PRE no está
+    // en el PDF de ninguna forma.)
     const precalibracionDb = null;
     const postcalibracionDb = null;
 

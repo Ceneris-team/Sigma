@@ -360,6 +360,7 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [areaEvaluado, setAreaEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Solo el personal que opera un equipo (camión, línea amarilla, etc.) declara su número.
   const [operaEquipo, setOperaEquipo] = useState(false);
@@ -450,14 +451,8 @@ function DosimetriaCerroVerdeContent() {
         setHoraFin(d.horaFin);
         marcados.horaFin = true;
       }
-      if (d.precalibracionDb) {
-        setPrecalibracionDb(d.precalibracionDb);
-        marcados.precalibracionDb = true;
-      }
-      if (d.postcalibracionDb) {
-        setPostcalibracionDb(d.postcalibracionDb);
-        marcados.postcalibracionDb = true;
-      }
+      // Pre y post calibración quedan siempre manuales: el monitorista transcribe la
+      // lectura de las fotos del calibrador. Ver DosimetriaPdfService.
       // Resultados de evaluación con un único valor posible en el PDF.
       if (d.lPico) {
         setValorPico(d.lPico);
@@ -653,6 +648,7 @@ function DosimetriaCerroVerdeContent() {
     setNotasCampo(str(f.notasCampo));
 
     setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
     // Borradores previos al campo `operaEquipo`: se infiere de si ya traía número.
     setOperaEquipo(d.operaEquipo === true || (d.operaEquipo == null && !!str(d.numeroEquipo)));
@@ -751,6 +747,7 @@ function DosimetriaCerroVerdeContent() {
     try {
       const datosAgente = {
         superintendencia,
+        supervisor,
         operaEquipo,
         numeroEquipo: operaEquipo ? numeroEquipo : '',
         seg,
@@ -979,6 +976,16 @@ function DosimetriaCerroVerdeContent() {
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+          </Field>
+          {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
+              del "Supervisor responsable" del pie de la ficha. */}
+          <Field label="Supervisor">
+            <select className={selectCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {opcionesCatalogo('dosimetria_supervisor').map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
           </Field>
           <Field label="¿El colaborador opera equipo?">
             <label className="h-11 flex items-center gap-2 text-[14px] text-gray-800 cursor-pointer">
@@ -1219,10 +1226,10 @@ function DosimetriaCerroVerdeContent() {
             <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
           </Field>
           <Field label="Pre calibración dB(A)" required>
-            <input type="number" step="0.1" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
           </Field>
           <Field label="Post calibración dB(A)" required>
-            <input type="number" step="0.1" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
           </Field>
           <Field label="Estatus de la operación">
             <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>

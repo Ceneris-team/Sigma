@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
-import { descargarCadenaDosimetriaExcel } from '@/modules/monitoreo/export.api';
+import { descargarCadenaDosimetriaExcel, descargarCadenaDosimetriaPdf } from '@/modules/monitoreo/export.api';
 import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -34,19 +34,23 @@ export function CadenasAprobadasTabContent() {
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
-  const [exportando, setExportando] = useState<string | null>(null);
+  // Se guarda también el formato para que solo el botón pulsado muestre "...".
+  const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
-  const exportarExcel = async (f: FichaAprobada) => {
-    setExportando(f.fichaId);
+  const exportar = async (f: FichaAprobada, formato: 'excel' | 'pdf') => {
+    setExportando({ fichaId: f.fichaId, formato });
     setError(null);
     try {
-      await descargarCadenaDosimetriaExcel(f.fichaId);
+      if (formato === 'excel') await descargarCadenaDosimetriaExcel(f.fichaId);
+      else await descargarCadenaDosimetriaPdf(f.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo exportar la cadena a Excel.'));
+      setError(getErrorMessage(e, `No se pudo exportar la cadena a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
     } finally {
       setExportando(null);
     }
   };
+  const ocupado = (f: FichaAprobada, formato: 'excel' | 'pdf') =>
+    exportando?.fichaId === f.fichaId && exportando.formato === formato;
 
   const cargar = () => {
     setCargando(true);
@@ -164,22 +168,23 @@ export function CadenasAprobadasTabContent() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void exportarExcel(f)}
-                            disabled={exportando === f.fichaId}
+                            onClick={() => void exportar(f, 'excel')}
+                            disabled={exportando !== null}
                             title="Exportar en formato CEN.DS-01.1"
                             className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
                           >
                             <IconFileSpreadsheet size={14} />
-                            {exportando === f.fichaId ? '...' : 'Excel'}
+                            {ocupado(f, 'excel') ? '...' : 'Excel'}
                           </button>
                           <button
                             type="button"
-                            disabled
-                            title="Próximamente"
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] opacity-40 cursor-not-allowed"
+                            onClick={() => void exportar(f, 'pdf')}
+                            disabled={exportando !== null}
+                            title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
                           >
                             <IconFileTypePdf size={14} />
-                            PDF
+                            {ocupado(f, 'pdf') ? '...' : 'PDF'}
                           </button>
                         </div>
                       </td>
