@@ -29,7 +29,6 @@ const IL_GRAFICO_MAX_CONTENT_H = 220;
 const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
-const UV_SECTION_GAP = 6;
 /** Separación entre la cabecera (COD. EVAL.) y el bloque de datos del colaborador. */
 const UV_HEADER_DATOS_GAP = 12;
 /** Alto de fila del bloque de datos del colaborador (permite etiquetas en dos líneas). */
@@ -44,6 +43,17 @@ const UV_DATOS_SEDE_SPLIT = 0.414;
 /** Ancho de la columna de etiquetas (izquierda) y de la etiqueta del bloque derecho. */
 const UV_DATOS_LABEL_W = 104;
 const UV_DATOS_RIGHT_LABEL_W = 70;
+/** Fila horizontal EQUIPO (MARCA / MODELO) + N° DE SERIE. */
+const UV_EQUIPO_LABEL_W = 140;
+const UV_EQUIPO_COL_W = 319;
+const UV_SERIE_LABEL_W = 90;
+/** Columna de etiqueta de la tabla UVA (vertical, abarca cabecera y valores). */
+const UV_UVA_LABEL_W = 93;
+/** Columna de etiquetas de las secciones verticales (ambiente, exposición, medidas). */
+const UV_SECCION_LABEL_W = 147;
+/** Alto de la barra de título de cada sección y de sus filas. */
+const UV_SECCION_TITULO_H = 14;
+const UV_SECCION_ROW_H = 28;
 const TAREAS_FILAS = 12;
 const TAREA_ROW_H = 18;
 
@@ -8794,25 +8804,31 @@ export class CadenasCustodiaPdfService {
       { label: 'HORARIO DE TRABAJO', value: d.horarioTrabajo, labelW: UV_DATOS_RIGHT_LABEL_W },
     );
     y += 12;
-    y = this._drawEquipoRowClip(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
-    y += UV_SECTION_GAP;
+    // A partir de aquí todo forma un único contenedor continuo (sin aire entre
+    // bloques), igual que el formato en papel: equipo, mediciones UVA, tiempos y
+    // las tres secciones con título comparten los mismos bordes.
+    y = this._drawUvRowHoriz(doc, y, [
+      {
+        label: 'EQUIPO (MARCA / MODELO)',
+        value: d.equipoMarcaModelo,
+        labelW: UV_EQUIPO_LABEL_W,
+        colW: UV_EQUIPO_COL_W,
+      },
+      {
+        label: 'N° DE SERIE',
+        value: d.equipoSerie,
+        labelW: UV_SERIE_LABEL_W,
+        colW: USABLE_W - UV_EQUIPO_COL_W,
+      },
+    ]);
     y = this._drawTablaUvaRadiacion(doc, y, d.medicionesUva);
-    y += UV_SECTION_GAP;
-    y = this._drawRow3Clip(
-      doc,
-      y,
-      'ANTIGÜEDAD EN PUESTO',
-      d.antiguedadPuesto,
-      'TIEMPO DE EXP. DIARIA',
-      d.tiempoExpDiaria,
-      'HORA DE EVALUACIÓN',
-      d.horaEvaluacion,
-    );
-    y += UV_SECTION_GAP;
+    y = this._drawUvRowHoriz(doc, y, [
+      { label: 'ANTIGÜEDAD EN PUESTO', value: d.antiguedadPuesto, labelW: 89, colW: 204 },
+      { label: 'TIEMPO DE EXP. DIARIA', value: d.tiempoExpDiaria, labelW: 93, colW: 172 },
+      { label: 'HORA DE EVALUACIÓN', value: d.horaEvaluacion, labelW: 79, colW: USABLE_W - 376 },
+    ]);
     y = this._drawBloqueAmbienteUv(doc, y, d.descripcionAmbiente);
-    y += UV_SECTION_GAP;
     y = this._drawBloqueExposicionUv(doc, y, d.exposicion);
-    y += UV_SECTION_GAP;
     this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
     this._drawPieRadiacionUv(doc, 1, 1);
@@ -8831,6 +8847,7 @@ export class CadenasCustodiaPdfService {
     label: string,
     labelW: number,
     value: string,
+    labelAlign: 'left' | 'center' = 'left',
   ) {
     doc.fillColor(COLORS.headerBg).rect(x, y, labelW, cellH).fill();
     doc.strokeColor(COLORS.border).rect(x, y, colW, cellH).stroke();
@@ -8839,7 +8856,7 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
     const labelTextW = labelW - 6;
     const labelH = doc.heightOfString(label, { width: labelTextW });
-    doc.text(label, x + 3, y + (cellH - labelH) / 2, { width: labelTextW });
+    doc.text(label, x + 3, y + (cellH - labelH) / 2, { width: labelTextW, align: labelAlign });
 
     doc.font('Helvetica').fontSize(7);
     doc.text(value || '—', x + labelW + 4, y + (cellH - 7) / 2 - 0.5, {
@@ -8848,6 +8865,37 @@ export class CadenasCustodiaPdfService {
       ellipsis: true,
       lineBreak: false,
     });
+  }
+
+  /** Barra de título a todo el ancho que abre cada sección vertical de la ficha UV. */
+  private _drawUvSeccionTitulo(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
+    const h = UV_SECCION_TITULO_H;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, h).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text(titulo, PAGE.margin + 2, y + (h - 7) / 2 - 0.5, {
+      width: USABLE_W - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    return y + h;
+  }
+
+  /**
+   * Filas verticales de una sección: etiqueta centrada a la izquierda y el valor
+   * ocupando todo el ancho restante (una fila por concepto).
+   */
+  private _drawUvSeccionFilas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: Array<[string, string]>,
+    rowH = UV_SECCION_ROW_H,
+  ): number {
+    filas.forEach(([label, valor]) => {
+      this._drawUvDatosCelda(doc, PAGE.margin, y, USABLE_W, rowH, label, UV_SECCION_LABEL_W, valor, 'center');
+      y += rowH;
+    });
+    return y;
   }
 
   private _drawUvRowHoriz(
@@ -8893,34 +8941,46 @@ export class CadenasCustodiaPdfService {
     y: number,
     m: RadiacionUvFichaPdfData['medicionesUva'],
   ): number {
-    const titleH = 12;
-    const headerH = 14;
-    const rowH = 16;
+    const headerH = 16;
+    const rowH = 18;
     const cols = ['N°1', 'N°2', 'N°3', 'N°4', 'N°5', 'N°6', 'PROMEDIO'];
     const vals = [m.n1, m.n2, m.n3, m.n4, m.n5, m.n6, m.promedio];
-    const totalH = titleH + headerH + rowH;
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    const totalH = headerH + rowH;
+
+    // Etiqueta vertical a la izquierda: abarca la fila de cabeceras y la de valores.
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, UV_UVA_LABEL_W, totalH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text('UVA (mW/cm²)', PAGE.margin, y + 2, { width: USABLE_W, align: 'center', lineBreak: false });
-    y += titleH;
-    const colW = USABLE_W / cols.length;
-    let x = PAGE.margin;
-    doc.fontSize(5);
+    doc.moveTo(PAGE.margin + UV_UVA_LABEL_W, y)
+      .lineTo(PAGE.margin + UV_UVA_LABEL_W, y + totalH)
+      .stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('UVA (mW/cm²)', PAGE.margin + 3, y + (totalH - 6.5) / 2 - 0.5, {
+      width: UV_UVA_LABEL_W - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    // Cabeceras N°1..PROMEDIO (horizontal) y debajo sus valores.
+    const colW = (USABLE_W - UV_UVA_LABEL_W) / cols.length;
+    const colsX = PAGE.margin + UV_UVA_LABEL_W;
+    doc.fillColor(COLORS.headerBg).rect(colsX, y, USABLE_W - UV_UVA_LABEL_W, headerH).fill();
+    doc.moveTo(colsX, y + headerH).lineTo(PAGE.margin + USABLE_W, y + headerH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
     cols.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH).stroke(COLORS.border);
-      doc.text(h, x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
-      x += colW;
+      const x = colsX + i * colW;
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      doc.text(h, x + 1, y + (headerH - 6.5) / 2 - 0.5, { width: colW - 2, align: 'center', lineBreak: false });
     });
-    y += headerH;
-    x = PAGE.margin;
-    doc.font('Helvetica').fontSize(6);
+    doc.font('Helvetica').fontSize(7);
     vals.forEach((v, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-      doc.text(v || '—', x + 1, y + 4, { width: colW - 2, align: 'center', lineBreak: false });
-      x += colW;
+      const x = colsX + i * colW;
+      doc.text(v || '—', x + 1, y + headerH + (rowH - 7) / 2 - 0.5, {
+        width: colW - 2,
+        align: 'center',
+        lineBreak: false,
+      });
     });
-    return y + rowH;
+    return y + totalH;
   }
 
   private _drawBloqueAmbienteUv(
@@ -8928,34 +8988,12 @@ export class CadenasCustodiaPdfService {
     y: number,
     amb: RadiacionUvFichaPdfData['descripcionAmbiente'],
   ): number {
-    const headerH = 12;
-    const rowH = 14;
-    const rows: [string, string][] = [
-      ['UBICACIÓN (LUGAR/ALTITUD):', amb.ubicacion],
-      ['SUPERFICIE:', amb.superficie],
-      ['NUBOSIDAD (CLIMA):', amb.nubosidad],
-    ];
-    const h = headerH + rowH * rows.length;
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    doc.text('DESCRIPCIÓN DEL AMBIENTE', PAGE.margin + 2, y + 2, {
-      width: USABLE_W - 4,
-      align: 'center',
-      lineBreak: false,
-    });
-    let ry = y + headerH;
-    doc.fontSize(4.5);
-    rows.forEach(([lbl, val]) => {
-      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 2, { width: 120, lineBreak: false });
-      doc.font('Helvetica').text(val || '—', PAGE.margin + 124, ry + 2, {
-        width: USABLE_W - 128,
-        ellipsis: true,
-        lineBreak: false,
-      });
-      ry += rowH;
-    });
-    return y + h;
+    y = this._drawUvSeccionTitulo(doc, y, 'DESCRIPCIÓN DEL AMBIENTE');
+    return this._drawUvSeccionFilas(doc, y, [
+      ['UBICACIÓN', amb.ubicacion],
+      ['SUPERFICIE', amb.superficie],
+      ['NUBOSIDAD', amb.nubosidad],
+    ]);
   }
 
   private _drawBloqueExposicionUv(
@@ -8963,32 +9001,13 @@ export class CadenasCustodiaPdfService {
     y: number,
     exp: RadiacionUvFichaPdfData['exposicion'],
   ): number {
-    const headerH = 12;
-    const rows: [string, string, number][] = [
-      ['TAREAS QUE DESARROLLA EL PUESTO:', exp.tareas, 28],
-      ['PARTES EXPUESTOS DEL CUERPO:', exp.partesExpuestas, 22],
-      ['ZONA DE DESCANSO:', exp.zonaDescanso, 16],
-      ['ZONA DE INGESTA DE ALIMENTOS:', exp.zonaIngesta, 16],
-    ];
-    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    doc.text('EXPOSICIÓN', PAGE.margin + 2, y + 2, { width: USABLE_W - 4, align: 'center', lineBreak: false });
-    let ry = y + headerH;
-    doc.fontSize(4.5);
-    rows.forEach(([lbl, val, rowH]) => {
-      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
-      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 132, lineBreak: false });
-      doc.font('Helvetica').text(val || '—', PAGE.margin + 138, ry + 3, {
-        width: USABLE_W - 142,
-        height: rowH - 6,
-        ellipsis: true,
-        lineBreak: false,
-      });
-      ry += rowH;
-    });
-    return y + h;
+    y = this._drawUvSeccionTitulo(doc, y, 'EXPOSICIÓN');
+    return this._drawUvSeccionFilas(doc, y, [
+      ['TAREAS QUE DESARROLLA EL PUESTO', exp.tareas],
+      ['PARTES EXPUESTOS DEL CUERPO', exp.partesExpuestas],
+      ['ZONA DE DESCANSO', exp.zonaDescanso],
+      ['ZONA DE INGESTA DE ALIMENTOS', exp.zonaIngesta],
+    ]);
   }
 
   private _drawBloqueMedidasProteccionUv(
@@ -8996,34 +9015,11 @@ export class CadenasCustodiaPdfService {
     y: number,
     med: RadiacionUvFichaPdfData['medidasProteccion'],
   ): number {
-    const headerH = 12;
-    const rows: [string, string, number][] = [
-      ['FILTRO SOLAR (MARCA / SPF / APLICACIÓN):', med.filtroSolar, 18],
-      ['PRENDAS:', med.prendas, 28],
-    ];
-    const h = headerH + rows.reduce((acc, [, , rh]) => acc + rh, 0);
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    doc.text('MEDIDAS DE PROTECCIÓN', PAGE.margin + 2, y + 2, {
-      width: USABLE_W - 4,
-      align: 'center',
-      lineBreak: false,
-    });
-    let ry = y + headerH;
-    doc.fontSize(4.5);
-    rows.forEach(([lbl, val, rowH]) => {
-      doc.moveTo(PAGE.margin, ry).lineTo(PAGE.margin + USABLE_W, ry).stroke(COLORS.border);
-      doc.font('Helvetica-Bold').text(lbl, PAGE.margin + 4, ry + 3, { width: 152, lineBreak: false });
-      doc.font('Helvetica').text(val || '—', PAGE.margin + 158, ry + 3, {
-        width: USABLE_W - 162,
-        height: rowH - 6,
-        ellipsis: true,
-        lineBreak: false,
-      });
-      ry += rowH;
-    });
-    return y + h;
+    y = this._drawUvSeccionTitulo(doc, y, 'MEDIDAS DE PROTECCIÓN');
+    return this._drawUvSeccionFilas(doc, y, [
+      ['FILTRO SOLAR (MARCA / SPF / APLICACIÓN)', med.filtroSolar],
+      ['PRENDAS', med.prendas],
+    ]);
   }
 
   private _drawFirmasRadiacionUv(
