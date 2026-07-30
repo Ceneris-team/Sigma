@@ -1530,52 +1530,99 @@ export class CadenasCustodiaPdfService {
 
   private _renderCuerpoCompletoPagina1(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'D.N.I.', d.dni);
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador);
-    y = this._drawRow2(doc, y, 'JORNADA LABORAL', d.jornadaLaboral, 'ÁREA A LA QUE PERTENECE', d.area);
-    y = this._drawRow2(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 'ZONA DONDE LABORA', d.zonaLabora);
-    y = this._drawEquipoRow(doc, y, 'VIBRÓMETRO (MARCA / MODELO)', d.vibrometroMarcaModelo, d.vibrometroSerie);
-    y = this._drawRow2(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
-    y = this._drawRow1(doc, y, 'POSICIÓN DEL SENSOR', d.posicionSensor, 16, 24);
-    y = this._drawRow3(
+    y = this._drawHeader(
       doc,
       y,
-      'COEF. FREC. EJE X (Wd)',
-      d.coefFrecX,
-      'COEF. FREC. EJE Y (Wd)',
-      d.coefFrecY,
-      'COEF. FREC. EJE Z (Wk)',
-      d.coefFrecZ,
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      'FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO',
+      16,
+      d.codigoEvaluacion,
     );
-    y = this._drawRow3(doc, y, 'FACTOR K EJE X', d.factorKX, 'FACTOR K EJE Y', d.factorKY, 'FACTOR K EJE Z', d.factorKZ);
-    y = this._drawRow2(doc, y, 'TIEMPO DE EXP. CONT.', d.tiempoExpCont, 'TIEMPO DE EXP. DIARIA', d.tiempoExpDiaria);
-    y = this._drawTareasVibracion(doc, y, d.filasTareas);
-    this._drawResultadosCuerpoCompleto(doc, y, d.resultados);
+    y += 12;
+    y = this._drawDatosGeneralesVibracion(doc, y, d, 0);
+    y += 12;
+    y = this._drawRow2Inline(
+      doc,
+      y,
+      'VIBRÓMETRO (MARCA / MODELO)',
+      d.vibrometroMarcaModelo,
+      Math.round(USABLE_W * 0.62),
+      126,
+      'N° DE SERIE',
+      d.vibrometroSerie,
+      64,
+    );
+    y = this._drawRow2Inline(
+      doc,
+      y,
+      'HORA DE INICIO',
+      d.horaInicio,
+      Math.round(USABLE_W * 0.5),
+      126,
+      'HORA DE FINALIZACIÓN',
+      d.horaFin,
+      104,
+    );
+    y = this._drawVibracionMedicionGrid(doc, y, {
+      tituloIzq: 'POSICIÓN DEL SENSOR',
+      valorIzq: d.posicionSensor,
+      opcionesIzq: ['ASIENTO', 'PIES', 'RESPALDAR'],
+      coef: [d.coefFrecX, d.coefFrecY, d.coefFrecZ],
+      factorK: [d.factorKX, d.factorKY, d.factorKZ],
+      tiempoExpCont: d.tiempoExpCont,
+      tiempoExpDiaria: d.tiempoExpDiaria,
+      anchoIzq: 118,
+    });
+    y = this._drawTareasVibracion(doc, y, d.filasTareas, 12);
+    y = this._drawResultadosCuerpoCompleto(doc, y, d.resultados);
+    y = this._drawRow2(
+      doc,
+      y,
+      'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO',
+      d.descripcionCondicionesAsiento,
+      'DESCRIPCIÓN DEL AMBIENTE DE TRABAJO',
+      d.descripcionAmbiente,
+      36,
+      52,
+    );
+    this._drawEquipoVibracionConAmbiente(
+      doc,
+      y,
+      d.equipoTrabajo,
+      [
+        { titulo: 'ZONA DE TRÁNSITO', texto: d.zonaTransito },
+        { titulo: 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', texto: d.tipoSuperficie },
+        { titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES', texto: d.observaciones },
+      ],
+      'DETALLES DEL EQUIPO O HERRAMIENTA DE TRABAJO',
+    );
   }
 
   private _renderCuerpoCompletoPagina2(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO");
-    y += 4;
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO', d.descripcionCondicionesAsiento, 36, 64);
-    y = this._drawEquipoVibracion(doc, y, d.equipoTrabajo);
-    y = this._drawRow2(doc, y, 'ZONA DE TRÁNSITO', d.zonaTransito, 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', d.tipoSuperficie, 32, 48);
-    y = this._drawRow2(
+    y = this._drawHeader(
       doc,
       y,
-      'DESCRIPCIÓN DEL AMBIENTE DE TRABAJO',
-      d.descripcionAmbiente,
-      'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
-      d.observaciones,
-      40,
-      56,
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      'FICHA DE CAMPO - VIBRACIÓN CUERPO ENTERO',
+      16,
+      d.codigoEvaluacion,
     );
+    y += 12;
     y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
     y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
-    y = this._drawFirmasVibracionCuerpo(doc, y, d, PAGE2_CONTENT_BOTTOM);
+
+    // Las firmas se anclan al fondo de la hoja dejando 12px libres antes del pie.
+    // `_drawFirmasVibracionCuerpo` añade 8px de aire propio, de ahí el desplazamiento.
+    const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+    const firmasY = firmasBottom - VMB_FIRMAS_H - 8;
+    this._drawFirmasVibracionCuerpo(doc, Math.max(y, firmasY), d, firmasBottom + 4);
     this._drawPiePagina2(doc, d);
   }
 
@@ -1639,12 +1686,7 @@ export class CadenasCustodiaPdfService {
       d.codigoEvaluacion,
     );
     y += 12;
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y += 12;
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'D.N.I.', d.dni);
-    y = this._drawRow2(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 'JORNADA LABORAL', d.jornadaLaboral);
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow2(doc, y, 'ZONA DONDE LABORA', d.zonaLabora, '', '');
+    y = this._drawDatosGeneralesVibracion(doc, y, d, 12);
     y += 12;
     y = this._drawRow2Inline(
       doc,
@@ -1668,17 +1710,26 @@ export class CadenasCustodiaPdfService {
       d.horaFin,
       104,
     );
-    y = this._drawVibracionMedicionGrid(doc, y, d);
-    y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
+    y = this._drawVibracionMedicionGrid(doc, y, {
+      tituloIzq: 'TIPO DE ADAPTADOR',
+      valorIzq: d.tipoAdaptador,
+      coef: [d.coefFrecX, d.coefFrecY, d.coefFrecZ],
+      factorK: [d.factorKX, d.factorKY, d.factorKZ],
+      tiempoExpCont: d.tiempoExpCont,
+      tiempoExpDiaria: d.tiempoExpDiaria,
+    });
+    y = this._drawTareasVibracion(doc, y, d.filasTareas, 12);
     y = this._drawResultadosVibracion(doc, y, d.filasResultados);
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
-    this._drawEquipoVibracionConAmbiente(
-      doc,
-      y,
-      d.equipoVibracion,
-      d.descripcionAmbiente,
-      d.observaciones,
-    );
+    this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
+      {
+        titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
+        texto: [d.descripcionAmbiente, d.observaciones]
+          .map((t) => t?.trim())
+          .filter((t) => t && t !== '—')
+          .join('\n'),
+      },
+    ]);
   }
 
   private _renderVibracionPagina2(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
@@ -1707,19 +1758,34 @@ export class CadenasCustodiaPdfService {
   }
 
   /**
-   * Rejilla mixta del formato en papel: TIPO DE ADAPTADOR ocupa una celda alta a la
-   * izquierda mientras COEFICIENTE DE FRECUENCIA / FACTOR K se subdividen en tres
-   * filas (EJE X/Y/Z) y la columna derecha alterna TIEMPO DE EXP. CONT. / DIARIA.
+   * Rejilla mixta del formato en papel: la primera columna (TIPO DE ADAPTADOR en
+   * mano-brazo, POSICIÓN DEL SENSOR en cuerpo entero) ocupa el alto completo,
+   * COEFICIENTE DE FRECUENCIA / FACTOR K se subdividen en tres filas (EJE X/Y/Z) y
+   * la columna derecha alterna TIEMPO DE EXP. CONT. / DIARIA.
+   *
+   * `opcionesIzq` convierte la columna izquierda en una lista marcable (ASIENTO /
+   * PIES / RESPALDAR). `valorIzq` puede traer varias opciones unidas por " / "
+   * (la posición del sensor es multiselección), así que se marca cada una que
+   * aparezca como token del valor.
    */
   private _drawVibracionMedicionGrid(
     doc: PDFKit.PDFDocument,
     y: number,
-    d: VibracionManoBrazoFichaPdfData,
+    g: {
+      tituloIzq: string;
+      valorIzq: string;
+      opcionesIzq?: string[];
+      coef: [string, string, string];
+      factorK: [string, string, string];
+      tiempoExpCont: string;
+      tiempoExpDiaria: string;
+      anchoIzq?: number;
+    },
   ): number {
     const subH = 14;
     const headH = 13;
     const totalH = headH + subH * 3;
-    const colAdapt = 108;
+    const colAdapt = g.anchoIzq ?? 108;
     const colCoef = 150;
     const colFactor = 150;
     const colTiempo = USABLE_W - colAdapt - colCoef - colFactor;
@@ -1734,23 +1800,56 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
       doc.text(texto, x + 2, y + 4, { width: w - 4, align: 'center', lineBreak: false });
     };
-    headCell(xAdapt, colAdapt, 'TIPO DE ADAPTADOR');
+    headCell(xAdapt, colAdapt, g.tituloIzq);
     headCell(xCoef, colCoef, 'COEFICIENTE DE FRECUENCIA');
     headCell(xFactor, colFactor, 'FACTOR K');
     headCell(xTiempo, colTiempo, 'TIEMPO DE EXP. CONT.');
 
     const yBody = y + headH;
-    doc.strokeColor(COLORS.border).rect(xAdapt, yBody, colAdapt, subH * 3).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7.5);
-    doc.text(d.tipoAdaptador || '—', xAdapt + 3, yBody + subH * 1.5 - 5, {
-      width: colAdapt - 6,
-      align: 'center',
-      lineBreak: false,
-    });
+    if (g.opcionesIzq?.length) {
+      const optLabelW = Math.round(colAdapt * 0.62);
+      const normaliza = (t: string) =>
+        (t || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim()
+          .toLowerCase();
+      // `valorIzq` llega como "ASIENTO / PIES" cuando se marcó más de una posición.
+      const seleccionadas = new Set(
+        (g.valorIzq || '')
+          .split('/')
+          .map((t) => normaliza(t))
+          .filter((t) => t && t !== '—'),
+      );
+      g.opcionesIzq.slice(0, 3).forEach((opt, i) => {
+        const yy = yBody + subH * i;
+        doc.fillColor(COLORS.headerBg).rect(xAdapt, yy, optLabelW, subH).fill();
+        doc.strokeColor(COLORS.border).rect(xAdapt, yy, optLabelW, subH).stroke();
+        doc.strokeColor(COLORS.border).rect(xAdapt + optLabelW, yy, colAdapt - optLabelW, subH).stroke();
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+        doc.text(opt, xAdapt + 2, yy + 4, { width: optLabelW - 4, align: 'center', lineBreak: false });
+        if (seleccionadas.has(normaliza(opt))) {
+          doc.font('Helvetica-Bold').fontSize(8);
+          doc.text('X', xAdapt + optLabelW + 2, yy + 3, {
+            width: colAdapt - optLabelW - 4,
+            align: 'center',
+            lineBreak: false,
+          });
+        }
+      });
+    } else {
+      doc.strokeColor(COLORS.border).rect(xAdapt, yBody, colAdapt, subH * 3).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7.5);
+      doc.text(g.valorIzq || '—', xAdapt + 3, yBody + subH * 1.5 - 5, {
+        width: colAdapt - 6,
+        align: 'center',
+        lineBreak: false,
+      });
+    }
 
     const ejes = ['EJE X', 'EJE Y', 'EJE Z'];
-    const coefVals = [d.coefFrecX, d.coefFrecY, d.coefFrecZ];
-    const factorVals = [d.factorKX, d.factorKY, d.factorKZ];
+    const coefVals = g.coef;
+    const factorVals = g.factorK;
     const ejeLabelW = 52;
 
     const parCeldas = (x: number, w: number, vals: string[]) => {
@@ -1776,7 +1875,7 @@ export class CadenasCustodiaPdfService {
     // luego etiqueta + valor de EXP. DIARIA en las dos filas restantes.
     doc.strokeColor(COLORS.border).rect(xTiempo, yBody, colTiempo, subH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
-    doc.text(d.tiempoExpCont || '—', xTiempo + 3, yBody + 4, {
+    doc.text(g.tiempoExpCont || '—', xTiempo + 3, yBody + 4, {
       width: colTiempo - 6,
       align: 'center',
       lineBreak: false,
@@ -1795,7 +1894,7 @@ export class CadenasCustodiaPdfService {
     const yDiariaVal = yDiariaLabel + subH;
     doc.strokeColor(COLORS.border).rect(xTiempo, yDiariaVal, colTiempo, subH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
-    doc.text(d.tiempoExpDiaria || '—', xTiempo + 3, yDiariaVal + 4, {
+    doc.text(g.tiempoExpDiaria || '—', xTiempo + 3, yDiariaVal + 4, {
       width: colTiempo - 6,
       align: 'center',
       lineBreak: false,
@@ -1910,65 +2009,20 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
-  private _drawEquipoVibracion(doc: PDFKit.PDFDocument, y: number, eq: EquipoVibracionPdf): number {
-    const headers = [
-      'EQUIPO',
-      'MARCA',
-      'MODELO',
-      'CÓDIGO',
-      'FECHA FABRICACIÓN',
-      'FECHA FUNCIONAMIENTO',
-      'FREC. MANTENIMIENTO',
-      'FECHA ÚLT. MANT.',
-    ];
-    const widths = [70, 55, 55, 50, 65, 65, 65, USABLE_W - 70 - 55 - 55 - 50 - 65 - 65 - 65];
-    const headerH = 18;
-    const rowH = 20;
-    const totalH = headerH + rowH;
-
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
-    let x = PAGE.margin;
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
-      x += widths[i];
-    });
-    y += headerH;
-
-    const cells = [
-      eq.equipo,
-      eq.marca,
-      eq.modelo,
-      eq.codigo,
-      eq.fechaFabricacion,
-      eq.fechaFuncionamiento,
-      eq.frecMantenimiento,
-      eq.fechaUltMantenimiento,
-    ];
-    x = PAGE.margin;
-    doc.font('Helvetica').fontSize(5.5);
-    doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
-    cells.forEach((c, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-      doc.text(c || '—', x + 2, y + 5, { width: widths[i] - 4, lineBreak: false });
-      x += widths[i];
-    });
-    return y + rowH + 4;
-  }
-
   /**
-   * Bloque del formato en papel donde el equipo fuente de vibración se lista en
-   * vertical (etiqueta a la izquierda, valor a la derecha) y la descripción del
-   * ambiente / observaciones ocupa una única celda alta a su derecha.
+   * Bloque del formato en papel donde el equipo se lista en vertical (etiqueta a la
+   * izquierda, valor a la derecha) y la columna derecha se reparte entre una o más
+   * secciones de texto libre (ambiente, observaciones, zona de tránsito…).
+   *
+   * `tituloIzq` añade una fila de título que abarca las dos celdas de la izquierda
+   * (DETALLES DEL EQUIPO O HERRAMIENTA DE TRABAJO en cuerpo entero).
    */
   private _drawEquipoVibracionConAmbiente(
     doc: PDFKit.PDFDocument,
     y: number,
     eq: EquipoVibracionPdf,
-    descripcionAmbiente: string,
-    observaciones: string,
+    secciones: Array<{ titulo: string; texto: string }>,
+    tituloIzq?: string,
   ): number {
     const filas: Array<[string, string]> = [
       ['EQUIPO', eq.equipo],
@@ -1981,14 +2035,26 @@ export class CadenasCustodiaPdfService {
       ['FECHA DE ULTIMO MANTENIMIENTO', eq.fechaUltMantenimiento],
     ];
     const rowH = 15;
-    const totalH = rowH * filas.length;
+    const tituloH = tituloIzq ? rowH : 0;
+    const totalH = tituloH + rowH * filas.length;
     const leftW = Math.round(USABLE_W * 0.52);
     const labelW = Math.round(leftW * 0.58);
     const rightW = USABLE_W - leftW;
     const xRight = PAGE.margin + leftW;
 
+    if (tituloIzq) {
+      doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, leftW, tituloH).fill();
+      doc.strokeColor(COLORS.border).rect(PAGE.margin, y, leftW, tituloH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(tituloIzq, PAGE.margin + 3, y + 4.5, {
+        width: leftW - 6,
+        align: 'center',
+        lineBreak: false,
+      });
+    }
+
     filas.forEach(([label, valor], i) => {
-      const yy = y + rowH * i;
+      const yy = y + tituloH + rowH * i;
       doc.fillColor(COLORS.headerBg).rect(PAGE.margin, yy, labelW, rowH).fill();
       doc.strokeColor(COLORS.border).rect(PAGE.margin, yy, labelW, rowH).stroke();
       doc.strokeColor(COLORS.border).rect(PAGE.margin + labelW, yy, leftW - labelW, rowH).stroke();
@@ -2005,27 +2071,28 @@ export class CadenasCustodiaPdfService {
       });
     });
 
-    const headH = 15;
-    doc.fillColor(COLORS.headerBg).rect(xRight, y, rightW, headH).fill();
-    doc.strokeColor(COLORS.border).rect(xRight, y, rightW, headH).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    doc.text('DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES', xRight + 3, y + 4.5, {
-      width: rightW - 6,
-      align: 'center',
-      lineBreak: false,
-    });
+    const headH = 14;
+    const seccionH = totalH / Math.max(1, secciones.length);
+    secciones.forEach((sec, i) => {
+      const yy = y + seccionH * i;
+      doc.fillColor(COLORS.headerBg).rect(xRight, yy, rightW, headH).fill();
+      doc.strokeColor(COLORS.border).rect(xRight, yy, rightW, headH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(sec.titulo, xRight + 3, yy + 4, {
+        width: rightW - 6,
+        align: 'center',
+        lineBreak: false,
+      });
 
-    const bodyY = y + headH;
-    const bodyH = totalH - headH;
-    doc.strokeColor(COLORS.border).rect(xRight, bodyY, rightW, bodyH).stroke();
-    const texto = [descripcionAmbiente?.trim(), observaciones?.trim()]
-      .filter((t) => t && t !== '—')
-      .join('\n');
-    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
-    doc.text(texto || '—', xRight + 4, bodyY + 4, {
-      width: rightW - 8,
-      height: bodyH - 8,
-      ellipsis: true,
+      const bodyY = yy + headH;
+      const bodyH = seccionH - headH;
+      doc.strokeColor(COLORS.border).rect(xRight, bodyY, rightW, bodyH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
+      doc.text(sec.texto?.trim() || '—', xRight + 4, bodyY + 3, {
+        width: rightW - 8,
+        height: Math.max(6, bodyH - 5),
+        ellipsis: true,
+      });
     });
 
     return y + totalH;
@@ -5174,12 +5241,13 @@ export class CadenasCustodiaPdfService {
     labelW: number,
     label: string,
     value: string,
+    labelAlign: 'left' | 'center' = 'left',
   ) {
     doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
     doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
     const labelH = doc.heightOfString(label, { width: labelW - 8 });
-    doc.text(label, x + 4, y + (h - labelH) / 2, { width: labelW - 8 });
+    doc.text(label, x + 4, y + (h - labelH) / 2, { width: labelW - 8, align: labelAlign });
 
     const valueW = w - labelW;
     doc.strokeColor(COLORS.border).rect(x + labelW, y, valueW, h).stroke();
@@ -5187,6 +5255,116 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica').fontSize(7.5);
     const valueH = doc.heightOfString(texto, { width: valueW - 8 });
     doc.text(texto, x + labelW + 4, y + (h - valueH) / 2, { width: valueW - 8 });
+  }
+
+  /**
+   * Bloque de datos generales de las fichas de vibración en formato horizontal
+   * (etiqueta gris centrada a la izquierda, valor a la derecha), tal como el formato
+   * en papel: una fila EMPRESA / SEDE / FECHA y debajo cuatro filas de colaborador,
+   * cuya celda derecha puede abarcar varias filas (HORARIO DE TRABAJO).
+   *
+   * `gap` es la separación entre ambas partes: mano-brazo las lleva separadas 12px y
+   * cuerpo entero unidas, según cada formato en papel.
+   */
+  private _drawDatosGeneralesVibracion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: {
+      empresa: string;
+      sede: string;
+      fechaCampo: string;
+      puestoTrabajo: string;
+      dni: string;
+      nombreColaborador: string;
+      jornadaLaboral: string;
+      area: string;
+      horarioTrabajo: string;
+      zonaLabora: string;
+    },
+    gap: number,
+  ): number {
+    y = this._drawRow3Inline(
+      doc,
+      y,
+      'EMPRESA',
+      d.empresa,
+      'SEDE',
+      d.sede,
+      'FECHA',
+      this._fmtDate(d.fechaCampo),
+      18,
+      [0.42, 0.3, 0.28],
+    );
+    y += gap;
+
+    const leftW = Math.round(USABLE_W * 0.795);
+    const labelW1 = 118;
+    const rightW = USABLE_W - leftW;
+    const labelW2 = 52;
+    const xRight = PAGE.margin + leftW;
+
+    // La celda de HORARIO DE TRABAJO abarca las filas de ÁREA y ZONA (span = 2).
+    const filas: Array<{
+      label: string;
+      valor: string;
+      derecha?: { label: string; valor: string; span?: number };
+    }> = [
+      { label: 'PUESTO DE TRABAJO', valor: d.puestoTrabajo, derecha: { label: 'D.N.I.', valor: d.dni } },
+      {
+        label: 'APELLIDOS Y NOMBRES DEL COLABORADOR',
+        valor: d.nombreColaborador,
+        derecha: { label: 'JORNADA LABORAL', valor: d.jornadaLaboral },
+      },
+      {
+        label: 'ÁREA A LA QUE PERTENECE',
+        valor: d.area,
+        derecha: { label: 'HORARIO DE TRABAJO', valor: d.horarioTrabajo, span: 2 },
+      },
+      { label: 'ZONA DONDE LABORA', valor: d.zonaLabora },
+    ];
+
+    // Alto de cada fila: lo que pida su celda izquierda, y para las celdas derechas
+    // con span, la parte proporcional de lo que pidan.
+    const altos = filas.map((f) => this._altoFieldInline(doc, leftW, labelW1, f.label, f.valor));
+    filas.forEach((f, i) => {
+      if (!f.derecha) return;
+      const span = f.derecha.span ?? 1;
+      const necesita = this._altoFieldInline(doc, rightW, labelW2, f.derecha.label, f.derecha.valor);
+      const disponible = altos.slice(i, i + span).reduce((a, b) => a + b, 0);
+      if (necesita > disponible) {
+        const extra = (necesita - disponible) / span;
+        for (let k = i; k < Math.min(i + span, altos.length); k++) altos[k] += extra;
+      }
+    });
+
+    let yy = y;
+    const cubiertas = new Set<number>();
+    filas.forEach((f, i) => {
+      const h = altos[i];
+      this._drawFieldInline(doc, PAGE.margin, yy, leftW, h, labelW1, f.label, f.valor, 'center');
+      if (f.derecha && !cubiertas.has(i)) {
+        const span = f.derecha.span ?? 1;
+        const hDer = altos.slice(i, i + span).reduce((a, b) => a + b, 0);
+        this._drawFieldInline(
+          doc,
+          xRight,
+          yy,
+          rightW,
+          hDer,
+          labelW2,
+          f.derecha.label,
+          f.derecha.valor,
+          'center',
+        );
+        for (let k = i; k < i + span; k++) cubiertas.add(k);
+      } else if (!f.derecha && !cubiertas.has(i)) {
+        // Sin celda derecha propia ni cubierta por un span: se cierra el borde.
+        doc.strokeColor(COLORS.border).rect(xRight, yy, rightW, h).stroke();
+      }
+      yy += h;
+    });
+
+    return yy;
   }
 
   /** Alto que necesita un campo horizontal (`_drawFieldInline`) para su contenido. */
