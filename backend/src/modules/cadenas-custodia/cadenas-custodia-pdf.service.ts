@@ -1578,24 +1578,23 @@ export class CadenasCustodiaPdfService {
     });
     y = this._drawTareasVibracion(doc, y, d.filasTareas, 12);
     y = this._drawResultadosCuerpoCompleto(doc, y, d.resultados);
-    y = this._drawRow2(
-      doc,
-      y,
-      'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO',
-      d.descripcionCondicionesAsiento,
-      'DESCRIPCIÓN DEL AMBIENTE DE TRABAJO',
-      d.descripcionAmbiente,
-      36,
-      52,
-    );
+    y = this._drawAsientoYAmbienteCuerpo(doc, y, {
+      asiento: d.descripcionCondicionesAsiento,
+      zonaTransito: d.zonaTransito,
+      tipoSuperficie: d.tipoSuperficie,
+    });
     this._drawEquipoVibracionConAmbiente(
       doc,
       y,
       d.equipoTrabajo,
       [
-        { titulo: 'ZONA DE TRÁNSITO', texto: d.zonaTransito },
-        { titulo: 'TIPO DE SUPERFICIE Y CONDICIONES DE VÍAS', texto: d.tipoSuperficie },
-        { titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES', texto: d.observaciones },
+        {
+          titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
+          texto: [d.descripcionAmbiente, d.observaciones]
+            .map((t) => t?.trim())
+            .filter((t) => t && t !== '—')
+            .join('\n'),
+        },
       ],
       'DETALLES DEL EQUIPO O HERRAMIENTA DE TRABAJO',
     );
@@ -1641,22 +1640,86 @@ export class CadenasCustodiaPdfService {
     const headers = ['Aeqx', 'Aeqy', 'Aeqz', 'Aeqv', 'VDV', 'MTVV'];
     const vals = [r.aeqx, r.aeqy, r.aeqz, r.aeqv, r.vdv, r.mtvv];
     const colW = USABLE_W / headers.length;
-    const rowH = 28;
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, rowH).stroke();
+    const headH = 13;
+    const valH = 16;
     let x = PAGE.margin;
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
+      doc.fillColor(COLORS.headerBg).rect(x, y, colW, headH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, colW, headH).stroke();
+      doc.strokeColor(COLORS.border).rect(x, y + headH, colW, valH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
       doc.text(h, x + 2, y + 4, { width: colW - 4, align: 'center' });
+      doc.font('Helvetica').fontSize(7);
+      doc.text(vals[i] || '—', x + 2, y + headH + 4.5, { width: colW - 4, align: 'center' });
       x += colW;
     });
-    x = PAGE.margin;
-    doc.font('Helvetica').fontSize(7);
-    vals.forEach((v, i) => {
-      doc.text(v || '—', x + 2, y + 16, { width: colW - 4, align: 'center' });
-      x += colW;
+    return y + headH + valH;
+  }
+
+  /**
+   * Fila del formato en papel: CONDICIONES DEL ASIENTO a la izquierda y
+   * DESCRIPCIÓN DEL AMBIENTE DE TRABAJO a la derecha, que agrupa "Zona de
+   * tránsito" (etiqueta y valor en la misma línea) y "Tipo de superficie y
+   * condiciones de vías" (etiqueta sobre su valor).
+   */
+  private _drawAsientoYAmbienteCuerpo(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: { asiento: string; zonaTransito: string; tipoSuperficie: string },
+  ): number {
+    const colW = Math.round(USABLE_W / 2);
+    const totalH = 56;
+    const headH = 14;
+    const xRight = PAGE.margin + colW;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, colW, headH * 2).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, colW, headH * 2).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text(
+      'DESCRIPCIÓN DE CONDICIONES DEL ASIENTO (tipo de material,\nfecha de mantenimiento, otros)',
+      PAGE.margin + 3,
+      y + 5,
+      { width: colW - 6, align: 'center' },
+    );
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y + headH * 2, colW, totalH - headH * 2).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
+    doc.text(d.asiento?.trim() || '—', PAGE.margin + 4, y + headH * 2 + 3, {
+      width: colW - 8,
+      height: totalH - headH * 2 - 5,
+      ellipsis: true,
     });
-    return y + rowH;
+
+    doc.fillColor(COLORS.headerBg).rect(xRight, y, colW, headH).fill();
+    doc.strokeColor(COLORS.border).rect(xRight, y, colW, headH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text('DESCRIPCIÓN DEL AMBIENTE DE TRABAJO', xRight + 3, y + 4, {
+      width: colW - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    // Dos filas sin divisor vertical: la etiqueta termina en ":" y el valor
+    // continúa en la misma línea, igual que el formato manuscrito.
+    const filasAmbiente: Array<[string, string]> = [
+      ['Zona de tránsito:', d.zonaTransito],
+      ['Tipo de superficie y condiciones de vías:', d.tipoSuperficie],
+    ];
+    const filaH = (totalH - headH) / filasAmbiente.length;
+    filasAmbiente.forEach(([label, valor], i) => {
+      const yy = y + headH + filaH * i;
+      doc.strokeColor(COLORS.border).rect(xRight, yy, colW, filaH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(label, xRight + 3, yy + 4, { width: colW - 6, lineBreak: false });
+      const labelW = doc.widthOfString(label) + 6;
+      doc.font('Helvetica').fontSize(6.5);
+      doc.text(valor?.trim() || '—', xRight + labelW + 2, yy + 4, {
+        width: colW - labelW - 6,
+        height: filaH - 6,
+        ellipsis: true,
+      });
+    });
+
+    return y + totalH;
   }
 
   private _drawFirmasVibracionCuerpo(
@@ -2044,7 +2107,7 @@ export class CadenasCustodiaPdfService {
     const rowH = 15;
     const tituloH = tituloIzq ? rowH : 0;
     const totalH = tituloH + rowH * filas.length;
-    const leftW = Math.round(USABLE_W * 0.52);
+    const leftW = Math.round(USABLE_W / 2);
     const labelW = Math.round(leftW * 0.58);
     const rightW = USABLE_W - leftW;
     const xRight = PAGE.margin + leftW;
