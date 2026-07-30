@@ -1718,7 +1718,7 @@ export class CadenasCustodiaPdfService {
       tiempoExpCont: d.tiempoExpCont,
       tiempoExpDiaria: d.tiempoExpDiaria,
     });
-    y = this._drawTareasVibracion(doc, y, d.filasTareas, 12);
+    y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
     y = this._drawResultadosVibracion(doc, y, d.filasResultados);
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
     this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
@@ -1964,6 +1964,13 @@ export class CadenasCustodiaPdfService {
     y: number,
     filas: FilaResultadoVibracionPdf[],
   ): number {
+    const titleH = 16;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('RESULTADOS DE EVALUACIÓN', PAGE.margin, y + 4, { width: USABLE_W, align: 'center' });
+    y += titleH;
+
     const headers = ['N°', 'Aeqx', 'Aeqy', 'Aeqz', 'Aeqt', 'EQUIPO DE PROTECCIÓN UTILIZADO'];
     const widths = [22, 52, 52, 52, 52, USABLE_W - 22 - 52 * 4];
     const headerH = 18;
