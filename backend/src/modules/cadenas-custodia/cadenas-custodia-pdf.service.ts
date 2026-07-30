@@ -28,6 +28,19 @@ const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
 const IL_SECTION_GAP = 7;
 /** Altura máxima del área de dibujo del gráfico referencial (pág. 2). */
 const IL_GRAFICO_MAX_CONTENT_H = 205;
+/** Separación entre el bloque de datos del colaborador y la fila de EQUIPO (ficha de gases). */
+const GAS_DATOS_EQUIPO_GAP = 12;
+/** Alto de fila del cuerpo de la ficha de gases. */
+const GAS_ROW_H = 16;
+/** Filas AGENTE EVALUADO / RESULTADO que trae el formato en papel. */
+const GAS_MIN_FILAS_AGENTE = 4;
+/** Alto mínimo y máximo de las filas del bloque de protección respiratoria. */
+const GAS_EPP_ROW_H = 18;
+const GAS_EPP_ROW_MAX_H = 34;
+/** Altura del bloque de firmas de la ficha de gases (hoja 2). */
+const GAS_FIRMAS_H = 88;
+/** Separación entre el bloque de firmas y el pie de la hoja 2 (ficha de gases). */
+const GAS_FIRMAS_PIE_GAP = 12;
 const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
@@ -1124,9 +1137,14 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderGasesPagina1(doc, data);
-        doc.addPage();
-        this._renderGasesPagina2(doc, data);
+        // La hoja 2 solo existe si hay análisis gráfico CSV o evidencia visual;
+        // si no, la ficha entra completa en una sola hoja.
+        const conAnexos = this._gasesTieneAnexos(data);
+        this._renderGasesPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderGasesPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -2949,69 +2967,48 @@ export class CadenasCustodiaPdfService {
     this._drawPiePagina2(doc, d);
   }
 
-  private _renderGasesPagina1(doc: PDFKit.PDFDocument, d: GasesFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _gasesTieneAnexos(d: GasesFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderGasesPagina1(doc: PDFKit.PDFDocument, d: GasesFichaPdfData, conAnexos = true) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - COV's Y GASES");
-    y = this._drawBanner2(
+    // El código de evaluación va en el recuadro de CÓDIGO / VERSIÓN / FECHA,
+    // no en un banner aparte con "Lectura directa".
+    y = this._drawHeader(
       doc,
       y,
-      'Lectura directa',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow1(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawEquipoRow(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
-    y = this._drawRow3(
-      doc,
-      y,
-      'HORA DE INICIO',
-      d.horaMonitoreoInicio,
-      'HORA DE FINALIZACIÓN',
-      d.horaMonitoreoFin,
-      'TIEMPO DE EXPOSICIÓN',
-      d.tiempoExposicion,
-    );
-    y = this._drawTablaAgentesGases(doc, y, d.filasAgentes);
-    y = this._drawRow2(
-      doc,
-      y,
-      'MATERIAL O COMPUESTO EVALUADO',
-      d.materialCompuesto,
-      'FRECUENCIA Y TIEMPO DE USO',
-      d.frecuenciaTiempoUso,
-      28,
-      28,
-    );
-    y = this._drawRow1(doc, y, 'UBICACIÓN', d.ubicacionMonitoreo, 16, 24);
-    y = this._drawRow1(
-      doc,
-      y,
-      'DESCRIPCIÓN DE TAREAS DEL PUESTO DURANTE MONITOREO',
-      d.descripcionTareasMonitoreo,
-      28,
-      40,
-    );
-    y = this._drawRow2(
-      doc,
-      y,
-      'DURACIÓN Y FRECUENCIA DE TAREA',
-      d.duracionFrecuenciaTarea,
-      'DESCRIPCIÓN GENERAL DE ACTIVIDADES DEL PUESTO',
-      d.descripcionActividadesPuesto,
-      32,
-      40,
-    );
-    this._drawRow1(
-      doc,
-      y,
-      'DESCRIPCIÓN DEL ÁREA O ZONA DE TRABAJO',
-      d.descripcionAreaZona,
-      32,
-      48,
-    );
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      "FICHA DE CAMPO - COV's Y GASES",
+      16,
+      d.codigoEvaluacion,
+    ) + 4;
+    // Cabecera según la ficha en papel: etiqueta y valor en horizontal, con
+    // REGISTRO / D.N.I. y HORARIO DE TRABAJO a la derecha abarcando dos filas.
+    y = this._drawGasesBloqueDatos(doc, y, d) + GAS_DATOS_EQUIPO_GAP;
+    // A partir de aquí todo el cuerpo va en un único contenedor continuo, igual
+    // que el formato en papel: equipo, horas, agentes, tareas, EPP y fuente.
+    y = this._drawGasesFilaEquipo(doc, y, d);
+    y = this._drawGasesFilaHoras(doc, y, d);
+    y = this._drawGasesFilasAgentes(doc, y, d.filasAgentes);
+    y = this._drawGasesFilaMaterial(doc, y, d);
+    y = this._drawGasesBloqueTareas(doc, y, d);
+    y = this._drawGasesBloqueDescripciones(doc, y, d);
+    y = this._drawGasesBloqueEpp(doc, y, d.proteccionRespiratoria);
+    y = this._drawGasesBloqueFuente(doc, y, d);
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas van justo debajo de FUENTE DE
+      // EXPOSICIÓN / MEDIDAS DE CONTROL y el pie cierra la página.
+      const tope = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
+      this._drawFirmasGases(doc, y, d, Math.min(y + 8 + GAS_FIRMAS_H, tope));
+      this._drawPiePagina2(doc, d);
+    }
   }
 
   private _renderBiologicosPagina1(doc: PDFKit.PDFDocument, d: BiologicosFichaPdfData) {
@@ -3590,6 +3587,7 @@ export class CadenasCustodiaPdfService {
     value: string,
     labelW: number,
     alignLabel: 'left' | 'center' = 'left',
+    ajustarValor = false,
   ) {
     doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
     doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
@@ -3605,10 +3603,20 @@ export class CadenasCustodiaPdfService {
       align: alignLabel,
       ellipsis: true,
     });
-    doc.font('Helvetica').fontSize(7);
     const valueTextW = w - labelW - 8;
-    const valueH = doc.heightOfString(value || '—', { width: valueTextW });
-    doc.text(value || '—', x + labelW + 4, y + Math.max(1, (h - valueH) / 2), {
+    const texto = value || '—';
+    // `ajustarValor` reduce el cuerpo del texto hasta que el valor completo
+    // entra en la celda (en vez de recortarlo con puntos suspensivos).
+    let valueFs = 7;
+    doc.font('Helvetica').fontSize(valueFs);
+    if (ajustarValor) {
+      while (valueFs > 5 && doc.heightOfString(texto, { width: valueTextW }) > h - 4) {
+        valueFs -= 0.5;
+        doc.fontSize(valueFs);
+      }
+    }
+    const valueH = doc.heightOfString(texto, { width: valueTextW });
+    doc.text(texto, x + labelW + 4, y + Math.max(1, (h - valueH) / 2), {
       width: valueTextW,
       height: h - 2,
       ellipsis: true,
@@ -4751,64 +4759,338 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - COV's Y GASES");
     y += 4;
-    y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
-    y += 6;
-    y = this._drawRow2(
-      doc,
-      y,
-      'FUENTE DE EXPOSICIÓN',
-      d.fuenteExposicion,
-      'MEDIDAS DE CONTROL / OBSERVACIONES',
-      d.medidasControl,
-      36,
-    );
-    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
-    y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
-    y = this._drawFirmasGases(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    // Las firmas quedan ancladas al fondo, a 12px del pie de página; el análisis
+    // gráfico y la evidencia visual ocupan el espacio que queda por encima.
+    const firmasBottom = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
+    const firmasY = firmasBottom - GAS_FIRMAS_H - 8;
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, firmasY);
+    this._drawEvidenciaVisual(doc, y, d.fotos, firmasY);
+    this._drawFirmasGases(doc, firmasY, d, firmasBottom);
     this._drawPiePagina2(doc, d);
   }
 
-  private _drawTablaAgentesGases(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    filas: FilaAgenteGasesPdf[],
-  ): number {
-    const headers = ['AGENTE EVALUADO', 'RESULTADO'];
-    const colW = USABLE_W / 2;
-    const headerH = 20;
-    const rowH = 20;
+  /**
+   * Datos generales de la ficha de gases en un único contenedor: EMPRESA /
+   * SEDE / FECHA arriba y, debajo, los datos del colaborador con REGISTRO /
+   * D.N.I. y HORARIO DE TRABAJO abarcando dos filas cada uno (igual que la
+   * ficha en papel).
+   */
+  private _drawGasesBloqueDatos(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const rowH = GAS_ROW_H;
+    const rightW = USABLE_W * 0.28;
+    const leftW = USABLE_W - rightW;
+    const leftLabelW = 145;
+    const rightLabelW = 78;
+    const x0 = PAGE.margin;
+    const xr = x0 + leftW;
+
+    // Fila superior: EMPRESA y SEDE reparten el ancho izquierdo y FECHA queda
+    // alineada con la columna derecha del bloque del colaborador.
+    const empresaW = leftW * 0.62;
+    this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, rowH, 'EMPRESA', d.empresa, 48, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, leftW - empresaW, rowH, 'SEDE', d.sede, 32, 'center');
+    this._drawCeldaHorizontalFrio(doc, xr, y, rightW, rowH, 'FECHA', this._fmtDate(d.fechaCampo), rightLabelW, 'center');
+
+    const yCol = y + rowH;
+    const filas: Array<[string, string]> = [
+      ['PUESTO DE TRABAJO', d.puestoTrabajo ?? '—'],
+      ['APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—'],
+      ['ÁREA A LA QUE PERTENECE', d.area ?? '—'],
+      ['ZONA DONDE LABORA', d.zonaLabora ?? '—'],
+    ];
+    filas.forEach(([label, valor], i) => {
+      this._drawCeldaHorizontalFrio(doc, x0, yCol + i * rowH, leftW, rowH, label, valor, leftLabelW, 'center');
+    });
+
+    this._drawCeldaHorizontalFrio(doc, xr, yCol, rightW, rowH * 2, 'REGISTRO / D.N.I.', d.dni ?? '—', rightLabelW, 'center');
+    this._drawCeldaHorizontalFrio(doc, xr, yCol + rowH * 2, rightW, rowH * 2, 'HORARIO DE TRABAJO', d.horarioTrabajo, rightLabelW, 'center');
+
+    return yCol + rowH * 4;
+  }
+
+  /** EQUIPO (MARCA / MODELO) y N° DE SERIE en una fila horizontal. */
+  private _drawGasesFilaEquipo(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const h = GAS_ROW_H;
+    const serieW = USABLE_W * 0.3;
+    const equipoW = USABLE_W - serieW;
+
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin, y, equipoW, h, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, 108, 'center');
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin + equipoW, y, serieW, h, 'N° DE SERIE', d.equipoSerie, 62, 'center');
+
+    return y + h;
+  }
+
+  /** HORA DE INICIO / HORA DE FINALIZACIÓN / TIEMPO DE EXPOSICIÓN en horizontal. */
+  private _drawGasesFilaHoras(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const h = GAS_ROW_H;
+    const inicioW = USABLE_W * 0.3;
+    const finW = USABLE_W * 0.37;
+    const tiempoW = USABLE_W - inicioW - finW;
+    const x0 = PAGE.margin;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, inicioW, h, 'HORA DE INICIO', d.horaMonitoreoInicio, 82, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + inicioW, y, finW, h, 'HORA DE FINALIZACIÓN', d.horaMonitoreoFin, 104, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + inicioW + finW, y, tiempoW, h, 'TIEMPO DE EXPOSICIÓN', d.tiempoExposicion, 102, 'center');
+
+    return y + h;
+  }
+
+  /**
+   * Filas AGENTE EVALUADO / RESULTADO en horizontal (una fila por agente, con
+   * un mínimo de cuatro como en la ficha en papel).
+   */
+  private _drawGasesFilasAgentes(doc: PDFKit.PDFDocument, y: number, filas: FilaAgenteGasesPdf[]): number {
+    const h = GAS_ROW_H;
     const rows = filasVisibles(
       filas,
       { agenteEvaluado: '', resultado: '' },
-      Math.max(filas.length, 1),
+      Math.max(filas.length, GAS_MIN_FILAS_AGENTE),
     );
-    const totalH = headerH + rowH * rows.length;
+    const resultadoW = USABLE_W * 0.38;
+    const agenteW = USABLE_W - resultadoW;
 
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    rows.forEach((row, i) => {
+      const fy = y + i * h;
+      this._drawCeldaHorizontalFrio(doc, PAGE.margin, fy, agenteW, h, 'AGENTE EVALUADO', row.agenteEvaluado, 100, 'center');
+      this._drawCeldaHorizontalFrio(doc, PAGE.margin + agenteW, fy, resultadoW, h, 'RESULTADO', row.resultado, 92, 'center');
+    });
+
+    return y + h * rows.length;
+  }
+
+  /** MATERIAL O COMPUESTO EVALUADO y FRECUENCIA Y TIEMPO DE USO en horizontal. */
+  private _drawGasesFilaMaterial(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const h = 22;
+    const frecuenciaW = USABLE_W * 0.48;
+    const materialW = USABLE_W - frecuenciaW;
+
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin, y, materialW, h, 'MATERIAL O COMPUESTO EVALUADO', d.materialCompuesto, 100, 'center');
+    this._drawCeldaHorizontalFrio(
+      doc,
+      PAGE.margin + materialW,
+      y,
+      frecuenciaW,
+      h,
+      'FRECUENCIA Y TIEMPO DE USO\n(diario/semanal/mensual/anual)',
+      d.frecuenciaTiempoUso,
+      146,
+      'center',
+    );
+
+    return y + h;
+  }
+
+  /** UBICACIÓN / DESCRIPCIÓN DE TAREAS / DURACIÓN Y FRECUENCIA: cabecera y valores debajo. */
+  private _drawGasesBloqueTareas(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const ubicacionW = USABLE_W * 0.2;
+    const duracionW = USABLE_W * 0.24;
+    const tareasW = USABLE_W - ubicacionW - duracionW;
+
+    return this._drawGasesColumnas(
+      doc,
+      y,
+      [
+        { titulo: 'UBICACIÓN', valor: d.ubicacionMonitoreo, w: ubicacionW },
+        { titulo: 'DESCRIPCIÓN DE TAREAS DEL PUESTO DURANTE MONITOREO', valor: d.descripcionTareasMonitoreo, w: tareasW },
+        { titulo: 'DURACIÓN Y FRECUENCIA DE TAREA', valor: d.duracionFrecuenciaTarea, w: duracionW },
+      ],
+      20,
+      42,
+    );
+  }
+
+  /** DESCRIPCIÓN GENERAL DE ACTIVIDADES / DESCRIPCIÓN DEL ÁREA O ZONA DE TRABAJO. */
+  private _drawGasesBloqueDescripciones(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const colW = USABLE_W / 2;
+    return this._drawGasesColumnas(
+      doc,
+      y,
+      [
+        { titulo: 'DESCRIPCIÓN GENERAL DE ACTIVIDADES DEL PUESTO', valor: d.descripcionActividadesPuesto, w: colW },
+        { titulo: 'DESCRIPCIÓN DEL ÁREA O ZONA DE TRABAJO', valor: d.descripcionAreaZona, w: colW },
+      ],
+      16,
+      54,
+    );
+  }
+
+  /** FUENTE DE EXPOSICIÓN / MEDIDAS DE CONTROL - OBSERVACIONES. */
+  private _drawGasesBloqueFuente(doc: PDFKit.PDFDocument, y: number, d: GasesFichaPdfData): number {
+    const colW = USABLE_W / 2;
+    return this._drawGasesColumnas(
+      doc,
+      y,
+      [
+        { titulo: 'FUENTE DE EXPOSICIÓN', valor: d.fuenteExposicion, w: colW },
+        { titulo: 'MEDIDAS DE CONTROL / OBSERVACIONES', valor: d.medidasControl, w: colW },
+      ],
+      16,
+      54,
+    );
+  }
+
+  /**
+   * Bloque "vertical" de la ficha de gases: una fila de cabeceras grises y,
+   * debajo, una celda de valor por columna.
+   */
+  private _drawGasesColumnas(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    cols: Array<{ titulo: string; valor: string; w: number }>,
+    headerH: number,
+    bodyH: number,
+  ): number {
     let x = PAGE.margin;
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
-    headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 4, y + 5, { width: colW - 8, align: 'center' });
-      x += colW;
-    });
-    y += headerH;
-
-    rows.forEach((row, rowIdx) => {
-      x = PAGE.margin;
-      doc.font('Helvetica').fontSize(6.5);
-      if (rowIdx > 0) {
-        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + USABLE_W, y).stroke(COLORS.border);
-      }
-      [row.agenteEvaluado || '—', row.resultado || '—'].forEach((val, i) => {
-        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(val, x + 4, y + 6, { width: colW - 8, align: 'center', lineBreak: false });
-        x += colW;
+    cols.forEach((col) => {
+      doc.fillColor(COLORS.headerBg).rect(x, y, col.w, headerH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, col.w, headerH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      const tituloH = doc.heightOfString(col.titulo, { width: col.w - 6 });
+      doc.text(col.titulo, x + 3, y + Math.max(1, (headerH - tituloH) / 2), {
+        width: col.w - 6,
+        height: headerH - 2,
+        align: 'center',
+        ellipsis: true,
       });
-      y += rowH;
+
+      doc.strokeColor(COLORS.border).rect(x, y + headerH, col.w, bodyH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+      doc.text(col.valor || '—', x + 4, y + headerH + 4, {
+        width: col.w - 8,
+        height: bodyH - 6,
+        ellipsis: true,
+      });
+      x += col.w;
     });
-    return y;
+
+    return y + headerH + bodyH;
+  }
+
+  /**
+   * Bloque de protección respiratoria de la ficha de gases: tres columnas
+   * (respirador, filtros/cartuchos y mascarilla) con sus casillas SI/NO y los
+   * datos en horizontal, tal cual el formato en papel.
+   */
+  private _drawGasesBloqueEpp(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
+    const headerH = 20;
+    const respiradorW = USABLE_W * 0.38;
+    const filtroW = USABLE_W * 0.3;
+    const mascarillaW = USABLE_W - respiradorW - filtroW;
+    const x0 = PAGE.margin;
+    const xf = x0 + respiradorW;
+    const xm = xf + filtroW;
+    const val = (v?: string) => (v && v.trim() && v.trim() !== '—' ? v.trim() : '—');
+
+    // Cabeceras de las tres columnas.
+    this._drawGasesEppTitulo(doc, x0, y, respiradorW, headerH, 'CUENTA CON RESPIRADOR MEDIA CARA Y/O FULL FACE');
+    this._drawGasesEppTitulo(doc, xf, y, filtroW, headerH, 'FILTRO(S) O CARTUCHO(S)');
+    this._drawGasesEppTitulo(doc, xm, y, mascarillaW, headerH, 'CUENTA Y USA MASCARILLA');
+
+    // Cada fila crece hasta que su valor más largo entra completo; las tres
+    // columnas comparten el alto para no romper la retícula.
+    const celdas: Array<Array<{ label: string; value: string; labelW: number } | null>> = [
+      [
+        null,
+        { label: 'TIPO', value: val(p.filtroTipo), labelW: 58 },
+        null,
+      ],
+      [
+        { label: 'MARCA/MODELO / N° SERIE', value: val(p.marcaModeloSerie), labelW: 92 },
+        { label: 'CÓDIGO', value: val(p.filtroCodigo), labelW: 58 },
+        { label: 'MODELO', value: val(p.mascarillaModelo), labelW: 62 },
+      ],
+      [
+        { label: 'FRECUENCIA DE CAMBIO', value: val(p.frecuenciaCambio), labelW: 92 },
+        { label: 'FRECUENCIA DE CAMBIO', value: val(p.filtroFrecuencia), labelW: 58 },
+        { label: 'FRECUENCIA DE CAMBIO', value: val(p.mascarillaFrecuencia), labelW: 62 },
+      ],
+    ];
+    const anchos = [respiradorW, filtroW, mascarillaW];
+    const xs = [x0, xf, xm];
+
+    let fy = y + headerH;
+    celdas.forEach((fila, idx) => {
+      const rowH = this._gasesEppAltoFila(doc, fila, anchos);
+      fila.forEach((celda, col) => {
+        if (celda) {
+          this._drawCeldaHorizontalFrio(doc, xs[col], fy, anchos[col], rowH, celda.label, celda.value, celda.labelW, 'center', true);
+        } else if (idx === 0) {
+          // Primera fila: las columnas de respirador y mascarilla llevan SI / NO.
+          this._drawGasesSiNo(doc, xs[col], fy, anchos[col], rowH, col === 0 ? p.cuentaRespirador : p.cuentaMascarilla);
+        }
+      });
+      fy += rowH;
+    });
+
+    return fy;
+  }
+
+  /**
+   * Alto de una fila del bloque de protección respiratoria: el valor más largo
+   * manda, con un máximo de tres renglones para que el bloque no se dispare.
+   */
+  private _gasesEppAltoFila(
+    doc: PDFKit.PDFDocument,
+    fila: Array<{ value: string; labelW: number } | null>,
+    anchos: number[],
+  ): number {
+    doc.font('Helvetica').fontSize(7);
+    const alto = fila.reduce((max, celda, col) => {
+      if (!celda) return max;
+      const h = doc.heightOfString(celda.value, { width: anchos[col] - celda.labelW - 8 });
+      return Math.max(max, h);
+    }, 0);
+    return Math.min(GAS_EPP_ROW_MAX_H, Math.max(GAS_EPP_ROW_H, Math.ceil(alto) + 6));
+  }
+
+  /** Cabecera gris de una columna del bloque de protección respiratoria. */
+  private _drawGasesEppTitulo(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    titulo: string,
+  ): void {
+    doc.fillColor(COLORS.headerBg).rect(x, y, w, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    const tituloH = doc.heightOfString(titulo, { width: w - 6 });
+    doc.text(titulo, x + 3, y + Math.max(1, (h - tituloH) / 2), {
+      width: w - 6,
+      height: h - 2,
+      align: 'center',
+      ellipsis: true,
+    });
+  }
+
+  /** Par de casillas SI / NO con el aspa en la opción marcada. */
+  private _drawGasesSiNo(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    marcado: boolean,
+  ): void {
+    const labelW = w * 0.23;
+    const casillaW = w / 2 - labelW;
+
+    const opciones: Array<[string, boolean]> = [
+      ['SI', marcado],
+      ['NO', !marcado],
+    ];
+    opciones.forEach(([label, activo], i) => {
+      const lx = x + i * (labelW + casillaW);
+      doc.fillColor(COLORS.headerBg).rect(lx, y, labelW, h).fill();
+      doc.strokeColor(COLORS.border).rect(lx, y, labelW, h).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+      doc.text(label, lx + 2, y + h / 2 - 3.5, { width: labelW - 4, align: 'center', lineBreak: false });
+
+      const cx = lx + labelW;
+      doc.strokeColor(COLORS.border).rect(cx, y, casillaW, h).stroke();
+      if (activo) this._drawEtCalorAspa(doc, cx + casillaW / 2, y + h / 2);
+    });
   }
 
   private _drawFirmasGases(
@@ -4819,7 +5101,8 @@ export class CadenasCustodiaPdfService {
   ): number {
     y += 8;
     const colW = USABLE_W / 3;
-    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+    // El bloque llega justo hasta `maxBottom`, que la hoja 2 fija a 12px del pie.
+    const blockH = Math.min(95, Math.max(72, maxBottom - y));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
