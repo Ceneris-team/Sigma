@@ -2856,26 +2856,28 @@ export class CadenasCustodiaService {
 
     const rawResultados = datos['resultados'];
     const resultados: FilaResultadoIluminacionPdf[] = Array.isArray(rawResultados)
-      ? rawResultados.map((r, i) => {
-          const row = r as Record<string, unknown>;
-          return {
-            numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
-            max: String(row['max'] ?? '—'),
-            min: String(row['min'] ?? '—'),
-            avg: String(row['avg'] ?? '—'),
-            puntoReferencial: String(row['puntoReferencial'] ?? '—'),
-            observaciones: String(row['observaciones'] ?? '—'),
-          };
-        })
+      ? rawResultados
+          .map((r, i) => {
+            const row = r as Record<string, unknown>;
+            return {
+              numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
+              max: String(row['max'] ?? ''),
+              min: String(row['min'] ?? ''),
+              avg: String(row['avg'] ?? ''),
+              puntoReferencial: String(row['puntoReferencial'] ?? ''),
+              observaciones: String(row['observaciones'] ?? ''),
+            };
+          })
+          .filter((r) => {
+            const vals = [r.max, r.min, r.avg, r.puntoReferencial, r.observaciones];
+            return vals.some((v) => v !== '' && v !== '—');
+          })
+          .map((r, i) => ({ ...r, numero: String(i + 1).padStart(2, '0') }))
       : [];
-    while (resultados.length < 6) {
+    if (resultados.length === 0) {
       resultados.push({
-        numero: String(resultados.length + 1).padStart(2, '0'),
-        max: '',
-        min: '',
-        avg: '',
-        puntoReferencial: '',
-        observaciones: '',
+        numero: '01', max: '', min: '', avg: '',
+        puntoReferencial: '', observaciones: '',
       });
     }
 

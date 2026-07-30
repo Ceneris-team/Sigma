@@ -25,7 +25,7 @@ const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
 /** Separación vertical entre bloques en ficha iluminación. */
 const IL_SECTION_GAP = 7;
 /** Altura máxima del área de dibujo del gráfico referencial (pág. 2). */
-const IL_GRAFICO_MAX_CONTENT_H = 220;
+const IL_GRAFICO_MAX_CONTENT_H = 205;
 const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
@@ -1301,14 +1301,12 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
         paginasDatos = this._renderIluminacionPagina1(doc, data);
-        doc.addPage();
-        this._renderIluminacionPagina2(doc, data);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
-    return this._trimPdfToMaxPages(raw, paginasDatos + 1);
+    return this._trimPdfToMaxPages(raw, paginasDatos);
   }
 
   async generarRadiacionUv(data: RadiacionUvFichaPdfData): Promise<Buffer> {
@@ -8379,17 +8377,17 @@ export class CadenasCustodiaPdfService {
   /** Renderiza la página 1 (y continuaciones si hay más de 6 puntos de medición). Devuelve el total de páginas usadas. */
   private _renderIluminacionPagina1(doc: PDFKit.PDFDocument, d: IluminacionFichaPdfData): number {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2Clip(doc, y, 'ÁREA', d.area, 'ZONA DE EVALUACIÓN', d.zonaEvaluacion);
-    y = this._drawEquipoRow(doc, y, 'LUXÓMETRO (MARCA / MODELO)', d.luxometroMarcaModelo, d.luxometroSerie);
-    y = this._drawRow2Clip(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin);
-    y += IL_SECTION_GAP;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN", 16, d.codigoEvaluacion);
+    y = this._drawIluminacionBloqueEmpresa(doc, y, d);
+    y += 12;
+    const equipoStartY = y;
+    y = this._drawIluminacionBloqueEquipoHoras(doc, y, d);
 
     const puestosH = 14 + Math.max(d.puestosArea.length, 4) * 11;
     const splitH = this._calcSplitLuminariaAmbienteHeight(d.tiposLuminaria);
-    const colaH = IL_SECTION_GAP + puestosH + IL_SECTION_GAP + splitH;
+    const graficoMinH = 14 + 6 * 2 + 48;
+    const firmasH = IL_FIRMAS_H + 4;
+    const colaH = puestosH + splitH + graficoMinH + firmasH;
 
     let pendientes = d.resultados;
     let paginas = 1;
@@ -8398,7 +8396,7 @@ export class CadenasCustodiaPdfService {
       const disponible = IL_PAGE_BOTTOM - y - (primerBloque ? colaH : 0);
       const rowsFit = this._filasResultadosIluminacionQueCaben(disponible, pendientes.length);
       const bloque = pendientes.slice(0, rowsFit);
-      y = this._drawTablaResultadosIluminacion(doc, y, bloque, !primerBloque);
+      y = this._drawTablaResultadosIluminacion(doc, y, bloque, !primerBloque, primerBloque ? equipoStartY : undefined);
       pendientes = pendientes.slice(rowsFit);
       primerBloque = false;
       if (pendientes.length > 0) {
@@ -8410,10 +8408,16 @@ export class CadenasCustodiaPdfService {
       }
     }
 
-    y += IL_SECTION_GAP;
+    const bloquePuestosY = y;
     y = this._drawTablaPuestosIluminacion(doc, y, d.puestosArea);
-    y += IL_SECTION_GAP;
-    this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
+    y = this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
+    const graficoMaxH = IL_PAGE_BOTTOM - y - firmasH;
+    y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, graficoMaxH);
+    doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, bloquePuestosY, USABLE_W, y - bloquePuestosY).stroke();
+    doc.lineWidth(0.5);
+    y += 4;
+    this._drawFirmasIluminacion(doc, y, d);
+    this._drawPiePagina2(doc, d);
     return paginas;
   }
 
@@ -8430,10 +8434,53 @@ export class CadenasCustodiaPdfService {
     const firmasY = IL_PAGE_BOTTOM - IL_FIRMAS_H - 2;
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - ILUMINACIÓN");
-    y += IL_SECTION_GAP;
-    y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, firmasY - y - IL_SECTION_GAP);
     this._drawFirmasIluminacion(doc, firmasY, d);
     this._drawPiePagina2(doc, d);
+  }
+
+  private _drawIluminacionBloqueEmpresa(doc: PDFKit.PDFDocument, y: number, d: IluminacionFichaPdfData): number {
+    const rowH = 16;
+    const totalH = rowH * 2;
+    const x0 = PAGE.margin;
+
+    // Fila 1: EMPRESA | SEDE | FECHA
+    const empresaW = USABLE_W * 0.46;
+    const sedeW = USABLE_W * 0.26;
+    const fechaW = USABLE_W - empresaW - sedeW;
+    this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, rowH, 'EMPRESA', d.empresa, 48, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, sedeW, rowH, 'SEDE', d.sede, 32, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW + sedeW, y, fechaW, rowH, 'FECHA', this._fmtDate(d.fechaCampo), 36, 'center');
+
+    // Fila 2: ÁREA | ZONA DE EVALUACIÓN
+    const areaW = USABLE_W * 0.36;
+    const zonaW = USABLE_W - areaW;
+    this._drawCeldaHorizontalFrio(doc, x0, y + rowH, areaW, rowH, 'ÁREA', d.area, 32, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + areaW, y + rowH, zonaW, rowH, 'ZONA DE EVALUACIÓN', d.zonaEvaluacion, 90, 'center');
+
+    // Contenedor exterior
+    doc.strokeColor(COLORS.border).lineWidth(1).rect(x0, y, USABLE_W, totalH).stroke();
+
+    return y + totalH;
+  }
+
+  private _drawIluminacionBloqueEquipoHoras(doc: PDFKit.PDFDocument, y: number, d: IluminacionFichaPdfData): number {
+    const rowH = 16;
+    const totalH = rowH * 2;
+    const x0 = PAGE.margin;
+
+    // Fila 1: LUXÓMETRO (MARCA / MODELO) | N° DE SERIE
+    const luxW = USABLE_W * 0.72;
+    const serieW = USABLE_W - luxW;
+    this._drawCeldaHorizontalFrio(doc, x0, y, luxW, rowH, 'LUXÓMETRO (MARCA / MODELO)', d.luxometroMarcaModelo ?? '—', 130, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + luxW, y, serieW, rowH, 'N° DE SERIE', d.luxometroSerie ?? '—', 56, 'center');
+
+    // Fila 2: HORA DE INICIO | HORA DE FINALIZACIÓN
+    const inicioW = USABLE_W * 0.50;
+    const finW = USABLE_W - inicioW;
+    this._drawCeldaHorizontalFrio(doc, x0, y + rowH, inicioW, rowH, 'HORA DE INICIO', d.horaInicio ?? '—', 72, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + inicioW, y + rowH, finW, rowH, 'HORA DE FINALIZACIÓN', d.horaFin ?? '—', 96, 'center');
+
+    return y + totalH;
   }
 
   private _calcSplitLuminariaAmbienteHeight(tipos: FilaTipoLuminariaPdf[]): number {
@@ -8450,6 +8497,7 @@ export class CadenasCustodiaPdfService {
     y: number,
     rows: FilaResultadoIluminacionPdf[],
     continuacion = false,
+    containerStartY?: number,
   ): number {
     const wNum = 18;
     const wVal = 34;
@@ -8462,8 +8510,15 @@ export class CadenasCustodiaPdfService {
     const rowH = 11;
     const totalH = titleH + headerH + rowH * rows.length;
 
+    const borderY = containerStartY ?? y;
+    const borderH = (y - borderY) + totalH;
+
+    const thickLW = 1.2;
+    const thinLW = 0.5;
+
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, titleH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.lineWidth(thickLW).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, titleH).stroke();
+    doc.lineWidth(thickLW).strokeColor(COLORS.border).rect(PAGE.margin, borderY, USABLE_W, borderH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
     doc.text(continuacion ? 'RESULTADOS DE EVALUACIÓN (CONTINUACIÓN)' : 'RESULTADOS DE EVALUACIÓN', PAGE.margin, y + 2, {
       width: USABLE_W,
@@ -8473,14 +8528,16 @@ export class CadenasCustodiaPdfService {
     y += titleH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
+    doc.lineWidth(thickLW).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
     let x = PAGE.margin;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH * rows.length).stroke(COLORS.border);
+      if (i > 0) doc.lineWidth(thickLW).moveTo(x, y).lineTo(x, y + headerH).stroke(COLORS.border);
       doc.text(h, x + 1, y + 3, { width: widths[i] - 2, align: 'center', lineBreak: false });
       x += widths[i];
     });
     y += headerH;
+    doc.lineWidth(thinLW);
     doc.font('Helvetica').fontSize(5);
     for (const row of rows) {
       x = PAGE.margin;
@@ -8507,7 +8564,8 @@ export class CadenasCustodiaPdfService {
     y: number,
     filas: FilaPuestoIluminacionPdf[],
   ): number {
-    const colW = USABLE_W / 2;
+    const leftW = USABLE_W * 0.52;
+    const colW = leftW;
     const headerH = 14;
     const rowH = 11;
     const rows = filasVisibles(
@@ -8516,8 +8574,10 @@ export class CadenasCustodiaPdfService {
       4,
     );
     const totalH = headerH + rowH * rows.length;
+    const thickLW = 1.2;
+    const thinLW = 0.5;
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.lineWidth(thickLW).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     doc.text('PUESTOS DENTRO DEL ÁREA O ZONA EVALUADA', PAGE.margin + 2, y + 3, {
       width: colW - 4,
@@ -8529,8 +8589,9 @@ export class CadenasCustodiaPdfService {
       align: 'center',
       lineBreak: false,
     });
-    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    doc.lineWidth(thickLW).moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + headerH).stroke(COLORS.border);
     y += headerH;
+    doc.lineWidth(thinLW);
     doc.font('Helvetica').fontSize(4.5);
     for (const row of rows) {
       doc.rect(PAGE.margin, y, USABLE_W, rowH).stroke(COLORS.border);
@@ -8555,7 +8616,9 @@ export class CadenasCustodiaPdfService {
   ): number {
     const leftW = USABLE_W * 0.52;
     const rightW = USABLE_W - leftW;
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, blockH).stroke();
+    const thickLW = 1.2;
+    const thinLW = 0.5;
+    doc.lineWidth(thinLW).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, blockH).stroke();
     doc.moveTo(PAGE.margin + leftW, y).lineTo(PAGE.margin + leftW, y + blockH).stroke(COLORS.border);
 
     const headerH = 12;
@@ -8568,6 +8631,9 @@ export class CadenasCustodiaPdfService {
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, leftW, headerH).fill();
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin + leftW, y, rightW, headerH).fill();
+    doc.lineWidth(thickLW).strokeColor(COLORS.border);
+    doc.rect(PAGE.margin, y, leftW, headerH).stroke();
+    doc.rect(PAGE.margin + leftW, y, rightW, headerH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     doc.text('TIPO DE LUMINARIA', tipoX + 2, y + 2, { width: tipoColW - 4, align: 'center', lineBreak: false });
     doc.text('OBSERVACIONES', obsX + 2, y + 2, { width: obsColW - 4, align: 'center', lineBreak: false });
@@ -8577,9 +8643,12 @@ export class CadenasCustodiaPdfService {
       align: 'center',
       lineBreak: false,
     });
-    doc.strokeColor(COLORS.border);
-    doc.moveTo(obsX, y).lineTo(obsX, y + blockH).stroke(COLORS.border);
-    doc.moveTo(cantX, y).lineTo(cantX, y + blockH).stroke(COLORS.border);
+    doc.lineWidth(thickLW).strokeColor(COLORS.border);
+    doc.moveTo(obsX, y).lineTo(obsX, y + headerH).stroke();
+    doc.moveTo(cantX, y).lineTo(cantX, y + headerH).stroke();
+    doc.lineWidth(thinLW);
+    doc.moveTo(obsX, y + headerH).lineTo(obsX, y + blockH).stroke(COLORS.border);
+    doc.moveTo(cantX, y + headerH).lineTo(cantX, y + blockH).stroke(COLORS.border);
 
     const tipoRowH = 11;
     const ambRowH = 16;
@@ -8666,7 +8735,8 @@ export class CadenasCustodiaPdfService {
     const boxH = contentH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
+    doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH).stroke();
+    doc.lineWidth(0.5).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, h).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
     doc.text('GRÁFICO REFERENCIAL DEL MONITOREO', PAGE.margin + 2, y + 3, {
       width: USABLE_W - 4,

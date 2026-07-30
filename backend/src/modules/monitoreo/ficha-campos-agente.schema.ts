@@ -294,7 +294,7 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('zonaEvaluacion', 'Zona de evaluación'),
     tabla('resultados', 'Resultados de la medición'),
     tabla('puestosArea', 'Puestos que laboran en el área'),
-    tabla('tiposLuminaria', 'Tipos de luminaria'),
+    cuest('tiposLuminaria', 'Tipos de luminaria', ['observaciones', 'cantidad', 'especificar']),
     t('descripcionAmbiente', 'Descripción del ambiente'),
   ],
 
