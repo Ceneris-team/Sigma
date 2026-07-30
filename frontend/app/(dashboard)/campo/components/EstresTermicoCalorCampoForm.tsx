@@ -20,6 +20,9 @@ const inputCls =
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
+// La descripción del ambiente es un párrafo libre: se le da la altura del
+// recuadro de observaciones que va a su lado.
+const ambienteTextareaCls = `${inputCls} min-h-[104px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
@@ -784,10 +787,41 @@ export function EstresTermicoCalorCampoForm() {
             </tbody>
           </table>
         </div>
-        <textarea value={descripcionAmbiente} onChange={(e) => setDescripcionAmbiente(e.target.value)} placeholder="Descripción del ambiente" className={textareaCls} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input value={trabajoDescansoPct} onChange={(e) => setTrabajoDescansoPct(e.target.value)} placeholder="Tiempo trabajo – descanso (%)" className={inputCls} />
-          <input value={zonaDescanso} onChange={(e) => setZonaDescanso(e.target.value)} placeholder="Zona de descanso" className={inputCls} />
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+          Descripción del ambiente — Observaciones
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+          <BloqueFormulario titulo="Descripción del ambiente">
+            <textarea
+              value={descripcionAmbiente}
+              onChange={(e) => setDescripcionAmbiente(e.target.value)}
+              placeholder="Ej. Labora en zona de cargío, al aire libre, cielo con poca nubosidad; las actividades del puesto son variables y en distintas ubicaciones."
+              className={ambienteTextareaCls}
+            />
+          </BloqueFormulario>
+          <BloqueFormulario titulo="Observaciones">
+            <div>
+              <CampoLabel>Tiempo de trabajo – tiempo de descanso (%)</CampoLabel>
+              <input
+                value={trabajoDescansoPct}
+                onChange={(e) => setTrabajoDescansoPct(e.target.value)}
+                placeholder="Ej. 75 – 100 %"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <CampoLabel>Zona de descanso</CampoLabel>
+              <input
+                value={zonaDescanso}
+                onChange={(e) => setZonaDescanso(e.target.value)}
+                placeholder="Ej. Plataforma 3940 — comedor"
+                className={inputCls}
+              />
+            </div>
+          </BloqueFormulario>
         </div>
       </section>
 

@@ -111,12 +111,20 @@ export function EquipoSelector({
     [equiposFiltrados],
   );
 
-  // Derive effective tipo: auto-select when only one type; reset if stale manual choice
+  const equipoSel = useMemo(
+    () => allEquipos.find((e) => e.id === value) ?? null,
+    [allEquipos, value],
+  );
+
+  // Derive effective tipo: auto-select when only one type; reset if stale manual
+  // choice; si no hay elección manual, se deduce del equipo ya seleccionado (al
+  // editar un borrador solo se rehidrata el `equipoId`, no el tipo).
   const tipoSel = useMemo(() => {
     if (tipos.length === 1) return tipos[0];
     if (tipos.includes(tipoManual)) return tipoManual;
+    if (equipoSel && tipos.includes(equipoSel.tipoNombre)) return equipoSel.tipoNombre;
     return '';
-  }, [tipos, tipoManual]);
+  }, [tipos, tipoManual, equipoSel]);
 
   // Equipos filtered by selected type
   const equiposPorTipo = useMemo(
@@ -131,11 +139,6 @@ export function EquipoSelector({
       onChangeRef.current(equiposPorTipo[0]);
     }
   }, [singleId, value]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const equipoSel = useMemo(
-    () => allEquipos.find((e) => e.id === value) ?? null,
-    [allEquipos, value],
-  );
 
   const handleTipoChange = (tipo: string) => {
     setTipoManual(tipo);

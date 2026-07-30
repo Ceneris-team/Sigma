@@ -147,6 +147,28 @@ function filaCompleta(fila: unknown, clavesOpcionales?: string[]): boolean {
   return celdas.length > 0 && celdas.every(hojaLlena);
 }
 
+/**
+ * Filas de una tabla que no llegó como lista.
+ *
+ * La mayoría de los formularios envían sus tablas como arreglo de filas planas,
+ * pero algunas grillas son un objeto anidado (las mediciones de estrés térmico
+ * son posición → altura → celdas). Ahí la fila es cada registro de celdas, no
+ * la grilla entera: exigir la grilla completa obligaría a llenar posiciones que
+ * no se midieron.
+ */
+function filasDeGrilla(valor: unknown): unknown[] {
+  if (Array.isArray(valor)) return valor.flatMap(filasDeGrilla);
+  if (valor === null || typeof valor !== 'object' || valor instanceof Date) {
+    return [valor];
+  }
+  const anidados = Object.values(valor as Record<string, unknown>).filter(
+    (v) => v !== null && typeof v === 'object' && !(v instanceof Date),
+  );
+  // Objeto de celdas simples: ya es una fila.
+  if (anidados.length === 0) return [valor];
+  return anidados.flatMap(filasDeGrilla);
+}
+
 /** Deduce el tipo de un valor que llegó sin definición en el catálogo. */
 function tipoInferido(valor: unknown): TipoCampoAgente {
   if (Array.isArray(valor)) return 'tabla';
@@ -178,7 +200,7 @@ function evaluarValorCampo(
     tipo === 'texto' && tipoInferido(valor) !== 'texto' ? tipoInferido(valor) : tipo;
 
   if (tipoEfectivo === 'tabla') {
-    const filas = Array.isArray(valor) ? valor : [valor];
+    const filas = Array.isArray(valor) ? valor : filasDeGrilla(valor);
     const completas = filas.filter((f) => filaCompleta(f, clavesOpcionales)).length;
     return {
       completo: completas > 0,
