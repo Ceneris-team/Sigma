@@ -78,7 +78,7 @@ function Checkbox({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex items-start gap-1.5 text-[11px] cursor-pointer leading-snug">
+    <label className="flex items-start gap-1.5 text-[11px] text-black dark:text-white cursor-pointer leading-snug">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 shrink-0" />
       <span>{label}</span>
     </label>
@@ -160,8 +160,8 @@ function TablaMediciones({
               const m = zona[f.key][f.sub];
               return (
                 <tr key={idx}>
-                  <td className="p-1 border text-center font-semibold">{f.pos}</td>
-                  <td className="p-1 border">{f.altura}</td>
+                  <td className="p-1 border text-center font-semibold text-black dark:text-white">{f.pos}</td>
+                  <td className="p-1 border text-black dark:text-white">{f.altura}</td>
                   {(['tg', 'tbh', 'ta', 'humedad', 'viento'] as const).map((campo) => (
                     <td key={campo} className="p-0.5 border">
                       <input

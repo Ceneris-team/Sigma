@@ -554,7 +554,7 @@ function EstresTermicoFrioForm() {
             <Label>Condición del techo</Label>
             <div className="flex gap-4 mt-1">
               {(['bajo_techo', 'al_aire_libre'] as const).map((v) => (
-                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                <label key={v} className="flex items-center gap-2 text-[12px] text-black dark:text-white cursor-pointer">
                   <input
                     type="radio"
                     name="condicionTecho"
@@ -615,7 +615,7 @@ function EstresTermicoFrioForm() {
             <Label>¿Prenda externa diseñada para uso en exterior?</Label>
             <div className="flex gap-4 mt-1">
               {(['si', 'no'] as const).map((v) => (
-                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                <label key={v} className="flex items-center gap-2 text-[12px] text-black dark:text-white cursor-pointer">
                   <input
                     type="radio"
                     name="prendaExterior"
