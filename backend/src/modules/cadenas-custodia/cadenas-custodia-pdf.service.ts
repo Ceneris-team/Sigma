@@ -33,6 +33,26 @@ const UV_SECTION_GAP = 6;
 const TAREAS_FILAS = 12;
 const TAREA_ROW_H = 18;
 
+/** Alto de fila de las celdas etiqueta/valor de la ficha de estrés térmico por frío. */
+const ET_FRIO_ROW_H = 16;
+/** Proporción del ancho que ocupa el bloque izquierdo (equipos / horas) en esa ficha. */
+const ET_FRIO_COL_SPLIT = 0.62;
+/** Ancho del recuadro de etiqueta en el bloque izquierdo (equipos / horas). */
+const ET_FRIO_LABEL_W = 118;
+/**
+ * Ancho de la última columna del bloque de prenda. Lo comparten "Código para
+ * Icl" y las casillas SÍ / NO para que su línea divisoria quede alineada.
+ */
+const ET_FRIO_ICL_COL_W = 66;
+/** Alto del pie de la ficha (tres notas + separación). */
+const ET_FRIO_PIE_H = 8.5 * 3 + 6;
+/** Alto del bloque de firmas de la hoja 4, anclado al fondo de la página. */
+const ET_FRIO_FIRMAS_H = 84;
+/** Alto del bloque OBSERVACIONES Y/O COMENTARIOS (barra + área libre). */
+const ET_FRIO_OBS_H = 104;
+/** Límite inferior del contenido de la hoja 1 de esa ficha (deja sitio al pie). */
+const ET_FRIO_PAGE1_BOTTOM = PAGE.h - PAGE.margin - ET_FRIO_PIE_H - 8;
+
 const COLORS = {
   navy: '#0B2341',
   headerBg: '#D9D9D9',
@@ -3421,64 +3441,203 @@ export class CadenasCustodiaPdfService {
 
   private _renderEstresTermicoFrioPagina1(doc: PDFKit.PDFDocument, d: EstresTermicoFrioFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
-    y = this._drawBanner2(doc, y, '< +10 °C', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2ClipFd(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    // ÁREA a la izquierda + HORARIO DE TRABAJO a la derecha (como en la ficha física)
-    y = this._drawRow2ClipFd(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow1ClipFd(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawRow2ClipFd(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipo1?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo1?.serie ?? '—');
-    y = this._drawRow2ClipFd(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipo2?.marcaModelo ?? '—', 'N° DE SERIE', d.equipo2?.serie ?? '—');
-    // Bloque HORA DE INICIO / FINALIZACIÓN con CONSIDERACIÓN (Tasa Metabólica + Icl) a la derecha
+    // El código de evaluación va en el recuadro de CÓDIGO / VERSIÓN / FECHA.
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO", 16, d.codigoEvaluacion);
+    // Cabecera según la ficha en papel: etiqueta y valor en horizontal, en dos
+    // contenedores (empresa/sede/fecha y datos del colaborador).
+    y = this._drawEtFrioBloqueEmpresa(doc, y, d) + 12;
+    y = this._drawEtFrioBloqueColaborador(doc, y, d) + 12;
+    // Equipos y horas: etiqueta y valor en horizontal, con CONSIDERACIÓN al costado.
+    y = this._drawEtFrioEquipos(doc, y, d);
     y = this._drawEtFrioHorasConsideracion(doc, y, d);
     // Sección: DESCRIPCIÓN DEL LUGAR DE TRABAJO
     y = this._drawTituloSeccionFrio(doc, y, 'DESCRIPCIÓN DEL LUGAR DE TRABAJO', '(si es necesario, use el reverso de esta página para hacer un dibujo del lugar)');
-    y = this._drawRow1ClipFd(doc, y, 'CONDICIONES ATMOSFÉRICAS EXTERNAS', d.condicionesAtmosfericas, 36);
+    y = this._drawCeldaVerticalAnchoFrio(doc, y, 52, 'Condiciones atmosféricas externas:', d.condicionesAtmosfericas);
     y = this._drawLugarCalefaccionFrio(doc, y, d);
     // Sección: TIPO DE PRENDA
     y = this._drawTituloSeccionFrio(doc, y, 'TIPO DE PRENDA DE TRAJE UTILIZADA DURANTE EVALUACIÓN', '(Ver Tabla N° 07 de CEN-PY-PR-06-I-01)');
-    y = this._drawRow1ClipFd(doc, y, 'Descripción detallada (indicar material)', d.descripcionPrenda, 36);
+    y = this._drawEtFrioPrendaDescripcion(doc, y, d);
     y = this._drawPrendaIclFrio(doc, y, d);
-    this._drawPaginaNumero(doc, 1, 4);
+    // Sección: TIPO DE ACTIVIDADES REALIZADAS — ocupa el resto de la hoja.
+    y = this._drawTituloSeccionFrio(doc, y, 'TIPO DE ACTIVIDADES REALIZADAS', '(Ver Tabla N° 06 de CEN-PY-PR-06-I-01)');
+    this._drawCeldaVerticalAnchoFrio(
+      doc,
+      y,
+      Math.max(60, ET_FRIO_PAGE1_BOTTOM - y),
+      'Descripción detallada (indicar todas las actividades y su tiempo de exposición):',
+      d.actividadesRealizadas,
+    );
+    this._drawPieFichaCampoFrio(doc, 1, 4);
   }
 
-  /** Bloque con HORA INICIO / HORA FINALIZACIÓN a la izquierda y CONSIDERACIÓN (Tasa + Icl) a la derecha. */
+  /**
+   * Celda etiqueta+valor en horizontal: la etiqueta ocupa un recuadro sombreado
+   * a la izquierda y el valor el resto del ancho, como en la ficha en papel.
+   */
+  private _drawCeldaHorizontalFrio(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+    labelW: number,
+    alignLabel: 'left' | 'center' = 'left',
+  ) {
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, labelW, h).stroke();
+    doc.strokeColor(COLORS.border).rect(x + labelW, y, w - labelW, h).stroke();
+    // Las etiquetas largas ocupan dos líneas: se centran verticalmente según su
+    // alto real para que no se salgan del recuadro.
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    const labelTextW = labelW - 6;
+    const labelH = doc.heightOfString(label, { width: labelTextW });
+    doc.text(label, x + 3, y + Math.max(1, (h - labelH) / 2), {
+      width: labelTextW,
+      height: h - 2,
+      align: alignLabel,
+      ellipsis: true,
+    });
+    doc.font('Helvetica').fontSize(7);
+    const valueTextW = w - labelW - 8;
+    const valueH = doc.heightOfString(value || '—', { width: valueTextW });
+    doc.text(value || '—', x + labelW + 4, y + Math.max(1, (h - valueH) / 2), {
+      width: valueTextW,
+      height: h - 2,
+      ellipsis: true,
+    });
+  }
+
+  /**
+   * Celda "vertical": la etiqueta va arriba a la izquierda y el valor debajo,
+   * ocupando el resto del recuadro (como los campos de descripción libre de la
+   * ficha en papel).
+   */
+  private _drawCeldaVerticalFrio(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+    labelFs = 6,
+    valueFs = 7,
+  ) {
+    doc.strokeColor(COLORS.border).rect(x, y, w, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(labelFs);
+    const labelH = doc.heightOfString(label, { width: w - 6 });
+    doc.text(label, x + 3, y + 3, { width: w - 6 });
+    doc.font('Helvetica').fontSize(valueFs);
+    const valueY = y + 3 + labelH + 2;
+    doc.text(value || '', x + 4, valueY, {
+      width: w - 8,
+      height: Math.max(8, y + h - valueY - 2),
+      ellipsis: true,
+    });
+  }
+
+  /** Contenedor EMPRESA / SEDE / FECHA en una sola fila horizontal. */
+  private _drawEtFrioBloqueEmpresa(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const h = 16;
+    const empresaW = USABLE_W * 0.42;
+    const sedeW = USABLE_W * 0.26;
+    const fechaW = USABLE_W - empresaW - sedeW;
+    const x0 = PAGE.margin;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, h, 'EMPRESA', d.empresa, 44);
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, sedeW, h, 'SEDE', d.sede, 30);
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW + sedeW, y, fechaW, h, 'FECHA', this._fmtDate(d.fechaCampo), 34);
+
+    return y + h;
+  }
+
+  /**
+   * Contenedor con los datos del colaborador: cuatro filas etiqueta/valor a la
+   * izquierda y, a la derecha, REGISTRO / D.N.I. y HORARIO DE TRABAJO abarcando
+   * dos filas cada uno (igual que la ficha en papel).
+   */
+  private _drawEtFrioBloqueColaborador(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const rowH = 16;
+    const rightW = USABLE_W * 0.28;
+    const leftW = USABLE_W - rightW;
+    const leftLabelW = 145;
+    const rightLabelW = 78;
+    const x0 = PAGE.margin;
+    const xr = x0 + leftW;
+
+    const filas: Array<[string, string]> = [
+      ['PUESTO DE TRABAJO', d.puestoTrabajo ?? '—'],
+      ['APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—'],
+      ['ÁREA A LA QUE PERTENECE', d.area ?? '—'],
+      ['ZONA DONDE LABORA', d.zonaLabora ?? '—'],
+    ];
+    filas.forEach(([label, valor], i) => {
+      this._drawCeldaHorizontalFrio(doc, x0, y + i * rowH, leftW, rowH, label, valor, leftLabelW);
+    });
+
+    // Columna derecha: cada dato abarca dos filas de la izquierda.
+    this._drawCeldaHorizontalFrio(doc, xr, y, rightW, rowH * 2, 'REGISTRO / D.N.I.', d.dni ?? '—', rightLabelW);
+    this._drawCeldaHorizontalFrio(doc, xr, y + rowH * 2, rightW, rowH * 2, 'HORARIO DE TRABAJO', d.horarioTrabajo, rightLabelW);
+
+    return y + rowH * 4;
+  }
+
+  /** Celda vertical de ancho completo (campos de descripción libre). */
+  private _drawCeldaVerticalAnchoFrio(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    h: number,
+    label: string,
+    value: string,
+  ): number {
+    this._drawCeldaVerticalFrio(doc, PAGE.margin, y, USABLE_W, h, label, value);
+    return y + h;
+  }
+
+  /** Dos filas EQUIPO (MARCA / MODELO) + N° DE SERIE, etiqueta y valor en horizontal. */
+  private _drawEtFrioEquipos(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const rowH = ET_FRIO_ROW_H;
+    const izqW = USABLE_W * ET_FRIO_COL_SPLIT;
+    const derW = USABLE_W - izqW;
+    const x0 = PAGE.margin;
+
+    [d.equipo1, d.equipo2].forEach((eq, i) => {
+      const yy = y + i * rowH;
+      this._drawCeldaHorizontalFrio(doc, x0, yy, izqW, rowH, 'EQUIPO (MARCA / MODELO)', eq?.marcaModelo ?? '—', ET_FRIO_LABEL_W, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + izqW, yy, derW, rowH, 'N° DE SERIE', eq?.serie ?? '—', 66, 'center');
+    });
+
+    return y + rowH * 2;
+  }
+
+  /**
+   * Bloque con HORA DE INICIO / HORA DE FINALIZACIÓN a la izquierda y, a la
+   * derecha, CONSIDERACIÓN abarcando las dos filas con Tasa metabólica e Icl.
+   */
   private _drawEtFrioHorasConsideracion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
-    const cellH = 32;
-    const leftW = USABLE_W * 0.35;
-    const rightW = USABLE_W - leftW;
-    // Dos filas de HORA a la izquierda, bloque CONSIDERACIÓN a la derecha
-    const totalH = cellH * 2;
+    const rowH = ET_FRIO_ROW_H;
+    const totalH = rowH * 2;
+    const izqW = USABLE_W * ET_FRIO_COL_SPLIT;
+    const x0 = PAGE.margin;
 
-    // Columna izquierda: dos celdas apiladas
-    doc.rect(PAGE.margin, y, leftW, cellH).stroke(COLORS.border);
-    this._labelValueClip(doc, PAGE.margin, y, leftW, 'HORA DE INICIO', d.horaInicioMonitoreo || '—', cellH);
-    doc.rect(PAGE.margin, y + cellH, leftW, cellH).stroke(COLORS.border);
-    this._labelValueClip(doc, PAGE.margin, y + cellH, leftW, 'HORA DE FINALIZACIÓN', d.horaFinMonitoreo || '—', cellH);
+    this._drawCeldaHorizontalFrio(doc, x0, y, izqW, rowH, 'HORA DE INICIO', d.horaInicioMonitoreo || '—', ET_FRIO_LABEL_W, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0, y + rowH, izqW, rowH, 'HORA DE FINALIZACIÓN', d.horaFinMonitoreo || '—', ET_FRIO_LABEL_W, 'center');
 
-    // Columna derecha: bloque CONSIDERACIÓN — fila de título + fila de valores
-    const cx = PAGE.margin + leftW;
-    doc.rect(cx, y, rightW, totalH).stroke(COLORS.border);
-    const titleH = 12;
+    // CONSIDERACIÓN: una sola celda que abarca las dos filas.
+    const cx = x0 + izqW;
+    const considW = 76;
+    doc.fillColor(COLORS.headerBg).rect(cx, y, considW, totalH).fill();
+    doc.strokeColor(COLORS.border).rect(cx, y, considW, totalH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('CONSIDERACIÓN', cx + 4, y + 3, { width: rightW - 8, align: 'center', lineBreak: false });
-    // Línea divisoria horizontal entre el título y la fila de valores
-    const valuesY = y + titleH;
-    doc.moveTo(cx, valuesY).lineTo(cx + rightW, valuesY).stroke(COLORS.border);
-    // Sub-celdas derecha: Tasa metabólica y Icl
-    const halfRW = rightW / 2;
-    doc.moveTo(cx + halfRW, valuesY).lineTo(cx + halfRW, y + totalH).stroke(COLORS.border);
-    const valuesH = totalH - titleH;
-    doc.font('Helvetica').fontSize(5.5);
-    doc.text('Tasa metabólica (W/m²)', cx + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
-    doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.tasaMetabolicaWm2 || '—', cx + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
-    doc.font('Helvetica').fontSize(5.5);
-    doc.text('Icl (clo)', cx + halfRW + 3, valuesY + 3, { width: halfRW - 6, lineBreak: false });
-    doc.font('Helvetica-Bold').fontSize(7);
-    doc.text(d.icl || '—', cx + halfRW + 3, valuesY + Math.max(11, valuesH - 12), { width: halfRW - 6, lineBreak: false });
+    doc.text('CONSIDERACIÓN', cx + 3, y + totalH / 2 - 4, { width: considW - 6, align: 'center', lineBreak: false });
+
+    // Tasa metabólica e Icl, cada una con su etiqueta a la izquierda.
+    const dx = cx + considW;
+    const dW = USABLE_W - izqW - considW;
+    this._drawCeldaHorizontalFrio(doc, dx, y, dW, rowH, 'Tasa metabólica (W/m²)', d.tasaMetabolicaWm2 || '—', 78);
+    this._drawCeldaHorizontalFrio(doc, dx, y + rowH, dW, rowH, 'Icl (clo)', d.icl || '—', 78);
 
     return y + totalH;
   }
@@ -3495,75 +3654,126 @@ export class CadenasCustodiaPdfService {
     return y + h;
   }
 
-  /** Fila con LUGAR + checkboxes BAJO TECHO / AL AIRE LIBRE + CALEFACCIÓN Tipo y Frecuencia. */
+  /**
+   * Bloque LUGAR DONDE REALIZA LA ACTIVIDAD (con BAJO TECHO / AL AIRE LIBRE) y
+   * CALEFACCIÓN (TIPO / FRECUENCIA), con cabecera sombreada como en el papel.
+   */
   private _drawLugarCalefaccionFrio(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
-    const cellH = 28;
-    const lugarW = USABLE_W * 0.38;
-    const techoW = USABLE_W * 0.25;
+    const headerH = 13;
+    const rowH = 15;
+    const lugarW = USABLE_W * 0.46;
+    const techoW = USABLE_W * 0.22;
     const calW = USABLE_W - lugarW - techoW;
-
-    // Columna 1: Lugar
-    doc.rect(PAGE.margin, y, lugarW, cellH).stroke(COLORS.border);
-    this._labelValueClip(doc, PAGE.margin, y, lugarW, 'LUGAR DONDE REALIZA LA ACTIVIDAD', d.lugarActividad || '—', cellH);
-
-    // Columna 2: BAJO TECHO / AL AIRE LIBRE
-    const tx = PAGE.margin + lugarW;
-    doc.rect(tx, y, techoW, cellH).stroke(COLORS.border);
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    const bajoCk = d.condicionTecho === 'bajo_techo';
-    const aireCk = d.condicionTecho === 'al_aire_libre';
-    const ckSize = 6;
-    const row1Y = y + 5;
-    const row2Y = y + 15;
-    this._drawCheckboxSymbol(doc, tx + 4, row1Y, bajoCk, ckSize);
-    doc.text('BAJO TECHO', tx + 12, row1Y + 0.5, { width: techoW - 16, lineBreak: false });
-    this._drawCheckboxSymbol(doc, tx + 4, row2Y, aireCk, ckSize);
-    doc.text('AL AIRE LIBRE', tx + 12, row2Y + 0.5, { width: techoW - 16, lineBreak: false });
-
-    // Columna 3: CALEFACCIÓN
+    const x0 = PAGE.margin;
+    const tx = x0 + lugarW;
     const cx = tx + techoW;
-    doc.rect(cx, y, calW, cellH).stroke(COLORS.border);
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text('CALEFACCIÓN', cx + 3, y + 3, { width: calW - 6, align: 'center', lineBreak: false });
-    const halfCalH = (cellH - 10) / 2;
-    doc.moveTo(cx, y + 10).lineTo(cx + calW, y + 10).stroke(COLORS.border);
-    doc.moveTo(cx, y + 10 + halfCalH).lineTo(cx + calW, y + 10 + halfCalH).stroke(COLORS.border);
-    doc.font('Helvetica').fontSize(5.5);
-    doc.text(`TIPO: ${d.calefaccionTipo || '—'}`, cx + 3, y + 12, { width: calW - 6, lineBreak: false });
-    doc.text(`FRECUENCIA: ${d.calefaccionFrecuencia || '—'}`, cx + 3, y + 12 + halfCalH, { width: calW - 6, lineBreak: false });
 
-    return y + cellH;
+    // Cabecera: el título del lugar abarca su columna y la de las opciones.
+    doc.fillColor(COLORS.headerBg).rect(x0, y, lugarW + techoW, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, lugarW + techoW, headerH).stroke();
+    doc.fillColor(COLORS.headerBg).rect(cx, y, calW, headerH).fill();
+    doc.strokeColor(COLORS.border).rect(cx, y, calW, headerH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('LUGAR DONDE REALIZA LA ACTIVIDAD', x0 + 4, y + 3.5, { width: lugarW + techoW - 8, lineBreak: false });
+    doc.text('CALEFACCIÓN', cx + 4, y + 3.5, { width: calW - 8, lineBreak: false });
+
+    // Cuerpo: el valor del lugar abarca las dos filas.
+    const by = y + headerH;
+    const bodyH = rowH * 2;
+    doc.strokeColor(COLORS.border).rect(x0, by, lugarW, bodyH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+    const lugarH = doc.heightOfString(d.lugarActividad || '—', { width: lugarW - 8 });
+    doc.text(d.lugarActividad || '—', x0 + 4, by + Math.max(2, (bodyH - lugarH) / 2), {
+      width: lugarW - 8,
+      height: bodyH - 4,
+      ellipsis: true,
+    });
+
+    // Opciones de techo: etiqueta sombreada + casilla.
+    const techoLabelW = 76;
+    const opciones: Array<[string, boolean]> = [
+      ['BAJO TECHO', d.condicionTecho === 'bajo_techo'],
+      ['AL AIRE LIBRE', d.condicionTecho === 'al_aire_libre'],
+    ];
+    opciones.forEach(([texto, marcado], i) => {
+      const yy = by + i * rowH;
+      doc.fillColor(COLORS.headerBg).rect(tx, yy, techoLabelW, rowH).fill();
+      doc.strokeColor(COLORS.border).rect(tx, yy, techoLabelW, rowH).stroke();
+      doc.strokeColor(COLORS.border).rect(tx + techoLabelW, yy, techoW - techoLabelW, rowH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(texto, tx + 4, yy + rowH / 2 - 3, { width: techoLabelW - 8, lineBreak: false });
+      this._drawCheckboxSymbol(doc, tx + techoLabelW + (techoW - techoLabelW) / 2 - 3.5, yy + rowH / 2 - 3.5, marcado, 7);
+    });
+
+    // Calefacción: TIPO y FRECUENCIA, etiqueta a la izquierda.
+    this._drawCeldaHorizontalFrio(doc, cx, by, calW, rowH, 'TIPO', d.calefaccionTipo || '—', 62);
+    this._drawCeldaHorizontalFrio(doc, cx, by + rowH, calW, rowH, 'FRECUENCIA', d.calefaccionFrecuencia || '—', 62);
+
+    return by + bodyH;
   }
 
-  /** Fila de ICL + Partes no cubiertas + Prenda exterior. */
+  /** Descripción detallada de la prenda (área libre) con el Código para Icl a la derecha. */
+  private _drawEtFrioPrendaDescripcion(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
+    const h = 56;
+    const iclW = ET_FRIO_ICL_COL_W;
+    const descW = USABLE_W - iclW;
+    const x0 = PAGE.margin;
+
+    this._drawCeldaVerticalFrio(doc, x0, y, descW, h, 'Descripción detallada (indicar material):', d.descripcionPrenda);
+    this._drawCeldaVerticalFrio(doc, x0 + descW, y, iclW, h, 'Código para Icl:', d.icl || '—', 6, 9);
+
+    return y + h;
+  }
+
+  /** Fila PARTES DEL CUERPO NO CUBIERTAS + ¿Prenda externa para uso en exterior? (SÍ / NO). */
   private _drawPrendaIclFrio(doc: PDFKit.PDFDocument, y: number, d: EstresTermicoFrioFichaPdfData): number {
-    const cellH = 26;
-    const iclW = USABLE_W * 0.20;
-    const partesW = USABLE_W * 0.42;
-    const prendaW = USABLE_W - iclW - partesW;
+    const rowH = 15;
+    const h = rowH * 2;
+    const partesLabelW = 96;
+    const preguntaW = 148;
+    // Mismo ancho que la columna "Código para Icl" para que la línea divisoria
+    // sea continua entre los dos bloques.
+    const siNoW = ET_FRIO_ICL_COL_W;
+    const ejemploW = USABLE_W - partesLabelW - preguntaW - siNoW;
+    const x0 = PAGE.margin;
 
-    // Código ICL
-    doc.rect(PAGE.margin, y, iclW, cellH).stroke(COLORS.border);
-    this._labelValueClip(doc, PAGE.margin, y, iclW, 'Código para Icl', d.icl || '—', cellH);
+    // Etiqueta sombreada que abarca las dos filas.
+    doc.fillColor(COLORS.headerBg).rect(x0, y, partesLabelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, partesLabelW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    const etiqueta = 'PARTES DEL CUERPO NO CUBIERTAS POR PRENDAS';
+    const etiquetaH = doc.heightOfString(etiqueta, { width: partesLabelW - 8 });
+    doc.text(etiqueta, x0 + 4, y + Math.max(2, (h - etiquetaH) / 2), { width: partesLabelW - 8 });
 
-    // Partes no cubiertas
-    doc.rect(PAGE.margin + iclW, y, partesW, cellH).stroke(COLORS.border);
-    this._labelValueClip(doc, PAGE.margin + iclW, y, partesW, 'PARTES DEL CUERPO NO CUBIERTAS POR PRENDAS', d.partesNoCubiertas || '—', cellH);
+    // Valor con el ejemplo como sub-etiqueta, igual que en el papel.
+    this._drawCeldaVerticalFrio(doc, x0 + partesLabelW, y, ejemploW, h, 'Ejemplo (rostro y manos)', d.partesNoCubiertas || '—', 5.5, 7);
 
-    // Prenda exterior
-    const px = PAGE.margin + iclW + partesW;
-    doc.rect(px, y, prendaW, cellH).stroke(COLORS.border);
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    doc.text('¿Prenda externa diseñada para uso en exterior?', px + 3, y + 3, { width: prendaW - 6, lineBreak: true });
-    const siCk = d.prendaExteriorExterior === 'si';
-    const noCk = d.prendaExteriorExterior === 'no';
-    this._drawCheckboxSymbol(doc, px + 4, y + 14, siCk, 6);
-    doc.font('Helvetica').fontSize(5.5);
-    doc.text('SÍ', px + 12, y + 14.5, { lineBreak: false });
-    this._drawCheckboxSymbol(doc, px + 26, y + 14, noCk, 6);
-    doc.text('NO', px + 34, y + 14.5, { lineBreak: false });
+    // Pregunta de prenda externa.
+    const px = x0 + partesLabelW + ejemploW;
+    doc.strokeColor(COLORS.border).rect(px, y, preguntaW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    const pregunta = '¿Prenda externa diseñada para uso en exterior?';
+    const preguntaH = doc.heightOfString(pregunta, { width: preguntaW - 8 });
+    doc.text(pregunta, px + 4, y + Math.max(2, (h - preguntaH) / 2), { width: preguntaW - 8 });
 
-    return y + cellH;
+    // SÍ / NO, una opción por fila.
+    const sx = px + preguntaW;
+    const siNoLabelW = 26;
+    const respuestas: Array<[string, boolean]> = [
+      ['SÍ', d.prendaExteriorExterior === 'si'],
+      ['NO', d.prendaExteriorExterior === 'no'],
+    ];
+    respuestas.forEach(([texto, marcado], i) => {
+      const yy = y + i * rowH;
+      doc.fillColor(COLORS.headerBg).rect(sx, yy, siNoLabelW, rowH).fill();
+      doc.strokeColor(COLORS.border).rect(sx, yy, siNoLabelW, rowH).stroke();
+      doc.strokeColor(COLORS.border).rect(sx + siNoLabelW, yy, siNoW - siNoLabelW, rowH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(texto, sx + 4, yy + rowH / 2 - 3, { width: siNoLabelW - 8, lineBreak: false });
+      this._drawCheckboxSymbol(doc, sx + siNoLabelW + (siNoW - siNoLabelW) / 2 - 3.5, yy + rowH / 2 - 3.5, marcado, 7);
+    });
+
+    return y + h;
   }
 
   /** Página 2: Tabla N° 07 — Icl (conjunto de ropa). */
@@ -3684,11 +3894,14 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - ESTRÉS TÉRMICO POR FRÍO");
     y += 4;
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE ACTIVIDADES REALIZADAS', d.actividadesRealizadas, 32, 48);
-    y = this._drawTituloSeccion(doc, y, 'RESULTADOS DE MEDICIONES');
+    // La descripción de actividades vive en la hoja 1, como en la ficha en papel.
     y = this._drawTablaMedicionesEstresTermicoFrio(doc, y, d.mediciones);
-    y = this._drawRow1(doc, y, 'OBSERVACIONES Y/O COMENTARIOS', d.observaciones, 36, 56);
-    y = this._drawFirmasEstresTermicoFrio(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    // Las firmas van ancladas al fondo, a 12 pt del pie; las observaciones
+    // ocupan todo el espacio que queda entre la tabla y ese bloque.
+    const pieTop = PAGE.h - PAGE.margin - ET_FRIO_PIE_H;
+    const firmasTop = pieTop - 12 - ET_FRIO_FIRMAS_H;
+    this._drawObservacionesFrio(doc, y, Math.min(ET_FRIO_OBS_H, firmasTop - 8 - y), d.observaciones);
+    this._drawFirmasEstresTermicoFrio(doc, firmasTop - 8, d, PAGE2_CONTENT_BOTTOM, ET_FRIO_FIRMAS_H);
     this._drawPieFichaCampoFrio(doc);
     this._drawPaginaNumero(doc, 4, 4);
   }
@@ -3698,34 +3911,56 @@ export class CadenasCustodiaPdfService {
     y: number,
     mediciones: Array<{ item: string; actividad: string; tasaMetabolica: string; ta: string; tg: string; v: string; hr: string }>,
   ): number {
-    const headers = [
-      'N°',
-      'ACTIVIDADES',
-      'Código de Tasa Metabólica\n(ver Tabla 6)',
-      'Temperatura del aire\nTA (°C)',
-      'Temperatura de globo\nTG (°C)',
-      'Velocidad del aire\nV (m/s)',
-      'Humedad Relativa\nHR (%)',
+    // Cabecera en dos niveles: N°, ACTIVIDADES y el código de tasa abarcan las
+    // dos filas; RESULTADOS DE MEDICIONES agrupa las cuatro columnas de medida.
+    const fijos = ['N°', 'ACTIVIDADES', 'Código de\nTasa\nMetabólica\n(ver tabla 6)'];
+    const medidas = [
+      'Temperatura\ndel aire\nTA (°C)',
+      'Temperatura\nde globo\nTG (°C)',
+      'Velocidad\ndel aire\nV (m/s)',
+      'Humedad\nRelativa\nHR (%)',
     ];
     const widths = [22, USABLE_W - 22 - 60 - 50 - 50 - 50 - 50, 60, 50, 50, 50, 50];
-    const headerH = 26;
+    const headerH1 = 12;
+    const headerH2 = 26;
+    const headerH = headerH1 + headerH2;
     const rowH = 18;
-    const filasCount = 6;
+    const filasCount = 5;
     const rows = filasVisibles(
       mediciones,
       { item: '1', actividad: '', tasaMetabolica: '', ta: '', tg: '', v: '', hr: '' },
       filasCount,
     );
     const totalH = headerH + rowH * rows.length;
+    const xMedidas = PAGE.margin + widths[0] + widths[1] + widths[2];
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+
+    // Título agrupado y línea que lo separa de sus sub-columnas.
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('RESULTADOS DE MEDICIONES', xMedidas + 2, y + 3.5, {
+      width: PAGE.margin + USABLE_W - xMedidas - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.moveTo(xMedidas, y + headerH1).lineTo(PAGE.margin + USABLE_W, y + headerH1).stroke(COLORS.border);
+
     let x = PAGE.margin;
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-    headers.forEach((h, i) => {
+    doc.font('Helvetica-Bold').fontSize(5.5);
+    fijos.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      const hAlto = doc.heightOfString(h, { width: widths[i] - 4 });
+      doc.text(h, x + 2, y + Math.max(2, (headerH - hAlto) / 2), { width: widths[i] - 4, align: 'center' });
       x += widths[i];
+    });
+    medidas.forEach((h, i) => {
+      const w = widths[3 + i];
+      // La divisoria de las columnas de medida arranca bajo el título agrupado.
+      doc.moveTo(x, i === 0 ? y : y + headerH1).lineTo(x, y + totalH).stroke(COLORS.border);
+      const hAlto = doc.heightOfString(h, { width: w - 4 });
+      doc.text(h, x + 2, y + headerH1 + Math.max(2, (headerH2 - hAlto) / 2), { width: w - 4, align: 'center' });
+      x += w;
     });
     y += headerH;
 
@@ -3752,13 +3987,37 @@ export class CadenasCustodiaPdfService {
     return y + 4;
   }
 
+  /** Barra OBSERVACIONES Y/O COMENTARIOS con su área libre debajo. */
+  private _drawObservacionesFrio(doc: PDFKit.PDFDocument, y: number, h: number, observaciones: string): number {
+    const barraH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, barraH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, barraH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('OBSERVACIONES Y/O COMENTARIOS', PAGE.margin + 4, y + 4, {
+      width: USABLE_W - 8,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const areaH = Math.max(24, h - barraH);
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y + barraH, USABLE_W, areaH).stroke();
+    doc.font('Helvetica').fontSize(7);
+    doc.text(observaciones || '', PAGE.margin + 4, y + barraH + 4, {
+      width: USABLE_W - 8,
+      height: areaH - 8,
+      ellipsis: true,
+    });
+    return y + barraH + areaH;
+  }
+
   private _drawFirmasEstresTermicoFrio(
     doc: PDFKit.PDFDocument,
     y: number,
     d: EstresTermicoFrioFichaPdfData,
     maxBottom: number,
+    alturaFija?: number,
   ): number {
-    return this._drawFirmasEtFrio(doc, y, d, maxBottom);
+    return this._drawFirmasEtFrio(doc, y, d, maxBottom, alturaFija);
   }
 
   /** Firmas específicas para Estrés Térmico por Frío: Colaborador, Proyectista, Cliente. */
@@ -3767,10 +4026,11 @@ export class CadenasCustodiaPdfService {
     y: number,
     d: EstresTermicoFrioFichaPdfData,
     maxBottom: number,
+    alturaFija?: number,
   ): number {
     y += 8;
     const colW = USABLE_W / 3;
-    const blockH = Math.min(95, Math.max(72, maxBottom - y - 4));
+    const blockH = alturaFija ?? Math.min(95, Math.max(72, maxBottom - y - 4));
 
     const colaborador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const proyectista = d.firmas.find((f) => f.rol === 'monitorista');
@@ -3833,25 +4093,41 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  /** Pie de página de la Ficha de Campo - Estrés Térmico por Frío (foto 5). */
-  private _drawPieFichaCampoFrio(doc: PDFKit.PDFDocument): void {
+  /**
+   * Pie de página de la Ficha de Campo - Estrés Térmico por Frío (foto 5).
+   * Si se indica la página, el "Pág. X de Y" va a la derecha del pie, a la
+   * altura de la línea central, como en la ficha en papel.
+   */
+  private _drawPieFichaCampoFrio(doc: PDFKit.PDFDocument, pagina?: number, total?: number): void {
     const lineH = 8.5;
     const startY = PAGE.h - PAGE.margin - lineH * 3 - 6;
-    doc.strokeColor('#BBBBBB').lineWidth(0.4);
-    doc.moveTo(PAGE.margin, startY - 3).lineTo(PAGE.margin + USABLE_W, startY - 3).stroke();
+    const numeroW = 60;
+    const textoW = pagina ? USABLE_W - numeroW : USABLE_W;
+    if (!pagina) {
+      doc.strokeColor('#BBBBBB').lineWidth(0.4);
+      doc.moveTo(PAGE.margin, startY - 3).lineTo(PAGE.margin + USABLE_W, startY - 3).stroke();
+    }
     doc.fillColor(COLORS.muted).font('Helvetica').fontSize(5.5);
     doc.text(
       '*Las firmas en el presente registro dan conformidad y veracidad de la actividad evaluada.',
-      PAGE.margin, startY, { width: USABLE_W, lineBreak: false },
+      PAGE.margin, startY, { width: textoW, align: 'center', lineBreak: false },
     );
     doc.text(
       '**GLOBAL GROUP S.A.C. no se responsabiliza por la omisión de información una vez validado el registro.',
-      PAGE.margin, startY + lineH, { width: USABLE_W, lineBreak: false },
+      PAGE.margin, startY + lineH, { width: textoW, align: 'center', lineBreak: false },
     );
     doc.text(
       '***La firma del colaborador podrá ser exclusiva dependiendo la disponibilidad y accesibilidad a este.',
-      PAGE.margin, startY + lineH * 2, { width: USABLE_W, lineBreak: false },
+      PAGE.margin, startY + lineH * 2, { width: textoW, align: 'center', lineBreak: false },
     );
+    if (pagina) {
+      doc.font('Helvetica-Bold').fontSize(6.5);
+      doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin + textoW, startY + lineH - 0.5, {
+        width: numeroW,
+        align: 'right',
+        lineBreak: false,
+      });
+    }
   }
 
   private _drawTituloSeccion(doc: PDFKit.PDFDocument, y: number, titulo: string): number {
@@ -6772,11 +7048,17 @@ export class CadenasCustodiaPdfService {
 
   private _drawPaginaNumero(doc: PDFKit.PDFDocument, pagina: number, total: number): void {
     doc.font('Helvetica').fontSize(6).fillColor(COLORS.muted);
+    // El número va pegado al borde inferior: sin anular el margen de abajo,
+    // PDFKit lo considera desbordado y crea una página extra, dejando el texto
+    // en la cabecera de la hoja siguiente.
+    const margenInferior = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
     doc.text(`Pág. ${pagina} de ${total}`, PAGE.margin, PAGE.h - PAGE.margin - 6, {
       width: USABLE_W,
       align: 'right',
       lineBreak: false,
     });
+    doc.page.margins.bottom = margenInferior;
   }
 
   private _drawFactorMarkSymbol(
