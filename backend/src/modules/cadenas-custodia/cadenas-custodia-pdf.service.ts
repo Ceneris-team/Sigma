@@ -13,6 +13,8 @@ const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
 const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
 /** Altura del bloque de firmas en la ficha de dosimetría (página 2), usada para anclarlo al fondo. */
 const FIRMAS2_H = 95;
+/** Altura del bloque de firmas de vibración mano-brazo, usada para anclarlo al fondo de la hoja 2. */
+const VMB_FIRMAS_H = 95;
 /** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
 const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
 /** Altura bloque de firmas en hoja 3 FD. */
@@ -1625,53 +1627,189 @@ export class CadenasCustodiaPdfService {
 
   private _renderVibracionPagina1(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador);
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'ZONA DONDE LABORA', d.zonaLabora);
-    y = this._drawRow3(doc, y, 'D.N.I.', d.dni, 'JORNADA LABORAL', d.jornadaLaboral, 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawEquipoRow(doc, y, 'VIBRÓMETRO (MARCA / MODELO)', d.vibrometroMarcaModelo, d.vibrometroSerie);
-    y = this._drawRow3(doc, y, 'HORA DE INICIO', d.horaInicio, 'HORA DE FINALIZACIÓN', d.horaFin, 'TIPO DE ADAPTADOR', d.tipoAdaptador);
-    y = this._drawRow3(
+    y = this._drawHeader(
       doc,
       y,
-      'COEF. FREC. EJE X (Wh)',
-      d.coefFrecX,
-      'COEF. FREC. EJE Y (Wh)',
-      d.coefFrecY,
-      'COEF. FREC. EJE Z (Wh)',
-      d.coefFrecZ,
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      'FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO',
+      16,
+      d.codigoEvaluacion,
     );
-    y = this._drawRow3(doc, y, 'FACTOR K EJE X', d.factorKX, 'FACTOR K EJE Y', d.factorKY, 'FACTOR K EJE Z', d.factorKZ);
-    y = this._drawRow2(doc, y, 'TIEMPO DE EXP. CONT.', d.tiempoExpCont, 'TIEMPO DE EXP. DIARIA', d.tiempoExpDiaria);
-    y = this._drawTareasVibracion(doc, y, d.filasTareas);
-    this._drawResultadosVibracion(doc, y, d.filasResultados);
+    y += 12;
+    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y += 12;
+    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'D.N.I.', d.dni);
+    y = this._drawRow2(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 'JORNADA LABORAL', d.jornadaLaboral);
+    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'HORARIO DE TRABAJO', d.horarioTrabajo);
+    y = this._drawRow2(doc, y, 'ZONA DONDE LABORA', d.zonaLabora, '', '');
+    y += 12;
+    y = this._drawRow2Inline(
+      doc,
+      y,
+      'VIBRÓMETRO (MARCA / MODELO)',
+      d.vibrometroMarcaModelo,
+      Math.round(USABLE_W * 0.62),
+      126,
+      'N° DE SERIE',
+      d.vibrometroSerie,
+      64,
+    );
+    y = this._drawRow2Inline(
+      doc,
+      y,
+      'HORA DE INICIO',
+      d.horaInicio,
+      Math.round(USABLE_W * 0.5),
+      126,
+      'HORA DE FINALIZACIÓN',
+      d.horaFin,
+      104,
+    );
+    y = this._drawVibracionMedicionGrid(doc, y, d);
+    y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
+    y = this._drawResultadosVibracion(doc, y, d.filasResultados);
+    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
+    this._drawEquipoVibracionConAmbiente(
+      doc,
+      y,
+      d.equipoVibracion,
+      d.descripcionAmbiente,
+      d.observaciones,
+    );
   }
 
   private _renderVibracionPagina2(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO");
-    y += 4;
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
-    y = this._drawEquipoVibracion(doc, y, d.equipoVibracion);
-    y = this._drawRow2(
+    y = this._drawHeader(
       doc,
       y,
-      'DESCRIPCIÓN DEL AMBIENTE',
-      d.descripcionAmbiente,
-      'OBSERVACIONES',
-      d.observaciones,
-      40,
-      56,
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      'FICHA DE CAMPO - VIBRACIÓN MANO-BRAZO',
+      16,
+      d.codigoEvaluacion,
     );
+    y += 12;
     y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, PAGE2_CONTENT_BOTTOM);
     y = this._drawEvidenciaVisual(doc, y, d.fotos, PAGE2_CONTENT_BOTTOM);
-    y = this._drawFirmasVibracion(doc, y, d, PAGE2_CONTENT_BOTTOM);
+
+    // Las firmas se anclan al fondo de la hoja dejando 12px libres antes del pie.
+    // `_drawFirmasVibracion` añade 8px de aire propio, de ahí el desplazamiento.
+    const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+    const firmasY = firmasBottom - VMB_FIRMAS_H - 8;
+    this._drawFirmasVibracion(doc, Math.max(y, firmasY), d, firmasBottom + 4);
     this._drawPiePagina2(doc, d);
   }
 
-  private _drawTareasVibracion(doc: PDFKit.PDFDocument, y: number, filas: FilaTareaVibracionPdf[]): number {
+  /**
+   * Rejilla mixta del formato en papel: TIPO DE ADAPTADOR ocupa una celda alta a la
+   * izquierda mientras COEFICIENTE DE FRECUENCIA / FACTOR K se subdividen en tres
+   * filas (EJE X/Y/Z) y la columna derecha alterna TIEMPO DE EXP. CONT. / DIARIA.
+   */
+  private _drawVibracionMedicionGrid(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: VibracionManoBrazoFichaPdfData,
+  ): number {
+    const subH = 14;
+    const headH = 13;
+    const totalH = headH + subH * 3;
+    const colAdapt = 108;
+    const colCoef = 150;
+    const colFactor = 150;
+    const colTiempo = USABLE_W - colAdapt - colCoef - colFactor;
+    const xAdapt = PAGE.margin;
+    const xCoef = xAdapt + colAdapt;
+    const xFactor = xCoef + colCoef;
+    const xTiempo = xFactor + colFactor;
+
+    const headCell = (x: number, w: number, texto: string) => {
+      doc.fillColor(COLORS.headerBg).rect(x, y, w, headH).fill();
+      doc.strokeColor(COLORS.border).rect(x, y, w, headH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+      doc.text(texto, x + 2, y + 4, { width: w - 4, align: 'center', lineBreak: false });
+    };
+    headCell(xAdapt, colAdapt, 'TIPO DE ADAPTADOR');
+    headCell(xCoef, colCoef, 'COEFICIENTE DE FRECUENCIA');
+    headCell(xFactor, colFactor, 'FACTOR K');
+    headCell(xTiempo, colTiempo, 'TIEMPO DE EXP. CONT.');
+
+    const yBody = y + headH;
+    doc.strokeColor(COLORS.border).rect(xAdapt, yBody, colAdapt, subH * 3).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7.5);
+    doc.text(d.tipoAdaptador || '—', xAdapt + 3, yBody + subH * 1.5 - 5, {
+      width: colAdapt - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const ejes = ['EJE X', 'EJE Y', 'EJE Z'];
+    const coefVals = [d.coefFrecX, d.coefFrecY, d.coefFrecZ];
+    const factorVals = [d.factorKX, d.factorKY, d.factorKZ];
+    const ejeLabelW = 52;
+
+    const parCeldas = (x: number, w: number, vals: string[]) => {
+      vals.forEach((v, i) => {
+        const yy = yBody + subH * i;
+        doc.fillColor(COLORS.headerBg).rect(x, yy, ejeLabelW, subH).fill();
+        doc.strokeColor(COLORS.border).rect(x, yy, ejeLabelW, subH).stroke();
+        doc.strokeColor(COLORS.border).rect(x + ejeLabelW, yy, w - ejeLabelW, subH).stroke();
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+        doc.text(ejes[i], x + 2, yy + 4, { width: ejeLabelW - 4, align: 'center', lineBreak: false });
+        doc.font('Helvetica').fontSize(7);
+        doc.text(v || '—', x + ejeLabelW + 3, yy + 4, {
+          width: w - ejeLabelW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+      });
+    };
+    parCeldas(xCoef, colCoef, coefVals);
+    parCeldas(xFactor, colFactor, factorVals);
+
+    // Columna derecha: valor de EXP. CONT. (cuya etiqueta está en la cabecera),
+    // luego etiqueta + valor de EXP. DIARIA en las dos filas restantes.
+    doc.strokeColor(COLORS.border).rect(xTiempo, yBody, colTiempo, subH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+    doc.text(d.tiempoExpCont || '—', xTiempo + 3, yBody + 4, {
+      width: colTiempo - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const yDiariaLabel = yBody + subH;
+    doc.fillColor(COLORS.headerBg).rect(xTiempo, yDiariaLabel, colTiempo, subH).fill();
+    doc.strokeColor(COLORS.border).rect(xTiempo, yDiariaLabel, colTiempo, subH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
+    doc.text('TIEMPO DE EXP DIARIA', xTiempo + 2, yDiariaLabel + 4, {
+      width: colTiempo - 4,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const yDiariaVal = yDiariaLabel + subH;
+    doc.strokeColor(COLORS.border).rect(xTiempo, yDiariaVal, colTiempo, subH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+    doc.text(d.tiempoExpDiaria || '—', xTiempo + 3, yDiariaVal + 4, {
+      width: colTiempo - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    return y + totalH;
+  }
+
+  private _drawTareasVibracion(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    filas: FilaTareaVibracionPdf[],
+    gapFinal = 4,
+  ): number {
     const headers = [
       'N°',
       'HORA INICIO',
@@ -1719,7 +1857,7 @@ export class CadenasCustodiaPdfService {
       });
       y += rowH;
     });
-    return y + 4;
+    return y + gapFinal;
   }
 
   private _drawResultadosVibracion(
@@ -1818,6 +1956,79 @@ export class CadenasCustodiaPdfService {
       x += widths[i];
     });
     return y + rowH + 4;
+  }
+
+  /**
+   * Bloque del formato en papel donde el equipo fuente de vibración se lista en
+   * vertical (etiqueta a la izquierda, valor a la derecha) y la descripción del
+   * ambiente / observaciones ocupa una única celda alta a su derecha.
+   */
+  private _drawEquipoVibracionConAmbiente(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    eq: EquipoVibracionPdf,
+    descripcionAmbiente: string,
+    observaciones: string,
+  ): number {
+    const filas: Array<[string, string]> = [
+      ['EQUIPO', eq.equipo],
+      ['MARCA', eq.marca],
+      ['MODELO', eq.modelo],
+      ['CÓDIGO', eq.codigo],
+      ['FECHA DE FABRICACIÓN', eq.fechaFabricacion],
+      ['FECHA DE FUNCIONAMIENTO', eq.fechaFuncionamiento],
+      ['FRECUENCIA DE MANTENIMIENTO', eq.frecMantenimiento],
+      ['FECHA DE ULTIMO MANTENIMIENTO', eq.fechaUltMantenimiento],
+    ];
+    const rowH = 15;
+    const totalH = rowH * filas.length;
+    const leftW = Math.round(USABLE_W * 0.52);
+    const labelW = Math.round(leftW * 0.58);
+    const rightW = USABLE_W - leftW;
+    const xRight = PAGE.margin + leftW;
+
+    filas.forEach(([label, valor], i) => {
+      const yy = y + rowH * i;
+      doc.fillColor(COLORS.headerBg).rect(PAGE.margin, yy, labelW, rowH).fill();
+      doc.strokeColor(COLORS.border).rect(PAGE.margin, yy, labelW, rowH).stroke();
+      doc.strokeColor(COLORS.border).rect(PAGE.margin + labelW, yy, leftW - labelW, rowH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+      doc.text(label, PAGE.margin + 3, yy + 4.5, {
+        width: labelW - 6,
+        align: 'center',
+        lineBreak: false,
+      });
+      doc.font('Helvetica').fontSize(7);
+      doc.text(valor || '—', PAGE.margin + labelW + 3, yy + 4.5, {
+        width: leftW - labelW - 6,
+        lineBreak: false,
+      });
+    });
+
+    const headH = 15;
+    doc.fillColor(COLORS.headerBg).rect(xRight, y, rightW, headH).fill();
+    doc.strokeColor(COLORS.border).rect(xRight, y, rightW, headH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text('DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES', xRight + 3, y + 4.5, {
+      width: rightW - 6,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    const bodyY = y + headH;
+    const bodyH = totalH - headH;
+    doc.strokeColor(COLORS.border).rect(xRight, bodyY, rightW, bodyH).stroke();
+    const texto = [descripcionAmbiente?.trim(), observaciones?.trim()]
+      .filter((t) => t && t !== '—')
+      .join('\n');
+    doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+    doc.text(texto || '—', xRight + 4, bodyY + 4, {
+      width: rightW - 8,
+      height: bodyH - 8,
+      ellipsis: true,
+    });
+
+    return y + totalH;
   }
 
   private _drawFirmasVibracion(
@@ -4765,11 +4976,20 @@ export class CadenasCustodiaPdfService {
     logoPath?: string,
     titulo = 'FICHA DE CAMPO',
     titleFsMax = 16,
+    codigoEvaluacion?: string,
   ): number {
     const logoSize = 60;
     const metaW = 160;
     const filaH = 18;
-    const metaH = filaH * 3;
+    const filas: Array<{ label: string; value: string }> = [
+      { label: 'CÓDIGO', value: codigo },
+      { label: 'VERSIÓN', value: version },
+      { label: 'FECHA', value: this._fmtDate(fecha) },
+    ];
+    if (codigoEvaluacion !== undefined) {
+      filas.push({ label: 'COD. EVAL.', value: codigoEvaluacion || '—' });
+    }
+    const metaH = filaH * filas.length;
     const headerH = Math.max(logoSize, metaH);
     const resolvedLogo = logoPath ?? this._globalGroupLogoPath() ?? this._sigmaLogoPath();
     if (resolvedLogo) {
@@ -4793,9 +5013,9 @@ export class CadenasCustodiaPdfService {
 
     const metaX = PAGE.w - PAGE.margin - metaW;
     doc.rect(metaX, y, metaW, metaH).stroke(COLORS.border);
-    this._metaRow(doc, metaX, y, metaW, 'CÓDIGO', codigo);
-    this._metaRow(doc, metaX, y + filaH, metaW, 'VERSIÓN', version);
-    this._metaRow(doc, metaX, y + filaH * 2, metaW, 'FECHA', this._fmtDate(fecha));
+    filas.forEach((f, i) => {
+      this._metaRow(doc, metaX, y + filaH * i, metaW, f.label, f.value);
+    });
 
     return y + headerH + 6;
   }

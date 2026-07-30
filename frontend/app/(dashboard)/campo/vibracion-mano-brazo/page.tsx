@@ -125,10 +125,11 @@ function SiNoOpciones({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 text-[11px]">
+    <div className="flex items-center gap-3 text-[11px] text-black dark:text-gray-100">
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black dark:accent-white"
           name={groupName}
           checked={valor === true}
           onChange={() => onChange(true)}
@@ -139,6 +140,7 @@ function SiNoOpciones({
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black dark:accent-white"
           name={groupName}
           checked={valor === false}
           onChange={() => onChange(false)}
@@ -148,6 +150,15 @@ function SiNoOpciones({
       </label>
     </div>
   );
+}
+
+function clampFechaAnio4(v: string): string {
+  if (!v) return v;
+  const m = v.match(/^(-?)(\d+)-(\d{2})-(\d{2})$/);
+  if (!m) return v;
+  const [, sign, y, mo, d] = m;
+  if (y.length <= 4) return v;
+  return `${sign}${y.slice(-4)}-${mo}-${d}`;
 }
 
 function filasResultadoVacias(): FilaResultado[] {
@@ -1327,8 +1338,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaFabricacion}
-              onChange={(e) => actualizarEquipoVibracion('fechaFabricacion', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaFabricacion', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaFabricacion === false}
               className={aplicaFechaFabricacion === false ? inputReadonly : inputCls}
             />
@@ -1345,8 +1358,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaFuncionamiento}
-              onChange={(e) => actualizarEquipoVibracion('fechaFuncionamiento', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaFuncionamiento', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaFuncionamiento === false}
               className={aplicaFechaFuncionamiento === false ? inputReadonly : inputCls}
             />
@@ -1372,8 +1387,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaUltMantenimiento}
-              onChange={(e) => actualizarEquipoVibracion('fechaUltMantenimiento', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaUltMantenimiento', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaUltMantenimiento === false}
               className={aplicaFechaUltMantenimiento === false ? inputReadonly : inputCls}
             />
