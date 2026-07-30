@@ -1783,7 +1783,7 @@ export class CadenasCustodiaPdfService {
     });
     y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
     y = this._drawResultadosVibracion(doc, y, d.filasResultados);
-    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56);
+    y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56, true);
     this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
       {
         titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
@@ -5550,10 +5550,11 @@ export class CadenasCustodiaPdfService {
     value: string,
     minH = 28,
     maxH = 34,
+    labelCentrado = false,
   ): number {
     const h = Math.min(Math.max(this._cellHeight(doc, value, USABLE_W - 8) + 16, minH), maxH);
     doc.rect(PAGE.margin, y, USABLE_W, h).stroke(COLORS.border);
-    this._labelValue(doc, PAGE.margin, y, USABLE_W, label, value, h);
+    this._labelValue(doc, PAGE.margin, y, USABLE_W, label, value, h, labelCentrado);
     return y + h;
   }
 
@@ -5775,13 +5776,19 @@ export class CadenasCustodiaPdfService {
     label: string,
     value: string,
     cellH = 28,
+    labelCentrado = false,
   ) {
     const labelH = 14;
     const valueH = Math.max(10, cellH - labelH - 2);
     doc.fillColor(COLORS.headerBg).rect(x, y, w, labelH).fill();
     doc.strokeColor(COLORS.border).rect(x, y, w, cellH).stroke();
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text(label, x + 3, y + 3, { width: w - 6, height: labelH - 4, ellipsis: true });
+    doc.text(label, x + 3, y + 3, {
+      width: w - 6,
+      height: labelH - 4,
+      ellipsis: true,
+      align: labelCentrado ? 'center' : 'left',
+    });
     doc.font('Helvetica').fontSize(7.5);
     doc.text(value || '—', x + 3, y + labelH + 1, {
       width: w - 6,
