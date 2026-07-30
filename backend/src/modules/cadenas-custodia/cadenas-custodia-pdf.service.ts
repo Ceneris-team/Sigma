@@ -30,6 +30,20 @@ const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
 const UV_SECTION_GAP = 6;
+/** Separación entre la cabecera (COD. EVAL.) y el bloque de datos del colaborador. */
+const UV_HEADER_DATOS_GAP = 12;
+/** Alto de fila del bloque de datos del colaborador (permite etiquetas en dos líneas). */
+const UV_DATOS_ROW_H = 20;
+/**
+ * Proporciones del bloque de datos del colaborador tomadas del formato en papel:
+ * la columna EMPRESA/SEDE/FECHA y el corte con REGISTRO-HORARIO comparten la
+ * misma retícula, por eso se expresan como fracción del ancho útil.
+ */
+const UV_DATOS_SPLIT = 0.632;
+const UV_DATOS_SEDE_SPLIT = 0.414;
+/** Ancho de la columna de etiquetas (izquierda) y de la etiqueta del bloque derecho. */
+const UV_DATOS_LABEL_W = 104;
+const UV_DATOS_RIGHT_LABEL_W = 70;
 const TAREAS_FILAS = 12;
 const TAREA_ROW_H = 18;
 
@@ -8751,14 +8765,35 @@ export class CadenasCustodiaPdfService {
     const pieTop = PAGE.h - PAGE.margin - UV_PIE_H;
     const firmasY = pieTop - UV_FIRMAS_PIE_GAP - UV_FIRMAS_H - 8;
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2Clip(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo, 'REGISTRO / D.N.I.', d.dni);
-    y = this._drawRow1Clip(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador, 32);
-    y = this._drawRow2Clip(doc, y, 'ÁREA A LA QUE PERTENECE', d.area, 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow1Clip(doc, y, 'ZONA DONDE LABORA', d.zonaLabora, 28);
-    y += UV_SECTION_GAP;
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - RADIACIÓN UV", 16, d.codigoEvaluacion);
+    // Separación total de 12px con el recuadro COD. EVAL. (_drawHeader ya devuelve 6px).
+    y += UV_HEADER_DATOS_GAP - 6;
+    const sedeX = Math.round(USABLE_W * UV_DATOS_SEDE_SPLIT);
+    const splitX = Math.round(USABLE_W * UV_DATOS_SPLIT);
+    y = this._drawUvRowHoriz(doc, y, [
+      { label: 'EMPRESA', value: d.empresa, labelW: 52, colW: sedeX },
+      { label: 'SEDE', value: d.sede, labelW: 34, colW: splitX - sedeX },
+      { label: 'FECHA', value: this._fmtDate(d.fechaCampo), labelW: 38, colW: USABLE_W - splitX },
+    ]);
+    y = this._drawUvSplitPair(
+      doc,
+      y,
+      [
+        { label: 'PUESTO DE TRABAJO', value: d.puestoTrabajo, labelW: UV_DATOS_LABEL_W },
+        { label: 'APELLIDOS Y NOMBRES DEL COLABORADOR', value: d.nombreColaborador, labelW: UV_DATOS_LABEL_W },
+      ],
+      { label: 'REGISTRO / D.N.I.', value: d.dni, labelW: UV_DATOS_RIGHT_LABEL_W },
+    );
+    y = this._drawUvSplitPair(
+      doc,
+      y,
+      [
+        { label: 'ÁREA A LA QUE PERTENECE', value: d.area, labelW: UV_DATOS_LABEL_W },
+        { label: 'ZONA DONDE LABORA', value: d.zonaLabora, labelW: UV_DATOS_LABEL_W },
+      ],
+      { label: 'HORARIO DE TRABAJO', value: d.horarioTrabajo, labelW: UV_DATOS_RIGHT_LABEL_W },
+    );
+    y += 12;
     y = this._drawEquipoRowClip(doc, y, 'EQUIPO (MARCA / MODELO)', d.equipoMarcaModelo, d.equipoSerie);
     y += UV_SECTION_GAP;
     y = this._drawTablaUvaRadiacion(doc, y, d.medicionesUva);
@@ -8781,6 +8816,76 @@ export class CadenasCustodiaPdfService {
     this._drawBloqueMedidasProteccionUv(doc, y, d.medidasProteccion);
     this._drawFirmasRadiacionUv(doc, firmasY, d);
     this._drawPieRadiacionUv(doc, 1, 1);
+  }
+
+  /**
+   * Etiqueta sombreada + valor dentro de una misma celda, centrando la etiqueta
+   * aunque ocupe varias líneas (como en el formato en papel, donde nunca se corta).
+   */
+  private _drawUvDatosCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    colW: number,
+    cellH: number,
+    label: string,
+    labelW: number,
+    value: string,
+  ) {
+    doc.fillColor(COLORS.headerBg).rect(x, y, labelW, cellH).fill();
+    doc.strokeColor(COLORS.border).rect(x, y, colW, cellH).stroke();
+    doc.moveTo(x + labelW, y).lineTo(x + labelW, y + cellH).stroke(COLORS.border);
+
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    const labelTextW = labelW - 6;
+    const labelH = doc.heightOfString(label, { width: labelTextW });
+    doc.text(label, x + 3, y + (cellH - labelH) / 2, { width: labelTextW });
+
+    doc.font('Helvetica').fontSize(7);
+    doc.text(value || '—', x + labelW + 4, y + (cellH - 7) / 2 - 0.5, {
+      width: colW - labelW - 8,
+      height: cellH - 4,
+      ellipsis: true,
+      lineBreak: false,
+    });
+  }
+
+  private _drawUvRowHoriz(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    celdas: Array<{ label: string; value: string; labelW: number; colW?: number }>,
+    cellH = UV_DATOS_ROW_H,
+  ): number {
+    let x = PAGE.margin;
+    celdas.forEach((c) => {
+      const colW = c.colW ?? USABLE_W / celdas.length;
+      this._drawUvDatosCelda(doc, x, y, colW, cellH, c.label, c.labelW, c.value);
+      x += colW;
+    });
+    return y + cellH;
+  }
+
+  private _drawUvSplitPair(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    izq: Array<{ label: string; value: string; labelW: number }>,
+    der: { label: string; value: string; labelW: number },
+    cellH = UV_DATOS_ROW_H,
+  ): number {
+    const leftW = Math.round(USABLE_W * UV_DATOS_SPLIT);
+    const rightW = USABLE_W - leftW;
+    const rightX = PAGE.margin + leftW;
+    const totalH = cellH * izq.length;
+
+    // Celda derecha (etiqueta izquierda + valor derecha) que abarca ambas filas.
+    this._drawUvDatosCelda(doc, rightX, y, rightW, totalH, der.label, der.labelW, der.value);
+
+    // Filas del lado izquierdo (cada una con su etiqueta y valor en línea).
+    izq.forEach((c, i) => {
+      this._drawUvDatosCelda(doc, PAGE.margin, y + i * cellH, leftW, cellH, c.label, c.labelW, c.value);
+    });
+
+    return y + totalH;
   }
 
   private _drawTablaUvaRadiacion(

@@ -21,7 +21,9 @@ const inputCls =
 const textareaCls = `${inputCls} min-h-[56px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
-const CODIGO_DOC = 'GLO-PY-PR-01-F-07';
+const CODIGO_DOC = 'GLO.SM.06-07-26';
+const VERSION_DOC = '01';
+const FECHA_DOC = '30/07/2026';
 
 interface Proyecto {
   id: string;
@@ -408,10 +410,6 @@ export function RadiacionUvCampoForm() {
             ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
           </span>
         </div>
-        <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          <span className="ml-3 text-[10px]">{CODIGO_DOC}</span>
-        </p>
         <select
           value={proyectoId}
           onChange={(e) => {
@@ -438,47 +436,67 @@ export function RadiacionUvCampoForm() {
             </option>
           ))}
         </select>
-        {proyectoId ? <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura /> : null}
       </div>
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-4">
-        <label className="block text-[10px] text-gray-500">
-          Fecha
-          <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Horario de trabajo
-          <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <div className="md:col-span-2">
-          <NombreTrabajadorBuscador
-            proyectoId={proyectoId}
-            nombre={nombre}
-            onNombreChange={setNombre}
-            onSeleccionar={seleccionarTrabajador}
-            onLimpiar={limpiarTrabajador}
-            errorNombre={errorDni}
-            roster={getRosterProyectoCached(proyectoId)}
-          />
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-6 border-t border-l border-black/[0.15] dark:border-white/[0.15]">
+          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Empresa</div>
+            <input value={EMPRESA_DEFAULT} readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Sede</div>
+            {proyectoId ? (
+              <div className="px-2 py-1.5"><ProyectoSedeHeaderBar proyectoId={proyectoId} label="" soloLectura /></div>
+            ) : (
+              <input value="" readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+            )}
+          </div>
+          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Fecha</div>
+            <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+
+          <div className="md:col-span-4 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Puesto de trabajo</div>
+            <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Registro / DNI</div>
+            <input value={dni} readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+
+          <div className="md:col-span-6 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Apellidos y nombres del colaborador</div>
+            <div className="px-2 py-1.5">
+              <NombreTrabajadorBuscador
+                proyectoId={proyectoId}
+                nombre={nombre}
+                onNombreChange={setNombre}
+                onSeleccionar={seleccionarTrabajador}
+                onLimpiar={limpiarTrabajador}
+                errorNombre={errorDni}
+                roster={getRosterProyectoCached(proyectoId)}
+              />
+            </div>
+          </div>
+
+          <div className="md:col-span-4 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Área a la que pertenece</div>
+            <input value={area} onChange={(e) => setArea(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Horario de trabajo</div>
+            <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
+
+          <div className="md:col-span-6 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
+            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Zona donde labora</div>
+            <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
+          </div>
         </div>
-        <label className="block text-[10px] text-gray-500">
-          DNI
-          <input value={dni} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Puesto de trabajo
-          <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Área a la que pertenece
-          <input value={area} onChange={(e) => setArea(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Zona donde labora
-          <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
@@ -607,6 +625,37 @@ export function RadiacionUvCampoForm() {
           </p>
         </div>
       )}
+
+      <div className="flex justify-end">
+        <table className="text-[10px] border border-black/[0.15] dark:border-white/[0.15] border-collapse">
+          <tbody>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                CÓDIGO
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {CODIGO_DOC}
+              </td>
+            </tr>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                VERSIÓN
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {VERSION_DOC}
+              </td>
+            </tr>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                FECHA
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {FECHA_DOC}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button
