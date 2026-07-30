@@ -127,7 +127,7 @@ const POR_NOMBRE: Record<string, ConfigFichaAgente> = {
     vinculacion: 'trabajador',
     camposExtra: ['ubicacion'],
     importarDataEquipo: false,
-    unidad: 'mW/cm²',
+    unidad: 'W/m²',
     step: 0.01,
     placeholder: '—',
   },

@@ -8947,28 +8947,35 @@ export class CadenasCustodiaPdfService {
     const vals = [m.n1, m.n2, m.n3, m.n4, m.n5, m.n6, m.promedio];
     const totalH = headerH + rowH;
 
-    // Etiqueta vertical a la izquierda: abarca la fila de cabeceras y la de valores.
+    const colW = (USABLE_W - UV_UVA_LABEL_W) / cols.length;
+    const colsX = PAGE.margin + UV_UVA_LABEL_W;
+
+    // Primero todos los sombreados: la etiqueta lateral (abarca cabecera y
+    // valores) y la franja de cabeceras N°1..PROMEDIO. Se pintan antes de
+    // trazar para que el relleno gris no tape ningún borde negro.
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, UV_UVA_LABEL_W, totalH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.fillColor(COLORS.headerBg).rect(colsX, y, USABLE_W - UV_UVA_LABEL_W, headerH).fill();
+
+    // Cada cabecera N° queda encerrada en su propio recuadro negro, igual que
+    // en el formato en papel; las columnas de valores comparten esas divisorias.
+    doc.strokeColor(COLORS.border);
+    doc.rect(PAGE.margin, y, USABLE_W, totalH).stroke();
     doc.moveTo(PAGE.margin + UV_UVA_LABEL_W, y)
       .lineTo(PAGE.margin + UV_UVA_LABEL_W, y + totalH)
       .stroke(COLORS.border);
+    cols.forEach((_, i) => {
+      doc.rect(colsX + i * colW, y, colW, headerH).stroke(COLORS.border);
+      doc.rect(colsX + i * colW, y + headerH, colW, rowH).stroke(COLORS.border);
+    });
+
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('UVA (mW/cm²)', PAGE.margin + 3, y + (totalH - 6.5) / 2 - 0.5, {
+    doc.text('UVA (W/m²)', PAGE.margin + 3, y + (totalH - 6.5) / 2 - 0.5, {
       width: UV_UVA_LABEL_W - 6,
       align: 'center',
       lineBreak: false,
     });
-
-    // Cabeceras N°1..PROMEDIO (horizontal) y debajo sus valores.
-    const colW = (USABLE_W - UV_UVA_LABEL_W) / cols.length;
-    const colsX = PAGE.margin + UV_UVA_LABEL_W;
-    doc.fillColor(COLORS.headerBg).rect(colsX, y, USABLE_W - UV_UVA_LABEL_W, headerH).fill();
-    doc.moveTo(colsX, y + headerH).lineTo(PAGE.margin + USABLE_W, y + headerH).stroke(COLORS.border);
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
     cols.forEach((h, i) => {
       const x = colsX + i * colW;
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
       doc.text(h, x + 1, y + (headerH - 6.5) / 2 - 0.5, { width: colW - 2, align: 'center', lineBreak: false });
     });
     doc.font('Helvetica').fontSize(7);

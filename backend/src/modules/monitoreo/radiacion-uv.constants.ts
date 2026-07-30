@@ -71,5 +71,6 @@ export function calcularPromedioUva(m: MedicionesUva): number | undefined {
     .filter((n) => !Number.isNaN(n));
   if (!vals.length) return undefined;
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  return Math.round(avg * 1000) / 1000;
+  // Dos decimales: es la precisión con la que se anota el promedio en el papel.
+  return Math.round(avg * 100) / 100;
 }

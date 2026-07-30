@@ -52,7 +52,8 @@ function calcPromedio(m: MedicionesUva): string {
     .filter((n) => !Number.isNaN(n));
   if (!vals.length) return '';
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  return String(Math.round(avg * 1000) / 1000);
+  // Dos decimales: es la precisión con la que se anota el promedio en el papel.
+  return String(Math.round(avg * 100) / 100);
 }
 
 export function RadiacionUvCampoForm() {
@@ -436,67 +437,50 @@ export function RadiacionUvCampoForm() {
             </option>
           ))}
         </select>
+        {proyectoId ? <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura /> : null}
       </div>
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-6 border-t border-l border-black/[0.15] dark:border-white/[0.15]">
-          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Empresa</div>
-            <input value={EMPRESA_DEFAULT} readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Sede</div>
-            {proyectoId ? (
-              <div className="px-2 py-1.5"><ProyectoSedeHeaderBar proyectoId={proyectoId} label="" soloLectura /></div>
-            ) : (
-              <input value="" readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-            )}
-          </div>
-          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Fecha</div>
-            <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-
-          <div className="md:col-span-4 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Puesto de trabajo</div>
-            <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Registro / DNI</div>
-            <input value={dni} readOnly className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-
-          <div className="md:col-span-6 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Apellidos y nombres del colaborador</div>
-            <div className="px-2 py-1.5">
-              <NombreTrabajadorBuscador
-                proyectoId={proyectoId}
-                nombre={nombre}
-                onNombreChange={setNombre}
-                onSeleccionar={seleccionarTrabajador}
-                onLimpiar={limpiarTrabajador}
-                errorNombre={errorDni}
-                roster={getRosterProyectoCached(proyectoId)}
-              />
-            </div>
-          </div>
-
-          <div className="md:col-span-4 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Área a la que pertenece</div>
-            <input value={area} onChange={(e) => setArea(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-          <div className="md:col-span-2 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Horario de trabajo</div>
-            <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
-
-          <div className="md:col-span-6 border-b border-r border-black/[0.15] dark:border-white/[0.15]">
-            <div className="px-2 pt-1.5 pb-0.5 bg-gray-50 dark:bg-[#0a1828] text-[10px] font-semibold uppercase text-gray-600 dark:text-gray-300">Zona donde labora</div>
-            <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} className="w-full px-2 py-1.5 text-[11px] bg-transparent text-gray-900 dark:text-gray-100 border-0 outline-none" />
-          </div>
+      {/* Orden pensado para el llenado en campo, no para calcar el PDF: primero el
+          buscador de trabajador (autocompleta DNI, puesto y área) y al final la
+          zona, que es el único dato que el monitorista siempre escribe a mano. */}
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-4">
+        <div className="md:col-span-2">
+          <NombreTrabajadorBuscador
+            proyectoId={proyectoId}
+            nombre={nombre}
+            onNombreChange={setNombre}
+            onSeleccionar={seleccionarTrabajador}
+            onLimpiar={limpiarTrabajador}
+            errorNombre={errorDni}
+            roster={getRosterProyectoCached(proyectoId)}
+          />
         </div>
+        <label className="block text-[10px] text-gray-500">
+          DNI
+          <input value={dni} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Fecha
+          <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Puesto de trabajo
+          <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Área a la que pertenece
+          <input value={area} onChange={(e) => setArea(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500">
+          Horario de trabajo
+          <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500 md:col-span-2">
+          Zona donde labora
+          <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
@@ -516,7 +500,7 @@ export function RadiacionUvCampoForm() {
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">UVA (mW/cm²)</h2>
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">UVA (W/m²)</h2>
         <div className="grid grid-cols-3 md:grid-cols-7 gap-2">
           {(['n1', 'n2', 'n3', 'n4', 'n5', 'n6'] as const).map((k, i) => (
             <label key={k} className="block text-[10px] text-gray-500">
