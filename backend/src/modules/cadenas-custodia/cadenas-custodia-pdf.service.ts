@@ -13,6 +13,8 @@ const PAGE2_CONTENT_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
 const PAGE1_CONTENT_BOTTOM = PAGE.h - PAGE.margin - 8;
 /** Altura del bloque de firmas en la ficha de dosimetría (página 2), usada para anclarlo al fondo. */
 const FIRMAS2_H = 95;
+/** Altura del bloque de firmas de la ficha de agentes químicos (hoja única). */
+const QUIMICO_FIRMAS_H = 80;
 /** Altura del bloque de firmas de vibración mano-brazo, usada para anclarlo al fondo de la hoja 2. */
 const VMB_FIRMAS_H = 95;
 /** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
@@ -1083,9 +1085,8 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderQuimicoPagina1(doc, data);
-        doc.addPage();
-        this._renderQuimicoPagina2(doc, data);
+        // La ficha de agentes químicos se exporta en una sola hoja.
+        this._renderQuimicoFicha(doc, data);
 
         doc.end();
       } catch (e) {
@@ -1539,25 +1540,118 @@ export class CadenasCustodiaPdfService {
 
   /* ── AGENTES QUÍMICOS (Sílice y similares) — 2 páginas ──────────────── */
 
-  private _renderQuimicoPagina1(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
+  private _renderQuimicoFicha(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - AGENTES QUÍMICOS");
-    y = this._drawBanner2(doc, y, '', `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`);
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow1(doc, y, 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawEquipoRow(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
-    y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
+    // El código de evaluación va en el recuadro de CÓDIGO / VERSIÓN / FECHA.
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - AGENTES QUÍMICOS", 16, d.codigoEvaluacion);
+    // Datos generales en un solo contenedor horizontal, como la ficha en papel.
+    // Se separa del bloque de equipos (BOMBA / N° DE SERIE) para que ZONA DONDE
+    // LABORA y HORARIO DE TRABAJO no queden pegados a la fila de la bomba.
+    y = this._drawQuimicoBloqueDatos(doc, y, d) + 12;
+    // Equipos, muestreo, flujos, tareas, protección respiratoria y fuente /
+    // medidas de control comparten un único contenedor continuo.
+    y = this._drawQuimicoBloqueContenido(doc, y, d);
+
+    // Firmas ancladas al fondo de la hoja (la ficha entra en una sola página).
+    const firmasY = Math.max(y + 4, PAGE2_CONTENT_BOTTOM - QUIMICO_FIRMAS_H);
+    this._drawFirmasQuimico(doc, firmasY - 8, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+  }
+
+  /**
+   * Cuerpo de la ficha de agentes químicos: todos los bloques se dibujan
+   * pegados uno al siguiente para que se vean como un solo contenedor, igual
+   * que en la ficha en papel.
+   */
+  private _drawQuimicoBloqueContenido(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+  ): number {
+    y = this._drawQuimicoFilaEquipo(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
+    y = this._drawQuimicoFilaEquipo(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
     y = this._drawMuestreoQuimico(doc, y, d);
     y = this._drawFlujoCalibracion(doc, y, d);
     const esParticulasRespirables = d.agenteEvaluado === 'P.R.';
     const esSilice = d.agenteEvaluado === 'Sílice';
-    this._drawTareasQuimico(doc, y, d.tareas, {
+    y = this._drawTareasQuimico(doc, y, d.tareas, {
       descripcionLabel: esParticulasRespirables || esSilice ? 'TAREAS DEL PUESTO MONITOREADO' : undefined,
       mostrarFuente: esParticulasRespirables,
     });
+    y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
+    y = this._drawRow2(
+      doc,
+      y,
+      'FUENTE DE EXPOSICIÓN',
+      d.fuenteExposicion,
+      'MEDIDAS DE CONTROL / OBSERVACIONES',
+      d.medidasControl,
+      36,
+      44,
+    );
+    return y;
+  }
+
+  /** Fila de equipo en horizontal: etiqueta / valor y N° DE SERIE a la derecha. */
+  private _drawQuimicoFilaEquipo(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+  ): number {
+    const rowH = 16;
+    const rightW = USABLE_W * 0.28;
+    const leftW = USABLE_W - rightW;
+
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin, y, leftW, rowH, label, marcaModelo || '—', 145, 'center');
+    this._drawCeldaHorizontalFrio(doc, PAGE.margin + leftW, y, rightW, rowH, 'N° DE SERIE', serie || '—', 78, 'center');
+
+    return y + rowH;
+  }
+
+  /**
+   * Datos generales de la ficha de agentes químicos en un único contenedor:
+   * EMPRESA / SEDE / FECHA arriba y, debajo, los datos del colaborador con
+   * REGISTRO / D.N.I. y HORARIO DE TRABAJO abarcando dos filas cada uno
+   * (igual que la ficha en papel).
+   */
+  private _drawQuimicoBloqueDatos(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: AgentesQuimicosFichaPdfData,
+  ): number {
+    const rowH = 16;
+    const rightW = USABLE_W * 0.28;
+    const leftW = USABLE_W - rightW;
+    const leftLabelW = 145;
+    const rightLabelW = 78;
+    const x0 = PAGE.margin;
+    const xr = x0 + leftW;
+
+    // Fila superior: EMPRESA y SEDE reparten el ancho izquierdo y FECHA queda
+    // alineada con la columna derecha del bloque del colaborador.
+    const empresaW = leftW * 0.62;
+    this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, rowH, 'EMPRESA', d.empresa, 48, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, leftW - empresaW, rowH, 'SEDE', d.sede, 32, 'center');
+    this._drawCeldaHorizontalFrio(doc, xr, y, rightW, rowH, 'FECHA', this._fmtDate(d.fechaCampo), rightLabelW, 'center');
+
+    const yCol = y + rowH;
+    const filas: Array<[string, string]> = [
+      ['PUESTO DE TRABAJO', d.puestoTrabajo ?? '—'],
+      ['APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—'],
+      ['ÁREA A LA QUE PERTENECE', d.area ?? '—'],
+      ['ZONA DONDE LABORA', d.zonaLabora ?? '—'],
+    ];
+    filas.forEach(([label, valor], i) => {
+      this._drawCeldaHorizontalFrio(doc, x0, yCol + i * rowH, leftW, rowH, label, valor, leftLabelW, 'center');
+    });
+
+    // Columna derecha: cada dato abarca dos filas de la izquierda.
+    this._drawCeldaHorizontalFrio(doc, xr, yCol, rightW, rowH * 2, 'REGISTRO / D.N.I.', d.dni ?? '—', rightLabelW, 'center');
+    this._drawCeldaHorizontalFrio(doc, xr, yCol + rowH * 2, rightW, rowH * 2, 'HORARIO DE TRABAJO', d.horarioTrabajo, rightLabelW, 'center');
+
+    return yCol + rowH * 4;
   }
 
   private _renderHumosMetalicosPagina1(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
@@ -2834,25 +2928,6 @@ export class CadenasCustodiaPdfService {
     y += lineOffsetFromTop + 20;
 
     return y + 12;
-  }
-
-  private _renderQuimicoPagina2(doc: PDFKit.PDFDocument, d: AgentesQuimicosFichaPdfData) {
-    let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - AGENTES QUÍMICOS");
-    y += 4;
-    y = this._drawProteccionRespiratoria(doc, y, d.proteccionRespiratoria);
-    y += 6;
-    y = this._drawRow2(
-      doc,
-      y,
-      'FUENTE DE EXPOSICIÓN',
-      d.fuenteExposicion,
-      'MEDIDAS DE CONTROL / OBSERVACIONES',
-      d.medidasControl,
-      36,
-    );
-    y = this._drawFirmasQuimico(doc, y, d, PAGE2_CONTENT_BOTTOM);
-    this._drawPiePagina2(doc, d);
   }
 
   private _renderHumosMetalicosPagina2(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
@@ -4822,10 +4897,15 @@ export class CadenasCustodiaPdfService {
       d.cassettes?.length
         ? d.cassettes
         : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
-    const colW = USABLE_W / headers.length;
-    const mergedW = colW * 4;
+    // Proporciones tomadas de la ficha en papel: las tres últimas columnas
+    // (CÓDIGO DE CASSETTE / HORA DE INICIO / HORA DE FINALIZACIÓN) son más
+    // anchas que las cuatro primeras porque ahí se apilan todos los cassettes.
+    const fracciones = [0.14, 0.107, 0.109, 0.113, 0.177, 0.177, 0.177];
+    const anchos = fracciones.map((f) => USABLE_W * f);
+    const mergedW = anchos.slice(0, 4).reduce((a, b) => a + b, 0);
     const headerH = 22;
-    const rowH = 22;
+    // Con muchos cassettes se compacta la fila para que la ficha entre en una hoja.
+    const rowH = cassettes.length > 3 ? 18 : 22;
     const n = Math.max(cassettes.length, 1);
     const dataH = rowH * n;
     const totalH = headerH + dataH;
@@ -4837,8 +4917,8 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     headers.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 3, { width: colW - 4, align: 'center' });
-      x += colW;
+      doc.text(h, x + 2, y + 3, { width: anchos[i] - 4, align: 'center' });
+      x += anchos[i];
     });
 
     // Bloque único: agente, LMP, flujo y tiempo de exposición (no se repiten por cassette)
@@ -4849,17 +4929,22 @@ export class CadenasCustodiaPdfService {
       d.flujoEvaluacion || '—',
       d.tiempoExposicion || '—',
     ];
-    const subColW = mergedW / 4;
     doc.font('Helvetica').fontSize(6.5);
+    let sx = PAGE.margin;
     mergedVals.forEach((val, i) => {
-      const sx = PAGE.margin + i * subColW;
       if (i > 0) {
         doc.moveTo(sx, dataStartY).lineTo(sx, dataStartY + dataH).stroke(COLORS.border);
       }
-      doc.text(val, sx + 2, dataStartY + 6, { width: subColW - 4, align: 'center', lineBreak: false });
+      doc.text(val, sx + 2, dataStartY + (dataH - 8) / 2, { width: anchos[i] - 4, align: 'center', lineBreak: false });
+      sx += anchos[i];
     });
 
-    // Filas de cassettes (solo código y horarios)
+    // Filas de cassettes (solo código y horarios): se apilan en vertical dentro
+    // de las tres últimas columnas, sin repetir el bloque de la izquierda.
+    // La línea inferior de la cabecera se cierra también aquí para que
+    // CÓDIGO DE CASSETTE / HORA DE INICIO / HORA DE FINALIZACIÓN queden con el
+    // mismo recuadro que AGENTE EVALUADO, L.M.P., FLUJO y TIEMPO DE EXPOSICIÓN.
+    doc.rect(PAGE.margin + mergedW, dataStartY, USABLE_W - mergedW, dataH).stroke(COLORS.border);
     cassettes.forEach((cassette, rowIdx) => {
       const rowY = dataStartY + rowIdx * rowH;
       if (rowIdx > 0) {
@@ -4872,9 +4957,10 @@ export class CadenasCustodiaPdfService {
       ];
       x = PAGE.margin + mergedW;
       vals.forEach((v, i) => {
+        const w = anchos[4 + i];
         if (i > 0) doc.moveTo(x, rowY).lineTo(x, rowY + rowH).stroke(COLORS.border);
-        doc.text(v, x + 2, rowY + 6, { width: colW - 4, align: 'center', lineBreak: false });
-        x += colW;
+        doc.text(v, x + 2, rowY + (rowH - 8) / 2, { width: w - 4, align: 'center', lineBreak: false });
+        x += w;
       });
     });
 
@@ -4882,43 +4968,104 @@ export class CadenasCustodiaPdfService {
   }
 
   private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
+    // Igual que la ficha en papel: en PRE y POST los factores van apilados en
+    // vertical a la izquierda y el promedio del trío ocupa, en horizontal, la
+    // mitad derecha del bloque. La tercera columna es solo el promedio final.
     const cols = [
-      { title: 'TASA DE FLUJO DE PRE - CALIBRACIÓN (L/min)', data: d.flujoPre },
-      { title: 'TASA DE FLUJO DE POST - CALIBRACIÓN (L/min)', data: d.flujoPost },
-      { title: 'TASA DE FLUJO PROMEDIO (L/min)', data: null as FlujoCalibracionPdf | null, promedio: d.flujoPromedio },
+      {
+        title: 'TASA DE FLUJO DE PRE - CALIBRACIÓN (L/min)',
+        data: d.flujoPre,
+        labels: ['F1', 'F2', 'F3'],
+        promedioLabel: 'Promedio (F1, F2 y F3)',
+      },
+      {
+        title: 'TASA DE FLUJO DE POST - CALIBRACIÓN (L/min)',
+        data: d.flujoPost,
+        labels: ['F4', 'F5', 'F6'],
+        promedioLabel: 'Promedio (F4, F5 y F6)',
+      },
+      {
+        title: 'TASA DE FLUJO PROMEDIO (L/min)',
+        data: null as FlujoCalibracionPdf | null,
+        promedio: d.flujoPromedio,
+      },
     ];
-    const colW = USABLE_W / 3;
+    // Los bloques PRE y POST necesitan más ancho porque llevan dos sub-columnas.
+    const anchos = [USABLE_W * 0.402, USABLE_W * 0.402, USABLE_W * 0.196];
     const blockH = 62;
     const titleH = 16;
 
+    let x = PAGE.margin;
     cols.forEach((col, i) => {
-      const x = PAGE.margin + i * colW;
-      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
+      const colW = anchos[i];
       doc.fillColor(COLORS.headerBg).rect(x, y, colW, titleH).fill();
       doc.strokeColor(COLORS.border).rect(x, y, colW, blockH).stroke();
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
       doc.text(col.title, x + 3, y + 3, { width: colW - 6, align: 'center' });
+      // Línea inferior del título, para que la cabecera quede en su recuadro.
+      doc
+        .moveTo(x, y + titleH)
+        .lineTo(x + colW, y + titleH)
+        .stroke(COLORS.border);
 
-      if (col.data) {
+      if (col.data && col.labels) {
+        const factoresW = colW * 0.42;
+        // Separador entre los factores y la celda de promedio.
+        doc
+          .moveTo(x + factoresW, y + titleH)
+          .lineTo(x + factoresW, y + blockH)
+          .stroke(COLORS.border);
+
         const rows: [string, string][] = [
-          ['F1', col.data.f1],
-          ['F2', col.data.f2],
-          ['F3', col.data.f3],
-          ['Promedio', col.data.promedio],
+          [col.labels[0], col.data.f1],
+          [col.labels[1], col.data.f2],
+          [col.labels[2], col.data.f3],
         ];
-        let ry = y + titleH + 2;
-        doc.font('Helvetica').fontSize(6.5);
-        for (const [label, val] of rows) {
-          doc.font('Helvetica-Bold').fontSize(6);
-          doc.text(label, x + 4, ry, { width: 36 });
+        // Cada factor va en su propia celda, como en la ficha en papel: una
+        // sub-columna estrecha para el rótulo (F1, F2, F3) y otra para el valor.
+        const bodyH = blockH - titleH;
+        const factorRowH = bodyH / rows.length;
+        const labelW = 20;
+        rows.forEach(([label, val], rowIdx) => {
+          const ry = y + titleH + rowIdx * factorRowH;
+          if (rowIdx > 0) {
+            doc.moveTo(x, ry).lineTo(x + factoresW, ry).stroke(COLORS.border);
+          }
+          doc
+            .moveTo(x + labelW, ry)
+            .lineTo(x + labelW, ry + factorRowH)
+            .stroke(COLORS.border);
+          const textY = ry + (factorRowH - 7) / 2;
+          doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+          doc.text(label, x + 3, textY, { width: labelW - 6, align: 'center', lineBreak: false });
           doc.font('Helvetica').fontSize(6.5);
-          doc.text(val || '—', x + 40, ry, { width: colW - 44 });
-          ry += 10;
-        }
+          doc.text(val || '—', x + labelW + 3, textY, {
+            width: factoresW - labelW - 6,
+            align: 'center',
+            lineBreak: false,
+          });
+        });
+
+        // Promedio del trío: rótulo arriba y valor debajo, centrados.
+        const promX = x + factoresW;
+        const promW = colW - factoresW;
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+        doc.text(col.promedioLabel ?? 'Promedio', promX + 3, y + titleH + 8, {
+          width: promW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
+        doc.font('Helvetica').fontSize(9);
+        doc.text(col.data.promedio || '—', promX + 3, y + titleH + 24, {
+          width: promW - 6,
+          align: 'center',
+          lineBreak: false,
+        });
       } else {
-        doc.font('Helvetica-Bold').fontSize(14);
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(12);
         doc.text(col.promedio ?? '—', x + 4, y + titleH + 16, { width: colW - 8, align: 'center' });
       }
+      x += colW;
     });
     return y + blockH;
   }
@@ -5004,20 +5151,35 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + TAREA_ROW_H).stroke(COLORS.border);
+        const cellW = widths[i] - 4;
         if (i === 3 && row.esMayorGeneracion) {
-          doc.font('ZapfDingbats').fontSize(9);
-          doc.text('3', x + 2, y + 5, {
-            width: widths[i] - 4,
+          // El check se centra con el alto real de su línea para que no se
+          // salga de la fila.
+          doc.font('ZapfDingbats').fontSize(8);
+          const checkY = y + (TAREA_ROW_H - doc.currentLineHeight()) / 2;
+          doc.text('3', x + 2, checkY, {
+            width: cellW,
             align: 'center',
             lineBreak: false,
           });
           doc.font('Helvetica').fontSize(6.5);
         } else {
-          doc.text(c, x + 2, y + 4, {
-            width: widths[i] - 4,
+          // La hora es un rango largo ("02:32am - 03:22pm"): se reduce la fuente
+          // lo necesario para que entre en una sola línea dentro de la celda.
+          let size = 6.5;
+          if (i === 1) {
+            while (size > 4.5 && doc.fontSize(size).widthOfString(c) > cellW) {
+              size -= 0.25;
+            }
+          }
+          doc.fontSize(size);
+          const textY = y + (TAREA_ROW_H - doc.currentLineHeight()) / 2;
+          doc.text(c, x + 2, textY, {
+            width: cellW,
             align: i === 0 || i === 3 ? 'center' : 'left',
             lineBreak: false,
           });
+          doc.fontSize(6.5);
         }
         x += widths[i];
       });
@@ -5485,28 +5647,33 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
       doc.text(b.titulo, x + 3, y + 3, { width: colW - 6, align: 'center', lineBreak: false });
 
+      // La línea de firma se ancla justo encima de "Apellidos y nombres:" para
+      // que nunca se le monte encima cuando el bloque se comprime.
       const imgY = y + 18;
+      const labelY = y + blockH - 22;
+      const lineY = labelY - 3;
+      const imgH = Math.max(12, lineY - 2 - imgY);
       if (b.url) {
         const imgPath = this._resolveUploadPath(b.url);
         if (existsSync(imgPath)) {
           try {
-            doc.image(imgPath, x + 6, imgY, { width: colW - 12, height: 40, fit: [colW - 12, 40] });
+            doc.image(imgPath, x + 6, imgY, { fit: [colW - 12, imgH], align: 'center' });
           } catch {
-            doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+            doc.moveTo(x + 6, lineY).lineTo(x + colW - 6, lineY).stroke(COLORS.border);
           }
         } else {
-          doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+          doc.moveTo(x + 6, lineY).lineTo(x + colW - 6, lineY).stroke(COLORS.border);
         }
       } else {
-        doc.moveTo(x + 6, imgY + 40).lineTo(x + colW - 6, imgY + 40).stroke(COLORS.border);
+        doc.moveTo(x + 6, lineY).lineTo(x + colW - 6, lineY).stroke(COLORS.border);
       }
 
-      doc.font('Helvetica').fontSize(6);
-      doc.text('Apellidos y nombres:', x + 4, y + blockH - 22, {
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(6);
+      doc.text('Apellidos y nombres:', x + 4, labelY, {
         width: colW - 8,
         lineBreak: false,
       });
-      doc.text(b.nombre ?? '—', x + 4, y + blockH - 12, {
+      doc.text(b.nombre ?? '—', x + 4, labelY + 10, {
         width: colW - 8,
         height: 9,
         ellipsis: true,
