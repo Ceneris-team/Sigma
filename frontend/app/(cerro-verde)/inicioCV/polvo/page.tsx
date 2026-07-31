@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
@@ -313,6 +314,10 @@ function PolvoCerroVerdeContent() {
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
+  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
+  // controles implementados" (así lo trae el Excel oficial).
+  const [operaEquipo, setOperaEquipo] = useState(false);
+  const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
@@ -483,6 +488,8 @@ function PolvoCerroVerdeContent() {
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     setRegimen(str(d.regimen));
@@ -581,7 +588,8 @@ function PolvoCerroVerdeContent() {
         codigoPolvo,
         superintendencia,
         supervisor,
-        numeroEquipo,
+        operaEquipo,
+        numeroEquipo: operaEquipo ? numeroEquipo : '',
         seg,
         jornadaLaboral,
         regimen,
@@ -783,9 +791,25 @@ function PolvoCerroVerdeContent() {
             <Field label="Supervisor">
               <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
             </Field>
-            <Field label="Número equipo">
-              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+            <Field label="¿El colaborador opera equipo?">
+              <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-3.5 h-3.5"
+                  checked={operaEquipo}
+                  onChange={(e) => {
+                    setOperaEquipo(e.target.checked);
+                    if (!e.target.checked) setNumeroEquipo('');
+                  }}
+                />
+                Opera equipo (camión, línea amarilla, etc.)
+              </label>
             </Field>
+            {operaEquipo && (
+              <Field label="Número equipo">
+                <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+              </Field>
+            )}
             <Field label="SEG">
               <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
             </Field>
@@ -1094,21 +1118,38 @@ function PolvoCerroVerdeContent() {
 
           {/* Columna derecha: estado del equipo + consideraciones adicionales */}
           <div className="flex flex-col gap-5">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo línea amarilla o pesado</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</h3>
             <div className="flex flex-col gap-4">
+              <datalist id="cv-controles-implementados">
+                {controlesImplementados.map((o) => (
+                  <option key={o} value={o} />
+                ))}
+              </datalist>
               {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
                 <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
-                  <Field label={etiqueta}>
-                    <select
-                      className={selectCls}
-                      value={estadoEquipo[idx]?.campo ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                    >
-                      <option value="">Seleccione...</option>
-                      {ESTADO_EQUIPO_OPTS.map((o) => (
-                        <option key={o} value={o}>{o}</option>
-                      ))}
-                    </select>
+                  <Field label={operaEquipo ? etiqueta : `Control ${idx + 1}`}>
+                    {operaEquipo ? (
+                      <select  
+                        className={selectCls}  
+                        value={estadoEquipo[idx]?.campo ?? ''}  
+                        onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}  
+                      >  
+                        <option value="">Seleccione...</option>  
+                        {ESTADO_EQUIPO_OPTS.map((o) => (  
+                          <option key={o} value={o}>{o}</option>  
+                        ))}  
+                      </select>
+                    ) : (
+                      /* Catálogo cv_control_implementado, pero de texto libre: si el control
+                         no está en la lista, el monitorista lo escribe. */
+                      <input
+                        className={inputCls}
+                        list="cv-controles-implementados"
+                        placeholder="Elija o escriba un control"
+                        value={estadoEquipo[idx]?.campo ?? ''}
+                        onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                      />
+                    )}
                   </Field>
                   <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input

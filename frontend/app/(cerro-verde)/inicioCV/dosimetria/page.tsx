@@ -8,6 +8,11 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
+import {
+  BloqueEstadoEquipo,
+  ESTADO_EQUIPO_VACIO,
+  type EstadoEquipoFila,
+} from '@/components/cerro-verde/BloqueEstadoEquipo';
 
 const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
@@ -32,12 +37,8 @@ const btnSecondary =
 // estrategia, fuentes de ruido, estado de equipo, supervisor responsable y
 // responsable de revisión ahora viven en BD (tabla catalogo_opciones) y son
 // editables desde /inicioCV/catalogos. Ver el estado `catalogos` más abajo.
-const ESTADO_EQUIPO_ETIQUETAS = [
-  'Estado del sello de puerta',
-  'Estado de gomas de puerta',
-  'Funcionamiento sistema de ventilación',
-  'Estado de láminas',
-];
+// Las etiquetas fijas y el tipo de fila viven en BloqueEstadoEquipo, que comparten
+// los 7 agentes CV con este bloque.
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -57,12 +58,6 @@ interface RosterPersonalCV {
   apellidos: string;
   cargo: string | null;
   area: string | null;
-}
-interface EstadoEquipoFila {
-  campo: string;
-  bueno: boolean;
-  deficiente: boolean;
-  detalles: string;
 }
 interface TareaRow {
   hora: string;
@@ -97,12 +92,6 @@ type CamposAutocompletables =
   | 'twa12DbA';
 
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
-const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({
-  campo: '',
-  bueno: false,
-  deficiente: false,
-  detalles: '',
-}));
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
 
 function nuevaFotoDinamica(): FotoDinamica {
@@ -1444,71 +1433,21 @@ function DosimetriaCerroVerdeContent() {
             </div>
           </div>
 
-          {/* Panel derecho: Estado del equipo */}
-          <div className="flex flex-col gap-5">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo (línea amarilla o pesado)</h3>
-            <div className="flex flex-col gap-4">
-              {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-                <div key={etiqueta} className="grid grid-cols-[1.4fr_auto_auto_1fr] gap-3 items-end">
-                  <Field label={etiqueta}>
-                    <select
-                      className={selectCls}
-                      value={estadoEquipo[idx]?.campo ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                    >
-                      <option value="">Seleccione...</option>
-                      {opcionesCatalogo('dosimetria_estado_equipo').map((o) => (
-                        <option key={o} value={o}>{o}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <div>
-                    <label className={labelCls}>Bueno</label>
-                    <div className="h-11 flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded"
-                        style={{ accentColor: CV_ACCENT }}
-                        checked={estadoEquipo[idx]?.bueno ?? false}
-                        onChange={(e) => setEstadoEquipoBool(idx, 'bueno', e.target.checked)}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Deficiente</label>
-                    <div className="h-11 flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded"
-                        style={{ accentColor: CV_ACCENT }}
-                        checked={estadoEquipo[idx]?.deficiente ?? false}
-                        onChange={(e) => setEstadoEquipoBool(idx, 'deficiente', e.target.checked)}
-                      />
-                    </div>
-                  </div>
-                  <Field label="Detalles adicionales">
-                    <input
-                      className={inputCls}
-                      value={estadoEquipo[idx]?.detalles ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
-              <Field label="Otros">
-                <input className={inputCls} value={otrosEstadoEquipo} onChange={(e) => setOtrosEstadoEquipo(e.target.value)} />
-              </Field>
-              <Field label="Zonas de trabajo">
-                <input className={inputCls} value={zonasTrabajoEquipo} onChange={(e) => setZonasTrabajoEquipo(e.target.value)} />
-              </Field>
-              <Field label="Comentarios adicionales">
-                <input className={inputCls} value={comentariosAdicionalesEquipo} onChange={(e) => setComentariosAdicionalesEquipo(e.target.value)} />
-              </Field>
-            </div>
-          </div>
+          {/* Panel derecho: estado del equipo (opera) o controles implementados (no opera) */}
+          <BloqueEstadoEquipo
+            operaEquipo={operaEquipo}
+            filas={estadoEquipo}
+            onCampo={setEstadoEquipoCampo}
+            onBool={setEstadoEquipoBool}
+            opcionesEstadoEquipo={opcionesCatalogo('dosimetria_estado_equipo')}
+            opcionesControles={opcionesCatalogo('cv_control_implementado')}
+            otros={otrosEstadoEquipo}
+            onOtros={setOtrosEstadoEquipo}
+            zonas={zonasTrabajoEquipo}
+            onZonas={setZonasTrabajoEquipo}
+            comentarios={comentariosAdicionalesEquipo}
+            onComentarios={setComentariosAdicionalesEquipo}
+          />
         </div>
       </Section>
 

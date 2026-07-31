@@ -9,9 +9,9 @@ const TITULOS: Record<string, string> = {
   '/inicioCV': 'Inicio',
   '/inicioCV/proyectos': 'Proyectos',
   '/inicioCV/personal': 'Personal',
-  '/inicioCV/equipos': 'Equipos',
-  '/inicioCV/nueva-ficha': 'Fichas de campo',
+  '/inicioCV/nueva-ficha': 'Cadenas',
   '/inicioCV/catalogos': 'Catálogos',
+  '/inicioCV/informes': 'Informes',
   '/inicioCV/cadena-multiple': 'Cadena múltiple',
 };
 

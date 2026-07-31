@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
@@ -248,6 +249,10 @@ function NeblinaAcidaCerroVerdeContent() {
   const [showSuperintendenciaDropdown, setShowSuperintendenciaDropdown] = useState(false);
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
+  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
+  // controles implementados" (así lo trae el Excel oficial).
+  const [operaEquipo, setOperaEquipo] = useState(false);
+  const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
@@ -419,6 +424,8 @@ function NeblinaAcidaCerroVerdeContent() {
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     const regimenGuardado = str(d.regimen);
@@ -505,7 +512,7 @@ function NeblinaAcidaCerroVerdeContent() {
       const datosAgente = {
         tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
         codigoNeblinaAcida,
-        superintendencia, supervisor, numeroEquipo, seg, jornadaLaboral,
+        superintendencia, supervisor, operaEquipo, numeroEquipo: operaEquipo ? numeroEquipo : '', seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
         protectorRespiratorio: { tipo: tipoProtector, marcaModelo: marcaModeloProtector, filtrosUsados },
@@ -670,9 +677,25 @@ function NeblinaAcidaCerroVerdeContent() {
                   <Field label="Puesto de Trabajo (Posición SAP)">
                     <input className={inputCls} value={puestoEvaluado} onChange={(e) => setPuestoEvaluado(e.target.value)} />
                   </Field>
-                  <Field label="Número Equipo">
-                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+                  <Field label="¿El colaborador opera equipo?">
+                    <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="w-3.5 h-3.5"
+                        checked={operaEquipo}
+                        onChange={(e) => {
+                          setOperaEquipo(e.target.checked);
+                          if (!e.target.checked) setNumeroEquipo('');
+                        }}
+                      />
+                      Opera equipo (camión, línea amarilla, etc.)
+                    </label>
                   </Field>
+                  {operaEquipo && (
+                    <Field label="Número Equipo">
+                      <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+                    </Field>
+                  )}
                   <Field label="SEG">
                     <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
                   </Field>
@@ -946,18 +969,33 @@ function NeblinaAcidaCerroVerdeContent() {
               {/* Bloque derecha — Estado del equipo */}
               <div className="flex flex-col gap-3">
                 <div className="border border-[#ccc] rounded p-2">
-                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">
-                    Estado del Equipo Línea Amarilla o Pesado
-                  </span>
+                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</span>
                   <div className="flex flex-col gap-2">
+                    <datalist id="cv-controles-implementados">
+                      {controlesImplementados.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
                     {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
                       <div key={etiqueta} className="grid grid-cols-[1fr_auto_auto_1fr] gap-2 items-end">
-                        <Field label={etiqueta}>
-                          <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>
-                            <option value="">Seleccione...</option>
-                            {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
-                          </select>
+                        <Field label={operaEquipo ? etiqueta : `Control ${idx + 1}`}>
+                          {operaEquipo ? (
+                            <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}  
+                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>  
+                              <option value="">Seleccione...</option>  
+                              {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}  
+                            </select>
+                          ) : (
+                            /* Catálogo cv_control_implementado, pero de texto libre: si el control
+                               no está en la lista, el monitorista lo escribe. */
+                            <input
+                              className={inputCls}
+                              list="cv-controles-implementados"
+                              placeholder="Elija o escriba un control"
+                              value={estadoEquipo[idx]?.campo ?? ''}
+                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                            />
+                          )}
                         </Field>
                         <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
                           <input type="checkbox" checked={estadoEquipo[idx]?.bueno ?? false}
