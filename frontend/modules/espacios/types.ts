@@ -27,7 +27,7 @@ export interface ModuloEspacio {
   icono: string;
 }
 
-export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider' | 'owner';
+export type RolUsuarioEspacio = 'monitorista' | 'gabinete' | 'administrador' | 'lider' | 'owner';
 
 export type EstadoEspacio = 'activo' | 'completado' | 'inactivo' | 'en_construccion';
 

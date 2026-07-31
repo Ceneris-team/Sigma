@@ -16,6 +16,7 @@ interface UsuarioFormModalProps {
 const ROLES = [
   { value: 'administrador', label: 'Administrador', icono: 'manage_accounts' },
   { value: 'lider', label: 'Líder de Proyecto', icono: 'supervisor_account' },
+  { value: 'gabinete', label: 'Gabinete', icono: 'fact_check' },
   { value: 'monitorista', label: 'Monitorista', icono: 'monitoring' },
 ] as const;
 

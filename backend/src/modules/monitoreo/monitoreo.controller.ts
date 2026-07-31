@@ -26,6 +26,9 @@ import { randomBytes } from 'crypto';
 import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
+import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { DosimetriaExportService } from './dosimetria-export.service';
+import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -76,6 +79,9 @@ export class MonitoreoController {
   constructor(
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
+    private readonly dosimetriaPdfService: DosimetriaPdfService,
+    private readonly dosimetriaExportService: DosimetriaExportService,
+    private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -183,6 +189,50 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+  }
+
+  /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/dosimetria-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarDosimetriaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.dosimetriaExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/dosimetria-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarDosimetriaPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  @Post('dosimetria/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfDosimetria(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.dosimetriaPdfService.extraer(pdf.buffer);
   }
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):
@@ -773,16 +823,42 @@ export class MonitoreoController {
     return this.monitoreoService.evaluarCompletitudFicha(id);
   }
 
-  /** EnvÃ­o manual del borrador a Informes, una vez que el monitorista revisÃ³
-   *  la ficha. Rechaza la ficha si le falta algÃºn campo o la firma del monitorista. */
+  /** Envío manual del borrador a Informes, una vez que el monitorista revisó
+   *  la ficha. Rechaza la ficha si le falta algún campo o la firma del monitorista. */
   @Post('fichas/:id/enviar-a-informes')
   @HttpCode(HttpStatus.OK)
   enviarFichaAInformes(@Param('id', ParseUUIDPipe) id: string) {
     return this.monitoreoService.enviarFichaAInformes(id);
   }
 
-  /** Detalle completo (campos + firmas) para la ventana emergente de revisiÃ³n
-   *  del monitorista en "Firmas pendientes â†’ Capturadas". */
+  /** "Cadenas revisadas" del monitorista: sus fichas aprobadas y las devueltas a
+   *  corregir. No exige `fichas_revisar`: lo consulta quien creó la ficha. */
+  @Get('fichas/revisadas-mias')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarFichasRevisadasMias(@Request() req: any) {
+    return this.monitoreoService.listarFichasRevisadasDeUsuario(
+      req.user?.sub ?? '',
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
+  }
+
+  /** Fichas aprobadas cuya última acción de aprobación fue del usuario logueado. */
+  @Get('fichas/aprobadas-por-mi')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadasPorMi(@Request() req: any) {
+    return this.monitoreoService.listarFichasAprobadasPorUsuario(
+      req.user?.sub ?? '',
+      req.user?.rolNombre ?? '',
+      req.user?.programaId ?? null,
+    );
+  }
+
+  /** Detalle completo (campos + firmas) para la ventana emergente de revisión
+   *  del monitorista en "Firmas pendientes → Capturadas". */
   @Get('fichas/:id/revision')
   obtenerDetalleFichaParaRevision(@Param('id', ParseUUIDPipe) id: string) {
     return this.monitoreoService.obtenerDetalleFichaParaRevision(id);

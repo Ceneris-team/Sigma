@@ -29,7 +29,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	superaLimite: boolean("supera_limite").default(false).notNull(),
 	puntoMonitoreo: varchar("punto_monitoreo", { length: 200 }),
 	estado: estadoFicha().default('borrador').notNull(),
-	codigoCadena: varchar("codigo_cadena", { length: 30 }),
+	codigoCadena: varchar("codigo_cadena", { length: 300 }),
 	cadenaCustodiaId: uuid("cadena_custodia_id"),
 	pendienteOffline: boolean("pendiente_offline").default(false).notNull(),
 	notasCampo: text("notas_campo"),
@@ -97,7 +97,7 @@ export const historialFicha = pgTable("historial_ficha", {
 		foreignColumns: [usuarios.id],
 		name: "historial_ficha_usuario_id_fkey"
 	}).onDelete("set null"),
-	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada', 'enviada')`),
+	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada', 'enviada', 'editada')`),
 ]);
 
 // ── Programación de evaluaciones ocupacionales (dashboard de avance) ──────
@@ -304,7 +304,7 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	sedeId: uuid("sede_id").notNull(),
 	periodoInicio: date("periodo_inicio").notNull(),
 	periodoFin: date("periodo_fin").notNull(),
-	codigo: varchar({ length: 30 }).notNull(),
+	codigo: varchar({ length: 300 }).notNull(),
 	totalFichas: integer("total_fichas").notNull().default(0),
 	totalMuestras: integer("total_muestras").notNull().default(0),
 	estado: varchar({ length: 20 }).notNull().default('emitida'),

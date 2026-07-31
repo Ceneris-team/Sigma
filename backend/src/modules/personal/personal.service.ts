@@ -1335,6 +1335,7 @@ export class PersonalService {
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
           programaOrigenId: programa.id,
+          codSap: dto.codSap?.trim() || null,
           activo: true,
         })
         .where(eq(personal.id, existente.id))
@@ -1350,6 +1351,7 @@ export class PersonalService {
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
           programaOrigenId: programa.id,
+          codSap: dto.codSap?.trim() || null,
         })
         .returning({ id: personal.id });
       personalId = creado.id;
@@ -1431,6 +1433,7 @@ export class PersonalService {
         apellidos: personal.apellidos,
         cargo: personal.cargo,
         areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
       })
@@ -1468,6 +1471,7 @@ export class PersonalService {
         apellidos: personal.apellidos,
         cargo: personal.cargo,
         areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
         proyectoProgramaId: proyectos.programaId,

@@ -23,6 +23,7 @@ const FORM_VACIO: CrearPersonalCerroVerdeInput = {
   apellidos: '',
   cargo: '',
   areaNombre: '',
+  codSap: '',
   proyectoId: '',
 };
 
@@ -156,6 +157,7 @@ export default function PersonalCerroVerdePage() {
                   <th className="pb-3 pr-3">Nombre</th>
                   <th className="pb-3 pr-3">Puesto</th>
                   <th className="pb-3 pr-3">Área</th>
+                  <th className="pb-3 pr-3">Código SAP</th>
                   <th className="pb-3 pr-3">Proyecto</th>
                   <th className="pb-3" />
                 </tr>
@@ -169,6 +171,7 @@ export default function PersonalCerroVerdePage() {
                     </td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.cargo || '—'}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.areaNombre || '—'}</td>
+                    <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.codSap || '—'}</td>
                     <td className="py-3 pr-3">
                       {p.proyectoNombre ? (
                         <span
@@ -251,6 +254,7 @@ function PersonalFormModal({
         apellidos: form.apellidos.trim(),
         cargo: form.cargo?.trim() || undefined,
         areaNombre: form.areaNombre?.trim() || undefined,
+        codSap: form.codSap?.trim() || undefined,
         proyectoId: form.proyectoId || undefined,
       });
       await onGuardado();
@@ -341,6 +345,19 @@ function PersonalFormModal({
                 className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
+              Código SAP
+            </label>
+            <input
+              type="text"
+              value={form.codSap}
+              onChange={(e) => setForm((f) => ({ ...f, codSap: e.target.value }))}
+              placeholder="Ej. 67306"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+            />
           </div>
 
           <div>

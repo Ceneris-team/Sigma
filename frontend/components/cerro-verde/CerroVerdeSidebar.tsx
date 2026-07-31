@@ -9,12 +9,14 @@ import {
   IconFolderPlus,
   IconUsers,
   IconTool,
+  IconListDetails,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
+const ROLES_CATALOGOS = ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
 
 interface NavItem {
   label: string;
@@ -28,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
   { label: 'Equipos', href: '/inicioCV/equipos', icon: <IconTool size={18} /> },
   { label: 'Fichas de campo', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  { label: 'Catálogos', href: '/inicioCV/catalogos', icon: <IconListDetails size={18} /> },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
 ];
 
@@ -35,6 +38,10 @@ export function CerroVerdeSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, logout } = useAuth();
+
+  const navItems = NAV_ITEMS.filter(
+    (item) => item.href !== '/inicioCV/catalogos' || ROLES_CATALOGOS.includes(usuario?.rol?.nombre ?? ''),
+  );
 
   const isActive = (href: string) =>
     href === '/inicioCV' ? pathname === '/inicioCV' : pathname.startsWith(href);
@@ -70,7 +77,7 @@ export function CerroVerdeSidebar() {
           Módulos
         </span>
         <div className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(item.href);
             return (
               <Link
