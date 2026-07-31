@@ -9941,32 +9941,31 @@ export class CadenasCustodiaPdfService {
 
   private _renderUsoPantallasPagina1(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
-    y = this._drawBanner2(
-      doc,
-      y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2ClipFd(
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN", 16, d.codigoEvaluacion);
+    y += 10;
+    y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y += 12;
+    y = this._drawRow2StackedRight(
       doc,
       y,
       'PUESTO DE TRABAJO',
       d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
+      'APELLIDOS Y NOMBRES DEL COLABORADOR',
+      d.nombreColaborador ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
     );
-    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 26);
-    y = this._drawRow2ClipFd(
+    y = this._drawRow2StackedRight(
       doc,
       y,
       'ÁREA A LA QUE PERTENECE',
       d.area ?? '—',
       'ZONA DONDE LABORA',
       d.zonaLabora ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
     );
-    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 22);
+    y += 18;
     y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
     y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
     y += 4;
