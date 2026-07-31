@@ -655,28 +655,44 @@ export function FactoresDisergonomicosCampoForm() {
           {([
             { value: 'general' as const, label: 'Factores Disergonómicos' },
             { value: 'pantallas' as const, label: 'Factores Disergonómicos (Uso de Pantallas de Visualización de Datos)' },
-          ]).map((opt) => (
-            <label
-              key={opt.value}
-              className={`flex items-center gap-2 text-[12px] text-black dark:text-white rounded-lg border px-3 py-2 ${
-                fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
-              } ${
-                tipoDisergonomico === opt.value
-                  ? 'border-[#0B2341] bg-[#0B2341]/5 dark:bg-white/5'
-                  : 'border-black/[0.1] dark:border-white/[0.08]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="tipoDisergonomico"
-                value={opt.value}
-                checked={tipoDisergonomico === opt.value}
-                disabled={Boolean(fichaId)}
-                onChange={() => setTipoDisergonomico(opt.value)}
-              />
-              {opt.label}
-            </label>
-          ))}
+          ]).map((opt) => {
+            const seleccionado = tipoDisergonomico === opt.value;
+            return (
+              <label
+                key={opt.value}
+                title={fichaId ? 'El tipo no se puede cambiar en una ficha ya creada.' : undefined}
+                className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+                  fichaId ? 'cursor-default' : 'cursor-pointer'
+                } ${
+                  seleccionado
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-100 font-semibold'
+                    : 'border-black/[0.1] dark:border-white/[0.08] text-gray-600 dark:text-gray-300'
+                }`}
+              >
+                {/* Radio nativo oculto: el indicador se pinta a mano para que el
+                    seleccionado siga viéndose azul aunque esté deshabilitado
+                    (al editar un borrador el tipo queda bloqueado). */}
+                <input
+                  type="radio"
+                  name="tipoDisergonomico"
+                  value={opt.value}
+                  checked={seleccionado}
+                  disabled={Boolean(fichaId)}
+                  onChange={() => setTipoDisergonomico(opt.value)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden
+                  className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600/40 ${
+                    seleccionado ? 'border-blue-600' : 'border-gray-400 dark:border-white/30'
+                  }`}
+                >
+                  {seleccionado ? <span className="h-2 w-2 rounded-full bg-blue-600" /> : null}
+                </span>
+                {opt.label}
+              </label>
+            );
+          })}
         </div>
       </section>
 
