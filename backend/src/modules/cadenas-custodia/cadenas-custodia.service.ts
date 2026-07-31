@@ -1664,6 +1664,9 @@ export class CadenasCustodiaService {
       medidasControl: base.medidasControl,
       monitorista: base.monitorista,
       firmas: base.firmas,
+      // Solo con evidencia visual o análisis gráfico la ficha usa una hoja 2.
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: base.valoresDesdeArchivo,
       generadoEn: base.generadoEn,
       generadoPor: base.generadoPor,

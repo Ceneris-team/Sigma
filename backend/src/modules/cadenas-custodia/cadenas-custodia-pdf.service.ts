@@ -41,6 +41,24 @@ const GAS_EPP_ROW_MAX_H = 34;
 const GAS_FIRMAS_H = 88;
 /** Separación entre el bloque de firmas y el pie de la hoja 2 (ficha de gases). */
 const GAS_FIRMAS_PIE_GAP = 12;
+/**
+ * Proporciones de las tres columnas del bloque de protección respiratoria
+ * (respirador / filtros / mascarilla), compartidas por las fichas de gases y de
+ * humos metálicos. En humos metálicos el bloque de CARETA PARA SOLDAR / FUENTE
+ * DE EXPOSICIÓN / MEDIDAS DE CONTROL usa la misma retícula.
+ */
+const EPP_RESPIRADOR_FRAC = 0.38;
+const EPP_FILTRO_FRAC = 0.3;
+/** Separación entre la cabecera, el bloque de datos y el cuerpo (humos metálicos). */
+const HUMOS_BLOQUE_GAP = 12;
+/** Alto de fila del cuerpo de la ficha de humos metálicos. */
+const HUMOS_ROW_H = 16;
+/** Alto de las filas cuyo valor es texto largo (TAREA, MARCA/MODELO de careta). */
+const HUMOS_ROW_ALTA_H = 22;
+/** Altura del bloque de firmas de la ficha de humos metálicos. */
+const HUMOS_FIRMAS_H = 88;
+/** Separación entre el bloque de firmas y el pie de página (humos metálicos). */
+const HUMOS_FIRMAS_PIE_GAP = 12;
 const UV_FIRMAS_H = 104;
 const UV_PIE_H = 50;
 const UV_FIRMAS_PIE_GAP = 12;
@@ -334,6 +352,9 @@ export interface HumosMetalicosFichaPdfData {
   medidasControl: string;
   monitorista: string | null;
   firmas: FirmaPdfData[];
+  /** Evidencia visual opcional: si hay fotos o gráfica CSV la ficha usa hoja 2. */
+  fotos?: EvidenciaVisualFotoPdf[];
+  graficaCsvUrl?: string | null;
   valoresDesdeArchivo: boolean;
   generadoEn: string;
   generadoPor?: string;
@@ -812,6 +833,36 @@ export interface AgentesQuimicosFichaPdfData {
   generadoPor?: string;
 }
 
+/**
+ * Datos del colaborador compartidos por las fichas de la familia de agentes
+ * químicos (agentes químicos y humos metálicos): ambas dibujan el mismo bloque
+ * de cabecera del formato en papel.
+ */
+type DatosColaboradorPdfData = Pick<
+  AgentesQuimicosFichaPdfData,
+  | 'empresa'
+  | 'sede'
+  | 'fechaCampo'
+  | 'puestoTrabajo'
+  | 'dni'
+  | 'nombreColaborador'
+  | 'area'
+  | 'zonaLabora'
+  | 'horarioTrabajo'
+>;
+
+/** Tasas de flujo pre / post calibración y promedio (bloque de tres columnas). */
+type FlujosCalibracionPdfData = Pick<
+  AgentesQuimicosFichaPdfData,
+  'flujoPre' | 'flujoPost' | 'flujoPromedio'
+>;
+
+/** Datos mínimos del bloque de firmas de tres columnas. */
+type FirmasTresPdfData = Pick<
+  AgentesQuimicosFichaPdfData,
+  'firmas' | 'nombreColaborador' | 'monitorista'
+>;
+
 export interface FilaEvaluacionSonometriaPdf {
   puesto: string;
   proteccionAuditiva: string;
@@ -1117,9 +1168,14 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderHumosMetalicosPagina1(doc, data);
-        doc.addPage();
-        this._renderHumosMetalicosPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, todo entra en una sola hoja.
+        const conAnexos = this._humosTieneAnexos(data);
+        this._renderHumosMetalicosPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderHumosMetalicosPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -1637,7 +1693,7 @@ export class CadenasCustodiaPdfService {
   private _drawQuimicoBloqueDatos(
     doc: PDFKit.PDFDocument,
     y: number,
-    d: AgentesQuimicosFichaPdfData,
+    d: DatosColaboradorPdfData,
   ): number {
     const rowH = 16;
     const rightW = USABLE_W * 0.28;
@@ -1672,25 +1728,224 @@ export class CadenasCustodiaPdfService {
     return yCol + rowH * 4;
   }
 
-  private _renderHumosMetalicosPagina1(doc: PDFKit.PDFDocument, d: HumosMetalicosFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _humosTieneAnexos(d: HumosMetalicosFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderHumosMetalicosPagina1(
+    doc: PDFKit.PDFDocument,
+    d: HumosMetalicosFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - HUMOS METÁLICOS");
-    y = this._drawBanner2(
+    // El código de evaluación va dentro del recuadro CÓDIGO / VERSIÓN / FECHA,
+    // no en un banner aparte.
+    y = this._drawHeader(
       doc,
       y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
+      d.codigoDocumento,
+      d.versionDocumento,
+      d.fechaDocumento,
+      undefined,
+      'FICHA DE CAMPO - HUMOS METÁLICOS',
+      16,
+      d.codigoEvaluacion,
     );
-    y = this._drawRow3(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2(doc, y, 'PUESTO DE TRABAJO', d.puestoTrabajo ?? '—', 'REGISTRO / D.N.I.', d.dni ?? '—');
-    y = this._drawRow1(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—');
-    y = this._drawRow1(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo);
-    y = this._drawRow2(doc, y, 'ÁREA A LA QUE PERTENECE', d.area ?? '—', 'ZONA DONDE LABORA', d.zonaLabora ?? '—');
-    y = this._drawEquipoRow(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
-    y = this._drawEquipoRow(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
-    y = this._drawMuestreoHumosMetalicos(doc, y, d);
-    y = this._drawFlujoCalibracionHumos(doc, y, d);
-    this._drawTareasHumosMetalicos(doc, y, d.tareas);
+    // Contenedor 1: datos generales del colaborador (mismo bloque que la ficha
+    // de agentes químicos), separado de la cabecera.
+    y = this._drawQuimicoBloqueDatos(doc, y + HUMOS_BLOQUE_GAP, d) + HUMOS_BLOQUE_GAP;
+    // Contenedor 2: equipos, muestreo, flujos, tareas, EPP y fuente / medidas
+    // pegados uno al siguiente, como en la ficha en papel.
+    y = this._drawHumosFilaEquipo(doc, y, 'BOMBA (MARCA / MODELO)', d.bombaMarcaModelo, d.bombaSerie);
+    y = this._drawHumosFilaEquipo(doc, y, 'CALIBRADOR (MARCA / MODELO)', d.calibradorMarcaModelo, d.calibradorSerie);
+    y = this._drawHumosFilasMuestreo(doc, y, d);
+    y = this._drawHumosFilasCassettes(doc, y, d);
+    y = this._drawFlujoCalibracion(doc, y, d);
+    y = this._drawTareasHumosMetalicos(doc, y, d.tareas);
+    y = this._drawGasesBloqueEpp(doc, y, d.proteccionRespiratoria);
+    y = this._drawHumosBloqueCareta(doc, y, d);
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas se anclan al fondo, a 12px del pie.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - HUMOS_FIRMAS_PIE_GAP;
+      const firmasY = Math.max(y, firmasBottom - HUMOS_FIRMAS_H);
+      this._drawFirmasHumosMetalicos(doc, firmasY, d, firmasBottom);
+      this._drawPiePagina2(doc, d);
+    }
+  }
+
+  /**
+   * Fila de equipo en horizontal: etiqueta, marca y modelo en celdas separadas
+   * (como el "/" de la ficha en papel) y N° DE SERIE a la derecha.
+   */
+  private _drawHumosFilaEquipo(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    label: string,
+    marcaModelo: string,
+    serie: string,
+  ): number {
+    const h = HUMOS_ROW_H;
+    const x0 = PAGE.margin;
+    const serieW = USABLE_W * 0.3;
+    const equipoW = USABLE_W - serieW;
+    const labelW = 128;
+    // "SKC / 5020" se reparte en dos celdas: marca a la izquierda y modelo a la
+    // derecha. Si el equipo no trae modelo, la marca ocupa las dos celdas.
+    const corte = marcaModelo.indexOf('/');
+    const marca = corte >= 0 ? marcaModelo.slice(0, corte).trim() : marcaModelo.trim();
+    const modelo = corte >= 0 ? marcaModelo.slice(corte + 1).trim() : '';
+    const valorW = (equipoW - labelW) / 2;
+
+    doc.fillColor(COLORS.headerBg).rect(x0, y, labelW, h).fill();
+    doc.strokeColor(COLORS.border).rect(x0, y, labelW, h).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    const labelH = doc.heightOfString(label, { width: labelW - 6 });
+    doc.text(label, x0 + 3, y + Math.max(1, (h - labelH) / 2), {
+      width: labelW - 6,
+      height: h - 2,
+      align: 'center',
+      ellipsis: true,
+    });
+
+    const celdas = modelo ? [marca, modelo] : [marca || '—', ''];
+    celdas.forEach((valor, i) => {
+      const cx = x0 + labelW + i * valorW;
+      doc.strokeColor(COLORS.border).rect(cx, y, valorW, h).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+      doc.text(valor, cx + 3, y + (h - 8) / 2, {
+        width: valorW - 6,
+        align: 'center',
+        lineBreak: false,
+        ellipsis: true,
+      });
+    });
+
+    this._drawCeldaHorizontalFrio(doc, x0 + equipoW, y, serieW, h, 'N° DE SERIE', serie || '—', 62, 'center');
+    return y + h;
+  }
+
+  /**
+   * Filas horizontales del muestreo tal cual el formato en papel: agente y
+   * material de aporte, flujo y metal base, tiempo de exposición y tarea.
+   */
+  private _drawHumosFilasMuestreo(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: HumosMetalicosFichaPdfData,
+  ): number {
+    const x0 = PAGE.margin;
+    const leftW = USABLE_W * 0.52;
+    const rightW = USABLE_W - leftW;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, leftW, HUMOS_ROW_H, 'AGENTE EVALUADO', d.agenteEvaluado, 108, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + leftW, y, rightW, HUMOS_ROW_H, 'MATERIAL DE APORTE', d.materialAporte, 104, 'center');
+    y += HUMOS_ROW_H;
+
+    this._drawCeldaHorizontalFrio(doc, x0, y, leftW, HUMOS_ROW_H, 'FLUJO DE EVALUACIÓN', d.flujoEvaluacion, 108, 'center');
+    this._drawCeldaHorizontalFrio(doc, x0 + leftW, y, rightW, HUMOS_ROW_H, 'METAL BASE', d.metalBase, 104, 'center');
+    y += HUMOS_ROW_H;
+
+    // La tarea es texto largo: la fila es más alta y el valor se ajusta al alto
+    // de la celda en vez de recortarse.
+    this._drawCeldaHorizontalFrio(doc, x0, y, leftW, HUMOS_ROW_ALTA_H, 'TIEMPO DE EXPOSICIÓN / DÍA', d.tiempoExposicion, 108, 'center', true);
+    this._drawCeldaHorizontalFrio(doc, x0 + leftW, y, rightW, HUMOS_ROW_ALTA_H, 'TAREA', d.tareaMonitoreo, 44, 'center', true);
+    y += HUMOS_ROW_ALTA_H;
+
+    // El tipo de soldadura no aparece en el formato en papel, pero sí se
+    // registra en campo: solo se dibuja cuando la ficha lo trae.
+    const tipoSoldadura = d.tipoSoldadura?.trim();
+    if (tipoSoldadura && tipoSoldadura !== '—') {
+      this._drawCeldaHorizontalFrio(doc, x0, y, USABLE_W, HUMOS_ROW_H, 'TIPO DE SOLDADURA', tipoSoldadura, 108, 'center');
+      y += HUMOS_ROW_H;
+    }
+
+    return y;
+  }
+
+  /** CÓDIGO DE CASSETTE / HORA DE INICIO / HORA DE FINALIZACIÓN, una fila por cassette. */
+  private _drawHumosFilasCassettes(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: HumosMetalicosFichaPdfData,
+  ): number {
+    const cassettes = d.cassettes?.length
+      ? d.cassettes
+      : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
+    const x0 = PAGE.margin;
+    const codigoW = USABLE_W * 0.4;
+    const inicioW = USABLE_W * 0.28;
+    const finW = USABLE_W - codigoW - inicioW;
+
+    cassettes.forEach((cassette) => {
+      this._drawCeldaHorizontalFrio(doc, x0, y, codigoW, HUMOS_ROW_H, 'CÓDIGO DE CASSETTE', cassette.codigo || '—', 92, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + codigoW, y, inicioW, HUMOS_ROW_H, 'HORA DE INICIO', cassette.horaInicio || '—', 68, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + codigoW + inicioW, y, finW, HUMOS_ROW_H, 'HORA DE FINALIZACIÓN', cassette.horaFin || '—', 96, 'center');
+      y += HUMOS_ROW_H;
+    });
+
+    return y;
+  }
+
+  /**
+   * Último bloque de la ficha: CARETA PARA SOLDAR (con su SI / NO y marca) a la
+   * izquierda y, en la misma retícula del bloque de protección respiratoria,
+   * FUENTE DE EXPOSICIÓN y MEDIDAS DE CONTROL / OBSERVACIONES.
+   */
+  private _drawHumosBloqueCareta(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    d: HumosMetalicosFichaPdfData,
+  ): number {
+    const headerH = 20;
+    const siNoH = HUMOS_ROW_H + 2;
+    const marcaH = HUMOS_ROW_ALTA_H;
+    const bodyH = siNoH + marcaH;
+    const caretaW = USABLE_W * EPP_RESPIRADOR_FRAC;
+    const fuenteW = USABLE_W * EPP_FILTRO_FRAC;
+    const medidasW = USABLE_W - caretaW - fuenteW;
+    const x0 = PAGE.margin;
+    const xf = x0 + caretaW;
+    const xm = xf + fuenteW;
+
+    this._drawGasesEppTitulo(doc, x0, y, caretaW, headerH, 'CUENTA CON CARETA PARA SOLDAR');
+    this._drawGasesEppTitulo(doc, xf, y, fuenteW, headerH, 'FUENTE DE EXPOSICIÓN');
+    this._drawGasesEppTitulo(doc, xm, y, medidasW, headerH, 'MEDIDAS DE CONTROL / OBSERVACIONES');
+
+    const p = d.proteccionRespiratoria;
+    const yBody = y + headerH;
+    this._drawGasesSiNo(doc, x0, yBody, caretaW, siNoH, Boolean(p.cuentaCaretaSoldar));
+    const careta = p.caretaMarcaModeloSerie?.trim();
+    this._drawCeldaHorizontalFrio(
+      doc,
+      x0,
+      yBody + siNoH,
+      caretaW,
+      marcaH,
+      'MARCA/MODELO / N° SERIE',
+      careta && careta !== '—' ? careta : '—',
+      92,
+      'center',
+      true,
+    );
+
+    // FUENTE y MEDIDAS son texto libre: ocupan de una sola celda todo el alto.
+    ([
+      [xf, fuenteW, d.fuenteExposicion],
+      [xm, medidasW, d.medidasControl],
+    ] as Array<[number, number, string]>).forEach(([x, w, valor]) => {
+      doc.strokeColor(COLORS.border).rect(x, yBody, w, bodyH).stroke();
+      doc.fillColor(COLORS.text).font('Helvetica').fontSize(7);
+      doc.text(valor || '—', x + 4, yBody + 4, {
+        width: w - 8,
+        height: bodyH - 6,
+        ellipsis: true,
+      });
+    });
+
+    return yBody + bodyH;
   }
 
   private _renderCuerpoCompletoPagina1(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
@@ -2952,18 +3207,13 @@ export class CadenasCustodiaPdfService {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - HUMOS METÁLICOS");
     y += 4;
-    y = this._drawProteccionRespiratoriaHumos(doc, y, d.proteccionRespiratoria);
-    y += 6;
-    y = this._drawRow2(
-      doc,
-      y,
-      'FUENTE DE EXPOSICIÓN',
-      d.fuenteExposicion,
-      'MEDIDAS DE CONTROL / OBSERVACIONES',
-      d.medidasControl,
-      36,
-    );
-    y = this._drawFirmasHumosMetalicos(doc, y, d, PAGE2_CONTENT_BOTTOM);
+    // Las firmas quedan ancladas al fondo, a 12px del pie de página; el análisis
+    // gráfico y la evidencia visual ocupan el espacio que queda por encima.
+    const firmasBottom = PAGE2_CONTENT_BOTTOM - HUMOS_FIRMAS_PIE_GAP;
+    const firmasY = firmasBottom - HUMOS_FIRMAS_H;
+    y = this._drawGraficaCsv(doc, y, d.graficaCsvUrl, firmasY);
+    this._drawEvidenciaVisual(doc, y, d.fotos, firmasY);
+    this._drawFirmasHumosMetalicos(doc, firmasY, d, firmasBottom);
     this._drawPiePagina2(doc, d);
   }
 
@@ -4973,8 +5223,8 @@ export class CadenasCustodiaPdfService {
    */
   private _drawGasesBloqueEpp(doc: PDFKit.PDFDocument, y: number, p: ProteccionRespiratoriaPdf): number {
     const headerH = 20;
-    const respiradorW = USABLE_W * 0.38;
-    const filtroW = USABLE_W * 0.3;
+    const respiradorW = USABLE_W * EPP_RESPIRADOR_FRAC;
+    const filtroW = USABLE_W * EPP_FILTRO_FRAC;
     const mascarillaW = USABLE_W - respiradorW - filtroW;
     const x0 = PAGE.margin;
     const xf = x0 + respiradorW;
@@ -5250,7 +5500,7 @@ export class CadenasCustodiaPdfService {
     return y + totalH;
   }
 
-  private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: AgentesQuimicosFichaPdfData): number {
+  private _drawFlujoCalibracion(doc: PDFKit.PDFDocument, y: number, d: FlujosCalibracionPdfData): number {
     // Igual que la ficha en papel: en PRE y POST los factores van apilados en
     // vertical a la izquierda y el promedio del trío ocupa, en horizontal, la
     // mitad derecha del bloque. La tercera columna es solo el promedio final.
@@ -5471,129 +5721,18 @@ export class CadenasCustodiaPdfService {
     return y;
   }
 
-  private _drawMuestreoHumosMetalicos(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    d: HumosMetalicosFichaPdfData,
-  ): number {
-    const headers = [
-      'AGENTE EVALUADO',
-      'MATERIAL DE APORTE',
-      'TIPO DE SOLDADURA',
-      'FLUJO DE EVALUACIÓN',
-      'METAL BASE',
-      'TIEMPO EXP./DÍA',
-      'TAREA',
-      'CÓDIGO CASSETTE',
-      'H. INICIO',
-      'H. FIN',
-    ];
-    const cassettes =
-      d.cassettes?.length
-        ? d.cassettes
-        : [{ codigo: d.codigoCassette ?? '—', horaInicio: d.horaInicio ?? '—', horaFin: d.horaFin ?? '—' }];
-    const colW = USABLE_W / headers.length;
-    const headerH = 24;
-    const rowH = 22;
-    const totalH = headerH + rowH * cassettes.length;
-
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
-    let x = PAGE.margin;
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(4.5);
-    headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
-      doc.text(h, x + 1, y + 4, { width: colW - 2, align: 'center' });
-      x += colW;
-    });
-    y += headerH;
-
-    cassettes.forEach((cassette, rowIdx) => {
-      const vals =
-        rowIdx === 0
-          ? [
-              d.agenteEvaluado,
-              d.materialAporte,
-              d.tipoSoldadura,
-              d.flujoEvaluacion,
-              d.metalBase,
-              d.tiempoExposicion,
-              d.tareaMonitoreo,
-              cassette.codigo || '—',
-              cassette.horaInicio || '—',
-              cassette.horaFin || '—',
-            ]
-          : ['', '', '', '', '', '', '', cassette.codigo || '—', cassette.horaInicio || '—', cassette.horaFin || '—'];
-
-      x = PAGE.margin;
-      doc.font('Helvetica').fontSize(5.5);
-      if (rowIdx > 0) {
-        doc.moveTo(PAGE.margin, y).lineTo(PAGE.margin + USABLE_W, y).stroke(COLORS.border);
-      }
-      vals.forEach((v, i) => {
-        if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
-        doc.text(v || '—', x + 1, y + 6, { width: colW - 2, align: 'center', lineBreak: false });
-        x += colW;
-      });
-      y += rowH;
-    });
-    return y;
-  }
-
-  private _drawFlujoCalibracionHumos(doc: PDFKit.PDFDocument, y: number, d: HumosMetalicosFichaPdfData): number {
-    const cols = [
-      { title: 'TASA DE FLUJO DE PRE-CALIBRACIÓN (L/min)', data: d.flujoPre, labels: ['F1', 'F2', 'F3'] },
-      {
-        title: 'TASA DE FLUJO DE POST-CALIBRACIÓN (L/min)',
-        data: d.flujoPost,
-        labels: ['F4', 'F5', 'F6'],
-      },
-      { title: 'TASA DE FLUJO PROMEDIO (L/min)', data: null as FlujoCalibracionPdf | null, promedio: d.flujoPromedio },
-    ];
-    const colW = USABLE_W / 3;
-    const blockH = 62;
-    const titleH = 16;
-
-    cols.forEach((col, i) => {
-      const x = PAGE.margin + i * colW;
-      doc.rect(x, y, colW, blockH).stroke(COLORS.border);
-      doc.fillColor(COLORS.headerBg).rect(x, y, colW, titleH).fill();
-      doc.strokeColor(COLORS.border).rect(x, y, colW, blockH).stroke();
-      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
-      doc.text(col.title, x + 3, y + 3, { width: colW - 6, align: 'center' });
-
-      if (col.data && col.labels) {
-        const rows: [string, string][] = [
-          [col.labels[0], col.data.f1],
-          [col.labels[1], col.data.f2],
-          [col.labels[2], col.data.f3],
-          ['Promedio', col.data.promedio],
-        ];
-        let ry = y + titleH + 2;
-        doc.font('Helvetica').fontSize(6.5);
-        for (const [label, val] of rows) {
-          doc.font('Helvetica-Bold').fontSize(6);
-          doc.text(label, x + 4, ry, { width: 36 });
-          doc.font('Helvetica').fontSize(6.5);
-          doc.text(val || '—', x + 40, ry, { width: colW - 44 });
-          ry += 10;
-        }
-      } else {
-        doc.font('Helvetica-Bold').fontSize(14);
-        doc.text(col.promedio ?? '—', x + 4, y + titleH + 16, { width: colW - 8, align: 'center' });
-      }
-    });
-    return y + blockH;
-  }
-
+  /**
+   * Tabla de tareas del puesto monitoreado: cuatro filas fijas, igual que el
+   * formato en papel (N° / HORA / DESCRIPCIÓN / ZONA - UBICACIÓN).
+   */
   private _drawTareasHumosMetalicos(
     doc: PDFKit.PDFDocument,
     y: number,
     tareas: TareaHumosMetalicosPdf[],
   ): number {
-    const headers = ['N°', 'HORA', 'TAREA DEL PUESTO MONITOREADO', 'ZONA / UBICACIÓN'];
-    const widths = [22, 64, USABLE_W - 22 - 64 - 100, 100];
-    const headerH = 22;
+    const headers = ['N°', 'HORA', 'DESCRIPCIÓN DE TAREAS DEL PUESTO MONITOREADO', 'ZONA / UBICACIÓN'];
+    const widths = [22, 76, USABLE_W - 22 - 76 - 118, 118];
+    const headerH = 20;
     const filas = 4;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
@@ -5602,7 +5741,11 @@ export class CadenasCustodiaPdfService {
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5.5);
     headers.forEach((h, i) => {
       if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH).stroke(COLORS.border);
-      doc.text(h, x + 2, y + 4, { width: widths[i] - 4, align: 'center' });
+      const tituloH = doc.heightOfString(h, { width: widths[i] - 4 });
+      doc.text(h, x + 2, y + Math.max(1, (headerH - tituloH) / 2), {
+        width: widths[i] - 4,
+        align: 'center',
+      });
       x += widths[i];
     });
     y += headerH;
@@ -5614,7 +5757,6 @@ export class CadenasCustodiaPdfService {
     );
 
     for (const row of rows) {
-      if (y + TAREA_ROW_H > PAGE1_CONTENT_BOTTOM) break;
       const cells = [
         String(row.numero),
         row.hora || '',
@@ -5626,42 +5768,25 @@ export class CadenasCustodiaPdfService {
       doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
       cells.forEach((c, i) => {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + TAREA_ROW_H).stroke(COLORS.border);
-        doc.text(c, x + 2, y + 4, {
-          width: widths[i] - 4,
-          align: i === 0 ? 'center' : 'left',
+        const cellW = widths[i] - 4;
+        // La hora es un rango largo ("07:00 - 13:00"): se reduce el cuerpo lo
+        // necesario para que entre en una sola línea dentro de la celda.
+        let size = 6.5;
+        if (i === 1) {
+          while (size > 4.5 && doc.fontSize(size).widthOfString(c) > cellW) size -= 0.25;
+        }
+        doc.fontSize(size);
+        const textY = y + (TAREA_ROW_H - doc.currentLineHeight()) / 2;
+        doc.text(c, x + 2, textY, {
+          width: cellW,
+          align: i === 0 || i === 1 ? 'center' : 'left',
           lineBreak: false,
+          ellipsis: true,
         });
+        doc.fontSize(6.5);
         x += widths[i];
       });
       y += TAREA_ROW_H;
-    }
-    return y;
-  }
-
-  private _drawProteccionRespiratoriaHumos(
-    doc: PDFKit.PDFDocument,
-    y: number,
-    p: ProteccionRespiratoriaPdf,
-  ): number {
-    y = this._drawProteccionRespiratoria(doc, y, p);
-    const checkSiNo = (si: boolean) => (si ? '[X] SI        [ ] NO' : '[ ] SI        [X] NO');
-    y = this._drawRow1(
-      doc,
-      y,
-      'CUENTA CON CARETA PARA SOLDAR',
-      checkSiNo(Boolean(p.cuentaCaretaSoldar)),
-      22,
-      24,
-    );
-    if (p.cuentaCaretaSoldar && p.caretaMarcaModeloSerie && p.caretaMarcaModeloSerie.trim().length > 0) {
-      y = this._drawRow1(
-        doc,
-        y,
-        'MARCA/MODELO / N° SERIE (CARETA)',
-        p.caretaMarcaModeloSerie,
-        22,
-        24,
-      );
     }
     return y;
   }
@@ -5672,7 +5797,7 @@ export class CadenasCustodiaPdfService {
     d: HumosMetalicosFichaPdfData,
     maxBottom: number,
   ): number {
-    return this._drawFirmasTres(doc, y, d as unknown as AgentesQuimicosFichaPdfData, maxBottom);
+    return this._drawFirmasTres(doc, y, d, maxBottom);
   }
 
   /** Dibuja el bloque "Descripción del equipo de protección" del catálogo EPP dinámico. */
@@ -5821,7 +5946,7 @@ export class CadenasCustodiaPdfService {
   private _drawFirmasTres(
     doc: PDFKit.PDFDocument,
     y: number,
-    d: AgentesQuimicosFichaPdfData,
+    d: FirmasTresPdfData,
     maxBottom: number,
   ): number {
     y += 8;
