@@ -94,8 +94,10 @@ export interface FichaParaCompletitud {
   datosAgente: Record<string, unknown> | null;
 }
 
-/** Marcadores que los formularios escriben en celdas vacías: no son un valor. */
-const PLACEHOLDERS_VACIO = new Set(['—', '-', '--', 'N/A', 'NA', 'n/a', 's/d']);
+/** Marcadores que los formularios escriben en celdas vacías: no son un valor.
+ *  Ojo: solo el em-dash `—` es marcador del sistema; el guion normal `-` que el
+ *  agente teclea se acepta como respuesta válida (equivale a "no aplica"). */
+const PLACEHOLDERS_VACIO = new Set(['—', 'N/A', 'NA', 'n/a', 's/d']);
 
 /** Normaliza a texto legible; los valores no primitivos no cuentan como campo
  *  completo (el resumen solo muestra datos que el agente escribió). */

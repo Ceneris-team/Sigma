@@ -7863,32 +7863,31 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina1(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
-    y = this._drawBanner2(
-      doc,
-      y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3ClipFd(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2ClipFd(
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS", 16, d.codigoEvaluacion);
+    y += 10;
+    y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
+    y += 12;
+    y = this._drawRow2StackedRight(
       doc,
       y,
       'PUESTO DE TRABAJO',
       d.puestoTrabajo ?? '—',
-      'REGISTRO / D.N.I.',
-      d.dni ?? '—',
+      'APELLIDOS Y NOMBRES DEL COLABORADOR',
+      d.nombreColaborador ?? '—',
+      'HORARIO DE TRABAJO',
+      d.horarioTrabajo,
     );
-    y = this._drawRow1ClipFd(doc, y, 'APELLIDOS Y NOMBRES DEL COLABORADOR', d.nombreColaborador ?? '—', 26);
-    y = this._drawRow2ClipFd(
+    y = this._drawRow2StackedRight(
       doc,
       y,
       'ÁREA A LA QUE PERTENECE',
       d.area ?? '—',
       'ZONA DONDE LABORA',
       d.zonaLabora ?? '—',
+      'REGISTRO / D.N.I.',
+      d.dni ?? '—',
     );
-    y = this._drawRow1ClipFd(doc, y, 'HORARIO DE TRABAJO', d.horarioTrabajo, 22);
+    y += 18;
     y = this._drawTituloSeccion(doc, y, 'IDENTIFICACIÓN DE FACTOR DE RIESGO DISERGONÓMICO');
     this._drawTablaFactoresDisergonomicos(doc, y, d.factores, FD_PAGE_BOTTOM);
     this._drawPaginaNumero(doc, 1, 3);
@@ -7951,40 +7950,49 @@ export class CadenasCustodiaPdfService {
     filas: FilaFactorDisergonomicoPdf[],
     maxBottom: number,
   ): number {
-    const markW = 22;
+    const markW = 34;
     const factorW = 92;
     const consW = USABLE_W - factorW - markW;
-    const headerH = 14;
-    const pad = 3;
-    const markSize = 7;
+    const headerH = 24;
+    const pad = 6;
+    const markSize = 12;
     const bodyRows = Math.max(filas.length, 1);
     const rowH = Math.max(
-      10,
-      Math.min(12, Math.floor((maxBottom - y - headerH) / bodyRows)),
+      14,
+      Math.min(28, Math.floor((maxBottom - y - headerH) / bodyRows)),
     );
     const tableH = headerH + rowH * bodyRows;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
-    doc.text('FACTOR', PAGE.margin + pad, y + 3, { width: factorW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('CONSIDERACIÓN', PAGE.margin + factorW + pad, y + 3, {
+    doc.save();
+    doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
+    doc
+      .moveTo(PAGE.margin + factorW, y)
+      .lineTo(PAGE.margin + factorW, y + tableH)
+      .stroke(COLORS.border);
+    doc
+      .moveTo(PAGE.margin + factorW + consW, y)
+      .lineTo(PAGE.margin + factorW + consW, y + tableH)
+      .stroke(COLORS.border);
+    doc
+      .moveTo(PAGE.margin, y + headerH)
+      .lineTo(PAGE.margin + USABLE_W, y + headerH)
+      .stroke(COLORS.border);
+    doc.restore();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(7);
+    doc.text('FACTOR', PAGE.margin + pad, y + (headerH - 7) / 2, { width: factorW - pad * 2, align: 'center', lineBreak: false });
+    doc.text('CONSIDERACIÓN', PAGE.margin + factorW + pad, y + (headerH - 7) / 2, {
       width: consW - pad * 2,
       align: 'center',
       lineBreak: false,
     });
-    doc.text('SÍ / NO', PAGE.margin + factorW + consW + pad, y + 3, {
+    doc.text('SÍ / NO', PAGE.margin + factorW + consW + pad, y + (headerH - 7) / 2, {
       width: markW - pad * 2,
       align: 'center',
       lineBreak: false,
     });
 
     const bodyY = y + headerH;
-    doc.moveTo(PAGE.margin + factorW, bodyY).lineTo(PAGE.margin + factorW, bodyY + rowH * bodyRows).stroke(COLORS.border);
-    doc
-      .moveTo(PAGE.margin + factorW + consW, bodyY)
-      .lineTo(PAGE.margin + factorW + consW, bodyY + rowH * bodyRows)
-      .stroke(COLORS.border);
 
     const groups: Array<{ startIdx: number; span: number; factor: string }> = [];
     for (let i = 0; i < filas.length; i++) {
@@ -8001,10 +8009,14 @@ export class CadenasCustodiaPdfService {
       doc.rect(PAGE.margin, cellY, factorW, spanH).stroke(COLORS.border);
       doc.save();
       doc.rect(PAGE.margin + 1, cellY + 1, factorW - 2, spanH - 2).clip();
-      doc.font('Helvetica-Bold').fontSize(5);
-      doc.text(g.factor, PAGE.margin + pad, cellY + 3, {
+      doc.font('Helvetica-Bold').fontSize(7);
+      const factorTextH = doc.heightOfString(g.factor, {
         width: factorW - pad * 2,
-        height: spanH - 5,
+        align: 'center',
+      });
+      const factorTextY = cellY + Math.max(2, (spanH - factorTextH) / 2);
+      doc.text(g.factor, PAGE.margin + pad, factorTextY, {
+        width: factorW - pad * 2,
         align: 'center',
         lineBreak: true,
       });
@@ -8022,10 +8034,11 @@ export class CadenasCustodiaPdfService {
 
       doc.save();
       doc.rect(PAGE.margin + factorW + pad, rowY + 1, consW - pad * 2, rowH - 2).clip();
-      doc.font('Helvetica').fontSize(4.5);
-      doc.text(row.texto, PAGE.margin + factorW + pad, rowY + 2, {
+      doc.font('Helvetica').fontSize(6);
+      const consTextH = doc.heightOfString(row.texto, { width: consW - pad * 2 });
+      const consTextY = rowY + Math.max(1.5, (rowH - consTextH) / 2);
+      doc.text(row.texto, PAGE.margin + factorW + pad, consTextY, {
         width: consW - pad * 2,
-        height: rowH - 3,
         lineBreak: true,
       });
       doc.restore();
@@ -8040,23 +8053,34 @@ export class CadenasCustodiaPdfService {
 
   private _renderDisergonomicosPagina2(doc: PDFKit.PDFDocument, d: DisergonomicosFichaPdfData) {
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
-    y += 4;
-    y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS", 16, d.codigoEvaluacion);
+    y += 12;
     y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
-    y += 4;
+    y += 12;
     const areaH = 48;
-    doc.rect(PAGE.margin, y, USABLE_W, areaH).stroke(COLORS.border);
-    this._labelValueClip(
-      doc,
-      PAGE.margin,
-      y,
-      USABLE_W,
+    const areaLabelH = 14;
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, areaLabelH).fill();
+    doc.save();
+    doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, areaH).stroke();
+    doc.moveTo(PAGE.margin, y + areaLabelH).lineTo(PAGE.margin + USABLE_W, y + areaLabelH).stroke(COLORS.border);
+    doc.restore();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text(
       'DESCRIPCIÓN DEL ÁREA DE TRABAJO / OBSERVACIONES / INCIDENCIAS / CONTROLES',
-      d.descripcionAreaTrabajo || '—',
-      areaH,
+      PAGE.margin + 3,
+      y + 3,
+      { width: USABLE_W - 6, height: areaLabelH - 4, align: 'center', lineBreak: false, ellipsis: true },
     );
-    y += areaH + 4;
+    doc.font('Helvetica').fontSize(7);
+    const areaValue = d.descripcionAreaTrabajo || '—';
+    const areaValueH = areaH - areaLabelH - 2;
+    doc.text(
+      areaValue,
+      PAGE.margin + 4,
+      y + areaLabelH + 2,
+      { width: USABLE_W - 8, height: areaValueH, align: 'left' },
+    );
+    y += areaH + 12;
     y = this._drawTituloSeccion(doc, y, '1. POSTURAS FORZADAS');
     this._drawTablaPosturasForzadas(doc, y, d.posturasForzadas, FD_PAGE_BOTTOM);
     this._drawPaginaNumero(doc, 2, 3);
@@ -8164,15 +8188,14 @@ export class CadenasCustodiaPdfService {
     const contentMax = firmasY - 6;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS");
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - FACTORES DISERGONÓMICOS", 16, d.codigoEvaluacion);
     y += 4;
     y = this._drawTituloSeccion(doc, y, '2. TAREAS REPETITIVAS');
     y = this._drawTablaTareasRepetitivasFd(doc, y, d.tareasRepetitivas);
-    y += 3;
+    y += 12;
     y = this._drawTituloSeccion(doc, y, '3. MANIPULACIÓN MANUAL DE CARGA');
     y = this._drawManipulacionCargaFd(doc, y, d.manipulacionCarga, contentMax - y - 90);
-    y += 3;
-    y = this._drawTituloSeccion(doc, y, 'MOBILIARIO / HERRAMIENTAS');
+    y += 12;
     this._drawTablaMobiliarioFd(doc, y, d.mobiliarioHerramientas, Math.min(contentMax - y, 78));
     this._drawFirmasDisergonomicosFixed(doc, firmasY, d);
     this._drawPiePagina2(doc, d);
@@ -8239,6 +8262,10 @@ export class CadenasCustodiaPdfService {
       let cy = y;
       doc.fillColor(COLORS.headerBg).rect(startX, cy, halfW, headerH).fill();
       doc.strokeColor(COLORS.border).rect(startX, cy, halfW, headerH).stroke();
+      doc
+        .moveTo(startX + colPostura, cy)
+        .lineTo(startX + colPostura, cy + headerH)
+        .stroke(COLORS.border);
       doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
       doc.text('POSTURA', startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
       doc.text('CANTIDAD REPETICIÓN (1min)', startX + colPostura + 2, cy + 4, {
@@ -8247,20 +8274,32 @@ export class CadenasCustodiaPdfService {
         lineBreak: false,
       });
       cy += headerH;
+      const labelW = colRep * 0.6;
+      const valX = startX + colPostura + labelW;
+      const valW = colRep - labelW;
       for (const g of groups) {
         const block = (data[g.dataKey] ?? {}) as Record<string, string>;
         const gH = rowH * g.filas.length;
         doc.rect(startX, cy, halfW, gH).stroke(COLORS.border);
         doc.font('Helvetica-Bold').fontSize(5);
-        doc.text(g.titulo, startX + 2, cy + 4, { width: colPostura - 4, align: 'center', lineBreak: false });
+        const tituloTextH = doc.heightOfString(g.titulo, { width: colPostura - 4, align: 'center' });
+        doc.text(g.titulo, startX + 2, cy + Math.max(2, (gH - tituloTextH) / 2), {
+          width: colPostura - 4,
+          align: 'center',
+        });
         doc.moveTo(startX + colPostura, cy).lineTo(startX + colPostura, cy + gH).stroke(COLORS.border);
+        doc.moveTo(valX, cy).lineTo(valX, cy + gH).stroke(COLORS.border);
         let ry = cy;
         doc.font('Helvetica').fontSize(5);
         for (const f of g.filas) {
-          doc.text(f.label, startX + colPostura + 2, ry + 3, { width: colRep * 0.55 - 4, lineBreak: false });
+          doc.text(f.label, startX + colPostura + 2, ry + 3, {
+            width: labelW - 4,
+            align: 'center',
+            lineBreak: false,
+          });
           const val = String(block[f.key] ?? '').trim() || '—';
-          doc.text(val, startX + colPostura + colRep * 0.55, ry + 3, {
-            width: colRep * 0.4,
+          doc.text(val, valX + 2, ry + 3, {
+            width: valW - 4,
             align: 'center',
             lineBreak: false,
           });
@@ -8283,16 +8322,16 @@ export class CadenasCustodiaPdfService {
     data: Record<string, string>,
     maxHeight = 140,
   ): number {
-    const leftLabels: Array<{ key: string; label: string }> = [
+    const leftLabels: Array<{ key: string; label: string; prefix?: string }> = [
       { key: 'pesoCarga', label: 'Peso de carga' },
       { key: 'fuerzaInicial', label: 'Fuerza inicial (empuje, arrastre)' },
       { key: 'fuerzaSostenida', label: 'Fuerza sostenida (empuje, arrastre)' },
       { key: 'distanciaRecorrido', label: 'Distancia de recorrido' },
-      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal  Hi:' },
-      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical  Vi:' },
-      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal  Hf:' },
-      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical  Vf:' },
-      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical |Vi-Vf|:' },
+      { key: 'distanciaInicialHorizontalHi', label: 'Distancia inicial horizontal', prefix: 'Hi:' },
+      { key: 'distanciaInicialVerticalVi', label: 'Distancia inicial vertical', prefix: 'Vi:' },
+      { key: 'distanciaFinalHorizontalHf', label: 'Distancia final horizontal', prefix: 'Hf:' },
+      { key: 'distanciaFinalVerticalVf', label: 'Distancia final vertical', prefix: 'Vf:' },
+      { key: 'desplazamientoVertical', label: 'Desplazamiento vertical', prefix: '|Vi-Vf|:' },
       { key: 'tipoAgarre', label: 'Tipo de agarre (bueno, regular, malo)' },
     ];
     const rightDataLabels: Array<{ key: string; label: string }> = [
@@ -8304,55 +8343,105 @@ export class CadenasCustodiaPdfService {
 
     const colW = USABLE_W / 2;
     const nLeft = leftLabels.length;
-    const rowH = Math.max(11, Math.min(13, Math.floor(maxHeight / nLeft)));
-    const totalH = rowH * nLeft;
+    const headerH = 16;
+    const rowH = Math.max(16, Math.min(22, Math.floor((maxHeight - headerH) / nLeft)));
+    const totalH = headerH + rowH * nLeft;
+
+    const leftLabelW = colW * 0.6;
+    const leftValX = PAGE.margin + leftLabelW;
+    const rightLabelW = colW * 0.6;
+    const rx = PAGE.margin + colW;
+    const rightValX = rx + rightLabelW;
+
+    // ── Header row background (paint before strokes so lines stay visible) ──
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
 
     // Outer border
     doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
-    // Vertical divider
+    // Vertical divider between columns
     doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+    // Header horizontal separator and inner header verticals
+    doc.moveTo(PAGE.margin, y + headerH).lineTo(PAGE.margin + USABLE_W, y + headerH).stroke(COLORS.border);
+    doc.moveTo(leftValX, y).lineTo(leftValX, y + headerH).stroke(COLORS.border);
+    doc.moveTo(rightValX, y).lineTo(rightValX, y + headerH).stroke(COLORS.border);
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    const drawHeaderCell = (label: string, cx: number, cw: number) => {
+      const th = doc.heightOfString(label, { width: cw - 4, align: 'center' });
+      doc.text(label, cx + 2, y + Math.max(2, (headerH - th) / 2), {
+        width: cw - 4,
+        align: 'center',
+      });
+    };
+    drawHeaderCell('CARACTERÍSTICAS', PAGE.margin, leftLabelW);
+    drawHeaderCell('OBSERVACIONES', leftValX, colW - leftLabelW);
+    drawHeaderCell('CARACTERÍSTICAS', rx, rightLabelW);
+    drawHeaderCell('OBSERVACIONES', rightValX, colW - rightLabelW);
 
     // ── Left column ──
-    doc.font('Helvetica').fontSize(4.5);
-    let cy = y;
+    doc.font('Helvetica').fontSize(6);
+    let cy = y + headerH;
+    const leftBodyStart = cy;
     for (const item of leftLabels) {
-      doc.moveTo(PAGE.margin, cy).lineTo(PAGE.margin + colW, cy).stroke(COLORS.border);
-      doc.fillColor(COLORS.text).text(item.label, PAGE.margin + 2, cy + 2, {
-        width: colW * 0.54 - 4,
-        height: rowH - 3,
-        ellipsis: true,
-        lineBreak: false,
+      if (cy > leftBodyStart) doc.moveTo(PAGE.margin, cy).lineTo(PAGE.margin + colW, cy).stroke(COLORS.border);
+      const labelTh = doc.heightOfString(item.label, { width: leftLabelW - 4, align: 'center' });
+      doc.fillColor(COLORS.text).text(item.label, PAGE.margin + 2, cy + Math.max(1.5, (rowH - labelTh) / 2), {
+        width: leftLabelW - 4,
+        align: 'center',
       });
-      doc.text(String(data[item.key] ?? '').trim() || '—', PAGE.margin + colW * 0.54 + 2, cy + 2, {
-        width: colW * 0.44 - 4,
-        height: rowH - 3,
-        ellipsis: true,
-        lineBreak: false,
-      });
+      const rawVal = String(data[item.key] ?? '').trim();
+      const cellW = colW - leftLabelW;
+      if (item.prefix) {
+        const prefixTh = doc.heightOfString(item.prefix, { width: cellW - 8, align: 'left' });
+        doc.text(item.prefix, leftValX + 4, cy + Math.max(1.5, (rowH - prefixTh) / 2), {
+          width: cellW - 8,
+          align: 'left',
+          lineBreak: false,
+        });
+        if (rawVal) {
+          const valTh = doc.heightOfString(rawVal, { width: cellW - 4, align: 'center' });
+          doc.text(rawVal, leftValX + 2, cy + Math.max(1.5, (rowH - valTh) / 2), {
+            width: cellW - 4,
+            align: 'center',
+            lineBreak: false,
+          });
+        }
+      } else {
+        const shown = rawVal || '—';
+        const valTh = doc.heightOfString(shown, { width: cellW - 4, align: 'center' });
+        doc.text(shown, leftValX + 2, cy + Math.max(1.5, (rowH - valTh) / 2), {
+          width: cellW - 4,
+          align: 'center',
+        });
+      }
       cy += rowH;
     }
+    // Left inner vertical between label and value
+    doc.moveTo(leftValX, leftBodyStart).lineTo(leftValX, y + totalH).stroke(COLORS.border);
 
-    // ── Right column: 4 data rows ──
-    const rx = PAGE.margin + colW;
+    // ── Right column: data rows ──
     const dataRowH = rowH;
-    let ry = y;
-    doc.font('Helvetica').fontSize(4.5);
+    let ry = y + headerH;
+    const rightBodyStart = ry;
+    doc.font('Helvetica').fontSize(6);
     for (const item of rightDataLabels) {
-      doc.moveTo(rx, ry).lineTo(rx + colW, ry).stroke(COLORS.border);
-      doc.fillColor(COLORS.text).text(item.label, rx + 2, ry + 2, {
-        width: colW * 0.54 - 4,
-        height: dataRowH - 3,
-        ellipsis: true,
-        lineBreak: false,
+      if (ry > rightBodyStart) doc.moveTo(rx, ry).lineTo(rx + colW, ry).stroke(COLORS.border);
+      const labelTh = doc.heightOfString(item.label, { width: rightLabelW - 4, align: 'center' });
+      doc.fillColor(COLORS.text).text(item.label, rx + 2, ry + Math.max(1.5, (dataRowH - labelTh) / 2), {
+        width: rightLabelW - 4,
+        align: 'center',
       });
-      doc.text(String(data[item.key] ?? '').trim() || '—', rx + colW * 0.54 + 2, ry + 2, {
-        width: colW * 0.44 - 4,
-        height: dataRowH - 3,
-        ellipsis: true,
-        lineBreak: false,
+      const val = String(data[item.key] ?? '').trim() || '—';
+      const valTh = doc.heightOfString(val, { width: colW - rightLabelW - 4, align: 'center' });
+      doc.text(val, rightValX + 2, ry + Math.max(1.5, (dataRowH - valTh) / 2), {
+        width: colW - rightLabelW - 4,
+        align: 'center',
       });
       ry += dataRowH;
     }
+    // Right inner vertical between label and value (only across data rows)
+    doc.moveTo(rightValX, rightBodyStart).lineTo(rightValX, ry).stroke(COLORS.border);
+    // Horizontal divider between right data rows and figure area
+    doc.moveTo(rx, ry).lineTo(rx + colW, ry).stroke(COLORS.border);
 
     // ── Right column: reference figure (remaining space) ──
     const figY = ry + 2;
