@@ -21,6 +21,10 @@ const VMB_FIRMAS_H = 95;
 const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
 /** Altura bloque de firmas en hoja 3 FD. */
 const FD_FIRMAS_H = 74;
+/** Límite inferior de contenido en la hoja 1 de la ficha PVD (deja sitio al "Pág. X de 2"). */
+const PVD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 14;
+/** Separación entre el bloque de firmas y el pie de la hoja 2 (ficha PVD). */
+const PVD_FIRMAS_PIE_GAP = 10;
 /** Altura bloque de firmas en ficha iluminación (2 hojas). */
 const IL_FIRMAS_H = 66;
 const IL_PAGE_BOTTOM = PAGE.h - PAGE.margin - PIE_PAGINA2_H - 2;
@@ -755,6 +759,17 @@ export interface UsoPantallasFichaPdfData {
   generadoPor?: string;
 }
 
+/** Fila aplanada de la tabla de evaluación ergonómica PVD (cabecera de categoría o ítem). */
+type FilaEvaluacionPvd =
+  | { tipo: 'categoria'; texto: string }
+  | {
+      tipo: 'item';
+      numero: string;
+      texto: string;
+      respuesta: 'si' | 'no' | null;
+      observacion: string;
+    };
+
 export interface EstresTermicoFrioFichaPdfData {
   codigoDocumento: string;
   versionDocumento: string;
@@ -1326,17 +1341,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderUsoPantallasPagina1(doc, data);
+        const evaluacionRestante = this._renderUsoPantallasPagina1(doc, data);
         doc.addPage();
-        this._renderUsoPantallasPagina2(doc, data);
-        doc.addPage();
-        this._renderUsoPantallasPagina3(doc, data);
+        this._renderUsoPantallasPagina2(doc, data, evaluacionRestante);
         doc.end();
       } catch (e) {
         reject(e);
       }
     });
-    return this._trimPdfToMaxPages(raw, 3);
+    return this._trimPdfToMaxPages(raw, 2);
   }
 
   async generarPsicosocial(data: PsicosocialFichaPdfData): Promise<Buffer> {
@@ -8090,9 +8103,9 @@ export class CadenasCustodiaPdfService {
     doc: PDFKit.PDFDocument,
     y: number,
     filas: FilaTareaPuestoFdPdf[],
+    headers: string[] = ['ITEM', 'PRINCIPALES TAREAS DEL PUESTO (Descripción)', 'DURACIÓN DE LA TAREA'],
   ): number {
     const widths = [28, USABLE_W - 28 - 52, 52];
-    const headers = ['ITEM', 'PRINCIPALES TAREAS DEL PUESTO (Descripción)', 'DURACIÓN DE LA TAREA'];
     const headerH = 18;
     const rowH = 18;
     const rows = filasVisibles(
@@ -9966,35 +9979,95 @@ export class CadenasCustodiaPdfService {
       d.dni ?? '—',
     );
     y += 18;
-    y = this._drawTituloSeccion(doc, y, 'PRINCIPALES TAREAS DEL PUESTO (Descripción)');
-    y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto);
-    y += 4;
-    y = this._drawTituloSeccion(doc, y, 'CONDICIONES DE MOBILIARIO');
-    y = this._drawRow1ClipFd(doc, y, 'CONDICIONES DE MOBILIARIO', d.condicionesMobiliario || '—', 36);
-    y += 4;
-    y = this._drawTituloSeccion(doc, y, 'OBSERVACIONES');
-    this._drawRow1ClipFd(doc, y, 'OBSERVACIONES', d.observaciones || '—', 36);
-    this._drawPaginaNumeroPvd(doc, 1, 3);
+    y = this._drawTablaTareasPuestoFd(doc, y, d.tareasPuesto, [
+      'N°',
+      'PRINCIPALES TAREAS DEL PUESTO',
+      'DURACIÓN DE LA TAREA',
+    ]);
+    y = this._drawCondicionesObservacionesPvd(
+      doc,
+      y,
+      d.condicionesMobiliario || '—',
+      d.observaciones || '—',
+    );
+    y += 10;
+    y = this._drawTituloSeccion(doc, y, 'EVALUACIÓN ERGONÓMICA DE PUESTO DE TRABAJO');
+    const { nextIndex } = this._drawTablaEvaluacionUsoPantallas(
+      doc,
+      y,
+      d.evaluacion,
+      PVD_PAGE_BOTTOM,
+    );
+    this._drawPaginaNumeroPvd(doc, 1, 2);
+    return nextIndex;
   }
 
-  private _renderUsoPantallasPagina2(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
+  private _renderUsoPantallasPagina2(
+    doc: PDFKit.PDFDocument,
+    d: UsoPantallasFichaPdfData,
+    startIndex = 0,
+  ) {
+    // Las firmas quedan ancladas al fondo, a 10 pt del pie de página.
+    const pieTop = PAGE.h - PAGE.margin - PIE_PAGINA2_H;
+    const firmasY = pieTop - FD_FIRMAS_H - PVD_FIRMAS_PIE_GAP;
+
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
     y += 4;
     y = this._drawTituloSeccion(doc, y, 'EVALUACIÓN ERGONÓMICA DE PUESTO DE TRABAJO');
-    this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, PAGE1_CONTENT_BOTTOM);
-    this._drawPaginaNumeroPvd(doc, 2, 3);
+    this._drawTablaEvaluacionUsoPantallas(doc, y, d.evaluacion, firmasY - 6, startIndex);
+    this._drawFirmasUsoPantallas(doc, firmasY, d);
+    this._drawPiePagina2(doc, d);
+    this._drawPaginaNumeroPvd(doc, 2, 2);
   }
 
-  private _renderUsoPantallasPagina3(doc: PDFKit.PDFDocument, d: UsoPantallasFichaPdfData) {
-    let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, this._globalGroupLogoPath() ?? undefined, "FICHA DE CAMPO - USO DE PANTALLAS DE VISUALIZACIÓN");
-    y += 16;
-    y = this._drawTituloSeccion(doc, y, 'FIRMAS');
-    y += 4;
-    this._drawFirmasUsoPantallas(doc, y, d);
-    this._drawPiePagina2(doc, d);
-    this._drawPaginaNumeroPvd(doc, 3, 3);
+  /**
+   * Bloque 50/50 "CONDICIONES DE MOBILIARIO (detallar)" + "OBSERVACIONES",
+   * pegado a la tabla de tareas del puesto (sin separación), como en el formato en papel.
+   */
+  private _drawCondicionesObservacionesPvd(
+    doc: PDFKit.PDFDocument,
+    y: number,
+    condiciones: string,
+    observaciones: string,
+    valueH = 34,
+  ): number {
+    const colW = USABLE_W / 2;
+    const labelH = 14;
+    const pad = 4;
+    const totalH = labelH + valueH;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, labelH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.moveTo(PAGE.margin, y + labelH).lineTo(PAGE.margin + USABLE_W, y + labelH).stroke(COLORS.border);
+    doc.moveTo(PAGE.margin + colW, y).lineTo(PAGE.margin + colW, y + totalH).stroke(COLORS.border);
+
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+    doc.text('CONDICIONES DE MOBILIARIO (detallar)', PAGE.margin + pad, y + 4, {
+      width: colW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.text('OBSERVACIONES', PAGE.margin + colW + pad, y + 4, {
+      width: colW - pad * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+
+    doc.font('Helvetica').fontSize(7);
+    [condiciones, observaciones].forEach((valor, i) => {
+      const x = PAGE.margin + i * colW;
+      doc.save();
+      doc.rect(x + 1, y + labelH + 1, colW - 2, valueH - 2).clip();
+      doc.fillColor(COLORS.text).text(valor, x + pad, y + labelH + 3, {
+        width: colW - pad * 2,
+        height: valueH - 5,
+        lineBreak: true,
+      });
+      doc.restore();
+    });
+
+    return y + totalH;
   }
 
   private _drawPaginaNumeroPvd(doc: PDFKit.PDFDocument, pagina: number, total: number): void {
@@ -10007,75 +10080,139 @@ export class CadenasCustodiaPdfService {
     });
   }
 
+  /**
+   * Aplana categorías e ítems en una sola lista de filas para poder repartir
+   * la tabla entre la hoja 1 y la hoja 2 sin cortar información.
+   */
+  private _filasEvaluacionUsoPantallas(
+    evaluacion: UsoPantallasFichaPdfData['evaluacion'],
+  ): FilaEvaluacionPvd[] {
+    const filas: FilaEvaluacionPvd[] = [];
+    for (const cat of evaluacion) {
+      filas.push({ tipo: 'categoria', texto: cat.categoria.toUpperCase() });
+      cat.items.forEach((item, i) => {
+        filas.push({
+          tipo: 'item',
+          numero: `${i + 1}.`,
+          texto: item.texto,
+          respuesta: item.respuesta,
+          observacion: item.observacion,
+        });
+      });
+    }
+    return filas;
+  }
+
+  /**
+   * Dibuja la tabla de evaluación ergonómica desde `startIndex`, hasta donde
+   * quepa antes de `maxBottom`. Devuelve el índice de la primera fila que no
+   * entró (para continuar en la hoja siguiente) y la Y final de la tabla.
+   */
   private _drawTablaEvaluacionUsoPantallas(
     doc: PDFKit.PDFDocument,
     y: number,
     evaluacion: UsoPantallasFichaPdfData['evaluacion'],
     maxBottom: number,
-  ): number {
+    startIndex = 0,
+  ): { nextIndex: number; endY: number } {
     const consW = USABLE_W * 0.58;
     const obsW = USABLE_W * 0.26;
     const markW = (USABLE_W - consW - obsW) / 2;
-    const headerH = 16;
+    const catH = 14;
     const pad = 4;
+    const numW = 13;
     const markSize = 8;
+    const textW = consW - pad * 2 - numW;
 
-    const totalRows = evaluacion.reduce((acc, cat) => acc + 1 + cat.items.length, 0);
-    const bodyRows = Math.max(totalRows, 1);
-    const availableH = maxBottom - y - headerH;
-    const rowH = Math.max(13, Math.min(18, Math.floor(availableH / bodyRows)));
-    const tableH = headerH + rowH * bodyRows;
+    const filas = this._filasEvaluacionUsoPantallas(evaluacion);
 
-    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, tableH).stroke();
-    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-    doc.text('CONSIDERACIÓN', PAGE.margin + pad, y + 4, { width: consW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('SÍ', PAGE.margin + consW + pad, y + 4, { width: markW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('NO', PAGE.margin + consW + markW + pad, y + 4, { width: markW - pad * 2, align: 'center', lineBreak: false });
-    doc.text('OBSERVACIONES', PAGE.margin + consW + markW * 2 + pad, y + 4, { width: obsW - pad * 2, align: 'center', lineBreak: false });
+    // No hay fila de encabezado suelta: la banda de cada categoría hace de
+    // cabecera y repite SÍ / NO / OBSERVACIONES, como el formato en papel.
+    let currentY = y;
+    let idx = startIndex;
 
-    const bodyY = y + headerH;
-    let currentY = bodyY;
-    for (const cat of evaluacion) {
-      const catRows = 1 + cat.items.length;
-      const catH = catRows * rowH;
-      if (currentY + catH > maxBottom) break;
-
-      doc.fillColor('#E8E8E8').rect(PAGE.margin + 1, currentY + 0.5, USABLE_W - 2, rowH - 1).fill();
-      doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
-      doc.text(cat.categoria.toUpperCase(), PAGE.margin + pad, currentY + (rowH - 6.5) / 2, { width: consW - pad * 2, lineBreak: false });
-      currentY += rowH;
-
-      for (const item of cat.items) {
-        if (currentY + rowH > maxBottom) break;
-        if (currentY > bodyY) {
-          doc.strokeColor(COLORS.border).moveTo(PAGE.margin, currentY).lineTo(PAGE.margin + USABLE_W, currentY).stroke();
+    while (idx < filas.length) {
+      const fila = filas[idx];
+      const alturaFila = (f: FilaEvaluacionPvd): number => {
+        if (f.tipo === 'categoria') return catH;
+        doc.font('Helvetica').fontSize(6.5);
+        return Math.max(13, doc.heightOfString(f.texto, { width: textW }) + 4);
+      };
+      const rowH = alturaFila(fila);
+      // Las categorías no se parten entre hojas: si el bloque completo
+      // (cabecera + ítems) no entra en lo que queda, pasa a la hoja siguiente.
+      if (fila.tipo === 'categoria' && currentY > y) {
+        let bloqueH = rowH;
+        for (let j = idx + 1; j < filas.length && filas[j].tipo === 'item'; j++) {
+          bloqueH += alturaFila(filas[j]);
         }
-        doc.save();
-        doc.rect(PAGE.margin + pad, currentY + 1, consW - pad * 2, rowH - 2).clip();
+        if (currentY + bloqueH > maxBottom) break;
+      }
+      if (currentY + rowH > maxBottom) break;
+
+      if (currentY > y) {
+        doc.strokeColor(COLORS.border).moveTo(PAGE.margin, currentY).lineTo(PAGE.margin + USABLE_W, currentY).stroke();
+      }
+      if (fila.tipo === 'categoria') {
+        doc.fillColor(COLORS.headerBg).rect(PAGE.margin + 1, currentY + 0.5, USABLE_W - 2, rowH - 1).fill();
+      }
+      doc.strokeColor(COLORS.border);
+      [consW, consW + markW, consW + markW * 2].forEach((offset) => {
+        doc.moveTo(PAGE.margin + offset, currentY).lineTo(PAGE.margin + offset, currentY + rowH).stroke();
+      });
+
+      if (fila.tipo === 'categoria') {
+        doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6.5);
+        const celdas: Array<[string, number, number]> = [
+          [fila.texto, 0, consW],
+          ['SÍ', consW, markW],
+          ['NO', consW + markW, markW],
+          ['OBSERVACIONES', consW + markW * 2, obsW],
+        ];
+        celdas.forEach(([texto, offset, ancho]) => {
+          doc.text(texto, PAGE.margin + offset + pad, currentY + (rowH - 6.5) / 2, {
+            width: ancho - pad * 2,
+            align: 'center',
+            lineBreak: false,
+          });
+        });
+      } else {
         doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
-        doc.text(item.texto, PAGE.margin + pad, currentY + 2, { width: consW - pad * 2, height: rowH - 4, lineBreak: true });
+        doc.text(fila.numero, PAGE.margin + pad, currentY + 2, { width: numW - 2, lineBreak: false });
+        doc.save();
+        doc.rect(PAGE.margin + pad + numW, currentY + 1, textW, rowH - 2).clip();
+        doc.text(fila.texto, PAGE.margin + pad + numW, currentY + 2, {
+          width: textW,
+          height: rowH - 4,
+          lineBreak: true,
+        });
         doc.restore();
 
         const markXSi = PAGE.margin + consW + (markW - markSize) / 2;
         const markXNo = PAGE.margin + consW + markW + (markW - markSize) / 2;
         const markY = currentY + (rowH - markSize) / 2;
-        this._drawFactorMarkSymbol(doc, markXSi, markY, item.respuesta === 'si' ? 'si' : null, markSize);
-        this._drawFactorMarkSymbol(doc, markXNo, markY, item.respuesta === 'no' ? 'no' : null, markSize);
+        this._drawFactorMarkSymbol(doc, markXSi, markY, fila.respuesta === 'si' ? 'si' : null, markSize);
+        this._drawFactorMarkSymbol(doc, markXNo, markY, fila.respuesta === 'no' ? 'no' : null, markSize);
 
-        doc.font('Helvetica').fontSize(6.5);
-        doc.text(item.observacion || '', PAGE.margin + consW + markW * 2 + pad, currentY + 2, { width: obsW - pad * 2, height: rowH - 4, ellipsis: true, lineBreak: false });
-
-        currentY += rowH;
+        doc.fillColor(COLORS.text).font('Helvetica').fontSize(6.5);
+        doc.save();
+        doc.rect(PAGE.margin + consW + markW * 2 + pad, currentY + 1, obsW - pad * 2, rowH - 2).clip();
+        doc.text(fila.observacion || '', PAGE.margin + consW + markW * 2 + pad, currentY + 2, {
+          width: obsW - pad * 2,
+          height: rowH - 4,
+          lineBreak: true,
+        });
+        doc.restore();
       }
+
+      currentY += rowH;
+      idx += 1;
     }
 
     doc.strokeColor(COLORS.border);
-    doc.moveTo(PAGE.margin + consW, bodyY).lineTo(PAGE.margin + consW, currentY).stroke();
-    doc.moveTo(PAGE.margin + consW + markW, bodyY).lineTo(PAGE.margin + consW + markW, currentY).stroke();
-    doc.moveTo(PAGE.margin + consW + markW * 2, bodyY).lineTo(PAGE.margin + consW + markW * 2, currentY).stroke();
+    doc.rect(PAGE.margin, y, USABLE_W, currentY - y).stroke();
 
-    return y + tableH;
+    return { nextIndex: idx, endY: currentY };
   }
 
   private _drawFirmasUsoPantallas(
