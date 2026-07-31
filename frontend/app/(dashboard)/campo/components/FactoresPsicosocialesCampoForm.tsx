@@ -138,7 +138,7 @@ function TablaLikertFrecuencia({
           <tbody>
             {preguntas.map((p, idx) => (
               <tr key={p.id}>
-                <td className="p-2 border align-top leading-snug">
+                <td className="p-2 border align-top leading-snug text-gray-900 dark:text-gray-100">
                   {idx + 1}. {p.texto}
                 </td>
                 {escala.map((e) => (
@@ -205,7 +205,7 @@ function TablaLikertPreocupacion({
           <tbody>
             {preguntas.map((p, idx) => (
               <tr key={p.id}>
-                <td className="p-2 border align-top leading-snug">
+                <td className="p-2 border align-top leading-snug text-gray-900 dark:text-gray-100">
                   {idx + 1}. {p.texto}
                 </td>
                 {escala.map((e) => (
@@ -644,7 +644,7 @@ export function FactoresPsicosocialesCampoForm() {
             <tbody>
               {tareasPuesto.map((row, idx) => (
                 <tr key={row.item}>
-                  <td className="p-2 border text-center font-mono">{row.item}</td>
+                  <td className="p-2 border text-center font-mono text-gray-900 dark:text-gray-100">{row.item}</td>
                   <td className="p-1 border">
                     <input
                       value={row.descripcion}
@@ -725,12 +725,15 @@ export function FactoresPsicosocialesCampoForm() {
               etc.). Si vives solo/a, pasa al apartado 6.
             </p>
             <div className="space-y-2">
-              <p className="text-[10px] font-semibold">
+              <p className="text-[10px] font-semibold text-gray-900 dark:text-gray-100">
                 1. ¿Qué parte del trabajo familiar y doméstico haces tú?
               </p>
               <div className="space-y-1">
                 {catalogo.opcionesTrabajoDomestico.map((op) => (
-                  <label key={op.key} className="flex items-center gap-2 text-[10px] cursor-pointer">
+                  <label
+                    key={op.key}
+                    className="flex items-center gap-2 text-[10px] cursor-pointer text-gray-900 dark:text-gray-100"
+                  >
                     <input
                       type="radio"
                       name="trabajo-domestico"
