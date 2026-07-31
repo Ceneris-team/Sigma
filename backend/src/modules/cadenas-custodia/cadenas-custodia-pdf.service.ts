@@ -3267,42 +3267,48 @@ export class CadenasCustodiaPdfService {
     const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (SUPERFICIE)");
-    y = this._drawBanner2(
-      doc,
-      y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'ÁREA',
-      d.area ?? '—',
-      'ZONA EVALUADA',
-      d.zonaEvaluada ?? '—',
-    );
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (SUPERFICIE)", 16, d.codigoEvaluacion);
+    y += 12;
+    {
+      const rowH = 18;
+      const x0 = PAGE.margin;
+      const empresaW = USABLE_W * 0.42;
+      const sedeW = USABLE_W * 0.32;
+      const fechaW = USABLE_W - empresaW - sedeW;
+      this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, rowH, 'EMPRESA', d.empresa, 48, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, sedeW, rowH, 'SEDE', d.sede, 32, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + empresaW + sedeW, y, fechaW, rowH, 'FECHA', this._fmtDate(d.fechaCampo), 36, 'center');
+      y += rowH;
+      const areaW = USABLE_W * 0.42;
+      const zonaW = USABLE_W - areaW;
+      this._drawCeldaHorizontalFrio(doc, x0, y, areaW, rowH, 'ÁREA', d.area ?? '—', 36, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + areaW, y, zonaW, rowH, 'ZONA EVALUADA', d.zonaEvaluada ?? '—', 72, 'center');
+      y += rowH;
+    }
+    y += 12;
     y = this._drawTablaMuestrasBiologicos(doc, y, d.muestras);
 
-    const textRows: Array<{ label: string; value: string }> = [
-      { label: 'VENTILACIÓN', value: d.ventilacion },
+    const gridRows: Array<{ left: { label: string; value: string }; right: { label: string; value: string } }> = [
       {
-        label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN',
-        value: d.descripcionAmbiente,
+        left: { label: 'VENTILACIÓN', value: d.ventilacion },
+        right: { label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN', value: d.descripcionAmbiente },
       },
       {
-        label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)',
-        value: d.detallesDesinfeccion,
+        left: { label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)', value: d.detallesDesinfeccion },
+        right: { label: 'OBSERVACIONES', value: d.observaciones },
       },
-      { label: 'OBSERVACIONES', value: d.observaciones },
     ];
     const maxYBeforeFirmas = bottomLimit - firmasReserve;
     const remaining = Math.max(0, maxYBeforeFirmas - y);
-    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / textRows.length)));
+    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / gridRows.length)));
+    const colW = Math.floor(USABLE_W / 2);
 
-    for (const row of textRows) {
-      y = this._drawRow1Biologicos(doc, y, row.label, row.value, rowH);
+    for (const row of gridRows) {
+      doc.rect(PAGE.margin, y, colW, rowH).stroke(COLORS.border);
+      this._labelValueClip(doc, PAGE.margin, y, colW, row.left.label, row.left.value, rowH);
+      doc.rect(PAGE.margin + colW, y, USABLE_W - colW, rowH).stroke(COLORS.border);
+      this._labelValueClip(doc, PAGE.margin + colW, y, USABLE_W - colW, row.right.label, row.right.value, rowH);
+      y += rowH;
     }
 
     y = this._drawFirmasBiologicos(doc, y, d, bottomLimit);
@@ -3314,7 +3320,12 @@ export class CadenasCustodiaPdfService {
     y: number,
     muestras: FilaMuestraBiologicosPdf[],
   ): number {
-    const widths = [22, 36, 40, 88, USABLE_W - 22 - 36 - 40 - 88 - 36 - 36, 36, 36];
+    const halfW = Math.floor(USABLE_W / 2);
+    const idColWidths = [22, 34, 36, 80];
+    const codMuestraW = halfW - idColWidths.reduce((a, b) => a + b, 0);
+    const eColiW = Math.floor((USABLE_W - halfW) / 2);
+    const salmonellaW = USABLE_W - halfW - eColiW;
+    const widths = [...idColWidths, codMuestraW, eColiW, salmonellaW];
     const headers = [
       'N°',
       'CANTIDAD',
@@ -3324,6 +3335,7 @@ export class CadenasCustodiaPdfService {
       'E. COLI',
       'SALMONELLA',
     ];
+    const groupH = 14;
     const headerH = 24;
     const rowH = 20;
     const filas = filasVisibles(
@@ -3339,14 +3351,24 @@ export class CadenasCustodiaPdfService {
       },
       4,
     );
-    const totalH = headerH + rowH * filas.length;
+    const totalH = groupH + headerH + rowH * filas.length;
+    const idW = halfW;
+    const bioW = USABLE_W - halfW;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, groupH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, idW, groupH).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin + idW, y, bioW, groupH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text('IDENTIFICACIÓN DE MUESTRA', PAGE.margin + 2, y + 3, { width: idW - 4, align: 'center' });
+    doc.text('BIOLÓGICOS SUPERFICIE', PAGE.margin + idW + 2, y + 3, { width: bioW - 4, align: 'center' });
+    y += groupH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH * filas.length).stroke();
     let x = PAGE.margin;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH * filas.length).stroke(COLORS.border);
       doc.text(h, x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
       x += widths[i];
     });
@@ -3369,10 +3391,10 @@ export class CadenasCustodiaPdfService {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
         if (i === 5) {
           if (row.eColi) this._drawCheckCelda(doc, x, y, widths[i], rowH);
-          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+          else this._drawXCelda(doc, x, y, widths[i], rowH);
         } else if (i === 6) {
           if (row.salmonella) this._drawCheckCelda(doc, x, y, widths[i], rowH);
-          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+          else this._drawXCelda(doc, x, y, widths[i], rowH);
         } else {
           doc.text(c, x + 2, y + 6, {
             width: widths[i] - 4,
@@ -3393,42 +3415,48 @@ export class CadenasCustodiaPdfService {
     const bottomLimit = PAGE.h - PAGE.margin - pieReserve;
 
     let y = PAGE.margin;
-    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (AIRE)");
-    y = this._drawBanner2(
-      doc,
-      y,
-      '',
-      `CÓDIGO DE EVALUACIÓN: ${d.codigoEvaluacion}`,
-    );
-    y = this._drawRow3Clip(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
-    y = this._drawRow2Clip(
-      doc,
-      y,
-      'ÁREA',
-      d.area ?? '—',
-      'ZONA EVALUADA',
-      d.zonaEvaluada ?? '—',
-    );
+    y = this._drawHeader(doc, y, d.codigoDocumento, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - BIOLÓGICOS (AIRE)", 16, d.codigoEvaluacion);
+    y += 10;
+    {
+      const rowH = 22;
+      const x0 = PAGE.margin;
+      const empresaW = USABLE_W * 0.42;
+      const sedeW = USABLE_W * 0.32;
+      const fechaW = USABLE_W - empresaW - sedeW;
+      this._drawCeldaHorizontalFrio(doc, x0, y, empresaW, rowH, 'EMPRESA', d.empresa, 52, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + empresaW, y, sedeW, rowH, 'SEDE', d.sede, 36, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + empresaW + sedeW, y, fechaW, rowH, 'FECHA', this._fmtDate(d.fechaCampo), 40, 'center');
+      y += rowH;
+      const areaW = USABLE_W * 0.42;
+      const zonaW = USABLE_W - areaW;
+      this._drawCeldaHorizontalFrio(doc, x0, y, areaW, rowH, 'ÁREA', d.area ?? '—', 40, 'center');
+      this._drawCeldaHorizontalFrio(doc, x0 + areaW, y, zonaW, rowH, 'ZONA EVALUADA', d.zonaEvaluada ?? '—', 76, 'center');
+      y += rowH;
+    }
+    y += 10;
     y = this._drawTablaMuestrasBiologicosAire(doc, y, d.muestras);
 
-    const textRows: Array<{ label: string; value: string }> = [
-      { label: 'VENTILACIÓN', value: d.ventilacion },
+    const gridRows: Array<{ left: { label: string; value: string }; right: { label: string; value: string } }> = [
       {
-        label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN',
-        value: d.descripcionAmbiente,
+        left: { label: 'VENTILACIÓN', value: d.ventilacion },
+        right: { label: 'DESCRIPCIÓN DEL AMBIENTE / FUENTES DE EXPOSICIÓN', value: d.descripcionAmbiente },
       },
       {
-        label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)',
-        value: d.detallesDesinfeccion,
+        left: { label: 'DETALLES DE DESINFECCIÓN (horario, frecuencia, insumos)', value: d.detallesDesinfeccion },
+        right: { label: 'OBSERVACIONES', value: d.observaciones },
       },
-      { label: 'OBSERVACIONES', value: d.observaciones },
     ];
     const maxYBeforeFirmas = bottomLimit - firmasReserve;
     const remaining = Math.max(0, maxYBeforeFirmas - y);
-    const rowH = Math.min(34, Math.max(22, Math.floor(remaining / textRows.length)));
+    const rowH = Math.min(60, Math.max(40, Math.floor(remaining / gridRows.length)));
+    const colW = Math.floor(USABLE_W / 2);
 
-    for (const row of textRows) {
-      y = this._drawRow1Biologicos(doc, y, row.label, row.value, rowH);
+    for (const row of gridRows) {
+      doc.rect(PAGE.margin, y, colW, rowH).stroke(COLORS.border);
+      this._labelValueClip(doc, PAGE.margin, y, colW, row.left.label, row.left.value, rowH);
+      doc.rect(PAGE.margin + colW, y, USABLE_W - colW, rowH).stroke(COLORS.border);
+      this._labelValueClip(doc, PAGE.margin + colW, y, USABLE_W - colW, row.right.label, row.right.value, rowH);
+      y += rowH;
     }
 
     y = this._drawFirmasBiologicos(doc, y, d, bottomLimit);
@@ -3440,8 +3468,14 @@ export class CadenasCustodiaPdfService {
     y: number,
     muestras: FilaMuestraBiologicosAirePdf[],
   ): number {
-    const checkW = 32;
-    const widths = [22, 36, 40, 80, USABLE_W - 22 - 36 - 40 - 80 - checkW * 3, checkW, checkW, checkW];
+    const halfW = Math.floor(USABLE_W / 2);
+    const idColWidths = [22, 34, 36, 80];
+    const codMuestraW = halfW - idColWidths.reduce((a, b) => a + b, 0);
+    const bioW = USABLE_W - halfW;
+    const mohosW = Math.floor(bioW / 3);
+    const levadurasW = Math.floor(bioW / 3);
+    const aerobiosW = bioW - mohosW - levadurasW;
+    const widths = [...idColWidths, codMuestraW, mohosW, levadurasW, aerobiosW];
     const headers = [
       'N°',
       'CANTIDAD',
@@ -3449,11 +3483,12 @@ export class CadenasCustodiaPdfService {
       'TIPO DE MUESTREO',
       'CÓDIGO DE LA MUESTRA',
       'MOHOS',
-      'LEVADURAS',
-      'AEROBIOS MESÓFILOS',
+      'LEVADURA',
+      'AEROBEO MESÓFILOS',
     ];
-    const headerH = 24;
-    const rowH = 20;
+    const groupH = 18;
+    const headerH = 28;
+    const rowH = 24;
     const filas = filasVisibles(
       muestras,
       {
@@ -3468,14 +3503,23 @@ export class CadenasCustodiaPdfService {
       },
       4,
     );
-    const totalH = headerH + rowH * filas.length;
+    const totalH = groupH + headerH + rowH * filas.length;
+    const idW = halfW;
+
+    doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, groupH).fill();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, idW, groupH).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin + idW, y, bioW, groupH).stroke();
+    doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(6);
+    doc.text('IDENTIFICACIÓN DE MUESTRA', PAGE.margin + 2, y + 3, { width: idW - 4, align: 'center' });
+    doc.text('BIOLÓGICOS AIRE', PAGE.margin + idW + 2, y + 3, { width: bioW - 4, align: 'center' });
+    y += groupH;
 
     doc.fillColor(COLORS.headerBg).rect(PAGE.margin, y, USABLE_W, headerH).fill();
-    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, totalH).stroke();
+    doc.strokeColor(COLORS.border).rect(PAGE.margin, y, USABLE_W, headerH + rowH * filas.length).stroke();
     let x = PAGE.margin;
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(5);
     headers.forEach((h, i) => {
-      if (i > 0) doc.moveTo(x, y).lineTo(x, y + totalH).stroke(COLORS.border);
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + headerH + rowH * filas.length).stroke(COLORS.border);
       doc.text(h, x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
       x += widths[i];
     });
@@ -3499,13 +3543,13 @@ export class CadenasCustodiaPdfService {
         if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowH).stroke(COLORS.border);
         if (i === 5) {
           if (row.mohos) this._drawCheckCelda(doc, x, y, widths[i], rowH);
-          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+          else this._drawXCelda(doc, x, y, widths[i], rowH);
         } else if (i === 6) {
           if (row.levaduras) this._drawCheckCelda(doc, x, y, widths[i], rowH);
-          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+          else this._drawXCelda(doc, x, y, widths[i], rowH);
         } else if (i === 7) {
           if (row.aerobiosMesofilos) this._drawCheckCelda(doc, x, y, widths[i], rowH);
-          else doc.text('—', x + 2, y + 6, { width: widths[i] - 4, align: 'center' });
+          else this._drawXCelda(doc, x, y, widths[i], rowH);
         } else {
           doc.text(c, x + 2, y + 6, {
             width: widths[i] - 4,
@@ -3537,6 +3581,23 @@ export class CadenasCustodiaPdfService {
       .lineTo(cx - size * 0.1, cy + size * 0.35)
       .lineTo(cx + size * 0.45, cy - size * 0.35)
       .stroke();
+    doc.restore();
+  }
+
+  private _drawXCelda(
+    doc: PDFKit.PDFDocument,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) {
+    const size = Math.min(width, height) * 0.4;
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    doc.save();
+    doc.strokeColor(COLORS.text).lineWidth(1).lineCap('round').lineJoin('round');
+    doc.moveTo(cx - size / 2, cy - size / 2).lineTo(cx + size / 2, cy + size / 2).stroke();
+    doc.moveTo(cx + size / 2, cy - size / 2).lineTo(cx - size / 2, cy + size / 2).stroke();
     doc.restore();
   }
 
@@ -3609,9 +3670,11 @@ export class CadenasCustodiaPdfService {
     d: BiologicosFichaPdfDataBase,
     maxBottom: number,
   ): number {
-    y += 6;
+    const pieStartY = PAGE.h - PAGE.margin - 46;
+    const blockH = 78;
+    const gap = 10;
+    y = pieStartY - blockH - gap;
     const colW = USABLE_W / 3;
-    const blockH = Math.min(78, Math.max(68, maxBottom - y));
 
     const trabajador = d.firmas.find((f) => f.rol === 'trabajador_evaluado');
     const monitorista = d.firmas.find((f) => f.rol === 'monitorista');
