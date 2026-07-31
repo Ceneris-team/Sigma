@@ -650,7 +650,7 @@ export function FactoresDisergonomicosCampoForm() {
       </div>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de disergonómico</h2>
+        <h2 className="text-[13px] font-semibold uppercase text-black dark:text-white">Tipo de disergonómico</h2>
         <div className="flex flex-wrap gap-4">
           {([
             { value: 'general' as const, label: 'Factores Disergonómicos' },
@@ -658,7 +658,7 @@ export function FactoresDisergonomicosCampoForm() {
           ]).map((opt) => (
             <label
               key={opt.value}
-              className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+              className={`flex items-center gap-2 text-[12px] text-black dark:text-white rounded-lg border px-3 py-2 ${
                 fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
               } ${
                 tipoDisergonomico === opt.value
@@ -729,7 +729,7 @@ export function FactoresDisergonomicosCampoForm() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[10px] border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+                  <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-black dark:text-white">
                     <th className="p-2 border w-28">Factor</th>
                     <th className="p-2 border">Consideración</th>
                     <th className="p-2 border w-28 text-center">SÍ / NO</th>
@@ -740,11 +740,11 @@ export function FactoresDisergonomicosCampoForm() {
                     grupo.items.map((item, idx) => (
                       <tr key={item.id}>
                         {idx === 0 ? (
-                          <td className="p-2 border align-top font-semibold" rowSpan={grupo.items.length}>
+                          <td className="p-2 border align-top font-semibold text-black dark:text-white" rowSpan={grupo.items.length}>
                             {grupo.factor}
                           </td>
                         ) : null}
-                        <td className="p-2 border align-top leading-snug">{item.texto}</td>
+                        <td className="p-2 border align-top leading-snug text-black dark:text-white">{item.texto}</td>
                         <td className="p-2 border align-middle">
                           <FactorRespuesta
                             itemId={item.id}
@@ -775,7 +775,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {tareasPuesto.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.item}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.item}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -874,7 +874,7 @@ export function FactoresDisergonomicosCampoForm() {
                   <div className="p-2 space-y-1">
                     {campos.map((campo) => (
                       <label key={campo} className="flex items-center gap-2 text-[10px]">
-                        <span className="w-32 shrink-0 uppercase text-gray-500">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
+                        <span className="w-32 shrink-0 uppercase text-black dark:text-white">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
                         <input
                           value={(tareasRepetitivas[key] as Record<string, string>)[campo] ?? ''}
                           onChange={(e) =>
@@ -938,7 +938,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {mobiliarioHerramientas.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.numero}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.numero}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -973,7 +973,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {tareasPuestoPvd.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.item}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.item}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -1035,7 +1035,7 @@ export function FactoresDisergonomicosCampoForm() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] text-[10px] border-collapse">
                     <thead>
-                      <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+                      <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-black dark:text-white">
                         <th className="p-2 border">Consideración</th>
                         <th className="p-2 border w-28 text-center">SÍ / NO</th>
                         <th className="p-2 border w-48">Observaciones</th>
@@ -1044,7 +1044,7 @@ export function FactoresDisergonomicosCampoForm() {
                     <tbody>
                       {cat.items.map((item) => (
                         <tr key={item.id}>
-                          <td className="p-2 border align-top leading-snug">{item.texto}</td>
+                          <td className="p-2 border align-top leading-snug text-black dark:text-white">{item.texto}</td>
                           <td className="p-2 border align-middle">
                             <FactorRespuesta
                               itemId={`pvd-${item.id}`}
