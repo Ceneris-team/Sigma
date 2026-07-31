@@ -214,7 +214,7 @@ function FactorRespuesta({
 }) {
   return (
     <div className="flex items-center justify-center gap-3">
-      <label className="flex items-center gap-1 text-[10px] cursor-pointer">
+      <label className="flex items-center gap-1 text-[10px] text-black dark:text-white cursor-pointer">
         <input
           type="radio"
           name={`factor-${itemId}`}
@@ -224,7 +224,7 @@ function FactorRespuesta({
         />
         Sí
       </label>
-      <label className="flex items-center gap-1 text-[10px] cursor-pointer">
+      <label className="flex items-center gap-1 text-[10px] text-black dark:text-white cursor-pointer">
         <input
           type="radio"
           name={`factor-${itemId}`}
@@ -868,7 +868,7 @@ export function FactoresDisergonomicosCampoForm() {
                 ] as const
               ).map(([key, titulo, campos]) => (
                 <div key={key} className="border rounded-lg overflow-hidden">
-                  <div className="px-2 py-1 bg-gray-50 dark:bg-[#0a1828]/80 text-[10px] font-bold uppercase">
+                  <div className="px-2 py-1 bg-gray-50 dark:bg-[#0a1828]/80 text-[10px] font-bold uppercase text-black dark:text-white">
                     {titulo}
                   </div>
                   <div className="p-2 space-y-1">
