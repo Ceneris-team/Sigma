@@ -2605,8 +2605,6 @@ export default function DetalleProyectoPage({
             nombre: proyecto.nombre,
             clienteId: proyecto.cliente?.id ?? '',
             clienteNombre: clienteNombre === '—' ? '' : clienteNombre,
-            sedeMineraId: proyecto.sede?.id ?? proyecto.sedeMineraId ?? '',
-            sedeNombre: sedeNombre === '—' ? '' : sedeNombre,
             fechaInicio: proyecto.fechaInicio,
             fechaFin: proyecto.fechaFin,
             tipoServicio: proyecto.tipoServicio,

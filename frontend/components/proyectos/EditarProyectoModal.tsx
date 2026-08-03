@@ -212,41 +212,22 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLS}>Cliente</label>
-              <input
-                list="edicion-clientes"
-                value={form.cliente}
-                onChange={(e) => set('cliente', e.target.value)}
-                disabled={guardando}
-                maxLength={200}
-                placeholder="Selecciona o escribe"
-                className={INPUT_CLS}
-              />
-              <datalist id="edicion-clientes">
-                {clientes.map((c) => (
-                  <option key={c.id} value={c.razonSocial} />
-                ))}
-              </datalist>
-            </div>
-            <div>
-              <label className={LABEL_CLS}>Sede minera</label>
-              <input
-                list="edicion-sedes"
-                value={form.sede}
-                onChange={(e) => set('sede', e.target.value)}
-                disabled={guardando}
-                maxLength={200}
-                placeholder="Selecciona o escribe"
-                className={INPUT_CLS}
-              />
-              <datalist id="edicion-sedes">
-                {sedes.map((s) => (
-                  <option key={s.id} value={s.nombre} />
-                ))}
-              </datalist>
-            </div>
+          <div>
+            <label className={LABEL_CLS}>Cliente</label>
+            <input
+              list="edicion-clientes"
+              value={form.cliente}
+              onChange={(e) => set('cliente', e.target.value)}
+              disabled={guardando}
+              maxLength={200}
+              placeholder="Selecciona o escribe"
+              className={INPUT_CLS}
+            />
+            <datalist id="edicion-clientes">
+              {clientes.map((c) => (
+                <option key={c.id} value={c.razonSocial} />
+              ))}
+            </datalist>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -292,9 +273,8 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
           </div>
 
           <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
-            La reasignación de equipos y personal se gestiona desde las secciones de
-            recursos del proyecto. Al cambiar de sede se recargan headcount, traslado e
-            inducción preconfigurados.
+            La sede minera se cambia desde la cabecera del proyecto. La reasignación de
+            equipos y personal se gestiona desde las secciones de recursos.
           </p>
 
           {error && !advertencias && (
