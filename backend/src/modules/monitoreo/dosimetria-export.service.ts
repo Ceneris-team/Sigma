@@ -213,7 +213,15 @@ export class DosimetriaExportService {
     // El encabezado del bloque cambia según si el colaborador opera equipo, igual
     // que en los Excel emitidos: DOS-01 (con equipo) trae "ESTADO DEL EQUIPO...",
     // y DOS-05 / DOS.MC-09 (sin equipo) traen "VERIFICACIÓN DE CONTROLES...".
-    ws.getCell('AK56').value = da.operaEquipo
+    //
+    // La condición es "¿tiene número de equipo?", no un flag aparte: el cliente
+    // confirmó que todo equipo de línea amarilla tiene naturalmente un número, así
+    // que basta con eso para condicionarlo ("si el monitorista llena el número de
+    // equipo, aparece la línea amarilla; si no lo rellena, verificación de
+    // controles"). Se deriva de `numeroEquipo` en vez de leer `da.operaEquipo` para
+    // que el export no dependa de que el frontend calcule bien ese flag.
+    const operaEquipo = !!String(da.numeroEquipo ?? '').trim();
+    ws.getCell('AK56').value = operaEquipo
       ? 'ESTADO DEL EQUIPO LINEA AMARILLA O PESADO'
       : 'VERIFICACIÓN DE CONTROLES IMPLEMENTADOS';
 

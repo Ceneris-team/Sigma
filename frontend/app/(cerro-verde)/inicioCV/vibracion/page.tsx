@@ -8,6 +8,7 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -63,6 +64,7 @@ interface RosterPersonalCV {
   apellidos: string;
   cargo: string | null;
   area: string | null;
+  codSap: string | null;
 }
 interface FotoDinamica {
   id: string;
@@ -87,14 +89,40 @@ function numOrUndef(v: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-/** Simula la extracción de datos de un PDF de medición de vibración. */
-function mockExtractPdfDataVibracion() {
-  return {
-    vibrometroModelo: 'SV 106',
-    numeroSerie: 'SN-2026-014',
-    horaInicio: '08:00',
-    horaFin: '16:00',
-  };
+type CampoAutocompletableVib =
+  | 'vibrometroModelo'
+  | 'numeroSerie'
+  | 'horaInicio'
+  | 'horaFin'
+  | 'aeqEjeX'
+  | 'aeqEjeY'
+  | 'aeqEjeZ'
+  | 'nivelAccion'
+  | 'aeq8EjeX'
+  | 'aeq8EjeY'
+  | 'aeq8EjeZ'
+  | 'lmp'
+  | 'coefEjeX1'
+  | 'coefEjeY1'
+  | 'coefEjeZ1';
+
+/** Respuesta de `POST /monitoreo/vibracion-cv/extraer-pdf` (reporte HVM200). */
+interface ExtraccionPdfVibracionCv {
+  numeroSerie: string | null;
+  vibrometroModelo: string | null;
+  horaInicio: string | null;
+  horaFin: string | null;
+  aeqEjeX: string | null;
+  aeqEjeY: string | null;
+  aeqEjeZ: string | null;
+  nivelAccion: string | null;
+  aeq8EjeX: string | null;
+  aeq8EjeY: string | null;
+  aeq8EjeZ: string | null;
+  lmp: string | null;
+  coefEjeX1: string | null;
+  coefEjeY1: string | null;
+  coefEjeZ1: string | null;
 }
 
 function Field({
@@ -131,7 +159,13 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   );
 }
 
-/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
+/**
+ * Buscador de colaborador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó
+ * la ingeniera Jenny: identifican al colaborador por su número SAP, no por nombre).
+ * Muestra nombre/DNI/puesto en la sugerencia solo como confirmación visual antes
+ * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
+ * aparece en los resultados.
+ */
 function ColaboradorBuscador({
   roster,
   nombre,
@@ -158,24 +192,14 @@ function ColaboradorBuscador({
 
   const q = nombre.trim().toLowerCase();
   const sugerencias = q
-    ? roster
-        .filter((p) => {
-          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
-          return (
-            completo.includes(q) ||
-            p.apellidos.toLowerCase().includes(q) ||
-            p.nombres.toLowerCase().includes(q) ||
-            p.dni.includes(q)
-          );
-        })
-        .slice(0, 10)
+    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
     : [];
 
   return (
     <div ref={ref} className="relative">
       <input
         className={inputCls}
-        placeholder="Apellido Nombre"
+        placeholder="Código SAP"
         value={nombre}
         onChange={(e) => {
           onNombreChange(e.target.value);
@@ -200,7 +224,7 @@ function ColaboradorBuscador({
               className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
             >
               <div className="font-medium text-gray-800">
-                {p.apellidos} {p.nombres}
+                SAP {p.codSap} · {p.apellidos} {p.nombres}
               </div>
               <div className="text-[11px] text-gray-600 mt-0.5">
                 DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
@@ -211,7 +235,7 @@ function ColaboradorBuscador({
       )}
       {abierto && q && sugerencias.length === 0 && (
         <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          No se encontraron resultados
+          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
         </div>
       )}
     </div>
@@ -240,6 +264,7 @@ function VibracionCerroVerdeContent() {
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
@@ -256,6 +281,7 @@ function VibracionCerroVerdeContent() {
     setDniColaborador('');
     setPuestoEvaluado('');
     setAreaEvaluado('');
+    setCodSapEvaluado('');
   }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
@@ -264,6 +290,7 @@ function VibracionCerroVerdeContent() {
     setPuestoEvaluado(p.cargo ?? '');
     setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
   }, []);
 
   // Registro fotográfico (recuadros estáticos)
@@ -304,16 +331,62 @@ function VibracionCerroVerdeContent() {
   const [estadoAsientoDeficiente, setEstadoAsientoDeficiente] = useState(false);
   const [otros, setOtros] = useState('');
   const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
-  // El bloque "Estado del asiento" solo aplica a quien opera equipo de línea
-  // amarilla o pesado; si no, va con guiones en la cadena.
-  const [operaEquipo, setOperaEquipo] = useState(false);
+  // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
+  // llena el número de equipo, el bloque "Estado del asiento" se activa; si lo
+  // deja vacío, esos campos van con guiones en la cadena (confirmado por el
+  // cliente: la condición es automática, no un check aparte).
+  const operaEquipo = numeroEquipo.trim() !== '';
 
-  const aplicarPdfVibracion = useCallback(() => {
-    const d = mockExtractPdfDataVibracion();
-    setVibrometroModelo(d.vibrometroModelo);
-    setNumeroSerie(d.numeroSerie);
-    setHoraInicio(d.horaInicio);
-    setHoraFin(d.horaFin);
+  const [cargandoPdf, setCargandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
+
+  // Campos que puede llenar el PDF de vibración, para sombrear en verde los que
+  // se autocompletaron (igual que en Dosimetría) y saber cuáles editó el
+  // monitorista a mano.
+  const [autocompletado, setAutocompletado] = useState<Partial<Record<CampoAutocompletableVib, boolean>>>({});
+  const marcarManual = useCallback((campo: CampoAutocompletableVib) => {
+    setAutocompletado((prev) => (prev[campo] ? { ...prev, [campo]: false } : prev));
+  }, []);
+  const estiloAuto = (campo: CampoAutocompletableVib) =>
+    autocompletado[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
+
+  const aplicarPdfVibracion = useCallback(async (archivo: File) => {
+    setCargandoPdf(true);
+    setErrorPdf(null);
+    try {
+      const form = new FormData();
+      form.append('pdf', archivo);
+      const d = await apiFetch<ExtraccionPdfVibracionCv>('/monitoreo/vibracion-cv/extraer-pdf', {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+
+      const marcados: Partial<Record<CampoAutocompletableVib, boolean>> = {};
+      if (d.vibrometroModelo) { setVibrometroModelo(d.vibrometroModelo); marcados.vibrometroModelo = true; }
+      if (d.numeroSerie) { setNumeroSerie(d.numeroSerie); marcados.numeroSerie = true; }
+      if (d.horaInicio) { setHoraInicio(d.horaInicio); marcados.horaInicio = true; }
+      if (d.horaFin) { setHoraFin(d.horaFin); marcados.horaFin = true; }
+      if (d.aeqEjeX) { setAeqEjeX(d.aeqEjeX); marcados.aeqEjeX = true; }
+      if (d.aeqEjeY) { setAeqEjeY(d.aeqEjeY); marcados.aeqEjeY = true; }
+      if (d.aeqEjeZ) { setAeqEjeZ(d.aeqEjeZ); marcados.aeqEjeZ = true; }
+      if (d.nivelAccion) { setNivelAccion(d.nivelAccion); marcados.nivelAccion = true; }
+      if (d.aeq8EjeX) { setAeq8EjeX(d.aeq8EjeX); marcados.aeq8EjeX = true; }
+      if (d.aeq8EjeY) { setAeq8EjeY(d.aeq8EjeY); marcados.aeq8EjeY = true; }
+      if (d.aeq8EjeZ) { setAeq8EjeZ(d.aeq8EjeZ); marcados.aeq8EjeZ = true; }
+      if (d.lmp) { setLmp(d.lmp); marcados.lmp = true; }
+      // Coeficiente de frecuencia: el reporte solo trae un set de "Factores k"
+      // (uno por eje), así que solo se autocompleta la Serie 1. La Serie 2 queda
+      // manual porque el PDF no trae un segundo set de valores.
+      if (d.coefEjeX1) { setCoefEjeX1(d.coefEjeX1); marcados.coefEjeX1 = true; }
+      if (d.coefEjeY1) { setCoefEjeY1(d.coefEjeY1); marcados.coefEjeY1 = true; }
+      if (d.coefEjeZ1) { setCoefEjeZ1(d.coefEjeZ1); marcados.coefEjeZ1 = true; }
+      setAutocompletado((prev) => ({ ...prev, ...marcados }));
+    } catch (e) {
+      setErrorPdf(getErrorMessage(e, 'No se pudo leer el PDF.'));
+    } finally {
+      setCargandoPdf(false);
+    }
   }, []);
 
   // Registro fotográfico dinámico — Ambiente de trabajo
@@ -452,8 +525,6 @@ function VibracionCerroVerdeContent() {
     setEstadoAsientoDeficiente(bool(d.estadoAsientoDeficiente));
     setOtros(str(d.otros));
     setEstadoViasSuperficie(str(d.estadoViasSuperficie));
-    // Borradores anteriores al check infieren el valor de si traían número de equipo.
-    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
 
     const aeq = obj(d.aeq);
     setAeqEjeX(num(aeq.ejeX));
@@ -474,17 +545,30 @@ function VibracionCerroVerdeContent() {
   };
 
   const subirFotos = async (fichaId: string) => {
-    const pendientes: { file: File }[] = [];
-    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
-    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
-    if (fotoGraficoHistorico) pendientes.push({ file: fotoGraficoHistorico });
-    for (const f of photoFields) {
-      if (f.file) pendientes.push({ file: f.file });
-    }
-    for (const { file } of pendientes) {
+    // `fotoNombre` identifica de qué campo salió cada foto: `ficha_fotos` es una
+    // lista plana sin columna de slot, así que sin esta etiqueta el export a
+    // Excel no puede saber cuál foto va en cada ancla (mismo bug que hubo en
+    // Dosimetría, ver HANDOFF §9.2).
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
       const form = new FormData();
       form.append('foto', file);
+      form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir las mismas fotos como duplicadas.
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
+    await subirYLimpiar(
+      fotoGraficoHistorico,
+      'Gráfico Histórico de Vibración en Minutos',
+      () => setFotoGraficoHistorico(null),
+    );
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
@@ -687,6 +771,7 @@ function VibracionCerroVerdeContent() {
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           <Field label="Número equipo">
             <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
@@ -746,10 +831,10 @@ function VibracionCerroVerdeContent() {
       <Section title="Información técnica">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Vibrómetro utilizado (modelo)">
-            <input className={inputCls} value={vibrometroModelo} onChange={(e) => setVibrometroModelo(e.target.value)} />
+            <input className={inputCls} style={estiloAuto('vibrometroModelo')} value={vibrometroModelo} onChange={(e) => { setVibrometroModelo(e.target.value); marcarManual('vibrometroModelo'); }} />
           </Field>
           <Field label="N° de serie">
-            <input className={inputCls} value={numeroSerie} onChange={(e) => setNumeroSerie(e.target.value)} />
+            <input className={inputCls} style={estiloAuto('numeroSerie')} value={numeroSerie} onChange={(e) => { setNumeroSerie(e.target.value); marcarManual('numeroSerie'); }} />
           </Field>
         </div>
 
@@ -794,13 +879,13 @@ function VibracionCerroVerdeContent() {
           <div className="flex flex-col gap-3">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Coeficiente de frecuencia (serie 1)</h3>
             <Field label="Eje X">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeX1} onChange={(e) => setCoefEjeX1(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeX1')} value={coefEjeX1} onChange={(e) => { setCoefEjeX1(e.target.value); marcarManual('coefEjeX1'); }} />
             </Field>
             <Field label="Eje Y">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeY1} onChange={(e) => setCoefEjeY1(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeY1')} value={coefEjeY1} onChange={(e) => { setCoefEjeY1(e.target.value); marcarManual('coefEjeY1'); }} />
             </Field>
             <Field label="Eje Z">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeZ1} onChange={(e) => setCoefEjeZ1(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeZ1')} value={coefEjeZ1} onChange={(e) => { setCoefEjeZ1(e.target.value); marcarManual('coefEjeZ1'); }} />
             </Field>
           </div>
           <div className="flex flex-col gap-3">
@@ -819,10 +904,10 @@ function VibracionCerroVerdeContent() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Hora de inicio" required>
-            <input type="time" className={inputCls} value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+            <input type="time" className={inputCls} style={estiloAuto('horaInicio')} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
           </Field>
           <Field label="Hora de finalización" required>
-            <input type="time" className={inputCls} value={horaFin} onChange={(e) => setHoraFin(e.target.value)} />
+            <input type="time" className={inputCls} style={estiloAuto('horaFin')} value={horaFin} onChange={(e) => { setHoraFin(e.target.value); marcarManual('horaFin'); }} />
           </Field>
         </div>
 
@@ -890,21 +975,11 @@ function VibracionCerroVerdeContent() {
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
               Estado de asiento del equipo línea amarilla o pesado
             </h3>
-            <Field label="¿El colaborador opera equipo de línea amarilla o pesado?">
-              <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-3.5 h-3.5 accent-[#d4541e]"
-                  checked={operaEquipo}
-                  onChange={(e) => setOperaEquipo(e.target.checked)}
-                />
-                Opera equipo (camión, cargador, línea amarilla, etc.)
-              </label>
-            </Field>
 
             {!operaEquipo ? (
               <div className="rounded-md border border-dashed border-[#ccc] bg-[#fafafa] px-4 py-3 text-[13px] text-gray-600">
-                No aplica: el colaborador no opera equipo de línea amarilla o pesado. Estos campos saldrán con guiones
+                No aplica: falta el número de equipo. Complételo arriba si el colaborador opera equipo de línea
+                amarilla o pesado; mientras tanto, estos campos saldrán con guiones
                 (<span className="font-mono">{NO_APLICA}</span>) en la cadena, como en el formato oficial.
               </div>
             ) : (
@@ -984,11 +1059,15 @@ function VibracionCerroVerdeContent() {
               type="file"
               accept=".pdf"
               className={fileCls}
+              disabled={cargandoPdf}
               onChange={(e) => {
-                if (e.target.files?.length) aplicarPdfVibracion();
+                const archivo = e.target.files?.[0];
+                if (archivo) void aplicarPdfVibracion(archivo);
                 e.target.value = '';
               }}
             />
+            {cargandoPdf && <p className="mt-1.5 text-[12px] text-gray-500">Leyendo PDF…</p>}
+            {errorPdf && <p className="mt-1.5 text-[12px] text-red-600">{errorPdf}</p>}
           </Field>
           <div className="flex items-end">
             <button type="button" onClick={volver} className={btnSecondary}>
@@ -1002,28 +1081,28 @@ function VibracionCerroVerdeContent() {
       <Section title="Resultados de evaluación">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <Field label="Niveles de aceleración (eje X) - AEQ (m/s²)">
-            <input type="number" step="0.01" className={inputCls} value={aeqEjeX} onChange={(e) => setAeqEjeX(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeqEjeX')} value={aeqEjeX} onChange={(e) => { setAeqEjeX(e.target.value); marcarManual('aeqEjeX'); }} />
           </Field>
           <Field label="Niveles de aceleración (eje Y) - AEQ (m/s²)">
-            <input type="number" step="0.01" className={inputCls} value={aeqEjeY} onChange={(e) => setAeqEjeY(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeqEjeY')} value={aeqEjeY} onChange={(e) => { setAeqEjeY(e.target.value); marcarManual('aeqEjeY'); }} />
           </Field>
           <Field label="Niveles de aceleración (eje Z) - AEQ (m/s²)">
-            <input type="number" step="0.01" className={inputCls} value={aeqEjeZ} onChange={(e) => setAeqEjeZ(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeqEjeZ')} value={aeqEjeZ} onChange={(e) => { setAeqEjeZ(e.target.value); marcarManual('aeqEjeZ'); }} />
           </Field>
           <Field label="Nivel de acción (m/s²)">
-            <input type="number" step="0.01" className={inputCls} value={nivelAccion} onChange={(e) => setNivelAccion(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('nivelAccion')} value={nivelAccion} onChange={(e) => { setNivelAccion(e.target.value); marcarManual('nivelAccion'); }} />
           </Field>
           <Field label="Niveles de aceleración (eje X) - AEQ (8)">
-            <input type="number" step="0.01" className={inputCls} value={aeq8EjeX} onChange={(e) => setAeq8EjeX(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeq8EjeX')} value={aeq8EjeX} onChange={(e) => { setAeq8EjeX(e.target.value); marcarManual('aeq8EjeX'); }} />
           </Field>
           <Field label="Niveles de aceleración (eje Y) - AEQ (8)">
-            <input type="number" step="0.01" className={inputCls} value={aeq8EjeY} onChange={(e) => setAeq8EjeY(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeq8EjeY')} value={aeq8EjeY} onChange={(e) => { setAeq8EjeY(e.target.value); marcarManual('aeq8EjeY'); }} />
           </Field>
           <Field label="Niveles de aceleración (eje Z) - AEQ (8)">
-            <input type="number" step="0.01" className={inputCls} value={aeq8EjeZ} onChange={(e) => setAeq8EjeZ(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('aeq8EjeZ')} value={aeq8EjeZ} onChange={(e) => { setAeq8EjeZ(e.target.value); marcarManual('aeq8EjeZ'); }} />
           </Field>
           <Field label="L.M.P (m/s²)">
-            <input type="number" step="0.01" className={inputCls} value={lmp} onChange={(e) => setLmp(e.target.value)} />
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('lmp')} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
           </Field>
         </div>
 

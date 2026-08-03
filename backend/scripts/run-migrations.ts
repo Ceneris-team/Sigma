@@ -69,6 +69,7 @@ const MIGRATION_FILES = [
   '0054_cadenas_custodia_codigo_largo.sql', // cadenas_custodia.codigo a varchar(300), mismo motivo que 0053
   '0055_historial_ficha_editada.sql', // historial_ficha admite accion 'editada' (correcciones del revisor)
   '0056_catalogo_controles_implementados.sql', // catálogo cv_control_implementado (bloque de controles cuando no opera equipo)
+  '0057_personal_sap.sql', // tabla personal_sap: listado SAP de referencia para validar (no autocompletar) la superintendencia de la cadena
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

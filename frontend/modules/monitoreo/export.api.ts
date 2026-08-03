@@ -39,3 +39,13 @@ export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
 export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-pdf`, `cadena-${fichaId}.pdf`);
 }
+
+/** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+export function descargarCadenaVibracionCvExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.VB-01 en PDF (A3 horizontal, una página). */
+export function descargarCadenaVibracionCvPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-pdf`, `cadena-${fichaId}.pdf`);
+}

@@ -27,6 +27,9 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionCvExportService } from './vibracion-cv-export.service';
+import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
@@ -80,6 +83,9 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
+    private readonly vibracionCvPdfService: VibracionCvPdfService,
+    private readonly vibracionCvExportService: VibracionCvExportService,
+    private readonly vibracionCvPdfExportService: VibracionCvPdfExportService,
     private readonly dosimetriaExportService: DosimetriaExportService,
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
@@ -208,6 +214,23 @@ export class MonitoreoController {
     res.send(buffer);
   }
 
+  /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+  @Get('fichas/:id/export/vibracion-cv-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarVibracionCvExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.vibracionCvExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
   /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/dosimetria-pdf')
   @RequiereAuth()
@@ -217,6 +240,20 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.VB-01, renderizada a PDF (A3 horizontal, una página). */
+  @Get('fichas/:id/export/vibracion-cv-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarVibracionCvPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.vibracionCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -233,6 +270,19 @@ export class MonitoreoController {
       throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
     }
     return this.dosimetriaPdfService.extraer(pdf.buffer);
+  }
+
+  @Post('vibracion-cv/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfVibracionCv(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.vibracionCvPdfService.extraer(pdf.buffer);
   }
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):

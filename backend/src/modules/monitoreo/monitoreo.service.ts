@@ -433,29 +433,56 @@ export class MonitoreoService {
     return base.where(eq(proyectos.activo, true)).orderBy(proyectos.nombre);
   }
 
-  /** Roster de personal asignado a un proyecto, usado para precargar el caché
-   *  offline de fichas de campo (búsqueda de trabajador por DNI sin conexión). */
+  /**
+   * Roster de personal para el buscador de colaborador de las fichas de campo.
+   *
+   * San Martín filtra por asignación al proyecto puntual (`proyectoPersonal`),
+   * como siempre. **Cerro Verde ya no usa ese concepto**: decisión del cliente,
+   * confirmada por la ingeniera Jenny tras ver el avance de esta funcionalidad —
+   * "que se vaya directo a las cadenas", sin paso previo de asignación. Para CV
+   * el roster es todo el personal activo de ese programa (`programaOrigenId`),
+   * identificado por su código SAP; así, cualquiera importado desde el listado
+   * SAP (ver PersonalSapService) queda disponible de inmediato en cualquier
+   * cadena de cualquier proyecto CV.
+   */
   async listarPersonalProyecto(proyectoId: string) {
-    const rows = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-        area: personal.areaNombre,
-      })
-      .from(personal)
-      .innerJoin(
-        proyectoPersonal,
-        and(
-          eq(proyectoPersonal.personalId, personal.id),
-          eq(proyectoPersonal.proyectoId, proyectoId),
-          isNull(proyectoPersonal.fechaDesasignacion),
-        ),
-      )
-      .where(eq(personal.activo, true))
-      .orderBy(personal.dni);
+    const columnas = {
+      id: personal.id,
+      dni: personal.dni,
+      nombres: personal.nombres,
+      apellidos: personal.apellidos,
+      cargo: personal.cargo,
+      area: personal.areaNombre,
+      codSap: personal.codSap,
+    };
+
+    const [proyecto] = await this.db
+      .select({ programaId: proyectos.programaId, programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    const rows =
+      proyecto?.programaCodigo === 'CV' && proyecto.programaId
+        ? await this.db
+            .select(columnas)
+            .from(personal)
+            .where(and(eq(personal.activo, true), eq(personal.programaOrigenId, proyecto.programaId)))
+            .orderBy(personal.dni)
+        : await this.db
+            .select(columnas)
+            .from(personal)
+            .innerJoin(
+              proyectoPersonal,
+              and(
+                eq(proyectoPersonal.personalId, personal.id),
+                eq(proyectoPersonal.proyectoId, proyectoId),
+                isNull(proyectoPersonal.fechaDesasignacion),
+              ),
+            )
+            .where(eq(personal.activo, true))
+            .orderBy(personal.dni);
 
     return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
   }

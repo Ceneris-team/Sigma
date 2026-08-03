@@ -9,7 +9,12 @@ import {
   IconChevronLeft,
 } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
-import { descargarCadenaDosimetriaExcel, descargarCadenaDosimetriaPdf } from '@/modules/monitoreo/export.api';
+import {
+  descargarCadenaDosimetriaExcel,
+  descargarCadenaDosimetriaPdf,
+  descargarCadenaVibracionCvExcel,
+  descargarCadenaVibracionCvPdf,
+} from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -47,11 +52,22 @@ interface FichaAprobada {
   agenteNombre: string;
 }
 
-/** Solo Dosimetría tiene pantalla de ficha completa y export implementados. */
 function esDosimetria(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('dosimetr');
 }
 
+/** Vibración Cuerpo Completo y Mano Brazo comparten el mismo formato CEN.VB-01. */
+function esVibracion(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('vibraci');
+}
+
+/** Qué formatos de export existen hoy para este agente. */
+function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
+  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre)) return { excel: true, pdf: true };
+  return { excel: false, pdf: false };
+}
+
+/** Solo Dosimetría tiene pantalla de ficha completa (modo revisión) implementada. */
 function rutaFichaCompleta(f: FichaAprobada): string | null {
   if (!esDosimetria(f.agenteNombre)) return null;
   return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
@@ -89,8 +105,14 @@ export function InformesTabContent() {
     setExportando({ fichaId: f.fichaId, formato });
     setError(null);
     try {
-      if (formato === 'excel') await descargarCadenaDosimetriaExcel(f.fichaId);
-      else await descargarCadenaDosimetriaPdf(f.fichaId);
+      if (esVibracion(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaVibracionCvExcel(f.fichaId);
+        else await descargarCadenaVibracionCvPdf(f.fichaId);
+      } else if (formato === 'excel') {
+        await descargarCadenaDosimetriaExcel(f.fichaId);
+      } else {
+        await descargarCadenaDosimetriaPdf(f.fichaId);
+      }
     } catch (e) {
       setError(getErrorMessage(e, `No se pudo exportar el informe a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
     } finally {
@@ -283,34 +305,44 @@ export function InformesTabContent() {
                               Ver ficha
                             </Link>
                           )}
-                          {esDosimetria(f.agenteNombre) ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => void exportar(f, 'excel')}
-                                disabled={exportando !== null}
-                                title="Exportar en formato CEN.DS-01.1"
-                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
-                              >
-                                <IconFileSpreadsheet size={14} />
-                                {ocupado(f, 'excel') ? '...' : 'Excel'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void exportar(f, 'pdf')}
-                                disabled={exportando !== null}
-                                title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
-                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                              >
-                                <IconFileTypePdf size={14} />
-                                {ocupado(f, 'pdf') ? '...' : 'PDF'}
-                              </button>
-                            </>
-                          ) : (
-                            <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
-                              Export disponible solo para Dosimetría
-                            </span>
-                          )}
+                          {(() => {
+                            const { excel, pdf } = formatosExportables(f.agenteNombre);
+                            if (!excel && !pdf) {
+                              return (
+                                <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
+                                  Export no disponible para este agente
+                                </span>
+                              );
+                            }
+                            return (
+                              <>
+                                {excel && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void exportar(f, 'excel')}
+                                    disabled={exportando !== null}
+                                    title="Exportar en el formato oficial (Excel)"
+                                    className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
+                                  >
+                                    <IconFileSpreadsheet size={14} />
+                                    {ocupado(f, 'excel') ? '...' : 'Excel'}
+                                  </button>
+                                )}
+                                {pdf && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void exportar(f, 'pdf')}
+                                    disabled={exportando !== null}
+                                    title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
+                                    className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                                  >
+                                    <IconFileTypePdf size={14} />
+                                    {ocupado(f, 'pdf') ? '...' : 'PDF'}
+                                  </button>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       </td>
                     </tr>

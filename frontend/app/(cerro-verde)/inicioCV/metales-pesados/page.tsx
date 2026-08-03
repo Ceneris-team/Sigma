@@ -8,6 +8,7 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -128,6 +129,7 @@ interface RosterPersonalCV {
   apellidos: string;
   cargo: string | null;
   area: string | null;
+  codSap: string | null;
 }
 interface MuestreoRow {
   horaInicio: string;
@@ -222,7 +224,13 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   );
 }
 
-/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
+/**
+ * Buscador de colaborador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó
+ * la ingeniera Jenny: identifican al colaborador por su número SAP, no por nombre).
+ * Muestra nombre/DNI/puesto en la sugerencia solo como confirmación visual antes
+ * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
+ * aparece en los resultados.
+ */
 function ColaboradorBuscador({
   roster,
   nombre,
@@ -249,24 +257,14 @@ function ColaboradorBuscador({
 
   const q = nombre.trim().toLowerCase();
   const sugerencias = q
-    ? roster
-        .filter((p) => {
-          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
-          return (
-            completo.includes(q) ||
-            p.apellidos.toLowerCase().includes(q) ||
-            p.nombres.toLowerCase().includes(q) ||
-            p.dni.includes(q)
-          );
-        })
-        .slice(0, 10)
+    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
     : [];
 
   return (
     <div ref={ref} className="relative">
       <input
         className={inputCls}
-        placeholder="Apellido Nombre"
+        placeholder="Código SAP"
         value={nombre}
         onChange={(e) => {
           onNombreChange(e.target.value);
@@ -291,7 +289,7 @@ function ColaboradorBuscador({
               className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
             >
               <div className="font-medium text-gray-800">
-                {p.apellidos} {p.nombres}
+                SAP {p.codSap} · {p.apellidos} {p.nombres}
               </div>
               <div className="text-[11px] text-gray-600 mt-0.5">
                 DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
@@ -302,7 +300,7 @@ function ColaboradorBuscador({
       )}
       {abierto && q && sugerencias.length === 0 && (
         <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          No se encontraron resultados
+          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
         </div>
       )}
     </div>
@@ -332,11 +330,14 @@ function MetalesPesadosCerroVerdeContent() {
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
-  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
-  // controles implementados" (así lo trae el Excel oficial).
-  const [operaEquipo, setOperaEquipo] = useState(false);
+  // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
+  // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
+  // línea amarilla o pesado"; si lo deja vacío, muestra "Verificación de
+  // controles implementados" (confirmado por el cliente: es automático).
+  const operaEquipo = numeroEquipo.trim() !== '';
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -352,6 +353,7 @@ function MetalesPesadosCerroVerdeContent() {
     setDniColaborador('');
     setPuestoEvaluado('');
     setAreaEvaluado('');
+    setCodSapEvaluado('');
   }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
@@ -360,6 +362,7 @@ function MetalesPesadosCerroVerdeContent() {
     setPuestoEvaluado(p.cargo ?? '');
     setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
   }, []);
 
   // Registro fotográfico estático
@@ -515,8 +518,6 @@ function MetalesPesadosCerroVerdeContent() {
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
-    // Borradores anteriores al check infieren el valor de si traían número de equipo.
-    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     setRegimen(str(d.regimen));
@@ -617,8 +618,10 @@ function MetalesPesadosCerroVerdeContent() {
         codigoMetalesPesados,
         superintendencia,
         supervisor,
+        // `operaEquipo` viaja igual por compatibilidad, pero ya es un valor
+        // derivado de `numeroEquipo`, no una decisión manual aparte.
         operaEquipo,
-        numeroEquipo: operaEquipo ? numeroEquipo : '',
+        numeroEquipo,
         seg,
         jornadaLaboral,
         regimen,
@@ -817,29 +820,14 @@ function MetalesPesadosCerroVerdeContent() {
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           <Field label="Supervisor">
             <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
           </Field>
-          <Field label="¿El colaborador opera equipo?">
-            <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
-              <input
-                type="checkbox"
-                className="w-3.5 h-3.5"
-                checked={operaEquipo}
-                onChange={(e) => {
-                  setOperaEquipo(e.target.checked);
-                  if (!e.target.checked) setNumeroEquipo('');
-                }}
-              />
-              Opera equipo (camión, línea amarilla, etc.)
-            </label>
+          <Field label="Número de equipo">
+            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
           </Field>
-          {operaEquipo && (
-            <Field label="Número de equipo">
-              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-            </Field>
-          )}
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>

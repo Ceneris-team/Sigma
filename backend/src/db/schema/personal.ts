@@ -235,6 +235,27 @@ export const jornadasCampo = pgTable("jornadas_campo", {
 	check("jornadas_campo_horas_jornada_check", sql`horas_jornada IN (8, 10, 12)`),
 ]);
 
+/**
+ * Listado SAP de referencia (Cerro Verde) — ver 0057_personal_sap.sql. No tiene
+ * FK a `personal` (el Excel de origen no trae DNI, solo código SAP): es una tabla
+ * de solo consulta para que el monitorista VALIDE la superintendencia que escribió
+ * a mano en la cadena, nunca para autocompletarla.
+ */
+export const personalSap = pgTable("personal_sap", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codSap: varchar("cod_sap", { length: 50 }).notNull(),
+	nombreCompletoSap: varchar("nombre_completo_sap", { length: 200 }).notNull(),
+	nombreColaborador: varchar("nombre_colaborador", { length: 150 }),
+	puesto: varchar({ length: 200 }),
+	gerenciaGeneral: varchar("gerencia_general", { length: 150 }),
+	gerencia: varchar({ length: 200 }),
+	superintendencia: varchar({ length: 200 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("personal_sap_cod_sap_key").on(table.codSap),
+]);
+
 export const ajustesDescanso = pgTable("ajustes_descanso", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	personalId: uuid("personal_id").notNull(),

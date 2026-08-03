@@ -25,6 +25,10 @@ import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
+import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionCvExportService } from './vibracion-cv-export.service';
+import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
+import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 
 @Module({
   imports: [
@@ -55,7 +59,11 @@ import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
     MonitoreoUsoPantallasService,
     DosimetriaPdfService,
     DosimetriaExportService,
+    HojaExcelPdfService,
     DosimetriaPdfExportService,
+    VibracionCvPdfService,
+    VibracionCvExportService,
+    VibracionCvPdfExportService,
   ],
   exports: [
     MonitoreoService,

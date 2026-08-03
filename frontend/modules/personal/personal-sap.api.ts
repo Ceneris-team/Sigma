@@ -1,0 +1,76 @@
+import { apiFetch } from '@/lib/api';
+
+/** Listado SAP de referencia (Cerro Verde): solo para validar, nunca para autocompletar. */
+export interface PersonalSap {
+  codSap: string;
+  nombreCompletoSap: string;
+  nombreColaborador: string | null;
+  puesto: string | null;
+  gerenciaGeneral: string | null;
+  gerencia: string | null;
+  superintendencia: string | null;
+}
+
+export interface ResultadoImportacionSap {
+  total: number;
+  creados: number;
+  actualizados: number;
+  /** Registros reales creados/actualizados en `personal` (usables ya mismo en cualquier cadena). */
+  personalCreados: number;
+  personalActualizados: number;
+}
+
+/** Importa (upsert por código SAP) el Excel que RRHH le entrega al monitorista. */
+export async function importarPersonalSapExcel(archivo: File): Promise<ResultadoImportacionSap> {
+  const form = new FormData();
+  form.append('archivo', archivo);
+  return apiFetch<ResultadoImportacionSap>('/personal/sap/importar-excel', {
+    method: 'POST',
+    body: form,
+    isFormData: true,
+  });
+}
+
+/** null si el código no está en el listado importado (o no hay código para consultar). */
+export async function buscarPersonalSap(codSap: string): Promise<PersonalSap | null> {
+  const cod = codSap.trim();
+  if (!cod) return null;
+  return apiFetch<PersonalSap | null>(`/personal/sap/${encodeURIComponent(cod)}`);
+}
+
+export interface ListaPersonalSap {
+  items: PersonalSap[];
+  total: number;
+}
+
+/** Listado paginado/buscable, para la tabla de administración en /inicioCV/personal. */
+export async function listarPersonalSap(params: {
+  buscar?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<ListaPersonalSap> {
+  const qs = new URLSearchParams();
+  if (params.buscar?.trim()) qs.set('buscar', params.buscar.trim());
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const q = qs.toString();
+  return apiFetch<ListaPersonalSap>(`/personal/sap${q ? `?${q}` : ''}`);
+}
+
+export type ActualizarPersonalSapInput = Partial<Omit<PersonalSap, 'codSap' | 'nombreColaborador'>>;
+
+/** Corrige una fila ya importada. El código SAP no se edita: es la clave del registro. */
+export async function actualizarPersonalSap(
+  codSap: string,
+  datos: ActualizarPersonalSapInput,
+): Promise<PersonalSap> {
+  return apiFetch<PersonalSap>(`/personal/sap/${encodeURIComponent(codSap)}`, {
+    method: 'PUT',
+    body: datos,
+  });
+}
+
+/** Elimina una fila importada por error. */
+export async function eliminarPersonalSap(codSap: string): Promise<void> {
+  await apiFetch(`/personal/sap/${encodeURIComponent(codSap)}`, { method: 'DELETE' });
+}

@@ -8,6 +8,7 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
 const HEADER_BG = '#37474F';
@@ -68,7 +69,7 @@ const SUPERVISORES_RESPONSABLES = [
 
 interface ProyectoCV { id: string; codigo: string | null; nombre: string; }
 interface AgenteApi { id: string; nombre: string; }
-interface RosterPersonalCV { id: string; dni: string; nombres: string; apellidos: string; cargo: string | null; area: string | null; }
+interface RosterPersonalCV { id: string; dni: string; nombres: string; apellidos: string; cargo: string | null; area: string | null; codSap: string | null; }
 interface MuestreoRow { horaInicio: string; horaFin: string; codigoFiltro: string; descripcionActividades: string; observaciones: string; }
 interface EstadoEquipoFila { campo: string; bueno: boolean; deficiente: boolean; detalles: string; }
 interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
@@ -134,17 +135,17 @@ function ColaboradorBuscador({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Buscador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó la ingeniera
+  // Jenny: identifican al colaborador por su número SAP, no por nombre). El
+  // nombre/DNI/puesto solo se muestran en la sugerencia como confirmación visual.
   const q = nombre.trim().toLowerCase();
   const sugerencias = q
-    ? roster.filter((p) => {
-        const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
-        return completo.includes(q) || p.dni.includes(q);
-      }).slice(0, 10)
+    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
     : [];
 
   return (
     <div ref={ref} className="relative">
-      <input className={inputCls} placeholder="Apellido Nombre" value={nombre}
+      <input className={inputCls} placeholder="Código SAP" value={nombre}
         onChange={(e) => { onNombreChange(e.target.value); onLimpiar(); setAbierto(true); }}
         onFocus={() => { if (sugerencias.length > 0) setAbierto(true); }}
       />
@@ -155,10 +156,15 @@ function ColaboradorBuscador({
               onMouseDown={(e) => { e.preventDefault(); onSeleccionar(p); setAbierto(false); }}
               className="w-full text-left px-2 py-1.5 text-[11px] hover:bg-gray-100 border-b border-gray-200 last:border-b-0"
             >
-              <div className="font-medium text-gray-800">{p.apellidos} {p.nombres}</div>
+              <div className="font-medium text-gray-800">SAP {p.codSap} · {p.apellidos} {p.nombres}</div>
               <div className="text-[10px] text-gray-500">DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}</div>
             </button>
           ))}
+        </div>
+      )}
+      {abierto && q && sugerencias.length === 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 px-2 py-1.5 text-[10px] text-gray-500 bg-white border border-[#ccc] rounded z-50">
+          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
         </div>
       )}
     </div>
@@ -246,12 +252,15 @@ function NeblinaAcidaCerroVerdeContent() {
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
   const [showSuperintendenciaDropdown, setShowSuperintendenciaDropdown] = useState(false);
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
-  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
-  // controles implementados" (así lo trae el Excel oficial).
-  const [operaEquipo, setOperaEquipo] = useState(false);
+  // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
+  // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
+  // línea amarilla o pesado"; si lo deja vacío, muestra "Verificación de
+  // controles implementados" (confirmado por el cliente: es automático).
+  const operaEquipo = numeroEquipo.trim() !== '';
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -263,10 +272,11 @@ function NeblinaAcidaCerroVerdeContent() {
   const [regimen, setRegimen] = useState('');
   const [regimenOtro, setRegimenOtro] = useState('');
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setPuestoEvaluado(''); setAreaEvaluado(''); }, []);
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setPuestoEvaluado(''); setAreaEvaluado(''); setCodSapEvaluado(''); }, []);
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setAreaEvaluado(p.area ?? ''); setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
   }, []);
 
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -424,8 +434,6 @@ function NeblinaAcidaCerroVerdeContent() {
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
-    // Borradores anteriores al check infieren el valor de si traían número de equipo.
-    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     const regimenGuardado = str(d.regimen);
@@ -512,7 +520,7 @@ function NeblinaAcidaCerroVerdeContent() {
       const datosAgente = {
         tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
         codigoNeblinaAcida,
-        superintendencia, supervisor, operaEquipo, numeroEquipo: operaEquipo ? numeroEquipo : '', seg, jornadaLaboral,
+        superintendencia, supervisor, operaEquipo, numeroEquipo, seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
         protectorRespiratorio: { tipo: tipoProtector, marcaModelo: marcaModeloProtector, filtrosUsados },
@@ -669,6 +677,7 @@ function NeblinaAcidaCerroVerdeContent() {
                       </div>
                     )}
                   </div>
+                  <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
                 </Field>
                 <Field label="Supervisor">
                   <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
@@ -677,25 +686,9 @@ function NeblinaAcidaCerroVerdeContent() {
                   <Field label="Puesto de Trabajo (Posición SAP)">
                     <input className={inputCls} value={puestoEvaluado} onChange={(e) => setPuestoEvaluado(e.target.value)} />
                   </Field>
-                  <Field label="¿El colaborador opera equipo?">
-                    <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="w-3.5 h-3.5"
-                        checked={operaEquipo}
-                        onChange={(e) => {
-                          setOperaEquipo(e.target.checked);
-                          if (!e.target.checked) setNumeroEquipo('');
-                        }}
-                      />
-                      Opera equipo (camión, línea amarilla, etc.)
-                    </label>
+                  <Field label="Número Equipo">
+                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
                   </Field>
-                  {operaEquipo && (
-                    <Field label="Número Equipo">
-                      <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-                    </Field>
-                  )}
                   <Field label="SEG">
                     <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
                   </Field>
