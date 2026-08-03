@@ -378,3 +378,33 @@ export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
 		name: "cadena_custodia_items_ficha_id_fkey"
 	}).onDelete("cascade"),
 ]);
+
+/**
+ * Catálogo de equipos fuente de vibración para autocompletar la ficha de campo
+ * de Vibración Cuerpo Completo. Se carga desde el Excel de fichas técnicas del
+ * cliente; por ahora solo se importan los equipos cuya OBRA = TARMA.
+ * El campo `sede` (ej: "TARMA") se usa para filtrar por la sede minera del
+ * proyecto que ve el operario.
+ */
+export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sede: varchar({ length: 100 }).notNull(),
+	obra: varchar({ length: 100 }),
+	equipo: varchar({ length: 200 }).notNull(),
+	marca: varchar({ length: 200 }),
+	modelo: varchar({ length: 200 }),
+	codigo: varchar({ length: 100 }),
+	codigoCliente: varchar("codigo_cliente", { length: 100 }),
+	fechaFabricacion: varchar("fecha_fabricacion", { length: 50 }),
+	fechaFuncionamiento: varchar("fecha_funcionamiento", { length: 50 }),
+	frecuenciaMantenimiento: varchar("frecuencia_mantenimiento", { length: 50 }),
+	fechaUltimoMantenimiento: varchar("fecha_ultimo_mantenimiento", { length: 50 }),
+	tipoEquipo: varchar("tipo_equipo", { length: 100 }),
+	empresaAlquiler: varchar("empresa_alquiler", { length: 200 }),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_equipos_fuente_vibracion_sede").using("btree", table.sede.asc().nullsLast().op("text_ops")),
+	index("idx_equipos_fuente_vibracion_codigo").using("btree", table.codigo.asc().nullsLast().op("text_ops")),
+]);

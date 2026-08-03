@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { compare } from 'bcrypt';
 import { createHash } from 'crypto';
 import { db } from '../../db/client';
@@ -46,7 +46,7 @@ export class AuthService {
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
-      .where(eq(usuarios.email, dto.email.toLowerCase().trim()))
+      .where(sql`lower(${usuarios.email}) = ${dto.email.trim().toLowerCase()}`)
       .limit(1);
 
     const usuario = resultado[0];

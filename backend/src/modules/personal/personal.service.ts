@@ -1317,6 +1317,7 @@ export class PersonalService {
    */
   async crearParaCerroVerde(dto: CrearPersonalCerroVerdeDto) {
     const dni = dto.dni.trim();
+    const programa = await this._obtenerProgramaCV();
 
     const [existente] = await this.db
       .select({ id: personal.id })
@@ -1333,6 +1334,7 @@ export class PersonalService {
           apellidos: dto.apellidos.trim(),
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
+          programaOrigenId: programa.id,
           codSap: dto.codSap?.trim() || null,
           activo: true,
         })
@@ -1348,6 +1350,7 @@ export class PersonalService {
           apellidos: dto.apellidos.trim(),
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
+          programaOrigenId: programa.id,
           codSap: dto.codSap?.trim() || null,
         })
         .returning({ id: personal.id });
@@ -1449,12 +1452,13 @@ export class PersonalService {
   }
 
   /**
-   * Lista el personal creado para Cerro Verde: todo el personal con una
-   * asignación activa a algún proyecto del programa CV, más los que aún no
-   * tienen proyecto asignado pero fueron creados desde este flujo (no hay
-   * forma de distinguir el origen sin una columna nueva, así que se muestra
-   * cualquier personal activo sin asignación vigente a ningún proyecto junto
-   * con los ya asignados a CV).
+   * Lista el personal de Cerro Verde: los que tienen una asignación vigente a
+   * un proyecto del programa CV, más los registrados desde este flujo que aún
+   * no tienen proyecto (`programa_origen_id`). Estos últimos son los que
+   * alimentan el bucket "Personal sin proyecto" del panel de asignación.
+   *
+   * El origen se distingue por columna, no por ausencia de asignación: filtrar
+   * por "sin proyecto" a secas expondría personal de otros programas.
    */
   async listarCerroVerde() {
     const programa = await this._obtenerProgramaCV();
@@ -1471,6 +1475,7 @@ export class PersonalService {
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
         proyectoProgramaId: proyectos.programaId,
+        programaOrigenId: personal.programaOrigenId,
       })
       .from(personal)
       .leftJoin(
@@ -1484,10 +1489,23 @@ export class PersonalService {
       .where(eq(personal.activo, true))
       .orderBy(personal.apellidos, personal.nombres);
 
-    // Solo personal asignado a un proyecto de Cerro Verde (evita filtrar
-    // personal de otros programas que aún no tiene proyecto asignado).
-    return rows
-      .filter((r) => r.proyectoId && r.proyectoProgramaId === programa.id)
-      .map(({ proyectoProgramaId, ...r }) => r);
+    // Un trabajador puede tener varias asignaciones vigentes y el join lo
+    // duplica. Se colapsa a una fila por trabajador, quedándose con la
+    // asignación de Cerro Verde si existe; las de otros programas se ignoran
+    // para no exponerlas en esta vista.
+    const porTrabajador = new Map<string, (typeof rows)[number]>();
+    for (const row of rows) {
+      const previo = porTrabajador.get(row.id);
+      const esAsignacionCV = row.proyectoProgramaId === programa.id;
+      if (!previo) {
+        porTrabajador.set(row.id, esAsignacionCV ? row : { ...row, proyectoId: null, proyectoNombre: null });
+      } else if (esAsignacionCV && !previo.proyectoId) {
+        porTrabajador.set(row.id, row);
+      }
+    }
+
+    return [...porTrabajador.values()]
+      .filter((r) => r.proyectoId || r.programaOrigenId === programa.id)
+      .map(({ proyectoProgramaId, programaOrigenId, ...r }) => r);
   }
 }

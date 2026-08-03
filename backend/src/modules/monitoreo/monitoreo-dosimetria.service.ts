@@ -207,10 +207,11 @@ export class MonitoreoDosimetriaService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoCadena(
-      proyectoId,
-      agente.id,
-    );
+    // El código de evaluación NO se reserva aquí: `generarCodigoCadena` avanza un
+    // contador atómico, así que pedirlo al abrir el formulario quemaba un
+    // correlativo en cada carga y en cada cambio de proyecto, aunque la ficha
+    // nunca llegara a guardarse. `guardarFicha` lo genera cuando el DTO llega sin
+    // código, que es el único momento en que existe una ficha real que numerar.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -222,7 +223,7 @@ export class MonitoreoDosimetriaService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       monitorista,
       trabajador,
     };

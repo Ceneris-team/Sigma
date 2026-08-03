@@ -24,6 +24,8 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 
@@ -80,10 +82,11 @@ function EstresTermicoFrioForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
@@ -257,7 +260,7 @@ function EstresTermicoFrioForm() {
           );
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al cargar datos.');
+        mostrarError(e instanceof Error ? e.message : 'Error al cargar datos.');
       } finally {
         setLoading(false);
       }
@@ -332,11 +335,11 @@ function EstresTermicoFrioForm() {
   });
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
-    if (!proyectoId) { setError('Seleccione un proyecto.'); return; }
+    if (!proyectoId) { mostrarErrorValidacion('Seleccione un proyecto.'); return; }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
-    setError('');
+    cerrarError();
     try {
       if (!apiOnline) {
         setGuardadoOffline(true);
@@ -352,9 +355,9 @@ function EstresTermicoFrioForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Estrés Térmico (Frío)');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      mostrarError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -432,9 +435,7 @@ function EstresTermicoFrioForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       {/* Sección 1 — Datos del colaborador */}
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
@@ -553,7 +554,7 @@ function EstresTermicoFrioForm() {
             <Label>Condición del techo</Label>
             <div className="flex gap-4 mt-1">
               {(['bajo_techo', 'al_aire_libre'] as const).map((v) => (
-                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                <label key={v} className="flex items-center gap-2 text-[12px] text-black dark:text-white cursor-pointer">
                   <input
                     type="radio"
                     name="condicionTecho"
@@ -614,7 +615,7 @@ function EstresTermicoFrioForm() {
             <Label>¿Prenda externa diseñada para uso en exterior?</Label>
             <div className="flex gap-4 mt-1">
               {(['si', 'no'] as const).map((v) => (
-                <label key={v} className="flex items-center gap-2 text-[12px] cursor-pointer">
+                <label key={v} className="flex items-center gap-2 text-[12px] text-black dark:text-white cursor-pointer">
                   <input
                     type="radio"
                     name="prendaExterior"
@@ -717,13 +718,16 @@ function EstresTermicoFrioForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
             Se sincronizará cuando haya conexión. Completa las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">Firmas pendientes</Link>.
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
+            </Link>.
           </p>
         </div>
       )}

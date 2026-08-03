@@ -18,6 +18,7 @@ import {
   plantillaFichaCampoPorAgente,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { ReportesCampoService } from '../reportes-campo/reportes-campo.service';
 
 ChartJsInstance.register(...chartJsRegisterables);
 const chartCanvas = new ChartJSNodeCanvas({ width: 640, height: 360, backgroundColour: 'white' });
@@ -49,16 +50,42 @@ const {
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'informes');
 
 /**
- * Estados de ficha que NO deben aparecer en Informes: `borrador` (aún sin firmar,
- * solo visible en la bandeja de Borradores hasta que se capturen las firmas) y
- * `anulado` (descartada). El resto (completa, sincronizada, con_incidencia,
- * aprobada, observado) sí son fichas reales que alimentan el informe.
+ * Único estado de ficha que NO debe aparecer nunca en Informes: `borrador` (ficha
+ * en edición, con campos o firmas pendientes; vive solo en el módulo de
+ * Borradores). Los demás estados — Pendiente (completa / sincronizada /
+ * con_incidencia), Aprobada, Observada y Anulada — sí se listan en Informes y se
+ * incluyen al exportar el PDF del agente.
  */
-const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador', 'anulado'] as const;
+const ESTADOS_FICHA_FUERA_DE_INFORME = ['borrador'] as const;
 
-/** Condición reutilizable: la ficha ya no es borrador ni está anulada. */
+/** Condición reutilizable: la ficha ya no es un borrador. */
 const fichaVisibleEnInforme = () =>
   notInArray(fichasMonitoreo.estado, [...ESTADOS_FICHA_FUERA_DE_INFORME]);
+
+/** Desglose de fichas por estado de revisión para los contadores de Informes. */
+export interface ConteoEstadosFicha {
+  /** Enviadas y a la espera del líder (completa / sincronizada / con_incidencia). */
+  pendiente: number;
+  aprobada: number;
+  observada: number;
+  anulada: number;
+}
+
+const CONTEO_ESTADOS_VACIO = (): ConteoEstadosFicha => ({
+  pendiente: 0,
+  aprobada: 0,
+  observada: 0,
+  anulada: 0,
+});
+
+/** Agrupa un `estado` de ficha en el bucket que se muestra en los contadores. */
+function bucketEstadoFicha(estado: string): keyof ConteoEstadosFicha | null {
+  if (estado === 'borrador') return null;
+  if (estado === 'aprobada') return 'aprobada';
+  if (estado === 'observado') return 'observada';
+  if (estado === 'anulado') return 'anulada';
+  return 'pendiente'; // completa / sincronizada / con_incidencia
+}
 
 @Injectable()
 export class InformesService {
@@ -68,6 +95,7 @@ export class InformesService {
     private readonly pdfGenerator: PdfGeneratorService,
     private readonly monitoreoService: MonitoreoService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
+    private readonly reportesCampoService: ReportesCampoService,
   ) {}
 
   private _resolverFuenteExposicion(
@@ -277,6 +305,7 @@ export class InformesService {
         archivoEquipoNombre: archivo?.archivoNombre ?? null,
         graficaUrl: archivo?.graficaUrl ?? null,
         fotos: fotosPorFicha.get(f.id) ?? undefined,
+        tipoSoldadura: datos['tipoSoldadura'] ? String(datos['tipoSoldadura']) : null,
       };
     });
   }
@@ -395,6 +424,31 @@ export class InformesService {
       .where(eq(agentesMonitoreo.activo, true))
       .orderBy(agentesMonitoreo.nombre);
 
+    // Conteo de fichas por (agente, estado) en una sola consulta agrupada. Sirve
+    // para el contador de cada tarjeta de agente y para la barra de resumen del
+    // proyecto, sin recorrer fichas en el cliente.
+    const filasConteo = await this.db
+      .select({
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        count: sql<number>`count(*)`,
+      })
+      .from(fichasMonitoreo)
+      .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), fichaVisibleEnInforme()))
+      .groupBy(fichasMonitoreo.agenteId, fichasMonitoreo.estado);
+
+    const conteoPorAgente = new Map<string, ConteoEstadosFicha>();
+    const totalesEstados = CONTEO_ESTADOS_VACIO();
+    for (const fila of filasConteo) {
+      const bucket = bucketEstadoFicha(fila.estado);
+      if (!bucket) continue;
+      const n = Number(fila.count) || 0;
+      const acc = conteoPorAgente.get(fila.agenteId) ?? CONTEO_ESTADOS_VACIO();
+      acc[bucket] += n;
+      conteoPorAgente.set(fila.agenteId, acc);
+      totalesEstados[bucket] += n;
+    }
+
     // Para cada agente, contar fichas y buscar si ya existe informe
     const resultado = await Promise.all(
       agentes.map(async (ag) => {
@@ -446,6 +500,7 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              creadoPor: fichasMonitoreo.creadoPor,
               nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
@@ -484,6 +539,7 @@ export class InformesService {
               createdAt: fichasMonitoreo.createdAt,
               estadoFicha: fichasMonitoreo.estado,
               aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+              creadoPor: fichasMonitoreo.creadoPor,
               nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
             })
             .from(fichasMonitoreo)
@@ -501,6 +557,7 @@ export class InformesService {
         return {
           agente: ag,
           fichasCount: Number(fichasCount[0]?.count || 0),
+          conteoEstados: conteoPorAgente.get(ag.id) ?? CONTEO_ESTADOS_VACIO(),
           informe: informeExistente || null,
           soportaFichaCampo: agenteSoportaFichaCampo(ag.nombre),
           plantillaFichaCampo: plantillaFicha,
@@ -509,7 +566,7 @@ export class InformesService {
       }),
     );
 
-    return { proyecto: proy, agentes: resultado };
+    return { proyecto: proy, agentes: resultado, totalesEstados };
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -717,6 +774,80 @@ export class InformesService {
       informeId: informe.id,
       versionId: version.id,
     };
+  }
+
+  /**
+   * Revierte la aprobación del informe (proyecto + agente de la ficha) cuando se
+   * quita el "aprobado" de una de sus fichas de campo. Sin esto, el informe queda
+   * en estado `aprobado`; al re-aprobar la ficha el tablero volvía a pintarse verde
+   * sin pasar de nuevo por la aprobación del líder. Deja el informe y su última
+   * versión listos para una nueva revisión/aprobación manual.
+   */
+  async revertirAprobacionInformePorFicha(
+    fichaId: string,
+  ): Promise<{ revertido: boolean; motivo?: string; informeId?: string }> {
+    const [ficha] = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha?.agenteId || !ficha.proyectoId) {
+      return { revertido: false, motivo: 'ficha_sin_agente_o_proyecto' };
+    }
+
+    const [agente] = await this.db
+      .select({ nombre: agentesMonitoreo.nombre })
+      .from(agentesMonitoreo)
+      .where(eq(agentesMonitoreo.id, ficha.agenteId))
+      .limit(1);
+
+    if (!agente) return { revertido: false, motivo: 'agente_no_encontrado' };
+
+    const [informe] = await this.db
+      .select({ id: informes.id, estado: informes.estado })
+      .from(informes)
+      .where(
+        and(
+          eq(informes.proyectoId, ficha.proyectoId),
+          sql`${informes.titulo} ILIKE ${'%' + agente.nombre + '%'}`,
+        ),
+      )
+      .orderBy(desc(informes.updatedAt))
+      .limit(1);
+
+    if (!informe) return { revertido: false, motivo: 'sin_informe_generado' };
+    if (informe.estado !== 'aprobado') {
+      return { revertido: false, motivo: 'informe_no_aprobado' };
+    }
+
+    const ahora = new Date().toISOString();
+
+    // El informe vuelve a revisión: exige que el líder lo apruebe de nuevo.
+    await this.db
+      .update(informes)
+      .set({ estado: 'en_revision', aprobadoPor: null, aprobadoEn: null, updatedAt: ahora })
+      .where(eq(informes.id, informe.id));
+
+    // La última versión aprobada vuelve a borrador para poder re-aprobarse.
+    const [ultimaVersion] = await this.db
+      .select({ id: informeVersiones.id })
+      .from(informeVersiones)
+      .where(eq(informeVersiones.informeId, informe.id))
+      .orderBy(desc(informeVersiones.numeroVersion))
+      .limit(1);
+
+    if (ultimaVersion) {
+      await this.db
+        .update(informeVersiones)
+        .set({ estado: 'borrador', aprobadoPor: null, aprobadoEn: null })
+        .where(eq(informeVersiones.id, ultimaVersion.id));
+    }
+
+    return { revertido: true, informeId: informe.id };
   }
 
   private async resolverAgenteIdDesdeInforme(
@@ -1302,18 +1433,49 @@ table.resultados th {
       .groupBy(fichasMonitoreo.agenteId);
     const evaluadoPorAgente = new Map(evaluadas.map((e) => [e.agenteId, e.cantidad]));
 
+    const fichasConAvance = await this.db
+      .select({
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        cantidad: sql<number>`count(*)::int`,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          inArray(fichasMonitoreo.estado, ['borrador', 'completa', 'sincronizada', 'aprobada', 'observado']),
+        ),
+      )
+      .groupBy(fichasMonitoreo.agenteId, fichasMonitoreo.estado);
+
+    const desgloseAgente = new Map<string, { borradores: number; observadas: number; completadas: number }>();
+    for (const row of fichasConAvance) {
+      if (!row.agenteId) continue;
+      const d = desgloseAgente.get(row.agenteId) ?? { borradores: 0, observadas: 0, completadas: 0 };
+      const est = row.estado as string;
+      if (est === 'borrador') d.borradores += row.cantidad;
+      else if (est === 'observado') d.observadas += row.cantidad;
+      else d.completadas += row.cantidad;
+      desgloseAgente.set(row.agenteId, d);
+    }
+
     const filas = agentes
       .map((ag) => {
         const programado = programadoPorAgente.get(ag.id) ?? 0;
         const evaluado = evaluadoPorAgente.get(ag.id) ?? 0;
-        const restante = Math.max(0, programado - evaluado);
-        const superaProgramado = evaluado > programado && programado > 0;
-        const porcentaje = programado > 0 ? Math.round((evaluado / programado) * 100) : evaluado > 0 ? 100 : 0;
+        const desglose = desgloseAgente.get(ag.id) ?? { borradores: 0, observadas: 0, completadas: 0 };
+        const totalConAvance = desglose.borradores + desglose.observadas + desglose.completadas;
+        const restante = Math.max(0, programado - totalConAvance);
+        const superaProgramado = totalConAvance > programado && programado > 0;
+        const porcentaje = programado > 0 ? Math.min(100, Math.round((totalConAvance / programado) * 100)) : totalConAvance > 0 ? 100 : 0;
         return {
           agenteId: ag.id,
           agenteNombre: ag.nombre,
           programado,
           evaluado,
+          enBorrador: desglose.borradores,
+          observadas: desglose.observadas,
+          completadas: desglose.completadas,
           restante,
           superaProgramado,
           porcentajeCumplimiento: porcentaje,
@@ -1323,9 +1485,15 @@ table.resultados th {
 
     const totalProgramado = filas.reduce((acc, f) => acc + f.programado, 0);
     const totalEvaluado = filas.reduce((acc, f) => acc + f.evaluado, 0);
+    const totalBorradores = filas.reduce((acc, f) => acc + f.enBorrador, 0);
+    const totalObservadas = filas.reduce((acc, f) => acc + f.observadas, 0);
+    const totalCompletadas = filas.reduce((acc, f) => acc + f.completadas, 0);
     const totalRestante = filas.reduce((acc, f) => acc + f.restante, 0);
+    const totalConAvance = totalBorradores + totalObservadas + totalCompletadas;
     const porcentajeAvanceGeneral =
-      totalProgramado > 0 ? Math.round((totalEvaluado / totalProgramado) * 100) : 0;
+      totalProgramado > 0
+        ? Math.round(((totalProgramado - totalRestante) / totalProgramado) * 100)
+        : 0;
 
     const tendenciaRows = await this.db
       .select({
@@ -1378,6 +1546,9 @@ table.resultados th {
       totales: {
         programado: totalProgramado,
         evaluado: totalEvaluado,
+        enBorrador: totalBorradores,
+        observadas: totalObservadas,
+        completadas: totalCompletadas,
         restante: totalRestante,
         porcentajeAvanceGeneral,
       },
@@ -1463,9 +1634,33 @@ table.resultados th {
     return { avancePorAgente, cumplimiento, distribucion, tendencia };
   }
 
+  /** Renderiza el gráfico de barras apiladas de fichas por monitorista, igual que el frontend. */
+  private async generarGraficoMonitoristasPng(
+    monitoristas: Awaited<ReturnType<ReportesCampoService['obtenerAvanceMonitoristas']>>['monitoristas'],
+  ) {
+    if (monitoristas.length === 0) return null;
+    return chartCanvas.renderToBuffer({
+      type: 'bar',
+      data: {
+        labels: monitoristas.map((m) => `${m.apellidos.split(' ')[0]}, ${m.nombres.split(' ')[0]}`),
+        datasets: [
+          { label: 'Borradores', data: monitoristas.map((m) => m.fichasBorrador), backgroundColor: '#f59e0b' },
+          { label: 'Observadas', data: monitoristas.map((m) => m.fichasObservadas), backgroundColor: '#f97316' },
+          { label: 'Completadas', data: monitoristas.map((m) => m.fichasCompletas), backgroundColor: '#10b981' },
+        ],
+      },
+      options: {
+        plugins: { title: { display: true, text: 'Desglose de fichas por monitorista' } },
+        scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } },
+      },
+    });
+  }
+
   async exportarAvanceExcel(proyectoId: string) {
     const avance = await this.obtenerAvance(proyectoId);
     const graficos = await this.generarGraficosAvancePng(avance);
+    const avanceMonitoristas = await this.reportesCampoService.obtenerAvanceMonitoristas(proyectoId);
+    const graficoMonitoristas = await this.generarGraficoMonitoristasPng(avanceMonitoristas.monitoristas);
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1473,7 +1668,9 @@ table.resultados th {
     resumenSheet.columns = [
       { header: 'Agente ocupacional', key: 'agente', width: 28 },
       { header: 'Programado', key: 'programado', width: 14 },
-      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'En Borrador', key: 'enBorrador', width: 14 },
+      { header: 'Observado', key: 'observadas', width: 14 },
+      { header: 'Completado', key: 'completadas', width: 14 },
       { header: 'Restante', key: 'restante', width: 14 },
     ];
     resumenSheet.getRow(1).font = { bold: true };
@@ -1481,14 +1678,18 @@ table.resultados th {
       resumenSheet.addRow({
         agente: f.agenteNombre,
         programado: f.programado,
-        evaluado: f.evaluado,
+        enBorrador: f.enBorrador,
+        observadas: f.observadas,
+        completadas: f.completadas,
         restante: f.restante,
       });
     }
     const totalRow = resumenSheet.addRow({
       agente: 'TOTAL',
       programado: avance.totales.programado,
-      evaluado: avance.totales.evaluado,
+      enBorrador: avance.totales.enBorrador,
+      observadas: avance.totales.observadas,
+      completadas: avance.totales.completadas,
       restante: avance.totales.restante,
     });
     totalRow.font = { bold: true };
@@ -1497,7 +1698,9 @@ table.resultados th {
     detalleSheet.columns = [
       { header: 'Agente ocupacional', key: 'agente', width: 28 },
       { header: 'Programado', key: 'programado', width: 14 },
-      { header: 'Evaluado', key: 'evaluado', width: 14 },
+      { header: 'En Borrador', key: 'enBorrador', width: 14 },
+      { header: 'Observado', key: 'observadas', width: 14 },
+      { header: 'Completado', key: 'completadas', width: 14 },
       { header: 'Restante', key: 'restante', width: 14 },
       { header: '% Cumplimiento', key: 'porcentaje', width: 16 },
     ];
@@ -1506,7 +1709,9 @@ table.resultados th {
       detalleSheet.addRow({
         agente: f.agenteNombre,
         programado: f.programado,
-        evaluado: f.evaluado,
+        enBorrador: f.enBorrador,
+        observadas: f.observadas,
+        completadas: f.completadas,
         restante: f.restante,
         porcentaje: `${f.porcentajeCumplimiento}%`,
       });
@@ -1537,6 +1742,9 @@ table.resultados th {
     insertarGrafico(graficos.cumplimiento, 19);
     insertarGrafico(graficos.distribucion, 38);
     insertarGrafico(graficos.tendencia, 57);
+    if (graficoMonitoristas) {
+      insertarGrafico(graficoMonitoristas, 76);
+    }
 
     const buffer = await workbook.xlsx.writeBuffer();
     const codigo = avance.proyecto.codigo ?? 'proyecto';

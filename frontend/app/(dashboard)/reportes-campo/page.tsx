@@ -2,6 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   IconAlertCircle,
   IconAlertTriangle,
   IconChartBar,
@@ -17,6 +27,7 @@ import type {
   MonitoristaAvanceItem,
   ProyectoEnEjecucion,
 } from '@/modules/reportes-campo/types';
+import DashboardAvance from '@/app/(dashboard)/informes/components/DashboardAvance';
 
 const ESTADO_CONFIG: Record<
   EstadoAvanceMonitorista,
@@ -219,7 +230,8 @@ export default function ReportesCampoPage() {
         <div className="rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50/80 dark:bg-blue-950/20 px-4 py-3 text-[11px] text-blue-900 dark:text-blue-200/90">
           <p className="font-semibold mb-1">¿Cómo se cuenta el avance?</p>
           <p>
-            Cuentan las fichas <strong>completas</strong> del mismo código de proyecto, atribuidas al{' '}
+            Cuentan las fichas en <strong>borrador</strong>, <strong>observadas</strong> y{' '}
+            <strong>completas</strong> del mismo código de proyecto, atribuidas al{' '}
             <strong>monitorista que realizó la medición</strong> (firma de monitorista en Campo), no al
             colaborador evaluado. Use el mismo código en Fichas de campo y aquí (ej. SM-0006).
           </p>
@@ -251,6 +263,20 @@ export default function ReportesCampoPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {proyectoId && (
+        <DashboardAvance
+          proyectoId={proyectoId}
+          monitoristas={avance?.monitoristas}
+          avanceEsperadoProyecto={avance?.avanceEsperadoProyecto}
+          proyectoInfo={avance ? {
+            fechaInicio: avance.proyecto.fechaInicio,
+            fechaFin: avance.proyecto.fechaFin,
+            clienteRazonSocial: avance.proyecto.clienteRazonSocial,
+            sedeNombre: avance.proyecto.sedeNombre,
+          } : undefined}
+        />
       )}
 
       {monitoristasAtencion.length > 0 && (
@@ -305,10 +331,12 @@ export default function ReportesCampoPage() {
 
       {!loadingAvance && avance && !avance.mensajeVacio && avance.monitoristas.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f]">
-          <table className="w-full text-[12px] min-w-[720px]">
+          <table className="w-full text-[12px] min-w-[860px]">
             <thead>
               <tr className="bg-[#0B2341] text-white">
                 <th className="px-4 py-3 text-left font-semibold">Monitorista</th>
+                <th className="px-4 py-3 text-center font-semibold">Borradores</th>
+                <th className="px-4 py-3 text-center font-semibold">Observadas</th>
                 <th className="px-4 py-3 text-center font-semibold">Completadas</th>
                 <th className="px-4 py-3 text-center font-semibold">Planificadas</th>
                 <th className="px-4 py-3 text-left font-semibold min-w-[180px]">Avance</th>
@@ -348,8 +376,30 @@ export default function ReportesCampoPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-center tabular-nums">{m.actividadesCompletadas}</td>
-                    <td className="px-4 py-3 text-center tabular-nums">{m.actividadesPlanificadas}</td>
+                    <td className="px-4 py-3 text-center tabular-nums">
+                      {m.fichasBorrador > 0 ? (
+                        <span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                          {m.fichasBorrador}
+                        </span>
+                      ) : (
+                        <span className="text-gray-300 dark:text-gray-600">0</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-center tabular-nums">
+                      {m.fichasObservadas > 0 ? (
+                        <span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">
+                          {m.fichasObservadas}
+                        </span>
+                      ) : (
+                        <span className="text-gray-300 dark:text-gray-600">0</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-center tabular-nums font-semibold text-gray-900 dark:text-gray-100">
+                      {m.fichasCompletas}
+                    </td>
+                    <td className="px-4 py-3 text-center tabular-nums font-semibold text-gray-900 dark:text-gray-100">
+                      {m.actividadesPlanificadas}
+                    </td>
                     <td className="px-4 py-3">
                       <BarraAvance pct={m.porcentajeAvance} estado={m.estado} />
                     </td>
@@ -366,6 +416,37 @@ export default function ReportesCampoPage() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {!loadingAvance && avance && !avance.mensajeVacio && avance.monitoristas.length > 0 && (
+        <div className="rounded-xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-4">
+          <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] mb-3">
+            Desglose de fichas por monitorista
+          </p>
+          <div style={{ height: Math.max(280, avance.monitoristas.length * 50) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={avance.monitoristas.map((m) => ({
+                  nombre: `${m.apellidos}, ${m.nombres}`.slice(0, 25),
+                  Borradores: m.fichasBorrador,
+                  Observadas: m.fichasObservadas,
+                  Completadas: m.fichasCompletas,
+                }))}
+                layout="vertical"
+                margin={{ left: 10, right: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} />
+                <YAxis type="category" dataKey="nombre" tick={{ fontSize: 10 }} width={140} interval={0} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="Borradores" stackId="fichas" fill="#f59e0b" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="Observadas" stackId="fichas" fill="#f97316" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="Completadas" stackId="fichas" fill="#10b981" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       )}
 

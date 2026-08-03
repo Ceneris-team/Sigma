@@ -36,6 +36,7 @@ export interface FichaData {
   archivoEquipoNombre: string | null;
   graficaUrl: string | null;
   fotos?: { url: string; nombre: string | null }[];
+  tipoSoldadura?: string | null;
 }
 
 export interface ProyectoData {
@@ -270,7 +271,9 @@ export class PdfGeneratorService {
     const fichas = p.fichas;
     if (fichas.length === 0) return y;
 
-    const headers = [
+    const esHumos = /humos\s*met/i.test(p.agente.nombre);
+
+    const headersBase = [
       'N°',
       'Fecha',
       'Área',
@@ -285,7 +288,10 @@ export class PdfGeneratorService {
       'Lím.',
       'Supera',
     ];
-    const colWidths = this._anchosTablaMediciones();
+    const headers = esHumos
+      ? [...headersBase.slice(0, 6), 'Tipo Sold.', ...headersBase.slice(6)]
+      : headersBase;
+    const colWidths = esHumos ? this._anchosTablaMedicionesHumos() : this._anchosTablaMediciones();
 
     doc.fillColor(COLORS.navy).fontSize(13).font('Helvetica-Bold');
     doc.text('RESULTADOS', PAGE.margin, y);
@@ -302,11 +308,13 @@ export class PdfGeneratorService {
     });
     y += headerH;
 
+    const superaColIdx = headers.indexOf('Supera');
+
     fichas.forEach((f, idx) => {
       const isAlt = idx % 2 === 1;
       const fillColor = f.superaLimite ? '#FEF2F2' : isAlt ? COLORS.bgLight : COLORS.white;
 
-      const cells = [
+      const cellsBase = [
         String(f.numero ?? idx + 1),
         this._fmtDateShort(f.fechaCampo),
         f.areaEvaluado || '-',
@@ -321,8 +329,16 @@ export class PdfGeneratorService {
         f.limitePermisible || '-',
         f.superaLimite ? 'SÍ' : 'NO',
       ];
+      const cells = esHumos
+        ? [...cellsBase.slice(0, 6), f.tipoSoldadura || '-', ...cellsBase.slice(6)]
+        : cellsBase;
 
-      const centerCols = new Set([0, 1, 6, 7, 8, 9, 10, 11, 12]);
+      const centerCols = new Set(
+        headers.map((_, i) => i).filter((i) => {
+          const h = headers[i];
+          return h !== 'Área' && h !== 'Puesto' && h !== 'Fuente exp.' && h !== 'Evaluado' && h !== 'Tipo Sold.';
+        }),
+      );
       doc.fontSize(8).font('Helvetica');
       let rowH = TABLA_ROW_MIN_H;
       cells.forEach((cell, i) => {
@@ -336,7 +352,7 @@ export class PdfGeneratorService {
 
       x = PAGE.margin;
       cells.forEach((cell, i) => {
-        const textColor = f.superaLimite && i === 12 ? COLORS.danger : COLORS.grayDark;
+        const textColor = f.superaLimite && i === superaColIdx ? COLORS.danger : COLORS.grayDark;
         doc.fillColor(textColor).fontSize(8).font('Helvetica');
         const cellH = doc.heightOfString(String(cell), { width: colWidths[i] - 6, lineGap: 1 });
         const textY = y + (rowH - cellH) / 2;
@@ -690,6 +706,15 @@ export class PdfGeneratorService {
   /** Anchos de columna que suman exactamente el ancho útil (sin hueco a la derecha). */
   private _anchosTablaMediciones(): number[] {
     const pesos = [4, 7, 9, 9, 14, 12, 6, 6, 6, 6, 5, 6, 6];
+    return this._pesosAAnchos(pesos);
+  }
+
+  private _anchosTablaMedicionesHumos(): number[] {
+    const pesos = [3, 6, 8, 8, 12, 10, 9, 5, 5, 5, 5, 5, 5, 5];
+    return this._pesosAAnchos(pesos);
+  }
+
+  private _pesosAAnchos(pesos: number[]): number[] {
     const sumaPesos = pesos.reduce((a, b) => a + b, 0);
     const anchos = pesos.map((p) => Math.floor((p / sumaPesos) * USABLE_W));
     let faltante = USABLE_W - anchos.reduce((a, b) => a + b, 0);

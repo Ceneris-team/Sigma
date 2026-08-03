@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   Controller,
   Get,
@@ -99,6 +99,31 @@ export class MonitoreoController {
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
   ) {}
+
+  /**
+   * Envuelve el guardado de una ficha de campo (San MartÃ­n) para aplicar la
+   * transiciÃ³n automÃ¡tica de estado: Borrador â†’ Pendiente cuando todos los
+   * campos y firmas quedaron completos, y de vuelta a Borrador si falta algo.
+   * Devuelve el estado resultante en `estadoFicha` para que el formulario pueda
+   * informarlo sin una peticiÃ³n extra.
+   */
+  private async conEstadoRecalculado<T extends { fichaId?: string }>(
+    guardado: Promise<T>,
+  ): Promise<T & { estadoFicha?: string | null }> {
+    const resultado = await guardado;
+    if (!resultado?.fichaId) return resultado;
+    // permitirAutoPromocion=false: el guardado de datos de la ficha nunca debe
+    // subirla de Borrador a Pendiente por su cuenta. Esa promoción solo ocurre
+    // cuando el monitorista lo decide explícitamente en el modal de
+    // confirmación del panel de firmas (guardarFirmas / enviar-a-informes).
+    // Si se dejara en `true` acá, completar el último campo de una ficha cuya
+    // firma ya estaba guardada la enviaba a Informes sin pasar por ese modal.
+    const estadoFicha = await this.monitoreoService.recalcularEstadoFicha(
+      resultado.fichaId,
+      false,
+    );
+    return { ...resultado, estadoFicha };
+  }
 
   @Get('agentes')
   listarAgentes() {
@@ -219,7 +244,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.dosimetriaService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.dosimetriaService.guardar(dto, usuarioId));
   }
 
   @Get('silice/prefill')
@@ -230,7 +255,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'Sílice',
+      'SÃ­lice',
       dni,
       req.user?.sub ?? null,
     );
@@ -244,7 +269,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'Partículas Respirables',
+      'PartÃ­culas Respirables',
       dni,
       req.user?.sub ?? null,
     );
@@ -258,31 +283,37 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'Partículas Inhalables',
+      'PartÃ­culas Inhalables',
       dni,
       req.user?.sub ?? null,
     );
   }
 
   @Post('fichas/silice')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Post('fichas/particulas-respirables')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Post('fichas/particulas-inhalables')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Get('humos-metalicos/prefill')
@@ -293,17 +324,19 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'Humos Metálicos',
+      'Humos MetÃ¡licos',
       dni,
       req.user?.sub ?? null,
     );
   }
 
   @Post('fichas/humos-metalicos')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.siliceService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
   }
 
   @Get('gases/prefill')
@@ -322,10 +355,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/gases')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.gasesService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.gasesService.guardar(dto, usuarioId));
   }
 
   @Get('biologicos/prefill')
@@ -337,10 +372,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/biologicos')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.biologicosService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.biologicosService.guardar(dto, usuarioId));
   }
 
   @Get('estres-termico-calor/prefill')
@@ -352,13 +389,15 @@ export class MonitoreoController {
   }
 
   @Post('fichas/estres-termico-calor')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoCalor(
     @Body() dto: GuardarFichaEstresTermicoCalorDto,
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.estresTermicoCalorService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.estresTermicoCalorService.guardar(dto, usuarioId));
   }
 
   @Get('estres-termico-frio/catalogos')
@@ -375,13 +414,15 @@ export class MonitoreoController {
   }
 
   @Post('fichas/estres-termico-frio')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoFrio(
     @Body() dto: GuardarFichaEstresTermicoFrioDto,
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.estresTermicoFrioService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.estresTermicoFrioService.guardar(dto, usuarioId));
   }
 
   @Get('disergonomicos/catalogo')
@@ -398,10 +439,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/disergonomicos')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.disergonomicosService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.disergonomicosService.guardar(dto, usuarioId));
   }
 
   @Get('uso-pantallas/prefill')
@@ -413,10 +456,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/uso-pantallas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaUsoPantallas(@Body() dto: GuardarFichaUsoPantallasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.usoPantallasService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.usoPantallasService.guardar(dto, usuarioId));
   }
 
   @Get('psicosocial/catalogo')
@@ -433,10 +478,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/psicosocial')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.psicosocialService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.psicosocialService.guardar(dto, usuarioId));
   }
 
   @Get('iluminacion/catalogo')
@@ -453,10 +500,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/iluminacion')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.iluminacionService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.iluminacionService.guardar(dto, usuarioId));
   }
 
   @Get('radiacion-uv/catalogo')
@@ -482,10 +531,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/radiacion-uv')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.radiacionUvService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.radiacionUvService.guardar(dto, usuarioId));
   }
 
   @Get('sonometria/prefill')
@@ -497,10 +548,12 @@ export class MonitoreoController {
   }
 
   @Post('fichas/sonometria')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.sonometriaService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.sonometriaService.guardar(dto, usuarioId));
   }
 
   @Get('vibracion-mano-brazo/prefill')
@@ -517,13 +570,15 @@ export class MonitoreoController {
   }
 
   @Post('fichas/vibracion-mano-brazo')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionManoBrazo(
     @Body() dto: GuardarFichaVibracionManoBrazoDto,
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.vibracionManoBrazoService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.vibracionManoBrazoService.guardar(dto, usuarioId));
   }
 
   @Get('vibracion-cuerpo-completo/prefill')
@@ -539,17 +594,32 @@ export class MonitoreoController {
     );
   }
 
+  /**
+   * Catálogo de equipos fuente de vibración disponibles para autocompletar la
+   * ficha. Solo devuelve equipos si el proyecto pertenece a la sede TARMA.
+   */
+  @Get('vibracion-cuerpo-completo/equipos-fuente')
+  equiposFuenteVibracionCuerpoCompleto(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+  ) {
+    return this.vibracionCuerpoCompletoService.listarEquiposFuentePorProyecto(
+      proyectoId,
+    );
+  }
+
   @Post('fichas/vibracion-cuerpo-completo')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionCuerpoCompleto(
     @Body() dto: GuardarFichaVibracionCuerpoCompletoDto,
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.vibracionCuerpoCompletoService.guardar(dto, usuarioId);
+    return this.conEstadoRecalculado(this.vibracionCuerpoCompletoService.guardar(dto, usuarioId));
   }
 
-  /** Ficha de Vibración para Cerro Verde (borrador/generar, sin equipo por FK). */
+  /** Ficha de VibraciÃ³n para Cerro Verde (borrador/generar, sin equipo por FK). */
   @Post('fichas/vibracion-cv')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
@@ -562,8 +632,8 @@ export class MonitoreoController {
     return this.vibracionCvService.guardar(dto, usuarioId);
   }
 
-  /** Ficha de Polvo/Arsénico/H.Metálicos/Plomo/Metales Pesados para Cerro
-   *  Verde (comparten este endpoint genérico, borrador/generar, sin equipo por FK). */
+  /** Ficha de Polvo/ArsÃ©nico/H.MetÃ¡licos/Plomo/Metales Pesados para Cerro
+   *  Verde (comparten este endpoint genÃ©rico, borrador/generar, sin equipo por FK). */
   @Post('fichas/polvo')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
@@ -573,14 +643,14 @@ export class MonitoreoController {
     return this.polvoService.guardar(dto, usuarioId);
   }
 
-  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */
+  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetrÃ­a. */
   @Post('fichas/:id/cadena/regenerar-pdf')
   @HttpCode(HttpStatus.OK)
   regenerarPdfCadenaDosimetria(@Param('id') fichaId: string) {
     return this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
   }
 
-  /** Descarga la FICHA DE CAMPO (plantilla 2 páginas). Siempre regenera antes de enviar. */
+  /** Descarga la FICHA DE CAMPO (plantilla 2 pÃ¡ginas). Siempre regenera antes de enviar. */
   @Get('fichas/:id/ficha-campo/pdf')
   async descargarFichaCampoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
@@ -601,10 +671,10 @@ export class MonitoreoController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
-    // El nombre puede traer tildes/símbolos fuera de ASCII (p. ej. desde el
+    // El nombre puede traer tildes/sÃ­mbolos fuera de ASCII (p. ej. desde el
     // nombre del colaborador); un Content-Disposition crudo con esos
-    // caracteres hace que Node lance ERR_INVALID_CHAR. Se envía un nombre
-    // ASCII de respaldo más la variante UTF-8 (RFC 5987) para navegadores
+    // caracteres hace que Node lance ERR_INVALID_CHAR. Se envÃ­a un nombre
+    // ASCII de respaldo mÃ¡s la variante UTF-8 (RFC 5987) para navegadores
     // modernos.
     const fileNameAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, "'");
     res.setHeader(
@@ -661,6 +731,52 @@ export class MonitoreoController {
     );
   }
 
+  /** Bandeja de "Observadas" del monitorista: fichas devueltas por el lÃ­der para
+   *  corregir y reenviar. Cada monitorista ve solo las suyas. */
+  @Get('fichas/observadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarObservadas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarFichasObservadas(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
+  /** Grid de monitoristas con conteo de fichas observadas (lÃ­der/admin/owner). */
+  @Get('monitoristas-con-observadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarMonitoristasConObservadas(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarMonitoristasConObservadas(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
+  /** Grid de monitoristas con conteo de borradores (líder/admin/owner). */
+  @Get('monitoristas-con-borradores')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarMonitoristasConBorradores(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarMonitoristasConBorradores(
+      req.user?.sub ?? null,
+      req.user?.rolNombre ?? '',
+      proyectoId,
+    );
+  }
+
   /** Selector de carga de data: solo fichas con equipo, sin repetidos en pantalla. */
   @Get('fichas/carga-data/lista')
   listarFichasCargaData(@Query('proyecto_id') proyectoId?: string) {
@@ -687,7 +803,7 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichasFirmasPendientes();
   }
 
-  /** Bandeja de revisión (gabinete/líder/administrador): fichas completas/sincronizadas
+  /** Bandeja de revisiÃ³n (gabinete/lÃ­der/administrador): fichas completas/sincronizadas
    *  u observadas, acotadas al programa del usuario salvo administrador. */
   @Get('fichas/pendientes-revision')
   @RequiereAuth()
@@ -698,6 +814,21 @@ export class MonitoreoController {
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );
+  }
+
+  /** Resumen de campos completos/pendientes + estado de firmas, para la ventana
+   *  emergente que se abre al entrar a un borrador. */
+  @Get('fichas/:id/completitud')
+  evaluarCompletitudFicha(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.evaluarCompletitudFicha(id);
+  }
+
+  /** Envío manual del borrador a Informes, una vez que el monitorista revisó
+   *  la ficha. Rechaza la ficha si le falta algún campo o la firma del monitorista. */
+  @Post('fichas/:id/enviar-a-informes')
+  @HttpCode(HttpStatus.OK)
+  enviarFichaAInformes(@Param('id', ParseUUIDPipe) id: string) {
+    return this.monitoreoService.enviarFichaAInformes(id);
   }
 
   /** "Cadenas revisadas" del monitorista: sus fichas aprobadas y las devueltas a
@@ -738,7 +869,7 @@ export class MonitoreoController {
     return this.monitoreoService.marcarFichaOrigenOffline(id);
   }
 
-  /** El monitorista culmina su ficha y la envía a revisión (borrador/observado → completa). */
+  /** El monitorista culmina su ficha y la envÃ­a a revisiÃ³n (borrador/observado â†’ completa). */
   @Patch('fichas/:id/enviar-revision')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
@@ -875,7 +1006,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     if (!archivo) {
-      throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
+      throw new BadRequestException('No se recibiÃ³ archivo. Usa el campo "archivo".');
     }
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
@@ -944,8 +1075,8 @@ export class MonitoreoController {
   }
 
   /** Elimina una ficha. El monitorista solo puede borrar sus propias fichas
-   *  en borrador/observado; administrador y líder de proyecto no tienen esa
-   *  restricción (ver MonitoreoService.eliminarFicha). */
+   *  en borrador/observado; administrador y lÃ­der de proyecto no tienen esa
+   *  restricciÃ³n (ver MonitoreoService.eliminarFicha). */
   @Delete('fichas/:id')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)

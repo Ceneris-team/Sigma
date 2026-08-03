@@ -9,6 +9,8 @@ import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cargarCatalogosCampo, type EquipoProyectoCache, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
@@ -93,10 +95,11 @@ export function BiologicosCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -164,7 +167,7 @@ export function BiologicosCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -299,10 +302,10 @@ export function BiologicosCampoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const msg = validar(accion);
     if (msg) {
-      setError(msg);
+      mostrarErrorValidacion(msg);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
@@ -325,10 +328,10 @@ export function BiologicosCampoForm() {
       if (accion === 'firmas') {
         router.push(`/campo/firmas/${res.fichaId}`);
       } else {
-        router.push('/campo/borradores');
+        preguntarFirmasBorrador(res.fichaId);
       }
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar la ficha.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar la ficha.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -371,7 +374,7 @@ export function BiologicosCampoForm() {
           {(['superficie', 'aire'] as const).map((tipo) => (
             <label
               key={tipo}
-              className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+              className={`flex items-center gap-2 text-[12px] text-black dark:text-white rounded-lg border px-3 py-2 ${
                 fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
               } ${
                 tipoBiologico === tipo
@@ -393,11 +396,7 @@ export function BiologicosCampoForm() {
         </div>
       </section>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg px-4 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <div className="space-y-3 pb-3 border-b border-black/[0.06]">
@@ -588,14 +587,15 @@ export function BiologicosCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

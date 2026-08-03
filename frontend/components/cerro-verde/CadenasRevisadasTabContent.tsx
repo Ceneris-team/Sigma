@@ -64,7 +64,6 @@ export function CadenasRevisadasTabContent() {
 
   useEffect(() => {
     let vivo = true;
-    setCargando(true);
     apiFetch<FichaRevisada[]>('/monitoreo/fichas/revisadas-mias')
       .then((data) => {
         if (vivo) setItems(data);

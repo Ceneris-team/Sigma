@@ -34,11 +34,14 @@ export function RevisionTabContent() {
   const [sinPermiso, setSinPermiso] = useState(false);
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
 
+  // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
+  // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
   const cargar = () => {
-    setCargando(true);
-    setError(null);
     apiFetch<FichaPendienteRevision[]>('/monitoreo/fichas/pendientes-revision')
-      .then((data) => setItems(data))
+      .then((data) => {
+        setItems(data);
+        setError(null);
+      })
       .catch((e) => {
         if (e instanceof ApiError && e.status === 403) {
           setSinPermiso(true);
@@ -49,9 +52,14 @@ export function RevisionTabContent() {
       .finally(() => setCargando(false));
   };
 
+  /** Recarga pedida desde la UI: vuelve a mostrar el esqueleto de carga. */
+  const recargar = () => {
+    setCargando(true);
+    cargar();
+  };
+
   useEffect(() => {
     cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -162,7 +170,7 @@ export function RevisionTabContent() {
       <RevisionFichaModal
         fichaId={fichaAbierta}
         onClose={() => setFichaAbierta(null)}
-        onActualizado={cargar}
+        onActualizado={recargar}
       />
     </div>
   );

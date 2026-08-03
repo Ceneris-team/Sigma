@@ -20,43 +20,55 @@ interface FotoFicha {
  * verlas y eliminarlas sin necesidad de volver a subir nada.
  */
 export function FotosGuardadasFicha({ fichaId }: { fichaId: string | undefined }) {
-  const [fotos, setFotos] = useState<FotoFicha[]>([]);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // La respuesta se guarda junto al fichaId que la produjo: así "cargando" y las
+  // fotos visibles se derivan del prop y no hace falta reiniciar estado dentro
+  // del efecto (que provocaría renders en cascada).
+  const [respuesta, setRespuesta] = useState<{
+    fichaId: string;
+    fotos: FotoFicha[];
+    error: string | null;
+  } | null>(null);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!fichaId) {
-      setFotos([]);
-      return;
-    }
+    if (!fichaId) return;
     let activo = true;
-    setCargando(true);
     apiFetch<FotoFicha[]>(`/monitoreo/fichas/${fichaId}/fotos`)
       .then((data) => {
-        if (activo) setFotos(data);
+        if (activo) setRespuesta({ fichaId, fotos: data, error: null });
       })
       .catch((e) => {
-        if (activo) setError(getErrorMessage(e, 'No se pudieron cargar las fotos guardadas.'));
-      })
-      .finally(() => {
-        if (activo) setCargando(false);
+        if (activo) {
+          setRespuesta({
+            fichaId,
+            fotos: [],
+            error: getErrorMessage(e, 'No se pudieron cargar las fotos guardadas.'),
+          });
+        }
       });
     return () => {
       activo = false;
     };
   }, [fichaId]);
 
+  const cargada = respuesta?.fichaId === fichaId ? respuesta : null;
+  const fotos = cargada?.fotos ?? [];
+  const cargando = Boolean(fichaId) && !cargada;
+  const error = cargada?.error ?? errorAccion;
+
   const eliminar = async (fotoId: string) => {
     if (!fichaId) return;
     if (!window.confirm('¿Eliminar esta foto guardada?')) return;
     setEliminandoId(fotoId);
-    setError(null);
+    setErrorAccion(null);
     try {
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos/${fotoId}`, { method: 'DELETE' });
-      setFotos((prev) => prev.filter((f) => f.id !== fotoId));
+      setRespuesta((prev) =>
+        prev ? { ...prev, fotos: prev.fotos.filter((f) => f.id !== fotoId) } : prev,
+      );
     } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo eliminar la foto.'));
+      setErrorAccion(getErrorMessage(e, 'No se pudo eliminar la foto.'));
     } finally {
       setEliminandoId(null);
     }

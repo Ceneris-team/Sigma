@@ -1,43 +1,77 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../src/db';
-import { usuarios, roles } from '../src/db/schema';
+import { personal, usuarios, roles } from '../src/db/schema';
 import { hashSync } from 'bcrypt';
 
 /**
- * Script de producción para crear 3 usuarios monitoristas.
+ * Script de producción para crear los 3 usuarios monitoristas.
  * Uso: node -r ts-node/register scripts/crear-monitoristas-tarma.ts
  *
- * Edita los datos de los 3 usuarios antes de ejecutar en producción.
- * El password temporal por defecto es 'Monitorista2026!'.
+ * Cada monitorista tiene su propia contraseña temporal; entrégalas por canal
+ * privado y pide que las cambien en el primer ingreso.
  */
 
-const PASSWORD_TEMPORAL = 'Monitorista2026!';
 const ROL_MONITORISTA_ID = '35e68c9f-34d8-46a1-8ba5-1a31ab86bd11';
 
+// Orden alfabético por apellido (monitorista1 = apellido más próximo al inicio
+// del abecedario), según lo pedido por ingeniería.
+// `emailAnterior` es el correo genérico con el que se creó la cuenta: el script
+// busca por id, así que la fila se renombra en vez de duplicarse.
 const monitoristas = [
   {
     id: '071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f',
-    nombres: 'Monitorista',
-    apellidos: 'Uno',
-    email: 'monitorista1@sigma.pe',
+    nombres: 'Israel',
+    apellidos: 'Curipuri Curo',
+    email: 'icuripuri@sigma.pe',
+    emailAnterior: 'monitorista1@sigma.pe',
+    dni: '73893293',
+    password: 'y+Kvd-X46+M7t$Me5M',
   },
   {
     id: 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a',
-    nombres: 'Monitorista',
-    apellidos: 'Dos',
-    email: 'monitorista2@sigma.pe',
+    nombres: 'Vladimir',
+    apellidos: 'Puma Sandoval',
+    email: 'vpuma@sigma.pe',
+    emailAnterior: 'monitorista2@sigma.pe',
+    dni: '72500001',
+    password: 'UM#@A+9MrX9373so2R',
   },
   {
     id: 'f801ad35-ee31-407d-9103-3c7acd687045',
-    nombres: 'Monitorista',
-    apellidos: 'Tres',
-    email: 'monitorista3@sigma.pe',
+    nombres: 'Jim',
+    apellidos: 'Rodriguez Tincopa',
+    email: 'jrodriguez@sigma.pe',
+    emailAnterior: 'monitorista3@sigma.pe',
+    dni: '76967181',
+    password: 'j?oYx4Umg2*%PH9Nv*',
   },
 ];
 
-async function main() {
-  const passwordHash = hashSync(PASSWORD_TEMPORAL, 12);
+/** Enlaza la cuenta con su ficha de `personal` por DNI. Sin `usuarios.personal_id`
+ *  los reportes de campo no pueden atribuir las fichas a su autor. La columna
+ *  tiene índice UNIQUE, así que se aborta si otra cuenta ya la ocupa. */
+async function vincularPersonal(email: string, dni: string): Promise<void> {
+  const [p] = await db.select({ id: personal.id }).from(personal).where(eq(personal.dni, dni)).limit(1);
+  if (!p) {
+    console.log(`     ADVERTENCIA: sin registro en personal para DNI ${dni}; personal_id queda en NULL.`);
+    return;
+  }
 
+  const [ocupado] = await db
+    .select({ email: usuarios.email })
+    .from(usuarios)
+    .where(and(eq(usuarios.personalId, p.id), ne(usuarios.email, email)))
+    .limit(1);
+  if (ocupado) {
+    console.log(`     ADVERTENCIA: el personal ${dni} ya está enlazado a ${ocupado.email}; no se toca.`);
+    return;
+  }
+
+  await db.update(usuarios).set({ personalId: p.id }).where(eq(usuarios.email, email));
+  console.log(`     personal_id ← DNI ${dni}`);
+}
+
+async function main() {
   console.log('Verificando que el rol monitorista existe...');
   const [rol] = await db.select({ id: roles.id }).from(roles).where(eq(roles.nombre, 'monitorista')).limit(1);
   if (!rol) throw new Error('Rol monitorista no encontrado');
@@ -47,16 +81,23 @@ async function main() {
 
   console.log('Insertando/actualizando usuarios monitoristas...');
   for (const m of monitoristas) {
+    const passwordHash = hashSync(m.password, 12);
+
+    // Se busca por id y por ambos correos: así la cuenta creada con el correo
+    // genérico se renombra en lugar de duplicarse.
     const [existente] = await db
       .select({ id: usuarios.id })
       .from(usuarios)
-      .where(eq(usuarios.email, m.email))
+      .where(or(eq(usuarios.id, m.id), eq(usuarios.email, m.email), eq(usuarios.email, m.emailAnterior)))
       .limit(1);
 
     if (existente) {
       await db
         .update(usuarios)
         .set({
+          nombres: m.nombres,
+          apellidos: m.apellidos,
+          email: m.email,
           passwordHash,
           intentosFallidos: 0,
           bloqueadoHasta: null,
@@ -80,6 +121,8 @@ async function main() {
       });
       console.log(`  → Creado: ${m.email} (${m.nombres} ${m.apellidos})`);
     }
+
+    await vincularPersonal(m.email, m.dni);
   }
 
   const creados = await db
@@ -95,16 +138,18 @@ async function main() {
     .from(usuarios)
     .where(
       inArray(
-        usuarios.id,
-        monitoristas.map((m) => m.id),
+        usuarios.email,
+        monitoristas.map((m) => m.email),
       ),
     )
     .orderBy(usuarios.email);
 
   console.log('\nUsuarios finales:');
   console.table(creados);
-  console.log(`\nPassword temporal: ${PASSWORD_TEMPORAL}`);
-  console.log('Recuerda cambiar los nombres, apellidos y emails antes de entregar credenciales en producción.');
+  console.log('\nContraseñas temporales (entregar por canal privado):');
+  for (const m of monitoristas) {
+    console.log(`  ${m.email}: ${m.password}`);
+  }
 }
 
 main()

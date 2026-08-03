@@ -485,9 +485,7 @@ export class MonitoreoIluminacionService {
 
     let graficoReferencialUrl: string | null | undefined;
 
-    if (graficoImagenRaw === null) {
-      graficoReferencialUrl = null;
-    } else if (
+    if (
       typeof graficoImagenRaw === 'string' &&
       /^data:image\/png;base64,/i.test(graficoImagenRaw)
     ) {
@@ -500,6 +498,8 @@ export class MonitoreoIluminacionService {
       graficoUrlEnviada.startsWith('/uploads/')
     ) {
       graficoReferencialUrl = graficoUrlEnviada;
+    } else if (graficoImagenRaw === null && !graficoUrlEnviada) {
+      graficoReferencialUrl = null;
     }
 
     if (graficoReferencialUrl !== undefined) {

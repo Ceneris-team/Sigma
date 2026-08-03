@@ -1,7 +1,7 @@
 import { pgTable, unique, uuid, varchar, text, boolean, timestamp, foreignKey, index, jsonb, smallint, numeric, date } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { disponibilidadPersonal } from "./enums"
-import { sedesMineras } from "./proyectos"
+import { sedesMineras, programas } from "./proyectos"
 
 export const roles = pgTable("roles", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -62,6 +62,8 @@ export const personal = pgTable("personal", {
 	grupo: varchar({ length: 100 }),
 	grupo2: varchar("grupo_2", { length: 100 }),
 	sedeId: uuid("sede_id"),
+	/** Programa desde cuyo flujo simplificado se registró al trabajador. */
+	programaOrigenId: uuid("programa_origen_id"),
 	disponibilidad: disponibilidadPersonal().default('disponible').notNull(),
 	diasDescansoAcumulados: numeric("dias_descanso_acumulados", { precision: 5, scale: 1 }).default('0').notNull(),
 	saldoVacaciones: numeric("saldo_vacaciones", { precision: 5, scale: 1 }).default('0').notNull(),
@@ -77,6 +79,11 @@ export const personal = pgTable("personal", {
 		columns: [table.sedeId],
 		foreignColumns: [sedesMineras.id],
 		name: "personal_sede_id_fkey"
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.programaOrigenId],
+		foreignColumns: [programas.id],
+		name: "personal_programa_origen_id_fkey"
 	}).onDelete("set null"),
 ]);
 

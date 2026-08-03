@@ -56,28 +56,30 @@ export function BorradoresTabContent() {
   const [error, setError] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  const cargar = async () => {
-    setCargando(true);
-    setError(null);
-    try {
-      const [proyectosCV, borradores] = await Promise.all([
-        apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-        apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
-      ]);
-      const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
-      const filtrados = borradores.filter(
-        (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
-      );
-      setItems(filtrados);
-    } catch (e) {
-      setError(getErrorMessage(e, 'No se pudo cargar el listado de borradores.'));
-    } finally {
-      setCargando(false);
-    }
+  // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
+  // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
+  const cargar = () => {
+    Promise.all([
+      apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+      apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
+    ])
+      .then(([proyectosCV, borradores]) => {
+        const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
+        setItems(
+          borradores.filter(
+            (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
+          ),
+        );
+        setError(null);
+      })
+      .catch((e) => {
+        setError(getErrorMessage(e, 'No se pudo cargar el listado de borradores.'));
+      })
+      .finally(() => setCargando(false));
   };
 
   useEffect(() => {
-    void cargar();
+    cargar();
   }, []);
 
   const editar = (b: BorradorFicha) => {

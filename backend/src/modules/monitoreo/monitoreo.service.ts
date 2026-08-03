@@ -25,7 +25,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
-import { personal, usuarios } from '../../db/schema/auth';
+import { personal, roles, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
@@ -39,6 +39,7 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import {
   plantillaFichaCampoPorAgente,
   requiereFirmaMonitoristaEnFicha,
+  ROLES_FIRMA_FICHA_CAMPO,
   type PlantillaFichaCampo,
 } from '../cadenas-custodia/ficha-campo-agentes.constants';
 import {
@@ -51,6 +52,16 @@ import {
   OPCIONES_TRABAJO_DOMESTICO,
 } from './psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from './iluminacion.constants';
+import {
+  camposFaltantes,
+  camposObligatoriosCompletos,
+  esEstadoPendiente,
+  ESTADO_FICHA_BORRADOR,
+  ESTADO_FICHA_PENDIENTE,
+  esEstadoRecalculable,
+  evaluarCamposFicha,
+  type FirmaFichaResumen,
+} from './ficha-completitud.util';
 import {
   filtrarPersonalIdsSinAusenciaEnFecha,
   normalizarDniTrabajador,
@@ -1130,10 +1141,13 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
@@ -1158,6 +1172,492 @@ export class MonitoreoService {
     }
 
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
+  }
+
+  /** Fichas que ya salieron de Borradores (todo estado distinto de `borrador`),
+   *  usadas para el conteo de "enviadas a informes" por monitorista. */
+  async listarFichasEnviadasAInformes(
+    proyectoId?: string,
+    agenteId?: string,
+    usuarioId?: string | null,
+    rolNombre?: string,
+  ) {
+    const condiciones = [ne(fichasMonitoreo.estado, ESTADO_FICHA_BORRADOR)];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
+    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    }
+
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    return fichas;
+  }
+
+  /** Bandeja de "Observadas": para el monitorista devuelve solo sus fichas;
+   *  para administrador y lider_proyecto devuelve las fichas de TODOS los
+   *  monitoristas de su ámbito (el frontend las agrupa en tarjetas por
+   *  monitorista con badge de conteo). Ver también
+   *  {@link listarMonitoristasConObservadas}. */
+  async listarFichasObservadas(
+    usuarioId?: string | null,
+    rolNombre?: string,
+    proyectoId?: string,
+  ) {
+    const condiciones = [eq(fichasMonitoreo.estado, 'observado')];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+    }
+
+    const fichas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+
+    // Última observación (comentario + fecha + revisor) por ficha.
+    const ids = fichas.map((f) => f.id);
+    const historial = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        comentario: historialFicha.comentario,
+        fecha: historialFicha.fecha,
+        revisorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(historialFicha)
+      .leftJoin(usuarios, eq(historialFicha.usuarioId, usuarios.id))
+      .where(and(inArray(historialFicha.fichaId, ids), eq(historialFicha.accion, 'observada')))
+      .orderBy(desc(historialFicha.fecha));
+
+    const obsPorFicha = new Map<
+      string,
+      { comentario: string | null; fecha: string; revisorNombre: string | null }
+    >();
+    for (const h of historial) {
+      if (!obsPorFicha.has(h.fichaId)) {
+        obsPorFicha.set(h.fichaId, {
+          comentario: h.comentario,
+          fecha: h.fecha,
+          revisorNombre: h.revisorNombre,
+        });
+      }
+    }
+
+    return fichas.map((f) => {
+      const obs = obsPorFicha.get(f.id);
+      // "Editada tras observación": el monitorista ya tocó la ficha, pero aún no
+      // la reenvió (sigue en estado `observado`). El líder ve una etiqueta para
+      // priorizar su revisión sobre las que ni siquiera se han abierto.
+      const editadaTrasObservacion = !!(
+        obs?.fecha &&
+        f.updatedAt &&
+        new Date(f.updatedAt).getTime() > new Date(obs.fecha).getTime()
+      );
+      return {
+        ...f,
+        ultimaObservacion: obs?.comentario ?? null,
+        observadaEn: obs?.fecha ?? null,
+        revisorNombre: obs?.revisorNombre ?? null,
+        editadaTrasObservacion,
+      };
+    });
+  }
+
+  /** Grid de "Borradores" del líder: por cada monitorista de su ámbito devuelve
+   *  el conteo de borradores/observados sin reenviar y las fichas mismas. Se
+   *  listan todos los monitoristas con asignación activa aunque no tengan
+   *  borradores. Estructura idéntica a {@link listarMonitoristasConObservadas}
+   *  para que el frontend reutilice el mismo grid. */
+  async listarMonitoristasConBorradores(
+    usuarioId?: string | null,
+    rolNombre?: string,
+    proyectoId?: string,
+  ) {
+    if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+      throw new ForbiddenException(
+        'Solo la líder de proyecto, administrador u owner pueden ver este grid.',
+      );
+    }
+
+    const scopeProyectoIds = proyectoId ? [proyectoId] : null;
+    const monitoristasRows = await this.db
+      .selectDistinct({
+        personalId: personal.id,
+        usuarioId: usuarios.id,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        dni: personal.dni,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+      .leftJoin(usuarios, eq(usuarios.personalId, personal.id))
+      .where(
+        and(
+          isNull(proyectoPersonal.fechaDesasignacion),
+          ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+          scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+        ),
+      )
+      .orderBy(personal.apellidos, personal.nombres);
+
+    const monitoristasPorRol = await this.db
+      .selectDistinct({
+        usuarioId: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(roles.nombre, 'monitorista'));
+
+    // Traer todos los borradores (sin filtro de usuario) invocando el listado
+    // como líder para que no se acote a `creadoPor`.
+    const fichas = await this.listarBorradores(proyectoId, undefined, usuarioId, 'lider_proyecto');
+    const fichasEnviadas = await this.listarFichasEnviadasAInformes(
+      proyectoId,
+      undefined,
+      usuarioId,
+      'lider_proyecto',
+    );
+
+    const fichasPorUsuario = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (!f.creadoPor) continue;
+      const arr = fichasPorUsuario.get(f.creadoPor) ?? [];
+      arr.push(f);
+      fichasPorUsuario.set(f.creadoPor, arr);
+    }
+
+    const enviadasPorUsuario = new Map<string, typeof fichasEnviadas>();
+    for (const f of fichasEnviadas) {
+      if (!f.creadoPor) continue;
+      const arr = enviadasPorUsuario.get(f.creadoPor) ?? [];
+      arr.push(f);
+      enviadasPorUsuario.set(f.creadoPor, arr);
+    }
+
+    const enGrid = new Set<string>();
+    const monitoristas: Array<{
+      usuarioId: string;
+      personalId: string | null;
+      nombreCompleto: string;
+      nombres: string | null;
+      apellidos: string | null;
+      dni: string | null;
+      totalBorradores: number;
+      totalObservados: number;
+      totalEnviadas: number;
+      fichas: typeof fichas;
+      fichasEnviadas: typeof fichasEnviadas;
+    }> = [];
+
+    const armarFila = (
+      usuarioIdMon: string,
+      personalId: string | null,
+      nombres: string | null,
+      apellidos: string | null,
+      dni: string | null,
+      fallbackNombre?: string | null,
+    ) => {
+      const fichasMon = fichasPorUsuario.get(usuarioIdMon) ?? [];
+      const enviadasMon = enviadasPorUsuario.get(usuarioIdMon) ?? [];
+      const nombreCompleto =
+        `${apellidos ?? ''}, ${nombres ?? ''}`.replace(/^,\s*/, '').trim() ||
+        (fallbackNombre ?? 'Monitorista');
+      monitoristas.push({
+        usuarioId: usuarioIdMon,
+        personalId,
+        nombreCompleto,
+        nombres,
+        apellidos,
+        dni,
+        totalBorradores: fichasMon.filter((f) => f.estado === 'borrador').length,
+        totalObservados: fichasMon.filter((f) => f.estado === 'observado').length,
+        totalEnviadas: enviadasMon.length,
+        fichas: fichasMon,
+        fichasEnviadas: enviadasMon,
+      });
+    };
+
+    for (const m of monitoristasRows) {
+      if (!m.usuarioId || enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      armarFila(m.usuarioId, m.personalId, m.nombres, m.apellidos, m.dni);
+    }
+
+    for (const m of monitoristasPorRol) {
+      if (enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      armarFila(m.usuarioId, null, m.nombres, m.apellidos, null);
+    }
+
+    // Huérfanos: creadores con borradores o fichas enviadas que no calzaron con
+    // ninguna fuente, filtrando estrictamente a los que tengan rol "monitorista".
+    const huerfanos = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+        huerfanos.set(f.creadoPor, fichasPorUsuario.get(f.creadoPor) ?? []);
+      }
+    }
+    for (const f of fichasEnviadas) {
+      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+        huerfanos.set(f.creadoPor, []);
+      }
+    }
+    if (huerfanos.size > 0) {
+      const rolesHuerfanos = await this.db
+        .select({ usuarioId: usuarios.id })
+        .from(usuarios)
+        .innerJoin(roles, eq(usuarios.rolId, roles.id))
+        .where(and(eq(roles.nombre, 'monitorista'), inArray(usuarios.id, [...huerfanos.keys()])));
+      const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
+      for (const uid of [...huerfanos.keys()]) {
+        if (!idsMonitoristas.has(uid)) huerfanos.delete(uid);
+      }
+    }
+    for (const [uid, fichasMon] of huerfanos) {
+      enGrid.add(uid);
+      const fallback =
+        fichasMon[0]?.nombreMonitorista ?? enviadasPorUsuario.get(uid)?.[0]?.nombreMonitorista ?? null;
+      armarFila(uid, null, null, null, null, fallback);
+    }
+
+    monitoristas.sort((a, b) => {
+      const totalA = a.totalBorradores + a.totalObservados;
+      const totalB = b.totalBorradores + b.totalObservados;
+      if ((totalB > 0 ? 1 : 0) !== (totalA > 0 ? 1 : 0)) {
+        return (totalB > 0 ? 1 : 0) - (totalA > 0 ? 1 : 0);
+      }
+      if (totalB !== totalA) return totalB - totalA;
+      return a.nombreCompleto.localeCompare(b.nombreCompleto);
+    });
+
+    return {
+      totalMonitoristas: monitoristas.length,
+      totalBorradores: fichas.filter((f) => f.estado === 'borrador').length,
+      totalObservados: fichas.filter((f) => f.estado === 'observado').length,
+      totalEnviadas: fichasEnviadas.length,
+      monitoristas,
+    };
+  }
+
+  /** Grid de "Observadas" del líder: por cada monitorista de su ámbito devuelve
+   *  el conteo de fichas observadas pendientes (0 = "Al día") y las fichas ya
+   *  editadas tras la observación (para priorizar la revisión). Se listan
+   *  todos los monitoristas con al menos una asignación activa a un proyecto
+   *  del ámbito, aunque no tengan observadas hoy. */
+  async listarMonitoristasConObservadas(
+    usuarioId?: string | null,
+    rolNombre?: string,
+    proyectoId?: string,
+  ) {
+    if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+      throw new ForbiddenException(
+        'Solo la líder de proyecto, administrador u owner pueden ver este grid.',
+      );
+    }
+
+    // 1a. Monitoristas asignados (activos) a proyectos del ámbito via proyecto_personal.
+    const scopeProyectoIds = proyectoId ? [proyectoId] : null;
+    const monitoristasRows = await this.db
+      .selectDistinct({
+        personalId: personal.id,
+        usuarioId: usuarios.id,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+        dni: personal.dni,
+      })
+      .from(proyectoPersonal)
+      .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
+      .leftJoin(usuarios, eq(usuarios.personalId, personal.id))
+      .where(
+        and(
+          isNull(proyectoPersonal.fechaDesasignacion),
+          ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
+          scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+        ),
+      )
+      .orderBy(personal.apellidos, personal.nombres);
+
+    // 1b. Usuarios con rol "monitorista" (cubre monitoristas sin registro en
+    //     personal/proyecto_personal, p. ej. usuarios creados solo en la tabla usuarios).
+    const monitoristasPorRol = await this.db
+      .selectDistinct({
+        usuarioId: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .where(eq(roles.nombre, 'monitorista'));
+
+    // 2. Fichas observadas de esos monitoristas (ámbito filtrado).
+    const fichas = await this.listarFichasObservadas(usuarioId, rolNombre, proyectoId);
+
+    const fichasPorUsuario = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (!f.creadoPor) continue;
+      const arr = fichasPorUsuario.get(f.creadoPor) ?? [];
+      arr.push(f);
+      fichasPorUsuario.set(f.creadoPor, arr);
+    }
+
+    // 3. Ensamblar filas del grid combinando ambas fuentes.
+    const enGrid = new Set<string>();
+    const monitoristas: Array<{
+      usuarioId: string;
+      personalId: string | null;
+      nombreCompleto: string;
+      nombres: string | null;
+      apellidos: string | null;
+      dni: string | null;
+      totalObservadas: number;
+      editadas: number;
+      fichas: typeof fichas;
+    }> = [];
+
+    for (const m of monitoristasRows) {
+      if (!m.usuarioId || enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      const fichasMon = fichasPorUsuario.get(m.usuarioId) ?? [];
+      monitoristas.push({
+        usuarioId: m.usuarioId,
+        personalId: m.personalId,
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombres: m.nombres,
+        apellidos: m.apellidos,
+        dni: m.dni,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    for (const m of monitoristasPorRol) {
+      if (enGrid.has(m.usuarioId)) continue;
+      enGrid.add(m.usuarioId);
+      const fichasMon = fichasPorUsuario.get(m.usuarioId) ?? [];
+      monitoristas.push({
+        usuarioId: m.usuarioId,
+        personalId: null,
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombres: m.nombres,
+        apellidos: m.apellidos,
+        dni: null,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    // Incluir también monitoristas con observadas que NO están en ninguna fuente.
+    const huerfanos = new Map<string, typeof fichas>();
+    for (const f of fichas) {
+      if (f.creadoPor && !enGrid.has(f.creadoPor)) {
+        const arr = huerfanos.get(f.creadoPor) ?? [];
+        arr.push(f);
+        huerfanos.set(f.creadoPor, arr);
+      }
+    }
+
+    // Filtro estricto: un huérfano solo entra al grid si su rol es "monitorista"
+    // (evita mostrar administradores/líderes que crearon una ficha de prueba).
+    if (huerfanos.size > 0) {
+      const rolesHuerfanos = await this.db
+        .select({ usuarioId: usuarios.id })
+        .from(usuarios)
+        .innerJoin(roles, eq(usuarios.rolId, roles.id))
+        .where(and(eq(roles.nombre, 'monitorista'), inArray(usuarios.id, [...huerfanos.keys()])));
+      const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
+      for (const uid of [...huerfanos.keys()]) {
+        if (!idsMonitoristas.has(uid)) huerfanos.delete(uid);
+      }
+    }
+
+    for (const [uid, fichasMon] of huerfanos) {
+      monitoristas.push({
+        usuarioId: uid,
+        personalId: null,
+        nombreCompleto: fichasMon[0]?.nombreMonitorista ?? 'Monitorista',
+        nombres: null,
+        apellidos: null,
+        dni: null,
+        totalObservadas: fichasMon.length,
+        editadas: fichasMon.filter((f) => f.editadaTrasObservacion).length,
+        fichas: fichasMon,
+      });
+    }
+
+    // Orden: primero los que tienen observadas, luego los "Al día".
+    monitoristas.sort((a, b) => {
+      if ((b.totalObservadas > 0 ? 1 : 0) !== (a.totalObservadas > 0 ? 1 : 0)) {
+        return (b.totalObservadas > 0 ? 1 : 0) - (a.totalObservadas > 0 ? 1 : 0);
+      }
+      if (b.totalObservadas !== a.totalObservadas) return b.totalObservadas - a.totalObservadas;
+      return a.nombreCompleto.localeCompare(b.nombreCompleto);
+    });
+
+    return {
+      totalMonitoristas: monitoristas.length,
+      totalObservadas: fichas.length,
+      totalEditadas: fichas.filter((f) => f.editadaTrasObservacion).length,
+      monitoristas,
+    };
   }
 
   /** Clave para unificar fichas repetidas en el selector de carga de data. */
@@ -1818,28 +2318,253 @@ export class MonitoreoService {
     return 'pendiente' as const;
   }
 
-  private firmasCompletasParaAgente(
-    capturadas: { rol: string }[],
-    agenteNombre?: string,
-    datosAgente?: Record<string, unknown>,
-  ): boolean {
-    const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
-    const roles = new Set(capturadas.map((f) => f.rol));
+  /**
+   * El monitorista es quien llena la ficha en terreno, así que su firma es la
+   * **única obligatoria** en todo el flujo. Las firmas del colaborador y del
+   * jefe SSOMAC / representante son opcionales: se guardan si se capturan, pero
+   * no condicionan la completitud de la ficha.
+   */
+  private firmasCompletasParaAgente(capturadas: { rol: string }[]): boolean {
+    return new Set(capturadas.map((f) => f.rol)).has('monitorista');
+  }
 
-    if (plantilla === 'factores_disergonomicos') {
-      return roles.has('trabajador_evaluado') && roles.has('monitorista') && roles.has('cliente');
-    }
-
-    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
-    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(plantilla, sinColaborador);
-    if (requiereMonitorista) {
-      // Basta la firma del monitorista para completar la ficha y habilitarla en Informes.
-      return roles.has('monitorista');
-    }
+  /** Firmas que muestra el resumen del borrador con su estado de captura. Solo
+   *  la del monitorista es `obligatoria` (misma regla que
+   *  `firmasCompletasParaAgente`); las demás son informativas. */
+  private resumenFirmasFicha(
+    firmasPorRol: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    sinColaborador: boolean,
+  ): FirmaFichaResumen[] {
+    const capturada = (rol: string) =>
+      firmasPorRol[rol]?.estadoFirma === 'capturada' && !!firmasPorRol[rol]?.firmaImagenUrl;
     // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
-    const tieneJefe = roles.has('soma') || roles.has('cliente');
-    if (sinColaborador) return tieneJefe;
-    return roles.has('trabajador_evaluado') && tieneJefe;
+    const jefeCapturada = capturada('soma') || capturada('cliente');
+
+    const firmaTrabajador = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'trabajador_evaluado',
+      etiqueta: 'Firma del colaborador',
+      completa: capturada('trabajador_evaluado'),
+      obligatoria,
+    });
+    const firmaMonitorista = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'monitorista',
+      etiqueta: 'Firma del monitorista',
+      completa: capturada('monitorista'),
+      obligatoria,
+    });
+    const firmaJefe = (obligatoria: boolean): FirmaFichaResumen => ({
+      rol: 'cliente',
+      etiqueta: 'Firma jefe SSOMAC / representante',
+      completa: jefeCapturada,
+      obligatoria,
+    });
+
+    // El monitorista firma siempre (es quien llena la ficha); colaborador y
+    // jefe SSOMAC se listan solo como referencia y pueden quedar sin firmar.
+    const firmas = [firmaMonitorista(true), firmaJefe(false)];
+    if (!sinColaborador) firmas.push(firmaTrabajador(false));
+    return firmas;
+  }
+
+  /**
+   * Resumen de completitud de una ficha: qué campos y firmas están completos
+   * (✅) y cuáles faltan (❌). Alimenta la ventana emergente de Borradores y la
+   * transición automática Borrador → Pendiente.
+   */
+  async evaluarCompletitudFicha(fichaId: string) {
+    const [ficha] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        numeroSerie: equipos.numeroSerie,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+
+    const datosAgente = (ficha.datosAgente ?? {}) as Record<string, unknown>;
+    const plantilla = plantillaFichaCampoPorAgente(ficha.agenteNombre ?? '');
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
+
+    const firmasRows = await this.db
+      .select({
+        rolFirmante: fichaFirmas.rolFirmante,
+        estadoFirma: fichaFirmas.estadoFirma,
+        firmaImagenUrl: fichaFirmas.firmaImagenUrl,
+        nombreFirmante: fichaFirmas.nombreFirmante,
+      })
+      .from(fichaFirmas)
+      .where(eq(fichaFirmas.fichaId, fichaId));
+
+    // El nombre del monitorista puede venir de `datos_agente` (prefill del
+    // formulario) o del firmante registrado al capturar su firma.
+    const monitorista =
+      (datosAgente['monitorista'] as string | undefined) ??
+      firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+      null;
+
+    const campos = evaluarCamposFicha(
+      {
+        fechaCampo: ficha.fechaCampo,
+        horaInicio: ficha.horaInicio,
+        horaFin: ficha.horaFin,
+        dniEvaluado: ficha.dniEvaluado,
+        nombreEvaluado: ficha.nombreEvaluado,
+        puestoEvaluado: ficha.puestoEvaluado,
+        areaEvaluado: ficha.areaEvaluado,
+        puntoMonitoreo: ficha.puntoMonitoreo,
+        codigoCadena: ficha.codigoCadena,
+        // Se muestra el N° de serie (dato legible) en vez del uuid del equipo.
+        equipoId: ficha.numeroSerie,
+        datosAgente: { ...datosAgente, monitorista },
+      },
+      plantilla,
+      sinColaborador,
+    );
+
+    const firmasPorRol: Record<
+      string,
+      { estadoFirma: string; firmaImagenUrl: string | null }
+    > = {};
+    for (const f of firmasRows) {
+      firmasPorRol[f.rolFirmante] = {
+        estadoFirma: f.estadoFirma,
+        firmaImagenUrl: f.firmaImagenUrl,
+      };
+    }
+
+    const firmas = this.resumenFirmasFicha(firmasPorRol, sinColaborador);
+    const camposCompletos = camposObligatoriosCompletos(campos);
+    const firmasCompletas = firmas.every((f) => !f.obligatoria || f.completa);
+    const faltantes = camposFaltantes(campos);
+    const firmasFaltantes = firmas
+      .filter((f) => f.obligatoria && !f.completa)
+      .map((f) => f.etiqueta);
+
+    return {
+      fichaId,
+      estado: ficha.estado,
+      agenteNombre: ficha.agenteNombre,
+      proyectoNombre: ficha.proyectoNombre,
+      proyectoCodigo: ficha.proyectoCodigo,
+      plantillaFichaCampo: plantilla,
+      campos,
+      firmas,
+      camposCompletos,
+      firmasCompletas,
+      /** Etiquetas de lo que falta, para mostrarlo al usuario sin recalcular. */
+      camposFaltantes: faltantes,
+      firmasFaltantes,
+      /** Todo listo (datos + firmas) para pasar de Borrador a Pendiente. */
+      listaParaPendiente: camposCompletos && firmasCompletas,
+    };
+  }
+
+  /**
+   * Recalcula el estado tras guardar una ficha o sus firmas.
+   *
+   * Reglas:
+   *  - Aprobadas / observadas / anuladas: nunca se tocan.
+   *  - Borrador con TODOS los campos + firma del monitorista listos:
+   *    sube automáticamente a `pendiente` (Informes).
+   *  - Ficha en `pendiente/completa/sincronizada/con_incidencia` que quedó
+   *    incompleta al editarla: regresa a Borrador.
+   */
+  /**
+   * @param permitirAutoPromocion Si es `false`, no sube automáticamente de
+   *   Borrador a Pendiente aunque la ficha esté completa: se usa desde el
+   *   panel de firmas, donde el monitorista decide explícitamente (mediante
+   *   el modal de confirmación) si la ficha queda en Borradores para revisar
+   *   o se envía a Informes. El regreso Pendiente → Borrador por campos
+   *   incompletos nunca se ve afectado por este parámetro.
+   */
+  async recalcularEstadoFicha(
+    fichaId: string,
+    permitirAutoPromocion = true,
+  ): Promise<string | null> {
+    let resumen: Awaited<ReturnType<typeof this.evaluarCompletitudFicha>>;
+    try {
+      resumen = await this.evaluarCompletitudFicha(fichaId);
+    } catch {
+      return null;
+    }
+
+    if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
+    if (resumen.estado === 'observado') return resumen.estado;
+
+    // Borrador → Pendiente (solo cuando la ficha está completa: campos + firma
+    // obligatoria del monitorista).
+    if (resumen.estado === ESTADO_FICHA_BORRADOR) {
+      if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
+      await this.db
+        .update(fichasMonitoreo)
+        .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
+        .where(eq(fichasMonitoreo.id, fichaId));
+      return ESTADO_FICHA_PENDIENTE;
+    }
+
+    // Ficha ya en Informes que sigue completa → nada que hacer.
+    if (resumen.listaParaPendiente) return resumen.estado;
+
+    // Ficha en Informes que quedó incompleta → vuelve a Borrador.
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: ESTADO_FICHA_BORRADOR, updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId));
+
+    return ESTADO_FICHA_BORRADOR;
+  }
+
+  /**
+   * Envío manual del borrador a Informes: el monitorista revisa la ficha, la
+   * corrige si hace falta y recién entonces la sincroniza. Solo se permite
+   * cuando no falta ningún campo obligatorio ni la firma del monitorista.
+   */
+  async enviarFichaAInformes(fichaId: string) {
+    const resumen = await this.evaluarCompletitudFicha(fichaId);
+
+    if (['aprobada', 'anulado'].includes(resumen.estado)) {
+      throw new BadRequestException(
+        'La ficha ya fue aprobada o anulada; no se puede volver a enviar.',
+      );
+    }
+
+    if (!resumen.listaParaPendiente) {
+      const faltan = [...resumen.camposFaltantes, ...resumen.firmasFaltantes];
+      throw new BadRequestException(
+        `La ficha no está completa. Falta: ${faltan.join(', ')}.`,
+      );
+    }
+
+    if (esEstadoPendiente(resumen.estado)) {
+      return {
+        fichaId,
+        estado: resumen.estado,
+        proyectoNombre: resumen.proyectoNombre,
+        proyectoCodigo: resumen.proyectoCodigo,
+        yaEstabaEnInformes: true,
+      };
+    }
+
+    await this.db
+      .update(fichasMonitoreo)
+      .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
+      .where(eq(fichasMonitoreo.id, fichaId));
+
+    return {
+      fichaId,
+      estado: ESTADO_FICHA_PENDIENTE,
+      proyectoNombre: resumen.proyectoNombre,
+      proyectoCodigo: resumen.proyectoCodigo,
+      yaEstabaEnInformes: false,
+    };
   }
 
   async listarFirmasFicha(fichaId: string) {
@@ -2059,10 +2784,40 @@ export class MonitoreoService {
       .limit(1);
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
-    const firmas = await this.listarFirmasFicha(fichaId);
+    const firmas = await this.firmasFichaParaRevision(fichaId);
     const historial = await this.obtenerHistorialFicha(fichaId);
 
     return { ficha, firmas, historial };
+  }
+
+  /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
+   *  (Colaborador → Monitorista → Jefe SSOMAC). Descarta filas de roles ajenos a
+   *  la plantilla —en particular el legacy `soma`, que el panel de captura nunca
+   *  firma y deja filas vacías— y emite un espacio "pendiente" para las que
+   *  faltan, de modo que la firma de monitorista siempre quede visible. */
+  private async firmasFichaParaRevision(fichaId: string) {
+    const filas = await this.listarFirmasFicha(fichaId);
+    const porRol = new Map(filas.map((f) => [f.rolFirmante, f]));
+
+    // Compatibilidad: fichas antiguas capturaron al Jefe SSOMAC bajo `soma`.
+    const somaLegacy = porRol.get('soma');
+    if (somaLegacy?.firmaImagenUrl && !porRol.get('cliente')?.firmaImagenUrl) {
+      porRol.set('cliente', somaLegacy);
+    }
+
+    return ROLES_FIRMA_FICHA_CAMPO.map((rol) => {
+      const firma = porRol.get(rol);
+      if (firma) return { ...firma, rolFirmante: rol };
+      return {
+        id: `pendiente-${rol}`,
+        rolFirmante: rol,
+        nombreFirmante: null,
+        dniFirmante: null,
+        firmaImagenUrl: null,
+        estadoFirma: 'pendiente',
+        firmadoEn: null,
+      };
+    });
   }
 
   /** Historial de acciones de revisión (aprobar/observar/anular) de una ficha. */
@@ -2124,6 +2879,13 @@ export class MonitoreoService {
       })
       .where(eq(fichasMonitoreo.id, fichaId))
       .returning();
+
+    // Si el informe del agente ya estaba aprobado, quitar el aprobado de una
+    // ficha reabre el flujo: el líder debe volver a aprobar el informe. Sin
+    // esto, re-aprobar la ficha volvía a pintar el agente en verde saltándose
+    // la aprobación del líder.
+    await this.informesService.revertirAprobacionInformePorFicha(fichaId);
+
     return actualizada;
   }
 
@@ -2470,7 +3232,13 @@ export class MonitoreoService {
       .where(eq(fichasMonitoreo.id, fichaId))
       .returning();
 
-    return actualizada;
+    // Completar campos desde la ventana de revisión también puede llevar la
+    // ficha de Borrador a Pendiente (o devolverla a Borrador si se vacía algo).
+    const estado = await this.recalcularEstadoFicha(fichaId);
+
+    return estado && estado !== actualizada.estado
+      ? { ...actualizada, estado }
+      : actualizada;
   }
 
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {
@@ -2602,17 +3370,15 @@ export class MonitoreoService {
         and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
       );
 
-    const firmasCompletas = this.firmasCompletasParaAgente(
-      capturadas,
-      fichaRow.agenteNombre ?? undefined,
-      datosAgente,
-    );
-    if (firmasCompletas) {
-      await this.db
-        .update(fichasMonitoreo)
-        .set({ estado: 'completa' })
-        .where(eq(fichasMonitoreo.id, fichaId));
-    }
+    const firmasCompletas = this.firmasCompletasParaAgente(capturadas);
+    // Recalcula el estado: si la ficha ya quedó completa (campos + firma del
+    // monitorista) sube automáticamente a Pendiente (Informes); si estaba en
+    // Informes y quedó incompleta al editar, vuelve a Borrador.
+    // No se auto-promueve Borrador → Pendiente aquí: si la ficha queda completa,
+    // el monitorista decide explícitamente (modal en el frontend) si la manda a
+    // Informes o la deja en Borradores para revisarla. El regreso a Borrador por
+    // campos incompletos sí ocurre siempre.
+    const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
 
     // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
     // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
@@ -2663,7 +3429,17 @@ export class MonitoreoService {
       }
     }
 
-    return this.listarFirmasFicha(fichaId);
+    // Informa al frontend si la ficha quedó completa (subió a Pendiente/Informes)
+    // o si permanece en Borrador por campos/firmas faltantes, para que la UI
+    // pueda avisar al usuario en vez de asumir siempre éxito total.
+    const resumen = await this.evaluarCompletitudFicha(fichaId);
+    return {
+      firmas: await this.listarFirmasFicha(fichaId),
+      estado: estadoRecalculado ?? resumen.estado,
+      listaParaPendiente: resumen.listaParaPendiente,
+      camposFaltantes: resumen.camposFaltantes,
+      firmasFaltantes: resumen.firmasFaltantes,
+    };
   }
 
   async marcarFirmasPendiente(fichaId: string, dto: FirmasPendienteDto) {

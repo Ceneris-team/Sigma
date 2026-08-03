@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
@@ -95,7 +96,7 @@ const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
 }
 
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */
@@ -407,87 +408,6 @@ function DosimetriaCerroVerdeContent() {
   const estiloAuto = (campo: CamposAutocompletables) =>
     autocompletado[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
 
-  const aplicarPdf = useCallback(async (archivo: File) => {
-    setCargandoPdf(true);
-    setErrorPdf(null);
-    try {
-      const form = new FormData();
-      form.append('pdf', archivo);
-      const d = await apiFetch<ExtraccionPdfDosimetria>('/monitoreo/dosimetria/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
-
-      const marcados: Partial<Record<CamposAutocompletables, boolean>> = {};
-      if (d.modeloDosimetro) {
-        setModeloDosimetro(d.modeloDosimetro);
-        marcados.modeloDosimetro = true;
-      }
-      if (d.numeroSerieDosimetro) {
-        setNumeroSerieDosimetro(d.numeroSerieDosimetro);
-        marcados.numeroSerieDosimetro = true;
-      }
-      if (d.tasaCambio) {
-        setTasaCambio(d.tasaCambio);
-        marcados.tasaCambio = true;
-      }
-      if (d.horaInicio) {
-        setHoraInicio(d.horaInicio);
-        marcados.horaInicio = true;
-      }
-      if (d.horaFin) {
-        setHoraFin(d.horaFin);
-        marcados.horaFin = true;
-      }
-      // Pre y post calibración quedan siempre manuales: el monitorista transcribe la
-      // lectura de las fotos del calibrador. Ver DosimetriaPdfService.
-      // Resultados de evaluación con un único valor posible en el PDF.
-      if (d.lPico) {
-        setValorPico(d.lPico);
-        marcados.valorPico = true;
-      }
-      if (d.lpAeqT) {
-        setLpAeqT(d.lpAeqT);
-        marcados.lpAeqT = true;
-      }
-      if (d.twa12) {
-        setTwa12DbA(d.twa12);
-        marcados.twa12DbA = true;
-      }
-      setAutocompletado((prev) => ({ ...prev, ...marcados }));
-
-      // Los que el PDF trae por duplicado se ofrecen como opción, no se adivinan.
-      setLmpCandidatos(d.lmpCandidatos.doce || d.lmpCandidatos.ocho ? d.lmpCandidatos : null);
-      setLMaxCandidatos(d.lMaxCandidatos.lento || d.lMaxCandidatos.rapido ? d.lMaxCandidatos : null);
-      setDosisCandidatos(d.dosisCandidatos.doce || d.dosisCandidatos.ocho ? d.dosisCandidatos : null);
-      setTwaCandidatos(d.twaCandidatos.doce || d.twaCandidatos.ocho ? d.twaCandidatos : null);
-
-      // Las actividades abarcan toda la medición: la primera fila arranca a la hora
-      // de inicio del PDF y la última cierra a la hora de fin.
-      if (d.horaInicio || d.horaFin) {
-        setTareas((prev) => {
-          const filas = prev.length ? [...prev] : [{ ...TAREA_VACIA }];
-          if (d.horaInicio) filas[0] = { ...filas[0], hora: d.horaInicio };
-          if (d.horaFin) {
-            const ultima = filas.length - 1;
-            filas[ultima] = { ...filas[ultima], ubicacion: d.horaFin };
-          }
-          return filas;
-        });
-      }
-
-      if (d.graficoBase64) {
-        const file = await dataUrlAFile(d.graficoBase64, 'historia-de-tiempo.png');
-        setFotoGraficoHistorico(file);
-      }
-    } catch (e) {
-      setErrorPdf(getErrorMessage(e, 'No se pudo leer el PDF. Verifica que sea un reporte de Spartan 730 válido.'));
-    } finally {
-      setCargandoPdf(false);
-    }
-  }, []);
-
   // Estado del equipo (línea amarilla o pesado)
   const [estadoEquipo, setEstadoEquipo] = useState<EstadoEquipoFila[]>(ESTADO_EQUIPO_VACIO);
   const setEstadoEquipoCampo = (idx: number, key: 'campo' | 'detalles', value: string) => {
@@ -584,6 +504,87 @@ function DosimetriaCerroVerdeContent() {
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
   const [responsableRevision, setResponsableRevision] = useState('');
+
+  const aplicarPdf = useCallback(async (archivo: File) => {
+    setCargandoPdf(true);
+    setErrorPdf(null);
+    try {
+      const form = new FormData();
+      form.append('pdf', archivo);
+      const d = await apiFetch<ExtraccionPdfDosimetria>('/monitoreo/dosimetria/extraer-pdf', {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+
+      const marcados: Partial<Record<CamposAutocompletables, boolean>> = {};
+      if (d.modeloDosimetro) {
+        setModeloDosimetro(d.modeloDosimetro);
+        marcados.modeloDosimetro = true;
+      }
+      if (d.numeroSerieDosimetro) {
+        setNumeroSerieDosimetro(d.numeroSerieDosimetro);
+        marcados.numeroSerieDosimetro = true;
+      }
+      if (d.tasaCambio) {
+        setTasaCambio(d.tasaCambio);
+        marcados.tasaCambio = true;
+      }
+      if (d.horaInicio) {
+        setHoraInicio(d.horaInicio);
+        marcados.horaInicio = true;
+      }
+      if (d.horaFin) {
+        setHoraFin(d.horaFin);
+        marcados.horaFin = true;
+      }
+      // Pre y post calibración quedan siempre manuales: el monitorista transcribe la
+      // lectura de las fotos del calibrador. Ver DosimetriaPdfService.
+      // Resultados de evaluación con un único valor posible en el PDF.
+      if (d.lPico) {
+        setValorPico(d.lPico);
+        marcados.valorPico = true;
+      }
+      if (d.lpAeqT) {
+        setLpAeqT(d.lpAeqT);
+        marcados.lpAeqT = true;
+      }
+      if (d.twa12) {
+        setTwa12DbA(d.twa12);
+        marcados.twa12DbA = true;
+      }
+      setAutocompletado((prev) => ({ ...prev, ...marcados }));
+
+      // Los que el PDF trae por duplicado se ofrecen como opción, no se adivinan.
+      setLmpCandidatos(d.lmpCandidatos.doce || d.lmpCandidatos.ocho ? d.lmpCandidatos : null);
+      setLMaxCandidatos(d.lMaxCandidatos.lento || d.lMaxCandidatos.rapido ? d.lMaxCandidatos : null);
+      setDosisCandidatos(d.dosisCandidatos.doce || d.dosisCandidatos.ocho ? d.dosisCandidatos : null);
+      setTwaCandidatos(d.twaCandidatos.doce || d.twaCandidatos.ocho ? d.twaCandidatos : null);
+
+      // Las actividades abarcan toda la medición: la primera fila arranca a la hora
+      // de inicio del PDF y la última cierra a la hora de fin.
+      if (d.horaInicio || d.horaFin) {
+        setTareas((prev) => {
+          const filas = prev.length ? [...prev] : [{ ...TAREA_VACIA }];
+          if (d.horaInicio) filas[0] = { ...filas[0], hora: d.horaInicio };
+          if (d.horaFin) {
+            const ultima = filas.length - 1;
+            filas[ultima] = { ...filas[ultima], ubicacion: d.horaFin };
+          }
+          return filas;
+        });
+      }
+
+      if (d.graficoBase64) {
+        const file = await dataUrlAFile(d.graficoBase64, 'historia-de-tiempo.png');
+        setFotoGraficoHistorico(file);
+      }
+    } catch (e) {
+      setErrorPdf(getErrorMessage(e, 'No se pudo leer el PDF. Verifica que sea un reporte de Spartan 730 válido.'));
+    } finally {
+      setCargandoPdf(false);
+    }
+  }, []);
 
   useEffect(() => {
     let activo = true;

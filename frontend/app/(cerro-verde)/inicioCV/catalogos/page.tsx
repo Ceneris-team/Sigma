@@ -56,12 +56,12 @@ export default function CatalogosCerroVerdePage() {
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (usuario && !puedeGestionar) {
-      setCargando(false);
-      return;
-    }
     let activo = true;
     void (async () => {
+      if (usuario && !puedeGestionar) {
+        if (activo) setCargando(false);
+        return;
+      }
       setCargando(true);
       setError(null);
       try {

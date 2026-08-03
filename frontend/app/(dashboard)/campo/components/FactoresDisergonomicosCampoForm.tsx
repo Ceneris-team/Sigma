@@ -12,6 +12,8 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import { AgregarFilasLote } from './AgregarFilasLote';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
@@ -212,7 +214,7 @@ function FactorRespuesta({
 }) {
   return (
     <div className="flex items-center justify-center gap-3">
-      <label className="flex items-center gap-1 text-[10px] cursor-pointer">
+      <label className="flex items-center gap-1 text-[10px] text-black dark:text-white cursor-pointer">
         <input
           type="radio"
           name={`factor-${itemId}`}
@@ -222,7 +224,7 @@ function FactorRespuesta({
         />
         Sí
       </label>
-      <label className="flex items-center gap-1 text-[10px] cursor-pointer">
+      <label className="flex items-center gap-1 text-[10px] text-black dark:text-white cursor-pointer">
         <input
           type="radio"
           name={`factor-${itemId}`}
@@ -257,7 +259,7 @@ export function FactoresDisergonomicosCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
@@ -274,6 +276,7 @@ export function FactoresDisergonomicosCampoForm() {
   const [errorDni, setErrorDni] = useState('');
 
   const [tipoDisergonomico, setTipoDisergonomico] = useState<TipoDisergonomico>('general');
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas(
     tipoDisergonomico === 'pantallas' ? 'Cliente' : undefined,
   );
@@ -450,7 +453,7 @@ export function FactoresDisergonomicosCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -534,33 +537,33 @@ export function FactoresDisergonomicosCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente. Recargue la página.');
+      mostrarErrorValidacion('No se pudo cargar el agente. Recargue la página.');
       return;
     }
     if (!fechaCampo) {
-      setError('Indique la fecha de campo.');
+      mostrarErrorValidacion('Indique la fecha de campo.');
       return;
     }
     if (accion === 'firmas' && (!dni.trim() || !nombre.trim())) {
-      setError('Complete el colaborador evaluado.');
+      mostrarErrorValidacion('Complete el colaborador evaluado.');
       return;
     }
     if (accion === 'firmas' && !area.trim()) {
-      setError('El área del trabajador es obligatoria.');
+      mostrarErrorValidacion('El área del trabajador es obligatoria.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -579,9 +582,9 @@ export function FactoresDisergonomicosCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Factores Disergonómicos');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -647,39 +650,53 @@ export function FactoresDisergonomicosCampoForm() {
       </div>
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de disergonómico</h2>
+        <h2 className="text-[13px] font-semibold uppercase text-black dark:text-white">Tipo de disergonómico</h2>
         <div className="flex flex-wrap gap-4">
           {([
             { value: 'general' as const, label: 'Factores Disergonómicos' },
             { value: 'pantallas' as const, label: 'Factores Disergonómicos (Uso de Pantallas de Visualización de Datos)' },
-          ]).map((opt) => (
-            <label
-              key={opt.value}
-              className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
-                fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
-              } ${
-                tipoDisergonomico === opt.value
-                  ? 'border-[#0B2341] bg-[#0B2341]/5 dark:bg-white/5'
-                  : 'border-black/[0.1] dark:border-white/[0.08]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="tipoDisergonomico"
-                value={opt.value}
-                checked={tipoDisergonomico === opt.value}
-                disabled={Boolean(fichaId)}
-                onChange={() => setTipoDisergonomico(opt.value)}
-              />
-              {opt.label}
-            </label>
-          ))}
+          ]).map((opt) => {
+            const seleccionado = tipoDisergonomico === opt.value;
+            return (
+              <label
+                key={opt.value}
+                title={fichaId ? 'El tipo no se puede cambiar en una ficha ya creada.' : undefined}
+                className={`flex items-center gap-2 text-[12px] rounded-lg border px-3 py-2 ${
+                  fichaId ? 'cursor-default' : 'cursor-pointer'
+                } ${
+                  seleccionado
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-100 font-semibold'
+                    : 'border-black/[0.1] dark:border-white/[0.08] text-gray-600 dark:text-gray-300'
+                }`}
+              >
+                {/* Radio nativo oculto: el indicador se pinta a mano para que el
+                    seleccionado siga viéndose azul aunque esté deshabilitado
+                    (al editar un borrador el tipo queda bloqueado). */}
+                <input
+                  type="radio"
+                  name="tipoDisergonomico"
+                  value={opt.value}
+                  checked={seleccionado}
+                  disabled={Boolean(fichaId)}
+                  onChange={() => setTipoDisergonomico(opt.value)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden
+                  className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600/40 ${
+                    seleccionado ? 'border-blue-600' : 'border-gray-400 dark:border-white/30'
+                  }`}
+                >
+                  {seleccionado ? <span className="h-2 w-2 rounded-full bg-blue-600" /> : null}
+                </span>
+                {opt.label}
+              </label>
+            );
+          })}
         </div>
       </section>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
@@ -728,7 +745,7 @@ export function FactoresDisergonomicosCampoForm() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[10px] border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+                  <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-black dark:text-white">
                     <th className="p-2 border w-28">Factor</th>
                     <th className="p-2 border">Consideración</th>
                     <th className="p-2 border w-28 text-center">SÍ / NO</th>
@@ -739,11 +756,11 @@ export function FactoresDisergonomicosCampoForm() {
                     grupo.items.map((item, idx) => (
                       <tr key={item.id}>
                         {idx === 0 ? (
-                          <td className="p-2 border align-top font-semibold" rowSpan={grupo.items.length}>
+                          <td className="p-2 border align-top font-semibold text-black dark:text-white" rowSpan={grupo.items.length}>
                             {grupo.factor}
                           </td>
                         ) : null}
-                        <td className="p-2 border align-top leading-snug">{item.texto}</td>
+                        <td className="p-2 border align-top leading-snug text-black dark:text-white">{item.texto}</td>
                         <td className="p-2 border align-middle">
                           <FactorRespuesta
                             itemId={item.id}
@@ -774,7 +791,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {tareasPuesto.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.item}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.item}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -867,13 +884,13 @@ export function FactoresDisergonomicosCampoForm() {
                 ] as const
               ).map(([key, titulo, campos]) => (
                 <div key={key} className="border rounded-lg overflow-hidden">
-                  <div className="px-2 py-1 bg-gray-50 dark:bg-[#0a1828]/80 text-[10px] font-bold uppercase">
+                  <div className="px-2 py-1 bg-gray-50 dark:bg-[#0a1828]/80 text-[10px] font-bold uppercase text-black dark:text-white">
                     {titulo}
                   </div>
                   <div className="p-2 space-y-1">
                     {campos.map((campo) => (
                       <label key={campo} className="flex items-center gap-2 text-[10px]">
-                        <span className="w-32 shrink-0 uppercase text-gray-500">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
+                        <span className="w-32 shrink-0 uppercase text-black dark:text-white">{CAMPOS_TAREAS_REPETITIVAS_LABELS[campo] || campo}</span>
                         <input
                           value={(tareasRepetitivas[key] as Record<string, string>)[campo] ?? ''}
                           onChange={(e) =>
@@ -937,7 +954,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {mobiliarioHerramientas.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.numero}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.numero}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -972,7 +989,7 @@ export function FactoresDisergonomicosCampoForm() {
               <tbody>
                 {tareasPuestoPvd.map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-1 border text-center font-mono">{row.item}</td>
+                    <td className="p-1 border text-center font-mono text-black dark:text-white">{row.item}</td>
                     <td className="p-0.5 border">
                       <input
                         value={row.descripcion}
@@ -1034,7 +1051,7 @@ export function FactoresDisergonomicosCampoForm() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] text-[10px] border-collapse">
                     <thead>
-                      <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+                      <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-black dark:text-white">
                         <th className="p-2 border">Consideración</th>
                         <th className="p-2 border w-28 text-center">SÍ / NO</th>
                         <th className="p-2 border w-48">Observaciones</th>
@@ -1043,7 +1060,7 @@ export function FactoresDisergonomicosCampoForm() {
                     <tbody>
                       {cat.items.map((item) => (
                         <tr key={item.id}>
-                          <td className="p-2 border align-top leading-snug">{item.texto}</td>
+                          <td className="p-2 border align-top leading-snug text-black dark:text-white">{item.texto}</td>
                           <td className="p-2 border align-middle">
                             <FactorRespuesta
                               itemId={`pvd-${item.id}`}
@@ -1081,14 +1098,15 @@ export function FactoresDisergonomicosCampoForm() {
       )}
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

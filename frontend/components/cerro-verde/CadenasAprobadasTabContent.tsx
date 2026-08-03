@@ -68,8 +68,19 @@ export function CadenasAprobadasTabContent() {
   };
 
   useEffect(() => {
-    cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let vivo = true;
+    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
+      .then((data) => { if (vivo) setItems(data); })
+      .catch((e) => {
+        if (!vivo) return;
+        if (e instanceof ApiError && e.status === 403) {
+          setSinPermiso(true);
+        } else {
+          setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
+        }
+      })
+      .finally(() => { if (vivo) setCargando(false); });
+    return () => { vivo = false; };
   }, []);
 
   return (

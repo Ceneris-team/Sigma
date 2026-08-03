@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent } from 'react';
 
 interface ImagePasteInputProps {
@@ -21,17 +21,12 @@ interface ImagePasteInputProps {
 export default function ImagePasteInput({ className, onChange, overlay = false, value }: ImagePasteInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pegado, setPegado] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewUrl = useMemo(() => (value ? URL.createObjectURL(value) : null), [value]);
 
   useEffect(() => {
-    if (!value) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(value);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [value]);
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
     const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith('image/'));

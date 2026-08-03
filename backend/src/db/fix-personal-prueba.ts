@@ -31,24 +31,16 @@ async function main() {
   console.log(`  ✅ Asignaciones eliminadas: ${eliminadas.length}`);
 
   // ── 2. Crear personal ficticio de prueba ─────────────────────────────────
-  const personalPrueba = [
-    { dni: '00000001', nombres: 'PRUEBA UNO', apellidos: 'MONITORISTA PRUEBA', cargo: 'MONITORISTA' },
-    { dni: '00000002', nombres: 'PRUEBA DOS', apellidos: 'MONITORISTA PRUEBA', cargo: 'CONDUCTOR-MONITORISTA' },
-    { dni: '00000003', nombres: 'PRUEBA TRES', apellidos: 'SUPERVISOR PRUEBA', cargo: 'SUPERVISOR OPERATIVO' },
+  const personalPrueba: (typeof personal.$inferInsert)[] = [
+    { dni: '00000001', nombres: 'PRUEBA UNO', apellidos: 'MONITORISTA PRUEBA', cargo: 'MONITORISTA', areaNombre: 'PRUEBA' },
+    { dni: '00000002', nombres: 'PRUEBA DOS', apellidos: 'MONITORISTA PRUEBA', cargo: 'CONDUCTOR-MONITORISTA', areaNombre: 'PRUEBA' },
+    { dni: '00000003', nombres: 'PRUEBA TRES', apellidos: 'SUPERVISOR PRUEBA', cargo: 'SUPERVISOR OPERATIVO', areaNombre: 'PRUEBA' },
   ];
 
-  const creados = await db
+  const creados = (await db
     .insert(personal)
-    .values(
-      personalPrueba.map((p) => ({
-        dni: p.dni,
-        nombres: p.nombres,
-        apellidos: p.apellidos,
-        cargo: p.cargo,
-        areaNombre: 'PRUEBA',
-      })),
-    )
-    .returning();
+    .values(personalPrueba)
+    .returning()) as (typeof personal.$inferSelect)[];
 
   console.log(`  ✅ Personal de prueba creado (${creados.length}):`);
   creados.forEach((p) => console.log(`     - ${p.nombres} ${p.apellidos} (DNI ${p.dni}, cargo: ${p.cargo})`));

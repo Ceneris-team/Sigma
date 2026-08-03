@@ -62,6 +62,7 @@ import {
   type EppCatalogoItemPdf,
 } from './cadenas-custodia-pdf.service';
 import {
+  FORMATO_CODIGO_VIGENTE,
   codigoInformePorAgente,
   numeroAgente,
   numeroProyectoDeCodigo,
@@ -124,7 +125,7 @@ export class CadenasCustodiaService {
     subtipo = '',
   ): Promise<string> {
     const existente = codigoCadenaExistente?.trim();
-    if (existente) return existente;
+    if (existente && FORMATO_CODIGO_VIGENTE.test(existente)) return existente;
 
     const [agente] = await this.db
       .select({ nombre: agentesMonitoreo.nombre })
@@ -132,12 +133,19 @@ export class CadenasCustodiaService {
       .where(eq(agentesMonitoreo.id, agenteId))
       .limit(1);
 
-    const codigo = await this.codigosFichaService.generarCodigo(
-      proyectoId,
-      agenteId,
-      agente?.nombre ?? '',
-      subtipo,
-    );
+    // Con código heredado de un formato antiguo (`SM-DOS-0020-2026`,
+    // `DOS-SM-0020`…) se recalcula por POSICIÓN dentro del grupo en vez de usar
+    // el contador atómico: así la ficha conserva el lugar que le corresponde y
+    // exportar dos veces devuelve siempre el mismo código. El contador solo se
+    // consume para fichas nuevas, donde sí hace falta protección ante carreras.
+    const codigo = existente
+      ? await this._codigoPorPosicion(fichaId, proyectoId, agenteId, agente?.nombre ?? '', subtipo)
+      : await this.codigosFichaService.generarCodigo(
+          proyectoId,
+          agenteId,
+          agente?.nombre ?? '',
+          subtipo,
+        );
 
     await this.db
       .update(fichasMonitoreo)
@@ -145,6 +153,53 @@ export class CadenasCustodiaService {
       .where(eq(fichasMonitoreo.id, fichaId));
 
     return codigo;
+  }
+
+  /**
+   * Código de evaluación derivado de la posición de la ficha dentro de su grupo
+   * (proyecto + agente + subtipo), ordenando por fecha de creación. Misma regla
+   * que `regenerarFichasCampoPorAgente`, de modo que ambos caminos coinciden.
+   */
+  private async _codigoPorPosicion(
+    fichaId: string,
+    proyectoId: string,
+    agenteId: string,
+    agenteNombre: string,
+    subtipo: string,
+  ): Promise<string> {
+    const hermanas = await this.db
+      .select({
+        id: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        datosAgente: fichasMonitoreo.datosAgente,
+      })
+      .from(fichasMonitoreo)
+      .where(
+        and(eq(fichasMonitoreo.proyectoId, proyectoId), eq(fichasMonitoreo.agenteId, agenteId)),
+      )
+      .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
+
+    const esBiologicos = agenteNombre === 'Biológicos';
+    const subtipoDe = (datos: unknown): string => {
+      if (!esBiologicos) return '';
+      const d = (datos ?? {}) as Record<string, unknown>;
+      return d['tipoBiologico'] === 'aire' ? 'AMB' : 'SUP';
+    };
+
+    const grupo = hermanas.filter((f) => subtipoDe(f.datosAgente) === subtipo);
+    const indice = grupo.findIndex((f) => f.id === fichaId);
+    const posicion = indice >= 0 ? indice + 1 : grupo.length + 1;
+
+    const numProy = await this.codigosFichaService.numeroProyecto(proyectoId);
+    const numAgente = numeroAgente(agenteNombre);
+    const yy = (
+      String(grupo[indice]?.fechaCampo ?? '').slice(0, 4) || String(new Date().getFullYear())
+    ).slice(-2);
+    const correlativo = String(posicion).padStart(3, '0');
+
+    return subtipo
+      ? `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`
+      : `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
   }
 
   private async _generarCodigo(proyectoCodigo: string | null, agenteId: string): Promise<string> {
@@ -718,7 +773,7 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: ctx?.cliente ?? ctx?.proyectoNombre ?? '—',
+      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -1574,6 +1629,7 @@ export class CadenasCustodiaService {
       materialAporte: String(datos['materialAporte'] ?? '—'),
       metalBase: String(datos['metalBase'] ?? '—'),
       tareaMonitoreo: String(datos['tareaMonitoreo'] ?? datos['descripcionTarea'] ?? '—'),
+      tipoSoldadura: String(datos['tipoSoldadura'] ?? '—'),
       empresa: base.empresa,
       sede: base.sede,
       fechaCampo: base.fechaCampo,
@@ -1608,6 +1664,9 @@ export class CadenasCustodiaService {
       medidasControl: base.medidasControl,
       monitorista: base.monitorista,
       firmas: base.firmas,
+      // Solo con evidencia visual o análisis gráfico la ficha usa una hoja 2.
+      fotos: await this._obtenerEvidenciaVisual(fichaId),
+      graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
       valoresDesdeArchivo: base.valoresDesdeArchivo,
       generadoEn: base.generadoEn,
       generadoPor: base.generadoPor,
@@ -2800,26 +2859,28 @@ export class CadenasCustodiaService {
 
     const rawResultados = datos['resultados'];
     const resultados: FilaResultadoIluminacionPdf[] = Array.isArray(rawResultados)
-      ? rawResultados.map((r, i) => {
-          const row = r as Record<string, unknown>;
-          return {
-            numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
-            max: String(row['max'] ?? '—'),
-            min: String(row['min'] ?? '—'),
-            avg: String(row['avg'] ?? '—'),
-            puntoReferencial: String(row['puntoReferencial'] ?? '—'),
-            observaciones: String(row['observaciones'] ?? '—'),
-          };
-        })
+      ? rawResultados
+          .map((r, i) => {
+            const row = r as Record<string, unknown>;
+            return {
+              numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
+              max: String(row['max'] ?? ''),
+              min: String(row['min'] ?? ''),
+              avg: String(row['avg'] ?? ''),
+              puntoReferencial: String(row['puntoReferencial'] ?? ''),
+              observaciones: String(row['observaciones'] ?? ''),
+            };
+          })
+          .filter((r) => {
+            const vals = [r.max, r.min, r.avg, r.puntoReferencial, r.observaciones];
+            return vals.some((v) => v !== '' && v !== '—');
+          })
+          .map((r, i) => ({ ...r, numero: String(i + 1).padStart(2, '0') }))
       : [];
-    while (resultados.length < 6) {
+    if (resultados.length === 0) {
       resultados.push({
-        numero: String(resultados.length + 1).padStart(2, '0'),
-        max: '',
-        min: '',
-        avg: '',
-        puntoReferencial: '',
-        observaciones: '',
+        numero: '01', max: '', min: '', avg: '',
+        puntoReferencial: '', observaciones: '',
       });
     }
 
@@ -3383,6 +3444,8 @@ export class CadenasCustodiaService {
           const row = r as Record<string, unknown>;
           return {
             fuente: String(row['fuente'] ?? '—'),
+            horaInicio: String(row['horaInicio'] ?? '—'),
+            horaFin: String(row['horaFin'] ?? '—'),
             marca: String(row['marca'] ?? '—'),
             modelo: String(row['modelo'] ?? '—'),
             serie: String(row['serie'] ?? '—'),

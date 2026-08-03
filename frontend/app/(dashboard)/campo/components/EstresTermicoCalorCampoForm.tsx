@@ -11,6 +11,8 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cargarCatalogosCampo, type EquipoProyectoCache, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 
 const inputCls =
@@ -18,6 +20,9 @@ const inputCls =
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
+// La descripción del ambiente es un párrafo libre: se le da la altura del
+// recuadro de observaciones que va a su lado.
+const ambienteTextareaCls = `${inputCls} min-h-[104px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
@@ -76,7 +81,7 @@ function Checkbox({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex items-start gap-1.5 text-[11px] cursor-pointer leading-snug">
+    <label className="flex items-start gap-1.5 text-[11px] text-black dark:text-white cursor-pointer leading-snug">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 shrink-0" />
       <span>{label}</span>
     </label>
@@ -158,8 +163,8 @@ function TablaMediciones({
               const m = zona[f.key][f.sub];
               return (
                 <tr key={idx}>
-                  <td className="p-1 border text-center font-semibold">{f.pos}</td>
-                  <td className="p-1 border">{f.altura}</td>
+                  <td className="p-1 border text-center font-semibold text-black dark:text-white">{f.pos}</td>
+                  <td className="p-1 border text-black dark:text-white">{f.altura}</td>
                   {(['tg', 'tbh', 'ta', 'humedad', 'viento'] as const).map((campo) => (
                     <td key={campo} className="p-0.5 border">
                       <input
@@ -192,10 +197,11 @@ export function EstresTermicoCalorCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -318,7 +324,7 @@ export function EstresTermicoCalorCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -461,33 +467,33 @@ export function EstresTermicoCalorCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente. Recargue la página.');
+      mostrarErrorValidacion('No se pudo cargar el agente. Recargue la página.');
       return;
     }
     if (!fechaCampo) {
-      setError('Indique la fecha de campo.');
+      mostrarErrorValidacion('Indique la fecha de campo.');
       return;
     }
     if (!equipoId) {
-      setError('Registre el equipo por número de serie.');
+      mostrarErrorValidacion('Registre el equipo por número de serie.');
       return;
     }
     if (accion === 'firmas' && (!dni.trim() || !nombre.trim())) {
-      setError('Complete el colaborador evaluado.');
+      mostrarErrorValidacion('Complete el colaborador evaluado.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!area.trim() && !zonaLabora.trim()) {
-        setError('Indique el área o la zona de labor antes de guardar sin conexión.');
+        mostrarErrorValidacion('Indique el área o la zona de labor antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -513,9 +519,9 @@ export function EstresTermicoCalorCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Estrés Térmico (Calor)');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -578,7 +584,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </div>
 
-      {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Colaborador</h2>
@@ -781,10 +787,41 @@ export function EstresTermicoCalorCampoForm() {
             </tbody>
           </table>
         </div>
-        <textarea value={descripcionAmbiente} onChange={(e) => setDescripcionAmbiente(e.target.value)} placeholder="Descripción del ambiente" className={textareaCls} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input value={trabajoDescansoPct} onChange={(e) => setTrabajoDescansoPct(e.target.value)} placeholder="Tiempo trabajo – descanso (%)" className={inputCls} />
-          <input value={zonaDescanso} onChange={(e) => setZonaDescanso(e.target.value)} placeholder="Zona de descanso" className={inputCls} />
+      </section>
+
+      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">
+          Descripción del ambiente — Observaciones
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+          <BloqueFormulario titulo="Descripción del ambiente">
+            <textarea
+              value={descripcionAmbiente}
+              onChange={(e) => setDescripcionAmbiente(e.target.value)}
+              placeholder="Ej. Labora en zona de cargío, al aire libre, cielo con poca nubosidad; las actividades del puesto son variables y en distintas ubicaciones."
+              className={ambienteTextareaCls}
+            />
+          </BloqueFormulario>
+          <BloqueFormulario titulo="Observaciones">
+            <div>
+              <CampoLabel>Tiempo de trabajo – tiempo de descanso (%)</CampoLabel>
+              <input
+                value={trabajoDescansoPct}
+                onChange={(e) => setTrabajoDescansoPct(e.target.value)}
+                placeholder="Ej. 75 – 100 %"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <CampoLabel>Zona de descanso</CampoLabel>
+              <input
+                value={zonaDescanso}
+                onChange={(e) => setZonaDescanso(e.target.value)}
+                placeholder="Ej. Plataforma 3940 — comedor"
+                className={inputCls}
+              />
+            </div>
+          </BloqueFormulario>
         </div>
       </section>
 
@@ -795,14 +832,15 @@ export function EstresTermicoCalorCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

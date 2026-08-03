@@ -37,6 +37,8 @@ import {
 } from '../epp-dinamico.config';
 import { buscarEquipoCacheado, cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { parsearCsvVibracionManoBrazo } from '../vibracion-mano-brazo-data.parser';
 import {
   parsearXlsxVibracionManoBrazo,
@@ -45,6 +47,7 @@ import {
   type PuntoSerieTemporalVibracion,
 } from '../vibracion-mano-brazo-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { nuevoId } from '@/lib/uuid';
 
 interface EquipoPorSerieResultado {
   id: string;
@@ -122,10 +125,11 @@ function SiNoOpciones({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 text-[11px]">
+    <div className="flex items-center gap-3 text-[11px] text-black dark:text-gray-100">
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black dark:accent-white"
           name={groupName}
           checked={valor === true}
           onChange={() => onChange(true)}
@@ -136,6 +140,7 @@ function SiNoOpciones({
       <label className="flex items-center gap-1 cursor-pointer">
         <input
           type="radio"
+          className="accent-black dark:accent-white"
           name={groupName}
           checked={valor === false}
           onChange={() => onChange(false)}
@@ -145,6 +150,15 @@ function SiNoOpciones({
       </label>
     </div>
   );
+}
+
+function clampFechaAnio4(v: string): string {
+  if (!v) return v;
+  const m = v.match(/^(-?)(\d+)-(\d{2})-(\d{2})$/);
+  if (!m) return v;
+  const [, sign, y, mo, d] = m;
+  if (y.length <= 4) return v;
+  return `${sign}${y.slice(-4)}-${mo}-${d}`;
 }
 
 function filasResultadoVacias(): FilaResultado[] {
@@ -194,7 +208,7 @@ function VibracionManoBrazoForm() {
   // siguiente render, dejando una ventana en la que un segundo click crea otra
   // ficha. El ref bloquea la reentrada al instante.
   const guardandoRef = useRef(false);
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -203,6 +217,7 @@ function VibracionManoBrazoForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -276,7 +291,7 @@ function VibracionManoBrazoForm() {
 
   const agregarImagenesBlaze = (files: FileList) => {
     const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
+      id: nuevoId(),
       file,
       previewUrl: URL.createObjectURL(file),
     }));
@@ -466,7 +481,7 @@ function VibracionManoBrazoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -837,17 +852,17 @@ function VibracionManoBrazoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
-    setError('');
+    cerrarError();
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false);
         guardandoRef.current = false;
         return;
@@ -877,9 +892,9 @@ function VibracionManoBrazoForm() {
         subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false);
       guardandoRef.current = false;
@@ -965,9 +980,7 @@ function VibracionManoBrazoForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
@@ -1325,8 +1338,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaFabricacion}
-              onChange={(e) => actualizarEquipoVibracion('fechaFabricacion', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaFabricacion', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaFabricacion === false}
               className={aplicaFechaFabricacion === false ? inputReadonly : inputCls}
             />
@@ -1343,8 +1358,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaFuncionamiento}
-              onChange={(e) => actualizarEquipoVibracion('fechaFuncionamiento', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaFuncionamiento', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaFuncionamiento === false}
               className={aplicaFechaFuncionamiento === false ? inputReadonly : inputCls}
             />
@@ -1370,8 +1387,10 @@ function VibracionManoBrazoForm() {
             />
             <input
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               value={equipoVibracion.fechaUltMantenimiento}
-              onChange={(e) => actualizarEquipoVibracion('fechaUltMantenimiento', e.target.value)}
+              onChange={(e) => actualizarEquipoVibracion('fechaUltMantenimiento', clampFechaAnio4(e.target.value))}
               disabled={aplicaFechaUltMantenimiento === false}
               className={aplicaFechaUltMantenimiento === false ? inputReadonly : inputCls}
             />
@@ -1676,14 +1695,15 @@ function VibracionManoBrazoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

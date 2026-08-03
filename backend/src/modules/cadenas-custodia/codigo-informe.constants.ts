@@ -54,6 +54,15 @@ export function numeroProyectoDeCodigo(codigo: string | null | undefined): strin
   return m ? m[1] : '01';
 }
 
+/**
+ * Reconoce un código de evaluación con el formato vigente
+ * `GLO.SM.{proyecto}-{agente}-{año}[-{subtipo}]-{correlativo}`.
+ *
+ * Sirve para detectar códigos heredados de esquemas anteriores (`SM-DOS-0020-2026`,
+ * `DOS-SM-0020`, `SM-0009-DOS-001`) y poder recalcularlos.
+ */
+export const FORMATO_CODIGO_VIGENTE = /^GLO\.SM\.\d{2}-\d{2}-\d{2}(?:-[A-Z]{2,4})?-\d{3}$/;
+
 /** Código del encabezado de la ficha: `GLO.SM.{proyecto}-{agente}-{año}`. */
 export function codigoInformePorAgente(
   nombreAgente: string,

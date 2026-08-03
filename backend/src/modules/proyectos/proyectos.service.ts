@@ -205,7 +205,9 @@ export class ProyectosService {
   // nombre, sede, fecha de inicio y fecha de cierre; el cliente se resuelve
   // automáticamente a partir del programa para respetar la FK obligatoria.
 
-  private async _resolverProgramaPorCodigo(codigo: string) {
+  private async _resolverProgramaPorCodigo(
+    codigo: string,
+  ): Promise<typeof programas.$inferSelect> {
     const [programa] = await this.db
       .select()
       .from(programas)

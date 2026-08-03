@@ -27,10 +27,13 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../components/NombreTrabajadorBuscador';
 import { CATALOGO_EPP, itemsDeGrupo, resolverLabelsEpp } from '../epp-dinamico.config';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
+import { nuevoId } from '@/lib/uuid';
 
 const inputReadonly =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
@@ -237,7 +240,7 @@ function DosimetriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -246,6 +249,7 @@ function DosimetriaForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -464,7 +468,7 @@ function DosimetriaForm() {
           );
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al cargar datos.');
+        mostrarError(e instanceof Error ? e.message : 'Error al cargar datos.');
       } finally {
         setLoading(false);
       }
@@ -733,7 +737,7 @@ function DosimetriaForm() {
 
   const agregarImagenesBlaze = (files: FileList) => {
     const nuevas: ImagenLocal[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
+      id: nuevoId(),
       file,
       previewUrl: URL.createObjectURL(file),
     }));
@@ -805,14 +809,14 @@ function DosimetriaForm() {
   }, [fichaId]);
 
   const guardar = async (accion: 'borrador' | 'generar') => {
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -847,10 +851,10 @@ function DosimetriaForm() {
       if (accion === 'generar') {
         router.push(`/campo/firmas/${res.fichaId}`);
       } else {
-        router.push('/campo/borradores');
+        preguntarFirmasBorrador(res.fichaId);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar.');
+      mostrarError(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -913,7 +917,11 @@ function DosimetriaForm() {
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Cadena de custodia:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+              {codigoCadena ? (
+                <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena}</span>
+              ) : (
+                <span className="italic">se asignará al guardar</span>
+              )}
             </p>
           </div>
           <span
@@ -968,9 +976,7 @@ function DosimetriaForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Trabajador</h2>
@@ -1456,14 +1462,15 @@ function DosimetriaForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

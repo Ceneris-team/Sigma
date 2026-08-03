@@ -12,6 +12,8 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador } from '../useCargarBorrador';
 
 const inputCls =
@@ -19,7 +21,9 @@ const inputCls =
 const textareaCls = `${inputCls} min-h-[56px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
-const CODIGO_DOC = 'GLO-PY-PR-01-F-07';
+const CODIGO_DOC = 'GLO.SM.06-07-26';
+const VERSION_DOC = '01';
+const FECHA_DOC = '30/07/2026';
 
 interface Proyecto {
   id: string;
@@ -48,7 +52,8 @@ function calcPromedio(m: MedicionesUva): string {
     .filter((n) => !Number.isNaN(n));
   if (!vals.length) return '';
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  return String(Math.round(avg * 1000) / 1000);
+  // Dos decimales: es la precisión con la que se anota el promedio en el papel.
+  return String(Math.round(avg * 100) / 100);
 }
 
 export function RadiacionUvCampoForm() {
@@ -65,11 +70,12 @@ export function RadiacionUvCampoForm() {
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
 
   const [fechaCampo, setFechaCampo] = useState('');
   const [dni, setDni] = useState('');
@@ -237,7 +243,7 @@ export function RadiacionUvCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -333,25 +339,25 @@ export function RadiacionUvCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('No se pudo cargar el agente.');
+      mostrarErrorValidacion('No se pudo cargar el agente.');
       return;
     }
     if (accion === 'firmas' && !equipoId) {
-      setError('Registre el equipo UV por número de serie.');
+      mostrarErrorValidacion('Registre el equipo UV por número de serie.');
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -370,9 +376,9 @@ export function RadiacionUvCampoForm() {
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada('Radiación UV');
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -405,10 +411,6 @@ export function RadiacionUvCampoForm() {
             ● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}
           </span>
         </div>
-        <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
-          <span className="ml-3 text-[10px]">{CODIGO_DOC}</span>
-        </p>
         <select
           value={proyectoId}
           onChange={(e) => {
@@ -438,21 +440,12 @@ export function RadiacionUvCampoForm() {
         {proyectoId ? <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede" soloLectura /> : null}
       </div>
 
-      {error && (
-        <div className="text-[12px] text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-lg px-3 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
+      {/* Orden pensado para el llenado en campo, no para calcar el PDF: primero el
+          buscador de trabajador (autocompleta DNI, puesto y área) y al final la
+          zona, que es el único dato que el monitorista siempre escribe a mano. */}
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-4">
-        <label className="block text-[10px] text-gray-500">
-          Fecha
-          <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block text-[10px] text-gray-500">
-          Horario de trabajo
-          <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
         <div className="md:col-span-2">
           <NombreTrabajadorBuscador
             proyectoId={proyectoId}
@@ -469,6 +462,10 @@ export function RadiacionUvCampoForm() {
           <input value={dni} readOnly className={`${inputCls} mt-1 bg-gray-50`} />
         </label>
         <label className="block text-[10px] text-gray-500">
+          Fecha
+          <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500">
           Puesto de trabajo
           <input value={puesto} onChange={(e) => setPuesto(e.target.value)} className={`${inputCls} mt-1`} />
         </label>
@@ -477,6 +474,10 @@ export function RadiacionUvCampoForm() {
           <input value={area} onChange={(e) => setArea(e.target.value)} className={`${inputCls} mt-1`} />
         </label>
         <label className="block text-[10px] text-gray-500">
+          Horario de trabajo
+          <input value={horarioTrabajo} onChange={(e) => setHorarioTrabajo(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="block text-[10px] text-gray-500 md:col-span-2">
           Zona donde labora
           <input value={zonaLabora} onChange={(e) => setZonaLabora(e.target.value)} className={`${inputCls} mt-1`} />
         </label>
@@ -499,7 +500,7 @@ export function RadiacionUvCampoForm() {
       </section>
 
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
-        <h2 className="text-[13px] font-semibold uppercase text-gray-500">UVA (mW/cm²)</h2>
+        <h2 className="text-[13px] font-semibold uppercase text-gray-500">UVA (W/m²)</h2>
         <div className="grid grid-cols-3 md:grid-cols-7 gap-2">
           {(['n1', 'n2', 'n3', 'n4', 'n5', 'n6'] as const).map((k, i) => (
             <label key={k} className="block text-[10px] text-gray-500">
@@ -594,19 +595,51 @@ export function RadiacionUvCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>
         </div>
       )}
+
+      <div className="flex justify-end">
+        <table className="text-[10px] border border-black/[0.15] dark:border-white/[0.15] border-collapse">
+          <tbody>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                CÓDIGO
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {CODIGO_DOC}
+              </td>
+            </tr>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                VERSIÓN
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {VERSION_DOC}
+              </td>
+            </tr>
+            <tr>
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+                FECHA
+              </th>
+              <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
+                {FECHA_DOC}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
         <button

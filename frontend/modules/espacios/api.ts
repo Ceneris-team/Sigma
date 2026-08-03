@@ -268,7 +268,9 @@ export async function crearUsuarioEspacio(
   if (idx === -1) throw new Error('Espacio no encontrado');
   const nuevoUsuario: UsuarioEspacio = {
     id: `u-${Date.now().toString(36)}`,
-    nombre: input.nombre,
+    nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
+    nombres: input.nombres,
+    apellidos: input.apellidos,
     email: input.email,
     fotoUrl: input.fotoUrl ?? null,
     rol: input.rol,
@@ -309,7 +311,15 @@ export async function editarUsuarioEspacio(
   const idx = espacios.findIndex((e) => e.id === espacioId);
   if (idx === -1) throw new Error('Espacio no encontrado');
   const usuarios = espacios[idx].usuarios.map((u) =>
-    u.id === usuarioId ? { ...u, nombre: input.nombre, email: input.email } : u,
+    u.id === usuarioId
+      ? {
+          ...u,
+          nombre: [input.apellidos, input.nombres].filter(Boolean).join(', '),
+          nombres: input.nombres,
+          apellidos: input.apellidos,
+          email: input.email,
+        }
+      : u,
   );
   const usuarioActualizado = usuarios.find((u) => u.id === usuarioId);
   if (!usuarioActualizado) throw new Error('Usuario no encontrado');

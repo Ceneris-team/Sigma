@@ -24,7 +24,14 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
   const res = await fetch(`${API}/usuarios`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombre: input.nombre, email: input.email, contrasena: input.contrasena, rol: input.rol, programa }),
+    body: JSON.stringify({
+      apellidos: input.apellidos,
+      nombres: input.nombres,
+      email: input.email,
+      contrasena: input.contrasena,
+      rol: input.rol,
+      programa,
+    }),
   });
   if (!res.ok) throw new Error('No se pudo crear el usuario');
   const usuario = (await res.json()) as UsuarioEspacio;
@@ -38,7 +45,11 @@ export async function editarUsuarioReal(
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombre: input.nombre, email: input.email }),
+    body: JSON.stringify({
+      apellidos: input.apellidos,
+      nombres: input.nombres,
+      email: input.email,
+    }),
   });
   if (!res.ok) throw new Error('No se pudo editar el usuario');
   const usuario = (await res.json()) as UsuarioEspacio;

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
@@ -71,7 +72,7 @@ interface FotoDinamica {
 }
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
 }
 
 function fechaHoyLocal(): string {
