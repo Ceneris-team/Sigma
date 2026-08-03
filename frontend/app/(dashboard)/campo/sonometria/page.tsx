@@ -240,6 +240,7 @@ function SonometriaForm() {
     setHoraInicio(hhmm(f.horaInicio));
     setHoraFin(hhmm(f.horaFin));
     setEquipoId(f.equipoId ?? '');
+    setCalibradorId(str(d.calibradorEquipoId));
     setAreaEvaluada(f.puntoMonitoreo ?? str(d.areaEvaluada));
     setLMin(num(f.valorMin));
     setLMax(num(f.valorMax));
