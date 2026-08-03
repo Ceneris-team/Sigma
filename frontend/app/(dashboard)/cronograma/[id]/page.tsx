@@ -18,6 +18,7 @@ import {
   IconClockHour4,
   IconCheck,
   IconExternalLink,
+  IconPencil,
   IconPick,
   IconTruck,
   IconSchool,
@@ -56,6 +57,11 @@ import {
 
 const AsignarEquiposModal = dynamic(
   () => import('../../../../components/equipos/AsignarEquiposModal'),
+  { ssr: false },
+);
+
+const EditarProyectoModal = dynamic(
+  () => import('../../../../components/proyectos/EditarProyectoModal'),
   { ssr: false },
 );
 
@@ -452,6 +458,10 @@ export default function DetalleProyectoPage({
   const [guardandoHc,      setGuardandoHc]      = useState(false);
   const [errorHc,          setErrorHc]          = useState('');
   const [exitoHc,          setExitoHc]          = useState('');
+
+  // ── HU-12: modal de edición de la información básica del proyecto ──
+  const [modalEditarAbierto, setModalEditarAbierto] = useState(false);
+  const [exitoEdicion, setExitoEdicion] = useState('');
 
   const [modalCerrarAbierto, setModalCerrarAbierto] = useState(false);
   const [modalCambioEstadoAbierto, setModalCambioEstadoAbierto] = useState<EstadoProyecto | null>(null);
@@ -1782,16 +1792,40 @@ export default function DetalleProyectoPage({
               </div>
             </div>
 
-            {!cronogramaActivado && (
+            <div className="flex flex-col items-end gap-2 flex-shrink-0">
+              {/* HU-12: edición de la información básica del proyecto */}
               <button
-                onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
-                className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline flex-shrink-0"
+                type="button"
+                onClick={() => { setExitoEdicion(''); setModalEditarAbierto(true); }}
+                disabled={proyectoCerrado}
+                title={
+                  proyectoCerrado
+                    ? 'No se puede editar un proyecto completado o cerrado.'
+                    : undefined
+                }
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] text-[11.5px] font-medium text-gray-600 dark:text-[#7a9ab5] hover:border-[#185FA5] hover:text-[#185FA5] dark:hover:text-[#5ba3d9] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-black/[0.1] disabled:hover:text-gray-600"
               >
-                Activar cronograma
-                <IconExternalLink size={11} />
+                <IconPencil size={12} />
+                Editar proyecto
               </button>
-            )}
+
+              {!cronogramaActivado && (
+                <button
+                  onClick={() => router.push(`/cronograma/${proyectoId}/activar`)}
+                  className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                >
+                  Activar cronograma
+                  <IconExternalLink size={11} />
+                </button>
+              )}
+            </div>
           </div>
+
+          {exitoEdicion && (
+            <p className="mt-3 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11px] text-green-700 dark:text-green-400">
+              {exitoEdicion}
+            </p>
+          )}
         </div>
 
         {/* ── Req #15: Evaluación de liderazgo al cierre ─────────────────── */}
@@ -2560,6 +2594,30 @@ export default function DetalleProyectoPage({
           proyectoNombre={proyecto.nombre}
           onClose={() => setModalPersonal(false)}
           onAsignado={() => { cargarPersonal(); setModalPersonal(false); }}
+        />
+      )}
+
+      {/* HU-12: Modal de edición de la información básica del proyecto */}
+      {modalEditarAbierto && (
+        <EditarProyectoModal
+          proyecto={{
+            id: proyectoId,
+            nombre: proyecto.nombre,
+            clienteId: proyecto.cliente?.id ?? '',
+            clienteNombre: clienteNombre === '—' ? '' : clienteNombre,
+            sedeMineraId: proyecto.sede?.id ?? proyecto.sedeMineraId ?? '',
+            sedeNombre: sedeNombre === '—' ? '' : sedeNombre,
+            fechaInicio: proyecto.fechaInicio,
+            fechaFin: proyecto.fechaFin,
+            tipoServicio: proyecto.tipoServicio,
+          }}
+          onClose={() => setModalEditarAbierto(false)}
+          onGuardado={(actualizado) => {
+            setProyecto(actualizado as unknown as Proyecto);
+            setModalEditarAbierto(false);
+            setExitoEdicion('Información del proyecto actualizada correctamente.');
+            void cargarConsolidadoRef.current();
+          }}
         />
       )}
 

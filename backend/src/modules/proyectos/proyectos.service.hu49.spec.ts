@@ -2,6 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProyectosService } from './proyectos.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DB } from '../../db/tokens';
+import { CronogramaService } from '../cronograma/cronograma.service';
+
+const cronogramaMock = {
+  detectarConflictosCronograma: jest.fn().mockResolvedValue({
+    personales: [],
+    equipos: [],
+    ausencias: [],
+    tieneConflictos: false,
+  }),
+};
 
 describe('HU-49: Cambio manual de estado y motivo obligatorio', () => {
   let service: ProyectosService;
@@ -27,6 +37,7 @@ describe('HU-49: Cambio manual de estado y motivo obligatorio', () => {
       providers: [
         ProyectosService,
         { provide: DB, useValue: dbMock },
+        { provide: CronogramaService, useValue: cronogramaMock },
       ],
     }).compile();
 
@@ -140,7 +151,11 @@ describe('HU-49: getHistorial paginado', () => {
       inArray: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ProyectosService, { provide: DB, useValue: dbMock }],
+      providers: [
+        ProyectosService,
+        { provide: DB, useValue: dbMock },
+        { provide: CronogramaService, useValue: cronogramaMock },
+      ],
     }).compile();
     service = module.get<ProyectosService>(ProyectosService);
   });
