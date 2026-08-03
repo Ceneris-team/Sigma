@@ -2807,7 +2807,25 @@ export class MonitoreoService {
 
     return ROLES_FIRMA_FICHA_CAMPO.map((rol) => {
       const firma = porRol.get(rol);
-      if (firma) return { ...firma, rolFirmante: rol };
+      if (firma) {
+        // Mismo fallback que aplica el PDF: si es la fila de monitorista y no
+        // tiene URL, buscamos su firma predefinida por nombre para que el panel
+        // no diga "pendiente" cuando el PDF sí la muestra.
+        if (rol === 'monitorista' && !firma.firmaImagenUrl) {
+          const url = this.cadenasCustodiaService.resolverFirmaPredefinidaMonitorista(
+            firma.nombreFirmante,
+          );
+          if (url) {
+            return {
+              ...firma,
+              rolFirmante: rol,
+              firmaImagenUrl: url,
+              estadoFirma: 'capturada',
+            };
+          }
+        }
+        return { ...firma, rolFirmante: rol };
+      }
       return {
         id: `pendiente-${rol}`,
         rolFirmante: rol,
