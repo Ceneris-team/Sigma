@@ -45,6 +45,10 @@ function tOpc(clave: string, etiqueta: string): DefinicionCampoAgente {
 function tabla(clave: string, etiqueta: string): DefinicionCampoAgente {
   return { clave, etiqueta, tipo: 'tabla' };
 }
+/** Tabla opcional: no bloquea el paso a Pendiente si queda vacía. */
+function tablaOpc(clave: string, etiqueta: string): DefinicionCampoAgente {
+  return { clave, etiqueta, tipo: 'tabla', opcional: true };
+}
 function obj(clave: string, etiqueta: string): DefinicionCampoAgente {
   return { clave, etiqueta, tipo: 'objeto' };
 }
@@ -152,7 +156,7 @@ const CAMPOS_POR_PLANTILLA: Record<
     t('leq', 'Leq'),
     t('twa12', 'TWA 12 h'),
     tabla('filasEvaluacion', 'Puestos que laboran dentro del área evaluada'),
-    tabla('filasFuente', 'Fuentes generadoras de ruido'),
+    tablaOpc('filasFuente', 'Fuentes generadoras de ruido'),
     t('descripcionFuente1', 'Descripción de la fuente 1'),
     // Solo la primera descripción de fuente es obligatoria; las demás son opcionales.
     tOpc('descripcionFuente2', 'Descripción de la fuente 2'),

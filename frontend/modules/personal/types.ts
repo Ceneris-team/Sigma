@@ -105,6 +105,8 @@ export type PersonalDetalle = {
     rolEnProyecto: string | null;
     fechaAsignacion: string;
     clienteNombre: string | null;
+    sedeMineraNombre: string | null;
+    sedeMineraUbicacion: string | null;
   } | null;
 };
 

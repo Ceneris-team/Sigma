@@ -2,6 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProyectosService } from './proyectos.service';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { DB } from '../../db/tokens';
+import { CronogramaService } from '../cronograma/cronograma.service';
+
+const cronogramaMock = {
+  detectarConflictosCronograma: jest.fn().mockResolvedValue({
+    personales: [],
+    equipos: [],
+    ausencias: [],
+    tieneConflictos: false,
+  }),
+};
 
 describe('HU-44: Validación de ausencias al asignar personal', () => {
   let service: ProyectosService;
@@ -26,6 +36,7 @@ describe('HU-44: Validación de ausencias al asignar personal', () => {
       providers: [
         ProyectosService,
         { provide: DB, useValue: dbMock },
+        { provide: CronogramaService, useValue: cronogramaMock },
       ],
     }).compile();
 

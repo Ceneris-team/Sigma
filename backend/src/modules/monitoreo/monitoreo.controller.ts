@@ -1194,6 +1194,15 @@ export class MonitoreoController {
     return this.monitoreoService.marcarFirmasPendiente(id, dto);
   }
 
+  @Delete('fichas/:id/firmas/:rol')
+  @HttpCode(HttpStatus.OK)
+  eliminarFirmaCapturada(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('rol') rol: string,
+  ) {
+    return this.monitoreoService.eliminarFirmaCapturada(id, rol);
+  }
+
   @Post('fichas/sync')
   @HttpCode(HttpStatus.CREATED)
   sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {

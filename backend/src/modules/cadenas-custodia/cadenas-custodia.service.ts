@@ -899,6 +899,13 @@ export class CadenasCustodiaService {
       .filter(Boolean);
   }
 
+  /** Wrapper público del resolver de firmas predefinidas: lo usan otros módulos
+   *  (p. ej. el panel de revisión de firmas) para aplicar el mismo fallback que
+   *  el PDF cuando la firma del monitorista aún no fue capturada. */
+  resolverFirmaPredefinidaMonitorista(nombreCompleto: string | null): string | null {
+    return this._resolverFirmaPredefinidaMonitorista(nombreCompleto);
+  }
+
   private _resolverFirmaPredefinidaMonitorista(nombreCompleto: string | null): string | null {
     if (!nombreCompleto) return null;
     const tokensReal = new Set(this._tokenizarNombrePersona(nombreCompleto));

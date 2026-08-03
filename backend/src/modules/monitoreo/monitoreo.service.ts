@@ -2834,7 +2834,25 @@ export class MonitoreoService {
 
     return ROLES_FIRMA_FICHA_CAMPO.map((rol) => {
       const firma = porRol.get(rol);
-      if (firma) return { ...firma, rolFirmante: rol };
+      if (firma) {
+        // Mismo fallback que aplica el PDF: si es la fila de monitorista y no
+        // tiene URL, buscamos su firma predefinida por nombre para que el panel
+        // no diga "pendiente" cuando el PDF sí la muestra.
+        if (rol === 'monitorista' && !firma.firmaImagenUrl) {
+          const url = this.cadenasCustodiaService.resolverFirmaPredefinidaMonitorista(
+            firma.nombreFirmante,
+          );
+          if (url) {
+            return {
+              ...firma,
+              rolFirmante: rol,
+              firmaImagenUrl: url,
+              estadoFirma: 'capturada',
+            };
+          }
+        }
+        return { ...firma, rolFirmante: rol };
+      }
       return {
         id: `pendiente-${rol}`,
         rolFirmante: rol,
@@ -3266,6 +3284,41 @@ export class MonitoreoService {
     return estado && estado !== actualizada.estado
       ? { ...actualizada, estado }
       : actualizada;
+  }
+
+  /**
+   * Elimina una firma ya capturada para permitir volver a capturarla en el
+   * panel de firmas. Solo se permiten los roles `trabajador_evaluado` y
+   * `cliente`: la firma del monitorista queda bloqueada una vez firmada porque
+   * es la única obligatoria y quien avaló la ficha.
+   */
+  async eliminarFirmaCapturada(fichaId: string, rol: string) {
+    await this.assertFichaExiste(fichaId);
+    if (rol !== 'trabajador_evaluado' && rol !== 'cliente') {
+      throw new BadRequestException(
+        'Solo se pueden corregir las firmas del colaborador o del cliente/jefe SSOMAC.',
+      );
+    }
+
+    await this.db
+      .delete(fichaFirmas)
+      .where(and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.rolFirmante, rol)));
+
+    const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
+    try {
+      await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+    } catch {
+      /* PDF opcional */
+    }
+
+    const resumen = await this.evaluarCompletitudFicha(fichaId);
+    return {
+      firmas: await this.listarFirmasFicha(fichaId),
+      estado: estadoRecalculado ?? resumen.estado,
+      listaParaPendiente: resumen.listaParaPendiente,
+      camposFaltantes: resumen.camposFaltantes,
+      firmasFaltantes: resumen.firmasFaltantes,
+    };
   }
 
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {

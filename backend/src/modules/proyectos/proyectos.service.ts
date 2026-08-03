@@ -40,7 +40,9 @@ import { personal, usuarios } from '../../db/schema/auth';
 import { esUsuarioPlaceholder } from '../../common/usuario-sistema';
 import { emos } from '../../db/schema/emos';
 import { ausencias, jornadasCampo } from '../../db/schema/personal';
+import { proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
+import { CronogramaService } from '../cronograma/cronograma.service';
 
 // ── Tipos de respuesta HU-14 ──────────────────────────────────────────────────
 
@@ -103,6 +105,7 @@ export class ProyectosService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly cronogramaService: CronogramaService,
   ) {}
 
   // ─── HU-12: Crear nuevo proyecto ─────────────────────────────────────────
@@ -348,12 +351,14 @@ export class ProyectosService {
     return this._mapearProyectoCompleto(nuevoProyecto, cliente, sede);
   }
 
-  /** Edita nombre, sede y/o fechas de un proyecto (edición básica). */
-  async actualizarBasico(
+  /**
+   * HU-12: resuelve el estado final de los campos básicos a partir del proyecto
+   * actual y el DTO, validando reglas de negocio comunes a preview y guardado.
+   */
+  private async _resolverEdicionBasica(
     proyectoId: string,
     dto: ActualizarProyectoBasicoDto,
-    usuarioId: string | null,
-  ): Promise<ProyectoResponseDto> {
+  ) {
     const [proyecto] = await this.db
       .select()
       .from(proyectos)
@@ -362,6 +367,13 @@ export class ProyectosService {
 
     if (!proyecto) {
       throw new NotFoundException(`Proyecto con ID ${proyectoId} no encontrado.`);
+    }
+
+    // No se puede editar un proyecto ya completado o cerrado.
+    if (['completado', 'cerrado'].includes(proyecto.estado)) {
+      throw new BadRequestException(
+        'No se puede editar un proyecto completado o cerrado.',
+      );
     }
 
     const nuevaFechaInicio = dto.fechaInicio ?? proyecto.fechaInicio;
@@ -397,19 +409,315 @@ export class ProyectosService {
       }
     }
 
+    let clienteNuevo: typeof clientes.$inferSelect | undefined;
+    if (dto.clienteNombre?.trim()) {
+      const clienteResuelto = await this._resolverOCrearClientePorNombre(
+        dto.clienteNombre,
+      );
+      if (clienteResuelto.id !== proyecto.clienteId) {
+        clienteNuevo = clienteResuelto;
+      }
+    } else if (dto.clienteId && dto.clienteId !== proyecto.clienteId) {
+      [clienteNuevo] = await this.db
+        .select()
+        .from(clientes)
+        .where(and(eq(clientes.id, dto.clienteId), eq(clientes.activo, true)))
+        .limit(1);
+
+      if (!clienteNuevo) {
+        throw new NotFoundException(
+          `Cliente con ID ${dto.clienteId} no encontrado o inactivo.`,
+        );
+      }
+    }
+
+    const tipoServicioNuevo =
+      dto.tipoServicio === undefined
+        ? proyecto.tipoServicio
+        : dto.tipoServicio.trim() || null;
+
+    return {
+      proyecto,
+      sedeNueva,
+      clienteNuevo,
+      nuevaFechaInicio,
+      nuevaFechaFin,
+      tipoServicioNuevo,
+      fechasCambian:
+        nuevaFechaInicio !== proyecto.fechaInicio ||
+        nuevaFechaFin !== proyecto.fechaFin,
+    };
+  }
+
+  /**
+   * HU-12: calcula las advertencias (no bloqueantes) de una edición básica:
+   * recursos asignados que podrían quedar en conflicto con las nuevas fechas y
+   * días ya registrados que quedarían fuera del nuevo rango.
+   */
+  private async _calcularAdvertenciasEdicion(
+    proyectoId: string,
+    fechaInicio: string,
+    fechaFin: string,
+    fechasCambian: boolean,
+  ) {
+    const sinAdvertencias = {
+      fechasCambian,
+      conflictosRecursos: {
+        personales: [] as unknown[],
+        equipos: [] as unknown[],
+        ausencias: [] as unknown[],
+        tieneConflictos: false,
+      },
+      recursosAsignados: { personal: 0, equipos: 0 },
+      diasFueraDeRango: {
+        total: 0,
+        porTipo: [] as { tipoDia: string; cantidad: number; fechas: string[] }[],
+      },
+      bloquesFueraDeRango: [] as {
+        tipoBloque: string;
+        fechaInicio: string;
+        fechaFin: string;
+      }[],
+      cronogramaActivado: false,
+      tieneAdvertencias: false,
+    };
+
+    if (!fechasCambian) return sinAdvertencias;
+
+    // Recursos actualmente asignados al proyecto (solo si hay alguno tiene
+    // sentido advertir sobre conflictos de disponibilidad).
+    const [personalAsignado, equiposAsignados] = await Promise.all([
+      this.db
+        .select({ id: proyectoPersonal.id })
+        .from(proyectoPersonal)
+        .where(
+          and(
+            eq(proyectoPersonal.proyectoId, proyectoId),
+            isNull(proyectoPersonal.fechaDesasignacion),
+          ),
+        ),
+      this.db
+        .select({ id: proyectoEquipos.id })
+        .from(proyectoEquipos)
+        .where(
+          and(
+            eq(proyectoEquipos.proyectoId, proyectoId),
+            isNull(proyectoEquipos.fechaDevolucion),
+          ),
+        ),
+    ]);
+
+    const recursosAsignados = {
+      personal: personalAsignado.length,
+      equipos: equiposAsignados.length,
+    };
+
+    // Recalcula conflictos de disponibilidad con las nuevas fechas (reutiliza
+    // la detección de HU-49: personal/equipos solapados y ausencias vigentes).
+    const conflictosRecursos =
+      recursosAsignados.personal > 0 || recursosAsignados.equipos > 0
+        ? await this.cronogramaService.detectarConflictosCronograma(
+            proyectoId,
+            fechaInicio,
+            fechaFin,
+          )
+        : sinAdvertencias.conflictosRecursos;
+
+    // Días ya registrados que quedarían fuera del nuevo rango.
+    const diasFuera = await this.db
+      .select({ fecha: cronogramaDias.fecha, tipoDia: cronogramaDias.tipoDia })
+      .from(cronogramaDias)
+      .where(
+        and(
+          eq(cronogramaDias.proyectoId, proyectoId),
+          sql`(${cronogramaDias.fecha} < ${fechaInicio} OR ${cronogramaDias.fecha} > ${fechaFin})`,
+        ),
+      )
+      .orderBy(cronogramaDias.fecha);
+
+    const porTipoMap = new Map<string, string[]>();
+    for (const d of diasFuera) {
+      const lista = porTipoMap.get(d.tipoDia) ?? [];
+      lista.push(d.fecha);
+      porTipoMap.set(d.tipoDia, lista);
+    }
+
+    // Bloques del cronograma que quedarían fuera del nuevo rango: la edición
+    // básica no los recalcula, así que hay que avisar para que se reprograme.
+    const bloques = await this.db
+      .select({
+        tipoBloque: cronogramaBloques.tipoBloque,
+        fechaInicio: cronogramaBloques.fechaInicio,
+        fechaFin: cronogramaBloques.fechaFin,
+      })
+      .from(cronogramaBloques)
+      .where(eq(cronogramaBloques.proyectoId, proyectoId))
+      .orderBy(cronogramaBloques.orden);
+
+    const bloquesFueraDeRango = bloques.filter(
+      (b) => b.fechaInicio < fechaInicio || b.fechaFin > fechaFin,
+    );
+
+    return {
+      fechasCambian,
+      conflictosRecursos,
+      recursosAsignados,
+      diasFueraDeRango: {
+        total: diasFuera.length,
+        porTipo: [...porTipoMap.entries()].map(([tipoDia, fechas]) => ({
+          tipoDia,
+          cantidad: fechas.length,
+          fechas,
+        })),
+      },
+      bloquesFueraDeRango,
+      cronogramaActivado: bloques.length > 0,
+      tieneAdvertencias:
+        conflictosRecursos.tieneConflictos ||
+        diasFuera.length > 0 ||
+        bloquesFueraDeRango.length > 0,
+    };
+  }
+
+  /**
+   * HU-12: previsualiza una edición básica sin guardar nada. Devuelve las
+   * advertencias para que la Líder decida si continúa o revisa los recursos.
+   */
+  async previewEdicionBasica(
+    proyectoId: string,
+    dto: ActualizarProyectoBasicoDto,
+  ) {
+    const resuelto = await this._resolverEdicionBasica(proyectoId, dto);
+
+    const advertencias = await this._calcularAdvertenciasEdicion(
+      proyectoId,
+      resuelto.nuevaFechaInicio,
+      resuelto.nuevaFechaFin,
+      resuelto.fechasCambian,
+    );
+
+    return {
+      cambios: this._diffEdicionBasica(resuelto),
+      advertencias,
+    };
+  }
+
+  /** HU-12: lista de campos que realmente cambian, para historial y UI. */
+  private _diffEdicionBasica(
+    resuelto: Awaited<ReturnType<ProyectosService['_resolverEdicionBasica']>>,
+  ) {
+    const { proyecto, sedeNueva, clienteNuevo, tipoServicioNuevo } = resuelto;
+    const cambios: { campo: string; anterior: unknown; nuevo: unknown }[] = [];
+
+    if (
+      resuelto.nuevaFechaInicio !== proyecto.fechaInicio ||
+      resuelto.nuevaFechaFin !== proyecto.fechaFin
+    ) {
+      if (resuelto.nuevaFechaInicio !== proyecto.fechaInicio) {
+        cambios.push({
+          campo: 'fechaInicio',
+          anterior: proyecto.fechaInicio,
+          nuevo: resuelto.nuevaFechaInicio,
+        });
+      }
+      if (resuelto.nuevaFechaFin !== proyecto.fechaFin) {
+        cambios.push({
+          campo: 'fechaFin',
+          anterior: proyecto.fechaFin,
+          nuevo: resuelto.nuevaFechaFin,
+        });
+      }
+    }
+    if (sedeNueva) {
+      cambios.push({
+        campo: 'sedeMinera',
+        anterior: proyecto.sedeMineraId,
+        nuevo: sedeNueva.nombre,
+      });
+    }
+    if (clienteNuevo) {
+      cambios.push({
+        campo: 'cliente',
+        anterior: proyecto.clienteId,
+        nuevo: clienteNuevo.razonSocial,
+      });
+    }
+    if (tipoServicioNuevo !== proyecto.tipoServicio) {
+      cambios.push({
+        campo: 'tipoServicio',
+        anterior: proyecto.tipoServicio,
+        nuevo: tipoServicioNuevo,
+      });
+    }
+
+    return cambios;
+  }
+
+  /**
+   * Edita los datos básicos de un proyecto: nombre, cliente, sede, fechas y
+   * tipo de servicio. Registra en el historial qué campos cambiaron, cuándo y
+   * por quién (HU-12). Si las nuevas fechas generan advertencias y la Líder no
+   * las confirmó, responde 409 con el detalle en vez de guardar.
+   */
+  async actualizarBasico(
+    proyectoId: string,
+    dto: ActualizarProyectoBasicoDto,
+    usuarioId: string | null,
+  ): Promise<ProyectoResponseDto> {
+    const resuelto = await this._resolverEdicionBasica(proyectoId, dto);
+    const { proyecto, sedeNueva, clienteNuevo, tipoServicioNuevo } = resuelto;
+
+    const cambios = this._diffEdicionBasica(resuelto);
+    const nombreCambia =
+      dto.nombre !== undefined && dto.nombre !== proyecto.nombre;
+    if (nombreCambia) {
+      cambios.unshift({
+        campo: 'nombre',
+        anterior: proyecto.nombre,
+        nuevo: dto.nombre,
+      });
+    }
+
+    if (cambios.length === 0) {
+      // Nada que guardar: se devuelve el proyecto tal cual, sin ensuciar el
+      // historial con una entrada vacía.
+      return this.obtenerPorId(proyectoId);
+    }
+
+    const advertencias = await this._calcularAdvertenciasEdicion(
+      proyectoId,
+      resuelto.nuevaFechaInicio,
+      resuelto.nuevaFechaFin,
+      resuelto.fechasCambian,
+    );
+
+    if (advertencias.tieneAdvertencias && !dto.confirmarAdvertencias) {
+      throw new ConflictException({
+        statusCode: 409,
+        message:
+          'Las nuevas fechas afectan a recursos asignados o a días ya registrados. ' +
+          'Revisa las advertencias antes de guardar.',
+        advertencias,
+      });
+    }
+
     const registradoPor = await this._resolverUsuarioId(usuarioId);
     const sedeIdFinal = sedeNueva?.id ?? proyecto.sedeMineraId;
     const configSede = await this._resolverConfigSedeMes(
       sedeIdFinal,
-      nuevaFechaInicio.substring(0, 7),
+      resuelto.nuevaFechaInicio.substring(0, 7),
     );
 
     const updateData: Record<string, unknown> = {
       updatedAt: new Date().toISOString(),
     };
-    if (dto.nombre !== undefined) updateData.nombre = dto.nombre;
+    if (nombreCambia) updateData.nombre = dto.nombre;
     if (dto.fechaInicio !== undefined) updateData.fechaInicio = dto.fechaInicio;
     if (dto.fechaFin !== undefined) updateData.fechaFin = dto.fechaFin;
+    if (tipoServicioNuevo !== proyecto.tipoServicio) {
+      updateData.tipoServicio = tipoServicioNuevo;
+    }
+    if (clienteNuevo) updateData.clienteId = clienteNuevo.id;
     if (sedeNueva) {
       updateData.sedeMineraId = sedeNueva.id;
       updateData.headcount = configSede.headcount;
@@ -426,19 +734,15 @@ export class ProyectosService {
       await tx.insert(proyectosHistorial).values({
         proyectoId,
         tipoCambio: 'edicion_basica',
-        campoModificado: 'edicion_basica',
-        valorAnterior: JSON.stringify({
-          nombre: proyecto.nombre,
-          sedeMineraId: proyecto.sedeMineraId,
-          fechaInicio: proyecto.fechaInicio,
-          fechaFin: proyecto.fechaFin,
-        }),
-        valorNuevo: JSON.stringify({
-          nombre: dto.nombre ?? proyecto.nombre,
-          sedeMineraId: sedeIdFinal,
-          fechaInicio: nuevaFechaInicio,
-          fechaFin: nuevaFechaFin,
-        }),
+        campoModificado: cambios.map((c) => c.campo).join(', ').slice(0, 100),
+        valorAnterior: JSON.stringify(
+          Object.fromEntries(cambios.map((c) => [c.campo, c.anterior])),
+        ),
+        valorNuevo: JSON.stringify(
+          Object.fromEntries(cambios.map((c) => [c.campo, c.nuevo])),
+        ),
+        fechaInicioAnterior: resuelto.fechasCambian ? proyecto.fechaInicio : null,
+        fechaFinAnterior: resuelto.fechasCambian ? proyecto.fechaFin : null,
         registradoPor,
       });
     });
@@ -1668,6 +1972,41 @@ export class ProyectosService {
       .values({ nombre: nombreLimpio.toUpperCase() })
       .returning();
     return nueva;
+  }
+
+  /**
+   * HU-12: busca un cliente por razón social (sin distinguir mayúsculas) y lo
+   * crea si no existe. Permite que el campo "cliente" del formulario de edición
+   * funcione como desplegable con texto libre, igual que la sede.
+   */
+  private async _resolverOCrearClientePorNombre(
+    razonSocial: string,
+  ): Promise<typeof clientes.$inferSelect> {
+    const nombreLimpio = razonSocial.trim();
+
+    const [existente] = await this.db
+      .select()
+      .from(clientes)
+      .where(sql`lower(${clientes.razonSocial}) = ${nombreLimpio.toLowerCase()}`)
+      .limit(1);
+
+    if (existente) {
+      if (!existente.activo) {
+        const [reactivado] = await this.db
+          .update(clientes)
+          .set({ activo: true, updatedAt: new Date().toISOString() })
+          .where(eq(clientes.id, existente.id))
+          .returning();
+        return reactivado;
+      }
+      return existente;
+    }
+
+    const [nuevo] = await this.db
+      .insert(clientes)
+      .values({ razonSocial: nombreLimpio, activo: true })
+      .returning();
+    return nuevo;
   }
 
   private async _resolverConfigSedeMes(sedeId: string, anioMes: string) {

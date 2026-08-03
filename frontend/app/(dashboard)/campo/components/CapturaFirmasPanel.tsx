@@ -122,6 +122,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const [metodoCliente, setMetodoCliente] = useState<'imagen' | 'digital'>('imagen');
   const [resultadoGuardado, setResultadoGuardado] = useState<ResultadoGuardarFirmas | null>(null);
   const [enviandoAInformes, setEnviandoAInformes] = useState(false);
+  const [corrigiendoRol, setCorrigiendoRol] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -382,6 +383,32 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     }
   };
 
+  /** Borra una firma ya capturada para permitir volver a firmar. Solo se ofrece
+   *  para colaborador y cliente/jefe SSOMAC: la del monitorista queda bloqueada. */
+  const corregirFirma = async (rol: 'trabajador_evaluado' | 'cliente') => {
+    if (!contexto) return;
+    const etiqueta = rol === 'trabajador_evaluado' ? 'del colaborador' : `del ${labelRolCliente.toLowerCase()}`;
+    const ok = window.confirm(
+      `Se eliminará la firma ${etiqueta} para volver a capturarla. ¿Continuar?`,
+    );
+    if (!ok) return;
+    setCorrigiendoRol(rol);
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/${rol}`, { method: 'DELETE' });
+      if (rol === 'trabajador_evaluado') setFirmaTrabajador(null);
+      if (rol === 'cliente') {
+        setFirmaCliente(null);
+        setNombreCliente('');
+      }
+      await cargar();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo eliminar la firma');
+    } finally {
+      setCorrigiendoRol(null);
+    }
+  };
+
   const faltantesResultado = resultadoGuardado
     ? [...resultadoGuardado.camposFaltantes, ...resultadoGuardado.firmasFaltantes]
     : [];
@@ -493,6 +520,14 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
                 Apellidos y nombres: {trabajador.nombreFirmante ?? contexto.ficha.nombreEvaluado ?? '—'}
               </p>
+              <button
+                type="button"
+                onClick={() => void corregirFirma('trabajador_evaluado')}
+                disabled={corrigiendoRol !== null || guardando}
+                className="mt-3 self-center px-3 py-1.5 rounded-lg border border-amber-400 text-amber-700 dark:text-amber-400 text-[11px] font-semibold hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {corrigiendoRol === 'trabajador_evaluado' ? 'Eliminando…' : 'Corregir firma'}
+              </button>
             </div>
           ) : (
             <>
@@ -630,6 +665,14 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
                 Apellidos y nombres: {clienteFirma.nombreFirmante || '—'}
               </p>
+              <button
+                type="button"
+                onClick={() => void corregirFirma('cliente')}
+                disabled={corrigiendoRol !== null || guardando}
+                className="mt-3 self-center px-3 py-1.5 rounded-lg border border-amber-400 text-amber-700 dark:text-amber-400 text-[11px] font-semibold hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {corrigiendoRol === 'cliente' ? 'Eliminando…' : 'Corregir firma'}
+              </button>
             </div>
           ) : (
             <>
