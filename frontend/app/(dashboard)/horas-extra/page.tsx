@@ -977,7 +977,7 @@ export default function HorasExtraPage() {
         <select
           value={filtroProyecto}
           onChange={(e) => setFiltroProyecto(e.target.value)}
-          className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 text-[12px]"
+          className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 text-[12px] text-black dark:text-white"
         >
           <option value="">Todos los proyectos</option>
           {proyectos.map((p) => (
@@ -987,7 +987,7 @@ export default function HorasExtraPage() {
         <select
           value={filtroEstado}
           onChange={(e) => setFiltroEstado(e.target.value)}
-          className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 text-[12px]"
+          className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 text-[12px] text-black dark:text-white"
         >
           <option value="">Todos los estados</option>
           {(Object.keys(ESTADO_LABEL) as EstadoHorasExtra[]).map((e) => (
@@ -1013,7 +1013,7 @@ export default function HorasExtraPage() {
                     {columnasTabla.map((h) => (
                       <th
                         key={h}
-                        className={`px-3 py-2.5 text-[10px] font-semibold text-gray-500 dark:text-[#5b7a8e] uppercase tracking-wide ${
+                        className={`px-3 py-2.5 text-[10px] font-semibold text-black dark:text-[#5b7a8e] uppercase tracking-wide ${
                           h === 'Personal'
                             ? 'w-[12%]'
                             : h === 'Proyecto'
@@ -1050,19 +1050,19 @@ export default function HorasExtraPage() {
                         key={s.id}
                         className="border-b border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/40 dark:hover:bg-white/[0.02]"
                       >
-                        <td className="px-3 py-2.5 text-[12px]">
+                        <td className="px-3 py-2.5 text-[12px] text-black dark:text-[#8ab4cc]">
                           <div className="font-medium">{nombrePersonal(s)}</div>
-                          <div className="text-[10px] text-gray-400">{s.personalDni ?? '—'}</div>
+                          <div className="text-[10px] text-black dark:text-[#5b7a8e]">{s.personalDni ?? '—'}</div>
                         </td>
-                        <td className="px-3 py-2.5 text-[12px]">
+                        <td className="px-3 py-2.5 text-[12px] text-black dark:text-[#8ab4cc]">
                           {s.proyectoCodigo ? (
                             <span className="text-[10px] text-[#185FA5] font-medium">{s.proyectoCodigo}</span>
                           ) : null}
                           <div>{s.proyectoNombre ?? '—'}</div>
                         </td>
-                        <td className="px-3 py-2.5 text-[12px]">{fmtFecha(s.fechaTrabajo)}</td>
-                        <td className="px-3 py-2.5 text-[12px] font-medium">{s.horasSolicitadas} h</td>
-                        <td className="px-3 py-2.5 text-[12px]">
+                        <td className="px-3 py-2.5 text-[12px] text-black dark:text-[#8ab4cc]">{fmtFecha(s.fechaTrabajo)}</td>
+                        <td className="px-3 py-2.5 text-[12px] font-medium text-black dark:text-[#8ab4cc]">{s.horasSolicitadas} h</td>
+                        <td className="px-3 py-2.5 text-[12px] text-black dark:text-[#8ab4cc]">
                           {costo > 0 ? `S/ ${costo.toFixed(2)}` : '—'}
                           {reqGerencia && (
                             <span className="block text-[9px] text-amber-600">Req. gerencia</span>
@@ -1077,7 +1077,7 @@ export default function HorasExtraPage() {
                               {s.rechazoMotivo}
                             </p>
                           ) : (
-                            <span className="text-gray-400">—</span>
+                            <span className="text-black dark:text-[#5b7a8e]">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2.5 align-top">
