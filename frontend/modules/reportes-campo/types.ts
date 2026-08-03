@@ -19,6 +19,9 @@ export interface MonitoristaAvanceItem {
   rolEnProyecto: string | null;
   actividadesCompletadas: number;
   actividadesPlanificadas: number;
+  fichasBorrador: number;
+  fichasObservadas: number;
+  fichasCompletas: number;
   porcentajeAvance: number;
   estado: EstadoAvanceMonitorista;
   requiereAtencion: boolean;

@@ -1,11 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FirmaImagenUpload } from './FirmaImagenUpload';
 import { SignaturePad } from './SignaturePad';
 import { SelectorMetodoFirma } from './SelectorMetodoFirma';
-import { MONITORISTAS_PREDEFINIDOS, cargarFirmaMonitoristaPredefinido } from '../firmas-predefinidas';
+import {
+  MONITORISTAS_PREDEFINIDOS,
+  buscarMonitoristaPredefinido,
+  cargarFirmaMonitoristaPredefinido,
+} from '../firmas-predefinidas';
 import type { FirmaOfflineCapturada } from '../campo-offline';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
 export interface CapturaFirmasOfflinePanelProps {
   hasColaborador: boolean;
@@ -35,6 +41,27 @@ export function CapturaFirmasOfflinePanel({
   const [nombreCliente, setNombreCliente] = useState('');
   const [cargandoPredefinida, setCargandoPredefinida] = useState(false);
   const [monitoristaSeleccionado, setMonitoristaSeleccionado] = useState<string | null>(null);
+
+  const { usuario: usuarioAuth } = useAuth();
+  const esMonitoristaLogueado = usuarioAuth?.rol?.nombre?.toLowerCase() === ROL_MONITORISTA;
+  const predefinidoUsuario = esMonitoristaLogueado && usuarioAuth
+    ? buscarMonitoristaPredefinido(`${usuarioAuth.nombres ?? ''} ${usuarioAuth.apellidos ?? ''}`)
+    : undefined;
+  const monitoristasVisibles = predefinidoUsuario ? [predefinidoUsuario] : [...MONITORISTAS_PREDEFINIDOS];
+
+  useEffect(() => {
+    if (!predefinidoUsuario || monitoristaSeleccionado) return;
+    void (async () => {
+      setCargandoPredefinida(true);
+      const base64 = await cargarFirmaMonitoristaPredefinido(predefinidoUsuario.archivo);
+      setCargandoPredefinida(false);
+      if (base64) {
+        setFirmaMonitorista(base64);
+        setNombreMonitorista(predefinidoUsuario.nombre);
+        setMonitoristaSeleccionado(predefinidoUsuario.nombre);
+      }
+    })();
+  }, [predefinidoUsuario, monitoristaSeleccionado]);
 
   const seleccionarMonitoristaPredefinido = async (m: (typeof MONITORISTAS_PREDEFINIDOS)[number]) => {
     setCargandoPredefinida(true);
@@ -124,17 +151,17 @@ export function CapturaFirmasOfflinePanel({
         <div className="flex flex-col h-full min-h-[280px]">
           <select
             value={monitoristaSeleccionado ?? ''}
-            disabled={cargandoPredefinida}
+            disabled={cargandoPredefinida || esMonitoristaLogueado}
             onChange={(e) => {
               const nombre = e.target.value;
               if (!nombre) return;
               const m = MONITORISTAS_PREDEFINIDOS.find((x) => x.nombre === nombre);
               if (m) void seleccionarMonitoristaPredefinido(m);
             }}
-            className="w-full text-[11px] font-semibold py-1.5 px-2 mb-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-40"
+            className="w-full text-[11px] font-semibold py-1.5 px-2 mb-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             <option value="">Seleccione monitorista…</option>
-            {MONITORISTAS_PREDEFINIDOS.map((m) => (
+            {monitoristasVisibles.map((m) => (
               <option key={m.nombre} value={m.nombre}>
                 {m.nombre}
               </option>

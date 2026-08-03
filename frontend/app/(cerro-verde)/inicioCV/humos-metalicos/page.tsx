@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
-import { nuevoId } from '@/lib/uuid';
+import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -141,7 +143,7 @@ interface FotoDinamica {
 }
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
+  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
 }
 
 const MUESTREO_VACIO: MuestreoRow = {
@@ -312,6 +314,7 @@ function HumosMetalicosCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
@@ -324,6 +327,10 @@ function HumosMetalicosCerroVerdeContent() {
   const [superintendencia, setSuperintendencia] = useState('');
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
+  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
+  // controles implementados" (así lo trae el Excel oficial).
+  const [operaEquipo, setOperaEquipo] = useState(false);
+  const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
@@ -467,6 +474,87 @@ function HumosMetalicosCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+
+    const tipoMonitoreo = obj(d.tipoMonitoreo);
+    setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
+    setTipoAmbiental(bool(tipoMonitoreo.ambiental));
+    setCodigoHumosMetalicos(str(d.codigoHumosMetalicos));
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+
+    const condiciones = obj(d.condicionesAmbientales);
+    setTemperatura(num(condiciones.temperatura));
+    setPresion(num(condiciones.presion));
+    setHumedad(num(condiciones.humedad));
+    setClima(str(condiciones.clima));
+
+    const protector = obj(d.protectorRespiratorio);
+    setTipoProtector(str(protector.tipo));
+    setMarcaModeloProtector(str(protector.marcaModelo));
+    setFiltrosUsados(str(protector.filtrosUsados));
+
+    const infoTecnica = obj(d.informacionTecnica);
+    setBombaModelo(str(infoTecnica.bombaModelo));
+    setNumeroSerieBomba(str(infoTecnica.numeroSerieBomba));
+    setCalibrador(str(infoTecnica.calibrador));
+    setCiclon(str(infoTecnica.ciclon));
+    setMetodologiaMuestreo(str(infoTecnica.metodologiaMuestreo));
+    setMedioMuestreo(str(infoTecnica.medioMuestreo));
+    setFlujoEvaluacion(num(infoTecnica.flujoEvaluacion));
+    setPeriodoEvaluacion(str(infoTecnica.periodoEvaluacion));
+    setEstatusOperacion(str(infoTecnica.estatusOperacion));
+    setEstrategiaMuestreo(str(infoTecnica.estrategiaMuestreo));
+    setLeo(str(infoTecnica.leo));
+    setPrecalibracion(num(infoTecnica.precalibracion));
+    setPostcalibracion(num(infoTecnica.postcalibracion));
+    setTasaFlujoCol2(num(infoTecnica.tasaFlujoCol2));
+
+    const resultados = obj(d.resultadosEvaluacion);
+    setCantidadCassettes(num(resultados.cantidadCassettes) || '1');
+    const muestreoArr = arr(resultados.muestreo) as MuestreoRow[];
+    if (muestreoArr.length) setMuestreo(muestreoArr);
+    setFuentesExposicion(str(resultados.fuentesExposicion));
+    setTiempoTotalMin(num(resultados.tiempoTotalMin));
+    setVolumenAire(num(resultados.volumenAire));
+    setActividadMayorInfluencia(str(resultados.actividadMayorInfluencia));
+    setFuenteExposicionAsociada(str(resultados.fuenteExposicionAsociada));
+    const consideraciones = arr(resultados.consideracionesAdicionales) as string[];
+    setConsideracion1(consideraciones[0] ?? '');
+    setConsideracion2(consideraciones[1] ?? '');
+    setConsideracion3(consideraciones[2] ?? '');
+    setConsideracion4(consideraciones[3] ?? '');
+    const estadoEquipoArr = arr(resultados.estadoEquipo) as EstadoEquipoFila[];
+    if (estadoEquipoArr.length) setEstadoEquipo(estadoEquipoArr);
+    setOtrosEquipo(str(resultados.otrosEquipo));
+    setZonasTrabajo(str(resultados.zonasTrabajo));
+    setComentariosAdicionales(str(resultados.comentariosAdicionales));
+
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
@@ -514,7 +602,8 @@ function HumosMetalicosCerroVerdeContent() {
         codigoHumosMetalicos,
         superintendencia,
         supervisor,
-        numeroEquipo,
+        operaEquipo,
+        numeroEquipo: operaEquipo ? numeroEquipo : '',
         seg,
         jornadaLaboral,
         regimen,
@@ -570,6 +659,7 @@ function HumosMetalicosCerroVerdeContent() {
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -588,6 +678,8 @@ function HumosMetalicosCerroVerdeContent() {
         method: 'POST',
         body: dto,
       });
+
+      setFichaId(res.fichaId);
 
       await subirFotos(res.fichaId);
 
@@ -663,6 +755,7 @@ function HumosMetalicosCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Tipo de monitoreo y código */}
       <Section title="Tipo de monitoreo y código">
@@ -714,9 +807,25 @@ function HumosMetalicosCerroVerdeContent() {
           <Field label="Supervisor">
             <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
           </Field>
-          <Field label="Número de equipo">
-            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+          <Field label="¿El colaborador opera equipo?">
+            <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+              <input
+                type="checkbox"
+                className="w-3.5 h-3.5"
+                checked={operaEquipo}
+                onChange={(e) => {
+                  setOperaEquipo(e.target.checked);
+                  if (!e.target.checked) setNumeroEquipo('');
+                }}
+              />
+              Opera equipo (camión, línea amarilla, etc.)
+            </label>
           </Field>
+          {operaEquipo && (
+            <Field label="Número de equipo">
+              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+            </Field>
+          )}
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>
@@ -1020,21 +1129,38 @@ function HumosMetalicosCerroVerdeContent() {
 
           {/* Columna derecha: estado del equipo + consideraciones adicionales */}
           <div className="flex flex-col gap-5">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo línea amarilla o pesado</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</h3>
             <div className="flex flex-col gap-4">
+              <datalist id="cv-controles-implementados">
+                {controlesImplementados.map((o) => (
+                  <option key={o} value={o} />
+                ))}
+              </datalist>
               {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
                 <div key={etiqueta} className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto_1.5fr] gap-4 items-end">
-                  <Field label={etiqueta} className="flex flex-col h-full">
-                    <select
-                      className={`${selectCls} mt-auto`}
-                      value={estadoEquipo[idx]?.campo ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                    >
-                      <option value="">Seleccione...</option>
-                      {ESTADO_EQUIPO_OPTS.map((o) => (
-                        <option key={o} value={o}>{o}</option>
-                      ))}
-                    </select>
+                  <Field label={operaEquipo ? etiqueta : `Control ${idx + 1}`}>
+                    {operaEquipo ? (
+                      <select  
+                        className={`${selectCls} mt-auto`}  
+                        value={estadoEquipo[idx]?.campo ?? ''}  
+                        onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}  
+                      >  
+                        <option value="">Seleccione...</option>  
+                        {ESTADO_EQUIPO_OPTS.map((o) => (  
+                          <option key={o} value={o}>{o}</option>  
+                        ))}  
+                      </select>
+                    ) : (
+                      /* Catálogo cv_control_implementado, pero de texto libre: si el control
+                         no está en la lista, el monitorista lo escribe. */
+                      <input
+                        className={inputCls}
+                        list="cv-controles-implementados"
+                        placeholder="Elija o escriba un control"
+                        value={estadoEquipo[idx]?.campo ?? ''}
+                        onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                      />
+                    )}
                   </Field>
                   <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input

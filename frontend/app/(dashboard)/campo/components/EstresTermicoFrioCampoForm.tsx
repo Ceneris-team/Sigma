@@ -18,6 +18,8 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 
 const inputCls =
   'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
@@ -98,10 +100,11 @@ export function EstresTermicoFrioCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   // Datos del trabajador
@@ -340,17 +343,17 @@ export function EstresTermicoFrioCampoForm() {
 
   const guardar = async (accion: 'borrador' | 'firmas') => {
     if (!proyectoId) {
-      setError('Seleccione un proyecto.');
+      mostrarErrorValidacion('Seleccione un proyecto.');
       return;
     }
     if (!agenteId) {
-      setError('Agente no resuelto. Recargue la página.');
+      mostrarErrorValidacion('Agente no resuelto. Recargue la página.');
       return;
     }
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
-    setError('');
+    cerrarError();
     setGuardadoOffline(false);
     try {
       if (!apiOnline) {
@@ -366,9 +369,9 @@ export function EstresTermicoFrioCampoForm() {
       setFichaId(res.fichaId);
       setCodigoCadena(res.codigoCadena);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -475,11 +478,7 @@ export function EstresTermicoFrioCampoForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
-          {error}
-        </div>
-      )}
+      {modalError}
 
       {/* SECCIÓN 1: Datos generales del trabajador */}
       <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
@@ -873,14 +872,15 @@ export function EstresTermicoFrioCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

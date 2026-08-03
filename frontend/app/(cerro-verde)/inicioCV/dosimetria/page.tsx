@@ -6,6 +6,14 @@ import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icon
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
+import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { listarTodosCatalogos } from '@/modules/catalogos/api';
+import {
+  BloqueEstadoEquipo,
+  ESTADO_EQUIPO_VACIO,
+  type EstadoEquipoFila,
+} from '@/components/cerro-verde/BloqueEstadoEquipo';
 
 const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
@@ -25,108 +33,13 @@ const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] te
 const btnSecondary =
   'inline-flex items-center gap-1.5 rounded-xl border border-[#ccc] px-4 h-11 text-[14px] font-medium text-gray-800 hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
-// ── Catálogos fijos de la especificación ───────────────────────────────────
-
-const JORNADA_OPTS = ['8 horas', '12 horas'];
-const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
-const OBS_EPP_OPTS = [
-  'El trabajador, solo utiliza protección auditiva cuando realiza actividad en campo.',
-  'El trabajador, durante su jornada, no utiliza protección auditivia.',
-];
-const OREJERAS_MARCA_MODELO_OPTS = [
-  'MSA / HPE',
-  '3M / Peltor X4P51E',
-  '3M / Peltor X4P5',
-  '3M / Peltor X4A/37273',
-  '3M / ProTac XPI',
-  'MSA / Left-Right',
-  'Honeywell / VS130DH',
-  '3M / Pro-Grade 90565-4DC-PS',
-  '3M / ProTac III (Slim)',
-  '3M / ProTac III',
-  '3M / ProTac III (Slim) tipo vincha',
-  '3M / ProTac III tipo vincha',
-  '3M / Peltor WS ProTac XPI',
-  'No Aplica',
-];
-const TAPONES_MARCA_MODELO_OPTS = ['3M / 1270', '3M / 1110', 'Moldex / Meteors', 'No Aplica'];
-const MODELO_CALIBRADOR_OPTS = ['CAL 150', '3M/AC-300'];
-const NUMERO_SERIE_CALIBRADOR_OPTS = ['6014', '6447', 'AC300001505', '6446', '3723', '4893', '7033'];
-const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
-const ESTATUS_OPERACION_OPTS = ['Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción', 'Demolición', 'Capacidad Total'];
-const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo',
-  'Jeysson Solís',
-  'Victor Quiñones',
-  'Marjorie Costa',
-  'Daniel Otazú',
-  'Andreina Cornejo',
-  'Henry Cerpa',
-  'Ronald Cornejo',
-  'Paolo Linares',
-];
-const ESTADO_EQUIPO_OPTS = [
-  'Estado del sello de puerta',
-  'Estado de gomas de puerta',
-  'Funcionamiento sistema de ventilación',
-  'Estado de láminas',
-  'Colectores de Polvo',
-  'Aspersores de Agua en Fajas',
-  'Chancadora con paneles acústicos (CR-013 y CR-...)',
-  'Presurizador de aire',
-  'Gomas en puertas y ventanas',
-  'Doble puerta',
-  'Aire acondicionado',
-  'Aspersores de Agua en Dump Pocket',
-  'Campanas como Sistema de extracción con colect...',
-  'En el sector 5 - sistema de extracción para ácidos',
-  'Mangas de extracción de polvo',
-  'Caja acústica para equipos de rotapeo, chancado...',
-  'Uso de reactivo tenso activo, FC-1100 que puede...',
-  'Esfera de polipropileno sobre las celdas',
-  'Mantas Nomad',
-  'Uso de adaptador silenciador en pistola Snap On',
-  'Uso de máscara Full Face con PAPR para sopleteo...',
-  'Uso de pistola para sopleteo marca Silvent',
-  'Uso de panel view',
-  'Cámara de corte',
-];
-const ESTADO_EQUIPO_ETIQUETAS = [
-  'Estado del sello de puerta',
-  'Estado de gomas de puerta',
-  'Funcionamiento sistema de ventilación',
-  'Estado de láminas',
-];
-const FUENTE_RUIDO_OPTS = [
-  'Radio musical',
-  'Radio de comunicación motorola portátil. Cantidad: 1',
-  'Radio de comunicación motorola Base. Cantidad: 1',
-  'Aire acondicionado',
-  'Tránsito de equipo liviano',
-  'Tránsito de equipo pesado y/o línea amarilla',
-  'Funcionamiento de circuito de Área seca',
-  'Funcionamiento de circuito de Área Húmeda',
-  'Funcionamiento de motor de equipos móviles',
-  'Ventana cerrada',
-  'Ventana abierta',
-  'Manipulación de herramientas manuales',
-  'Manipulación de herramientas de poder o neumáticas',
-  'Alarma de retroceso de equipos móviles',
-  'Alarma de Puente Grúa e Izajes',
-  'Funcionamiento de equipos mecánicos en laboratorio',
-  'Carga, Descarga y transporte de material en circuito de área húmeda',
-  'Carga, Descarga y transporte de material en circuito de área Seca',
-  'Trabajos en soldaduras (Arc - air) próximos al punto de evaluación',
-  'Funcionamiento del motor del equipo pesado y/o Línea amarilla',
-  'Pruebas de arranque del motor del equipo pesado y/o Línea amarilla',
-  'Traslado de material y/o herramientas en carretas',
-  'Levantamiento de tolva del equipo pesado',
-  'Bocina de retroceso de equipo pesado y/o línea amarilla',
-  'Funcionamiento de campanas extractoras en Laboratorio',
-  'Manipulación de muestras',
-  'Carga y descarga de material en piso de las Palas',
-];
+// ── Catálogos administrables ────────────────────────────────────────────────
+// Jornada, régimen, EPP, orejeras/tapones, calibrador, periodo, estatus,
+// estrategia, fuentes de ruido, estado de equipo, supervisor responsable y
+// responsable de revisión ahora viven en BD (tabla catalogo_opciones) y son
+// editables desde /inicioCV/catalogos. Ver el estado `catalogos` más abajo.
+// Las etiquetas fijas y el tipo de fila viven en BloqueEstadoEquipo, que comparten
+// los 7 agentes CV con este bloque.
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -147,12 +60,6 @@ interface RosterPersonalCV {
   cargo: string | null;
   area: string | null;
 }
-interface EstadoEquipoFila {
-  campo: string;
-  bueno: boolean;
-  deficiente: boolean;
-  detalles: string;
-}
 interface TareaRow {
   hora: string;
   descripcion: string;
@@ -172,27 +79,20 @@ interface FotoDinamica {
 type CamposAutocompletables =
   | 'modeloDosimetro'
   | 'numeroSerieDosimetro'
-  | 'modeloCalibrador'
-  | 'numeroSerieCalibrador'
-  | 'respuesta'
   | 'tasaCambio'
-  | 'ponderacion'
-  | 'periodoEvaluacion'
   | 'precalibracionDb'
   | 'postcalibracionDb'
-  | 'estatusOperacion'
-  | 'estrategiaMuestreo'
   | 'lmp'
   | 'horaInicio'
-  | 'horaFin';
+  | 'horaFin'
+  | 'valorMax'
+  | 'valorPico'
+  | 'lpAeqT'
+  | 'dosisPorcentaje'
+  | 'valorTwa'
+  | 'twa12DbA';
 
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
-const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({
-  campo: '',
-  bueno: false,
-  deficiente: false,
-  detalles: '',
-}));
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
 
 function nuevaFotoDinamica(): FotoDinamica {
@@ -206,25 +106,29 @@ function fechaHoyLocal(): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
-/** Simula la extracción de datos de un PDF de calibración/dosímetro (§4 de la spec). */
-function mockExtractPdfData() {
-  return {
-    modeloDosimetro: 'Spartan 730',
-    numeroSerieDosimetro: 'SN-2026-001',
-    modeloCalibrador: 'CAL 150',
-    numeroSerieCalibrador: '6014',
-    respuesta: 'SLOW' as const,
-    tasaCambio: '3 dB',
-    ponderacion: 'A',
-    periodoEvaluacion: 'Tiempo Completo',
-    horaInicio: '08:00',
-    horaFin: '16:00',
-    precalibracionDb: '94.0',
-    postcalibracionDb: '94.1',
-    estatusOperacion: 'Capacidad Total',
-    estrategiaMuestreo: 'Típica',
-    lmp: '85.0',
-  };
+interface ExtraccionPdfDosimetria {
+  modeloDosimetro: string | null;
+  numeroSerieDosimetro: string | null;
+  tasaCambio: string | null;
+  horaInicio: string | null;
+  horaFin: string | null;
+  precalibracionDb: string | null;
+  postcalibracionDb: string | null;
+  lmpCandidatos: { doce: string | null; ocho: string | null };
+  lMaxCandidatos: { lento: string | null; rapido: string | null };
+  lPico: string | null;
+  lpAeqT: string | null;
+  dosisCandidatos: { doce: string | null; ocho: string | null };
+  twaCandidatos: { doce: string | null; ocho: string | null };
+  twa12: string | null;
+  graficoBase64: string | null;
+}
+
+/** Convierte el data URL (base64) del gráfico extraído del PDF en un File utilizable por los inputs de foto. */
+async function dataUrlAFile(dataUrl: string, nombre: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], nombre, { type: blob.type || 'image/png' });
 }
 
 function calcularTiempoTotalMin(horaInicio: string, horaFin: string): number | null {
@@ -275,12 +179,33 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   );
 }
 
-function Autocompletado({ activo }: { activo: boolean }) {
-  if (!activo) return null;
+/**
+ * Valores que el PDF trae por duplicado (12h/8h, Slow/Fast): se muestran como
+ * opciones para que el monitorista elija, en vez de adivinar cuál corresponde.
+ */
+function CandidatosPdf({
+  opciones,
+  onElegir,
+}: {
+  opciones: { valor: string | null; etiqueta: string }[];
+  onElegir: (valor: string) => void;
+}) {
+  const disponibles = opciones.filter((o) => o.valor);
+  if (disponibles.length === 0) return null;
   return (
-    <span className="ml-2 text-[10px] font-medium" style={{ color: CV_ACCENT }}>
-      Autocompletado desde PDF ✅
-    </span>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <span className="text-[11px] text-gray-500">Del PDF:</span>
+      {disponibles.map((o) => (
+        <button
+          key={o.etiqueta}
+          type="button"
+          onClick={() => onElegir(o.valor as string)}
+          className="rounded-full border border-[#ccc] px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+        >
+          {o.valor} {o.etiqueta}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -375,6 +300,12 @@ function DosimetriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // `?modo=revision`: el revisor (gabinete/líder) abre la MISMA pantalla del
+  // monitorista para ver la cadena tal cual la llenó; arranca en solo lectura y
+  // se desbloquea con "Editar".
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
 
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
@@ -382,7 +313,33 @@ function DosimetriaCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
+
+  // Catálogos administrables (jornada, régimen, orejeras/tapones, etc.) — ver /inicioCV/catalogos.
+  const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
+  const opcionesCatalogo = (campo: string) => catalogos[campo] ?? [];
+
+  useEffect(() => {
+    let activo = true;
+    void (async () => {
+      try {
+        const data = await listarTodosCatalogos();
+        if (!activo) return;
+        const agrupado: Record<string, string[]> = {};
+        for (const o of data) {
+          if (!o.activo) continue;
+          (agrupado[o.campo] ??= []).push(o.valor);
+        }
+        setCatalogos(agrupado);
+      } catch {
+        // Si falla, los <select> quedan vacíos; el resto del formulario sigue usable.
+      }
+    })();
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   // Datos del puesto y personal evaluado
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
@@ -393,7 +350,10 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [areaEvaluado, setAreaEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
+  // Solo el personal que opera un equipo (camión, línea amarilla, etc.) declara su número.
+  const [operaEquipo, setOperaEquipo] = useState(false);
   const [seg, setSeg] = useState('');
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
@@ -423,13 +383,20 @@ function DosimetriaCerroVerdeContent() {
   const [tasaCambio, setTasaCambio] = useState('');
   const [ponderacion, setPonderacion] = useState('');
   const [periodoEvaluacion, setPeriodoEvaluacion] = useState('');
-  const [horaInicio, setHoraInicio] = useState('');
-  const [horaFin, setHoraFin] = useState('');
+  const [horaInicio, setHoraInicio] = useState('08:00');
+  const [horaFin, setHoraFin] = useState('17:00');
   const [precalibracionDb, setPrecalibracionDb] = useState('');
   const [postcalibracionDb, setPostcalibracionDb] = useState('');
   const [estatusOperacion, setEstatusOperacion] = useState('');
   const [estrategiaMuestreo, setEstrategiaMuestreo] = useState('');
   const [lmp, setLmp] = useState('');
+  const [lmpCandidatos, setLmpCandidatos] = useState<{ doce: string | null; ocho: string | null } | null>(null);
+  // Valores que el PDF trae por duplicado y resuelve el monitorista con un clic.
+  const [lMaxCandidatos, setLMaxCandidatos] = useState<{ lento: string | null; rapido: string | null } | null>(null);
+  const [dosisCandidatos, setDosisCandidatos] = useState<{ doce: string | null; ocho: string | null } | null>(null);
+  const [twaCandidatos, setTwaCandidatos] = useState<{ doce: string | null; ocho: string | null } | null>(null);
+  const [cargandoPdf, setCargandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
   const tiempoTotal = useMemo(() => calcularTiempoTotalMin(horaInicio, horaFin), [horaInicio, horaFin]);
 
@@ -437,41 +404,9 @@ function DosimetriaCerroVerdeContent() {
     setAutocompletado((prev) => (prev[campo] ? { ...prev, [campo]: false } : prev));
   }, []);
 
-  const aplicarPdf = useCallback(() => {
-    const d = mockExtractPdfData();
-    setModeloDosimetro(d.modeloDosimetro);
-    setNumeroSerieDosimetro(d.numeroSerieDosimetro);
-    setModeloCalibrador(d.modeloCalibrador);
-    setNumeroSerieCalibrador(d.numeroSerieCalibrador);
-    setRespuesta(d.respuesta);
-    setTasaCambio(d.tasaCambio);
-    setPonderacion(d.ponderacion);
-    setPeriodoEvaluacion(d.periodoEvaluacion);
-    setHoraInicio(d.horaInicio);
-    setHoraFin(d.horaFin);
-    setPrecalibracionDb(d.precalibracionDb);
-    setPostcalibracionDb(d.postcalibracionDb);
-    setEstatusOperacion(d.estatusOperacion);
-    setEstrategiaMuestreo(d.estrategiaMuestreo);
-    setLmp(d.lmp);
-    setAutocompletado({
-      modeloDosimetro: true,
-      numeroSerieDosimetro: true,
-      modeloCalibrador: true,
-      numeroSerieCalibrador: true,
-      respuesta: true,
-      tasaCambio: true,
-      ponderacion: true,
-      periodoEvaluacion: true,
-      horaInicio: true,
-      horaFin: true,
-      precalibracionDb: true,
-      postcalibracionDb: true,
-      estatusOperacion: true,
-      estrategiaMuestreo: true,
-      lmp: true,
-    });
-  }, []);
+  /** Sombreado verde para campos que se llenaron con el PDF, en vez del texto "Autocompletado desde PDF". */
+  const estiloAuto = (campo: CamposAutocompletables) =>
+    autocompletado[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
 
   // Estado del equipo (línea amarilla o pesado)
   const [estadoEquipo, setEstadoEquipo] = useState<EstadoEquipoFila[]>(ESTADO_EQUIPO_VACIO);
@@ -490,7 +425,6 @@ function DosimetriaCerroVerdeContent() {
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
-  const [observacionesPrecalibracion, setObservacionesPrecalibracion] = useState('');
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
   const [observacionesPostcalibracion, setObservacionesPostcalibracion] = useState('');
 
@@ -569,6 +503,88 @@ function DosimetriaCerroVerdeContent() {
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [responsableRevision, setResponsableRevision] = useState('');
+
+  const aplicarPdf = useCallback(async (archivo: File) => {
+    setCargandoPdf(true);
+    setErrorPdf(null);
+    try {
+      const form = new FormData();
+      form.append('pdf', archivo);
+      const d = await apiFetch<ExtraccionPdfDosimetria>('/monitoreo/dosimetria/extraer-pdf', {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+
+      const marcados: Partial<Record<CamposAutocompletables, boolean>> = {};
+      if (d.modeloDosimetro) {
+        setModeloDosimetro(d.modeloDosimetro);
+        marcados.modeloDosimetro = true;
+      }
+      if (d.numeroSerieDosimetro) {
+        setNumeroSerieDosimetro(d.numeroSerieDosimetro);
+        marcados.numeroSerieDosimetro = true;
+      }
+      if (d.tasaCambio) {
+        setTasaCambio(d.tasaCambio);
+        marcados.tasaCambio = true;
+      }
+      if (d.horaInicio) {
+        setHoraInicio(d.horaInicio);
+        marcados.horaInicio = true;
+      }
+      if (d.horaFin) {
+        setHoraFin(d.horaFin);
+        marcados.horaFin = true;
+      }
+      // Pre y post calibración quedan siempre manuales: el monitorista transcribe la
+      // lectura de las fotos del calibrador. Ver DosimetriaPdfService.
+      // Resultados de evaluación con un único valor posible en el PDF.
+      if (d.lPico) {
+        setValorPico(d.lPico);
+        marcados.valorPico = true;
+      }
+      if (d.lpAeqT) {
+        setLpAeqT(d.lpAeqT);
+        marcados.lpAeqT = true;
+      }
+      if (d.twa12) {
+        setTwa12DbA(d.twa12);
+        marcados.twa12DbA = true;
+      }
+      setAutocompletado((prev) => ({ ...prev, ...marcados }));
+
+      // Los que el PDF trae por duplicado se ofrecen como opción, no se adivinan.
+      setLmpCandidatos(d.lmpCandidatos.doce || d.lmpCandidatos.ocho ? d.lmpCandidatos : null);
+      setLMaxCandidatos(d.lMaxCandidatos.lento || d.lMaxCandidatos.rapido ? d.lMaxCandidatos : null);
+      setDosisCandidatos(d.dosisCandidatos.doce || d.dosisCandidatos.ocho ? d.dosisCandidatos : null);
+      setTwaCandidatos(d.twaCandidatos.doce || d.twaCandidatos.ocho ? d.twaCandidatos : null);
+
+      // Las actividades abarcan toda la medición: la primera fila arranca a la hora
+      // de inicio del PDF y la última cierra a la hora de fin.
+      if (d.horaInicio || d.horaFin) {
+        setTareas((prev) => {
+          const filas = prev.length ? [...prev] : [{ ...TAREA_VACIA }];
+          if (d.horaInicio) filas[0] = { ...filas[0], hora: d.horaInicio };
+          if (d.horaFin) {
+            const ultima = filas.length - 1;
+            filas[ultima] = { ...filas[ultima], ubicacion: d.horaFin };
+          }
+          return filas;
+        });
+      }
+
+      if (d.graficoBase64) {
+        const file = await dataUrlAFile(d.graficoBase64, 'historia-de-tiempo.png');
+        setFotoGraficoHistorico(file);
+      }
+    } catch (e) {
+      setErrorPdf(getErrorMessage(e, 'No se pudo leer el PDF. Verifica que sea un reporte de Spartan 730 válido.'));
+    } finally {
+      setCargandoPdf(false);
+    }
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -598,26 +614,119 @@ function DosimetriaCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const arr = <T,>(v: unknown): T[] | null => (Array.isArray(v) && v.length ? (v as T[]) : null);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
+    setHoraFin(hhmm(f.horaFin as string) || '17:00');
+    setPersonalId(str(f.personalId));
+    setDniEvaluado(str(f.dniEvaluado));
+    setNombreEvaluado(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+    setValorMin(num(f.valorMin));
+    setValorMax(num(f.valorMax));
+    setValorPico(num(f.valorPico));
+    setValorTwa(num(f.valorTwa));
+    setNotasCampo(str(f.notasCampo));
+
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    // Borradores previos al campo `operaEquipo`: se infiere de si ya traía número.
+    setOperaEquipo(d.operaEquipo === true || (d.operaEquipo == null && !!str(d.numeroEquipo)));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+    setModeloDosimetro(str(d.modeloDosimetro));
+    setNumeroSerieDosimetro(str(d.numeroSerieDosimetro));
+    setModeloCalibrador(str(d.modeloCalibrador));
+    setNumeroSerieCalibrador(str(d.numeroSerieCalibrador));
+    setRespuesta(str(d.respuesta));
+    setTasaCambio(str(d.tasaCambio));
+    setPonderacion(str(d.ponderacion));
+    setPeriodoEvaluacion(str(d.periodoEvaluacion));
+    setPrecalibracionDb(num(d.precalibracionDb));
+    setPostcalibracionDb(num(d.postcalibracionDb));
+    setEstatusOperacion(str(d.estatusOperacion));
+    setEstrategiaMuestreo(str(d.estrategiaMuestreo));
+    setLmp(num(d.lmp));
+    const estadoEquipoArr = arr<EstadoEquipoFila>(d.estadoEquipo);
+    if (estadoEquipoArr) setEstadoEquipo(estadoEquipoArr);
+    setOtrosEstadoEquipo(str(d.otrosEstadoEquipo));
+    setZonasTrabajoEquipo(str(d.zonasTrabajoEquipo));
+    setComentariosAdicionalesEquipo(str(d.comentariosAdicionalesEquipo));
+    const fuentesRuidoArr = arr<FuenteRuidoRow>(d.fuentesRuido);
+    if (fuentesRuidoArr) setFuentesRuido(fuentesRuidoArr);
+    setOtrasFuentesRuido(str(d.otrasFuentesRuido));
+    setObsEpp(str(d.obsEpp));
+    setProtOrejerasDescripcion(str(d.protOrejerasDescripcion));
+    setProtOrejerasMarca(str(d.protOrejerasMarca));
+    setProtOrejerasModelo(str(d.protOrejerasModelo));
+    setProtOrejerasNrr(num(d.protOrejerasNrr));
+    setProtOrejerasUsoConstante(bool(d.protOrejerasUsoConstante));
+    setProtTaponesDescripcion(str(d.protTaponesDescripcion));
+    setProtTaponesMarca(str(d.protTaponesMarca));
+    setProtTaponesModelo(str(d.protTaponesModelo));
+    setProtTaponesNrr(num(d.protTaponesNrr));
+    setProtTaponesUsoConstante(bool(d.protTaponesUsoConstante));
+    setLpAeqT(num(d.lpAeqT));
+    setDosisPorcentaje(num(d.dosisPorcentaje));
+    setTwa12DbA(num(d.twa12DbA));
+    const tareasArr = arr<TareaRow>(d.tareasMonitoreo);
+    if (tareasArr) setTareas(tareasArr);
+    setActividadMayorInfluencia(str(d.actividadMayorInfluencia));
+    setFuentesExposicionAsociadas(str(d.fuentesExposicionAsociadas));
+    setZonasTrabajo(str(d.zonasTrabajo));
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
+    setObservacionesPostcalibracion(str(d.observacionesPostcalibracion));
+    const registroArr = arr<{ descripcion?: unknown }>(d.registroFotografico);
+    if (registroArr) {
+      setPhotoFields(
+        registroArr.map((r) => ({ ...nuevaFotoDinamica(), descripcion: str(r?.descripcion) })),
+      );
+    }
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
   const subirFotos = async (fichaId: string) => {
-    const pendientes: { file: File }[] = [];
-    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
-    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
-    if (fotoGraficoHistorico) pendientes.push({ file: fotoGraficoHistorico });
-    for (const f of photoFields) {
-      if (f.file) pendientes.push({ file: f.file });
-    }
-    for (const { file } of pendientes) {
+    // `fotoNombre` identifica de qué campo salió cada foto: `ficha_fotos` es una
+    // lista plana sin columna de slot, así que sin esta etiqueta no habría forma
+    // de saber cuál es el gráfico, cuál la precalibración, etc.
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
       const form = new FormData();
       form.append('foto', file);
+      form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir el mismo archivo como una foto duplicada.
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
+    await subirYLimpiar(fotoGraficoHistorico, 'Gráfico histórico de ruido', () => setFotoGraficoHistorico(null));
+    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => setFotoPrecalibracion(null));
+    await subirYLimpiar(fotoPostcalibracion, 'Foto de post calibración', () => setFotoPostcalibracion(null));
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
     if (!proyecto || !agenteId) {
       setError('Falta el proyecto o el agente de higiene. Vuelva a seleccionarlos.');
       return;
@@ -628,7 +737,9 @@ function DosimetriaCerroVerdeContent() {
     try {
       const datosAgente = {
         superintendencia,
-        numeroEquipo,
+        supervisor,
+        operaEquipo,
+        numeroEquipo: operaEquipo ? numeroEquipo : '',
         seg,
         jornadaLaboral,
         regimen,
@@ -672,10 +783,16 @@ function DosimetriaCerroVerdeContent() {
         zonasTrabajo,
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
+        observacionesPostcalibracion,
+        // Las descripciones viajan como `fotoNombre` de cada foto, pero también se
+        // guardan aquí para poder rehidratarlas al reabrir el borrador.
+        registroFotografico: photoFields.map((f) => ({ descripcion: f.descripcion })),
         cantidadImagenesRegistro: cantidadImagenes,
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -701,9 +818,15 @@ function DosimetriaCerroVerdeContent() {
         body: dto,
       });
 
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else {
+        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -754,16 +877,42 @@ function DosimetriaCerroVerdeContent() {
           Registro de Monitoreo - Dosimetría
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                  style={{ background: BTN_PRIMARY_BG }}>
+                  EDITAR
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -772,9 +921,25 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[2400px] mx-auto w-full">
+      {/* `fieldset disabled` deshabilita de forma nativa todos los campos que contiene,
+          sin tener que tocar uno por uno los ~80 inputs del formulario. */}
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 max-w-[2400px] mx-auto w-full min-w-0 m-0 border-0"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
@@ -802,9 +967,36 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
           </Field>
-          <Field label="Número de equipo">
-            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+          {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
+              del "Supervisor responsable" del pie de la ficha. */}
+          <Field label="Supervisor">
+            <select className={selectCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {opcionesCatalogo('dosimetria_supervisor').map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
           </Field>
+          <Field label="¿El colaborador opera equipo?">
+            <label className="h-11 flex items-center gap-2 text-[14px] text-gray-800 cursor-pointer">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded"
+                style={{ accentColor: CV_ACCENT }}
+                checked={operaEquipo}
+                onChange={(e) => {
+                  setOperaEquipo(e.target.checked);
+                  if (!e.target.checked) setNumeroEquipo('');
+                }}
+              />
+              Opera equipo (camión, línea amarilla, etc.)
+            </label>
+          </Field>
+          {operaEquipo && (
+            <Field label="Número de equipo">
+              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+            </Field>
+          )}
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>
@@ -814,7 +1006,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {JORNADA_OPTS.map((o) => (
+              {opcionesCatalogo('dosimetria_jornada_laboral').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -822,7 +1014,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {REGIMEN_OPTS.map((o) => (
+              {opcionesCatalogo('dosimetria_regimen').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -833,26 +1025,18 @@ function DosimetriaCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} value={fotoRegistro1} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput className={fileCls} value={fotoRegistro2} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
             <Field label="Foto de precalibración">
               <ImagePasteInput className={fileCls}
+                value={fotoPrecalibracion}
                 onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
-              />
-            </Field>
-            <Field label="Observaciones (opcional)">
-              <textarea
-                className={textareaCls}
-                rows={3}
-                placeholder="Ej. Valor de calibración, fecha, observaciones..."
-                value={observacionesPrecalibracion}
-                onChange={(e) => setObservacionesPrecalibracion(e.target.value)}
               />
             </Field>
           </div>
@@ -861,6 +1045,7 @@ function DosimetriaCerroVerdeContent() {
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Post calibración</h3>
             <Field label="Foto de post calibración">
               <ImagePasteInput className={fileCls}
+                value={fotoPostcalibracion}
                 onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
               />
             </Field>
@@ -890,7 +1075,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Obs.">
             <select className={selectCls} value={obsEpp} onChange={(e) => setObsEpp(e.target.value)}>
               <option value="">Seleccione...</option>
-              {OBS_EPP_OPTS.map((o) => (
+              {opcionesCatalogo('dosimetria_obs_epp').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -909,7 +1094,7 @@ function DosimetriaCerroVerdeContent() {
                 }}
               >
                 <option value="">Seleccione...</option>
-                {OREJERAS_MARCA_MODELO_OPTS.map((o) => (
+                {opcionesCatalogo('dosimetria_orejeras_marca_modelo').map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -932,7 +1117,7 @@ function DosimetriaCerroVerdeContent() {
                 }}
               >
                 <option value="">Seleccione...</option>
-                {TAPONES_MARCA_MODELO_OPTS.map((o) => (
+                {opcionesCatalogo('dosimetria_tapones_marca_modelo').map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -950,11 +1135,11 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4 lg:pr-8 lg:flex-[2] min-w-0">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de medición</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
-              <Field label={<>Modelo del dosímetro<Autocompletado activo={!!autocompletado.modeloDosimetro} /></>}>
-                <input className={inputCls} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
+              <Field label="Modelo del dosímetro">
+                <input className={inputCls} style={estiloAuto('modeloDosimetro')} value={modeloDosimetro} onChange={(e) => { setModeloDosimetro(e.target.value); marcarManual('modeloDosimetro'); }} />
               </Field>
-              <Field label={<>Número de serie (dosímetro)<Autocompletado activo={!!autocompletado.numeroSerieDosimetro} /></>}>
-                <input className={inputCls} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
+              <Field label="Número de serie (dosímetro)">
+                <input className={inputCls} style={estiloAuto('numeroSerieDosimetro')} value={numeroSerieDosimetro} onChange={(e) => { setNumeroSerieDosimetro(e.target.value); marcarManual('numeroSerieDosimetro'); }} />
               </Field>
             </div>
           </div>
@@ -962,18 +1147,18 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4 lg:px-8 lg:flex-[2] min-w-0">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de calibración</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
-              <Field label={<>Modelo calibrador<Autocompletado activo={!!autocompletado.modeloCalibrador} /></>}>
-                <select className={selectCls} value={modeloCalibrador} onChange={(e) => { setModeloCalibrador(e.target.value); marcarManual('modeloCalibrador'); }}>
+              <Field label="Modelo calibrador">
+                <select className={selectCls} value={modeloCalibrador} onChange={(e) => setModeloCalibrador(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {MODELO_CALIBRADOR_OPTS.map((o) => (
+                  {opcionesCatalogo('dosimetria_modelo_calibrador').map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
               </Field>
-              <Field label={<>Número de serie (calibrador)<Autocompletado activo={!!autocompletado.numeroSerieCalibrador} /></>}>
-                <select className={selectCls} value={numeroSerieCalibrador} onChange={(e) => { setNumeroSerieCalibrador(e.target.value); marcarManual('numeroSerieCalibrador'); }}>
+              <Field label="Número de serie (calibrador)">
+                <select className={selectCls} value={numeroSerieCalibrador} onChange={(e) => setNumeroSerieCalibrador(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {NUMERO_SERIE_CALIBRADOR_OPTS.map((o) => (
+                  {opcionesCatalogo('dosimetria_numero_serie_calibrador').map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
@@ -984,18 +1169,18 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4 lg:px-8 lg:flex-[3] min-w-0">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Configuración de criterios</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-end">
-              <Field label={<>Respuesta<Autocompletado activo={!!autocompletado.respuesta} /></>} required>
-                <select className={selectCls} value={respuesta} onChange={(e) => { setRespuesta(e.target.value); marcarManual('respuesta'); }}>
+              <Field label="Respuesta" required>
+                <select className={selectCls} value={respuesta} onChange={(e) => setRespuesta(e.target.value)}>
                   <option value="">Seleccione...</option>
                   <option value="SLOW">SLOW</option>
                   <option value="FAST">FAST</option>
                 </select>
               </Field>
-              <Field label={<>Tasa de cambio<Autocompletado activo={!!autocompletado.tasaCambio} /></>} required>
-                <input className={inputCls} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
+              <Field label="Tasa de cambio" required>
+                <input className={inputCls} style={estiloAuto('tasaCambio')} value={tasaCambio} onChange={(e) => { setTasaCambio(e.target.value); marcarManual('tasaCambio'); }} />
               </Field>
-              <Field label={<>Ponderación<Autocompletado activo={!!autocompletado.ponderacion} /></>} required>
-                <select className={selectCls} value={ponderacion} onChange={(e) => { setPonderacion(e.target.value); marcarManual('ponderacion'); }}>
+              <Field label="Ponderación" required>
+                <select className={selectCls} value={ponderacion} onChange={(e) => setPonderacion(e.target.value)}>
                   <option value="">Seleccione...</option>
                   <option value="A">A</option>
                   <option value="C">C</option>
@@ -1008,10 +1193,10 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4 lg:pl-8 lg:flex-[1] min-w-0">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estrategia de evaluación</h3>
             <div className="grid grid-cols-1 gap-5 items-end">
-              <Field label={<>Periodo de evaluación<Autocompletado activo={!!autocompletado.periodoEvaluacion} /></>} required>
-                <select className={selectCls} value={periodoEvaluacion} onChange={(e) => { setPeriodoEvaluacion(e.target.value); marcarManual('periodoEvaluacion'); }}>
+              <Field label="Periodo de evaluación" required>
+                <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {PERIODO_EVALUACION_OPTS.map((o) => (
+                  {opcionesCatalogo('dosimetria_periodo_evaluacion').map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
@@ -1021,66 +1206,70 @@ function DosimetriaCerroVerdeContent() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 pt-6 border-t border-[#ccc] items-end">
-          <Field label={<>Hora de inicio<Autocompletado activo={!!autocompletado.horaInicio} /></>} required>
-            <input type="time" className={inputCls} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
+          <Field label="Hora de inicio" required>
+            <input type="time" className={inputCls} style={estiloAuto('horaInicio')} value={horaInicio} onChange={(e) => { setHoraInicio(e.target.value); marcarManual('horaInicio'); }} />
           </Field>
-          <Field label={<>Hora de finalización<Autocompletado activo={!!autocompletado.horaFin} /></>} required>
-            <input type="time" className={inputCls} value={horaFin} onChange={(e) => { setHoraFin(e.target.value); marcarManual('horaFin'); }} />
+          <Field label="Hora de finalización" required>
+            <input type="time" className={inputCls} style={estiloAuto('horaFin')} value={horaFin} onChange={(e) => { setHoraFin(e.target.value); marcarManual('horaFin'); }} />
           </Field>
           <Field label="Tiempo total (min)">
             <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
           </Field>
-          <Field label={<>Pre calibración dB(A)<Autocompletado activo={!!autocompletado.precalibracionDb} /></>} required>
-            <input type="number" step="0.1" className={inputCls} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
+          <Field label="Pre calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
           </Field>
-          <Field label={<>Post calibración dB(A)<Autocompletado activo={!!autocompletado.postcalibracionDb} /></>} required>
-            <input type="number" step="0.1" className={inputCls} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
+          <Field label="Post calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
           </Field>
-          <Field label={<>Estatus de la operación<Autocompletado activo={!!autocompletado.estatusOperacion} /></>}>
-            <select className={selectCls} value={estatusOperacion} onChange={(e) => { setEstatusOperacion(e.target.value); marcarManual('estatusOperacion'); }}>
+          <Field label="Estatus de la operación">
+            <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
               <option value="">Seleccione...</option>
-              {ESTATUS_OPERACION_OPTS.map((o) => (
+              {opcionesCatalogo('dosimetria_estatus_operacion').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
           </Field>
-          <Field label={<>Estrategia de muestreo<Autocompletado activo={!!autocompletado.estrategiaMuestreo} /></>} required>
-            <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => { setEstrategiaMuestreo(e.target.value); marcarManual('estrategiaMuestreo'); }}>
+          <Field label="Estrategia de muestreo" required>
+            <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
               <option value="">Seleccione...</option>
-              {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
+              {opcionesCatalogo('dosimetria_estrategia_muestreo').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
           </Field>
-          <Field label={<>Límite máximo permisible dB(A)<Autocompletado activo={!!autocompletado.lmp} /></>} required>
-            <input type="number" step="0.1" className={inputCls} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
+          <Field label="Límite máximo permisible dB(A)" required>
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('lmp')} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
+            <CandidatosPdf
+              opciones={[
+                { valor: lmpCandidatos?.doce ?? null, etiqueta: 'dB (12h)' },
+                { valor: lmpCandidatos?.ocho ?? null, etiqueta: 'dB (8h)' },
+              ]}
+              onElegir={(v) => { setLmp(v); setAutocompletado((prev) => ({ ...prev, lmp: true })); }}
+            />
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 border-t border-[#ccc]">
-          <Field label="Subir PDF de calibración/dosímetro para autocompletar">
+        <div className="grid grid-cols-1 pt-6 border-t border-[#ccc]">
+          <Field label="Subir PDF de dosímetro para autocompletar">
             <input
               type="file"
               accept=".pdf"
               className={fileCls}
+              disabled={cargandoPdf}
               onChange={(e) => {
-                if (e.target.files?.length) aplicarPdf();
-                e.target.value = '';
-              }}
-            />
-          </Field>
-          <Field label="Subir PDF data cortada">
-            <input
-              type="file"
-              accept=".pdf"
-              className={fileCls}
-              onChange={(e) => {
-                if (e.target.files?.length) aplicarPdf();
+                const archivo = e.target.files?.[0];
+                if (archivo) void aplicarPdf(archivo);
                 e.target.value = '';
               }}
             />
           </Field>
         </div>
+        {cargandoPdf && (
+          <p className="text-[12px] text-gray-500">Leyendo el PDF y extrayendo los datos...</p>
+        )}
+        {errorPdf && (
+          <p className="text-[12px] text-red-500 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{errorPdf}</p>
+        )}
       </Section>
 
       {/* Resultados de evaluación */}
@@ -1088,25 +1277,46 @@ function DosimetriaCerroVerdeContent() {
         {/* Fila 1: Métricas en una fila horizontal */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-5 items-end">
           <Field label="L máx dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={valorMax} onChange={(e) => setValorMax(e.target.value)} />
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('valorMax')} value={valorMax} onChange={(e) => { setValorMax(e.target.value); marcarManual('valorMax'); }} />
+            <CandidatosPdf
+              opciones={[
+                { valor: lMaxCandidatos?.lento ?? null, etiqueta: 'dB (Slow)' },
+                { valor: lMaxCandidatos?.rapido ?? null, etiqueta: 'dB (Fast)' },
+              ]}
+              onElegir={(v) => { setValorMax(v); setAutocompletado((prev) => ({ ...prev, valorMax: true })); }}
+            />
           </Field>
           <Field label="L mín dB(A)">
             <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
           </Field>
           <Field label="L pico dB(C)">
-            <input type="number" step="0.1" className={inputCls} value={valorPico} onChange={(e) => setValorPico(e.target.value)} />
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('valorPico')} value={valorPico} onChange={(e) => { setValorPico(e.target.value); marcarManual('valorPico'); }} />
           </Field>
           <Field label="LpAeqT dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={lpAeqT} onChange={(e) => setLpAeqT(e.target.value)} />
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('lpAeqT')} value={lpAeqT} onChange={(e) => { setLpAeqT(e.target.value); marcarManual('lpAeqT'); }} />
           </Field>
           <Field label="DOSIS (%)">
-            <input type="number" step="0.1" min="0" max="100" className={inputCls} value={dosisPorcentaje} onChange={(e) => setDosisPorcentaje(e.target.value)} />
+            <input type="number" step="0.1" min="0" className={inputCls} style={estiloAuto('dosisPorcentaje')} value={dosisPorcentaje} onChange={(e) => { setDosisPorcentaje(e.target.value); marcarManual('dosisPorcentaje'); }} />
+            <CandidatosPdf
+              opciones={[
+                { valor: dosisCandidatos?.doce ?? null, etiqueta: '% (12h)' },
+                { valor: dosisCandidatos?.ocho ?? null, etiqueta: '% (8h)' },
+              ]}
+              onElegir={(v) => { setDosisPorcentaje(v); setAutocompletado((prev) => ({ ...prev, dosisPorcentaje: true })); }}
+            />
           </Field>
           <Field label="TWA dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={valorTwa} onChange={(e) => setValorTwa(e.target.value)} />
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('valorTwa')} value={valorTwa} onChange={(e) => { setValorTwa(e.target.value); marcarManual('valorTwa'); }} />
+            <CandidatosPdf
+              opciones={[
+                { valor: twaCandidatos?.doce ?? null, etiqueta: 'dB (12h)' },
+                { valor: twaCandidatos?.ocho ?? null, etiqueta: 'dB (8h)' },
+              ]}
+              onElegir={(v) => { setValorTwa(v); setAutocompletado((prev) => ({ ...prev, valorTwa: true })); }}
+            />
           </Field>
           <Field label="TWA(12) dB(A)">
-            <input type="number" step="0.1" className={inputCls} value={twa12DbA} onChange={(e) => setTwa12DbA(e.target.value)} />
+            <input type="number" step="0.1" className={inputCls} style={estiloAuto('twa12DbA')} value={twa12DbA} onChange={(e) => { setTwa12DbA(e.target.value); marcarManual('twa12DbA'); }} />
           </Field>
         </div>
 
@@ -1115,7 +1325,7 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
             <Field label="Imagen del gráfico">
-              <ImagePasteInput className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput className={fileCls} value={fotoGraficoHistorico} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
             </Field>
           </div>
 
@@ -1184,7 +1394,7 @@ function DosimetriaCerroVerdeContent() {
                     onChange={(e) => setFuenteRuidoCampo(idx, 'fuente', e.target.value)}
                   >
                     <option value="">Seleccione...</option>
-                    {FUENTE_RUIDO_OPTS.map((o) => (
+                    {opcionesCatalogo('dosimetria_fuente_ruido').map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1224,71 +1434,21 @@ function DosimetriaCerroVerdeContent() {
             </div>
           </div>
 
-          {/* Panel derecho: Estado del equipo */}
-          <div className="flex flex-col gap-5">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Estado del equipo (línea amarilla o pesado)</h3>
-            <div className="flex flex-col gap-4">
-              {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-                <div key={etiqueta} className="grid grid-cols-[1.4fr_auto_auto_1fr] gap-3 items-end">
-                  <Field label={etiqueta}>
-                    <select
-                      className={selectCls}
-                      value={estadoEquipo[idx]?.campo ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                    >
-                      <option value="">Seleccione...</option>
-                      {ESTADO_EQUIPO_OPTS.map((o) => (
-                        <option key={o} value={o}>{o}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <div>
-                    <label className={labelCls}>Bueno</label>
-                    <div className="h-11 flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded"
-                        style={{ accentColor: CV_ACCENT }}
-                        checked={estadoEquipo[idx]?.bueno ?? false}
-                        onChange={(e) => setEstadoEquipoBool(idx, 'bueno', e.target.checked)}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Deficiente</label>
-                    <div className="h-11 flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded"
-                        style={{ accentColor: CV_ACCENT }}
-                        checked={estadoEquipo[idx]?.deficiente ?? false}
-                        onChange={(e) => setEstadoEquipoBool(idx, 'deficiente', e.target.checked)}
-                      />
-                    </div>
-                  </div>
-                  <Field label="Detalles adicionales">
-                    <input
-                      className={inputCls}
-                      value={estadoEquipo[idx]?.detalles ?? ''}
-                      onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
-              <Field label="Otros">
-                <input className={inputCls} value={otrosEstadoEquipo} onChange={(e) => setOtrosEstadoEquipo(e.target.value)} />
-              </Field>
-              <Field label="Zonas de trabajo">
-                <input className={inputCls} value={zonasTrabajoEquipo} onChange={(e) => setZonasTrabajoEquipo(e.target.value)} />
-              </Field>
-              <Field label="Comentarios adicionales">
-                <input className={inputCls} value={comentariosAdicionalesEquipo} onChange={(e) => setComentariosAdicionalesEquipo(e.target.value)} />
-              </Field>
-            </div>
-          </div>
+          {/* Panel derecho: estado del equipo (opera) o controles implementados (no opera) */}
+          <BloqueEstadoEquipo
+            operaEquipo={operaEquipo}
+            filas={estadoEquipo}
+            onCampo={setEstadoEquipoCampo}
+            onBool={setEstadoEquipoBool}
+            opcionesEstadoEquipo={opcionesCatalogo('dosimetria_estado_equipo')}
+            opcionesControles={opcionesCatalogo('cv_control_implementado')}
+            otros={otrosEstadoEquipo}
+            onOtros={setOtrosEstadoEquipo}
+            zonas={zonasTrabajoEquipo}
+            onZonas={setZonasTrabajoEquipo}
+            comentarios={comentariosAdicionalesEquipo}
+            onComentarios={setComentariosAdicionalesEquipo}
+          />
         </div>
       </Section>
 
@@ -1312,6 +1472,7 @@ function DosimetriaCerroVerdeContent() {
                 </button>
               </div>
               <ImagePasteInput className={fileCls}
+                value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
               />
               <input
@@ -1329,14 +1490,22 @@ function DosimetriaCerroVerdeContent() {
 
         <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             <Field label="Responsable de la evaluación (monitorista)" required>
               <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
             </Field>
             <Field label="Supervisor responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {SUPERVISORES_RESPONSABLES.map((n) => (
+                {opcionesCatalogo('dosimetria_supervisor_responsable').map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Responsable de la revisión" required>
+              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {opcionesCatalogo('dosimetria_responsable_revision').map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
@@ -1345,7 +1514,7 @@ function DosimetriaCerroVerdeContent() {
         </div>
       </Section>
 
-      </div>
+      </fieldset>
     </div>
   );
 }

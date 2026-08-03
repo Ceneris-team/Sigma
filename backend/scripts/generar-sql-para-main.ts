@@ -52,9 +52,15 @@ const SEDES = [
   { id: '32e24826-7bd1-406e-9dbc-41e3cfde0384', nombre: 'INMACULADA', ubicacion: null, diasTraslado: 0, diasInduccion: 0 },
 ];
 
+// `emailAnterior` es el correo genérico original: el SQL generado lo renombra
+// antes de los INSERT para que la cuenta existente se actualice en vez de chocar
+// por clave primaria con un id ya usado.
 const USUARIOS: Array<{
   id: string;
   email: string;
+  emailAnterior?: string;
+  // DNI del registro en `personal` con el que se enlaza la cuenta (usuarios.personal_id).
+  dni?: string;
   nombres: string;
   apellidos: string;
   rolNombre: string;
@@ -63,33 +69,39 @@ const USUARIOS: Array<{
 }> = [
   {
     id: '071bbf4f-63a0-4a7a-bdbb-3952e7eaa15f',
-    email: 'monitorista1@sigma.pe',
-    nombres: 'Monitorista',
-    apellidos: 'Uno',
+    email: 'icuripuri@sigma.pe',
+    emailAnterior: 'monitorista1@sigma.pe',
+    dni: '73893293',
+    nombres: 'Israel',
+    apellidos: 'Curipuri Curo',
     rolNombre: 'monitorista',
-    password: 'M0n1t0r1st@2026!Tarma',
+    password: 'y+Kvd-X46+M7t$Me5M',
   },
   {
     id: 'dd9ebc6b-f1db-489b-9fff-8e96e72e9f0a',
-    email: 'monitorista2@sigma.pe',
-    nombres: 'Monitorista',
-    apellidos: 'Dos',
+    email: 'vpuma@sigma.pe',
+    emailAnterior: 'monitorista2@sigma.pe',
+    dni: '72500001',
+    nombres: 'Vladimir',
+    apellidos: 'Puma Sandoval',
     rolNombre: 'monitorista',
-    password: 'M0n1t0r2st@2026!Tarma',
+    password: 'UM#@A+9MrX9373so2R',
   },
   {
     id: 'f801ad35-ee31-407d-9103-3c7acd687045',
-    email: 'monitorista3@sigma.pe',
-    nombres: 'Monitorista',
-    apellidos: 'Tres',
+    email: 'jrodriguez@sigma.pe',
+    emailAnterior: 'monitorista3@sigma.pe',
+    dni: '76967181',
+    nombres: 'Jim',
+    apellidos: 'Rodriguez Tincopa',
     rolNombre: 'monitorista',
-    password: 'M0n1t0r3st@2026!Tarma',
+    password: 'j?oYx4Umg2*%PH9Nv*',
   },
   {
     id: '55555555-5555-4555-a555-555555555555',
     email: 'liliana@sigma.pe',
     nombres: 'Liliana',
-    apellidos: 'Ingeniera',
+    apellidos: '',
     rolNombre: 'lider_proyecto',
     password: 'L1l1@n@2026!Sigma',
   },
@@ -343,6 +355,15 @@ async function main() {
   for (const u of USUARIOS) {
     lines.push(`--   ${u.email}: ${u.password}`);
   }
+  // Renombrado de los correos genéricos previos (idempotente: si ya se aplicó,
+  // no afecta ninguna fila).
+  for (const u of USUARIOS) {
+    if (!u.emailAnterior) continue;
+    lines.push(
+      `UPDATE usuarios SET email = ${sqlString(u.email)} WHERE email = ${sqlString(u.emailAnterior)} ` +
+      `AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.email = ${sqlString(u.email)});`
+    );
+  }
   for (const u of USUARIOS) {
     lines.push(
       `INSERT INTO usuarios (id, rol_id, nombres, apellidos, email, password_hash, activo, intentos_fallidos) ` +
@@ -414,6 +435,19 @@ async function main() {
     `SELECT ${sqlString(PROYECTO_TARMA_ID)}, e.id, ${sqlString(FECHA_ASIGNACION)}`
   );
   lines.push(`FROM equipos e WHERE e.numero_serie IN (${equiposUnicos.map(e => sqlString(e.numeroSerie.slice(0, 100))).join(', ')});`);
+  lines.push('');
+
+  // Vínculo usuarios ↔ personal. Va al final porque `personal` recién se puebla
+  // más arriba; sin él los reportes de campo no atribuyen las fichas a su autor.
+  lines.push('-- 11. Enlazar cada cuenta con su ficha de personal (usuarios.personal_id)');
+  for (const u of USUARIOS) {
+    if (!u.dni) continue;
+    lines.push(
+      `UPDATE usuarios u SET personal_id = p.id FROM personal p ` +
+      `WHERE p.dni = ${sqlString(u.dni)} AND u.email = ${sqlString(u.email)} ` +
+      `AND NOT EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.personal_id = p.id AND u2.id <> u.id);`
+    );
+  }
   lines.push('');
 
   lines.push('DROP TABLE IF EXISTS temp_tipos_equipo;');

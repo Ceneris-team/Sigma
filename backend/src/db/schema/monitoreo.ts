@@ -29,7 +29,7 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	superaLimite: boolean("supera_limite").default(false).notNull(),
 	puntoMonitoreo: varchar("punto_monitoreo", { length: 200 }),
 	estado: estadoFicha().default('borrador').notNull(),
-	codigoCadena: varchar("codigo_cadena", { length: 30 }),
+	codigoCadena: varchar("codigo_cadena", { length: 300 }),
 	cadenaCustodiaId: uuid("cadena_custodia_id"),
 	pendienteOffline: boolean("pendiente_offline").default(false).notNull(),
 	notasCampo: text("notas_campo"),
@@ -97,7 +97,7 @@ export const historialFicha = pgTable("historial_ficha", {
 		foreignColumns: [usuarios.id],
 		name: "historial_ficha_usuario_id_fkey"
 	}).onDelete("set null"),
-	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada')`),
+	check("historial_ficha_accion_check", sql`accion IN ('aprobada', 'observada', 'anulada', 'enviada', 'editada')`),
 ]);
 
 // ── Programación de evaluaciones ocupacionales (dashboard de avance) ──────
@@ -304,7 +304,7 @@ export const cadenasCustodia = pgTable("cadenas_custodia", {
 	sedeId: uuid("sede_id").notNull(),
 	periodoInicio: date("periodo_inicio").notNull(),
 	periodoFin: date("periodo_fin").notNull(),
-	codigo: varchar({ length: 30 }).notNull(),
+	codigo: varchar({ length: 300 }).notNull(),
 	totalFichas: integer("total_fichas").notNull().default(0),
 	totalMuestras: integer("total_muestras").notNull().default(0),
 	estado: varchar({ length: 20 }).notNull().default('emitida'),
@@ -377,4 +377,34 @@ export const cadenaCustodiaItems = pgTable("cadena_custodia_items", {
 		foreignColumns: [fichasMonitoreo.id],
 		name: "cadena_custodia_items_ficha_id_fkey"
 	}).onDelete("cascade"),
+]);
+
+/**
+ * Catálogo de equipos fuente de vibración para autocompletar la ficha de campo
+ * de Vibración Cuerpo Completo. Se carga desde el Excel de fichas técnicas del
+ * cliente; por ahora solo se importan los equipos cuya OBRA = TARMA.
+ * El campo `sede` (ej: "TARMA") se usa para filtrar por la sede minera del
+ * proyecto que ve el operario.
+ */
+export const equiposFuenteVibracion = pgTable("equipos_fuente_vibracion", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sede: varchar({ length: 100 }).notNull(),
+	obra: varchar({ length: 100 }),
+	equipo: varchar({ length: 200 }).notNull(),
+	marca: varchar({ length: 200 }),
+	modelo: varchar({ length: 200 }),
+	codigo: varchar({ length: 100 }),
+	codigoCliente: varchar("codigo_cliente", { length: 100 }),
+	fechaFabricacion: varchar("fecha_fabricacion", { length: 50 }),
+	fechaFuncionamiento: varchar("fecha_funcionamiento", { length: 50 }),
+	frecuenciaMantenimiento: varchar("frecuencia_mantenimiento", { length: 50 }),
+	fechaUltimoMantenimiento: varchar("fecha_ultimo_mantenimiento", { length: 50 }),
+	tipoEquipo: varchar("tipo_equipo", { length: 100 }),
+	empresaAlquiler: varchar("empresa_alquiler", { length: 200 }),
+	activo: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_equipos_fuente_vibracion_sede").using("btree", table.sede.asc().nullsLast().op("text_ops")),
+	index("idx_equipos_fuente_vibracion_codigo").using("btree", table.codigo.asc().nullsLast().op("text_ops")),
 ]);

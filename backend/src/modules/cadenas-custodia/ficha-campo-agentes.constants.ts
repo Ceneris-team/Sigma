@@ -16,6 +16,20 @@ export type PlantillaFichaCampo =
   | 'uso_pantallas'
   | 'estres_termico_frio';
 
+/** Roles que firman una ficha de campo, en el mismo orden que las columnas del PDF
+ *  (Colaborador → Monitorista → Jefe SSOMAC / Supervisor).
+ *
+ *  `soma` queda deliberadamente fuera: es un rol legacy que el panel de captura
+ *  nunca guarda — el Jefe SSOMAC siempre se firma como `cliente` —, así que sus
+ *  filas quedan vacías y no corresponden a ninguna firma real de la ficha. */
+export type RolFirmaFichaCampo = 'trabajador_evaluado' | 'monitorista' | 'cliente';
+
+export const ROLES_FIRMA_FICHA_CAMPO: readonly RolFirmaFichaCampo[] = [
+  'trabajador_evaluado',
+  'monitorista',
+  'cliente',
+] as const;
+
 export function requiereFirmaMonitoristaPlantilla(plantilla: PlantillaFichaCampo | null): boolean {
   return (
     plantilla === 'dosimetria' ||

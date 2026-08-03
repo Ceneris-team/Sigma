@@ -13,7 +13,7 @@ export interface AgentPickerOption {
  * estados siguen viniendo de `options` sin modificarse). Los agentes que
  * no figuren aquí se muestran al final, en su orden original.
  */
-const ORDEN_VISUAL_AGENTES = [
+export const ORDEN_VISUAL_AGENTES = [
   'Dosimetría',
   'Sonometría',
   'Vibración Mano Brazo',

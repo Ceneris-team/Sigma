@@ -37,10 +37,10 @@ export class GuardarFichaIluminacionDto {
   @IsDateString()
   fechaCampo: string;
 
-  @Matches(/^\d{2}:\d{2}$/)
+  @Matches(/^\d{2}:\d{2}$/)
   horaInicio: string;
 
-  @Matches(/^\d{2}:\d{2}$/)
+  @Matches(/^\d{2}:\d{2}$/)
   horaFin: string;
 
   @IsOptional()

@@ -4,6 +4,7 @@ import { MonitoreoService } from './monitoreo.service';
 import { DrizzleModule } from '../../db/drizzle.module';
 import { InformesModule } from '../informes/informes.module';
 import { CadenasCustodiaModule } from '../cadenas-custodia/cadenas-custodia.module';
+import { PushNotificationsModule } from '../push-notifications/push-notifications.module';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
@@ -21,12 +22,16 @@ import { MonitoreoIluminacionService } from './monitoreo-iluminacion.service';
 import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { DosimetriaExportService } from './dosimetria-export.service';
+import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 
 @Module({
   imports: [
     DrizzleModule,
     forwardRef(() => InformesModule),
     forwardRef(() => CadenasCustodiaModule),
+    PushNotificationsModule,
   ],
   controllers: [MonitoreoController],
   providers: [
@@ -48,6 +53,9 @@ import { CodigosFichaService } from './codigos-ficha.service';
     MonitoreoIluminacionService,
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
+    DosimetriaPdfService,
+    DosimetriaExportService,
+    DosimetriaPdfExportService,
   ],
   exports: [
     MonitoreoService,

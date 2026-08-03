@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Area,
   Bar,
@@ -16,6 +17,8 @@ import {
   YAxis,
 } from 'recharts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { authService } from '@/modules/auth/services/auth.service';
+import { urlFichaCampoPdf, fetchFichaCampoPdfBlob } from '@/lib/ficha-campo-pdf';
 import type { PuntoSerieTemporal, PuntoEstadistica, PercentilLn } from '../sonometria-xlsx.parser';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -57,7 +60,7 @@ interface FichaDetalle {
 
 interface HistorialItem {
   id: string;
-  accion: 'aprobada' | 'observada' | 'anulada';
+  accion: 'aprobada' | 'observada' | 'anulada' | 'enviada';
   usuarioId: string | null;
   usuarioNombre: string | null;
   comentario: string | null;
@@ -74,6 +77,7 @@ const ACCION_LABEL: Record<HistorialItem['accion'], string> = {
   aprobada: '✓ Aprobada',
   observada: '✎ Observada',
   anulada: '✕ Anulada',
+  enviada: '↗ Enviada a revisión',
 };
 
 function fmtFechaHistorial(iso: string): string {
@@ -86,6 +90,11 @@ const ROL_LABEL: Record<string, string> = {
   cliente: 'Jefe SSOMAC / Representante SM',
   soma: 'SOMA',
 };
+
+/** La firma del monitorista es la única obligatoria de la ficha de campo. */
+function esFirmaObligatoria(rolFirmante: string): boolean {
+  return rolFirmante === 'monitorista';
+}
 
 function urlFirma(path: string | null): string | null {
   if (!path) return null;
@@ -143,6 +152,13 @@ export function RevisionFichaModal({
   const [guardando, setGuardando] = useState(false);
   const [accionAbierta, setAccionAbierta] = useState<'observar' | 'anular' | null>(null);
   const [textoAccion, setTextoAccion] = useState('');
+  // El PDF de la ficha se trae una sola vez como blob y se visualiza desde un
+  // `blob:` URL estable, para que no se recargue (parpadeo) en cada re-render.
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  // Ficha a la que corresponde el PDF actual; sirve para reiniciar el visor al
+  // cambiar de ficha durante el render (ver más abajo).
+  const [pdfFichaId, setPdfFichaId] = useState<string | null>(fichaId);
 
   useEffect(() => {
     if (!fichaId) return;
@@ -174,7 +190,42 @@ export function RevisionFichaModal({
     };
   }, [fichaId]);
 
-  if (!fichaId) return null;
+  // Trae el PDF una vez por ficha y lo expone como blob URL estable.
+  useEffect(() => {
+    if (!fichaId) return;
+
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const blob = await fetchFichaCampoPdfBlob(fichaId);
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPdfUrl(objectUrl);
+      } catch (e) {
+        if (!cancelled) {
+          setPdfError(e instanceof Error ? e.message : 'No se pudo cargar el PDF');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [fichaId]);
+
+  // Al cambiar de ficha se reinicia el visor durante el render (patrón de React
+  // para derivar/resetear estado según props), en vez de un setState síncrono
+  // dentro del efecto. React re-renderiza de inmediato sin renders en cascada.
+  if (pdfFichaId !== fichaId) {
+    setPdfFichaId(fichaId);
+    setPdfUrl(null);
+    setPdfError(null);
+  }
+
+  if (!fichaId || typeof document === 'undefined') return null;
 
   const handleAprobar = async () => {
     setGuardando(true);
@@ -248,9 +299,15 @@ export function RevisionFichaModal({
     }
   };
 
-  return (
+  // Portal a <body>: el modal se monta dentro de tarjetas con `transform` en
+  // hover (p. ej. las tarjetas de agente en Informes). Un ancestro con
+  // transform se vuelve el containing block de `position: fixed`, así que al
+  // entrar/salir el hover el modal (y el iframe del PDF) se movía y
+  // redimensionaba, reiniciando el visor de Chrome (parpadeo). Renderizar en
+  // document.body lo aísla de cualquier transform de ancestros.
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
+      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-bold text-[#0B2341] dark:text-white">
@@ -297,7 +354,7 @@ export function RevisionFichaModal({
 
             <section className="mb-5">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">Campos llenados</h3>
+                <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">Ficha de campo</h3>
                 {!editando && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
                   <button
                     type="button"
@@ -310,23 +367,29 @@ export function RevisionFichaModal({
               </div>
 
               {!editando ? (
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <Campo label="Fecha campo" valor={data.ficha.fechaCampo} />
-                  <Campo label="Horario" valor={`${data.ficha.horaInicio} – ${data.ficha.horaFin}`} />
-                  <Campo label="Evaluado" valor={data.ficha.nombreEvaluado} />
-                  <Campo label="DNI" valor={data.ficha.dniEvaluado} />
-                  <Campo label="Puesto" valor={data.ficha.puestoEvaluado} />
-                  <Campo label="Área" valor={data.ficha.areaEvaluado} />
-                  <Campo label="Punto de monitoreo" valor={data.ficha.puntoMonitoreo} />
-                  <Campo label="Unidad" valor={data.ficha.unidad} />
-                  <Campo label="Valor mín." valor={data.ficha.valorMin} />
-                  <Campo label="Valor máx." valor={data.ficha.valorMax} />
-                  <Campo label="Valor pico" valor={data.ficha.valorPico} />
-                  <Campo label="Valor TWA" valor={data.ficha.valorTwa} />
-                  <Campo label="Límite permisible" valor={data.ficha.limitePermisible} />
-                  <Campo label="¿Supera límite?" valor={data.ficha.superaLimite ? 'Sí' : 'No'} />
-                  <div className="col-span-2">
-                    <Campo label="Notas de campo" valor={data.ficha.notasCampo} />
+                <div>
+                  <div className="rounded-lg overflow-hidden border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-slate-900/40 h-[70vh] flex items-center justify-center">
+                    {pdfError ? (
+                      <p className="text-xs text-red-600 dark:text-red-400 px-4 text-center">{pdfError}</p>
+                    ) : pdfUrl ? (
+                      <iframe
+                        src={pdfUrl}
+                        title="Ficha de campo (PDF)"
+                        className="w-full h-full bg-white"
+                      />
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Cargando PDF…</p>
+                    )}
+                  </div>
+                  <div className="mt-2 text-right">
+                    <a
+                      href={urlFichaCampoPdf(fichaId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+                    >
+                      Abrir PDF en pestaña nueva ↗
+                    </a>
                   </div>
                 </div>
               ) : campos && (
@@ -380,27 +443,56 @@ export function RevisionFichaModal({
             <section className="mb-5">
               <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Firmas</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {data.firmas.map((f) => (
-                  <div
-                    key={f.id}
-                    className="rounded-xl border border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10 p-3"
-                  >
-                    <p className="text-xs font-semibold text-green-800 dark:text-green-400 mb-1">
-                      {ROL_LABEL[f.rolFirmante] ?? f.rolFirmante}
-                    </p>
-                    {f.firmaImagenUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={urlFirma(f.firmaImagenUrl) ?? ''}
-                        alt={`Firma ${f.rolFirmante}`}
-                        className="max-h-24 mx-auto border border-gray-200 rounded bg-white object-contain"
-                      />
-                    ) : (
-                      <p className="text-[11px] text-gray-400">Sin imagen</p>
-                    )}
-                    <p className="text-[10px] text-gray-500 mt-1">{f.nombreFirmante ?? '—'}</p>
-                  </div>
-                ))}
+                {data.firmas.map((f) => {
+                  const capturada = !!f.firmaImagenUrl;
+                  const obligatoria = esFirmaObligatoria(f.rolFirmante);
+                  return (
+                    <div
+                      key={f.id}
+                      className={`rounded-xl border p-3 ${
+                        capturada
+                          ? 'border-green-200 dark:border-green-700/40 bg-green-50/40 dark:bg-green-900/10'
+                          : obligatoria
+                            ? 'border-amber-300 dark:border-amber-600/50 bg-amber-50/50 dark:bg-amber-900/10'
+                            : 'border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-white/[0.03]'
+                      }`}
+                    >
+                      <p
+                        className={`text-xs font-semibold mb-1 flex items-center gap-1 ${
+                          capturada
+                            ? 'text-green-800 dark:text-green-400'
+                            : obligatoria
+                              ? 'text-amber-800 dark:text-amber-400'
+                              : 'text-gray-600 dark:text-gray-400'
+                        }`}
+                      >
+                        {ROL_LABEL[f.rolFirmante] ?? f.rolFirmante}
+                        {obligatoria && (
+                          <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                            · obligatoria
+                          </span>
+                        )}
+                      </p>
+                      {capturada ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={urlFirma(f.firmaImagenUrl) ?? ''}
+                          alt={`Firma ${f.rolFirmante}`}
+                          className="max-h-24 mx-auto border border-gray-200 rounded bg-white object-contain"
+                        />
+                      ) : (
+                        <p
+                          className={`text-[11px] py-6 text-center ${
+                            obligatoria ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-gray-400'
+                          }`}
+                        >
+                          {obligatoria ? 'Pendiente de firma' : 'Sin firma registrada'}
+                        </p>
+                      )}
+                      <p className="text-[10px] text-gray-500 mt-1">{f.nombreFirmante ?? '—'}</p>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
@@ -473,51 +565,42 @@ export function RevisionFichaModal({
               </div>
             )}
 
-            {!editando && !accionAbierta && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-                {!['aprobada', 'anulado'].includes(data.ficha.estado) && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => setAccionAbierta('anular')}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-red-600 text-white disabled:opacity-50"
-                    >
-                      ✕ Anular
-                    </button>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => setAccionAbierta('observar')}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-600 text-white disabled:opacity-50"
-                    >
-                      ✎ Observar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={guardando}
-                      onClick={() => void handleAprobar()}
-                      className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
-                    >
-                      {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+            {!editando &&
+              !accionAbierta &&
+              !['aprobada', 'anulado'].includes(data.ficha.estado) &&
+              authService.tienePermiso('campo', 'fichas_revisar') && (
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => setAccionAbierta('anular')}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-red-600 text-white disabled:opacity-50"
+                  >
+                    ✕ Anular
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => setAccionAbierta('observar')}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-600 text-white disabled:opacity-50"
+                  >
+                    ✎ Observar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={guardando}
+                    onClick={() => void handleAprobar()}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
+                  >
+                    {guardando ? 'Aprobando…' : '✓ Aprobar ficha'}
+                  </button>
+                </div>
+              )}
           </>
         )}
       </div>
-    </div>
-  );
-}
-
-function Campo({ label, valor }: { label: string; valor: string | null }) {
-  return (
-    <div>
-      <p className="text-[10px] text-gray-400">{label}</p>
-      <p className="text-gray-800 dark:text-gray-200">{valor ?? '—'}</p>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

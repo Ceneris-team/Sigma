@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { compare } from 'bcrypt';
 import { createHash } from 'crypto';
 import { db } from '../../db/client';
@@ -39,13 +39,14 @@ export class AuthService {
         rolId:            roles.id,
         rolNombre:        roles.nombre,
         rolEtiqueta:      roles.etiqueta,
+        programaId:       usuarios.programaId,
         programaCodigo:   programas.codigo,
         programaNombre:   programas.nombre,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
       .leftJoin(programas, eq(usuarios.programaId, programas.id))
-      .where(eq(usuarios.email, dto.email.toLowerCase().trim()))
+      .where(sql`lower(${usuarios.email}) = ${dto.email.trim().toLowerCase()}`)
       .limit(1);
 
     const usuario = resultado[0];
@@ -100,11 +101,13 @@ export class AuthService {
 
     // 8. Generar JWT con permisos incluidos
     const payload: JwtPayload = {
-      sub:       usuario.id,
-      email:     usuario.email,
-      rolNombre: usuario.rolNombre,
-      rolId:     usuario.rolId,
-      permisos:  listaPermisos,   // ← esto es lo que faltaba
+      sub:            usuario.id,
+      email:          usuario.email,
+      rolNombre:      usuario.rolNombre,
+      rolId:          usuario.rolId,
+      permisos:       listaPermisos,   // ← esto es lo que faltaba
+      programaId:     usuario.programaId ?? null,
+      programaCodigo: usuario.programaCodigo ?? null,
     };
     const accessToken = this.jwtService.sign(payload);
 

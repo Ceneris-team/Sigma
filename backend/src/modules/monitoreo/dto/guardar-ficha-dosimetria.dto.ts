@@ -13,8 +13,10 @@ import {
 import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
 
 export class GuardarFichaDosimetriaDto {
-  @IsIn(['borrador', 'generar'])
-  accion: 'borrador' | 'generar';
+  /** `editar_revision`: correcciones del revisor (gabinete/líder) sobre una ficha
+   *  ya enviada; conserva el estado actual y queda registrado en el historial. */
+  @IsIn(['borrador', 'generar', 'editar_revision'])
+  accion: 'borrador' | 'generar' | 'editar_revision';
 
   @IsOptional()
   @IsUUID()
@@ -22,8 +24,14 @@ export class GuardarFichaDosimetriaDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(30)
+  @MaxLength(300)
   codigoCadena?: string;
+
+  /** Nota opcional del revisor al guardar correcciones (accion `editar_revision`). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  comentarioEdicion?: string;
 
   @IsUUID()
   proyectoId: string;

@@ -16,6 +16,8 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrab
 import type { AgentesQuimicosCampoConfig } from '../agentes-quimicos-campo.config';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { EppDinamico, eppInicial } from './EppDinamico';
 import {
   derivarProteccionRespiratoria,
@@ -112,10 +114,11 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -153,6 +156,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const [materialAporte, setMaterialAporte] = useState('');
   const [metalBase, setMetalBase] = useState('');
   const [tareaMonitoreo, setTareaMonitoreo] = useState('');
+  const [tipoSoldadura, setTipoSoldadura] = useState('');
 
   // EPP dinámico según el agente (respiratoria para agentes químicos).
   const [epp, setEpp] = useState<EppFichaValor | null>(() =>
@@ -320,7 +324,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -360,6 +364,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       setMaterialAporte(str(d.materialAporte));
       setMetalBase(str(d.metalBase));
       setTareaMonitoreo(str(d.tareaMonitoreo));
+      setTipoSoldadura(str(d.tipoSoldadura));
     }
 
     const cs = Array.isArray(d.cassettes) ? (d.cassettes as Array<Record<string, unknown>>) : [];
@@ -455,6 +460,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               materialAporte: materialAporte || undefined,
               metalBase: metalBase || undefined,
               tareaMonitoreo: tareaMonitoreo || undefined,
+              tipoSoldadura: tipoSoldadura || undefined,
             }
           : {}),
         flujoEvaluacion: `${flujoEvaluacion} L/min`,
@@ -511,17 +517,17 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -540,9 +546,9 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       setCodigoCadena(res.codigoCadena);
       void notificarFichaRegistrada(config.titulo);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -621,9 +627,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       {/* Trabajador */}
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
@@ -729,6 +733,10 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               <div>
                 <label className="text-[10.5px] text-gray-500 block mb-1">Metal base</label>
                 <input value={metalBase} onChange={(e) => setMetalBase(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-gray-500 block mb-1">Tipo de soldadura</label>
+                <input value={tipoSoldadura} onChange={(e) => setTipoSoldadura(e.target.value)} className={inputCls} />
               </div>
             </>
           )}
@@ -974,14 +982,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

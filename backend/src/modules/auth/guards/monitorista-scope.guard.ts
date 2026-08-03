@@ -24,6 +24,7 @@ const ROL_MONITORISTA = 'monitorista';
  *   Proyecto / Administrador y queda fuera del alcance de este rol.
  * - Informes técnicos → consulta de agentes y fichas (salvo exclusiones).
  * - Proyectos → solo consulta (selector de proyecto en Campo/Informes).
+ * - Catálogos de opciones de fichas → acceso completo (consulta y gestión).
  * - Autenticación propia (login/me/logout)
  */
 const RUTAS_PERMITIDAS_MONITORISTA: Array<{
@@ -46,12 +47,20 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   { methods: '*', pattern: /^\/informes(\/|$)/ },
   // Personal simplificado de Cerro Verde: listar, crear y asignar/desasignar.
   { methods: ['GET', 'POST', 'DELETE'], pattern: /^\/personal\/cerro-verde(\/|$)/ },
+  // Catálogos de opciones de fichas (marca/modelo, jornada, régimen, etc.):
+  // el monitorista puede tanto leerlos (para llenar la ficha) como
+  // administrarlos (alta/edición/baja de opciones).
+  { methods: '*', pattern: /^\/catalogos(\/|$)/ },
 ];
 
 /**
  * Excepciones dentro de los prefijos permitidos arriba: acciones de
- * aprobación/eliminación/programación reservadas a Líder de Proyecto /
- * Administrador. Se evalúan antes que la whitelist, así que ganan siempre.
+ * aprobación/programación reservadas a Líder de Proyecto / Administrador.
+ * Se evalúan antes que la whitelist, así que ganan siempre.
+ *
+ * DELETE /monitoreo/fichas/:id NO está aquí: el monitorista sí puede llegar
+ * a la ruta, pero `MonitoreoService.eliminarFicha` exige que sea el dueño
+ * (creadoPor) y que la ficha siga en borrador/observado antes de borrarla.
  */
 const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
   methods: string[] | '*';
@@ -65,7 +74,6 @@ const RUTAS_EXCLUIDAS_MONITORISTA: Array<{
     methods: ['PATCH'],
     pattern: /^\/monitoreo\/fichas\/[^/]+\/quitar-aprobado-informe$/,
   },
-  { methods: ['DELETE'], pattern: /^\/monitoreo\/fichas\/[^/]+$/ },
   { methods: ['PATCH'], pattern: /^\/informes\/aprobar$/ },
   { methods: '*', pattern: /^\/informes\/proyecto\/[^/]+\/programados$/ },
 ];

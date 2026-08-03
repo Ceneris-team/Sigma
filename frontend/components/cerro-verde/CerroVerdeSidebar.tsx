@@ -8,6 +8,8 @@ import {
   IconLink,
   IconFolderPlus,
   IconUsers,
+  IconListDetails,
+  IconReportAnalytics,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
@@ -19,13 +21,23 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
+  /** Si se indica, el módulo solo aparece para estos roles. */
+  roles?: string[];
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
   { label: 'Proyectos', href: '/inicioCV/proyectos', icon: <IconFolderPlus size={18} /> },
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
-  { label: 'Fichas de campo', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  {
+    label: 'Catálogos',
+    href: '/inicioCV/catalogos',
+    icon: <IconListDetails size={18} />,
+    roles: ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'],
+  },
+  // Informes vive del endpoint `fichas/aprobadas-por-mi`, que exige `campo:fichas_revisar`.
+  { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} />, roles: ['gabinete'] },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
 ];
 
@@ -33,6 +45,10 @@ export function CerroVerdeSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, logout } = useAuth();
+
+  const navItems = NAV_ITEMS.filter(
+    (item) => !item.roles || item.roles.includes(usuario?.rol?.nombre ?? ''),
+  );
 
   const isActive = (href: string) =>
     href === '/inicioCV' ? pathname === '/inicioCV' : pathname.startsWith(href);
@@ -68,7 +84,7 @@ export function CerroVerdeSidebar() {
           Módulos
         </span>
         <div className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(item.href);
             return (
               <Link

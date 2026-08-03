@@ -23,6 +23,8 @@ import { EquipoSelector } from './EquipoSelector';
 import { NombreTrabajadorBuscador, type DniTrabajadorResult } from './NombreTrabajadorBuscador';
 import { cachePersonal, cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, getPersonalCached, getRosterProyectoCached, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from './useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from './ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { EppDinamico, eppInicial } from './EppDinamico';
 import {
   derivarProteccionRespiratoria,
@@ -100,7 +102,7 @@ export function GasesCampoForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -109,6 +111,7 @@ export function GasesCampoForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -276,7 +279,7 @@ export function GasesCampoForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -621,17 +624,17 @@ export function GasesCampoForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!dni.trim()) {
-        setError('Ingrese el DNI del trabajador antes de guardar sin conexión.');
+        mostrarErrorValidacion('Ingrese el DNI del trabajador antes de guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -669,9 +672,9 @@ export function GasesCampoForm() {
         subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -777,9 +780,7 @@ export function GasesCampoForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
@@ -1200,14 +1201,15 @@ export function GasesCampoForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

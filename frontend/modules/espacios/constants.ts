@@ -56,6 +56,7 @@ export const ESTADO_COLOR: Record<EstadoEspacio, string> = {
 
 export const ROL_LABEL: Record<string, string> = {
   monitorista: 'Monitorista',
+  gabinete: 'Gabinete',
   administrador: 'Administrador',
   lider: 'Líder de Proyecto',
   owner: 'Owner',

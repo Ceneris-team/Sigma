@@ -6,6 +6,8 @@ import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
+import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -26,6 +28,9 @@ const btnSecondary =
 
 const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
+/** El formato oficial deja con guiones los campos que no aplican. */
+const NO_APLICA = '-';
+
 const SISTEMA_AMORTIGUACION_OPTS = ['Mecánico', 'Hidráulico', 'No aplica'];
 const ESTADO_ASIENTO_OPTS = ['Sin Irregularidades', 'Con Irregularidades', 'No aplica'];
 const SUPERVISORES_RESPONSABLES = [
@@ -225,6 +230,7 @@ function VibracionCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   // Tipo de vibración (excluyente)
   const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
@@ -277,8 +283,8 @@ function VibracionCerroVerdeContent() {
   const [coefEjeX2, setCoefEjeX2] = useState('');
   const [coefEjeY2, setCoefEjeY2] = useState('');
   const [coefEjeZ2, setCoefEjeZ2] = useState('');
-  const [horaInicio, setHoraInicio] = useState('');
-  const [horaFin, setHoraFin] = useState('');
+  const [horaInicio, setHoraInicio] = useState('08:00');
+  const [horaFin, setHoraFin] = useState('17:00');
   const [dataFila1, setDataFila1] = useState(() => fechaHoyLocal());
   const [obsFila1, setObsFila1] = useState('');
   const [dataFila2, setDataFila2] = useState(() => fechaHoyLocal());
@@ -298,6 +304,9 @@ function VibracionCerroVerdeContent() {
   const [estadoAsientoDeficiente, setEstadoAsientoDeficiente] = useState(false);
   const [otros, setOtros] = useState('');
   const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
+  // El bloque "Estado del asiento" solo aplica a quien opera equipo de línea
+  // amarilla o pesado; si no, va con guiones en la cadena.
+  const [operaEquipo, setOperaEquipo] = useState(false);
 
   const aplicarPdfVibracion = useCallback(() => {
     const d = mockExtractPdfDataVibracion();
@@ -377,6 +386,89 @@ function VibracionCerroVerdeContent() {
     };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
+    setHoraFin(hhmm(f.horaFin as string) || '17:00');
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+
+    const tv = d.tipoVibracion;
+    if (tv === 'Cuerpo Completo' || tv === 'Mano - Brazo') setTipoVibracion(tv);
+    setCodigoVibracion(str(d.codigoVibracion));
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    setRegimen(str(d.regimen));
+    setTareasPuesto(str(d.tareasPuesto));
+    setVibrometroModelo(str(d.vibrometroModelo));
+    setNumeroSerie(str(d.numeroSerie));
+    const posicion = d.posicionColaborador;
+    if (posicion === 'Sentado' || posicion === 'Parado' || posicion === 'Recostado') setPosicionColaborador(posicion);
+
+    const coef = obj(d.coeficienteFrecuencia);
+    const serie1 = obj(coef.serie1);
+    const serie2 = obj(coef.serie2);
+    setCoefEjeX1(num(serie1.ejeX));
+    setCoefEjeY1(num(serie1.ejeY));
+    setCoefEjeZ1(num(serie1.ejeZ));
+    setCoefEjeX2(num(serie2.ejeX));
+    setCoefEjeY2(num(serie2.ejeY));
+    setCoefEjeZ2(num(serie2.ejeZ));
+
+    const dataObs = Array.isArray(d.dataObservaciones) ? (d.dataObservaciones as Record<string, unknown>[]) : [];
+    const fila1 = obj(dataObs[0]);
+    const fila2 = obj(dataObs[1]);
+    setDataFila1(str(fila1.data) || fechaHoyLocal());
+    setObsFila1(str(fila1.observaciones));
+    setDataFila2(str(fila2.data) || fechaHoyLocal());
+    setObsFila2(str(fila2.observaciones));
+
+    setGuanteAntivibracion(str(d.guanteAntivibracion));
+    setGuanteMarca(str(d.guanteMarca));
+    setGuanteUso(str(d.guanteUso));
+    setMarcaModelo(str(d.marcaModelo));
+    setFechaFuncionamiento(str(d.fechaFuncionamiento));
+    setTiempoMantenimiento(str(d.tiempoMantenimiento));
+    setTiempoUsoDia(str(d.tiempoUsoDia));
+    setSistemaAmortiguacion(str(d.sistemaAmortiguacion));
+    setSistemaAmortiguacionBueno(bool(d.sistemaAmortiguacionBueno));
+    setSistemaAmortiguacionDeficiente(bool(d.sistemaAmortiguacionDeficiente));
+    setEstadoAsiento(str(d.estadoAsiento));
+    setEstadoAsientoBueno(bool(d.estadoAsientoBueno));
+    setEstadoAsientoDeficiente(bool(d.estadoAsientoDeficiente));
+    setOtros(str(d.otros));
+    setEstadoViasSuperficie(str(d.estadoViasSuperficie));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
+
+    const aeq = obj(d.aeq);
+    setAeqEjeX(num(aeq.ejeX));
+    setAeqEjeY(num(aeq.ejeY));
+    setAeqEjeZ(num(aeq.ejeZ));
+    setNivelAccion(num(d.nivelAccion));
+    const aeq8 = obj(d.aeq8);
+    setAeq8EjeX(num(aeq8.ejeX));
+    setAeq8EjeY(num(aeq8.ejeY));
+    setAeq8EjeZ(num(aeq8.ejeZ));
+    setLmp(num(d.lmp));
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
@@ -444,14 +536,17 @@ function VibracionCerroVerdeContent() {
         fechaFuncionamiento,
         tiempoMantenimiento,
         tiempoUsoDia,
-        sistemaAmortiguacion,
-        sistemaAmortiguacionBueno,
-        sistemaAmortiguacionDeficiente,
-        estadoAsiento,
-        estadoAsientoBueno,
-        estadoAsientoDeficiente,
-        otros,
-        estadoViasSuperficie,
+        // Estado del asiento: solo aplica a quien opera equipo de línea amarilla o
+        // pesado. Cuando no aplica, el formato oficial se rellena con guiones.
+        operaEquipo,
+        sistemaAmortiguacion: operaEquipo ? sistemaAmortiguacion : NO_APLICA,
+        sistemaAmortiguacionBueno: operaEquipo ? sistemaAmortiguacionBueno : false,
+        sistemaAmortiguacionDeficiente: operaEquipo ? sistemaAmortiguacionDeficiente : false,
+        estadoAsiento: operaEquipo ? estadoAsiento : NO_APLICA,
+        estadoAsientoBueno: operaEquipo ? estadoAsientoBueno : false,
+        estadoAsientoDeficiente: operaEquipo ? estadoAsientoDeficiente : false,
+        otros: operaEquipo ? otros : NO_APLICA,
+        estadoViasSuperficie: operaEquipo ? estadoViasSuperficie : NO_APLICA,
         aeq8: { ejeX: numOrUndef(aeq8EjeX), ejeY: numOrUndef(aeq8EjeY), ejeZ: numOrUndef(aeq8EjeZ) },
         lmp: numOrUndef(lmp),
         responsableEvaluacion,
@@ -460,6 +555,7 @@ function VibracionCerroVerdeContent() {
       };
 
       const dto = {
+        fichaId: fichaId || undefined,
         accion,
         proyectoId: proyecto.id,
         personalId: personalId || undefined,
@@ -489,6 +585,7 @@ function VibracionCerroVerdeContent() {
         body: dto,
       });
 
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
@@ -563,6 +660,7 @@ function VibracionCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
@@ -654,6 +752,27 @@ function VibracionCerroVerdeContent() {
             <input className={inputCls} value={numeroSerie} onChange={(e) => setNumeroSerie(e.target.value)} />
           </Field>
         </div>
+
+        {/* Tipo de vibración: define contra qué agente se guarda la ficha
+            ("Vibración Cuerpo Completo" o "Vibración Mano Brazo"). Los campos del
+            formulario son los mismos en ambos casos; lo que cambia son los valores
+            (coeficientes de frecuencia, posición del colaborador). */}
+        <Field label="Tipo de vibración" required>
+          <div className="flex flex-wrap items-center gap-5 h-11">
+            {(['Cuerpo Completo', 'Mano - Brazo'] as const).map((opcion) => (
+              <label key={opcion} className="flex items-center gap-2 text-[14px] text-gray-800 cursor-pointer">
+                <input
+                  type="radio"
+                  name="tipoVibracion"
+                  className="h-4 w-4 accent-[#d4541e]"
+                  checked={tipoVibracion === opcion}
+                  onChange={() => setTipoVibracion(opcion)}
+                />
+                {opcion}
+              </label>
+            ))}
+          </div>
+        </Field>
 
         <Field label="Posición del colaborador">
           <div className="flex items-center gap-5 h-10">
@@ -766,9 +885,30 @@ function VibracionCerroVerdeContent() {
             </Field>
           </div>
 
-          {/* Columna derecha: estado de equipo */}
+          {/* Columna derecha: estado del asiento (solo si opera línea amarilla) */}
           <div className="flex flex-col gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">&nbsp;</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Estado de asiento del equipo línea amarilla o pesado
+            </h3>
+            <Field label="¿El colaborador opera equipo de línea amarilla o pesado?">
+              <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-3.5 h-3.5 accent-[#d4541e]"
+                  checked={operaEquipo}
+                  onChange={(e) => setOperaEquipo(e.target.checked)}
+                />
+                Opera equipo (camión, cargador, línea amarilla, etc.)
+              </label>
+            </Field>
+
+            {!operaEquipo ? (
+              <div className="rounded-md border border-dashed border-[#ccc] bg-[#fafafa] px-4 py-3 text-[13px] text-gray-600">
+                No aplica: el colaborador no opera equipo de línea amarilla o pesado. Estos campos saldrán con guiones
+                (<span className="font-mono">{NO_APLICA}</span>) en la cadena, como en el formato oficial.
+              </div>
+            ) : (
+              <>
             <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
               <Field label="Sistema de amortiguación">
                 <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
@@ -833,6 +973,8 @@ function VibracionCerroVerdeContent() {
             <Field label="Estado de vías y superficie de trabajo">
               <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
             </Field>
+              </>
+            )}
           </div>
         </div>
 

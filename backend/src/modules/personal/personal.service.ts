@@ -1335,6 +1335,7 @@ export class PersonalService {
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
           programaOrigenId: programa.id,
+          codSap: dto.codSap?.trim() || null,
           activo: true,
         })
         .where(eq(personal.id, existente.id))
@@ -1350,6 +1351,7 @@ export class PersonalService {
           cargo: dto.cargo?.trim() || null,
           areaNombre: dto.areaNombre?.trim() || null,
           programaOrigenId: programa.id,
+          codSap: dto.codSap?.trim() || null,
         })
         .returning({ id: personal.id });
       personalId = creado.id;
@@ -1390,6 +1392,38 @@ export class PersonalService {
     return { ok: true };
   }
 
+  /** Eliminar (soft-delete, mismo patrón que equipos): no borra el registro
+   *  para no perder su historial de jornadas/EMOs/habilitaciones, solo lo
+   *  saca de los listados activos. */
+  async eliminarCerroVerde(personalId: string) {
+    const [trabajador] = await this.db
+      .select({ id: personal.id })
+      .from(personal)
+      .where(and(eq(personal.id, personalId), eq(personal.activo, true)))
+      .limit(1);
+    if (!trabajador) {
+      throw new NotFoundException('Trabajador no encontrado o ya eliminado.');
+    }
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    await this.db
+      .update(proyectoPersonal)
+      .set({ fechaDesasignacion: hoy })
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      );
+
+    await this.db
+      .update(personal)
+      .set({ activo: false })
+      .where(eq(personal.id, personalId));
+
+    return { ok: true };
+  }
+
   private async _detallePersonalCV(personalId: string) {
     const [row] = await this.db
       .select({
@@ -1399,6 +1433,7 @@ export class PersonalService {
         apellidos: personal.apellidos,
         cargo: personal.cargo,
         areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
       })
@@ -1436,6 +1471,7 @@ export class PersonalService {
         apellidos: personal.apellidos,
         cargo: personal.cargo,
         areaNombre: personal.areaNombre,
+        codSap: personal.codSap,
         proyectoId: proyectoPersonal.proyectoId,
         proyectoNombre: proyectos.nombre,
         proyectoProgramaId: proyectos.programaId,

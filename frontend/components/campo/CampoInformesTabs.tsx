@@ -3,12 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import {
+  EVENTO_FICHAS_SINCRONIZADAS,
+  obtenerResumenFichasPendientes,
+} from '@/app/(dashboard)/campo/campo-offline';
 import { apiFetch } from '@/lib/api';
-
-interface ListadoFirmasResponse {
-  pendientes: unknown[];
-  capturadas: unknown[];
-}
 
 interface TabDef {
   href: string;
@@ -23,14 +22,18 @@ const TABS: TabDef[] = [
     match: (p) => p === '/campo',
   },
   {
-    href: '/campo/borradores',
-    label: 'Borradores',
-    match: (p) => p.startsWith('/campo/borradores'),
+    // Módulo unificado: agrupa las vistas "Borradores" y "Observadas".
+    href: '/campo/seguimiento',
+    label: 'Seguimiento',
+    match: (p) =>
+      p.startsWith('/campo/seguimiento') ||
+      p.startsWith('/campo/borradores') ||
+      p.startsWith('/campo/observadas'),
   },
   {
-    href: '/campo/firmas-pendientes',
-    label: 'Firmas',
-    match: (p) => p.startsWith('/campo/firmas-pendientes'),
+    href: '/campo/sincronizacion',
+    label: 'Sincronización Offline',
+    match: (p) => p.startsWith('/campo/sincronizacion'),
   },
   {
     href: '/informes',
@@ -41,16 +44,26 @@ const TABS: TabDef[] = [
 
 export function CampoInformesTabs({
   proyectoId,
-  pendientesCount: pendientesCountProp,
+  pendientesSyncCount: pendientesSyncCountProp,
 }: {
   /** Proyecto seleccionado en la vista actual; se propaga como query param al cambiar de tab. */
   proyectoId?: string;
-  /** Si la vista actual ya tiene el conteo cargado (p. ej. Firmas pendientes), se reutiliza sin volver a pedirlo. */
-  pendientesCount?: number;
+  /** Si la vista actual ya tiene el conteo local cargado, se reutiliza sin recalcularlo. */
+  pendientesSyncCount?: number;
 }) {
   const pathname = usePathname();
   const [proyectoIdUrl, setProyectoIdUrl] = useState('');
-  const [pendientesCountFetched, setPendientesCountFetched] = useState<number | null>(null);
+  const [pendientesSyncLocal, setPendientesSyncLocal] = useState<number | null>(null);
+  const [observadasCount, setObservadasCount] = useState(0);
+
+  // Conteo de fichas observadas del monitorista, para el badge de la pestaña.
+  useEffect(() => {
+    let activo = true;
+    apiFetch<{ id: string }[]>('/monitoreo/fichas/observadas')
+      .then((data) => { if (activo) setObservadasCount(Array.isArray(data) ? data.length : 0); })
+      .catch(() => { if (activo) setObservadasCount(0); });
+    return () => { activo = false; };
+  }, [pathname]);
 
   useEffect(() => {
     if (proyectoId) return;
@@ -58,24 +71,24 @@ export function CampoInformesTabs({
     queueMicrotask(() => setProyectoIdUrl(pid));
   }, [proyectoId]);
 
+  // El badge cuenta fichas guardadas en este dispositivo (localStorage), no en
+  // la API: es justo lo que el usuario tiene por sincronizar.
   useEffect(() => {
-    if (pendientesCountProp !== undefined) return;
-    let cancelled = false;
-    apiFetch<ListadoFirmasResponse>('/monitoreo/fichas/firmas-pendientes')
-      .then((res) => {
-        if (!cancelled) setPendientesCountFetched(res.pendientes.length);
-      })
-      .catch(() => {
-        if (!cancelled) setPendientesCountFetched(null);
-      });
+    if (pendientesSyncCountProp !== undefined) return;
+    const recontar = () => setPendientesSyncLocal(obtenerResumenFichasPendientes().length);
+    const timer = window.setTimeout(recontar, 0);
+    window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
+    window.addEventListener('storage', recontar);
     return () => {
-      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
+      window.removeEventListener('storage', recontar);
     };
-  }, [pendientesCountProp]);
+  }, [pendientesSyncCountProp]);
 
   const pidEfectivo = proyectoId || proyectoIdUrl;
   const qs = pidEfectivo ? `?proyecto_id=${encodeURIComponent(pidEfectivo)}` : '';
-  const pendientesCount = pendientesCountProp ?? pendientesCountFetched;
+  const pendientesCount = pendientesSyncCountProp ?? pendientesSyncLocal;
 
   const indiceActivo = Math.max(0, TABS.findIndex((tab) => tab.match(pathname)));
 
@@ -103,7 +116,18 @@ export function CampoInformesTabs({
               }`}
             >
               {tab.label}
-              {tab.href === '/campo/firmas-pendientes' && pendientesCount !== null && pendientesCount > 0 && (
+              {tab.href === '/campo/seguimiento' && observadasCount > 0 && (
+                <span
+                  className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${
+                    activo
+                      ? 'bg-white text-amber-600'
+                      : 'bg-gradient-to-br from-amber-500 to-orange-500 text-white animate-pulse'
+                  }`}
+                >
+                  {observadasCount}
+                </span>
+              )}
+              {tab.href === '/campo/sincronizacion' && pendientesCount !== null && pendientesCount > 0 && (
                 <span
                   className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${
                     activo

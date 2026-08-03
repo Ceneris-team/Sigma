@@ -7,7 +7,11 @@ import {
 import { and, eq, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  equiposFuenteVibracion,
+  fichaArchivosEquipo,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import {
   agentesMonitoreo,
   proyectoPersonal,
@@ -36,6 +40,51 @@ export class MonitoreoVibracionCuerpoCompletoService {
     @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly codigosFichaService: CodigosFichaService,
   ) {}
+
+  /**
+   * Catálogo de equipos fuente de vibración para autocompletar la ficha.
+   * Solo devuelve resultados si el proyecto pertenece a la sede TARMA; para
+   * cualquier otra sede regresa lista vacía (no se muestra el selector).
+   */
+  async listarEquiposFuentePorProyecto(proyectoId: string) {
+    const [row] = await this.db
+      .select({ sedeNombre: sedesMineras.nombre })
+      .from(proyectos)
+      .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (!row) throw new NotFoundException('Proyecto no encontrado');
+
+    const sede = (row.sedeNombre ?? '').trim().toUpperCase();
+    if (sede !== 'TARMA') {
+      return { sede: row.sedeNombre, equipos: [] as Array<Record<string, unknown>> };
+    }
+
+    const equiposTarma = await this.db
+      .select({
+        id: equiposFuenteVibracion.id,
+        equipo: equiposFuenteVibracion.equipo,
+        marca: equiposFuenteVibracion.marca,
+        modelo: equiposFuenteVibracion.modelo,
+        codigo: equiposFuenteVibracion.codigo,
+        codigoCliente: equiposFuenteVibracion.codigoCliente,
+        fechaFabricacion: equiposFuenteVibracion.fechaFabricacion,
+        fechaFuncionamiento: equiposFuenteVibracion.fechaFuncionamiento,
+        frecuenciaMantenimiento: equiposFuenteVibracion.frecuenciaMantenimiento,
+        fechaUltimoMantenimiento: equiposFuenteVibracion.fechaUltimoMantenimiento,
+        tipoEquipo: equiposFuenteVibracion.tipoEquipo,
+        empresaAlquiler: equiposFuenteVibracion.empresaAlquiler,
+      })
+      .from(equiposFuenteVibracion)
+      .where(
+        and(
+          eq(equiposFuenteVibracion.sede, 'TARMA'),
+          eq(equiposFuenteVibracion.activo, true),
+        ),
+      );
+
+    return { sede: row.sedeNombre, equipos: equiposTarma };
+  }
 
   async generarCodigoEvaluacion(
     proyectoId: string,

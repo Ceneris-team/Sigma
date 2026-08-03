@@ -26,9 +26,11 @@ import {
   IconLoader2,
   IconMinus,
   IconTrendingUp,
+  IconUsers,
 } from '@tabler/icons-react';
 import { informesService } from '@/modules/informes/informes.service';
 import type { AvanceResponse } from '@/modules/informes/informes.types';
+import type { MonitoristaAvanceItem } from '@/modules/reportes-campo/types';
 import { CompletadoBadge, CompletadoBanner, CompletadoEstilos } from './CompletadoTablero';
 
 function getErrorMessage(e: unknown): string {
@@ -76,7 +78,25 @@ function TendenciaTooltip({ active, payload, label }: TendenciaTooltipProps) {
   );
 }
 
-export default function DashboardAvance({ proyectoId }: { proyectoId: string }) {
+interface DashboardAvanceProps {
+  proyectoId: string;
+  monitoristas?: MonitoristaAvanceItem[];
+  avanceEsperadoProyecto?: number;
+  proyectoInfo?: {
+    fechaInicio: string;
+    fechaFin: string;
+    clienteRazonSocial: string;
+    sedeNombre: string;
+  };
+}
+
+function colorEstadoMonitorista(estado: string): string {
+  if (estado === 'completado') return '#10b981';
+  if (estado === 'retrasado') return '#ef4444';
+  return '#3b82f6';
+}
+
+export default function DashboardAvance({ proyectoId, monitoristas, avanceEsperadoProyecto, proyectoInfo }: DashboardAvanceProps) {
   const [data, setData] = useState<AvanceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -117,9 +137,11 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
   const distribucion = useMemo(() => {
     if (!data) return [];
     return [
-      { nombre: 'Evaluado', valor: data.totales.evaluado, color: '#10b981' },
+      { nombre: 'Borradores', valor: data.totales.enBorrador, color: '#f59e0b' },
+      { nombre: 'Observadas', valor: data.totales.observadas, color: '#f97316' },
+      { nombre: 'Completadas', valor: data.totales.completadas, color: '#10b981' },
       { nombre: 'Pendiente', valor: data.totales.restante, color: '#a855f7' },
-    ];
+    ].filter((d) => d.valor > 0);
   }, [data]);
 
   const tendenciaResumen = useMemo(() => {
@@ -165,7 +187,7 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
 
   const { totales } = data;
   const pctColor = colorPorPorcentaje(totales.porcentajeAvanceGeneral);
-  const avanceCompleto = totales.porcentajeAvanceGeneral === 100;
+  const avanceCompleto = totales.porcentajeAvanceGeneral >= 100 && totales.restante === 0;
 
   return (
     <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4 space-y-5">
@@ -179,7 +201,7 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             </p>
           </div>
           <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] mt-1 max-w-2xl">
-            Programado vs. evaluado (informes aprobados) por agente ocupacional. Se actualiza automáticamente.
+            Programado vs. avance real por agente ocupacional. Incluye borradores, observadas y completadas.
           </p>
         </div>
         <button
@@ -195,12 +217,46 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
 
       <CompletadoBanner show={avanceCompleto} />
 
+      {/* Avance esperado del proyecto */}
+      {avanceEsperadoProyecto != null && proyectoInfo && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-blue-200/80 dark:border-blue-500/20 bg-gradient-to-r from-blue-50/80 to-white dark:from-blue-950/20 dark:to-[#0e1c2f] px-4 py-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">
+              {proyectoInfo.clienteRazonSocial} · {proyectoInfo.sedeNombre}
+            </p>
+            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              {fmtFechaLarga(proyectoInfo.fechaInicio)} — {fmtFechaLarga(proyectoInfo.fechaFin)}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/[0.07]">
+              <IconChartBar size={15} className="text-[#185FA5] dark:text-[#5a9fd4]" />
+              <div>
+                <p className="text-[9.5px] text-gray-500 dark:text-[#5b7a8e] leading-none">Avance esperado</p>
+                <p className="text-[14px] font-bold text-[#0B2341] dark:text-[#8ab4cc] mt-0.5 tabular-nums">
+                  {avanceEsperadoProyecto}%
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/[0.07]">
+              <IconTrendingUp size={15} className="text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <p className="text-[9.5px] text-gray-500 dark:text-[#5b7a8e] leading-none">Avance real</p>
+                <p className="text-[14px] font-bold tabular-nums mt-0.5" style={{ color: pctColor }}>
+                  {totales.porcentajeAvanceGeneral}%
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tabla resumen */}
       <div className="overflow-x-auto rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f]">
-        <table className="w-full text-[11px] border-collapse min-w-[560px]">
+        <table className="w-full text-[11px] border-collapse min-w-[660px]">
           <thead>
             <tr className="bg-[#0B2341] text-white">
-              {['Agente ocupacional', 'Programado', 'Evaluado', 'Restante'].map((h) => (
+              {['Agente ocupacional', 'Programado', 'En Borrador', 'Observado', 'Completado', 'Restante'].map((h) => (
                 <th key={h} className="px-3 py-2.5 font-semibold text-center whitespace-nowrap">
                   {h}
                 </th>
@@ -215,10 +271,30 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
                   idx % 2 === 0 ? 'bg-gray-50/50 dark:bg-[#0a1828]/50' : ''
                 }`}
               >
-                <td className="px-3 py-2 text-left font-medium">{a.agenteNombre}</td>
-                <td className="px-3 py-2 text-center text-gray-600 dark:text-[#7a9ab5]">{a.programado}</td>
+                <td className="px-3 py-2 text-left font-semibold text-gray-900 dark:text-[#c3d4e0]">
+                  {a.agenteNombre}
+                </td>
+                <td className="px-3 py-2 text-center text-gray-900 dark:text-gray-100 font-semibold">{a.programado}</td>
+                <td className="px-3 py-2 text-center">
+                  {a.enBorrador > 0 ? (
+                    <span className="inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                      {a.enBorrador}
+                    </span>
+                  ) : (
+                    <span className="text-gray-300 dark:text-gray-600">0</span>
+                  )}
+                </td>
+                <td className="px-3 py-2 text-center">
+                  {a.observadas > 0 ? (
+                    <span className="inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">
+                      {a.observadas}
+                    </span>
+                  ) : (
+                    <span className="text-gray-300 dark:text-gray-600">0</span>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-center font-semibold text-emerald-700 dark:text-emerald-400">
-                  {a.evaluado}
+                  {a.completadas}
                 </td>
                 <td className="px-3 py-2 text-center font-semibold text-purple-700 dark:text-purple-400">
                   {a.restante}
@@ -227,10 +303,12 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-[#0B2341]/20 bg-[#185FA5]/[0.08] dark:bg-[#185FA5]/15 font-bold">
+            <tr className="border-t-2 border-[#0B2341]/20 bg-[#185FA5]/[0.08] dark:bg-[#185FA5]/15 font-bold text-gray-900 dark:text-[#c3d4e0]">
               <td className="px-3 py-2.5 text-left">TOTAL</td>
               <td className="px-3 py-2.5 text-center">{totales.programado}</td>
-              <td className="px-3 py-2.5 text-center text-emerald-700 dark:text-emerald-400">{totales.evaluado}</td>
+              <td className="px-3 py-2.5 text-center text-amber-700 dark:text-amber-400">{totales.enBorrador}</td>
+              <td className="px-3 py-2.5 text-center text-orange-700 dark:text-orange-400">{totales.observadas}</td>
+              <td className="px-3 py-2.5 text-center text-emerald-700 dark:text-emerald-400">{totales.completadas}</td>
               <td className="px-3 py-2.5 text-center text-purple-700 dark:text-purple-400">{totales.restante}</td>
             </tr>
           </tfoot>
@@ -263,10 +341,12 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
           {[
             { label: 'Programado', valor: totales.programado, color: 'text-gray-700 dark:text-[#8ab4cc]' },
-            { label: 'Evaluado', valor: totales.evaluado, color: 'text-emerald-700 dark:text-emerald-400' },
+            { label: 'Borradores', valor: totales.enBorrador, color: 'text-amber-700 dark:text-amber-400' },
+            { label: 'Observadas', valor: totales.observadas, color: 'text-orange-700 dark:text-orange-400' },
+            { label: 'Completadas', valor: totales.completadas, color: 'text-emerald-700 dark:text-emerald-400' },
             { label: 'Pendiente', valor: totales.restante, color: 'text-purple-700 dark:text-purple-400' },
             {
               label: '% Avance',
@@ -306,7 +386,9 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 10 }} />
                   <Bar dataKey="programado" name="Programado" fill="#94a3b8" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="evaluado" name="Evaluado" fill="#10b981" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="enBorrador" name="Borradores" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="observadas" name="Observadas" fill="#f97316" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="completadas" name="Completadas" fill="#10b981" radius={[0, 4, 4, 0]} />
                   <Bar dataKey="restante" name="Restante" fill="#a855f7" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -460,11 +542,84 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
               )}
             </div>
           </div>
+
+          {/* Desglose de fichas por monitorista + Observaciones ejecutivas (ancho completo) */}
+          {monitoristas && monitoristas.length > 0 && (
+            <div className="lg:col-span-2 flex flex-col gap-4">
+              <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
+                <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">
+                  Desglose de fichas por monitorista
+                </p>
+                <div className="h-80">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={monitoristas.map((m) => ({
+                        nombre: `${m.apellidos.split(' ')[0]}, ${m.nombres.split(' ')[0]}`,
+                        Borradores: m.fichasBorrador,
+                        Observadas: m.fichasObservadas,
+                        Completadas: m.fichasCompletas,
+                      }))}
+                      margin={{ top: 8, right: 20, left: 4, bottom: 60 }}
+                      barSize={22}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+                      <XAxis
+                        dataKey="nombre"
+                        tick={{ fontSize: 9 }}
+                        interval={0}
+                        angle={-40}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis type="number" tick={{ fontSize: 10 }} allowDecimals={false} width={32} />
+                      <Tooltip />
+                      <Legend verticalAlign="top" wrapperStyle={{ fontSize: 10, paddingBottom: 8 }} />
+                      <Bar dataKey="Borradores" stackId="fichas" fill="#f59e0b" />
+                      <Bar dataKey="Observadas" stackId="fichas" fill="#f97316" />
+                      <Bar dataKey="Completadas" stackId="fichas" fill="#10b981" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Observaciones ejecutivas */}
+              {data.alertas.length > 0 && (
+                <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/15 p-3">
+                  <p className="text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-1.5">
+                    <IconAlertTriangle size={14} />
+                    Observaciones ejecutivas
+                  </p>
+                  <ul className="space-y-1.5">
+                    {data.alertas.map((al, i) => (
+                      <li
+                        key={i}
+                        className="text-[11px] flex items-start gap-1.5 text-gray-700 dark:text-[#a8c5dc]"
+                      >
+                        {al.tipo === 'completo' ? (
+                          <IconCircleCheck size={13} className="text-emerald-600 mt-0.5 shrink-0" />
+                        ) : (
+                          <IconAlertTriangle
+                            size={13}
+                            className={`mt-0.5 shrink-0 ${
+                              al.tipo === 'sin_evaluaciones' || al.tipo === 'bajo_avance'
+                                ? 'text-red-500'
+                                : 'text-amber-500'
+                            }`}
+                          />
+                        )}
+                        {al.mensaje}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Observaciones ejecutivas */}
-      {data.alertas.length > 0 && (
+      {/* Observaciones ejecutivas (cuando no hay monitoristas para el layout combinado) */}
+      {(!monitoristas || monitoristas.length === 0) && data.alertas.length > 0 && (
         <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/15 p-3">
           <p className="text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-1.5">
             <IconAlertTriangle size={14} />
@@ -494,6 +649,129 @@ export default function DashboardAvance({ proyectoId }: { proyectoId: string }) 
           </ul>
         </div>
       )}
+
+      {/* Avance por monitorista */}
+      {monitoristas && monitoristas.length > 0 && (
+        <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-[#185FA5]/[0.03] dark:from-[#0e1c2f] dark:to-[#185FA5]/[0.06] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#3b82f6] via-[#10b981] to-transparent" />
+
+          <div className="flex items-center gap-2 mb-4">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+              <IconUsers size={15} stroke={2.2} />
+            </span>
+            <div>
+              <p className="text-[11.5px] font-semibold text-gray-700 dark:text-gray-200 leading-none">
+                Fichas de campo por monitorista
+              </p>
+              <p className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e] mt-1">
+                Desglose individual: borradores, observadas y completadas
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {monitoristas.map((m) => {
+              const total = m.fichasBorrador + m.fichasObservadas + m.fichasCompletas;
+              const max = Math.max(total, m.actividadesPlanificadas, 1);
+              const nombre = `${m.apellidos}, ${m.nombres}`.trim();
+
+              return (
+                <div
+                  key={m.personalId}
+                  className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                    m.requiereAtencion
+                      ? 'border-red-200 dark:border-red-500/25 bg-red-50/50 dark:bg-red-950/15'
+                      : 'border-gray-100 dark:border-white/[0.05] bg-white/60 dark:bg-[#0a1828]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {m.requiereAtencion && (
+                        <IconAlertTriangle size={12} className="text-red-500 shrink-0" />
+                      )}
+                      <p className="text-[11px] font-semibold text-gray-800 dark:text-[#c3d4e0] truncate">
+                        {nombre}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold"
+                        style={{
+                          backgroundColor: `${colorEstadoMonitorista(m.estado)}18`,
+                          color: colorEstadoMonitorista(m.estado),
+                        }}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: colorEstadoMonitorista(m.estado) }}
+                        />
+                        {m.estado === 'completado' ? 'Completado' : m.estado === 'retrasado' ? 'Retrasado' : 'En progreso'}
+                      </span>
+                      <span className="text-[11px] font-bold tabular-nums text-gray-700 dark:text-[#8ab4cc]">
+                        {m.porcentajeAvance}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-3.5 rounded-full bg-gray-100 dark:bg-white/[0.06] overflow-hidden flex">
+                      {m.fichasCompletas > 0 && (
+                        <div
+                          className="h-full bg-emerald-500 transition-all"
+                          style={{ width: `${(m.fichasCompletas / max) * 100}%` }}
+                          title={`Completadas: ${m.fichasCompletas}`}
+                        />
+                      )}
+                      {m.fichasObservadas > 0 && (
+                        <div
+                          className="h-full bg-orange-400 transition-all"
+                          style={{ width: `${(m.fichasObservadas / max) * 100}%` }}
+                          title={`Observadas: ${m.fichasObservadas}`}
+                        />
+                      )}
+                      {m.fichasBorrador > 0 && (
+                        <div
+                          className="h-full bg-amber-400 transition-all"
+                          style={{ width: `${(m.fichasBorrador / max) * 100}%` }}
+                          title={`Borradores: ${m.fichasBorrador}`}
+                        />
+                      )}
+                    </div>
+                    <span className="text-[10px] tabular-nums text-gray-400 dark:text-[#5b7a8e] w-12 text-right shrink-0">
+                      {total}/{m.actividadesPlanificadas}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 mt-1.5">
+                    {m.fichasCompletas > 0 && (
+                      <span className="flex items-center gap-1 text-[9.5px] text-emerald-700 dark:text-emerald-400">
+                        <span className="w-2 h-2 rounded-sm bg-emerald-500" />
+                        {m.fichasCompletas} completadas
+                      </span>
+                    )}
+                    {m.fichasObservadas > 0 && (
+                      <span className="flex items-center gap-1 text-[9.5px] text-orange-700 dark:text-orange-400">
+                        <span className="w-2 h-2 rounded-sm bg-orange-400" />
+                        {m.fichasObservadas} observadas
+                      </span>
+                    )}
+                    {m.fichasBorrador > 0 && (
+                      <span className="flex items-center gap-1 text-[9.5px] text-amber-700 dark:text-amber-400">
+                        <span className="w-2 h-2 rounded-sm bg-amber-400" />
+                        {m.fichasBorrador} borradores
+                      </span>
+                    )}
+                    {total === 0 && (
+                      <span className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e]">Sin fichas registradas</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

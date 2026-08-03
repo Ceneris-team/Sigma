@@ -59,6 +59,16 @@ const MIGRATION_FILES = [
   '0046_programa_cerro_verde.sql', // programa 'Cerro Verde' (codigo CV): segundo espacio/programa
   '0047_ficha_monitoreo_equipo_opcional.sql', // fichas_monitoreo.equipo_id pasa a opcional (Dosimetría Cerro Verde no usa inventario de equipos)
   '0048_usuarios_programa.sql', // usuarios.programa_id (SM/CV) + backfill a SM: usuarios por espacio y redirect de login por programa
+  '0049_personal_programa_origen.sql', // personal.programa_origen_id: distingue el origen para no perder al personal sin proyecto asignado
+  '0049_revision_ficha_permisos.sql', // historial_ficha admite accion 'enviada' + permiso campo.fichas_revisar (gabinete/lider_proyecto/administrador)
+  '0050_fix_proyectos_historial_snapshot.sql', // repara bases donde 0033 quedó marcada aplicada sin crear snapshot_original (fallaba "Crear proyecto" en Cerro Verde)
+  '0051_proyectos_activo.sql', // proyectos.activo (soft-delete, mismo patrón que equipos/personal)
+  '0052_equipos_fuente_vibracion.sql', // catálogo de equipos fuente de vibración (TARMA) para autocompletar ficha VCC
+  '0052_catalogo_opciones.sql', // tabla catalogo_opciones + semilla de los <select> de Dosimetría CV
+  '0053_codigo_cadena_cerro_verde.sql', // fichas_monitoreo.codigo_cadena a varchar(300) para el formato largo de CV
+  '0054_cadenas_custodia_codigo_largo.sql', // cadenas_custodia.codigo a varchar(300), mismo motivo que 0053
+  '0055_historial_ficha_editada.sql', // historial_ficha admite accion 'editada' (correcciones del revisor)
+  '0056_catalogo_controles_implementados.sql', // catálogo cv_control_implementado (bloque de controles cuando no opera equipo)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

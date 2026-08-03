@@ -1,19 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   IconExternalLink,
   IconSearch,
   IconX,
   IconChevronUp,
   IconChevronDown,
-  IconAlertCircle,
   IconCheck,
   IconLoader2,
   IconTrash,
 } from '@tabler/icons-react';
 import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
+import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
 import { informesService } from '@/modules/informes/informes.service';
 import type { FichaCampoResumen } from '@/modules/informes/informes.types';
 import {
@@ -21,8 +20,10 @@ import {
   getEstadoFichaBadge,
   ESTADO_FICHA_FILTROS,
   fichaCoincideFiltroEstado,
-  esFichaPendienteDeRevision,
+  esFichaBorrador,
 } from '@/modules/informes/ficha-estado.util';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
 const FICHAS_POR_PAGINA = 10;
 
@@ -56,9 +57,15 @@ export function FichasCampoListado({
   /** Se llama tras aprobar/quitar aprobado para refrescar el listado y el tablero de avance. */
   onCambioAprobacion?: () => void;
 }) {
-  const router = useRouter();
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
+  const usuarioId = usuario?.id ?? null;
+
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroMonitorista, setFiltroMonitorista] = useState<string>(
+    esMonitorista && usuarioId ? usuarioId : 'todos',
+  );
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [pagina, setPagina] = useState(1);
@@ -149,25 +156,62 @@ export function FichasCampoListado({
     );
   };
 
+  // Opciones para el selector "Filtrar por monitorista": lista única de los
+  // que crearon alguna ficha del agente (los que no tienen creadoPor se
+  // agrupan bajo un rótulo genérico y no aparecen como opción).
+  const opcionesMonitorista = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const f of fichasCampo) {
+      if (!f.creadoPor) continue;
+      const nombre = f.nombreMonitorista?.trim() || 'Sin nombre';
+      if (!mapa.has(f.creadoPor)) mapa.set(f.creadoPor, nombre);
+    }
+    return [...mapa.entries()]
+      .map(([id, nombre]) => ({ id, nombre }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [fichasCampo]);
+
   const hayFiltrosActivos =
-    busqueda.trim() !== '' || filtroEstado !== 'todos' || fechaDesde !== '' || fechaHasta !== '';
+    busqueda.trim() !== '' ||
+    filtroEstado !== 'todos' ||
+    fechaDesde !== '' ||
+    fechaHasta !== '' ||
+    (filtroMonitorista !== 'todos' && !(esMonitorista && filtroMonitorista === usuarioId));
 
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return fichasCampo.filter((f) => {
       if (fichasOcultas.has(f.id)) return false;
+      // Las fichas en Borrador viven solo en el módulo de Borradores.
+      if (esFichaBorrador(f.estadoFicha)) return false;
       if (!fichaCoincideFiltroEstado(f.estadoFicha, filtroEstado)) return false;
+      if (filtroMonitorista !== 'todos' && f.creadoPor !== filtroMonitorista) return false;
       if (q) {
         const nombre = (f.nombreEvaluado ?? '').toLowerCase();
         const codigo = (f.codigoCadena ?? '').toLowerCase();
         const dni = (f.dniEvaluado ?? '').toLowerCase();
-        if (!nombre.includes(q) && !codigo.includes(q) && !dni.includes(q)) return false;
+        const monitorista = (f.nombreMonitorista ?? '').toLowerCase();
+        if (
+          !nombre.includes(q) &&
+          !codigo.includes(q) &&
+          !dni.includes(q) &&
+          !monitorista.includes(q)
+        )
+          return false;
       }
       if (fechaDesde && f.fechaCampo < fechaDesde) return false;
       if (fechaHasta && f.fechaCampo > fechaHasta) return false;
       return true;
     });
-  }, [fichasCampo, busqueda, filtroEstado, fechaDesde, fechaHasta, fichasOcultas]);
+  }, [
+    fichasCampo,
+    busqueda,
+    filtroEstado,
+    filtroMonitorista,
+    fechaDesde,
+    fechaHasta,
+    fichasOcultas,
+  ]);
 
   const ordenadas = useMemo(() => {
     const copia = [...filtradas];
@@ -238,6 +282,31 @@ export function FichasCampoListado({
             className="w-full pl-6.5 pr-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30"
           />
         </div>
+        {(opcionesMonitorista.length > 1 || esMonitorista) && (
+          <select
+            value={filtroMonitorista}
+            onChange={(e) => {
+              setFiltroMonitorista(e.target.value);
+              setPagina(1);
+            }}
+            className="px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30 max-w-[180px]"
+            title="Filtrar por monitorista"
+          >
+            <option value="todos">
+              {esMonitorista ? 'Todos los monitoristas' : 'Todos los monitoristas'}
+            </option>
+            {esMonitorista && usuarioId && (
+              <option value={usuarioId}>Mis fichas</option>
+            )}
+            {opcionesMonitorista
+              .filter((o) => !esMonitorista || o.id !== usuarioId)
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nombre}
+                </option>
+              ))}
+          </select>
+        )}
         <div className="flex items-center gap-1">
           <input
             type="date"
@@ -308,11 +377,12 @@ export function FichasCampoListado({
           <div className="hidden sm:block rounded-md border border-gray-200 dark:border-white/[0.07] overflow-hidden">
             <table className="w-full text-[10.5px] border-collapse table-fixed">
               <colgroup>
-                <col className="w-[30%]" />
+                <col className="w-[24%]" />
+                <col className="w-[18%]" />
+                <col className="w-[12%]" />
                 <col className="w-[14%]" />
-                <col className="w-[16%]" />
-                <col className={tieneInforme && puedeAprobarYEliminar ? 'w-[28%]' : 'w-[14%]'} />
-                {puedeAprobarYEliminar && <col className="w-[12%]" />}
+                <col className={tieneInforme && puedeAprobarYEliminar ? 'w-[22%]' : 'w-[12%]'} />
+                {puedeAprobarYEliminar && <col className="w-[10%]" />}
               </colgroup>
               <thead>
                 <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
@@ -322,6 +392,7 @@ export function FichasCampoListado({
                   >
                     Trabajador {iconoOrden('nombreEvaluado')}
                   </th>
+                  <th className="px-2.5 py-2 text-left font-semibold">Monitorista</th>
                   <th
                     className="px-2.5 py-2 text-left font-semibold cursor-pointer select-none"
                     onClick={() => cambiarOrden('estadoFicha')}
@@ -349,20 +420,17 @@ export function FichasCampoListado({
                       className="border-t border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/80 dark:hover:bg-white/[0.03] transition-colors"
                     >
                       <td className="px-2.5 py-2 font-medium truncate">
-                        {esFichaPendienteDeRevision(f.estadoFicha) ? (
-                          <button
-                            type="button"
-                            onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                            className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
-                            title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
-                          >
-                            {nombreParaMostrar(f, plantillaFichaCampo)}
-                          </button>
-                        ) : (
-                          <span className="text-[#0B2341] dark:text-white">
-                            {nombreParaMostrar(f, plantillaFichaCampo)}
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                          className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                          title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
+                        >
+                          {nombreParaMostrar(f, plantillaFichaCampo)}
+                        </button>
+                      </td>
+                      <td className="px-2.5 py-2 text-gray-600 dark:text-[#7a9ab5] truncate" title={f.nombreMonitorista ?? undefined}>
+                        {f.nombreMonitorista ?? <span className="text-gray-400 dark:text-[#3d5a72]">—</span>}
                       </td>
                       <td className="px-2.5 py-2 whitespace-nowrap truncate">
                         <span
@@ -418,20 +486,14 @@ export function FichasCampoListado({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">
-                      {esFichaPendienteDeRevision(f.estadoFicha) ? (
-                        <button
-                          type="button"
-                          onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                          className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
-                          title="Ir a Firmas pendientes para aprobar, observar o anular esta ficha"
-                        >
-                          {nombreParaMostrar(f, plantillaFichaCampo)}
-                        </button>
-                      ) : (
-                        <span className="font-semibold text-[#0B2341] dark:text-white">
-                          {nombreParaMostrar(f, plantillaFichaCampo)}
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
+                        className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                        title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
+                      >
+                        {nombreParaMostrar(f, plantillaFichaCampo)}
+                      </button>
                       {f.dniEvaluado ? (
                         <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
                       ) : null}
@@ -444,6 +506,9 @@ export function FichasCampoListado({
                     >
                       {badge.label}
                     </span>
+                  </div>
+                  <div className="text-gray-500 dark:text-[#5b7a8e]">
+                    Monitorista: <span className="text-gray-700 dark:text-[#8ab4cc]">{f.nombreMonitorista ?? '—'}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
@@ -522,58 +587,12 @@ export function FichasCampoListado({
         </>
       )}
 
-      {/* Modal de confirmación — con overlay y animaciones */}
-      {fichaParaRevisar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in">
-          {/* Overlay oscuro */}
-          <button
-            type="button"
-            onClick={() => setFichaParaRevisar(null)}
-            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity"
-            aria-hidden="true"
-          />
-
-          {/* Modal card */}
-          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
-            <div className="flex items-start gap-3 mb-3">
-              <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <IconAlertCircle size={20} className="text-amber-700 dark:text-amber-400" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-sm font-semibold text-[#0B2341] dark:text-white">
-                  Ir a revisión de ficha
-                </h3>
-                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
-                  ¿Deseas ir a <strong>Firmas pendientes</strong> para revisar y completar esta ficha?
-                </p>
-                <p className="text-xs text-[#185FA5] dark:text-[#5a9fd4] font-medium mt-2">
-                  {fichaParaRevisar.nombre}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setFichaParaRevisar(null)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFichaParaRevisar(null);
-                  router.push(`/campo/firmas-pendientes?ficha_id=${fichaParaRevisar.id}`);
-                }}
-                className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#185FA5] text-white hover:bg-[#134a82] transition-colors shadow-sm"
-              >
-                Sí, ir ahora
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* La revisión (aprobar / observar / anular) ocurre dentro de Informes. */}
+      <RevisionFichaModal
+        fichaId={fichaParaRevisar?.id ?? null}
+        onClose={() => setFichaParaRevisar(null)}
+        onActualizado={() => onCambioAprobacion?.()}
+      />
 
       {/* Modal de confirmación de eliminación */}
       {fichaParaEliminar && (

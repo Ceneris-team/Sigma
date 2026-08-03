@@ -27,7 +27,7 @@ const routeTitles: Record<string, string> = {
   '/ausencias/solicitudes': 'Solicitudes',
   '/metas-monitoreo': 'Metas y Monitoreo',
   '/campo': 'Fichas de campo',
-  '/campo/borradores': 'Borradores',
+  '/campo/seguimiento': 'Seguimiento de campo',
   '/campo/carga-data': 'Carga de datos de equipo',
   '/informes': 'Informes técnicos',
   '/reportes-campo': 'Reportes de Campo',

@@ -11,6 +11,7 @@ export interface PersonalCerroVerde {
   apellidos: string;
   cargo: string | null;
   areaNombre: string | null;
+  codSap: string | null;
   proyectoId: string | null;
   proyectoNombre: string | null;
 }
@@ -21,6 +22,7 @@ export interface CrearPersonalCerroVerdeInput {
   apellidos: string;
   cargo?: string;
   areaNombre?: string;
+  codSap?: string;
   proyectoId?: string;
 }
 
@@ -71,6 +73,14 @@ export async function desasignarPersonalCerroVerde(
   proyectoId: string,
 ): Promise<void> {
   const res = await fetch(`${API}/personal/cerro-verde/${personalId}/asignar/${proyectoId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+}
+
+export async function eliminarPersonalCerroVerde(personalId: string): Promise<void> {
+  const res = await fetch(`${API}/personal/cerro-verde/${personalId}`, {
     method: 'DELETE',
     credentials: 'include',
   });

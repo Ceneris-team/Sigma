@@ -5,8 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
-import { nuevoId } from '@/lib/uuid';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -72,7 +74,7 @@ interface EstadoEquipoFila { campo: string; bueno: boolean; deficiente: boolean;
 interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
 
 function nuevaFotoDinamica(): FotoDinamica {
-  return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
+  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
 }
 
 const MUESTREO_VACIO: MuestreoRow = { horaInicio: '', horaFin: '', codigoFiltro: '', descripcionActividades: '', observaciones: '' };
@@ -235,6 +237,7 @@ function NeblinaAcidaCerroVerdeContent() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
 
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
@@ -246,6 +249,10 @@ function NeblinaAcidaCerroVerdeContent() {
   const [showSuperintendenciaDropdown, setShowSuperintendenciaDropdown] = useState(false);
   const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
+  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
+  // controles implementados" (así lo trae el Excel oficial).
+  const [operaEquipo, setOperaEquipo] = useState(false);
+  const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
@@ -393,6 +400,92 @@ function NeblinaAcidaCerroVerdeContent() {
     return () => { activo = false; };
   }, [proyectoIdParam]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
+    const bool = (v: unknown): boolean => v === true;
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+    setAreaEvaluado(str(f.areaEvaluado));
+
+    const tipoMonitoreo = obj(d.tipoMonitoreo);
+    setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
+    setTipoAmbiental(bool(tipoMonitoreo.ambiental));
+    setCodigoNeblinaAcida(str(d.codigoNeblinaAcida));
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setNumeroEquipo(str(d.numeroEquipo));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    const regimenGuardado = str(d.regimen);
+    if (regimenGuardado && !REGIMEN_OPTS.slice(0, -1).includes(regimenGuardado)) {
+      setRegimen('Otro');
+      setRegimenOtro(regimenGuardado);
+    } else {
+      setRegimen(regimenGuardado);
+    }
+
+    const condiciones = obj(d.condicionesAmbientales);
+    setTemperatura(num(condiciones.temperatura));
+    setPresion(num(condiciones.presion));
+    setHumedad(num(condiciones.humedad));
+    setClima(str(condiciones.clima));
+
+    const protector = obj(d.protectorRespiratorio);
+    setTipoProtector(str(protector.tipo));
+    setMarcaModeloProtector(str(protector.marcaModelo));
+    setFiltrosUsados(str(protector.filtrosUsados));
+
+    const infoTecnica = obj(d.informacionTecnica);
+    setBombaModelo(str(infoTecnica.bombaModelo));
+    setNumeroSerieBomba(str(infoTecnica.numeroSerieBomba));
+    setCalibrador(str(infoTecnica.calibrador));
+    setCiclon(str(infoTecnica.ciclon));
+    setMetodologiaMuestreo(str(infoTecnica.metodologiaMuestreo));
+    setMedioMuestreo(str(infoTecnica.medioMuestreo));
+    setFlujoEvaluacion(num(infoTecnica.flujoEvaluacion));
+    setPeriodoEvaluacion(str(infoTecnica.periodoEvaluacion));
+    setEstatusOperacion(str(infoTecnica.estatusOperacion));
+    setEstrategiaMuestreo(str(infoTecnica.estrategiaMuestreo));
+    setEstrategiaEvaluacion(str(infoTecnica.estrategiaEvaluacion));
+    setLeo(str(infoTecnica.leo));
+    setPrecalibracion(num(infoTecnica.precalibracion));
+    setPostcalibracion(num(infoTecnica.postcalibracion));
+    setTasaFlujoIzq(num(infoTecnica.tasaFlujoIzq));
+    setTasaFlujoDer(num(infoTecnica.tasaFlujoDer));
+
+    const resultados = obj(d.resultadosEvaluacion);
+    const muestreoArr = arr(resultados.muestreo) as MuestreoRow[];
+    if (muestreoArr.length) setMuestreo(muestreoArr);
+    setFuentesExposicion(str(resultados.fuentesExposicion));
+    setActividadMayorInfluencia(str(resultados.actividadMayorInfluencia));
+    setFuenteExposicionAsociada(str(resultados.fuenteExposicionAsociada));
+    const consideraciones = arr(resultados.consideracionesAdicionales) as string[];
+    setConsideracion1(consideraciones[0] ?? '');
+    setConsideracion2(consideraciones[1] ?? '');
+    setConsideracion3(consideraciones[2] ?? '');
+    setConsideracion4(consideraciones[3] ?? '');
+    const estadoEquipoArr = arr(resultados.estadoEquipo) as EstadoEquipoFila[];
+    if (estadoEquipoArr.length) setEstadoEquipo(estadoEquipoArr);
+    setOtrosEquipo(str(resultados.otrosEquipo));
+    setZonasTrabajo(str(resultados.zonasTrabajo));
+    setComentariosAdicionales(str(resultados.comentariosAdicionales));
+
+    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+  });
+
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
 
   const subirFotos = async (fichaId: string) => {
@@ -419,7 +512,7 @@ function NeblinaAcidaCerroVerdeContent() {
       const datosAgente = {
         tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
         codigoNeblinaAcida,
-        superintendencia, supervisor, numeroEquipo, seg, jornadaLaboral,
+        superintendencia, supervisor, operaEquipo, numeroEquipo: operaEquipo ? numeroEquipo : '', seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
         protectorRespiratorio: { tipo: tipoProtector, marcaModelo: marcaModeloProtector, filtrosUsados },
@@ -443,6 +536,7 @@ function NeblinaAcidaCerroVerdeContent() {
         cantidadImagenesRegistro: cantidadImagenes,
       };
       const dto = {
+        fichaId: fichaId || undefined,
         accion, proyectoId: proyecto.id, personalId: personalId || undefined, agenteId: agente.id,
         fechaCampo, horaInicio: primeraMuestra?.horaInicio ?? '', horaFin: primeraMuestra?.horaFin ?? '',
         dniEvaluado: dniColaborador || undefined, nombreEvaluado: nombreColaborador || undefined,
@@ -450,6 +544,7 @@ function NeblinaAcidaCerroVerdeContent() {
         datosAgente,
       };
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/neblina-acida', { method: 'POST', body: dto });
+      setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
     } catch (e) {
@@ -530,6 +625,7 @@ function NeblinaAcidaCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full animate-[fadeIn_300ms_ease-out]">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* FILA TIPO */}
         <div className="bg-white rounded border border-[#ccc] p-3 flex items-center gap-6 flex-wrap">
@@ -581,9 +677,25 @@ function NeblinaAcidaCerroVerdeContent() {
                   <Field label="Puesto de Trabajo (Posición SAP)">
                     <input className={inputCls} value={puestoEvaluado} onChange={(e) => setPuestoEvaluado(e.target.value)} />
                   </Field>
-                  <Field label="Número Equipo">
-                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+                  <Field label="¿El colaborador opera equipo?">
+                    <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="w-3.5 h-3.5"
+                        checked={operaEquipo}
+                        onChange={(e) => {
+                          setOperaEquipo(e.target.checked);
+                          if (!e.target.checked) setNumeroEquipo('');
+                        }}
+                      />
+                      Opera equipo (camión, línea amarilla, etc.)
+                    </label>
                   </Field>
+                  {operaEquipo && (
+                    <Field label="Número Equipo">
+                      <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+                    </Field>
+                  )}
                   <Field label="SEG">
                     <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
                   </Field>
@@ -857,18 +969,33 @@ function NeblinaAcidaCerroVerdeContent() {
               {/* Bloque derecha — Estado del equipo */}
               <div className="flex flex-col gap-3">
                 <div className="border border-[#ccc] rounded p-2">
-                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">
-                    Estado del Equipo Línea Amarilla o Pesado
-                  </span>
+                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</span>
                   <div className="flex flex-col gap-2">
+                    <datalist id="cv-controles-implementados">
+                      {controlesImplementados.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
                     {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
                       <div key={etiqueta} className="grid grid-cols-[1fr_auto_auto_1fr] gap-2 items-end">
-                        <Field label={etiqueta}>
-                          <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>
-                            <option value="">Seleccione...</option>
-                            {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
-                          </select>
+                        <Field label={operaEquipo ? etiqueta : `Control ${idx + 1}`}>
+                          {operaEquipo ? (
+                            <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}  
+                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>  
+                              <option value="">Seleccione...</option>  
+                              {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}  
+                            </select>
+                          ) : (
+                            /* Catálogo cv_control_implementado, pero de texto libre: si el control
+                               no está en la lista, el monitorista lo escribe. */
+                            <input
+                              className={inputCls}
+                              list="cv-controles-implementados"
+                              placeholder="Elija o escriba un control"
+                              value={estadoEquipo[idx]?.campo ?? ''}
+                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                            />
+                          )}
                         </Field>
                         <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
                           <input type="checkbox" checked={estadoEquipo[idx]?.bueno ?? false}

@@ -1,25 +1,49 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardList, IconSignature, IconReportAnalytics } from '@tabler/icons-react';
+import { IconClipboardList, IconSignature, IconClipboardCheck, IconCircleCheck, IconFileText, IconChecklist } from '@tabler/icons-react';
+import { apiFetch } from '@/lib/api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-export type FichasCampoTab = 'fichas' | 'firmas' | 'informes';
+// "Informes" ya no es pestaña: pasó a ser un módulo propio del sidebar (/inicioCV/informes).
+export type FichasCampoTab = 'fichas' | 'borradores' | 'firmas' | 'revision' | 'aprobadas' | 'revisadas';
 
 const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
+  { id: 'borradores', label: 'Borradores', icon: <IconFileText size={16} /> },
   { id: 'firmas', label: 'Firmas', icon: <IconSignature size={16} /> },
-  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={16} /> },
+  { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
+  { id: 'aprobadas', label: 'Aprobadas', icon: <IconCircleCheck size={16} /> },
+  { id: 'revisadas', label: 'Revisadas', icon: <IconChecklist size={16} /> },
 ];
 
 export function fichasCampoTabFromSearchParams(value: string | null): FichasCampoTab {
-  return value === 'firmas' || value === 'informes' ? value : 'fichas';
+  return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'aprobadas' || value === 'revisadas'
+    ? value
+    : 'fichas';
 }
 
 export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Aviso in-app: cuántas cadenas propias fueron devueltas a corregir.
+  const [porCorregir, setPorCorregir] = useState(0);
+
+  useEffect(() => {
+    let vivo = true;
+    apiFetch<{ estado: string }[]>('/monitoreo/fichas/revisadas-mias')
+      .then((data) => {
+        if (vivo) setPorCorregir(data.filter((f) => f.estado === 'observado').length);
+      })
+      .catch(() => {
+        /* sin permisos o sin sesión: el aviso simplemente no se muestra */
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [active]);
 
   const irATab = (tab: FichasCampoTab) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -67,6 +91,15 @@ export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
                 {tab.icon}
               </span>
               {tab.label}
+              {tab.id === 'revisadas' && porCorregir > 0 && (
+                <span
+                  className="ml-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
+                  style={{ background: '#e5484d' }}
+                  title={`${porCorregir} cadena(s) devuelta(s) para corregir`}
+                >
+                  {porCorregir}
+                </span>
+              )}
             </button>
           );
         })}

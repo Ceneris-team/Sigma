@@ -4,13 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichaArchivosEquipo, fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import {
   agentesMonitoreo,
+  programas,
   proyectoPersonal,
   proyectos,
   sedesMineras,
@@ -42,6 +43,12 @@ export class MonitoreoDosimetriaService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId?: string,
+    datosCerroVerde?: {
+      superintendencia?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
   ): Promise<{ codigoCadena: string }> {
     let id = agenteId;
     if (!id) {
@@ -54,12 +61,76 @@ export class MonitoreoDosimetriaService {
         throw new NotFoundException('Agente Dosimetría no configurado');
       id = agente.id;
     }
+
+    const [proyecto] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (proyecto?.programaCodigo === 'CV') {
+      const codigoCadena = await this.generarCodigoCadenaCerroVerde(
+        proyectoId,
+        id,
+        datosCerroVerde,
+      );
+      return { codigoCadena };
+    }
+
     const codigoCadena = await this.codigosFichaService.generarCodigo(
       proyectoId,
       id,
       AGENTE_DOSIMETRIA,
     );
     return { codigoCadena };
+  }
+
+  /**
+   * Código de cadena de Cerro Verde: `{DD.MM}_DOS-{correlativo del día}_{superintendencia}_{puesto}_{código SAP del colaborador}`.
+   * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
+   * el proyecto/agente (no un contador persistente): reinicia solo cada día.
+   */
+  private async generarCodigoCadenaCerroVerde(
+    proyectoId: string,
+    agenteId: string,
+    datos?: {
+      superintendencia?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
+  ): Promise<string> {
+    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
+    const [, mes, dia] = fechaCampo.split('-');
+    const fechaCodigo = `${dia}.${mes}`;
+
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+          eq(fichasMonitoreo.fechaCampo, fechaCampo),
+        ),
+      );
+    const correlativo = String((total ?? 0) + 1).padStart(2, '0');
+
+    let codigoSap = 'SINSAP';
+    if (datos?.personalId) {
+      const [p] = await this.db
+        .select({ codSap: personal.codSap })
+        .from(personal)
+        .where(eq(personal.id, datos.personalId))
+        .limit(1);
+      if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
+    }
+
+    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+    const puesto = datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
+
+    return `${fechaCodigo}_DOS-${correlativo}_${superintendencia}_${puesto}_${codigoSap}`;
   }
 
   async obtenerPrefill(
@@ -136,10 +207,11 @@ export class MonitoreoDosimetriaService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoCadena(
-      proyectoId,
-      agente.id,
-    );
+    // El código de evaluación NO se reserva aquí: `generarCodigoCadena` avanza un
+    // contador atómico, así que pedirlo al abrir el formulario quemaba un
+    // correlativo en cada carga y en cada cambio de proyecto, aunque la ficha
+    // nunca llegara a guardarse. `guardarFicha` lo genera cuando el DTO llega sin
+    // código, que es el único momento en que existe una ficha real que numerar.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -151,7 +223,7 @@ export class MonitoreoDosimetriaService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       monitorista,
       trabajador,
     };
@@ -289,8 +361,8 @@ export class MonitoreoDosimetriaService {
     req('ponderacion', 'Ponderación');
     req('precalibracionDb', 'Pre-calibración dB(A)');
     req('postcalibracionDb', 'Post-calibración dB(A)');
-    req('periodoEvaluacion', 'Horas de exposición');
-    req('estrategiaMuestreo', 'Tiempo de evaluación');
+    req('periodoEvaluacion', 'Periodo de evaluación');
+    req('estrategiaMuestreo', 'Estrategia de muestreo');
     const tareas = d['tareasMonitoreo'];
     const tieneTareas =
       Array.isArray(tareas) &&
@@ -322,6 +394,12 @@ export class MonitoreoDosimetriaService {
       fechaCampo: dto.fechaCampo,
     });
 
+    const esEdicionRevision = dto.accion === 'editar_revision';
+    if (esEdicionRevision && !dto.fichaId) {
+      throw new BadRequestException(
+        'Para editar en revisión se requiere el id de la ficha.',
+      );
+    }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
 
@@ -344,8 +422,17 @@ export class MonitoreoDosimetriaService {
 
     const codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
-        .codigoCadena;
+      (
+        await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
+          superintendencia:
+            typeof dto.datosAgente?.['superintendencia'] === 'string'
+              ? (dto.datosAgente['superintendencia'] as string)
+              : null,
+          puestoTrabajo: dto.puestoEvaluado ?? null,
+          personalId: dto.personalId ?? null,
+          fechaCampo: dto.fechaCampo,
+        })
+      ).codigoCadena;
 
     const datosAgente = {
       ...dto.datosAgente,
@@ -375,6 +462,9 @@ export class MonitoreoDosimetriaService {
 
     const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
     const valores = {
+      // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
+      // (completa/observado/aprobada) y solo cambian los datos corregidos.
+      ...(esEdicionRevision ? {} : { estado }),
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
@@ -400,27 +490,37 @@ export class MonitoreoDosimetriaService {
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
-      estado,
       updatedAt: new Date().toISOString(),
     };
 
     let fichaId = dto.fichaId;
     let cadenaCustodiaIdExistente: string | null = null;
+    let estadoFinal: string = estado;
     if (fichaId) {
       const [existente] = await this.db
         .select({
           id: fichasMonitoreo.id,
           cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+          estado: fichasMonitoreo.estado,
         })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
+      if (esEdicionRevision) estadoFinal = existente.estado;
       await this.db
         .update(fichasMonitoreo)
         .set(valores)
         .where(eq(fichasMonitoreo.id, fichaId));
+      if (esEdicionRevision) {
+        await this.db.insert(historialFicha).values({
+          fichaId,
+          accion: 'editada',
+          usuarioId: usuarioId ?? null,
+          comentario: dto.comentarioEdicion?.trim() || null,
+        });
+      }
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -470,9 +570,9 @@ export class MonitoreoDosimetriaService {
     return {
       fichaId,
       codigoCadena,
-      estado,
+      estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : 'borrador',
+      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
     };
   }
 

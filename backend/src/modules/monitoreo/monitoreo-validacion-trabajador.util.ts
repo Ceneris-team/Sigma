@@ -120,7 +120,7 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
     throw new BadRequestException('La fecha de campo es obligatoria.');
   }
 
-  let personalId = params.personalId?.trim() || null;
+  const personalId = params.personalId?.trim() || null;
   let dniNorm: string | null = null;
 
   if (params.dniEvaluado?.trim()) {
@@ -155,7 +155,7 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
     throw new NotFoundException('Trabajador no encontrado o inactivo.');
   }
 
-  personalId = persona.id;
+  const personalIdValidado = persona.id;
 
   const [asignacion] = await db
     .select({ id: proyectoPersonal.id })
@@ -163,7 +163,7 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
     .where(
       and(
         eq(proyectoPersonal.proyectoId, proyectoId),
-        eq(proyectoPersonal.personalId, personalId),
+        eq(proyectoPersonal.personalId, personalIdValidado),
         isNull(proyectoPersonal.fechaDesasignacion),
       ),
     )
@@ -175,7 +175,11 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
     );
   }
 
-  const ausencia = await obtenerAusenciaBloqueoEnFecha(db, personalId, fechaCampo);
+  const ausencia = await obtenerAusenciaBloqueoEnFecha(
+    db,
+    personalIdValidado,
+    fechaCampo,
+  );
   if (ausencia) {
     throw new BadRequestException(
       `No se puede registrar la ficha: el trabajador tiene ${ausencia} en la fecha de campo.`,
@@ -184,7 +188,7 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
 
   const nombreCompleto = `${persona.nombres} ${persona.apellidos}`.trim();
   return {
-    personalId,
+    personalId: personalIdValidado,
     dni: persona.dni,
     nombres: persona.nombres,
     apellidos: persona.apellidos,

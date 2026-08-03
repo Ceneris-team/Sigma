@@ -66,6 +66,15 @@ export async function actualizarProyectoBasico(
   return res.json();
 }
 
+export async function eliminarProyectoPrograma(id: string): Promise<{ message: string }> {
+  const res = await fetch(`${API}/proyectos/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
 export interface SedeMineraOption {
   id: string;
   nombre: string;

@@ -27,13 +27,16 @@ export interface ModuloEspacio {
   icono: string;
 }
 
-export type RolUsuarioEspacio = 'monitorista' | 'administrador' | 'lider' | 'owner';
+export type RolUsuarioEspacio = 'monitorista' | 'gabinete' | 'administrador' | 'lider' | 'owner';
 
 export type EstadoEspacio = 'activo' | 'completado' | 'inactivo' | 'en_construccion';
 
 export interface UsuarioEspacio {
   id: string;
+  /** Nombre a mostrar: "Apellidos, Nombres" (compuesto por el backend). */
   nombre: string;
+  nombres: string;
+  apellidos: string;
   email: string;
   fotoUrl: string | null;
   rol: RolUsuarioEspacio;
@@ -71,7 +74,8 @@ export interface CrearEspacioInput {
 }
 
 export interface CrearUsuarioEspacioInput {
-  nombre: string;
+  apellidos: string;
+  nombres: string;
   email: string;
   contrasena: string;
   rol: RolUsuarioEspacio;
@@ -79,6 +83,7 @@ export interface CrearUsuarioEspacioInput {
 }
 
 export interface EditarUsuarioEspacioInput {
-  nombre: string;
+  apellidos: string;
+  nombres: string;
   email: string;
 }

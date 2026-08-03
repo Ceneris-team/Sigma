@@ -161,6 +161,14 @@ export class PersonalController {
     return this.personalService.desasignarDeCerroVerde(id, proyectoId);
   }
 
+  /** DELETE /personal/cerro-verde/:id — elimina (soft-delete) al trabajador */
+  @Public()
+  @Delete('personal/cerro-verde/:id')
+  @HttpCode(HttpStatus.OK)
+  eliminarPersonalCerroVerde(@Param('id', ParseUUIDPipe) id: string) {
+    return this.personalService.eliminarCerroVerde(id);
+  }
+
   // ── HU-08: Habilitaciones por persona ───────────────────────────────────────
 
   /** GET /personal/:id/habilitaciones */

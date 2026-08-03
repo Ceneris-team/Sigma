@@ -1,0 +1,46 @@
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { CatalogosService } from './catalogos.service';
+import { CrearOpcionCatalogoDto } from './dto/crear-opcion-catalogo.dto';
+import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dto';
+
+const ROLES_GESTION_CATALOGOS = ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
+
+@Controller('catalogos')
+export class CatalogosController {
+  constructor(private readonly catalogosService: CatalogosService) {}
+
+  @Get()
+  listarTodos() {
+    return this.catalogosService.listarTodos();
+  }
+
+  @Get(':campo')
+  listarPorCampo(@Param('campo') campo: string) {
+    return this.catalogosService.listarPorCampo(campo);
+  }
+
+  @Post(':campo')
+  @Roles(...ROLES_GESTION_CATALOGOS)
+  @UseGuards(RolesGuard)
+  crear(@Param('campo') campo: string, @Body() dto: CrearOpcionCatalogoDto, @CurrentUser() user: JwtPayload) {
+    return this.catalogosService.crear(campo, dto, user?.sub ?? null);
+  }
+
+  @Patch('opciones/:id')
+  @Roles(...ROLES_GESTION_CATALOGOS)
+  @UseGuards(RolesGuard)
+  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarOpcionCatalogoDto) {
+    return this.catalogosService.actualizar(id, dto);
+  }
+
+  @Delete('opciones/:id')
+  @Roles(...ROLES_GESTION_CATALOGOS)
+  @UseGuards(RolesGuard)
+  eliminar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.catalogosService.eliminar(id);
+  }
+}

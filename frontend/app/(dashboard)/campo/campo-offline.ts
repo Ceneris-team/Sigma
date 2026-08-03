@@ -13,6 +13,7 @@ export const CACHE_KEYS = {
   rosterProyecto: 'campo_cache_v1_roster_proyecto',
   pendientes: 'fichas_pendientes',
   firmasListado: 'campo_cache_v1_firmas_listado',
+  equiposFuenteVibracion: 'campo_cache_v1_equipos_fuente_vibracion',
 } as const;
 
 export type PersonalCache = {
@@ -143,6 +144,66 @@ export type SugerenciaDniProyecto = {
   nombreCompleto?: string;
 };
 
+/**
+ * Catálogo de equipos fuente de vibración (usado por la ficha de Vibración
+ * Cuerpo Completo). Solo trae equipos para proyectos de sede TARMA — otros
+ * proyectos devuelven `equipos: []` desde el backend.
+ */
+export type EquipoFuenteVibracionCache = {
+  id: string;
+  equipo: string;
+  marca: string | null;
+  modelo: string | null;
+  codigo: string | null;
+  codigoCliente: string | null;
+  fechaFabricacion: string | null;
+  fechaFuncionamiento: string | null;
+  frecuenciaMantenimiento: string | null;
+  fechaUltimoMantenimiento: string | null;
+  tipoEquipo: string | null;
+  empresaAlquiler: string | null;
+};
+
+export function cacheEquiposFuenteVibracion(
+  proyectoId: string,
+  equipos: EquipoFuenteVibracionCache[],
+): void {
+  const map =
+    readJson<Record<string, EquipoFuenteVibracionCache[]>>(
+      CACHE_KEYS.equiposFuenteVibracion,
+    ) ?? {};
+  map[proyectoId] = equipos;
+  writeJson(CACHE_KEYS.equiposFuenteVibracion, map);
+}
+
+export function getEquiposFuenteVibracionCached(
+  proyectoId: string,
+): EquipoFuenteVibracionCache[] {
+  const map = readJson<Record<string, EquipoFuenteVibracionCache[]>>(
+    CACHE_KEYS.equiposFuenteVibracion,
+  );
+  return map?.[proyectoId] ?? [];
+}
+
+/**
+ * Precarga el catálogo TARMA de equipos fuente de vibración para un proyecto.
+ * Llamar tras `precargarRosterProyecto` (o al abrir la ficha de VCC). El
+ * backend devuelve lista vacía si el proyecto no es de sede TARMA — cachear
+ * el vacío es válido: significa "para este proyecto no aplica este catálogo".
+ */
+export async function precargarEquiposFuenteVibracion(
+  proyectoId: string,
+  fetchEquiposFuente: () => Promise<{ sede: string; equipos: EquipoFuenteVibracionCache[] }>,
+): Promise<void> {
+  if (!proyectoId) return;
+  try {
+    const { equipos } = await fetchEquiposFuente();
+    cacheEquiposFuenteVibracion(proyectoId, equipos ?? []);
+  } catch {
+    /* sin conexión: se conserva el caché existente */
+  }
+}
+
 export function cacheRosterProyecto(proyectoId: string, roster: RosterPersonalProyecto[]): void {
   const map = readJson<Record<string, RosterPersonalProyecto[]>>(CACHE_KEYS.rosterProyecto) ?? {};
   map[proyectoId] = roster;
@@ -199,10 +260,6 @@ export async function precargarRosterProyecto(
 ): Promise<void> {
   if (!proyectoId) return;
 
-  // Evitar refetch si el roster ya está cacheado para este proyecto
-  const rosterExistente = getRosterProyectoCached(proyectoId);
-  if (rosterExistente.length > 0) return;
-
   try {
     const [personal, equipos] = await Promise.all([fetchPersonal(), fetchEquipos()]);
 
@@ -236,6 +293,27 @@ export async function precargarRosterProyecto(
       };
     }
     writeJson(CACHE_KEYS.personal, personalMap);
+
+    // Precargar también el catálogo de equipos fuente de vibración (TARMA).
+    // El endpoint devuelve `equipos: []` para proyectos que no son de sede
+    // TARMA, así que cachear el vacío también es correcto — significa
+    // "no aplica catálogo para este proyecto". Fuego-y-olvido: si falla la
+    // red, se conserva el caché existente y VCC funciona sin autocompletar.
+    void precargarCatalogoTarmaFireAndForget(proyectoId);
+  } catch {
+    /* sin conexión: se conserva el caché existente */
+  }
+}
+
+async function precargarCatalogoTarmaFireAndForget(proyectoId: string): Promise<void> {
+  try {
+    const res = await fetch(
+      `${API_URL}/monitoreo/vibracion-cuerpo-completo/equipos-fuente?proyecto_id=${encodeURIComponent(proyectoId)}`,
+      { credentials: 'include' },
+    );
+    if (!res.ok) return;
+    const data = (await res.json()) as { sede?: string; equipos?: EquipoFuenteVibracionCache[] };
+    cacheEquiposFuenteVibracion(proyectoId, data.equipos ?? []);
   } catch {
     /* sin conexión: se conserva el caché existente */
   }
@@ -482,7 +560,8 @@ async function sincronizarFichaEspecializada(
   ficha: Record<string, unknown>,
   sync: InfoSyncFicha & { endpoint: string },
 ): Promise<void> {
-  const { _sync, ...payload } = ficha;
+  const payload = { ...ficha };
+  delete payload._sync;
   payload.accion = sync.accion ?? 'borrador';
   delete payload.pendienteOffline;
 
@@ -561,6 +640,16 @@ export function actualizarFichaPendiente(id: string, cambios: Record<string, unk
   if (idx === -1) return false;
   pendientes[idx] = { ...pendientes[idx], ...cambios };
   return writeJson(CACHE_KEYS.pendientes, pendientes);
+}
+
+/** Elimina, del localStorage, la ficha pendiente con este `_sync.id` (sin
+ *  intentar sincronizarla). Se usa cuando el usuario decide descartarla desde
+ *  "Pendientes de sincronizar". Devuelve `false` si no se encontró. */
+export function eliminarFichaPendientePorId(id: string): boolean {
+  const pendientes = getFichasPendientes();
+  const restantes = pendientes.filter((f) => idSyncDe(f) !== id);
+  if (restantes.length === pendientes.length) return false;
+  return writeJson(CACHE_KEYS.pendientes, restantes);
 }
 
 /**

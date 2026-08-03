@@ -27,6 +27,12 @@ export class CrearPersonalCerroVerdeDto {
   @MaxLength(150)
   areaNombre?: string;
 
+  /** Código SAP del colaborador (usado, entre otras cosas, en el código de cadena de las fichas). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  codSap?: string;
+
   /** Si viene, se asigna de inmediato a este proyecto de Cerro Verde. */
   @IsOptional()
   @IsUUID()

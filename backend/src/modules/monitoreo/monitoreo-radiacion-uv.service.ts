@@ -338,7 +338,7 @@ export class MonitoreoRadiacionUvService {
       valorMax: null,
       valorPico: null,
       valorTwa: promedio != null ? String(promedio) : null,
-      unidad: 'mW/cm²',
+      unidad: 'W/m²',
       limitePermisible: null,
       superaLimite: false,
       notasCampo: dto.notasCampo ?? null,

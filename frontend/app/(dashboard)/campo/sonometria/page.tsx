@@ -32,6 +32,8 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { EquipoSelector } from '../components/EquipoSelector';
 import { cargarCatalogosCampo, type EquipoProyectoCache, fileABase64, precargarRosterProyecto, type RosterPersonalProyecto, subscribeConnectivity } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useErrorFichaModal } from '../components/ErrorFichaModal';
+import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { parsearCsvSonometria, type PercentilLn } from '../sonometria-data.parser';
 import { parsearXlsxSonometria, type PuntoSerieTemporal, type PuntoEstadistica } from '../sonometria-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
@@ -63,6 +65,10 @@ interface FilaEvaluacion {
 
 interface FilaFuente {
   fuente: string;
+  /** Horario de operación de la fuente de exposición (inicio, HH:MM 24h). */
+  horaInicio: string;
+  /** Horario de operación de la fuente de exposición (fin, HH:MM 24h). */
+  horaFin: string;
   marca: string;
   modelo: string;
   serie: string;
@@ -78,6 +84,8 @@ function filasEvaluacionVacias(): FilaEvaluacion[] {
 function filasFuenteVacias(): FilaFuente[] {
   return Array.from({ length: 4 }, () => ({
     fuente: '',
+    horaInicio: '',
+    horaFin: '',
     marca: '',
     modelo: '',
     serie: '',
@@ -107,7 +115,7 @@ function SonometriaForm() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false); // guard síncrono anti doble-envío (evita fichas duplicadas)
-  const [error, setError] = useState('');
+  const { mostrarErrorValidacion, mostrarError, cerrarError, modalError } = useErrorFichaModal();
   const [fichaId, _setFichaId] = useState<string | undefined>();
   const fichaIdRef = useRef<string | undefined>(undefined);
   const setFichaId = (id: string | undefined) => {
@@ -116,6 +124,7 @@ function SonometriaForm() {
   };
   const [apiOnline, setApiOnline] = useState(true);
   const [guardadoOffline, setGuardadoOffline] = useState(false);
+  const { preguntarFirmasBorrador, modalFirmasBorrador } = usePreguntaFirmasBorrador();
   const { iniciarGuardadoOffline, modalOffline } = useGuardadoOfflineConFirmas();
 
   const [fechaCampo, setFechaCampo] = useState('');
@@ -209,7 +218,7 @@ function SonometriaForm() {
           );
         }
       } catch (e) {
-        setError(getErrorMessage(e, 'Error al cargar datos.'));
+        mostrarError(getErrorMessage(e, 'Error al cargar datos.'));
       } finally {
         setLoading(false);
       }
@@ -271,7 +280,8 @@ function SonometriaForm() {
       const base = filasFuenteVacias();
       ff.forEach((r, i) => {
         if (i < base.length) base[i] = {
-          fuente: limpio(r.fuente), marca: limpio(r.marca), modelo: limpio(r.modelo),
+          fuente: limpio(r.fuente), horaInicio: limpio(r.horaInicio), horaFin: limpio(r.horaFin),
+          marca: limpio(r.marca), modelo: limpio(r.modelo),
           serie: limpio(r.serie), puestoExpuesto: limpio(r.puestoExpuesto), jornada: limpio(r.jornada),
         };
       });
@@ -380,6 +390,8 @@ function SonometriaForm() {
       })),
       filasFuente: filasFuente.map((f) => ({
         fuente: f.fuente.trim() || '—',
+        horaInicio: f.horaInicio.trim() || '—',
+        horaFin: f.horaFin.trim() || '—',
         marca: f.marca.trim() || '—',
         modelo: f.modelo.trim() || '—',
         serie: f.serie.trim() || '—',
@@ -505,17 +517,17 @@ function SonometriaForm() {
   const guardar = async (accion: 'borrador' | 'firmas') => {
     const validacion = validarAntesDeGuardar(accion);
     if (validacion) {
-      setError(validacion);
+      mostrarErrorValidacion(validacion);
       return;
     }
-    setError('');
+    cerrarError();
     if (guardandoRef.current) return; // ya hay un guardado en curso
     guardandoRef.current = true;
     setGuardando(true);
 
     if (!apiOnline) {
       if (!areaEvaluada.trim()) {
-        setError('El área evaluada es obligatoria para guardar sin conexión.');
+        mostrarErrorValidacion('El área evaluada es obligatoria para guardar sin conexión.');
         setGuardando(false); guardandoRef.current = false;
         return;
       }
@@ -543,9 +555,9 @@ function SonometriaForm() {
         subirImagenesPendientes(res.fichaId).catch(() => { /* se maneja en errorBlaze */ });
       }
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
-      else router.push('/campo/borradores');
+      else preguntarFirmasBorrador(res.fichaId);
     } catch (e) {
-      setError(getErrorMessage(e, 'Error al guardar.'));
+      mostrarError(getErrorMessage(e, 'Error al guardar.'));
     } finally {
       setGuardando(false); guardandoRef.current = false;
     }
@@ -652,9 +664,7 @@ function SonometriaForm() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-600">{error}</div>
-      )}
+      {modalError}
 
       <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
@@ -904,11 +914,23 @@ function SonometriaForm() {
               <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08]">Fuentes</th>
+                <th className="p-2 border border-black/[0.08] w-24" colSpan={2}>Horario de operación</th>
                 <th className="p-2 border border-black/[0.08]">Marca</th>
                 <th className="p-2 border border-black/[0.08]">Modelo</th>
                 <th className="p-2 border border-black/[0.08]">Serie</th>
                 <th className="p-2 border border-black/[0.08]">Puesto expuesto</th>
                 <th className="p-2 border border-black/[0.08]">Jornada</th>
+              </tr>
+              <tr className="text-[9px] uppercase text-gray-400 bg-gray-50 dark:bg-[#0a1828]/60">
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="p-1 border border-black/[0.08]">Hora inicio</th>
+                <th className="p-1 border border-black/[0.08]">Hora fin</th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
+                <th className="border border-black/[0.08]"></th>
               </tr>
             </thead>
             <tbody>
@@ -917,7 +939,30 @@ function SonometriaForm() {
                   <td className="p-2 border border-black/[0.08] text-center font-semibold">
                     {String(idx + 1).padStart(2, '0')}
                   </td>
-                  {(['fuente', 'marca', 'modelo', 'serie', 'puestoExpuesto', 'jornada'] as const).map((campo) => (
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      value={fila.fuente}
+                      onChange={(e) => actualizarFilaFuente(idx, 'fuente', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      type="time"
+                      value={fila.horaInicio}
+                      onChange={(e) => actualizarFilaFuente(idx, 'horaInicio', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  <td className="p-1 border border-black/[0.08]">
+                    <input
+                      type="time"
+                      value={fila.horaFin}
+                      onChange={(e) => actualizarFilaFuente(idx, 'horaFin', e.target.value)}
+                      className={inputCls}
+                    />
+                  </td>
+                  {(['marca', 'modelo', 'serie', 'puestoExpuesto', 'jornada'] as const).map((campo) => (
                     <td key={campo} className="p-1 border border-black/[0.08]">
                       <input
                         value={fila[campo]}
@@ -1190,14 +1235,15 @@ function SonometriaForm() {
       </section>
 
       {modalOffline}
+      {modalFirmasBorrador}
 
       {guardadoOffline && (
         <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 rounded-xl p-4 text-sm text-green-700 dark:text-green-400">
           <p className="font-bold mb-1">✓ Ficha guardada localmente</p>
           <p className="text-xs text-green-600 dark:text-green-500">
-            Se sincronizará automáticamente cuando haya conexión. Luego complete las firmas en{' '}
-            <Link href="/campo/firmas-pendientes" className="underline font-semibold">
-              Firmas pendientes
+            Se sincronizará automáticamente cuando haya conexión. También puede sincronizarla desde{' '}
+            <Link href="/campo/sincronizacion" className="underline font-semibold">
+              Sincronización Offline
             </Link>
             .
           </p>

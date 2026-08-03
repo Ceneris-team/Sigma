@@ -11,6 +11,24 @@ export function fmtFechaHora(fecha: string): string {
   });
 }
 
+/**
+ * Estados válidos de una ficha de campo en todo el sistema:
+ *
+ *  - **Borrador**  (`borrador`): en edición, con campos o firmas pendientes.
+ *    Solo aparece en el módulo de Borradores, nunca en Informes.
+ *  - **Pendiente** (`completa`, y los valores históricos `sincronizada` /
+ *    `con_incidencia`): todo completo, esperando al líder del proyecto.
+ *  - **Aprobada**  (`aprobada`)
+ *  - **Observada** (`observado`): requiere correcciones del agente.
+ *  - **Anulada**   (`anulado`)
+ */
+export const ESTADO_FICHA_BORRADOR = 'borrador';
+
+/** La ficha es un borrador (nunca debe listarse ni exportarse desde Informes). */
+export function esFichaBorrador(estadoFicha: string): boolean {
+  return estadoFicha === ESTADO_FICHA_BORRADOR;
+}
+
 export function getEstadoFichaBadge(estado: string): { label: string; className: string } {
   if (estado === 'aprobada') {
     return {
@@ -30,14 +48,14 @@ export function getEstadoFichaBadge(estado: string): { label: string; className:
       className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
     };
   }
-  if (estado === 'borrador') {
+  if (estado === ESTADO_FICHA_BORRADOR) {
     return {
       label: 'Borrador',
       className: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400',
     };
   }
   return {
-    label: 'Pendiente de revisión',
+    label: 'Pendiente',
     className: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400',
   };
 }
