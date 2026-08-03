@@ -3259,6 +3259,41 @@ export class MonitoreoService {
       : actualizada;
   }
 
+  /**
+   * Elimina una firma ya capturada para permitir volver a capturarla en el
+   * panel de firmas. Solo se permiten los roles `trabajador_evaluado` y
+   * `cliente`: la firma del monitorista queda bloqueada una vez firmada porque
+   * es la única obligatoria y quien avaló la ficha.
+   */
+  async eliminarFirmaCapturada(fichaId: string, rol: string) {
+    await this.assertFichaExiste(fichaId);
+    if (rol !== 'trabajador_evaluado' && rol !== 'cliente') {
+      throw new BadRequestException(
+        'Solo se pueden corregir las firmas del colaborador o del cliente/jefe SSOMAC.',
+      );
+    }
+
+    await this.db
+      .delete(fichaFirmas)
+      .where(and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.rolFirmante, rol)));
+
+    const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
+    try {
+      await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
+    } catch {
+      /* PDF opcional */
+    }
+
+    const resumen = await this.evaluarCompletitudFicha(fichaId);
+    return {
+      firmas: await this.listarFirmasFicha(fichaId),
+      estado: estadoRecalculado ?? resumen.estado,
+      listaParaPendiente: resumen.listaParaPendiente,
+      camposFaltantes: resumen.camposFaltantes,
+      firmasFaltantes: resumen.firmasFaltantes,
+    };
+  }
+
   async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {
     const [fichaRow] = await this.db
       .select({
