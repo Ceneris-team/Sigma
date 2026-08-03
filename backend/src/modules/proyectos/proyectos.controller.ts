@@ -144,8 +144,22 @@ export class ProyectosController {
   }
 
   /**
-   * PATCH /proyectos/:id/basico — edita nombre, sede y/o fechas de un
-   * proyecto (edición básica usada por el módulo de creación rápida).
+   * POST /proyectos/:id/basico/preview — HU-12: previsualiza una edición
+   * básica sin guardar. Devuelve los campos que cambiarían y las advertencias
+   * (recursos con posible conflicto y días registrados fuera del nuevo rango).
+   */
+  @Post(':id/basico/preview')
+  @HttpCode(HttpStatus.OK)
+  async previewEdicionBasica(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarProyectoBasicoDto,
+  ) {
+    return this.proyectosService.previewEdicionBasica(id, dto);
+  }
+
+  /**
+   * PATCH /proyectos/:id/basico — edita nombre, cliente, sede, fechas y tipo
+   * de servicio de un proyecto (edición básica, HU-12).
    */
   @Patch(':id/basico')
   @HttpCode(HttpStatus.OK)

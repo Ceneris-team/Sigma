@@ -1,5 +1,5 @@
 import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
@@ -120,7 +120,12 @@ export class PersonalService {
     }
 
     if (query.sedeId) {
-      conditions.push(eq(personal.sedeId, query.sedeId));
+      conditions.push(
+        or(
+          eq(personal.sedeId, query.sedeId),
+          eq(proyectos.sedeMineraId, query.sedeId),
+        )!,
+      );
     }
 
     const rows = await this.db
@@ -149,6 +154,7 @@ export class PersonalService {
         sedeId: personal.sedeId,
         sedeNombre: sedesMineras.nombre,
         sedeUbicacion: sedesMineras.ubicacion,
+        proyectoSedeMineraId: proyectos.sedeMineraId,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         proyectoFechaInicio: proyectos.fechaInicio,
@@ -168,12 +174,24 @@ export class PersonalService {
       .orderBy(personal.apellidos, personal.nombres);
 
     // Un trabajador con varias asignaciones activas generaba filas duplicadas (mismo id).
-    const vistos = new Set<string>();
-    return rows.filter((row) => {
-      if (vistos.has(row.id)) return false;
-      vistos.add(row.id);
-      return true;
-    });
+    // Cuando se filtra por sede, preferimos la fila cuyo proyecto pertenece a esa sede
+    // para que el proyecto mostrado sea el que motivó el match.
+    const vistos = new Map<string, typeof rows[number]>();
+    for (const row of rows) {
+      const existente = vistos.get(row.id);
+      if (!existente) {
+        vistos.set(row.id, row);
+        continue;
+      }
+      if (
+        query.sedeId &&
+        existente.proyectoSedeMineraId !== query.sedeId &&
+        row.proyectoSedeMineraId === query.sedeId
+      ) {
+        vistos.set(row.id, row);
+      }
+    }
+    return Array.from(vistos.values());
   }
 
   /** Perfil de trabajador por DNI (cargo, área, sede asignada al personal). */
@@ -1007,10 +1025,13 @@ export class PersonalService {
         rolEnProyecto: proyectoPersonal.rolEnProyecto,
         fechaAsignacion: proyectoPersonal.fechaAsignacion,
         clienteNombre: clientes.razonSocial,
+        sedeMineraNombre: sedesMineras.nombre,
+        sedeMineraUbicacion: sedesMineras.ubicacion,
       })
       .from(proyectoPersonal)
       .innerJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
       .leftJoin(clientes, eq(proyectos.clienteId, clientes.id))
+      .leftJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
       .where(and(
         eq(proyectoPersonal.personalId, id),
         isNull(proyectoPersonal.fechaDesasignacion),

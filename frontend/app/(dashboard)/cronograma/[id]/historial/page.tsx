@@ -166,7 +166,16 @@ function Item({ item, defaultOpen = false }: ItemProps) {
 
       {open && (
         <div className="mt-2 space-y-1.5">
-          <DetalleItem label="Fechas" anterior={item.valorAnterior} nuevo={item.valorNuevo} />
+          {item.tipoCambio === 'edicion_basica' && item.campoModificado && (
+            <p className="px-3 text-[10.5px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72]">
+              Campos modificados: {item.campoModificado}
+            </p>
+          )}
+          <DetalleItem
+            label={item.tipoCambio === 'edicion_basica' ? 'Valores' : 'Fechas'}
+            anterior={item.valorAnterior}
+            nuevo={item.valorNuevo}
+          />
           {esRepro && item.snapshotOriginal && item.snapshotOriginal.bloques && (
             <div className="px-3 py-2 rounded-lg bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/40 dark:border-amber-900/30">
               <p className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 mb-1 font-semibold">
