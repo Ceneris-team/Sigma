@@ -334,6 +334,73 @@ No hizo falta migración: `CatalogosService.crear()` acepta cualquier `campo`, y
 
 ---
 
+## 10.4 Navegación de Cerro Verde reorganizada (2026-07-30)
+
+- **Equipos**: se quitó del sidebar y se **borró** `app/(cerro-verde)/inicioCV/equipos/page.tsx` (era solo un wrapper del contenido de San Martín dentro del shell CV). `/equipos` de San Martín queda intacto.
+- **"Fichas de campo" → "Cadenas"** (sidebar y título de la topbar). La ruta sigue siendo `/inicioCV/nueva-ficha`.
+- **Informes dejó de ser pestaña** y pasó a ser **módulo propio del sidebar**, debajo de Catálogos, en `/inicioCV/informes` (esa ruta existía como *redirect* a `?tab=informes`; ahora es la página real). Se quitó `'informes'` de `FichasCampoTab`.
+- `NavItem` ahora acepta `roles?: string[]`; antes el filtrado por rol estaba hardcodeado solo para Catálogos. **Informes está limitado a `['gabinete']`** — ojo: eso deja fuera también a `administrador` y `lider_proyecto`.
+
+### ⚠ Informes no era lo que parecía
+
+`InformesTabContent` **no listaba cadenas aprobadas**: leía `fichas/firmas-pendientes` y filtraba `estadoFicha === 'completa'`. Como al aprobar una ficha su estado pasa a `aprobada`, **nunca podía mostrar una cadena autorizada** — de ahí el "0 informes" en todos los agentes. Además sus tres botones (Ver ficha / PDF / Excel) estaban `disabled` con "Disponible próximamente": era una maqueta.
+
+Se reescribió sobre `GET /monitoreo/fichas/aprobadas-por-mi` (el mismo endpoint de la pestaña *Aprobadas*, que exige `campo:fichas_revisar`), conservando la rejilla de agentes. Los botones Excel y PDF ahora son los reales de §7 y §10.1. Para agentes distintos de Dosimetría se indica que el export aún no existe.
+
+Verificado en BD: hay 2 cadenas CV en estado `aprobada`, ambas aprobadas por `gabinete.cv.prueba@sigma.pe`, así que ese usuario ve 2 informes bajo Dosimetría.
+
+---
+
+## 10.5 Bloque "Estado del equipo" vs "Verificación de controles" (2026-07-30)
+
+**Hallazgo:** el bloque inferior derecho de la cadena **cambia de encabezado según si el colaborador opera equipo**, y correlaciona exactamente con la presencia de "NÚMERO EQUIPO":
+
+| Excel emitido | ¿Número equipo? | `AK56` | Filas |
+|---|---|---|---|
+| DOS-01 | Sí | `ESTADO DEL EQUIPO LINEA AMARILLA O PESADO` | sello de puerta, gomas, ventilación, láminas |
+| DOS-05 | No | `VERIFICACIÓN DE CONTROLES IMPLEMENTADOS` | `-` |
+| DOS.MC-09 | No | `VERIFICACIÓN DE CONTROLES IMPLEMENTADOS` | `-` |
+
+La estructura del bloque es **idéntica** en ambos casos (filas 57/59/61/63 + Otros 65 + Zonas 67 + Comentarios 69), así que **basta una plantilla**: el export escribe `AK56` según `datosAgente.operaEquipo`. Verificado en las dos ramas.
+
+- Cuando **no** opera equipo, cada fila es un control de ingeniería del área, elegido del catálogo **`cv_control_implementado`** (migración `0056`, 8 valores sembrados) pero **de texto libre**: si el control no está en la lista se escribe a mano. Administrable desde `/inicioCV/catalogos` → "Controles implementados (todos los agentes)".
+- Ese catálogo **no lleva prefijo de agente** a propósito: la misma lista sirve para los 7 agentes.
+
+### Alcance: los 7 agentes con este bloque
+
+`operaEquipo` existía **solo en Dosimetría**; se agregó a los otros 6 (polvo, arsénico, humos metálicos, plomo, neblina ácida, metales pesados) junto con el check, la persistencia y el ocultamiento de "Número equipo". Vibración mano brazo / cuerpo completo **no tienen este bloque** y quedan fuera, como pidió el cliente.
+
+> **⚠ Las 7 pantallas NO son iguales.** Al parchearlas aparecieron tres formatos distintos: la etiqueta es "Número equipo" / "Número de equipo" / "Número Equipo"; el título del bloque es `<h3>` en cinco y `<span>` en neblina-ácida; `<Field label={etiqueta}>` lleva `className` en arsénico; y neblina-ácida arma el `datosAgente` en una sola línea en vez de un campo por línea. Además los archivos están en **CRLF**. Si vuelves a parchear en lote, **haz siempre una pasada de verificación en seco** que exija exactamente 1 coincidencia por patrón antes de escribir: así se detectaron todas estas divergencias sin romper nada.
+>
+> Dosimetría usa el componente compartido `components/cerro-verde/BloqueEstadoEquipo.tsx`; los otros 6 conservan su markup propio (colores de acento, `detalles` como select) y solo se les cambió lo imprescindible, para no alterarles la UI.
+
+---
+
+## 10.6 Vibración: selector mano-brazo / cuerpo completo (2026-07-30)
+
+### ⚠ Bug: la ficha de Vibración CV no se podía guardar
+
+`tipoVibracion` (`'Cuerpo Completo' | 'Mano - Brazo'`) existía en el estado, se recuperaba del borrador, viajaba en `datosAgente` y **era obligatorio para guardar** (`if (!tipoVibracion) → error`)… pero **no tenía ningún control en el JSX** ni llegaba por la URL. En una ficha nueva siempre valía `''`, así que **guardar fallaba siempre** con "Seleccione el tipo de vibración". De ahí que solo se viera cuerpo completo y no hubiera forma de cambiar a mano-brazo.
+
+Se agregó el selector (radio Cuerpo Completo / Mano - Brazo) en "Información técnica", junto a vibrómetro y n.º de serie, que es su posición en el Excel.
+
+**Los campos del formulario son los mismos para ambos tipos** — confirmado por el cliente en la reunión: *"Los valores son los que varían, no los campos"* (cambian los coeficientes de frecuencia y la posición del colaborador, no la estructura). Por eso el selector solo decide **contra qué agente se guarda la ficha**: `Vibración Cuerpo Completo` o `Vibración Mano Brazo`.
+
+> Ambos agentes existen en `agentes_monitoreo` con exactamente esos nombres y `activo = true` (verificado). El lookup es por nombre exacto, así que si alguien los renombra, el guardado rompe.
+>
+> En el selector de agentes hay **una sola tarjeta "Vibración"**; el tipo se elige dentro del formulario, no antes.
+
+### Estado del asiento
+
+El bloque de la derecha (que estaba sin título, con un `<h3>&nbsp;</h3>`) es **"Estado de asiento del equipo línea amarilla o pesado"**: sistema de amortiguación, estado del asiento, otros y estado de vías. Solo aplica a quien opera equipo de línea amarilla o pesado, así que se agregó un check `operaEquipo` propio:
+
+- **opera** → se muestran los campos como hasta ahora.
+- **no opera** → se ocultan y el payload manda `'-'` en los cuatro campos (y `false` en los checks), que es como el cliente rellena el formato oficial cuando no aplica. Constante `NO_APLICA` en el archivo.
+
+Vibración **no tiene** el bloque de "controles implementados" de §10.5 ni export a Excel/PDF: sigue fuera de ese alcance.
+
+---
+
 ## 11. Cómo verificar rápido
 
 ```bash

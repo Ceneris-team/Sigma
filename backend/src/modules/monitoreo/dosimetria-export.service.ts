@@ -209,7 +209,14 @@ export class DosimetriaExportService {
     set('R64', da.fuentesExposicionAsociadas);
     set('AD57', da.zonasTrabajo);
 
-    // ── Estado del equipo (línea amarilla o pesado) ────────────────────────
+    // ── Estado del equipo / verificación de controles ──────────────────────
+    // El encabezado del bloque cambia según si el colaborador opera equipo, igual
+    // que en los Excel emitidos: DOS-01 (con equipo) trae "ESTADO DEL EQUIPO...",
+    // y DOS-05 / DOS.MC-09 (sin equipo) traen "VERIFICACIÓN DE CONTROLES...".
+    ws.getCell('AK56').value = da.operaEquipo
+      ? 'ESTADO DEL EQUIPO LINEA AMARILLA O PESADO'
+      : 'VERIFICACIÓN DE CONTROLES IMPLEMENTADOS';
+
     const estados: any[] = Array.isArray(da.estadoEquipo) ? da.estadoEquipo : [];
     FILAS_ESTADO_EQUIPO.forEach((fila, i) => {
       const e = estados[i];

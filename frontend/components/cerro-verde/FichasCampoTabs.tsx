@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardList, IconSignature, IconReportAnalytics, IconClipboardCheck, IconCircleCheck, IconFileText, IconChecklist } from '@tabler/icons-react';
+import { IconClipboardList, IconSignature, IconClipboardCheck, IconCircleCheck, IconFileText, IconChecklist } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-export type FichasCampoTab = 'fichas' | 'borradores' | 'firmas' | 'revision' | 'aprobadas' | 'revisadas' | 'informes';
+// "Informes" ya no es pestaña: pasó a ser un módulo propio del sidebar (/inicioCV/informes).
+export type FichasCampoTab = 'fichas' | 'borradores' | 'firmas' | 'revision' | 'aprobadas' | 'revisadas';
 
 const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
@@ -16,11 +17,10 @@ const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
   { id: 'aprobadas', label: 'Aprobadas', icon: <IconCircleCheck size={16} /> },
   { id: 'revisadas', label: 'Revisadas', icon: <IconChecklist size={16} /> },
-  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={16} /> },
 ];
 
 export function fichasCampoTabFromSearchParams(value: string | null): FichasCampoTab {
-  return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'aprobadas' || value === 'revisadas' || value === 'informes'
+  return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'aprobadas' || value === 'revisadas'
     ? value
     : 'fichas';
 }

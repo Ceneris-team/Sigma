@@ -28,6 +28,9 @@ const btnSecondary =
 
 const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
+/** El formato oficial deja con guiones los campos que no aplican. */
+const NO_APLICA = '-';
+
 const SISTEMA_AMORTIGUACION_OPTS = ['Mecánico', 'Hidráulico', 'No aplica'];
 const ESTADO_ASIENTO_OPTS = ['Sin Irregularidades', 'Con Irregularidades', 'No aplica'];
 const SUPERVISORES_RESPONSABLES = [
@@ -301,6 +304,9 @@ function VibracionCerroVerdeContent() {
   const [estadoAsientoDeficiente, setEstadoAsientoDeficiente] = useState(false);
   const [otros, setOtros] = useState('');
   const [estadoViasSuperficie, setEstadoViasSuperficie] = useState('');
+  // El bloque "Estado del asiento" solo aplica a quien opera equipo de línea
+  // amarilla o pesado; si no, va con guiones en la cadena.
+  const [operaEquipo, setOperaEquipo] = useState(false);
 
   const aplicarPdfVibracion = useCallback(() => {
     const d = mockExtractPdfDataVibracion();
@@ -446,6 +452,8 @@ function VibracionCerroVerdeContent() {
     setEstadoAsientoDeficiente(bool(d.estadoAsientoDeficiente));
     setOtros(str(d.otros));
     setEstadoViasSuperficie(str(d.estadoViasSuperficie));
+    // Borradores anteriores al check infieren el valor de si traían número de equipo.
+    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
 
     const aeq = obj(d.aeq);
     setAeqEjeX(num(aeq.ejeX));
@@ -528,14 +536,17 @@ function VibracionCerroVerdeContent() {
         fechaFuncionamiento,
         tiempoMantenimiento,
         tiempoUsoDia,
-        sistemaAmortiguacion,
-        sistemaAmortiguacionBueno,
-        sistemaAmortiguacionDeficiente,
-        estadoAsiento,
-        estadoAsientoBueno,
-        estadoAsientoDeficiente,
-        otros,
-        estadoViasSuperficie,
+        // Estado del asiento: solo aplica a quien opera equipo de línea amarilla o
+        // pesado. Cuando no aplica, el formato oficial se rellena con guiones.
+        operaEquipo,
+        sistemaAmortiguacion: operaEquipo ? sistemaAmortiguacion : NO_APLICA,
+        sistemaAmortiguacionBueno: operaEquipo ? sistemaAmortiguacionBueno : false,
+        sistemaAmortiguacionDeficiente: operaEquipo ? sistemaAmortiguacionDeficiente : false,
+        estadoAsiento: operaEquipo ? estadoAsiento : NO_APLICA,
+        estadoAsientoBueno: operaEquipo ? estadoAsientoBueno : false,
+        estadoAsientoDeficiente: operaEquipo ? estadoAsientoDeficiente : false,
+        otros: operaEquipo ? otros : NO_APLICA,
+        estadoViasSuperficie: operaEquipo ? estadoViasSuperficie : NO_APLICA,
         aeq8: { ejeX: numOrUndef(aeq8EjeX), ejeY: numOrUndef(aeq8EjeY), ejeZ: numOrUndef(aeq8EjeZ) },
         lmp: numOrUndef(lmp),
         responsableEvaluacion,
@@ -742,6 +753,27 @@ function VibracionCerroVerdeContent() {
           </Field>
         </div>
 
+        {/* Tipo de vibración: define contra qué agente se guarda la ficha
+            ("Vibración Cuerpo Completo" o "Vibración Mano Brazo"). Los campos del
+            formulario son los mismos en ambos casos; lo que cambia son los valores
+            (coeficientes de frecuencia, posición del colaborador). */}
+        <Field label="Tipo de vibración" required>
+          <div className="flex flex-wrap items-center gap-5 h-11">
+            {(['Cuerpo Completo', 'Mano - Brazo'] as const).map((opcion) => (
+              <label key={opcion} className="flex items-center gap-2 text-[14px] text-gray-800 cursor-pointer">
+                <input
+                  type="radio"
+                  name="tipoVibracion"
+                  className="h-4 w-4 accent-[#d4541e]"
+                  checked={tipoVibracion === opcion}
+                  onChange={() => setTipoVibracion(opcion)}
+                />
+                {opcion}
+              </label>
+            ))}
+          </div>
+        </Field>
+
         <Field label="Posición del colaborador">
           <div className="flex items-center gap-5 h-10">
             {(['Sentado', 'Parado', 'Recostado'] as const).map((p) => (
@@ -853,9 +885,30 @@ function VibracionCerroVerdeContent() {
             </Field>
           </div>
 
-          {/* Columna derecha: estado de equipo */}
+          {/* Columna derecha: estado del asiento (solo si opera línea amarilla) */}
           <div className="flex flex-col gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">&nbsp;</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+              Estado de asiento del equipo línea amarilla o pesado
+            </h3>
+            <Field label="¿El colaborador opera equipo de línea amarilla o pesado?">
+              <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-3.5 h-3.5 accent-[#d4541e]"
+                  checked={operaEquipo}
+                  onChange={(e) => setOperaEquipo(e.target.checked)}
+                />
+                Opera equipo (camión, cargador, línea amarilla, etc.)
+              </label>
+            </Field>
+
+            {!operaEquipo ? (
+              <div className="rounded-md border border-dashed border-[#ccc] bg-[#fafafa] px-4 py-3 text-[13px] text-gray-600">
+                No aplica: el colaborador no opera equipo de línea amarilla o pesado. Estos campos saldrán con guiones
+                (<span className="font-mono">{NO_APLICA}</span>) en la cadena, como en el formato oficial.
+              </div>
+            ) : (
+              <>
             <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_auto_auto] gap-3 items-end">
               <Field label="Sistema de amortiguación">
                 <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
@@ -920,6 +973,8 @@ function VibracionCerroVerdeContent() {
             <Field label="Estado de vías y superficie de trabajo">
               <input className={inputCls} value={estadoViasSuperficie} onChange={(e) => setEstadoViasSuperficie(e.target.value)} />
             </Field>
+              </>
+            )}
           </div>
         </div>
 

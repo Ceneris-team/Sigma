@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   IconReportAnalytics,
   IconFileSpreadsheet,
-  IconLock,
-  IconEye,
   IconFileTypePdf,
   IconChevronLeft,
 } from '@tabler/icons-react';
-import { apiFetch, getErrorMessage } from '@/lib/api';
+import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
+import { descargarCadenaDosimetriaExcel, descargarCadenaDosimetriaPdf } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -33,91 +33,72 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   sonometria: ['Sonometría'],
 };
 
-const AGENTES_NOMBRE_CV = Object.values(AGENTE_ID_A_NOMBRES).flat();
-
-interface ProyectoCV {
-  id: string;
-  codigo: string | null;
-  nombre: string;
-}
-
-interface FichaFirmaItem {
+/** Cadena aprobada, tal como la devuelve `GET /monitoreo/fichas/aprobadas-por-mi`. */
+interface FichaAprobada {
   fichaId: string;
+  estado: string;
   fechaCampo: string;
+  dniEvaluado: string | null;
   nombreEvaluado: string | null;
-  estadoFicha: string;
+  codigoCadena: string | null;
+  proyectoId: string;
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
-  estadoCaptura: 'pendiente' | 'parcial' | 'capturada';
 }
 
-interface FirmasPendientesResponse {
-  pendientes: FichaFirmaItem[];
-  capturadas: FichaFirmaItem[];
+/** Solo Dosimetría tiene pantalla de ficha completa y export implementados. */
+function esDosimetria(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('dosimetr');
 }
 
-function codigoFicha(fichaId: string): string {
-  return `FC-${fichaId.slice(0, 8).toUpperCase()}`;
-}
-
-function EstadoInformeBadge({ estado }: { estado: FichaFirmaItem['estadoCaptura'] }) {
-  const etiqueta: Record<FichaFirmaItem['estadoCaptura'], string> = {
-    pendiente: 'Pendiente de firma',
-    parcial: 'Firma parcial',
-    capturada: 'Informe disponible',
-  };
-  const colores: Record<FichaFirmaItem['estadoCaptura'], { color: string; bg: string; border: string }> = {
-    pendiente: { color: 'rgb(234,88,12)', bg: 'rgba(234,88,12,0.10)', border: 'rgba(234,88,12,0.25)' },
-    parcial: { color: CV_ACCENT, bg: 'rgba(255,225,108,0.10)', border: 'rgba(255,225,108,0.30)' },
-    capturada: { color: 'rgb(34,197,94)', bg: 'rgba(34,197,94,0.10)', border: 'rgba(34,197,94,0.25)' },
-  };
-  const c = colores[estado];
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
-      style={{ color: c.color, background: c.bg, border: `1px solid ${c.border}` }}
-    >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.color }} />
-      {etiqueta[estado]}
-    </span>
-  );
+function rutaFichaCompleta(f: FichaAprobada): string | null {
+  if (!esDosimetria(f.agenteNombre)) return null;
+  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function InformesTabContent() {
-  const [items, setItems] = useState<FichaFirmaItem[]>([]);
+  const [items, setItems] = useState<FichaAprobada[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
   const [agenteId, setAgenteId] = useState<string | null>(null);
+  // Se guarda también el formato para que solo el botón pulsado muestre "...".
+  const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
   useEffect(() => {
     let activo = true;
-    void (async () => {
-      try {
-        const [proyectosCV, firmas] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<FirmasPendientesResponse>('/monitoreo/fichas/firmas-pendientes'),
-        ]);
+    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
+      .then((data) => {
+        if (activo) setItems(data);
+      })
+      .catch((e) => {
         if (!activo) return;
-        const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
-        const todas = [...firmas.pendientes, ...firmas.capturadas];
-        const filtradas = todas.filter(
-          (f) =>
-            f.estadoFicha === 'completa' &&
-            nombresCV.has(f.proyectoNombre) &&
-            AGENTES_NOMBRE_CV.includes(f.agenteNombre),
-        );
-        setItems(filtradas);
-      } catch (e) {
-        if (activo) setError(getErrorMessage(e, 'No se pudo cargar el listado de informes.'));
-      } finally {
+        if (e instanceof ApiError && e.status === 403) setSinPermiso(true);
+        else setError(getErrorMessage(e, 'No se pudo cargar los informes.'));
+      })
+      .finally(() => {
         if (activo) setCargando(false);
-      }
-    })();
+      });
     return () => {
       activo = false;
     };
   }, []);
+
+  const exportar = async (f: FichaAprobada, formato: 'excel' | 'pdf') => {
+    setExportando({ fichaId: f.fichaId, formato });
+    setError(null);
+    try {
+      if (formato === 'excel') await descargarCadenaDosimetriaExcel(f.fichaId);
+      else await descargarCadenaDosimetriaPdf(f.fichaId);
+    } catch (e) {
+      setError(getErrorMessage(e, `No se pudo exportar el informe a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
+    } finally {
+      setExportando(null);
+    }
+  };
+  const ocupado = (f: FichaAprobada, formato: 'excel' | 'pdf') =>
+    exportando?.fichaId === f.fichaId && exportando.formato === formato;
 
   const conteoPorAgente = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -159,7 +140,7 @@ export function InformesTabContent() {
             Informes
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Flujo: ficha completada → firmas registradas → informe disponible. La generación de Excel llega en una próxima iteración.
+            Cadenas que revisaste y autorizaste, listas para exportar en el formato oficial CEN.DS-01.1.
           </p>
         </div>
       </div>
@@ -168,7 +149,12 @@ export function InformesTabContent() {
         <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
       )}
 
-      {!agenteSeleccionado ? (
+      {sinPermiso ? (
+        <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          No tienes permiso para ver informes. Esta sección es del rol Analista de Gabinete, que es quien autoriza las
+          cadenas.
+        </div>
+      ) : !agenteSeleccionado ? (
         <section className="glass-card rounded-2xl p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
@@ -254,7 +240,8 @@ export function InformesTabContent() {
               <div>
                 <h2 className="text-base font-semibold text-[var(--lg-on-surface)]">{agenteSeleccionado.nombre}</h2>
                 <p className="text-[11px] text-[var(--lg-on-surface-variant)] mt-0.5">
-                  {itemsDelAgente.length} informe{itemsDelAgente.length === 1 ? '' : 's'} disponible{itemsDelAgente.length === 1 ? '' : 's'}
+                  {itemsDelAgente.length} informe{itemsDelAgente.length === 1 ? '' : 's'} disponible
+                  {itemsDelAgente.length === 1 ? '' : 's'}
                 </p>
               </div>
             </div>
@@ -262,64 +249,72 @@ export function InformesTabContent() {
 
           {itemsDelAgente.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-              Aún no existen informes para {agenteSeleccionado.nombre}. Cuando una ficha de este agente se guarde con
-              &quot;Guardar y generar reporte&quot; y sus firmas queden registradas, aparecerá aquí.
+              Aún no hay informes de {agenteSeleccionado.nombre}. Aparecerán aquí en cuanto autorices una cadena de este
+              agente desde la pestaña Revisión.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
-                    <th className="pb-3 pr-3">Código de ficha</th>
-                    <th className="pb-3 pr-3">Estado</th>
+                    <th className="pb-3 pr-3">Código de cadena</th>
+                    <th className="pb-3 pr-3">Colaborador</th>
                     <th className="pb-3 pr-3">Fecha</th>
-                    <th className="pb-3">Acciones</th>
+                    <th className="pb-3 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {itemsDelAgente.map((f) => {
-                    const firmasListas = f.estadoCaptura === 'capturada';
-                    return (
-                      <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
-                        <td className="py-3 pr-3 text-[var(--lg-on-surface)] font-medium">{codigoFicha(f.fichaId)}</td>
-                        <td className="py-3 pr-3">
-                          <EstadoInformeBadge estado={f.estadoCaptura} />
-                        </td>
-                        <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.fechaCampo}</td>
-                        <td className="py-3">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled
-                              title="Disponible próximamente"
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] opacity-60 cursor-not-allowed"
+                  {itemsDelAgente.map((f) => (
+                    <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface)] font-mono text-[12px]">
+                        {f.codigoCadena || '—'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.nombreEvaluado || 'Sin colaborador asignado'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.fechaCampo}</td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {rutaFichaCompleta(f) && (
+                            <Link
+                              href={rutaFichaCompleta(f) as string}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
                             >
-                              <IconEye size={15} />
                               Ver ficha
-                            </button>
-                            <button
-                              type="button"
-                              disabled
-                              title="Disponible próximamente"
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] opacity-60 cursor-not-allowed"
-                            >
-                              <IconFileTypePdf size={15} />
-                              PDF
-                            </button>
-                            <button
-                              type="button"
-                              disabled
-                              title="Disponible próximamente"
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border)] px-3 h-9 text-[12.5px] font-medium text-[var(--lg-on-surface-variant)] opacity-60 cursor-not-allowed"
-                            >
-                              {firmasListas ? <IconFileSpreadsheet size={15} /> : <IconLock size={15} />}
-                              Excel
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            </Link>
+                          )}
+                          {esDosimetria(f.agenteNombre) ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void exportar(f, 'excel')}
+                                disabled={exportando !== null}
+                                title="Exportar en formato CEN.DS-01.1"
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
+                              >
+                                <IconFileSpreadsheet size={14} />
+                                {ocupado(f, 'excel') ? '...' : 'Excel'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void exportar(f, 'pdf')}
+                                disabled={exportando !== null}
+                                title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                              >
+                                <IconFileTypePdf size={14} />
+                                {ocupado(f, 'pdf') ? '...' : 'PDF'}
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-[11px] text-[var(--lg-on-surface-variant)]">
+                              Export disponible solo para Dosimetría
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

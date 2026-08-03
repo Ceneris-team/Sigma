@@ -28,6 +28,8 @@ const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   { campo: 'dosimetria_estrategia_muestreo', etiqueta: 'Estrategia de muestreo' },
   { campo: 'dosimetria_fuente_ruido', etiqueta: 'Fuentes de ruido' },
   { campo: 'dosimetria_estado_equipo', etiqueta: 'Estado del equipo (línea amarilla / pesado)' },
+  // Sin prefijo de agente: la misma lista la usan los 7 agentes CV con este bloque.
+  { campo: 'cv_control_implementado', etiqueta: 'Controles implementados (todos los agentes)' },
   { campo: 'dosimetria_supervisor', etiqueta: 'Supervisor (área del colaborador)' },
   { campo: 'dosimetria_supervisor_responsable', etiqueta: 'Supervisor responsable' },
   { campo: 'dosimetria_responsable_revision', etiqueta: 'Responsable de la revisión' },
