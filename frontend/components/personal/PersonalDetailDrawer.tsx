@@ -359,18 +359,32 @@ function DrawerBody({
         <Section title="Información personal" icon={IconUser}>
           <Field label="DNI" value={data.dni || '—'} />
           <Field label="Cargo" value={data.cargo || '—'} />
-          <Field
-            label="Sede"
-            value={data.sedeNombre
-              ? <span className="flex items-center gap-1 justify-end">
-                  <IconMapPin size={11} className="shrink-0" />
-                  {data.sedeNombre}
-                </span>
-              : '—'}
-          />
-          {data.sedeUbicacion && (
-            <Field label="Ubicación" value={data.sedeUbicacion} />
-          )}
+          {(() => {
+            const sedeNombre = data.sedeNombre ?? data.proyecto?.sedeMineraNombre ?? null;
+            const sedeUbicacion = data.sedeUbicacion ?? data.proyecto?.sedeMineraUbicacion ?? null;
+            const origenProyecto = !data.sedeNombre && !!data.proyecto?.sedeMineraNombre;
+            return (
+              <>
+                <Field
+                  label="Sede"
+                  value={sedeNombre
+                    ? <span className="flex items-center gap-1 justify-end">
+                        <IconMapPin size={11} className="shrink-0" />
+                        {sedeNombre}
+                        {origenProyecto && (
+                          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72] italic ml-1">
+                            (proyecto)
+                          </span>
+                        )}
+                      </span>
+                    : '—'}
+                />
+                {sedeUbicacion && (
+                  <Field label="Ubicación" value={sedeUbicacion} />
+                )}
+              </>
+            );
+          })()}
           <Field label="Registrado" value={formatDate(data.createdAt?.split('T')[0])} />
         </Section>
 
