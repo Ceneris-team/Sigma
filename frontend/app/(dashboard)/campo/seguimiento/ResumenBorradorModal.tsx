@@ -113,9 +113,9 @@ export function ResumenBorradorModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl"
+        className="relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl overflow-hidden"
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] shrink-0">
           <div className="min-w-0">
             <h2 className="text-[14px] font-semibold text-[#0B2341] dark:text-white truncate">
               Resumen del borrador — {titulo}
@@ -135,6 +135,7 @@ export function ResumenBorradorModal({
           </button>
         </div>
 
+        <div className="flex-1 overflow-y-auto min-h-0">
         {error && (
           <p className="m-5 text-[12px] text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
             {error}
@@ -244,8 +245,12 @@ export function ResumenBorradorModal({
                 </p>
               </div>
             </div>
+        </>
+        )}
+        </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+        {datos && (
+            <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] shrink-0">
               <button
                 type="button"
                 onClick={onCerrar}
@@ -290,7 +295,6 @@ export function ResumenBorradorModal({
                 </button>
               )}
             </div>
-          </>
         )}
       </div>
     </div>
