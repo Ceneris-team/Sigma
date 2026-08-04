@@ -146,20 +146,29 @@ export class MonitoreoPolvoService {
 
     let fichaId = dto.fichaId;
     let cadenaCustodiaIdExistente: string | null = null;
+    let estadoFinal: string = estado;
     if (fichaId) {
       const [existente] = await this.db
         .select({
           id: fichasMonitoreo.id,
           cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+          estado: fichasMonitoreo.estado,
         })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
+      // Un "Guardar borrador" sobre una ficha que ya avanzó de estado (completa,
+      // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
+      // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
+      // promoverla.
+      const conservarEstadoActual = !estricto && existente.estado !== 'borrador';
+      if (conservarEstadoActual) estadoFinal = existente.estado;
+      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
-        .set(valores)
+        .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
     } else {
       const [nueva] = await this.db
@@ -196,7 +205,7 @@ export class MonitoreoPolvoService {
     return {
       fichaId,
       codigoCadena,
-      estado,
+      estado: estadoFinal,
       cadena,
       siguientePaso: estricto ? 'firmas' : 'borrador',
     };

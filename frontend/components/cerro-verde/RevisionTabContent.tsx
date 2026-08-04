@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
-import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
+import { CvRevisionFichaModal } from './CvRevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -167,7 +167,7 @@ export function RevisionTabContent() {
         </section>
       )}
 
-      <RevisionFichaModal
+      <CvRevisionFichaModal
         fichaId={fichaAbierta}
         onClose={() => setFichaAbierta(null)}
         onActualizado={recargar}

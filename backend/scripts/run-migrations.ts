@@ -70,6 +70,9 @@ const MIGRATION_FILES = [
   '0055_historial_ficha_editada.sql', // historial_ficha admite accion 'editada' (correcciones del revisor)
   '0056_catalogo_controles_implementados.sql', // catálogo cv_control_implementado (bloque de controles cuando no opera equipo)
   '0057_personal_sap.sql', // tabla personal_sap: listado SAP de referencia para validar (no autocompletar) la superintendencia de la cadena
+  '0058_agentes_cerro_verde_faltantes.sql', // agentes reales para polvo/arsénico/plomo/neblina ácida/metales pesados (CV), con los nombres oficiales del cliente
+  '0059_usuarios_firma.sql', // usuarios.firma_imagen_url: firma propia del gabinetista (luego admin. de contrato) para el PDF exportado
+  '0060_rol_administrador_contrato.sql', // rol "Administrador de Contrato" (único usuario) + historial_ficha admite accion 'firmada'
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

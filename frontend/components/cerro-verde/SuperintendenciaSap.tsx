@@ -13,11 +13,14 @@ function normalizar(s: string): string {
 }
 
 /**
- * Compara la "Superintendencia" que escribe a mano el monitorista contra el
- * listado SAP importado en /inicioCV/personal (por código SAP del colaborador
- * seleccionado). Solo VALIDA — nunca autocompleta el campo manual, y esta
- * comparación no viaja al export (PDF/Excel): es un control exclusivo de la
- * pantalla de captura, confirmado así por el cliente.
+ * Compara la "Superintendencia" del campo manual contra el listado SAP
+ * importado en /inicioCV/personal (por código SAP del colaborador
+ * seleccionado). Este componente solo VALIDA — el precargado inicial del
+ * campo lo hace cada pantalla al elegir colaborador (ver `seleccionarColaborador`),
+ * y el campo sigue siendo editable: si el monitorista lo corrige a mano (p. ej.
+ * el colaborador apoyó otra área ese día), este recuadro alerta si diverge de
+ * SAP. La comparación no viaja al export (PDF/Excel): es un control exclusivo
+ * de la pantalla de captura, confirmado así por el cliente.
  *
  * Si el colaborador no tiene código SAP guardado (campo opcional en
  * /inicioCV/personal) o el código no está en el listado importado, no se

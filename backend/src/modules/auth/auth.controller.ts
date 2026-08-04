@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -12,6 +14,7 @@ import {
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { GuardarFirmaDto } from './dto/guardar-firma.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -109,6 +112,35 @@ export class AuthController {
   @Get('permisos')
   async getPermisos(@CurrentUser() user: JwtPayload) {
     return this.authService.getPermisosDelRol(user.rolId);
+  }
+
+  /**
+   * POST /auth/me/firma
+   * Registra (o reemplaza) la firma propia del usuario, usada para estampar el
+   * PDF de Cerro Verde exportado. Por ahora solo gabinetistas — cuando exista
+   * el rol "administrador de contrato" se agrega a `ROLES_CON_FIRMA_PROPIA`.
+   */
+  @UseGuards(JwtAuthGuard)
+  @Post('me/firma')
+  @HttpCode(HttpStatus.OK)
+  async guardarMiFirma(@CurrentUser() user: JwtPayload, @Body() dto: GuardarFirmaDto) {
+    if (!AuthService.ROLES_CON_FIRMA_PROPIA.includes(user.rolNombre)) {
+      throw new ForbiddenException('Tu rol no puede registrar una firma.');
+    }
+    return this.authService.guardarFirmaPropia(user.sub, dto.imagenBase64);
+  }
+
+  /**
+   * DELETE /auth/me/firma
+   */
+  @UseGuards(JwtAuthGuard)
+  @Delete('me/firma')
+  @HttpCode(HttpStatus.OK)
+  async eliminarMiFirma(@CurrentUser() user: JwtPayload) {
+    if (!AuthService.ROLES_CON_FIRMA_PROPIA.includes(user.rolNombre)) {
+      throw new ForbiddenException('Tu rol no puede registrar una firma.');
+    }
+    return this.authService.eliminarFirmaPropia(user.sub);
   }
 }
 

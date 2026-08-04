@@ -508,10 +508,18 @@ export class MonitoreoDosimetriaService {
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
-      if (esEdicionRevision) estadoFinal = existente.estado;
+      // Un "Guardar borrador" sobre una ficha que ya avanzó de estado (completa,
+      // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
+      // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
+      // promoverla. Sin esto, reabrir una ficha ya generada para agregar/corregir
+      // algo y guardarla sin querer como borrador la volvía invisible para gabinete.
+      const conservarEstadoActual =
+        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
+      if (conservarEstadoActual) estadoFinal = existente.estado;
+      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
-        .set(valores)
+        .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
       if (esEdicionRevision) {
         await this.db.insert(historialFicha).values({

@@ -18,6 +18,9 @@ const ROLES = [
   { value: 'lider', label: 'Líder de Proyecto', icono: 'supervisor_account' },
   { value: 'gabinete', label: 'Gabinete', icono: 'fact_check' },
   { value: 'monitorista', label: 'Monitorista', icono: 'monitoring' },
+  // Cerro Verde, pensado para un único usuario: firma final de cadenas ya
+  // aprobadas por gabinete.
+  { value: 'administrador_contrato', label: 'Administrador de Contrato', icono: 'verified' },
 ] as const;
 
 const ESTADO_INICIAL = {

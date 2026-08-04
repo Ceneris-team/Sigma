@@ -29,6 +29,7 @@ import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
 import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
+import { FirmaAprobadorService } from './firma-aprobador.service';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { HojaExcelPdfService } from './hoja-excel-pdf.service';
     DosimetriaPdfService,
     DosimetriaExportService,
     HojaExcelPdfService,
+    FirmaAprobadorService,
     DosimetriaPdfExportService,
     VibracionCvPdfService,
     VibracionCvExportService,

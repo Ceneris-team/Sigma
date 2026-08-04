@@ -1146,7 +1146,14 @@ export class MonitoreoService {
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
-      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
+      // En Cerro Verde los borradores son compartidos entre monitoristas (de
+      // campo y de oficina): cualquiera puede continuar/completar la cadena
+      // que otro dejó a medias. En San Martín se mantiene la privacidad
+      // original — cada monitorista solo ve las suyas.
+      condiciones.push(
+        or(eq(programas.codigo, 'CV'), eq(fichasMonitoreo.creadoPor, usuarioId)) ??
+          eq(fichasMonitoreo.creadoPor, usuarioId),
+      );
     }
 
     const fichas = await this.db
@@ -1174,6 +1181,7 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -3176,6 +3184,108 @@ export class MonitoreoService {
     }
 
     return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+  }
+
+  /**
+   * Bandeja del "Administrador de Contrato" (Cerro Verde): todas las cadenas
+   * ya aprobadas por gabinete (de cualquier gabinetista, no solo "por mí"
+   * como la bandeja de gabinete), con quién la aprobó y si él mismo ya la
+   * firmó (última acción `firmada` en `historial_ficha`). Firmar no cambia el
+   * estado de la ficha — solo decide si el PDF exportado lleva también su
+   * firma bajo "Responsable de la revisión".
+   */
+  async listarFichasAprobadasParaAdminContrato() {
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        proyectoId: fichasMonitoreo.proyectoId,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+        updatedAt: fichasMonitoreo.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, 'CV')))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+    const ids = fichas.map((f) => f.fichaId);
+
+    const historial = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        accion: historialFicha.accion,
+        usuarioId: historialFicha.usuarioId,
+        fecha: historialFicha.fecha,
+      })
+      .from(historialFicha)
+      .where(and(inArray(historialFicha.fichaId, ids), inArray(historialFicha.accion, ['aprobada', 'firmada'])))
+      .orderBy(desc(historialFicha.fecha));
+
+    const aprobadaPorFicha = new Map<string, string | null>();
+    const firmadaPorFicha = new Map<string, string | null>();
+    for (const h of historial) {
+      const mapa = h.accion === 'aprobada' ? aprobadaPorFicha : firmadaPorFicha;
+      if (!mapa.has(h.fichaId)) mapa.set(h.fichaId, h.usuarioId);
+    }
+
+    const usuarioIds = [
+      ...new Set([...aprobadaPorFicha.values(), ...firmadaPorFicha.values()].filter((id): id is string => !!id)),
+    ];
+    const nombresPorId = new Map<string, string>();
+    if (usuarioIds.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, usuarioIds));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+
+    return fichas.map((f) => {
+      const aprobadaPor = aprobadaPorFicha.get(f.fichaId) ?? null;
+      const firmadaPor = firmadaPorFicha.get(f.fichaId) ?? null;
+      return {
+        ...f,
+        aprobadaPorNombre: aprobadaPor ? (nombresPorId.get(aprobadaPor) ?? null) : null,
+        firmada: !!firmadaPor,
+        firmadaPorNombre: firmadaPor ? (nombresPorId.get(firmadaPor) ?? null) : null,
+      };
+    });
+  }
+
+  /** El administrador de contrato marca una cadena ya aprobada como firmada
+   *  por él: el próximo PDF exportado la lleva también bajo "Responsable de
+   *  la revisión". No cambia `estado` — sigue 'aprobada'. */
+  async firmarComoAdminContrato(fichaId: string, usuarioId: string) {
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    if (ficha.estado !== 'aprobada') {
+      throw new BadRequestException('Solo se pueden firmar cadenas ya aprobadas por gabinete.');
+    }
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'firmada', usuarioId });
+    return { firmada: true };
+  }
+
+  /** Deshace la firma del administrador de contrato sobre una cadena (antes de
+   *  exportarla) — borra el registro de `firmada`, no afecta `estado` ni la
+   *  aprobación de gabinete. */
+  async quitarFirmaAdminContrato(fichaId: string) {
+    await this.db
+      .delete(historialFicha)
+      .where(and(eq(historialFicha.fichaId, fichaId), eq(historialFicha.accion, 'firmada')));
+    return { firmada: false };
   }
 
   /**

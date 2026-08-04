@@ -47,6 +47,10 @@ const RUTAS_PERMITIDAS_MONITORISTA: Array<{
   { methods: '*', pattern: /^\/informes(\/|$)/ },
   // Personal simplificado de Cerro Verde: listar, crear y asignar/desasignar.
   { methods: ['GET', 'POST', 'DELETE'], pattern: /^\/personal\/cerro-verde(\/|$)/ },
+  // Listado SAP de referencia: buscar/validar superintendencia al armar una
+  // cadena, y administrar el listado (importar/listar/editar/eliminar) desde
+  // /inicioCV/personal, accesible a este rol.
+  { methods: '*', pattern: /^\/personal\/sap(\/|$)/ },
   // Catálogos de opciones de fichas (marca/modelo, jornada, régimen, etc.):
   // el monitorista puede tanto leerlos (para llenar la ficha) como
   // administrarlos (alta/edición/baja de opciones).

@@ -28,6 +28,7 @@ const COLOR_ROL: Partial<Record<RolUsuarioEspacio, string>> = {
     'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
   administrador:
     'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
+  administrador_contrato: 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20',
 };
 
 export function UsuariosTab() {
@@ -47,7 +48,10 @@ export function UsuariosTab() {
   const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'lider', 'administrador'];
 
   function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
-    if (rolActual === 'owner') return;
+    // 'administrador_contrato' queda fuera del ciclo a propósito (pensado
+    // para un único usuario) — sin este corte, indexOf devuelve -1 y el
+    // cálculo de "siguiente" lo degradaría en silencio a 'monitorista'.
+    if (rolActual === 'owner' || rolActual === 'administrador_contrato') return;
     const idx = ORDEN_ROLES.indexOf(rolActual);
     const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
     cambiarRol(usuarioId, siguiente);
@@ -112,7 +116,7 @@ export function UsuariosTab() {
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
                 <td className="px-6 py-4">
-                  {usuario.rol === 'owner' ? (
+                  {usuario.rol === 'owner' || usuario.rol === 'administrador_contrato' ? (
                     <span className="px-3 py-1.5 rounded-full text-xs border bg-amber-500/10 border-amber-500/30 text-amber-400 inline-flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">shield_person</span>
                       {ROL_LABEL[usuario.rol]}

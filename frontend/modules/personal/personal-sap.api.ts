@@ -1,6 +1,11 @@
 import { apiFetch } from '@/lib/api';
 
-/** Listado SAP de referencia (Cerro Verde): solo para validar, nunca para autocompletar. */
+/**
+ * Listado SAP de referencia (Cerro Verde). Se usa para dos cosas en la cadena:
+ * precargar "Superintendencia" al elegir colaborador (queda editable) y, con
+ * `SuperintendenciaSap`, alertar si el monitorista la corrige y diverge de SAP
+ * (puede que el colaborador esté apoyando otra área ese día).
+ */
 export interface PersonalSap {
   codSap: string;
   nombreCompletoSap: string;

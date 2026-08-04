@@ -123,6 +123,9 @@ export const usuarios = pgTable("usuarios", {
 	personalId: uuid("personal_id"),
 	// Programa (espacio) al que pertenece el usuario: SM, CV, etc. Ver 0048_usuarios_programa.sql
 	programaId: uuid("programa_id"),
+	// Firma propia (gabinetista, luego administrador de contrato) para el PDF de
+	// Cerro Verde exportado. Ver 0059_usuarios_firma.sql
+	firmaImagenUrl: varchar("firma_imagen_url", { length: 300 }),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),

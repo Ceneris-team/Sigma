@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
 
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_SIZE_BYTES = 15 * 1024 * 1024;
 
 const MIME_PERMITIDOS = new Set(['image/jpeg', 'image/jpg', 'image/png']);
 
@@ -13,13 +13,13 @@ export class FotoCampoFilePipe implements PipeTransform {
 
     if (!MIME_PERMITIDOS.has(file.mimetype)) {
       throw new BadRequestException(
-        `Formato no permitido (${file.mimetype}). Use JPG o PNG (máx. 5 MB).`,
+        `Formato no permitido (${file.mimetype}). Use JPG o PNG (máx. 15 MB).`,
       );
     }
 
     if (file.size > MAX_SIZE_BYTES) {
       const sizeMB = (file.size / 1024 / 1024).toFixed(2);
-      throw new BadRequestException(`La imagen pesa ${sizeMB} MB. Máximo 5 MB.`);
+      throw new BadRequestException(`La imagen pesa ${sizeMB} MB. Máximo 15 MB.`);
     }
 
     return file;

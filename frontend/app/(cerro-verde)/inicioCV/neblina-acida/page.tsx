@@ -9,6 +9,7 @@ import { useControlesImplementados } from '@/modules/catalogos/useControlesImple
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
 const HEADER_BG = '#37474F';
@@ -266,17 +267,24 @@ function NeblinaAcidaCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
   const [regimenOtro, setRegimenOtro] = useState('');
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setPuestoEvaluado(''); setAreaEvaluado(''); setCodSapEvaluado(''); }, []);
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setPuestoEvaluado(''); setCodSapEvaluado(''); }, []);
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
-    setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setAreaEvaluado(p.area ?? ''); setPersonalId(p.id);
+    setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
     setCodSapEvaluado(p.codSap ?? '');
+    // Precarga la superintendencia desde el listado SAP importado. Queda en un
+    // input editable: si el colaborador apoyó otra área ese día, el monitorista
+    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
   }, []);
 
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -425,7 +433,6 @@ function NeblinaAcidaCerroVerdeContent() {
     setDniColaborador(str(f.dniEvaluado));
     setNombreColaborador(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
-    setAreaEvaluado(str(f.areaEvaluado));
 
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
@@ -512,8 +519,8 @@ function NeblinaAcidaCerroVerdeContent() {
 
   const guardar = async (accion: 'borrador' | 'generar') => {
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
-    const agente = agentes.find((a) => a.nombre === 'Neblina Ácida');
-    if (!agente) { setError('No se encontró el agente "Neblina Ácida". Vuelva a intentarlo.'); return; }
+    const agente = agentes.find((a) => a.nombre === 'Ácido Sulfúrico (Neblinas Ácidas)');
+    if (!agente) { setError('No se encontró el agente "Ácido Sulfúrico (Neblinas Ácidas)". Vuelva a intentarlo.'); return; }
     setError(null); setExito(null); setGuardando(accion);
     try {
       const primeraMuestra = muestreo[0];
@@ -548,10 +555,14 @@ function NeblinaAcidaCerroVerdeContent() {
         accion, proyectoId: proyecto.id, personalId: personalId || undefined, agenteId: agente.id,
         fechaCampo, horaInicio: primeraMuestra?.horaInicio ?? '', horaFin: primeraMuestra?.horaFin ?? '',
         dniEvaluado: dniColaborador || undefined, nombreEvaluado: nombreColaborador || undefined,
-        puestoEvaluado: puestoEvaluado || undefined, areaEvaluado: areaEvaluado || superintendencia || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
         datosAgente,
       };
-      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/neblina-acida', { method: 'POST', body: dto });
+      // El endpoint dedicado (`/monitoreo/fichas/neblina-acida`) nunca existió en el
+      // backend (pendiente de handoffs anteriores). El DTO de GuardarFichaPolvoDto es
+      // genérico (mismo patrón que ya usan arsénico, plomo y metales pesados), así que
+      // se reusa el endpoint `fichas/polvo` en vez de crear uno idéntico solo para esto.
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
@@ -609,7 +620,7 @@ function NeblinaAcidaCerroVerdeContent() {
           </span>
         </div>
         <h1 className="text-white text-sm font-bold uppercase tracking-wider hidden sm:block">
-          Registro de Monitoreo - Neblina Ácida
+          Registro de Monitoreo - Ácido Sulfúrico (Neblinas Ácidas)
         </h1>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}

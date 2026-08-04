@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { IconClipboardList, IconLink, IconArrowRight, IconFolderPlus } from '@tabler/icons-react';
+import { IconClipboardList, IconLink, IconArrowRight } from '@tabler/icons-react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { PorCompletarWidget } from '@/components/cerro-verde/PorCompletarWidget';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -13,12 +15,6 @@ interface ModuloCard {
 }
 
 const MODULOS: ModuloCard[] = [
-  {
-    href: '/inicioCV/proyectos',
-    titulo: 'Crear proyectos para comenzar a modelar',
-    descripcion: 'Registrar y editar los proyectos de Cerro Verde',
-    icon: <IconFolderPlus size={24} />,
-  },
   {
     href: '/inicioCV/nueva-ficha',
     titulo: 'Fichas de campo',
@@ -34,8 +30,12 @@ const MODULOS: ModuloCard[] = [
 ];
 
 export default function InicioCerroVerdePage() {
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === 'monitorista';
+
   return (
     <div className="flex flex-col gap-8">
+      {esMonitorista && <PorCompletarWidget />}
       {/* Hero */}
       <section
         className="relative overflow-hidden rounded-3xl border px-7 py-7 md:px-9"

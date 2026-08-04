@@ -9,6 +9,7 @@ import { useControlesImplementados } from '@/modules/catalogos/useControlesImple
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -343,7 +344,6 @@ function MetalesPesadosCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
@@ -352,7 +352,6 @@ function MetalesPesadosCerroVerdeContent() {
     setPersonalId('');
     setDniColaborador('');
     setPuestoEvaluado('');
-    setAreaEvaluado('');
     setCodSapEvaluado('');
   }, []);
 
@@ -360,9 +359,16 @@ function MetalesPesadosCerroVerdeContent() {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni);
     setPuestoEvaluado(p.cargo ?? '');
-    setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
     setCodSapEvaluado(p.codSap ?? '');
+    // Precarga la superintendencia desde el listado SAP importado. Queda en un
+    // input editable: si el colaborador apoyó otra área ese día, el monitorista
+    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
   }, []);
 
   // Registro fotográfico estático
@@ -509,7 +515,6 @@ function MetalesPesadosCerroVerdeContent() {
     setDniColaborador(str(f.dniEvaluado));
     setNombreColaborador(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
-    setAreaEvaluado(str(f.areaEvaluado));
 
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
@@ -688,7 +693,6 @@ function MetalesPesadosCerroVerdeContent() {
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
-        areaEvaluado: areaEvaluado || superintendencia || undefined,
         datosAgente,
       };
 
@@ -809,14 +813,8 @@ function MetalesPesadosCerroVerdeContent() {
               onLimpiar={limpiarColaborador}
             />
           </Field>
-          <Field label="Registro (DNI)">
-            <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
-          </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
             <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
-          <Field label="Área">
-            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />

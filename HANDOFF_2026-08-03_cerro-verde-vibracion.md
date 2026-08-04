@@ -329,16 +329,76 @@ El usuario probó buscar "23981" (ya visible en el listado SAP) dentro de una ca
 
 ---
 
+### 8.4 Cambio posterior: se elimina por completo la pantalla de crear/gestionar proyectos
+
+Pedido explícito: *"quiero que quites los proyectos que permiten hacer cadenas en cerro verde, la ingeniera jenny nos dijo que vaya directamente a lo crear cadenas, sin tener que crear proyecto y que lo eliminemos"*. Esto va un paso más allá de §8.3 (que ya había quitado la exigencia de *asignación* a proyecto): ahora se quita también el *paso de elegir/crear* un proyecto al armar una cadena, y la pantalla entera que servía para eso.
+
+Antes de tocar nada se verificó cuántos proyectos CV existían realmente: solo dos — `Monitoreo` (activo, 6 fichas reales) y `Proyecto Prueba Eliminar` (ya inactivo, 0 fichas). Al haber uno solo activo con datos reales, no hacía falta ninguna migración de datos ni consolidación: bastaba con dejar de pedir el proyecto y resolverlo solo.
+
+**Se hizo:**
+- `app/(cerro-verde)/inicioCV/nueva-ficha/page.tsx`: se quitó la sección "Proyecto" (dropdown) y el gateo del botón "Continuar" por `proyectoId`. En su lugar, `resolverProyectoCvPorDefecto()` corre en silencio al montar la página: reutiliza el primer proyecto CV activo (`GET /monitoreo/proyectos?programa=CV`) o, si no hubiera ninguno, crea uno con datos por defecto (`nombre: 'Monitoreo'`, `sedeNombre: 'Cerro Verde'`, `fechaInicio` hoy, `fechaFin` +5 años) contra el mismo endpoint que ya usaba la pantalla eliminada. El campo `proyectoId` sigue viajando en la URL hacia cada pantalla de agente exactamente igual que antes — nada cambió del lado de los 8 formularios.
+- **Se eliminó** `app/(cerro-verde)/inicioCV/proyectos/page.tsx` completo (crear/editar/eliminar proyectos + asignar/desasignar personal a ellos) y su entrada en el sidebar (`CerroVerdeSidebar.tsx`), el título del topbar (`layout.tsx`) y la tarjeta de acceso rápido del inicio (`page.tsx`).
+- En `/inicioCV/personal`: se quitó la columna "Proyecto" de la tabla y el selector "Proyecto (opcional)" del modal de alta/edición — ya no había ninguna pantalla para gestionar esa relación. El backend (`crearParaCerroVerde`, `asignarPersonalCerroVerde`/`desasignarPersonalCerroVerde`, el campo `proyectoId` del DTO) **no se tocó** — queda como capacidad sin usar desde la UI, no se justificaba borrar código de backend que funciona por una limpieza de frontend.
+
+**Verificado:** con el backend y frontend reales corriendo (`localhost:3001`/`3000`), `curl` directo a `GET /monitoreo/proyectos?programa=CV` confirmó que devuelve exactamente `Monitoreo` — la resolución automática lo toma de inmediato, sin crear nada nuevo ni duplicar. `tsc --noEmit` limpio en frontend (este cambio no tocó backend). **No verificado visualmente en navegador** — la pantalla requiere sesión iniciada y no se ingresan credenciales en formularios desde el asistente, aunque ambos servidores ya estaban arriba.
+
+**Pendiente:** confirmar si `/inicioCV/proyectos` debía eliminarse también a nivel de otras posibles referencias futuras (por ejemplo si alguna vez se quisiera reportar headcount por proyecto); por ahora el backend de asignación sigue intacto por si hiciera falta reactivarlo.
+
+---
+
+### 8.5 Hallazgo: 5 pantallas CV nunca tuvieron su agente real en `agentes_monitoreo`
+
+El cliente pidió alinear los nombres de las cadenas con una taxonomía oficial ("Tipos de Monitoreo y sus Agentes Evaluados"). Al revisar la BD real antes de renombrar nada, apareció algo más grave que un simple desajuste de nombre: **Arsénico, Plomo, Neblina Ácida, Metales Pesados y Polvo — pantallas ya construidas en sesiones anteriores — no tenían ninguna fila en `agentes_monitoreo`**. Cada una busca su agente así: `agentes.find(a => a.nombre === 'X')` contra `GET /monitoreo/agentes`; sin la fila, la búsqueda falla y el guardado de la ficha nunca podía completarse. No quedó claro cuándo se perdió (o si nunca se creó) esa semilla — no era parte de lo reportado hasta ahora porque nadie había probado a guardar una ficha completa en esas 5 pantallas.
+
+**Decisiones del cliente para resolverlo (confirmadas explícitamente):**
+- La lista de agentes de la taxonomía está completa tal como se envió (categoría 4 solo trae "Factores de Riesgo Disergonómicos").
+- Los agentes que se repiten entre "tipos de monitoreo" (Ruido, Arsénico, Plomo, Ácido Sulfúrico, Polvo Respirable y Sílice) **siguen siendo una sola cadena/agente**, igual que antes — el "tipo de monitoreo" no es una dimensión nueva del sistema, solo se renombra si hace falta.
+- **Alcance: solo Cerro Verde.** Los agentes que ya comparte San Martín (Dosimetría, Sonometría, Iluminación, Vibración Cuerpo Completo/Mano Brazo, Humos Metálicos) **no se tocaron** — sus nombres ya coincidían con la taxonomía de todas formas (Vibración e Iluminación) o se dejaron como están a propósito.
+
+**Se creó** `drizzle/0058_agentes_cerro_verde_faltantes.sql`: inserta los 5 agentes faltantes con `tipo_referencia = 'puesto'` (mismo patrón que Dosimetría/Vibración/Humos Metálicos — se evalúan por colaborador), usando los nombres oficiales:
+
+| Pantalla CV | Nombre oficial creado |
+|---|---|
+| `arsenico` | `Arsénico` (ya coincidía, solo faltaba la fila) |
+| `plomo` | `Plomo` (ya coincidía, solo faltaba la fila) |
+| `metales-pesados` | `Metales Pesados` (ya coincidía, solo faltaba la fila) |
+| `polvo` | `Polvo Respirable y Sílice` (antes buscaba `'Polvo'`) |
+| `neblina-acida` | `Ácido Sulfúrico (Neblinas Ácidas)` (antes buscaba `'Neblina Ácida'`) |
+
+Para `polvo` y `neblina-acida`, el nombre oficial no coincidía con lo que ya buscaba el frontend, así que además se actualizó: el `.find()` del agente y su mensaje de error, el título "Registro de Monitoreo - …", y la tarjeta de `cerro-verde-agentes.ts` (selector de "Nueva ficha"). Los campos internos (`codigoPolvo`, la etiqueta corta "Código Polvo/Neblina Ácida", el catálogo "Colectores de Polvo") **no se tocaron** — son solo folios/etiquetas internas, no la identidad del agente que hay que hacer coincidir.
+
+**Segundo hallazgo, en la misma revisión:** `neblina-acida/page.tsx` guardaba contra `POST /monitoreo/fichas/neblina-acida`, que **nunca existió** en el controller (era un pendiente ya anotado en handoffs previos, punto 5 de §9). Al comparar su payload contra el de arsénico/plomo/metales-pesados resultó ser exactamente el mismo shape (`GuardarFichaPolvoDto` es genérico: no asume nada específico de "polvo", solo `agenteId` + `datosAgente` libre) — así que en vez de crear un endpoint idéntico, se cambió el frontend para apuntar a `/monitoreo/fichas/polvo`, igual que las otras 3.
+
+**Verificado contra el backend real** (con el servidor corriendo en `localhost:3001`, no un stub): tras aplicar la migración, `GET /monitoreo/agentes` devuelve los 5 agentes con exactamente esos nombres, y los 5 `.find()` de las pantallas ya resuelven un `id` real en vez de `undefined`. `tsc --noEmit` limpio en ambos lados. **No se guardó una ficha real de prueba** (habría requerido fabricar un colaborador+proyecto completos solo para la prueba) — la verificación fue hasta el punto de confirmar que el agente resuelve y el endpoint de destino existe y acepta el mismo DTO que ya usan sus hermanas.
+
+**Pendiente de la taxonomía completa** (fuera de alcance de este cambio — no tienen pantalla CV construida todavía, así que no había ningún "nombre de cadena" que corregir): Ácidos Inorgánicos Volátiles, Vapores Orgánicos (VOCs) — candidato natural para `gases-voc`/`gases-voc-blackline`, que siguen sin formulario—, Arsénico en Superficie, CO y CO2, Biológico, Fuentes Radioactivas, Estrés Térmico (agente ya existe pero como "Estrés Térmico por Calor/Frío", separado — no se tocó por ser compartido con SM). Cuando se construyan esas pantallas, usar los nombres oficiales de la taxonomía desde el principio.
+
+---
+
+### 8.6 Ajuste de campos según lo que realmente exporta la cadena: sin "Área", sin "DNI" visible, Superintendencia se precarga desde SAP
+
+El usuario comparó el formulario en pantalla contra el bloque real "Datos del puesto y personal evaluado" del Excel exportado (imagen que compartió: SUPERINTENDENCIA / SUPERVISOR / PUESTO DE TRABAJO (Posición SAP) / NÚMERO EQUIPO / SEG / NOMBRE DEL COLABORADOR / REGISTRO) y notó que el formulario mostraba campos que no están ahí.
+
+1. **"Área" no se exporta a ningún cell** (verificado en `dosimetria-export.service.ts` y `vibracion-cv-export.service.ts`, los dos únicos con export real construido — los otros 6 comparten el mismo bloque de formulario). Se quitó de las 8 pantallas: el campo visible (7 de ellas lo mostraban; neblina-ácida ya lo tenía oculto pero con el estado muerto igual), su autocompletado al elegir colaborador, su carga desde borrador, y su entrada en el payload de guardado.
+2. **"DNI del colaborador" tampoco se exporta**, pero a diferencia de Área **no se quitó su uso interno** — el backend lo sigue necesitando para `validarTrabajadorEvaluadoParaFichaCampo` (`dniEvaluado`/`dniColaborador` sigue viajando en el payload). Solo se ocultó el campo visible en las 7 pantallas que lo mostraban (`plomo`/`metales-pesados` lo etiquetaban distinto: "Registro (DNI)" en vez de "DNI del colaborador" — otra divergencia de markup entre las 7, detectada al revisar cada una antes de editar en lote).
+3. **Superintendencia ahora se precarga desde el listado SAP** al elegir colaborador (pedido explícito, con capturas comparando contra el Excel real del código 73091). `seleccionarColaborador` en las 8 pantallas llama a `buscarPersonalSap(p.codSap)` y, si hay dato, hace `setSuperintendencia(...)`. **Sigue siendo un input editable** — esto no revierte la decisión de §8 (que la superintendencia nunca se autocompletara/bloqueara): el campo se rellena como punto de partida, pero el monitorista lo puede corregir a mano si el colaborador apoyó otra área ese día, y `SuperintendenciaSap` sigue alertando en rojo si el valor final diverge de SAP. En `neblina-acida`, cuyo campo es un dropdown de opciones fijas (no un `<input>` libre — ver ⚠ de §6), la precarga funciona igual porque el botón solo renderiza el string en `superintendencia`, sin restringirlo a las 5 opciones predefinidas.
+
+**Verificado contra el backend y datos reales** (mismo caso que mostró el usuario, código SAP `73091`): `GET /personal/sap/73091` devuelve `superintendencia: "Operaciones Mina Acarreo"`, exactamente lo que muestra el Excel de RRHH; `GET /monitoreo/personal-proyecto` confirma que ese mismo código ya es un colaborador real y buscable (`dni: '73091', nombres: 'JUAN DIEGO', apellidos: 'QUISPE CANAZA', cargo: 'Tecnico III Camion'`). `tsc --noEmit` limpio en frontend (cambio no tocó backend).
+
+**No verificado visualmente en navegador** — mismo límite de siempre.
+
+---
+
 ## 9. Pendiente
 
-1. **Correr `0057_personal_sap.sql` en producción** antes de que el import SAP funcione ahí (por ahora solo está en local, ver §0 y §8).
+1. **Correr `0057_personal_sap.sql` y `0058_agentes_cerro_verde_faltantes.sql` en producción** — por ahora solo están en local (ver §0, §8 y §8.5). Sin `0058`, Arsénico/Plomo/Metales Pesados/Polvo/Neblina Ácida seguirán sin poder guardarse en producción aunque el código ya esté desplegado.
 2. **Resuelto en §8.1 y §8.3**: el buscador es por código SAP y el import ya crea colaboradores reales usables sin asignación a proyecto. Queda pendiente:
    - **Duplicados**: si alguien ya registrado a mano (con DNI real) también está en el Excel de RRHH pero sin su código SAP guardado, el import le crea un segundo registro (ver ⚠ de §8.3). Antes de producción, conviene revisar/cargar el código SAP de quienes ya estén registrados a mano para que el import los actualice en vez de duplicarlos.
-   - **`/inicioCV/proyectos`** (asignar personal a un proyecto CV): con la asignación ya no siendo necesaria para crear fichas, esta pantalla probablemente perdió su propósito original para CV — confirmar con el cliente si debe quedar, cambiar de función, o retirarse.
+   - **Resuelto en §8.4**: `/inicioCV/proyectos` se eliminó por completo, confirmado por el cliente.
    - **DNI = código SAP**: aceptado como decisión consciente, pero vale la pena que RRHH sepa que el "DNI" mostrado en las cadenas para personal importado por Excel es en realidad su código SAP hasta que alguien lo corrija a mano.
 3. **Los 4 agentes CV sin pantalla** (`gases-voc`, `gases-voc-blackline`, `iluminacion`, `sonometria`): si se construyen, replicar el patrón `numeroEquipo` siempre visible + `operaEquipo` derivado (§6), y el recuadro `SuperintendenciaSap` (§8).
 4. **L mín dB(A)** (Dosimetría): no está en el PDF Larson Davis pero sí en los Excel reales. Aclarar origen con el cliente — sigue pendiente de handoffs anteriores.
-5. **`POST /monitoreo/fichas/neblina-acida`**: sigue sin existir (404) — pendiente desde hace varios handoffs.
+5. **Resuelto en §8.5**: `POST /monitoreo/fichas/neblina-acida` nunca existió; se cambió el frontend para que reuse `/monitoreo/fichas/polvo` (mismo DTO genérico que ya usan arsénico/plomo/metales pesados), en vez de crear un endpoint idéntico.
 6. **Hidratación**: recarga dura (F5) de `/inicioCV/nueva-ficha` deja la página colgada; navegando client-side funciona. Afecta al testeo manual.
 7. **Limpieza de terceros**: los 3 archivos `__tmp-gen-*.ts` que commiteó el compañero (§1).
 8. **Catálogos que arrancan vacíos**: `dosimetria_supervisor` (§3) y `cv_control_implementado` ya tiene 8 valores sembrados, pero `dosimetria_supervisor` no tiene semilla — cargar nombres reales desde `/inicioCV/catalogos` antes de usarlo en producción.
@@ -359,6 +419,7 @@ El usuario probó buscar "23981" (ya visible en el listado SAP) dentro de una ca
 - `src/modules/personal/dto/actualizar-personal-sap.dto.ts`
 - `drizzle/0056_catalogo_controles_implementados.sql`
 - `drizzle/0057_personal_sap.sql`
+- `drizzle/0058_agentes_cerro_verde_faltantes.sql` (agentes Arsénico/Plomo/Metales Pesados/Polvo Respirable y Sílice/Ácido Sulfúrico)
 - `templates/cadena-vibracion-cv.xlsx`
 - `components/cerro-verde/BloqueEstadoEquipo.tsx` (frontend, compartido por Dosimetría)
 - `components/cerro-verde/SuperintendenciaSap.tsx` (frontend, compartido por las 8 pantallas)
@@ -367,7 +428,7 @@ El usuario probó buscar "23981" (ya visible en el listado SAP) dentro de una ca
 - `app/(cerro-verde)/inicioCV/informes/page.tsx` pasó de redirect a página real (frontend)
 
 **Backend — modificados**
-- `scripts/run-migrations.ts` (registro de `0056` y `0057`)
+- `scripts/run-migrations.ts` (registro de `0056`, `0057` y `0058`)
 - `src/modules/monitoreo/dosimetria-export.service.ts` (`construirWorkbook` extraído, encabezado `AK56` derivado de `numeroEquipo`, campo Supervisor)
 - `src/modules/monitoreo/monitoreo.controller.ts`, `monitoreo.module.ts` (registro de los servicios nuevos + endpoints)
 - `src/modules/monitoreo/monitoreo.service.ts` (`listarPersonalProyecto` selecciona `codSap` y, para proyectos CV, ya no filtra por asignación a proyecto)
@@ -389,9 +450,17 @@ El usuario probó buscar "23981" (ya visible en el listado SAP) dentro de una ca
 - `components/espacios/panel/UsuarioFormModal.tsx`, `panel/tabs/UsuariosTab.tsx` (rol gabinete)
 - `modules/espacios/constants.ts`, `modules/espacios/types.ts` (rol gabinete)
 - `modules/monitoreo/export.api.ts` (4 funciones de descarga nuevas)
+- `app/(cerro-verde)/inicioCV/polvo/page.tsx` (lookup de agente → `Polvo Respirable y Sílice`)
+- `app/(cerro-verde)/inicioCV/neblina-acida/page.tsx` (lookup de agente → `Ácido Sulfúrico (Neblinas Ácidas)`; guardado apunta a `/monitoreo/fichas/polvo` en vez del endpoint inexistente)
+- `app/(cerro-verde)/inicioCV/cerro-verde-agentes.ts` (nombres oficiales en las tarjetas de Polvo y Neblina Ácida)
+- Las 8 pantallas CV (§8.6): sin campo "Área"; sin campo visible de DNI (sigue viajando en el payload); `seleccionarColaborador` precarga "Superintendencia" desde `buscarPersonalSap`.
+- `components/cerro-verde/SuperintendenciaSap.tsx`, `modules/personal/personal-sap.api.ts` (comentarios actualizados: el componente valida, la precarga vive en cada pantalla)
+- `app/(cerro-verde)/inicioCV/nueva-ficha/page.tsx` (§8.4: sin paso de elegir proyecto, se resuelve solo)
+- `app/(cerro-verde)/inicioCV/layout.tsx`, `page.tsx` (§8.4: sin título/tarjeta de "Proyectos")
+- `app/(cerro-verde)/inicioCV/personal/page.tsx` (§8.4: sin columna/selector de proyecto, además de lo ya listado arriba)
 
-**Backend — eliminado:** nada (el archivo `equipos/page.tsx` que se borró es frontend).
-**Frontend — eliminado:** `app/(cerro-verde)/inicioCV/equipos/page.tsx`.
+**Backend — eliminado:** nada.
+**Frontend — eliminado:** `app/(cerro-verde)/inicioCV/equipos/page.tsx`; `app/(cerro-verde)/inicioCV/proyectos/page.tsx` (§8.4).
 
 ---
 

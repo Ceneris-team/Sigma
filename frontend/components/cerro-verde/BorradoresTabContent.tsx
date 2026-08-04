@@ -25,6 +25,8 @@ interface BorradorFicha {
   proyectoNombre: string;
   agenteNombre: string;
   ultimaObservacion: string | null;
+  codigoCadena: string | null;
+  nombreMonitorista: string | null;
 }
 
 // Nombre del agente en la BD -> slug de ruta de Cerro Verde. La Vibración se
@@ -152,10 +154,11 @@ export function BorradoresTabContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
-                  <th className="pb-3 pr-3">Proyecto</th>
+                  <th className="pb-3 pr-3">Código de cadena</th>
                   <th className="pb-3 pr-3">Agente</th>
                   <th className="pb-3 pr-3">Evaluado</th>
                   <th className="pb-3 pr-3">Fecha</th>
+                  <th className="pb-3 pr-3">Guardado por</th>
                   <th className="pb-3 pr-3">Estado</th>
                   <th className="pb-3" />
                 </tr>
@@ -163,8 +166,8 @@ export function BorradoresTabContent() {
               <tbody>
                 {items.map((b) => (
                   <tr key={b.id} className="border-t border-[var(--lg-overlay-border)]">
-                    <td className="py-3 pr-3 text-[var(--lg-on-surface)]">
-                      {b.proyectoCodigo ? `${b.proyectoCodigo} — ${b.proyectoNombre}` : b.proyectoNombre}
+                    <td className="py-3 pr-3 text-[var(--lg-on-surface)] font-mono text-[12px]">
+                      {b.codigoCadena || '—'}
                     </td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{b.agenteNombre}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
@@ -172,6 +175,9 @@ export function BorradoresTabContent() {
                       {b.dniEvaluado ? ` (${b.dniEvaluado})` : ''}
                     </td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{fmtFecha(b.fechaCampo)}</td>
+                    <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                      {b.nombreMonitorista || '—'}
+                    </td>
                     <td className="py-3 pr-3">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(b.estado).className}`}

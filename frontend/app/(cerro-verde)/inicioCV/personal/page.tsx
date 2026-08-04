@@ -3,10 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconFileSpreadsheet, IconPencil, IconTrash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import {
-  listarProyectosPrograma,
-  type ProyectoPrograma,
-} from '@/modules/proyectos/programa.api';
-import {
   crearPersonalCerroVerde,
   eliminarPersonalCerroVerde,
   listarPersonalCerroVerde,
@@ -23,7 +19,6 @@ import {
 } from '@/modules/personal/personal-sap.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
-const PROGRAMA_CODIGO = 'CV';
 
 const FORM_VACIO: CrearPersonalCerroVerdeInput = {
   dni: '',
@@ -32,12 +27,10 @@ const FORM_VACIO: CrearPersonalCerroVerdeInput = {
   cargo: '',
   areaNombre: '',
   codSap: '',
-  proyectoId: '',
 };
 
 export default function PersonalCerroVerdePage() {
   const [personal, setPersonal] = useState<PersonalCerroVerde[]>([]);
-  const [proyectos, setProyectos] = useState<ProyectoPrograma[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [personalEditando, setPersonalEditando] = useState<PersonalCerroVerde | null>(null);
@@ -46,8 +39,7 @@ export default function PersonalCerroVerdePage() {
 
   // El listado SAP puede volcar miles de colaboradores aquí (dual-write en el
   // import — ver PersonalSapService.sincronizarPersonal): se pagina/filtra del
-  // lado del cliente porque el endpoint sigue devolviendo el array completo (lo
-  // sigue usando /inicioCV/proyectos para asignar personal, sin paginar).
+  // lado del cliente porque el endpoint sigue devolviendo el array completo.
   const PERSONAL_PAGE_SIZE = 20;
   const [personalBuscar, setPersonalBuscar] = useState('');
   const [personalPage, setPersonalPage] = useState(1);
@@ -119,15 +111,10 @@ export default function PersonalCerroVerdePage() {
   const cargarDatos = async () => {
     setCargando(true);
     try {
-      const [personalData, proyectosData] = await Promise.all([
-        listarPersonalCerroVerde(),
-        listarProyectosPrograma(PROGRAMA_CODIGO),
-      ]);
+      const personalData = await listarPersonalCerroVerde();
       setPersonal(personalData);
-      setProyectos(proyectosData);
     } catch {
       setPersonal([]);
-      setProyectos([]);
     } finally {
       setCargando(false);
     }
@@ -138,17 +125,12 @@ export default function PersonalCerroVerdePage() {
     void (async () => {
       setCargando(true);
       try {
-        const [personalData, proyectosData] = await Promise.all([
-          listarPersonalCerroVerde(),
-          listarProyectosPrograma(PROGRAMA_CODIGO),
-        ]);
+        const personalData = await listarPersonalCerroVerde();
         if (!activo) return;
         setPersonal(personalData);
-        setProyectos(proyectosData);
       } catch {
         if (!activo) return;
         setPersonal([]);
-        setProyectos([]);
       } finally {
         if (activo) setCargando(false);
       }
@@ -213,7 +195,7 @@ export default function PersonalCerroVerdePage() {
               Personal
             </h1>
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Registra trabajadores (DNI, puesto, área) y asígnalos a un proyecto de Cerro Verde.
+              Registra trabajadores (DNI, puesto, área) de Cerro Verde.
             </p>
           </div>
         </div>
@@ -431,7 +413,6 @@ export default function PersonalCerroVerdePage() {
                   <th className="pb-3 pr-3">Puesto</th>
                   <th className="pb-3 pr-3">Área</th>
                   <th className="pb-3 pr-3">Código SAP</th>
-                  <th className="pb-3 pr-3">Proyecto</th>
                   <th className="pb-3" />
                 </tr>
               </thead>
@@ -445,18 +426,6 @@ export default function PersonalCerroVerdePage() {
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.cargo || '—'}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.areaNombre || '—'}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{p.codSap || '—'}</td>
-                    <td className="py-3 pr-3">
-                      {p.proyectoNombre ? (
-                        <span
-                          className="inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-medium"
-                          style={{ background: 'rgba(255, 225, 108, 0.12)', color: CV_ACCENT }}
-                        >
-                          {p.proyectoNombre}
-                        </span>
-                      ) : (
-                        <span className="text-[var(--lg-on-surface-variant)]">Sin asignar</span>
-                      )}
-                    </td>
                     <td className="py-3 text-right whitespace-nowrap">
                       <button
                         type="button"
@@ -514,7 +483,6 @@ export default function PersonalCerroVerdePage() {
 
       {modalAbierto && (
         <PersonalFormModal
-          proyectos={proyectos}
           onCerrar={() => setModalAbierto(false)}
           onGuardado={async () => {
             setModalAbierto(false);
@@ -525,7 +493,6 @@ export default function PersonalCerroVerdePage() {
 
       {personalEditando && (
         <PersonalFormModal
-          proyectos={proyectos}
           inicial={personalEditando}
           onCerrar={() => setPersonalEditando(null)}
           onGuardado={async () => {
@@ -550,12 +517,10 @@ export default function PersonalCerroVerdePage() {
 }
 
 function PersonalFormModal({
-  proyectos,
   inicial,
   onCerrar,
   onGuardado,
 }: {
-  proyectos: ProyectoPrograma[];
   /** Si viene, el modal edita este registro en vez de crear uno nuevo (el DNI no se toca). */
   inicial?: PersonalCerroVerde;
   onCerrar: () => void;
@@ -571,7 +536,6 @@ function PersonalFormModal({
           cargo: inicial.cargo ?? '',
           areaNombre: inicial.areaNombre ?? '',
           codSap: inicial.codSap ?? '',
-          proyectoId: inicial.proyectoId ?? '',
         }
       : FORM_VACIO,
   );
@@ -602,7 +566,6 @@ function PersonalFormModal({
         cargo: form.cargo?.trim() || undefined,
         areaNombre: form.areaNombre?.trim() || undefined,
         codSap: form.codSap?.trim() || undefined,
-        proyectoId: form.proyectoId || undefined,
       });
       await onGuardado();
     } catch (e) {
@@ -710,29 +673,6 @@ function PersonalFormModal({
               placeholder="Ej. 67306"
               className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
             />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
-              Proyecto (opcional)
-            </label>
-            <div className="relative">
-              <select
-                value={form.proyectoId}
-                onChange={(e) => setForm((f) => ({ ...f, proyectoId: e.target.value }))}
-                className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-              >
-                <option value="">— Sin asignar —</option>
-                {proyectos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
-                  </option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]">
-                expand_more
-              </span>
-            </div>
           </div>
 
           {error && (

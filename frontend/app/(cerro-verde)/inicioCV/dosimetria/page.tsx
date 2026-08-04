@@ -9,6 +9,7 @@ import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
   BloqueEstadoEquipo,
@@ -346,7 +347,6 @@ function DosimetriaCerroVerdeContent() {
   const [dniEvaluado, setDniEvaluado] = useState('');
   const [nombreEvaluado, setNombreEvaluado] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
   const [supervisor, setSupervisor] = useState('');
@@ -363,7 +363,6 @@ function DosimetriaCerroVerdeContent() {
     setPersonalId('');
     setDniEvaluado('');
     setPuestoEvaluado('');
-    setAreaEvaluado('');
     setCodSapEvaluado('');
   }, []);
 
@@ -371,9 +370,16 @@ function DosimetriaCerroVerdeContent() {
     setNombreEvaluado(`${p.apellidos} ${p.nombres}`.trim());
     setDniEvaluado(p.dni);
     setPuestoEvaluado(p.cargo ?? '');
-    setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
     setCodSapEvaluado(p.codSap ?? '');
+    // Precarga la superintendencia desde el listado SAP importado. Queda en un
+    // input editable: si el colaborador apoyó otra área ese día, el monitorista
+    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
   }, []);
 
   // Información técnica
@@ -633,7 +639,6 @@ function DosimetriaCerroVerdeContent() {
     setDniEvaluado(str(f.dniEvaluado));
     setNombreEvaluado(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
-    setAreaEvaluado(str(f.areaEvaluado));
     setValorMin(num(f.valorMin));
     setValorMax(num(f.valorMax));
     setValorPico(num(f.valorPico));
@@ -806,7 +811,6 @@ function DosimetriaCerroVerdeContent() {
         dniEvaluado: dniEvaluado || undefined,
         nombreEvaluado: nombreEvaluado || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
-        areaEvaluado: areaEvaluado || undefined,
         valorMin: numOrUndef(valorMin),
         valorMax: numOrUndef(valorMax),
         valorPico: numOrUndef(valorPico),
@@ -958,14 +962,8 @@ function DosimetriaCerroVerdeContent() {
               onLimpiar={limpiarColaborador}
             />
           </Field>
-          <Field label="DNI del colaborador">
-            <input className={inputCls} value={dniEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
             <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
-          <Field label="Área">
-            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
           </Field>
           <Field label="Superintendencia">
             <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />

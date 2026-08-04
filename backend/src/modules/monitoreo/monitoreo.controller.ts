@@ -1,5 +1,6 @@
 ﻿import {
   BadRequestException,
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -907,6 +908,43 @@ export class MonitoreoController {
     );
   }
 
+  /** Bandeja del Administrador de Contrato: todas las cadenas de Cerro Verde
+   *  ya aprobadas por gabinete (cualquier gabinetista), con si él ya la firmó. */
+  @Get('fichas/aprobadas-para-firmar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadasParaFirmar(@Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato accede a esta bandeja.');
+    }
+    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
+  }
+
+  /** El administrador de contrato marca una cadena aprobada como firmada por
+   *  él: el próximo PDF exportado lleva también su firma. */
+  @Patch('fichas/:id/firmar-admin-contrato')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  firmarComoAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato puede firmar cadenas.');
+    }
+    return this.monitoreoService.firmarComoAdminContrato(id, req.user?.sub ?? '');
+  }
+
+  @Patch('fichas/:id/quitar-firma-admin-contrato')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  quitarFirmaAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato puede quitar su firma.');
+    }
+    return this.monitoreoService.quitarFirmaAdminContrato(id);
+  }
+
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión
    *  del monitorista en "Firmas pendientes → Capturadas". */
   @Get('fichas/:id/revision')
@@ -1082,7 +1120,11 @@ export class MonitoreoController {
           callback(null, `${unique}${extname(file.originalname).toLowerCase()}`);
         },
       }),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      // Ceiling por encima del límite real (15 MB, ver FotoCampoFilePipe) para
+      // que sea el pipe quien rechace con un mensaje en español legible; solo
+      // un archivo verdaderamente descomunal llega a tocar este límite crudo
+      // de multer.
+      limits: { fileSize: 20 * 1024 * 1024 },
       fileFilter: (_req, file, callback) => {
         const allowedExt = new Set(['.jpg', '.jpeg', '.png']);
         const ext = extname(file.originalname).toLowerCase();

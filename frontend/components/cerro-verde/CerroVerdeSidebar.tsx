@@ -6,10 +6,11 @@ import {
   IconLayoutDashboard,
   IconClipboardList,
   IconLink,
-  IconFolderPlus,
   IconUsers,
   IconListDetails,
   IconReportAnalytics,
+  IconSignature,
+  IconRubberStamp,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
@@ -27,7 +28,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
-  { label: 'Proyectos', href: '/inicioCV/proyectos', icon: <IconFolderPlus size={18} /> },
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
   { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
   {
@@ -38,6 +38,20 @@ const NAV_ITEMS: NavItem[] = [
   },
   // Informes vive del endpoint `fichas/aprobadas-por-mi`, que exige `campo:fichas_revisar`.
   { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} />, roles: ['gabinete'] },
+  // Bandeja del Administrador de Contrato: cadenas ya aprobadas por gabinete, listas para su firma final.
+  {
+    label: 'Cadenas por firmar',
+    href: '/inicioCV/firmar-cadenas',
+    icon: <IconRubberStamp size={18} />,
+    roles: ['administrador_contrato'],
+  },
+  // Firma que se estampa en el PDF exportado.
+  {
+    label: 'Mi firma',
+    href: '/inicioCV/mi-firma',
+    icon: <IconSignature size={18} />,
+    roles: ['gabinete', 'administrador_contrato'],
+  },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
 ];
 

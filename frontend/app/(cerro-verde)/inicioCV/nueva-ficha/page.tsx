@@ -21,6 +21,46 @@ interface ProyectoCV {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
+function fechaHoyLocal(): string {
+  const d = new Date();
+  const offsetMs = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+/**
+ * Cerro Verde ya no pide elegir/crear un proyecto para armar una cadena
+ * (decisión del cliente, confirmada por la ingeniera Jenny: "que vaya
+ * directamente a crear cadenas"). El campo `proyectoId` sigue existiendo en el
+ * backend (fichas_monitoreo.proyecto_id es obligatorio), así que se resuelve
+ * solo, en silencio: se reutiliza el primer proyecto activo del programa CV
+ * si existe, o se crea uno con datos por defecto la primera vez que no hay
+ * ninguno (p. ej. una base recién sembrada).
+ */
+async function resolverProyectoCvPorDefecto(): Promise<string> {
+  const res = await fetch(`${API}/monitoreo/proyectos?programa=CV`);
+  if (res.ok) {
+    const data = (await res.json()) as ProyectoCV[];
+    if (data.length > 0) return data[0].id;
+  }
+
+  const hoy = fechaHoyLocal();
+  const fechaFin = `${Number(hoy.slice(0, 4)) + 5}${hoy.slice(4)}`;
+  const creado = await fetch(`${API}/proyectos/programa/CV`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      nombre: 'Monitoreo',
+      sedeNombre: 'Cerro Verde',
+      fechaInicio: hoy,
+      fechaFin,
+    }),
+  });
+  if (!creado.ok) throw new Error('No se pudo preparar el proyecto de Cerro Verde.');
+  const proyecto = (await creado.json()) as { id: string };
+  return proyecto.id;
+}
+
 interface RippleData {
   id: number;
   x: number;
@@ -134,9 +174,11 @@ function AgenteCard({
 function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [proyectos, setProyectos] = useState<ProyectoCV[]>([]);
-  const [cargandoProyectos, setCargandoProyectos] = useState(true);
+  // El proyecto ya no lo elige el monitorista (ver resolverProyectoCvPorDefecto):
+  // se resuelve solo, en silencio, para poder armar la URL del formulario.
+  const [cargandoProyecto, setCargandoProyecto] = useState(true);
   const [proyectoId, setProyectoId] = useState(() => searchParams.get('proyectoId') ?? '');
+  const [errorProyecto, setErrorProyecto] = useState<string | null>(null);
   const [agenteId, setAgenteId] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -155,22 +197,27 @@ function FichasTabContent() {
   }, []);
 
   useEffect(() => {
+    // Si ya llegó un proyectoId por la URL (p. ej. al volver de un formulario),
+    // no hace falta resolver nada de nuevo.
+    if (proyectoId) {
+      setCargandoProyecto(false);
+      return;
+    }
     let activo = true;
     void (async () => {
       try {
-        const res = await fetch(`${API}/monitoreo/proyectos?programa=CV`);
-        if (!res.ok) throw new Error('bad status');
-        const data = (await res.json()) as ProyectoCV[];
-        if (activo) setProyectos(data);
-      } catch {
-        if (activo) setProyectos([]);
+        const id = await resolverProyectoCvPorDefecto();
+        if (activo) setProyectoId(id);
+      } catch (e) {
+        if (activo) setErrorProyecto(e instanceof Error ? e.message : 'No se pudo preparar el proyecto de Cerro Verde.');
       } finally {
-        if (activo) setCargandoProyectos(false);
+        if (activo) setCargandoProyecto(false);
       }
     })();
     return () => {
       activo = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const agenteSeleccionado = useMemo<AgenteCerroVerde | undefined>(
@@ -226,43 +273,16 @@ function FichasTabContent() {
                 Nueva ficha de campo
               </h1>
               <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-                Seleccione el proyecto y el agente de higiene a monitorear — Cerro Verde
+                Seleccione el agente de higiene a monitorear — Cerro Verde
               </p>
             </div>
           </div>
 
-          {/* Proyecto */}
-          <section className="glass-card rounded-2xl p-6 animate-fade-in-down">
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-2">
-              Proyecto
-            </label>
-            {cargandoProyectos ? (
-              <div className="h-12 rounded-xl skeleton-shimmer" />
-            ) : proyectos.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-                Aún no hay proyectos asignados a Cerro Verde. Podrá seleccionarlos aquí
-                cuando se registren en el sistema.
-              </div>
-            ) : (
-              <div className="relative">
-                <select
-                  value={proyectoId}
-                  onChange={(e) => setProyectoId(e.target.value)}
-                  className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-12 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-                >
-                  <option value="">— Seleccionar proyecto —</option>
-                  {proyectos.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.codigo ? `${p.codigo} — ${p.nombre}` : p.nombre}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]">
-                  expand_more
-                </span>
-              </div>
-            )}
-          </section>
+          {errorProyecto && (
+            <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+              {errorProyecto}
+            </div>
+          )}
 
           {/* Agentes de higiene */}
           <section className="glass-card rounded-2xl p-6 animate-fade-in-up">
@@ -340,7 +360,7 @@ function FichasTabContent() {
                   </p>
                   <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
                     {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id)
-                      ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
+                      ? 'Continúe para abrir el formulario de campo.'
                       : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
                   </p>
                 </div>
@@ -348,7 +368,7 @@ function FichasTabContent() {
               {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
                 <button
                   type="button"
-                  disabled={!proyectoId}
+                  disabled={!proyectoId || cargandoProyecto}
                   onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
                   className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(255,225,108,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
                   style={{ background: CV_ACCENT }}

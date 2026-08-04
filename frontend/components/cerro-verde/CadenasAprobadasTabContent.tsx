@@ -10,7 +10,7 @@ import {
   descargarCadenaVibracionCvExcel,
   descargarCadenaVibracionCvPdf,
 } from '@/modules/monitoreo/export.api';
-import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
+import { CvRevisionFichaModal } from './CvRevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -238,7 +238,7 @@ export function CadenasAprobadasTabContent() {
         </section>
       )}
 
-      <RevisionFichaModal
+      <CvRevisionFichaModal
         fichaId={fichaAbierta}
         onClose={() => setFichaAbierta(null)}
         onActualizado={cargar}
