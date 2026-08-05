@@ -11,6 +11,7 @@ import {
   IconReportAnalytics,
   IconSignature,
   IconRubberStamp,
+  IconDatabase,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
@@ -50,6 +51,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Mi firma',
     href: '/inicioCV/mi-firma',
     icon: <IconSignature size={18} />,
+    roles: ['gabinete', 'administrador_contrato'],
+  },
+  // Tabla plana en el formato auditado del cliente, una fila por cadena aprobada.
+  {
+    label: 'Base de Datos',
+    href: '/inicioCV/base-datos',
+    icon: <IconDatabase size={18} />,
     roles: ['gabinete', 'administrador_contrato'],
   },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },

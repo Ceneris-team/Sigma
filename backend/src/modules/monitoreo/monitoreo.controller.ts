@@ -33,6 +33,8 @@ import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
+import { PolvoExportService } from './polvo-export.service';
+import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -64,6 +66,7 @@ import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion
 import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { BaseDatosService } from './base-datos.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
@@ -89,6 +92,8 @@ export class MonitoreoController {
     private readonly vibracionCvPdfExportService: VibracionCvPdfExportService,
     private readonly dosimetriaExportService: DosimetriaExportService,
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
+    private readonly polvoExportService: PolvoExportService,
+    private readonly polvoPdfExportService: PolvoPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -105,6 +110,7 @@ export class MonitoreoController {
     private readonly usoPantallasService: MonitoreoUsoPantallasService,
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
+    private readonly baseDatosService: BaseDatosService,
   ) {}
 
   /**
@@ -255,6 +261,37 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.vibracionCvPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/polvo-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPolvoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.polvoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Polvo, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/polvo-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPolvoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -906,6 +943,50 @@ export class MonitoreoController {
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );
+  }
+
+  /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del
+   *  cliente, una fila por cadena aprobada. Solo gabinete y administrador de
+   *  contrato. */
+  @Get('base-datos')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarBaseDatos(@Request() req: any) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    return this.baseDatosService.listar();
+  }
+
+  @Patch('base-datos/:id')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  actualizarBaseDatos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: { codigo: string; valor: string },
+    @Request() req: any,
+  ) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    if (!dto?.codigo) throw new BadRequestException('Falta el código de columna a editar.');
+    return this.baseDatosService.actualizarOverride(id, dto.codigo, dto.valor ?? '');
+  }
+
+  @Get('base-datos/export')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  async exportarBaseDatos(@Request() req: any, @Res() res: Response) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    const buffer = await this.baseDatosService.exportarExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="base-datos-cerro-verde.xlsx"');
+    res.send(buffer);
   }
 
   /** Bandeja del Administrador de Contrato: todas las cadenas de Cerro Verde

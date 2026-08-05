@@ -7,7 +7,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
@@ -74,6 +74,15 @@ interface RosterPersonalCV { id: string; dni: string; nombres: string; apellidos
 interface MuestreoRow { horaInicio: string; horaFin: string; codigoFiltro: string; descripcionActividades: string; observaciones: string; }
 interface EstadoEquipoFila { campo: string; bueno: boolean; deficiente: boolean; detalles: string; }
 interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
+
+/** `fotoNombre` de los campos fijos (ver `subirFotos`) — el resto son del
+ *  bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Foto de precalibración',
+  'Foto de postcalibración',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
@@ -245,6 +254,7 @@ function NeblinaAcidaCerroVerdeContent() {
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
@@ -320,8 +330,10 @@ function NeblinaAcidaCerroVerdeContent() {
   const [tasaFlujoDer, setTasaFlujoDer] = useState('');
   const [precalibracion, setPrecalibracion] = useState('0.00');
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
+  const [fotoPreviewPrecalibracion, setFotoPreviewPrecalibracion] = useState<string | null>(null);
   const [postcalibracion, setPostcalibracion] = useState('0.00');
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
+  const [fotoPreviewPostcalibracion, setFotoPreviewPostcalibracion] = useState<string | null>(null);
   const [metodologiaMuestreo, setMetodologiaMuestreo] = useState('');
   const [medioMuestreo, setMedioMuestreo] = useState('');
   const [ciclon, setCiclon] = useState('');
@@ -365,6 +377,14 @@ function NeblinaAcidaCerroVerdeContent() {
 
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [nuevaFotoDinamica(), nuevaFotoDinamica(), nuevaFotoDinamica(), nuevaFotoDinamica()]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  const savedUrlPara = (nombre: string): string | null => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return foto ? urlFotoFicha(foto.fotoUrl) : null;
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) => setPhotoFields((prev) => {
@@ -504,16 +524,27 @@ function NeblinaAcidaCerroVerdeContent() {
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
 
   const subirFotos = async (fichaId: string) => {
-    const pendientes: { file: File }[] = [];
-    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
-    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
-    if (fotoPrecalibracion) pendientes.push({ file: fotoPrecalibracion });
-    if (fotoPostcalibracion) pendientes.push({ file: fotoPostcalibracion });
-    for (const f of photoFields) { if (f.file) pendientes.push({ file: f.file }); }
-    for (const { file } of pendientes) {
+    // `fotoNombre` identifica de qué campo salió cada foto: sin esta etiqueta
+    // no hay forma de saber cuál es cuál al reabrir el borrador ni de
+    // exportarlas a su ancla correcta (mismo bug ya corregido en Dosimetría y
+    // Vibración — aquí nunca se había enviado).
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
       const form = new FormData();
       form.append('foto', file);
+      form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => handleFotoRegistro(1, null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => handleFotoRegistro(2, null));
+    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => handleFotoPrecalibracion(null));
+    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => handleFotoPostcalibracion(null));
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
@@ -565,6 +596,7 @@ function NeblinaAcidaCerroVerdeContent() {
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
@@ -580,6 +612,16 @@ function NeblinaAcidaCerroVerdeContent() {
     if (oldPreview) URL.revokeObjectURL(oldPreview);
     setFoto(file);
     setPreview(file ? URL.createObjectURL(file) : null);
+  };
+  const handleFotoPrecalibracion = (file: File | null) => {
+    if (fotoPreviewPrecalibracion) URL.revokeObjectURL(fotoPreviewPrecalibracion);
+    setFotoPrecalibracion(file);
+    setFotoPreviewPrecalibracion(file ? URL.createObjectURL(file) : null);
+  };
+  const handleFotoPostcalibracion = (file: File | null) => {
+    if (fotoPreviewPostcalibracion) URL.revokeObjectURL(fotoPreviewPostcalibracion);
+    setFotoPostcalibracion(file);
+    setFotoPreviewPostcalibracion(file ? URL.createObjectURL(file) : null);
   };
 
   if (cargando) {
@@ -644,7 +686,6 @@ function NeblinaAcidaCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full animate-[fadeIn_300ms_ease-out]">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* FILA TIPO */}
         <div className="bg-white rounded border border-[#ccc] p-3 flex items-center gap-6 flex-wrap">
@@ -743,22 +784,36 @@ function NeblinaAcidaCerroVerdeContent() {
                 <span className={labelCls}>Registro Fotográfico</span>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview1 ? (
-                      <img src={fotoPreview1} alt="Foto 1" className="w-full h-full object-cover" />
+                    {fotoPreview1 || savedUrlPara('Fotografía 1') ? (
+                      <img src={fotoPreview1 ?? savedUrlPara('Fotografía 1') ?? ''} alt="Foto 1" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
                     <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
                       onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
+                    {!fotoPreview1 && fotosGuardadas.porNombre('Fotografía 1') && (
+                      <button type="button"
+                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 1')!.id)}
+                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
                   </div>
                   <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview2 ? (
-                      <img src={fotoPreview2} alt="Foto 2" className="w-full h-full object-cover" />
+                    {fotoPreview2 || savedUrlPara('Fotografía 2') ? (
+                      <img src={fotoPreview2 ?? savedUrlPara('Fotografía 2') ?? ''} alt="Foto 2" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
                     <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
                       onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
+                    {!fotoPreview2 && fotosGuardadas.porNombre('Fotografía 2') && (
+                      <button type="button"
+                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 2')!.id)}
+                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -841,8 +896,19 @@ function NeblinaAcidaCerroVerdeContent() {
                 <input type="number" step="0.01" className={`${inputCls} text-center`} value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
               </div>
               <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
-                <span className="text-gray-500 text-[10px]">Foto precalibración</span>
-                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
+                {fotoPreviewPrecalibracion || savedUrlPara('Foto de precalibración') ? (
+                  <img src={fotoPreviewPrecalibracion ?? savedUrlPara('Foto de precalibración') ?? ''} alt="Foto precalibración" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-gray-500 text-[10px]">Foto precalibración</span>
+                )}
+                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => handleFotoPrecalibracion(e.target.files?.[0] ?? null)} />
+                {!fotoPreviewPrecalibracion && fotosGuardadas.porNombre('Foto de precalibración') && (
+                  <button type="button"
+                    onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de precalibración')!.id)}
+                    className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                    <IconTrash size={12} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -875,8 +941,19 @@ function NeblinaAcidaCerroVerdeContent() {
                 <input type="number" step="0.01" className={`${inputCls} text-center`} value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
               </div>
               <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
-                <span className="text-gray-500 text-[10px]">Foto postcalibración</span>
-                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
+                {fotoPreviewPostcalibracion || savedUrlPara('Foto de postcalibración') ? (
+                  <img src={fotoPreviewPostcalibracion ?? savedUrlPara('Foto de postcalibración') ?? ''} alt="Foto postcalibración" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-gray-500 text-[10px]">Foto postcalibración</span>
+                )}
+                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => handleFotoPostcalibracion(e.target.files?.[0] ?? null)} />
+                {!fotoPreviewPostcalibracion && fotosGuardadas.porNombre('Foto de postcalibración') && (
+                  <button type="button"
+                    onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de postcalibración')!.id)}
+                    className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                    <IconTrash size={12} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1066,16 +1143,26 @@ function NeblinaAcidaCerroVerdeContent() {
           <SectionHeader title="Registro Fotográfico - Ambiente de Trabajo" />
           <div className="bg-white border border-t-0 border-[#ccc] p-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {photoFields.map((f, idx) => (
+              {photoFields.map((f, idx) => {
+                const guardada = fotosAmbienteGuardadas[idx];
+                const previewSrc = f.previewUrl ?? (guardada ? urlFotoFicha(guardada.fotoUrl) : null);
+                return (
                 <div key={f.id} className="flex flex-col gap-1.5">
                   <div className="relative bg-gray-300 rounded h-44 flex items-center justify-center overflow-hidden">
-                    {f.previewUrl ? (
-                      <img src={f.previewUrl} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                    {previewSrc ? (
+                      <img src={previewSrc} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-gray-500 text-[10px]">Sin imagen</span>
                     )}
                     <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
                       onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
+                    {!f.previewUrl && guardada && (
+                      <button type="button" onClick={() => fotosGuardadas.eliminar(guardada.id)}
+                        className="absolute top-1 left-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
+                        title="Eliminar foto guardada">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
                     {photoFields.length > 1 && (
                       <button type="button" onClick={() => removePhotoField(f.id)}
                         className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
@@ -1086,7 +1173,8 @@ function NeblinaAcidaCerroVerdeContent() {
                   <input className={inputCls} placeholder="Descripción de la imagen"
                     value={f.descripcion} onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)} />
                 </div>
-              ))}
+                );
+              })}
             </div>
             <div className="flex items-center justify-between">
               <button type="button" onClick={addPhotoField}

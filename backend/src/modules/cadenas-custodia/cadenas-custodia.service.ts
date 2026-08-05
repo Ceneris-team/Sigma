@@ -17,7 +17,7 @@ import {
   fichaFotos,
   fichasMonitoreo,
 } from '../../db/schema/monitoreo';
-import { clientes, proyectos, agentesMonitoreo, sedesMineras } from '../../db/schema/proyectos';
+import { clientes, proyectos, agentesMonitoreo, sedesMineras, programas } from '../../db/schema/proyectos';
 import { equipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
 import {
@@ -540,6 +540,22 @@ export class CadenasCustodiaService {
     agenteId: string,
     generadoPor?: string,
   ): Promise<{ regeneradas: number; errores: number }> {
+    // Este renumerado masivo produce códigos con el formato de San Martín
+    // (GLO.SM....). Cerro Verde tiene su propio esquema de código de cadena
+    // ({DD.MM}_{prefijo}-{correlativo}_...), generado por
+    // `CodigosFichaService.generarCodigoCadenaCerroVerde` al guardar cada
+    // ficha — nunca debe pasar por aquí, o le pisa el código a fichas de CV
+    // con el formato equivocado (ya pasó una vez, ver HANDOFF 2026-08-05).
+    const [proyectoRegen] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+    if (proyectoRegen?.programaCodigo === 'CV') {
+      return { regeneradas: 0, errores: 0 };
+    }
+
     const [agente] = await this.db
       .select({ nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)

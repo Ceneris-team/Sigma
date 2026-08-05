@@ -7,7 +7,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
@@ -97,6 +97,15 @@ type CamposAutocompletables =
 
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
+/** `fotoNombre` de los campos de foto fijos (ver `subirFotos`) — el resto de
+ *  fotos guardadas son las del bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Gráfico histórico de ruido',
+  'Foto de precalibración',
+  'Foto de post calibración',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
@@ -306,6 +315,22 @@ function DosimetriaCerroVerdeContent() {
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
+  // "Continuar"). Los que tienen campo equivalente en esta ficha (fecha,
+  // supervisor) prellenan directamente su propio estado, más abajo.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  // Temperatura/Presión/Humedad/Clima no tienen campo visible en Dosimetría
+  // hoy: no se pierden, viajan igual dentro de `datosAgente.condicionesAmbientales`
+  // al guardar (ver `guardar`), y se rehidratan desde ahí al reabrir un
+  // borrador — igual que ya lo hace la familia de Polvo con estos mismos
+  // cuatro campos, pero visibles en su formulario.
+  const [condTemperatura, setCondTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [condPresion, setCondPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [condHumedad, setCondHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [condClima, setCondClima] = useState(() => searchParams.get('caClima') ?? '');
+
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agenteId, setAgenteId] = useState('');
@@ -314,6 +339,9 @@ function DosimetriaCerroVerdeContent() {
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Fotos ya guardadas de esta ficha, para mostrarlas de vuelta en el mismo
+  // campo del que salieron (no en una galería aparte) al reabrir el borrador.
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Catálogos administrables (jornada, régimen, orejeras/tapones, etc.) — ver /inicioCV/catalogos.
   const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
@@ -341,7 +369,7 @@ function DosimetriaCerroVerdeContent() {
   }, []);
 
   // Datos del puesto y personal evaluado
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [dniEvaluado, setDniEvaluado] = useState('');
@@ -349,7 +377,7 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisor, setSupervisor] = useState(() => caSupervisor);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -444,6 +472,22 @@ function DosimetriaCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  // Fotos de "ambiente de trabajo" ya guardadas: son las que no calzan con
+  // ningún campo fijo (Fotografía 1/2, calibración, gráfico), en el mismo
+  // orden (`orden, createdAt`) con el que ya se emparejan al exportar.
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  /** Props de `ImagePasteInput` para un campo fijo, a partir de su `fotoNombre`. */
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) =>
@@ -485,6 +529,57 @@ function DosimetriaCerroVerdeContent() {
   const [lpAeqT, setLpAeqT] = useState('');
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
+
+  // L máx: el PDF trae dos lecturas (Slow/Fast) del mismo instante; se toma
+  // siempre la más alta (criterio del cliente), sin esperar a que el
+  // monitorista elija manualmente.
+  useEffect(() => {
+    if (!lMaxCandidatos) return;
+    const lento = lMaxCandidatos.lento != null ? Number(lMaxCandidatos.lento) : null;
+    const rapido = lMaxCandidatos.rapido != null ? Number(lMaxCandidatos.rapido) : null;
+    let elegido: string | null = null;
+    if (lento != null && rapido != null) {
+      elegido = rapido > lento ? lMaxCandidatos.rapido : lMaxCandidatos.lento;
+    } else {
+      elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
+    }
+    if (elegido != null) {
+      setValorMax(elegido);
+      setAutocompletado((prev) => ({ ...prev, valorMax: true }));
+    }
+  }, [lMaxCandidatos]);
+
+  // LMP, DOSIS y TWA: el PDF trae una lectura para 8h y otra para 12h. Cuál
+  // corresponde lo decide la jornada laboral que registra el monitorista, así
+  // que estos campos se recalculan cada vez que la jornada cambia (o cuando
+  // recién se cargan los candidatos, si la jornada ya estaba elegida).
+  useEffect(() => {
+    const esDoce = jornadaLaboral.includes('12');
+    const esOcho = !esDoce && jornadaLaboral.includes('8');
+    if (!esDoce && !esOcho) return;
+
+    if (lmpCandidatos) {
+      const valor = esDoce ? lmpCandidatos.doce : lmpCandidatos.ocho;
+      if (valor != null) {
+        setLmp(valor);
+        setAutocompletado((prev) => ({ ...prev, lmp: true }));
+      }
+    }
+    if (dosisCandidatos) {
+      const valor = esDoce ? dosisCandidatos.doce : dosisCandidatos.ocho;
+      if (valor != null) {
+        setDosisPorcentaje(valor);
+        setAutocompletado((prev) => ({ ...prev, dosisPorcentaje: true }));
+      }
+    }
+    if (twaCandidatos) {
+      const valor = esDoce ? twaCandidatos.doce : twaCandidatos.ocho;
+      if (valor != null) {
+        setValorTwa(valor);
+        setAutocompletado((prev) => ({ ...prev, valorTwa: true }));
+      }
+    }
+  }, [jornadaLaboral, lmpCandidatos, dosisCandidatos, twaCandidatos]);
 
   // Descripción de actividades / fuentes de ruido durante la medición
   const [tareas, setTareas] = useState<TareaRow[]>([{ ...TAREA_VACIA }]);
@@ -647,6 +742,11 @@ function DosimetriaCerroVerdeContent() {
 
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
+    const condAmbientales = (d.condicionesAmbientales ?? {}) as Record<string, unknown>;
+    setCondTemperatura(num(condAmbientales.temperatura));
+    setCondPresion(num(condAmbientales.presion));
+    setCondHumedad(num(condAmbientales.humedad));
+    setCondClima(str(condAmbientales.clima));
     setNumeroEquipo(str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
@@ -797,6 +897,15 @@ function DosimetriaCerroVerdeContent() {
         // guardan aquí para poder rehidratarlas al reabrir el borrador.
         registroFotografico: photoFields.map((f) => ({ descripcion: f.descripcion })),
         cantidadImagenesRegistro: cantidadImagenes,
+        // Capturadas en el paso previo "Condiciones ambientales" — sin campo
+        // visible en este formulario, viajan igual para no perderse (ver
+        // `useCargarBorrador` más arriba, donde se rehidratan).
+        condicionesAmbientales: {
+          temperatura: numOrUndef(condTemperatura),
+          presion: numOrUndef(condPresion),
+          humedad: numOrUndef(condHumedad),
+          clima: condClima,
+        },
       };
 
       const dto = {
@@ -827,6 +936,7 @@ function DosimetriaCerroVerdeContent() {
 
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
 
       if (accion === 'editar_revision') {
         setEditando(false);
@@ -946,7 +1056,6 @@ function DosimetriaCerroVerdeContent() {
         )}
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
@@ -1015,10 +1124,20 @@ function DosimetriaCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} value={fotoRegistro1} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro1}
+              onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 1')}
+            />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} value={fotoRegistro2} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro2}
+              onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 2')}
+            />
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
@@ -1027,6 +1146,7 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={fotoPrecalibracion}
                 onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de precalibración')}
               />
             </Field>
           </div>
@@ -1037,6 +1157,7 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={fotoPostcalibracion}
                 onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de post calibración')}
               />
             </Field>
             <Field label="Observaciones (opcional)">
@@ -1315,7 +1436,12 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
             <Field label="Imagen del gráfico">
-              <ImagePasteInput className={fileCls} value={fotoGraficoHistorico} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoGraficoHistorico}
+                onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Gráfico histórico de ruido')}
+              />
             </Field>
           </div>
 
@@ -1464,6 +1590,11 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                savedUrl={fotosAmbienteGuardadas[idx] ? urlFotoFicha(fotosAmbienteGuardadas[idx].fotoUrl) : null}
+                onDeleteSaved={
+                  fotosAmbienteGuardadas[idx] ? () => fotosGuardadas.eliminar(fotosAmbienteGuardadas[idx].id) : undefined
+                }
+                eliminandoSaved={fotosGuardadas.eliminandoId === fotosAmbienteGuardadas[idx]?.id}
               />
               <input
                 className={inputCls}

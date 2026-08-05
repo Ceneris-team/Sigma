@@ -9,6 +9,8 @@ import {
   descargarCadenaDosimetriaPdf,
   descargarCadenaVibracionCvExcel,
   descargarCadenaVibracionCvPdf,
+  descargarCadenaPolvoExcel,
+  descargarCadenaPolvoPdf,
 } from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -43,9 +45,13 @@ function esVibracion(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('vibraci');
 }
 
+function esPolvo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().includes('polvo respirable');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre)) return { excel: true, pdf: true };
+  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
@@ -74,6 +80,9 @@ export function CadenasRevisadasTabContent() {
       if (esVibracion(agenteNombre)) {
         if (formato === 'excel') await descargarCadenaVibracionCvExcel(fichaId);
         else await descargarCadenaVibracionCvPdf(fichaId);
+      } else if (esPolvo(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPolvoExcel(fichaId);
+        else await descargarCadenaPolvoPdf(fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(fichaId);
       } else {

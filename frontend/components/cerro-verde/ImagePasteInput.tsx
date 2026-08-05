@@ -10,6 +10,15 @@ interface ImagePasteInputProps {
   overlay?: boolean;
   /** Archivo actualmente seleccionado (elegido a mano, pegado, o autocompletado), para mostrar una miniatura de vista previa. */
   value?: File | null;
+  /** URL de una foto ya guardada en el servidor para este mismo campo (viene de
+   *  `GET /monitoreo/fichas/:id/fotos`). Se muestra en el mismo recuadro cuando
+   *  no hay un `value` local más reciente — así el campo "recuerda" su foto al
+   *  reabrir el borrador, en vez de mandarla a una galería aparte. */
+  savedUrl?: string | null;
+  /** Si se indica, se muestra un botón para borrar la foto ya guardada (sin
+   *  afectar `value`, que sigue siendo la selección local pendiente de subir). */
+  onDeleteSaved?: () => void;
+  eliminandoSaved?: boolean;
 }
 
 /**
@@ -18,7 +27,15 @@ interface ImagePasteInputProps {
  * pasa `value`, muestra una miniatura de vista previa (útil también cuando el
  * archivo se asigna programáticamente, p. ej. autocompletado desde PDF).
  */
-export default function ImagePasteInput({ className, onChange, overlay = false, value }: ImagePasteInputProps) {
+export default function ImagePasteInput({
+  className,
+  onChange,
+  overlay = false,
+  value,
+  savedUrl,
+  onDeleteSaved,
+  eliminandoSaved,
+}: ImagePasteInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pegado, setPegado] = useState(false);
   const previewUrl = useMemo(() => (value ? URL.createObjectURL(value) : null), [value]);
@@ -27,6 +44,10 @@ export default function ImagePasteInput({ className, onChange, overlay = false, 
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
+
+  // Solo se muestra la foto ya guardada si no hay una selección local más
+  // reciente pendiente de subir.
+  const mostrarGuardada = !previewUrl && !!savedUrl;
 
   const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
     const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith('image/'));
@@ -65,6 +86,31 @@ export default function ImagePasteInput({ className, onChange, overlay = false, 
     />
   );
 
+  const previewGuardada = mostrarGuardada && (
+    <div className="mt-1.5 relative inline-block">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={savedUrl ?? ''}
+        alt="Foto guardada"
+        className="h-20 w-auto max-w-full rounded-lg border border-[#34a853] object-cover"
+      />
+      <span className="absolute -top-1.5 -left-1.5 rounded-full bg-[#34a853] text-white text-[9px] font-semibold px-1.5 py-0.5">
+        Guardada
+      </span>
+      {onDeleteSaved && (
+        <button
+          type="button"
+          onClick={onDeleteSaved}
+          disabled={eliminandoSaved}
+          title="Eliminar foto guardada"
+          className="absolute -top-1.5 -right-1.5 flex items-center justify-center h-5 w-5 rounded-full bg-red-600 text-white text-[11px] leading-none disabled:opacity-50"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+
   if (overlay) {
     return (
       <div tabIndex={-1} onPaste={handlePaste} className="absolute inset-0 outline-none">
@@ -96,6 +142,7 @@ export default function ImagePasteInput({ className, onChange, overlay = false, 
         {pegado && <span className="text-green-600 font-medium"> — imagen pegada ✓</span>}
       </span>
       {preview}
+      {previewGuardada}
     </div>
   );
 }

@@ -73,6 +73,8 @@ const MIGRATION_FILES = [
   '0058_agentes_cerro_verde_faltantes.sql', // agentes reales para polvo/arsénico/plomo/neblina ácida/metales pesados (CV), con los nombres oficiales del cliente
   '0059_usuarios_firma.sql', // usuarios.firma_imagen_url: firma propia del gabinetista (luego admin. de contrato) para el PDF exportado
   '0060_rol_administrador_contrato.sql', // rol "Administrador de Contrato" (único usuario) + historial_ficha admite accion 'firmada'
+  '0061_base_datos_overrides.sql', // fichas_monitoreo.base_datos_overrides: correcciones manuales por columna en el módulo "Base de Datos"
+  '0062_catalogo_clima_condiciones_ambientales.sql', // catálogo 'cv_condiciones_ambientales_clima' para el paso previo "Condiciones ambientales"
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

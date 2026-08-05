@@ -7,7 +7,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 
@@ -144,6 +144,15 @@ interface FotoDinamica {
   previewUrl: string | null;
   descripcion: string;
 }
+
+/** `fotoNombre` de los campos fijos (ver `subirFotos`) — el resto son del
+ *  bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Foto de precalibración',
+  'Foto de postcalibración',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
@@ -314,6 +323,7 @@ function ArsenicoCerroVerdeContent() {
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
@@ -432,6 +442,18 @@ function ArsenicoCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) =>
@@ -566,18 +588,27 @@ function ArsenicoCerroVerdeContent() {
   };
 
   const subirFotos = async (fichaId: string) => {
-    const pendientes: { file: File }[] = [];
-    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
-    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
-    if (fotoPrecalibracion) pendientes.push({ file: fotoPrecalibracion });
-    if (fotoPostcalibracion) pendientes.push({ file: fotoPostcalibracion });
-    for (const f of photoFields) {
-      if (f.file) pendientes.push({ file: f.file });
-    }
-    for (const { file } of pendientes) {
+    // `fotoNombre` identifica de qué campo salió cada foto: sin esta etiqueta
+    // no hay forma de saber cuál es cuál al reabrir el borrador ni de
+    // exportarlas a su ancla correcta (mismo bug ya corregido en Dosimetría y
+    // Vibración — aquí nunca se había enviado).
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
       const form = new FormData();
       form.append('foto', file);
+      form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
+    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => setFotoPrecalibracion(null));
+    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => setFotoPostcalibracion(null));
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
@@ -688,6 +719,7 @@ function ArsenicoCerroVerdeContent() {
 
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
     } catch (e) {
@@ -761,7 +793,6 @@ function ArsenicoCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Tipo de monitoreo y código */}
       <Section title="Tipo de monitoreo y código">
@@ -839,10 +870,20 @@ function ArsenicoCerroVerdeContent() {
         <div className="flex flex-col gap-4">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro1}
+              onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 1')}
+            />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro2}
+              onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 2')}
+            />
           </Field>
         </div>
 
@@ -997,7 +1038,12 @@ function ArsenicoCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de precalibración">
-              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoPrecalibracion}
+                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de precalibración')}
+              />
             </Field>
           </div>
 
@@ -1007,7 +1053,12 @@ function ArsenicoCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de postcalibración">
-              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoPostcalibracion}
+                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de postcalibración')}
+              />
             </Field>
           </div>
         </div>
@@ -1236,7 +1287,13 @@ function ArsenicoCerroVerdeContent() {
                 </button>
               </div>
               <ImagePasteInput className={fileCls}
+                value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                savedUrl={fotosAmbienteGuardadas[idx] ? urlFotoFicha(fotosAmbienteGuardadas[idx].fotoUrl) : null}
+                onDeleteSaved={
+                  fotosAmbienteGuardadas[idx] ? () => fotosGuardadas.eliminar(fotosAmbienteGuardadas[idx].id) : undefined
+                }
+                eliminandoSaved={fotosGuardadas.eliminandoId === fotosAmbienteGuardadas[idx]?.id}
               />
               <input
                 className={inputCls}

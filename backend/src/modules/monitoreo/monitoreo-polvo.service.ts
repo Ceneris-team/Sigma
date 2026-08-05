@@ -8,12 +8,13 @@ import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
-import { agentesMonitoreo } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
 
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
@@ -40,8 +41,32 @@ export class MonitoreoPolvoService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId: string,
+    datosCerroVerde?: {
+      superintendencia?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
   ): Promise<{ codigoCadena: string }> {
     const nombreAgente = await this.obtenerNombreAgente(agenteId);
+
+    const [proyecto] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (proyecto?.programaCodigo === 'CV') {
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
+        proyectoId,
+        agenteId,
+        prefijoCadenaCerroVerde(nombreAgente),
+        datosCerroVerde,
+      );
+      return { codigoCadena };
+    }
+
     const codigoCadena = await this.codigosFichaService.generarCodigo(
       proyectoId,
       agenteId,
@@ -88,8 +113,17 @@ export class MonitoreoPolvoService {
 
     const codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
-        .codigoCadena;
+      (
+        await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
+          superintendencia:
+            typeof dto.datosAgente?.['superintendencia'] === 'string'
+              ? (dto.datosAgente['superintendencia'] as string)
+              : null,
+          puestoTrabajo: dto.puestoEvaluado ?? null,
+          personalId: dto.personalId ?? null,
+          fechaCampo: dto.fechaCampo,
+        })
+      ).codigoCadena;
 
     const datosAgente = { ...dto.datosAgente };
 

@@ -3,7 +3,16 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
-import { AGENTES_CERRO_VERDE, AGENTES_CV_HABILITADOS, type AgenteCerroVerde } from '../cerro-verde-agentes';
+import {
+  AGENTES_CERRO_VERDE,
+  AGENTES_CV_HABILITADOS,
+  AGENTES_CON_CONDICIONES_AMBIENTALES,
+  type AgenteCerroVerde,
+} from '../cerro-verde-agentes';
+import {
+  CondicionesAmbientalesModal,
+  type CondicionesAmbientales,
+} from '@/components/cerro-verde/CondicionesAmbientalesModal';
 import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
 import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabContent';
 import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
@@ -181,6 +190,7 @@ function FichasTabContent() {
   const [errorProyecto, setErrorProyecto] = useState<string | null>(null);
   const [agenteId, setAgenteId] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [mostrarCondiciones, setMostrarCondiciones] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -240,6 +250,28 @@ function FichasTabContent() {
     const activo = agente.id === agenteId;
     setAgenteId(activo ? '' : agente.id);
     if (!activo) mostrarToast(`Agente seleccionado: ${agente.nombre}`);
+  };
+
+  const irAFormulario = (agente: AgenteCerroVerde, condiciones?: CondicionesAmbientales) => {
+    const params = new URLSearchParams({ proyectoId });
+    if (condiciones) {
+      if (condiciones.fecha) params.set('caFecha', condiciones.fecha);
+      if (condiciones.temperatura) params.set('caTemperatura', condiciones.temperatura);
+      if (condiciones.presion) params.set('caPresion', condiciones.presion);
+      if (condiciones.humedad) params.set('caHumedad', condiciones.humedad);
+      if (condiciones.clima) params.set('caClima', condiciones.clima);
+      if (condiciones.supervisor) params.set('caSupervisor', condiciones.supervisor);
+    }
+    router.push(`/inicioCV/${agente.id}?${params.toString()}`);
+  };
+
+  const continuar = () => {
+    if (!agenteSeleccionado) return;
+    if (AGENTES_CON_CONDICIONES_AMBIENTALES.has(agenteSeleccionado.id)) {
+      setMostrarCondiciones(true);
+      return;
+    }
+    irAFormulario(agenteSeleccionado);
   };
 
   return (
@@ -369,7 +401,7 @@ function FichasTabContent() {
                 <button
                   type="button"
                   disabled={!proyectoId || cargandoProyecto}
-                  onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
+                  onClick={continuar}
                   className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(255,225,108,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
                   style={{ background: CV_ACCENT }}
                 >
@@ -378,6 +410,16 @@ function FichasTabContent() {
               )}
             </section>
           )}
+
+          <CondicionesAmbientalesModal
+            abierto={mostrarCondiciones}
+            agenteNombre={agenteSeleccionado?.nombre ?? ''}
+            onCancelar={() => setMostrarCondiciones(false)}
+            onConfirmar={(datos) => {
+              setMostrarCondiciones(false);
+              if (agenteSeleccionado) irAFormulario(agenteSeleccionado, datos);
+            }}
+          />
     </div>
   );
 }

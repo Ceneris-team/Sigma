@@ -30,6 +30,9 @@ import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
+import { BaseDatosService } from './base-datos.service';
+import { PolvoExportService } from './polvo-export.service';
+import { PolvoPdfExportService } from './polvo-pdf-export.service';
 
 @Module({
   imports: [
@@ -62,10 +65,13 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
     DosimetriaExportService,
     HojaExcelPdfService,
     FirmaAprobadorService,
+    BaseDatosService,
     DosimetriaPdfExportService,
     VibracionCvPdfService,
     VibracionCvExportService,
     VibracionCvPdfExportService,
+    PolvoExportService,
+    PolvoPdfExportService,
   ],
   exports: [
     MonitoreoService,

@@ -40,6 +40,9 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	aprobadaInformeEn: timestamp("aprobada_informe_en", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Correcciones manuales por columna del módulo "Base de Datos" (Cerro
+	 *  Verde). Ver 0061_base_datos_overrides.sql. */
+	baseDatosOverrides: jsonb("base_datos_overrides"),
 }, (table) => [
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
 	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),

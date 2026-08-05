@@ -7,7 +7,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 
@@ -73,6 +73,14 @@ interface FotoDinamica {
   previewUrl: string | null;
   descripcion: string;
 }
+
+/** `fotoNombre` de los campos fijos (ver `subirFotos`) — el resto son del
+ *  bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Gráfico Histórico de Vibración en Minutos',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
@@ -248,6 +256,19 @@ function VibracionCerroVerdeContent() {
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
+  // "Continuar"). Fecha y Supervisor prellenan directamente su propio estado,
+  // más abajo. Temperatura/Presión/Humedad/Clima no tienen campo visible en
+  // Vibración hoy: no se pierden, viajan igual dentro de
+  // `datosAgente.condicionesAmbientales` al guardar, y se rehidratan desde
+  // ahí al reabrir un borrador.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const [condTemperatura, setCondTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [condPresion, setCondPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [condHumedad, setCondHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [condClima, setCondClima] = useState(() => searchParams.get('caClima') ?? '');
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
@@ -256,6 +277,7 @@ function VibracionCerroVerdeContent() {
   const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de vibración (excluyente)
   const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
@@ -266,13 +288,13 @@ function VibracionCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisor, setSupervisor] = useState(() => caSupervisor);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
@@ -404,6 +426,18 @@ function VibracionCerroVerdeContent() {
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) =>
@@ -487,6 +521,11 @@ function VibracionCerroVerdeContent() {
     setCodigoVibracion(str(d.codigoVibracion));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
+    const condAmbientales = obj(d.condicionesAmbientales);
+    setCondTemperatura(num(condAmbientales.temperatura));
+    setCondPresion(num(condAmbientales.presion));
+    setCondHumedad(num(condAmbientales.humedad));
+    setCondClima(str(condAmbientales.clima));
     setNumeroEquipo(str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
@@ -641,6 +680,15 @@ function VibracionCerroVerdeContent() {
         responsableEvaluacion,
         supervisorResponsable,
         cantidadImagenesRegistro: cantidadImagenes,
+        // Capturadas en el paso previo "Condiciones ambientales" — sin campo
+        // visible en este formulario, viajan igual para no perderse (ver
+        // `useCargarBorrador` más arriba, donde se rehidratan).
+        condicionesAmbientales: {
+          temperatura: numOrUndef(condTemperatura),
+          presion: numOrUndef(condPresion),
+          humedad: numOrUndef(condHumedad),
+          clima: condClima,
+        },
       };
 
       const dto = {
@@ -675,6 +723,7 @@ function VibracionCerroVerdeContent() {
 
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
 
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
     } catch (e) {
@@ -748,7 +797,6 @@ function VibracionCerroVerdeContent() {
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
@@ -805,10 +853,20 @@ function VibracionCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro1}
+              onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 1')}
+            />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro2}
+              onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 2')}
+            />
           </Field>
         </div>
 
@@ -1107,7 +1165,12 @@ function VibracionCerroVerdeContent() {
         <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de vibración en minutos</h3>
           <Field label="Imagen del gráfico">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoGraficoHistorico}
+              onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Gráfico Histórico de Vibración en Minutos')}
+            />
           </Field>
         </div>
       </Section>
@@ -1132,7 +1195,13 @@ function VibracionCerroVerdeContent() {
                 </button>
               </div>
               <ImagePasteInput className={fileCls}
+                value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                savedUrl={fotosAmbienteGuardadas[idx] ? urlFotoFicha(fotosAmbienteGuardadas[idx].fotoUrl) : null}
+                onDeleteSaved={
+                  fotosAmbienteGuardadas[idx] ? () => fotosGuardadas.eliminar(fotosAmbienteGuardadas[idx].id) : undefined
+                }
+                eliminandoSaved={fotosGuardadas.eliminandoId === fotosAmbienteGuardadas[idx]?.id}
               />
               <input
                 className={inputCls}
