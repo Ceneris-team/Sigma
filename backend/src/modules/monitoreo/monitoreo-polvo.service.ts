@@ -111,8 +111,22 @@ export class MonitoreoPolvoService {
       this.validarHoras(dto.horaInicio, dto.horaFin);
     }
 
+    // El código de cadena nunca se toma del DTO — ver el comentario largo en
+    // el mismo punto de monitoreo-dosimetria.service.ts (un cliente con
+    // estado obsoleto podría pisar el código real con uno inválido). Si la
+    // ficha ya existe, se reutiliza el código que ya tiene en BD.
+    let codigoCadenaExistente: string | null = null;
+    if (dto.fichaId) {
+      const [fila] = await this.db
+        .select({ codigoCadena: fichasMonitoreo.codigoCadena })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, dto.fichaId))
+        .limit(1);
+      if (!fila) throw new NotFoundException('Ficha no encontrada');
+      codigoCadenaExistente = fila.codigoCadena;
+    }
     const codigoCadena =
-      dto.codigoCadena?.trim() ||
+      codigoCadenaExistente?.trim() ||
       (
         await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
           superintendencia:

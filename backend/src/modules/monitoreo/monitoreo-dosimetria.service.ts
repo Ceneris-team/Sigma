@@ -374,8 +374,26 @@ export class MonitoreoDosimetriaService {
       );
     }
 
+    // El código de cadena NUNCA se toma del DTO: el frontend actual no lo
+    // envía, pero si algún cliente viejo/con estado obsoleto (otra pestaña,
+    // un bundle cacheado) lo manda igual, aceptarlo permite que un código
+    // inválido (p. ej. del formato de San Martín) pise el real de la ficha —
+    // ya pasó una vez, ver HANDOFF más reciente. Si la ficha ya existe, se
+    // reutiliza el código que ya tiene en BD (nunca se regenera al editar,
+    // para no quemar un correlativo nuevo en cada guardado); si es nueva, se
+    // genera aquí, siempre en el servidor.
+    let codigoCadenaExistente: string | null = null;
+    if (dto.fichaId) {
+      const [fila] = await this.db
+        .select({ codigoCadena: fichasMonitoreo.codigoCadena })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, dto.fichaId))
+        .limit(1);
+      if (!fila) throw new NotFoundException('Ficha no encontrada');
+      codigoCadenaExistente = fila.codigoCadena;
+    }
     const codigoCadena =
-      dto.codigoCadena?.trim() ||
+      codigoCadenaExistente?.trim() ||
       (
         await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
           superintendencia:
