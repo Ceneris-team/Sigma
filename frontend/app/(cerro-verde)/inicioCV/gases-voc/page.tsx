@@ -762,7 +762,7 @@ function GasesVocCerroVerdeContent() {
                         {['Concentradora', 'Lixiviación', 'Mina', 'Mantenimiento', 'SMCV General'].map((s) => (
                           <button key={s} type="button"
                             onClick={() => { setSuperintendencia(s); setShowSuperintendenciaDropdown(false); }}
-                            className="w-full text-left px-2 py-1.5 text-xs hover:bg-gray-100">{s}</button>
+                            className="w-full text-left px-2 py-1.5 text-xs font-medium text-gray-900 bg-white hover:bg-gray-100">{s}</button>
                         ))}
                       </div>
                     )}
