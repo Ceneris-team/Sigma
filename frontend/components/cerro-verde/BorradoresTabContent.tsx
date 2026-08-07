@@ -42,6 +42,9 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   'Plomo': 'plomo',
   'Neblina Ácida': 'neblina-acida',
   'Metales Pesados': 'metales-pesados',
+  // Nombre canónico en `agentes_monitoreo` + legado previo a la fusión.
+  'COV': 'gases-voc',
+  'COVs': 'gases-voc',
 };
 
 function fmtFecha(fecha: string): string {

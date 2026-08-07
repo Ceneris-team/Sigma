@@ -34,7 +34,7 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   plomo: ['Plomo'],
   'neblina-acida': ['Neblina Ácida'],
   'metales-pesados': ['Metales Pesados'],
-  'gases-voc': ['Gases VOC'],
+  'gases-voc': ['COV', 'COVs'],
   'gases-voc-blackline': ['Gases VOC Blackline'],
   iluminacion: ['Iluminación'],
   sonometria: ['Sonometría'],

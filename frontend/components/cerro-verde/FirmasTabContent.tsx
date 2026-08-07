@@ -21,6 +21,10 @@ const AGENTES_NOMBRE_CV = [
   'Plomo',
   'Neblina Ácida',
   'Metales Pesados',
+  // En `agentes_monitoreo` los COV se llaman "COV" (canónico) / "COVs" (legado);
+  // "Gases VOC" es solo la etiqueta del selector de fichas.
+  'COV',
+  'COVs',
   'Gases VOC',
   'Gases VOC Blackline',
 ];
