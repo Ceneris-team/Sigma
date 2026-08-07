@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Fragment, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
@@ -27,6 +27,19 @@ const textareaCls =
 const fileCls =
   'w-full border border-dashed border-[#999] rounded px-2 py-1.5 text-[11px] text-gray-500 bg-white file:mr-2 file:rounded file:border-0 file:bg-[#f0f0f0] file:px-2 file:py-1 file:text-[11px] file:font-medium file:text-gray-700';
 const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
+
+/* Rejilla gris del formato oficial (celdas #c9c9c9 separadas por 2px de blanco).
+ * Se usa en el bloque "Estado del equipo" de Resultados de Evaluación. */
+const GRID_BOX = 'bg-[#ccc] p-[2px]';
+const CELL = 'bg-white flex items-center justify-center text-center px-2 py-2 min-w-0';
+const CELL_LABEL = "text-[11px] font-bold uppercase leading-tight text-gray-900 font-['Roboto_Condensed',sans-serif]";
+const gridInputCls =
+  "w-full min-w-0 h-7 border border-[#b0b0b0] rounded-[2px] bg-white px-2 text-[12px] text-gray-800 outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20 transition-colors placeholder:text-gray-400 font-['Roboto_Condensed',sans-serif]";
+const gridSelectCls = `${gridInputCls} appearance-none`;
+const pillCls =
+  "px-4 py-1 rounded-full border-2 border-gray-900 bg-white text-[10px] font-bold uppercase tracking-wide text-gray-900 text-center leading-tight font-['Roboto_Condensed',sans-serif]";
+const checkBoxCls =
+  'appearance-none w-5 h-5 rounded-[4px] border-2 border-gray-900 bg-white cursor-pointer checked:bg-[#d4541e] checked:border-[#d4541e] transition-colors';
 
 const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x2', '4x3', 'Otro'];
@@ -1113,69 +1126,88 @@ function GasesVocCerroVerdeContent() {
                 </Field>
               </div>
 
-              {/* Bloque derecha — Estado del equipo */}
-              <div className="flex flex-col gap-3">
-                <div className="border border-[#ccc] rounded p-2">
-                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</span>
-                  <div className="flex flex-col gap-2">
-                    <datalist id="cv-controles-implementados">
-                      {controlesImplementados.map((o) => (
-                        <option key={o} value={o} />
-                      ))}
-                    </datalist>
-                    {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
-                      <div key={etiqueta} className="grid grid-cols-[1fr_auto_auto_1fr] gap-2 items-end">
-                        <Field label={operaEquipo ? etiqueta : `Control ${idx + 1}`}>
-                          {operaEquipo ? (
-                            <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}  
-                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>  
-                              <option value="">Seleccione...</option>  
-                              {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}  
-                            </select>
-                          ) : (
-                            /* Catálogo cv_control_implementado, pero de texto libre: si el control
-                               no está en la lista, el monitorista lo escribe. */
-                            <input
-                              className={inputCls}
-                              list="cv-controles-implementados"
-                              placeholder="Elija o escriba un control"
-                              value={estadoEquipo[idx]?.campo ?? ''}
-                              onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                            />
-                          )}
-                        </Field>
-                        <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
-                          <input type="checkbox" checked={estadoEquipo[idx]?.bueno ?? false}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
-                            className="w-3 h-3 accent-[#d4541e]" />
-                          Bueno
-                        </label>
-                        <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
-                          <input type="checkbox" checked={estadoEquipo[idx]?.deficiente ?? false}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
-                            className="w-3 h-3 accent-[#d4541e]" />
-                          Deficiente
-                        </label>
-                        <Field label="Detalles Adicionales">
-                          <select className={selectCls} value={estadoEquipo[idx]?.detalles ?? ''}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}>
+              {/* Bloque derecha — Estado del equipo, con la rejilla gris del formato oficial */}
+              <div className="flex flex-col gap-[2px] min-w-0">
+                <datalist id="cv-controles-implementados">
+                  {controlesImplementados.map((o) => (
+                    <option key={o} value={o} />
+                  ))}
+                </datalist>
+
+                {/* Cabecera: título en píldora + rótulos de columna */}
+                <div className={`${GRID_BOX} grid gap-[2px] grid-cols-[minmax(0,1.5fr)_64px_64px_minmax(0,1.6fr)]`}>
+                  <div className={CELL}>
+                    <span className={pillCls}>
+                      {operaEquipo ? 'Estado del Equipo Línea Amarilla o Pesado' : 'Verificación de Controles Implementados'}
+                    </span>
+                  </div>
+                  <div className={CELL}><span className={CELL_LABEL}>Bueno</span></div>
+                  <div className={CELL}><span className={CELL_LABEL}>Deficiente</span></div>
+                  <div className={CELL}><span className={CELL_LABEL}>Detalles Adicionales</span></div>
+                </div>
+
+                {/* Las 4 filas fijas del formato */}
+                <div className={`${GRID_BOX} grid gap-[2px] grid-cols-[minmax(0,1.5fr)_64px_64px_minmax(0,1.6fr)]`}>
+                  {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
+                    <Fragment key={etiqueta}>
+                      <div className={CELL}>
+                        {operaEquipo ? (
+                          <select className={gridSelectCls} value={estadoEquipo[idx]?.campo ?? ''}
+                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>
                             <option value="">Seleccione...</option>
-                            {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                            {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
                           </select>
-                        </Field>
+                        ) : (
+                          /* Catálogo cv_control_implementado, pero de texto libre: si el control
+                             no está en la lista, el monitorista lo escribe. */
+                          <input
+                            className={gridInputCls}
+                            list="cv-controles-implementados"
+                            placeholder={`Control ${idx + 1}`}
+                            value={estadoEquipo[idx]?.campo ?? ''}
+                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                          />
+                        )}
                       </div>
-                    ))}
+                      <label className={`${CELL} cursor-pointer`}>
+                        <input type="checkbox" className={checkBoxCls}
+                          checked={estadoEquipo[idx]?.bueno ?? false}
+                          onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)} />
+                      </label>
+                      <label className={`${CELL} cursor-pointer`}>
+                        <input type="checkbox" className={checkBoxCls}
+                          checked={estadoEquipo[idx]?.deficiente ?? false}
+                          onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)} />
+                      </label>
+                      <div className={CELL}>
+                        <select className={gridSelectCls} value={estadoEquipo[idx]?.detalles ?? ''}
+                          onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}>
+                          <option value="">Seleccione...</option>
+                          {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      </div>
+                    </Fragment>
+                  ))}
+                </div>
+
+                {/* Otros / Zonas de trabajo / Comentarios adicionales */}
+                <div className={`${GRID_BOX} grid gap-[2px] grid-cols-[minmax(0,1fr)_minmax(0,2fr)]`}>
+                  <div className={CELL}><span className={CELL_LABEL}>Otros:</span></div>
+                  <div className={CELL}>
+                    <input className={gridInputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
+                  </div>
+
+                  <div className={CELL}><span className={CELL_LABEL}>Zonas de Trabajo:</span></div>
+                  <div className={CELL}>
+                    <input className={gridInputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
+                  </div>
+
+                  <div className={CELL}><span className={CELL_LABEL}>Comentarios Adicionales:</span></div>
+                  <div className={CELL}>
+                    <input className={gridInputCls} value={comentariosAdicionales}
+                      onChange={(e) => setComentariosAdicionales(e.target.value)} />
                   </div>
                 </div>
-                <Field label="Otros">
-                  <input className={inputCls} value={otrosEquipo} onChange={(e) => setOtrosEquipo(e.target.value)} />
-                </Field>
-                <Field label="Zonas de Trabajo">
-                  <input className={inputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
-                </Field>
-                <Field label="Comentarios Adicionales">
-                  <input className={inputCls} value={comentariosAdicionales} onChange={(e) => setComentariosAdicionales(e.target.value)} />
-                </Field>
               </div>
             </div>
 
