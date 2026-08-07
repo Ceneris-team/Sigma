@@ -10,7 +10,9 @@ export interface CondicionesAmbientales {
   presion: string;
   humedad: string;
   clima: string;
-  supervisor: string;
+  /** Supervisor de Ceneris (el mismo del pie de ficha "Supervisor responsable"),
+   *  no el supervisor del área del colaborador en Cerro Verde. */
+  supervisorCeneris: string;
 }
 
 function fechaHoyLocal(): string {
@@ -48,7 +50,7 @@ export function CondicionesAmbientalesModal({
   const [presion, setPresion] = useState('');
   const [humedad, setHumedad] = useState('');
   const [clima, setClima] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisorCeneris, setSupervisorCeneris] = useState('');
   const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
 
   // Reinicia el formulario cada vez que se abre, para no arrastrar los
@@ -60,7 +62,7 @@ export function CondicionesAmbientalesModal({
     setPresion('');
     setHumedad('');
     setClima('');
-    setSupervisor('');
+    setSupervisorCeneris('');
   }, [abierto]);
 
   useEffect(() => {
@@ -121,10 +123,10 @@ export function CondicionesAmbientalesModal({
             </select>
           </label>
           <label className="block">
-            <span className={labelCls}>Supervisor</span>
-            <select className={campoCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
+            <span className={labelCls}>Supervisor de Ceneris</span>
+            <select className={campoCls} value={supervisorCeneris} onChange={(e) => setSupervisorCeneris(e.target.value)}>
               <option value="">Seleccione...</option>
-              {(catalogos['dosimetria_supervisor'] ?? []).map((o) => (
+              {(catalogos['dosimetria_supervisor_responsable'] ?? []).map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -141,7 +143,7 @@ export function CondicionesAmbientalesModal({
           </button>
           <button
             type="button"
-            onClick={() => onConfirmar({ fecha, temperatura, presion, humedad, clima, supervisor })}
+            onClick={() => onConfirmar({ fecha, temperatura, presion, humedad, clima, supervisorCeneris })}
             className="rounded-xl px-5 h-10 text-sm font-semibold text-black transition-colors"
             style={{ background: 'rgb(255, 225, 108)' }}
           >

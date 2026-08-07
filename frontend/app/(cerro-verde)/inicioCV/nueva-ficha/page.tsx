@@ -260,7 +260,7 @@ function FichasTabContent() {
       if (condiciones.presion) params.set('caPresion', condiciones.presion);
       if (condiciones.humedad) params.set('caHumedad', condiciones.humedad);
       if (condiciones.clima) params.set('caClima', condiciones.clima);
-      if (condiciones.supervisor) params.set('caSupervisor', condiciones.supervisor);
+      if (condiciones.supervisorCeneris) params.set('caSupervisorCeneris', condiciones.supervisorCeneris);
     }
     router.push(`/inicioCV/${agente.id}?${params.toString()}`);
   };

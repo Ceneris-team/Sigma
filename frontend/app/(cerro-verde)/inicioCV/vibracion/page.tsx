@@ -258,13 +258,13 @@ function VibracionCerroVerdeContent() {
 
   // Valores capturados en el paso previo "Condiciones ambientales"
   // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
-  // "Continuar"). Fecha y Supervisor prellenan directamente su propio estado,
+  // "Continuar"). Fecha y Supervisor de Ceneris prellenan su propio estado,
   // más abajo. Temperatura/Presión/Humedad/Clima no tienen campo visible en
   // Vibración hoy: no se pierden, viajan igual dentro de
   // `datosAgente.condicionesAmbientales` al guardar, y se rehidratan desde
   // ahí al reabrir un borrador.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
   const [condTemperatura, setCondTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
   const [condPresion, setCondPresion] = useState(() => searchParams.get('caPresion') ?? '');
   const [condHumedad, setCondHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
@@ -288,7 +288,7 @@ function VibracionCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -470,7 +470,7 @@ function VibracionCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
 
   useEffect(() => {
     let activo = true;

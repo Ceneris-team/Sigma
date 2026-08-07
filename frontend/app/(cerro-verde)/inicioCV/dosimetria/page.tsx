@@ -318,9 +318,9 @@ function DosimetriaCerroVerdeContent() {
   // Valores capturados en el paso previo "Condiciones ambientales"
   // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
   // "Continuar"). Los que tienen campo equivalente en esta ficha (fecha,
-  // supervisor) prellenan directamente su propio estado, más abajo.
+  // supervisor de Ceneris) prellenan directamente su propio estado, más abajo.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
   // Temperatura/Presión/Humedad/Clima no tienen campo visible en Dosimetría
   // hoy: no se pierden, viajan igual dentro de `datosAgente.condicionesAmbientales`
   // al guardar (ver `guardar`), y se rehidratan desde ahí al reabrir un
@@ -377,7 +377,7 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -606,7 +606,7 @@ function DosimetriaCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
   const aplicarPdf = useCallback(async (archivo: File) => {
