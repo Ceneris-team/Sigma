@@ -747,7 +747,7 @@ function GasesVocCerroVerdeContent() {
         <div className={sectionAnim(0)}>
           <SectionHeader title="Datos del Puesto y Personal Evaluado" />
           <div className="bg-white border border-t-0 border-[#ccc] p-4">
-            <div className="grid grid-cols-1 lg:grid-cols-[30%_30%_40%] gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)] gap-4">
               {/* Columna izquierda */}
               <div className="flex flex-col gap-2.5">
                 <Field label="Superintendencia">
@@ -857,20 +857,20 @@ function GasesVocCerroVerdeContent() {
               </div>
 
               {/* Columna derecha — Condiciones Ambientales + Protector Respiratorio */}
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2.5 min-w-0">
                 <button type="button" onClick={() => setModalAbierto(true)}
-                  className="self-end px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors">
+                  className="self-start px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors">
                   CONDICIONES AMBIENTALES
                 </button>
                 <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 items-center">
-                    <span className="text-[10px] font-bold text-gray-600 uppercase text-right">Temperatura</span>
+                  <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center">
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Temperatura</span>
                     <input className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
-                    <span className="text-[10px] font-bold text-gray-600 uppercase text-right">Presión</span>
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Presión</span>
                     <input className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
-                    <span className="text-[10px] font-bold text-gray-600 uppercase text-right">Humedad</span>
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Humedad</span>
                     <input className={inputCls} value={humedad} onChange={(e) => setHumedad(e.target.value)} />
-                    <span className="text-[10px] font-bold text-gray-600 uppercase text-right">Clima</span>
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Clima</span>
                     <input className={inputCls} value={clima} onChange={(e) => setClima(e.target.value)} />
                   </div>
                 </div>
