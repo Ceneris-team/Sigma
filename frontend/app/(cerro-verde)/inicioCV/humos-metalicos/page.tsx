@@ -314,28 +314,38 @@ function HumosMetalicosCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal`, disparado desde `nueva-ficha`). Solo son el
+  // valor inicial: el monitorista los puede corregir aquí, y al reabrir un
+  // borrador mandan los que ya están guardados (ver `useCargarBorrador`).
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisor = searchParams.get('caSupervisor') ?? '';
 
+  // Modo revisión de gabinete: la misma pantalla del monitorista, con TODOS sus
+  // campos, en solo lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoHumosMetalicos, setCodigoHumosMetalicos] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisor, setSupervisor] = useState(() => caSupervisor);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -347,7 +357,7 @@ function HumosMetalicosCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
@@ -379,10 +389,10 @@ function HumosMetalicosCerroVerdeContent() {
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
 
   // Condiciones ambientales
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   // Descripción de uso del protector respiratorio
   const [tipoProtector, setTipoProtector] = useState('');
@@ -524,7 +534,6 @@ function HumosMetalicosCerroVerdeContent() {
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoHumosMetalicos(str(d.codigoHumosMetalicos));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
@@ -612,7 +621,7 @@ function HumosMetalicosCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -636,7 +645,6 @@ function HumosMetalicosCerroVerdeContent() {
           ocupacional: tipoOcupacional,
           ambiental: tipoAmbiental,
         },
-        codigoHumosMetalicos,
         superintendencia,
         supervisor,
         // `operaEquipo` viaja igual por compatibilidad, pero ya es un valor
@@ -709,6 +717,14 @@ function HumosMetalicosCerroVerdeContent() {
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
+        // Mismo mapeo que Polvo y Arsénico (comparten `GuardarFichaPolvoDto`):
+        // sin al menos uno de `valorTwa`/`valorMax`, `MonitoreoPolvoService`
+        // rechaza el "Guardar y generar reporte" con "Ingrese al menos un valor
+        // de concentración". Esta pantalla no los enviaba, así que generar la
+        // cadena fallaba siempre.
+        valorMax: numOrUndef(volumenAire),
+        limitePermisible: numOrUndef(leo),
+        notasCampo: comentariosAdicionales || undefined,
         datosAgente,
       };
 
@@ -722,7 +738,12 @@ function HumosMetalicosCerroVerdeContent() {
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else {
+        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -773,16 +794,42 @@ function HumosMetalicosCerroVerdeContent() {
           Registro de Monitoreo - H. Metálicos
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                  style={{ background: BTN_PRIMARY_BG }}>
+                  EDITAR
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -791,13 +838,28 @@ function HumosMetalicosCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
+      {/* `fieldset disabled` deshabilita de forma nativa todos los campos que
+          contiene, sin tener que tocar uno por uno los ~90 inputs. */}
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
-        {/* Tipo de monitoreo y código */}
-      <Section title="Tipo de monitoreo y código">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Tipo de monitoreo */}
+      <Section title="Tipo de monitoreo">
+        <div className="grid grid-cols-1 gap-4">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
@@ -809,9 +871,6 @@ function HumosMetalicosCerroVerdeContent() {
                 Ambiental
               </label>
             </div>
-          </Field>
-          <Field label="Código H. Metálicos">
-            <input className={inputCls} value={codigoHumosMetalicos} onChange={(e) => setCodigoHumosMetalicos(e.target.value)} />
           </Field>
         </div>
       </Section>
@@ -1333,7 +1392,7 @@ function HumosMetalicosCerroVerdeContent() {
         </div>
       </Section>
 
-      </div>
+      </fieldset>
     </div>
   );
 }

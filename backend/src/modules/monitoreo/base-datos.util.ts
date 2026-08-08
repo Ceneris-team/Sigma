@@ -120,6 +120,25 @@ const AGENTES_VIBRACION = new Set(['Vibración Cuerpo Completo', 'Vibración Man
  */
 export const AGENTES_POLVO_RESPIRABLE = new Set(['Polvo Respirable y Sílice']);
 
+/**
+ * Agentes químicos muestreados con bomba + cassette, que comparten las mismas
+ * columnas comunes de laboratorio (volumen, pre/post y promedio de calibración,
+ * EPP con protector respiratorio). **Ninguno tiene bloque "DATOS DE..." propio**
+ * en el Excel auditado del cliente: usan solo las columnas comunes, igual que
+ * Polvo (verificado contra 2 sesiones reales de ese archivo).
+ *
+ * ⚠ Arsénico se agregó aquí sin haber podido contrastar una fila real suya en
+ * el Excel de Base de Datos (el cliente no lo tenía a mano). Se limita a
+ * rellenar las mismas columnas comunes que ya usa Polvo — no se inventó ninguna
+ * columna nueva ni se tocó el orden, que es el contrato auditado. Si al ver el
+ * archivo real Arsénico usara alguna columna distinta, se ajusta aquí.
+ *
+ * A diferencia de Polvo, Arsénico sale como **una sola fila** (Polvo se duplica
+ * en "Polvo" y "Sílice" — esa lógica vive en `BaseDatosService` y depende de
+ * `AGENTES_POLVO_RESPIRABLE`, no de este set).
+ */
+const AGENTES_QUIMICOS_CASSETTE = new Set(['Polvo Respirable y Sílice', 'Arsénico']);
+
 function s(v: unknown): string {
   if (v === null || v === undefined) return '';
   return String(v).trim();
@@ -185,12 +204,30 @@ export function mapearFichaABaseDatos(f: FichaParaBaseDatos): Record<string, str
     nombreTrabajador: s(f.nombreEvaluado),
     registro: s(f.dniEvaluado),
     agente: s(f.agenteNombre),
-    equipo: primero(da, 'numeroSerieDosimetro', 'numeroSerie', 'informacionTecnica.numeroSerie', 'numeroSerieBomba'),
-    casettes: primero(da, 'codigoPolvo', 'muestreo.0.codigoFiltro'),
-    tiempoJornadaMin: primero(da, 'tiempoTotal', 'tiempoTotalMin'),
-    preCalibracion: primero(da, 'precalibracionDb', 'precalibracion'),
-    postCalibracion: primero(da, 'postcalibracionDb', 'postcalibracion'),
-    calibrador: primero(da, 'modeloCalibrador', 'numeroSerieCalibrador', 'calibrador'),
+    // Las rutas `informacionTecnica.*` / `resultadosEvaluacion.*` cubren a los
+    // agentes que anidan su `datosAgente` (Arsénico, Plomo, Humos Metálicos,
+    // Neblina Ácida, Metales Pesados); las planas, a Dosimetría/Vibración/Polvo.
+    // Son fallbacks: `primero` devuelve la primera ruta con valor, así que
+    // agregarlas solo puede llenar columnas que antes salían en blanco.
+    equipo: primero(
+      da,
+      'numeroSerieDosimetro',
+      'numeroSerie',
+      'informacionTecnica.numeroSerie',
+      'numeroSerieBomba',
+      'informacionTecnica.numeroSerieBomba',
+    ),
+    casettes: primero(da, 'muestreo.0.codigoFiltro', 'resultadosEvaluacion.muestreo.0.codigoFiltro'),
+    tiempoJornadaMin: primero(da, 'tiempoTotal', 'tiempoTotalMin', 'resultadosEvaluacion.tiempoTotalMin'),
+    preCalibracion: primero(da, 'precalibracionDb', 'precalibracion', 'informacionTecnica.precalibracion'),
+    postCalibracion: primero(da, 'postcalibracionDb', 'postcalibracion', 'informacionTecnica.postcalibracion'),
+    calibrador: primero(
+      da,
+      'modeloCalibrador',
+      'numeroSerieCalibrador',
+      'calibrador',
+      'informacionTecnica.calibrador',
+    ),
     epp: primero(
       da,
       'protectorRespiratorio.marcaModelo',
@@ -198,9 +235,22 @@ export function mapearFichaABaseDatos(f: FichaParaBaseDatos): Record<string, str
       'protOrejerasDescripcion',
       'obsEpp',
     ),
-    descripcionTarea: primero(da, 'muestreo.0.descripcionActividades', 'actividadMayorInfluencia', 'resultados.actividadMayorInfluencia'),
+    descripcionTarea: primero(
+      da,
+      'muestreo.0.descripcionActividades',
+      'resultadosEvaluacion.muestreo.0.descripcionActividades',
+      'actividadMayorInfluencia',
+      'resultados.actividadMayorInfluencia',
+      'resultadosEvaluacion.actividadMayorInfluencia',
+    ),
     monitoristaResponsable: primero(da, 'responsableEvaluacion'),
-    tipoEvaluacion: primero(da, 'estrategiaMuestreo', 'periodoEvaluacion'),
+    tipoEvaluacion: primero(
+      da,
+      'estrategiaMuestreo',
+      'periodoEvaluacion',
+      'informacionTecnica.estrategiaMuestreo',
+      'informacionTecnica.periodoEvaluacion',
+    ),
   };
 
   if (AGENTES_RUIDO.has(f.agenteNombre)) {
@@ -218,10 +268,10 @@ export function mapearFichaABaseDatos(f: FichaParaBaseDatos): Record<string, str
     derivado.ejeZ = primero(da, 'aeqEjeZ');
   }
 
-  if (AGENTES_POLVO_RESPIRABLE.has(f.agenteNombre)) {
-    derivado.volumen = primero(da, 'volumenAire');
-    const pre = Number(primero(da, 'precalibracion'));
-    const post = Number(primero(da, 'postcalibracion'));
+  if (AGENTES_QUIMICOS_CASSETTE.has(f.agenteNombre)) {
+    derivado.volumen = primero(da, 'volumenAire', 'resultadosEvaluacion.volumenAire');
+    const pre = Number(derivado.preCalibracion);
+    const post = Number(derivado.postCalibracion);
     if (!Number.isNaN(pre) && !Number.isNaN(post) && pre && post) {
       derivado.promedioCalibracion = String(Math.round(((pre + post) / 2) * 10000) / 10000);
     }

@@ -1,11 +1,21 @@
 /**
  * Prefijo del código de cadena de Cerro Verde por agente (`{DD.MM}_{PREFIJO}-{correlativo}_...`).
- * Confirmado contra documentos reales del cliente: `DOS` (Dosimetría), `VIBCC`
- * (Vibración Cuerpo Completo, ver HANDOFF_2026-08-03_cerro-verde-vibracion.md)
- * y `PRYSI` (Polvo Respirable y Sílice, visto en la celda CÓDIGO de 3 Excel
- * reales: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`).
- * El resto sigue la misma convención (siglas del nombre del agente) a falta de
- * un ejemplo real todavía.
+ *
+ * Confirmados contra la celda CÓDIGO de Excel emitidos reales del cliente:
+ * `DOS` (Dosimetría), `VIBCC` (Vibración Cuerpo Completo, ver
+ * HANDOFF_2026-08-03_cerro-verde-vibracion.md), `PRYSI` (Polvo Respirable y
+ * Sílice: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`) y
+ * `AS` (Arsénico: `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562`)
+ * y `HM` (Humos Metálicos:
+ * `02.07_HM-01_Pta Confiable Area Humeda C2_Técnico Mto Mecánico - Moly_73913`).
+ *
+ * ⚠ Los prefijos de Metales Pesados, Plomo y Neblina Ácida que hay aquí
+ * (`MET`/`PLO`/`NEB`) **están mal**: las muestras reales del cliente usan
+ * `MT.A`, `PB` y `NAC`. No se corrigieron todavía porque cambiarlos altera el
+ * código de cadenas ya guardadas de esos agentes — hacerlo cuando a cada uno le
+ * toque pasar por el prompt-guía, junto con su export. (Humos Metálicos ya pasó
+ * por ahí: se corrigió `HUM` → `HM` tras verificar que no había ninguna ficha
+ * suya guardada con el prefijo viejo.)
  */
 const PREFIJO_AGENTE_CV: Record<string, string> = {
   dosimetria: 'DOS',
@@ -13,8 +23,8 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   'vibracion mano brazo': 'VIBMB',
   'polvo respirable y silice': 'PRYSI',
   'polvo inhalable total': 'POL',
-  arsenico: 'ARS',
-  'humos metalicos': 'HUM',
+  arsenico: 'AS',
+  'humos metalicos': 'HM',
   'metales pesados': 'MET',
   plomo: 'PLO',
   'acido sulfurico (neblinas acidas)': 'NEB',

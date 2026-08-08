@@ -11,6 +11,10 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -49,21 +53,57 @@ function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
 
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
+}
+
+/** Slug de la pantalla propia del agente, si ya está construida. */
+function slugPantalla(agenteNombre: string): string | null {
+  if (esDosimetria(agenteNombre)) return 'dosimetria';
+  if (esPolvo(agenteNombre)) return 'polvo';
+  if (esArsenico(agenteNombre)) return 'arsenico';
+  if (esHumosMetalicos(agenteNombre)) return 'humos-metalicos';
+  return null;
 }
 
 /** Ruta para retomar la corrección (solo agentes con pantalla propia). */
 function rutaEditar(f: FichaRevisada): string | null {
-  if (!esDosimetria(f.agenteNombre)) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`;
+  const slug = slugPantalla(f.agenteNombre);
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`;
 }
 
 function rutaVer(f: FichaRevisada): string | null {
-  if (!esDosimetria(f.agenteNombre)) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const slug = slugPantalla(f.agenteNombre);
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function CadenasRevisadasTabContent() {
@@ -83,6 +123,12 @@ export function CadenasRevisadasTabContent() {
       } else if (esPolvo(agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(fichaId);
         else await descargarCadenaPolvoPdf(fichaId);
+      } else if (esArsenico(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(fichaId);
+        else await descargarCadenaArsenicoPdf(fichaId);
+      } else if (esHumosMetalicos(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(fichaId);
+        else await descargarCadenaHumosMetalicosPdf(fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(fichaId);
       } else {

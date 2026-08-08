@@ -71,7 +71,7 @@ export default function MiFirmaPage() {
       setFirmaGuardada(res.firmaImagenUrl);
       setPrevia(null);
       setSubiendo(false);
-      setExito('Firma guardada. Se usará en el PDF de las cadenas que apruebes.');
+      setExito('Firma guardada. Se usará en el PDF de las cadenas que decidas firmar.');
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la firma.'));
     } finally {
@@ -80,7 +80,7 @@ export default function MiFirmaPage() {
   };
 
   const eliminar = async () => {
-    if (!window.confirm('¿Eliminar tu firma registrada? Las próximas cadenas que apruebes se exportarán sin firma hasta que registres una nueva.')) return;
+    if (!window.confirm('¿Eliminar tu firma registrada? Las próximas cadenas que firmes se exportarán sin firma hasta que registres una nueva.')) return;
     setGuardando(true);
     setError(null);
     setExito(null);
@@ -118,7 +118,7 @@ export default function MiFirmaPage() {
             Mi firma
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Sube una foto o escaneo de tu firma/sello. Se estampa automáticamente en el PDF de cada cadena de Cerro Verde que apruebes — el Excel se exporta sin ninguna firma.
+            Sube una foto o escaneo de tu firma/sello. Se estampa en el PDF de las cadenas de Cerro Verde que decidas firmar desde &quot;Cadenas por firmar&quot; — el Excel se exporta sin ninguna firma.
           </p>
         </div>
       </div>

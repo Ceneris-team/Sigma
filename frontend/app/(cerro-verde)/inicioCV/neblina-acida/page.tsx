@@ -258,7 +258,6 @@ function NeblinaAcidaCerroVerdeContent() {
 
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoNeblinaAcida, setCodigoNeblinaAcida] = useState('');
 
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
@@ -457,7 +456,6 @@ function NeblinaAcidaCerroVerdeContent() {
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoNeblinaAcida(str(d.codigoNeblinaAcida));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
@@ -557,7 +555,6 @@ function NeblinaAcidaCerroVerdeContent() {
       const primeraMuestra = muestreo[0];
       const datosAgente = {
         tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
-        codigoNeblinaAcida,
         superintendencia, supervisor, operaEquipo, numeroEquipo, seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
@@ -699,10 +696,6 @@ function NeblinaAcidaCerroVerdeContent() {
               className="w-3.5 h-3.5 accent-[#d4541e]" />
             AMBIENTAL
           </label>
-          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <span className="text-[10px] font-bold uppercase text-gray-600 whitespace-nowrap">Código Neblina Ácida</span>
-            <input className={`${inputCls} flex-1`} value={codigoNeblinaAcida} onChange={(e) => setCodigoNeblinaAcida(e.target.value)} />
-          </div>
         </div>
 
         {/* SECCIÓN 1 — DATOS DEL PUESTO Y PERSONAL EVALUADO */}

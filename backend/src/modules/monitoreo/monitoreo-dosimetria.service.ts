@@ -45,6 +45,7 @@ export class MonitoreoDosimetriaService {
     agenteId?: string,
     datosCerroVerde?: {
       superintendencia?: string | null;
+      seg?: string | null;
       puestoTrabajo?: string | null;
       personalId?: string | null;
       fechaCampo?: string | null;
@@ -400,11 +401,30 @@ export class MonitoreoDosimetriaService {
             typeof dto.datosAgente?.['superintendencia'] === 'string'
               ? (dto.datosAgente['superintendencia'] as string)
               : null,
+          // El 4º segmento del código es el SEG de la sección A, no el puesto
+          // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
+          // queda de respaldo para fichas viejas sin `seg` en datosAgente.
+          seg:
+            typeof dto.datosAgente?.['seg'] === 'string'
+              ? (dto.datosAgente['seg'] as string)
+              : null,
           puestoTrabajo: dto.puestoEvaluado ?? null,
           personalId: dto.personalId ?? null,
           fechaCampo: dto.fechaCampo,
         })
       ).codigoCadena;
+
+    // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
+    // salta cuando la ficha ya trae código propio): hace falta saber si el
+    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // la cadena de custodia de San Martín.
+    const [proyectoPrograma] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, dto.proyectoId))
+      .limit(1);
+    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
 
     const datosAgente = {
       ...dto.datosAgente,
@@ -527,24 +547,34 @@ export class MonitoreoDosimetriaService {
       );
     }
 
+    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
+    // San Martín — Cerro Verde exporta con `DosimetriaExportService`/`DosimetriaPdfExportService`
+    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
+    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
+    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
+    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
+    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
+    // la ficha ya hubiera quedado `completa` en BD.
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (fichaId && cadenaCustodiaIdExistente) {
-      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
-      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
-    } else if (estricto && fichaId) {
-      cadena = await this.cadenasService.generarDesdeFicha(
-        fichaId,
-        usuarioId ?? '',
-      );
-      await this.db
-        .update(fichasMonitoreo)
-        .set({
-          cadenaCustodiaId: cadena.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(fichasMonitoreo.id, fichaId));
+    if (!esCerroVerde) {
+      if (fichaId && cadenaCustodiaIdExistente) {
+        await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+        cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+      } else if (estricto && fichaId) {
+        cadena = await this.cadenasService.generarDesdeFicha(
+          fichaId,
+          usuarioId ?? '',
+        );
+        await this.db
+          .update(fichasMonitoreo)
+          .set({
+            cadenaCustodiaId: cadena.id,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(fichasMonitoreo.id, fichaId));
+      }
     }
 
     return {

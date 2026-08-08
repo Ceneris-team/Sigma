@@ -72,11 +72,26 @@ export class CodigosFichaService {
   }
 
   /**
-   * Código de cadena de Cerro Verde: `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{puesto}_{código SAP del colaborador}`.
+   * Código de cadena de Cerro Verde: `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
    * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
    * el proyecto/agente (no un contador persistente): reinicia solo cada día.
    * Compartido por todos los agentes de Cerro Verde (Dosimetría, Vibración,
    * familia de Polvo) — el prefijo es lo único que cambia entre ellos.
+   *
+   * ⚠ El 4º segmento es el **SEG**, no el "PUESTO DE TRABAJO (Posición SAP)".
+   * Son campos distintos de la sección A y en la práctica casi nunca coinciden.
+   * Verificado contra 4 cadenas emitidas reales del cliente — en las 3 en que
+   * difieren, el código lleva siempre el SEG:
+   *
+   * | Cadena real                | SEG (usado en el código) | Puesto SAP                            |
+   * |----------------------------|--------------------------|---------------------------------------|
+   * | `25.06_AS-01_..._68562`    | Tecnico Metalurgia       | Tecnico III Metalurgia                |
+   * | `02.01_PRYSI-02_..._67130` | Op. Cuarto Control Moly  | Asistente Supervisor Ops Concentradora|
+   * | `02.01_DOS-01_..._73135`   | Op. Celdas Columnas Moly | Tecnico III Operaciones Concentradora |
+   * | `23.05_PB-01_..._67894`    | Controlador Calidad Ventas (ambos iguales)                       |
+   *
+   * `puestoTrabajo` queda solo como respaldo para fichas cuyo `datosAgente` no
+   * traiga `seg` (borradores viejos), para no degradar a `SIN-PUESTO`.
    */
   async generarCodigoCadenaCerroVerde(
     proyectoId: string,
@@ -84,6 +99,7 @@ export class CodigosFichaService {
     prefijo: string,
     datos?: {
       superintendencia?: string | null;
+      seg?: string | null;
       puestoTrabajo?: string | null;
       personalId?: string | null;
       fechaCampo?: string | null;
@@ -116,8 +132,9 @@ export class CodigosFichaService {
     }
 
     const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
-    const puesto = datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
+    const seg =
+      datos?.seg?.trim() || datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
 
-    return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${puesto}_${codigoSap}`;
+    return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${seg}_${codigoSap}`;
   }
 }

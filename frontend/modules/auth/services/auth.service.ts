@@ -32,6 +32,9 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
     if (p.codigo) programa = { codigo: String(p.codigo), nombre: String(p.nombre ?? '') };
   }
 
+  // Firma propia (administrador de contrato). Ausente en respuestas antiguas.
+  const firmaImagenUrl = typeof u.firmaImagenUrl === 'string' ? u.firmaImagenUrl : null;
+
   if (u.rol && typeof u.rol === 'object') {
     const rol = u.rol as { nombre?: string; etiqueta?: string };
     return {
@@ -44,6 +47,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
         etiqueta: String(rol.etiqueta ?? ''),
       },
       programa,
+      firmaImagenUrl,
     };
   }
   if (u.rolNombre) {
@@ -57,6 +61,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
         etiqueta: String(u.rolEtiqueta ?? u.rolNombre),
       },
       programa,
+      firmaImagenUrl,
     };
   }
   return null;

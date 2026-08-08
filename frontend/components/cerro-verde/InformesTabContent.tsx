@@ -16,6 +16,10 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -67,16 +71,50 @@ function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
 
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
-/** Solo Dosimetría tiene pantalla de ficha completa (modo revisión) implementada. */
+/** Solo Dosimetría, Polvo y Arsénico tienen pantalla de ficha completa (modo revisión) implementada. */
 function rutaFichaCompleta(f: FichaAprobada): string | null {
-  if (!esDosimetria(f.agenteNombre)) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const slug = esDosimetria(f.agenteNombre)
+    ? 'dosimetria'
+    : esPolvo(f.agenteNombre)
+      ? 'polvo'
+      : esArsenico(f.agenteNombre)
+        ? 'arsenico'
+        : esHumosMetalicos(f.agenteNombre)
+          ? 'humos-metalicos'
+          : null;
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function InformesTabContent() {
@@ -117,6 +155,12 @@ export function InformesTabContent() {
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
+      } else if (esArsenico(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
+        else await descargarCadenaArsenicoPdf(f.fichaId);
+      } else if (esHumosMetalicos(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
+        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

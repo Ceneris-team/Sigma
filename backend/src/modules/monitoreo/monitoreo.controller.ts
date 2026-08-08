@@ -35,6 +35,10 @@ import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
+import { ArsenicoExportService } from './arsenico-export.service';
+import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { HumosMetalicosExportService } from './humos-metalicos-export.service';
+import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -94,6 +98,10 @@ export class MonitoreoController {
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly polvoExportService: PolvoExportService,
     private readonly polvoPdfExportService: PolvoPdfExportService,
+    private readonly arsenicoExportService: ArsenicoExportService,
+    private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
+    private readonly humosMetalicosExportService: HumosMetalicosExportService,
+    private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -292,6 +300,68 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/arsenico-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Arsénico, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/arsenico-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
+  @Get('fichas/:id/export/humos-metalicos-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Humos Metálicos, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/humos-metalicos-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);

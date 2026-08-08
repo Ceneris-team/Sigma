@@ -335,7 +335,6 @@ function MetalesPesadosCerroVerdeContent() {
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoMetalesPesados, setCodigoMetalesPesados] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
@@ -541,7 +540,6 @@ function MetalesPesadosCerroVerdeContent() {
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoMetalesPesados(str(d.codigoMetalesPesados));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
@@ -651,7 +649,6 @@ function MetalesPesadosCerroVerdeContent() {
           ocupacional: tipoOcupacional,
           ambiental: tipoAmbiental,
         },
-        codigoMetalesPesados,
         superintendencia,
         supervisor,
         // `operaEquipo` viaja igual por compatibilidad, pero ya es un valor
@@ -809,9 +806,9 @@ function MetalesPesadosCerroVerdeContent() {
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
-        {/* Tipo de monitoreo y código */}
-      <Section title="Tipo de monitoreo y código">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Tipo de monitoreo */}
+      <Section title="Tipo de monitoreo">
+        <div className="grid grid-cols-1 gap-4">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
@@ -823,9 +820,6 @@ function MetalesPesadosCerroVerdeContent() {
                 Ambiental
               </label>
             </div>
-          </Field>
-          <Field label="Código Metales Pesados">
-            <input className={inputCls} value={codigoMetalesPesados} onChange={(e) => setCodigoMetalesPesados(e.target.value)} />
           </Field>
         </div>
       </Section>

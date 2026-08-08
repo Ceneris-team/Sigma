@@ -7,7 +7,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
@@ -43,6 +43,7 @@ export class MonitoreoPolvoService {
     agenteId: string,
     datosCerroVerde?: {
       superintendencia?: string | null;
+      seg?: string | null;
       puestoTrabajo?: string | null;
       personalId?: string | null;
       fechaCampo?: string | null;
@@ -105,6 +106,7 @@ export class MonitoreoPolvoService {
       fechaCampo: dto.fechaCampo,
     });
 
+    const esEdicionRevision = dto.accion === 'editar_revision';
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
     else if (dto.horaInicio && dto.horaFin) {
@@ -133,11 +135,30 @@ export class MonitoreoPolvoService {
             typeof dto.datosAgente?.['superintendencia'] === 'string'
               ? (dto.datosAgente['superintendencia'] as string)
               : null,
+          // El 4º segmento del código es el SEG de la sección A, no el puesto
+          // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
+          // queda de respaldo para fichas viejas sin `seg` en datosAgente.
+          seg:
+            typeof dto.datosAgente?.['seg'] === 'string'
+              ? (dto.datosAgente['seg'] as string)
+              : null,
           puestoTrabajo: dto.puestoEvaluado ?? null,
           personalId: dto.personalId ?? null,
           fechaCampo: dto.fechaCampo,
         })
       ).codigoCadena;
+
+    // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
+    // salta cuando la ficha ya trae código propio): hace falta saber si el
+    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // la cadena de custodia de San Martín.
+    const [proyectoPrograma] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, dto.proyectoId))
+      .limit(1);
+    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
 
     const datosAgente = { ...dto.datosAgente };
 
@@ -163,6 +184,9 @@ export class MonitoreoPolvoService {
 
     const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
     const valores = {
+      // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
+      // (completa/observado/aprobada) y solo cambian los datos corregidos.
+      ...(esEdicionRevision ? {} : { estado }),
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
@@ -188,7 +212,6 @@ export class MonitoreoPolvoService {
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
-      estado,
       updatedAt: new Date().toISOString(),
     };
 
@@ -211,13 +234,22 @@ export class MonitoreoPolvoService {
       // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
       // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
       // promoverla.
-      const conservarEstadoActual = !estricto && existente.estado !== 'borrador';
+      const conservarEstadoActual =
+        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
       if (conservarEstadoActual) estadoFinal = existente.estado;
       const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
         .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
+      if (esEdicionRevision) {
+        await this.db.insert(historialFicha).values({
+          fichaId,
+          accion: 'editada',
+          usuarioId: usuarioId ?? null,
+          comentario: dto.comentarioEdicion?.trim() || null,
+        });
+      }
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -230,24 +262,36 @@ export class MonitoreoPolvoService {
       fichaId = nueva.id;
     }
 
+    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
+    // San Martín — Cerro Verde exporta con `PolvoExportService`/`PolvoPdfExportService`
+    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
+    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
+    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
+    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
+    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
+    // la ficha ya hubiera quedado `completa` en BD (verificado: quedaba huérfana,
+    // visible para gabinete solo si sabía buscarla a mano, con `cadenas_custodia`
+    // sin PDF).
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (fichaId && cadenaCustodiaIdExistente) {
-      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
-      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
-    } else if (estricto && fichaId) {
-      cadena = await this.cadenasService.generarDesdeFicha(
-        fichaId,
-        usuarioId ?? '',
-      );
-      await this.db
-        .update(fichasMonitoreo)
-        .set({
-          cadenaCustodiaId: cadena.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(fichasMonitoreo.id, fichaId));
+    if (!esCerroVerde) {
+      if (fichaId && cadenaCustodiaIdExistente) {
+        await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+        cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+      } else if (estricto && fichaId) {
+        cadena = await this.cadenasService.generarDesdeFicha(
+          fichaId,
+          usuarioId ?? '',
+        );
+        await this.db
+          .update(fichasMonitoreo)
+          .set({
+            cadenaCustodiaId: cadena.id,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(fichasMonitoreo.id, fichaId));
+      }
     }
 
     return {
@@ -255,7 +299,7 @@ export class MonitoreoPolvoService {
       codigoCadena,
       estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : 'borrador',
+      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
     };
   }
 }

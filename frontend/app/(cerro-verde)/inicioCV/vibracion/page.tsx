@@ -281,7 +281,6 @@ function VibracionCerroVerdeContent() {
 
   // Tipo de vibración (excluyente)
   const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
-  const [codigoVibracion, setCodigoVibracion] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
@@ -518,7 +517,6 @@ function VibracionCerroVerdeContent() {
 
     const tv = d.tipoVibracion;
     if (tv === 'Cuerpo Completo' || tv === 'Mano - Brazo') setTipoVibracion(tv);
-    setCodigoVibracion(str(d.codigoVibracion));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     const condAmbientales = obj(d.condicionesAmbientales);
@@ -638,7 +636,6 @@ function VibracionCerroVerdeContent() {
     try {
       const datosAgente = {
         tipoVibracion,
-        codigoVibracion,
         superintendencia,
         supervisor,
         numeroEquipo,

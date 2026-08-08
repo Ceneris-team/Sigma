@@ -117,8 +117,8 @@ export class AuthController {
   /**
    * POST /auth/me/firma
    * Registra (o reemplaza) la firma propia del usuario, usada para estampar el
-   * PDF de Cerro Verde exportado. Por ahora solo gabinetistas — cuando exista
-   * el rol "administrador de contrato" se agrega a `ROLES_CON_FIRMA_PROPIA`.
+   * PDF de Cerro Verde exportado. Solo el administrador de contrato — ver
+   * `AuthService.ROLES_CON_FIRMA_PROPIA`.
    */
   @UseGuards(JwtAuthGuard)
   @Post('me/firma')

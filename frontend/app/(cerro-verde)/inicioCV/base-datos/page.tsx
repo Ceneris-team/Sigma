@@ -17,6 +17,10 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -30,8 +34,33 @@ function esVibracion(agenteNombre: string): boolean {
 function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
@@ -81,6 +110,12 @@ export default function BaseDatosPage() {
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
+      } else if (esArsenico(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
+        else await descargarCadenaArsenicoPdf(f.fichaId);
+      } else if (esHumosMetalicos(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
+        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

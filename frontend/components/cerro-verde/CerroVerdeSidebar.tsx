@@ -46,12 +46,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: <IconRubberStamp size={18} />,
     roles: ['administrador_contrato'],
   },
-  // Firma que se estampa en el PDF exportado.
+  // Firma que se estampa en el PDF exportado — solo el administrador de contrato firma.
   {
     label: 'Mi firma',
     href: '/inicioCV/mi-firma',
     icon: <IconSignature size={18} />,
-    roles: ['gabinete', 'administrador_contrato'],
+    roles: ['administrador_contrato'],
   },
   // Tabla plana en el formato auditado del cliente, una fila por cadena aprobada.
   {

@@ -33,6 +33,10 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
+import { ArsenicoExportService } from './arsenico-export.service';
+import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { HumosMetalicosExportService } from './humos-metalicos-export.service';
+import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 
 @Module({
   imports: [
@@ -72,6 +76,10 @@ import { PolvoPdfExportService } from './polvo-pdf-export.service';
     VibracionCvPdfExportService,
     PolvoExportService,
     PolvoPdfExportService,
+    ArsenicoExportService,
+    ArsenicoPdfExportService,
+    HumosMetalicosExportService,
+    HumosMetalicosPdfExportService,
   ],
   exports: [
     MonitoreoService,

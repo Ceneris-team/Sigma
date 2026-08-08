@@ -58,4 +58,6 @@ export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
   'dosimetria',
   'vibracion',
   'polvo',
+  'arsenico',
+  'humos-metalicos',
 ]);

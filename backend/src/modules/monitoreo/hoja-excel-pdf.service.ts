@@ -17,6 +17,9 @@ import PDFDocument = require('pdfkit');
 /** Tamaños de página en puntos (1/72"). */
 export const A3_VERTICAL = { ancho: 841.89, alto: 1190.55 };
 export const A3_HORIZONTAL = { ancho: 1190.55, alto: 841.89 };
+/** Carta apaisado: el tamaño en el que el cliente emite sus cadenas de Polvo
+ *  (verificado sobre `29.06_PRYSI-01_..._70802.pdf`: 792×612 pt, una página). */
+export const CARTA_HORIZONTAL = { ancho: 792, alto: 612 };
 
 export interface TamanoPagina {
   ancho: number;
@@ -96,15 +99,37 @@ export class HojaExcelPdfService {
     return (Math.floor(ancho * 7) + 5) * 0.75;
   }
 
+  /**
+   * Ancho/alto efectivos de una columna/fila. Una columna oculta ocupa **cero**
+   * aunque conserve su `width`: Excel respeta el flag `hidden` y no la dibuja.
+   *
+   * ⚠ Esto no es teórico. Las plantillas de Cerro Verde usan columnas
+   * separadoras ocultas (7 en Polvo "equipo", 6 en "sin equipo", 5 en
+   * Dosimetría, 8 en Vibración) que en el Excel real del cliente tienen
+   * `width=0` + `hidden`, pero que al reconstruir la plantilla conservaron
+   * `width=9`. Contándolas, la hoja salía ~19% más ancha de lo que es y el PDF
+   * quedaba aplastado: al ajustarse a la página por el lado ancho, el contenido
+   * se encogía y dejaba franjas en blanco arriba y abajo.
+   */
+  private anchoColumnaEfectivo(col: ExcelJS.Column): number {
+    if (col.hidden) return 0;
+    return this.anchoColumnaPt(col.width);
+  }
+
+  private altoFilaEfectivo(row: ExcelJS.Row): number {
+    if (row.hidden) return 0;
+    return row.height ?? ALTO_FILA_DEFECTO;
+  }
+
   /** Offsets acumulados: `xs[i]` es la coordenada del borde izquierdo de la columna i+1. */
   private construirEjes(ws: ExcelJS.Worksheet, maxCol: number, maxFila: number) {
     const xs: number[] = [0];
     for (let c = 1; c <= maxCol; c++) {
-      xs.push(xs[c - 1] + this.anchoColumnaPt(ws.getColumn(c).width));
+      xs.push(xs[c - 1] + this.anchoColumnaEfectivo(ws.getColumn(c)));
     }
     const ys: number[] = [0];
     for (let r = 1; r <= maxFila; r++) {
-      ys.push(ys[r - 1] + (ws.getRow(r).height ?? ALTO_FILA_DEFECTO));
+      ys.push(ys[r - 1] + this.altoFilaEfectivo(ws.getRow(r)));
     }
     return { xs, ys };
   }
@@ -370,8 +395,8 @@ export class HojaExcelPdfService {
   ) {
     const media = (wb.model as unknown as { media?: { buffer?: Buffer }[] }).media ?? [];
     // xs/ys ya vienen en espacio de página, así que los tamaños de celda también se escalan.
-    const anchoCol = (c: number) => this.anchoColumnaPt(ws.getColumn(Math.min(c, maxCol)).width) * escala;
-    const altoFila = (r: number) => (ws.getRow(Math.min(r, maxFila)).height ?? ALTO_FILA_DEFECTO) * escala;
+    const anchoCol = (c: number) => this.anchoColumnaEfectivo(ws.getColumn(Math.min(c, maxCol))) * escala;
+    const altoFila = (r: number) => this.altoFilaEfectivo(ws.getRow(Math.min(r, maxFila))) * escala;
 
     for (const img of ws.getImages()) {
       const buffer = media[Number(img.imageId)]?.buffer;

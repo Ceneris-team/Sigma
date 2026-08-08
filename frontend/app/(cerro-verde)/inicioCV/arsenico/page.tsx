@@ -93,6 +93,18 @@ const ESTADO_EQUIPO_ETIQUETAS = [
   'Estado de láminas',
 ];
 const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
+/**
+ * "Consideraciones Adicionales" (`AD55:AN58` del Excel oficial) son frases
+ * libres, no un catálogo cerrado: estas son las que trae la cadena real
+ * `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562` y se ofrecen
+ * como sugerencia, sin restringir lo que el monitorista puede escribir.
+ * (Antes eran cuatro `<select>` sin ninguna `<option>`, así que era imposible
+ * llenar el campo.)
+ */
+const CONSIDERACIONES_SUGERIDAS = [
+  'La evaluación se realizó a un cassette.',
+  'El personal hace uso de su protección respiratoria cuando realiza sus actividades en campo.',
+];
 const SUPERVISORES_RESPONSABLES = [
   'Christopher Begazo',
   'Jeysson Solís',
@@ -315,27 +327,39 @@ function ArsenicoCerroVerdeContent() {
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal`, disparado desde `nueva-ficha`). Llegan por
+  // query string y solo sirven de valor inicial: el monitorista los puede
+  // corregir. Al reabrir un borrador no vienen en la URL — se rehidratan desde
+  // `datosAgente.condicionesAmbientales` en `useCargarBorrador`.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+
+  // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
+  // lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoArsenico, setCodigoArsenico] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisor, setSupervisor] = useState(() => caSupervisor);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -347,7 +371,7 @@ function ArsenicoCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
@@ -378,11 +402,13 @@ function ArsenicoCerroVerdeContent() {
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
 
-  // Condiciones ambientales
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  // Condiciones ambientales — el formulario de Arsénico SÍ tiene los cuatro
+  // campos visibles (a diferencia de Dosimetría/Vibración), así que el paso
+  // previo solo los precarga.
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   // Descripción de uso del protector respiratorio
   const [tipoProtector, setTipoProtector] = useState('');
@@ -405,7 +431,20 @@ function ArsenicoCerroVerdeContent() {
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
   const [postcalibracion, setPostcalibracion] = useState('');
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
-  const [tasaFlujoCol2, setTasaFlujoCol2] = useState('');
+  /**
+   * "PROMEDIO DE CALIBRACIÓN" (`AJ35` en el Excel oficial) **no es un dato que
+   * el monitorista escriba**: en el formato real del cliente es la fórmula
+   * `AVERAGE(pre, post)` sobre las dos casillas de TASA DE FLUJO. Antes estaba
+   * como un tercer campo manual ("Tasa de flujo (L/min)", `tasaFlujoCol2`), que
+   * permitía guardar un promedio que no cuadraba con sus propios sumandos.
+   */
+  const promedioCalibracion = useMemo(() => {
+    const pre = Number(precalibracion);
+    const post = Number(postcalibracion);
+    if (!precalibracion.trim() || !postcalibracion.trim()) return '';
+    if (Number.isNaN(pre) || Number.isNaN(post)) return '';
+    return String(Math.round(((pre + post) / 2) * 10000) / 10000);
+  }, [precalibracion, postcalibracion]);
 
   // Resultados de evaluación
   const [cantidadCassettes, setCantidadCassettes] = useState('1');
@@ -524,7 +563,6 @@ function ArsenicoCerroVerdeContent() {
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoArsenico(str(d.codigoArsenico));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
@@ -532,6 +570,10 @@ function ArsenicoCerroVerdeContent() {
     setJornadaLaboral(str(d.jornadaLaboral));
     setRegimen(str(d.regimen));
 
+    // Rehidratar desde `datosAgente` (no solo desde los query params del paso
+    // previo): al reabrir un borrador por el link de "Borradores" no se pasa
+    // otra vez por el modal, y sin esto lo capturado la primera vez se perdería
+    // en silencio al volver a guardar.
     const condiciones = obj(d.condicionesAmbientales);
     setTemperatura(num(condiciones.temperatura));
     setPresion(num(condiciones.presion));
@@ -557,7 +599,7 @@ function ArsenicoCerroVerdeContent() {
     setLeo(str(infoTecnica.leo));
     setPrecalibracion(num(infoTecnica.precalibracion));
     setPostcalibracion(num(infoTecnica.postcalibracion));
-    setTasaFlujoCol2(num(infoTecnica.tasaFlujoCol2));
+    // `promedioCalibracion` no se rehidrata: es derivado de pre/post.
 
     const resultados = obj(d.resultadosEvaluacion);
     setCantidadCassettes(num(resultados.cantidadCassettes) || '1');
@@ -612,7 +654,7 @@ function ArsenicoCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -636,7 +678,6 @@ function ArsenicoCerroVerdeContent() {
           ocupacional: tipoOcupacional,
           ambiental: tipoAmbiental,
         },
-        codigoArsenico,
         superintendencia,
         supervisor,
         // `operaEquipo` viaja igual por compatibilidad, pero ya es un valor
@@ -671,7 +712,7 @@ function ArsenicoCerroVerdeContent() {
           leo,
           precalibracion: numOrUndef(precalibracion),
           postcalibracion: numOrUndef(postcalibracion),
-          tasaFlujoCol2: numOrUndef(tasaFlujoCol2),
+          promedioCalibracion: numOrUndef(promedioCalibracion),
         },
         resultadosEvaluacion: {
           cantidadCassettes: numOrUndef(cantidadCassettes),
@@ -709,6 +750,15 @@ function ArsenicoCerroVerdeContent() {
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
+        // Sin al menos uno de estos, `MonitoreoPolvoService.validarGenerar`
+        // rechaza "Guardar y generar reporte" con "Ingrese al menos un valor de
+        // concentración (TWA o máx.)" — la pantalla nunca los mandaba, así que
+        // esta cadena no se podía generar. Mismo mapeo que Polvo: el resultado
+        // de laboratorio del agente químico llega días después por otro canal,
+        // así que lo medible en campo es el volumen de aire.
+        valorMax: numOrUndef(volumenAire),
+        limitePermisible: numOrUndef(leo),
+        notasCampo: comentariosAdicionales || undefined,
         datosAgente,
       };
 
@@ -721,7 +771,12 @@ function ArsenicoCerroVerdeContent() {
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else {
+        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -772,16 +827,42 @@ function ArsenicoCerroVerdeContent() {
           Registro de Monitoreo - Arsénico
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                  style={{ background: BTN_PRIMARY_BG }}>
+                  EDITAR
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -790,13 +871,28 @@ function ArsenicoCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
+      {/* `fieldset disabled` deshabilita de forma nativa todos los campos que
+          contiene, sin tener que tocar uno por uno los ~90 inputs. */}
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
-        {/* Tipo de monitoreo y código */}
-      <Section title="Tipo de monitoreo y código">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Tipo de monitoreo */}
+      <Section title="Tipo de monitoreo">
+        <div className="grid grid-cols-1 gap-4">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
@@ -808,9 +904,6 @@ function ArsenicoCerroVerdeContent() {
                 Ambiental
               </label>
             </div>
-          </Field>
-          <Field label="Código Arsénico">
-            <input className={inputCls} value={codigoArsenico} onChange={(e) => setCodigoArsenico(e.target.value)} />
           </Field>
         </div>
       </Section>
@@ -1063,11 +1156,18 @@ function ArsenicoCerroVerdeContent() {
           </div>
         </div>
 
-        {/* Columna derecha: Tasa de flujo (L/min) independiente, sin foto asociada */}
+        {/* Columna derecha: Promedio de calibración (`AJ35` del formato oficial,
+            fórmula AVERAGE sobre pre y post — calculado, no editable). */}
         <div className="flex flex-col gap-5">
-          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Tasa de flujo (L/min)</h2>
-          <Field label="Tasa de flujo (L/min)">
-            <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={tasaFlujoCol2} onChange={(e) => setTasaFlujoCol2(e.target.value)} />
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Promedio de calibración</h2>
+          <Field label="Promedio de calibración (L/min)">
+            <input
+              className={inputCls}
+              value={promedioCalibracion}
+              disabled
+              readOnly
+              placeholder="Calculado desde pre y post calibración"
+            />
           </Field>
         </div>
       </section>
@@ -1240,27 +1340,30 @@ function ArsenicoCerroVerdeContent() {
 
             <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
               <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Consideraciones adicionales</h3>
+              {/* Texto libre con sugerencias: en el Excel oficial son cuatro
+                  frases redactadas por el monitorista, no opciones de una lista. */}
+              <datalist id="cv-consideraciones-arsenico">
+                {CONSIDERACIONES_SUGERIDAS.map((o) => (
+                  <option key={o} value={o} />
+                ))}
+              </datalist>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Consideraciones adicionales 1">
-                  <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
-                </Field>
-                <Field label="Consideraciones adicionales 2">
-                  <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
-                </Field>
-                <Field label="Consideraciones adicionales 3">
-                  <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
-                </Field>
-                <Field label="Consideraciones adicionales 4">
-                  <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
-                </Field>
+                {([
+                  ['Consideraciones adicionales 1', consideracion1, setConsideracion1],
+                  ['Consideraciones adicionales 2', consideracion2, setConsideracion2],
+                  ['Consideraciones adicionales 3', consideracion3, setConsideracion3],
+                  ['Consideraciones adicionales 4', consideracion4, setConsideracion4],
+                ] as const).map(([etiqueta, valor, set]) => (
+                  <Field key={etiqueta} label={etiqueta}>
+                    <input
+                      className={inputCls}
+                      list="cv-consideraciones-arsenico"
+                      placeholder="Escriba o elija una consideración"
+                      value={valor}
+                      onChange={(e) => set(e.target.value)}
+                    />
+                  </Field>
+                ))}
               </div>
             </div>
           </div>
@@ -1326,7 +1429,7 @@ function ArsenicoCerroVerdeContent() {
         </div>
       </Section>
 
-      </div>
+      </fieldset>
     </div>
   );
 }

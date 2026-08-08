@@ -182,10 +182,11 @@ export class AuthService {
     };
   }
 
-  // ── Firma propia (gabinetista, luego administrador de contrato) ────────────
+  // ── Firma propia (solo administrador de contrato) ───────────────────────────
   /** Roles habilitados para registrar una firma que se estampa en el PDF de
-   *  Cerro Verde exportado. */
-  static readonly ROLES_CON_FIRMA_PROPIA = ['gabinete', 'administrador_contrato'];
+   *  Cerro Verde exportado. Los gabinetistas ya no firman — solo el
+   *  administrador de contrato (un único usuario, Christofer Begazo). */
+  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato'];
 
   async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
     const url = guardarFirmaUsuario(imagenBase64, usuarioId);

@@ -87,11 +87,19 @@ interface LayoutPolvo {
     responsableRevision: string;
   };
   imagenes: {
-    fotografia1: Ancla;
-    fotografia2: Ancla | null; // "sin equipo": no hay slot dedicado, cae al overflow de ambiente
+    /**
+     * "REGISTRO FOTOGRÁFICO" de la sección A. El formato del cliente admite
+     * **una o dos** fotos del puesto, y la caja se reparte según cuántas haya
+     * (confirmado con dos cadenas reales: `..._Op. Cisterna_70802` sale con
+     * dos lado a lado, `..._Op. Cuarto Control Moly_67130` con una sola
+     * ocupando todo el recuadro).
+     */
+    registroFotografico: { una: Ancla; dos: [Ancla, Ancla] };
     precalibracion: Ancla;
     postcalibracion: Ancla;
-    ambiente: (Ancla & { leyenda: string })[];
+    // `leyenda: null` = este layout no tiene celda de pie de foto (ver ⚠ del
+    // layout "sin equipo": su fila de pie es un único merge a todo lo ancho).
+    ambiente: (Ancla & { leyenda: string | null })[];
   };
 }
 
@@ -164,8 +172,18 @@ const LAYOUT_EQUIPO: LayoutPolvo = {
     responsableRevision: 'AP68',
   },
   imagenes: {
-    fotografia1: { tl: { col: 17, row: 8 }, br: { col: 25, row: 25 } },
-    fotografia2: { tl: { col: 25, row: 8 }, br: { col: 33, row: 25 } },
+    /**
+     * Dos merges contiguos del ancho de media caja cada uno — `R9:Y25` (249.0 pt
+     * visibles) y `Z9:AG25` (250.5 pt): el corte natural cae justo entre Y y Z.
+     * Con una sola foto se usa la caja entera (`R9:AG25`).
+     */
+    registroFotografico: {
+      una: { tl: { col: 17, row: 8 }, br: { col: 33, row: 25 } },
+      dos: [
+        { tl: { col: 17, row: 8 }, br: { col: 25, row: 25 } },
+        { tl: { col: 25, row: 8 }, br: { col: 33, row: 25 } },
+      ],
+    },
     precalibracion: { tl: { col: 20, row: 34 }, br: { col: 26, row: 41 } },
     postcalibracion: { tl: { col: 29, row: 34 }, br: { col: 37, row: 41 } },
     ambiente: [
@@ -240,25 +258,58 @@ const LAYOUT_SIN_EQUIPO: LayoutPolvo = {
     responsableRevision: 'AJ63',
   },
   imagenes: {
-    fotografia1: { tl: { col: 18, row: 8 }, br: { col: 25, row: 24 } },
-    // El único Excel real "sin equipo" disponible solo traía una foto en este
-    // bloque (un solo merge S9:Y24, sin la división en dos mitades que sí
-    // existe en el layout "equipo"): si el monitorista sube una segunda foto,
-    // cae al bloque de ambiente de trabajo como excedente. Ajustar si un
-    // Excel real con las dos fotos muestra lo contrario.
-    fotografia2: null,
+    /**
+     * Aquí la caja es **un solo merge** `S9:Y24` (272.3 pt visibles), no dos
+     * como en el layout "equipo" — así sale en el Excel real del cliente, con
+     * una única foto ocupándola entera.
+     *
+     * Con dos fotos se parte por la mitad *por ancho visible*, no por número
+     * de columnas: la columna U está oculta (0 pt) y la V mide 112.5 pt ella
+     * sola, así que un corte "a mitad de columnas" dejaría 65%/35%. El corte
+     * parejo cae dentro de V, en `21.643` (S+T = 63.8 pt, faltan 72.3 de los
+     * 112.5 de V para llegar a los 136.1 de media caja). Las anclas
+     * fraccionarias son válidas: así vienen las de los propios Excel del
+     * cliente (p. ej. `col: 24.999975`).
+     *
+     * ⚠ El reparto en dos es geometría **derivada**, no copiada: ningún Excel
+     * real "sin equipo" disponible trae las dos fotos. Se mantiene dentro del
+     * merge verificado para no invadir celdas vecinas.
+     */
+    registroFotografico: {
+      una: { tl: { col: 18, row: 8 }, br: { col: 25, row: 24 } },
+      dos: [
+        { tl: { col: 18, row: 8 }, br: { col: 21.643, row: 24 } },
+        { tl: { col: 21.643, row: 8 }, br: { col: 25, row: 24 } },
+      ],
+    },
     precalibracion: { tl: { col: 17, row: 33 }, br: { col: 22, row: 40 } },
     postcalibracion: { tl: { col: 24, row: 33 }, br: { col: 31, row: 40 } },
-    // ⚠ Sin verificar contra un Excel real: los dos ejemplos "sin equipo"
-    // disponibles no traían fotos de ambiente ("No se cuenta con registro
-    // fotográfico" en A61). Anclas estimadas por proporción respecto al
-    // layout "equipo" (mismo patrón de 3 bloques, columnas escaladas al
-    // ancho menor de esta hoja). Ajustar con el primer Excel real que sí
-    // traiga fotos de ambiente en este layout.
+    /**
+     * Bloque D. La fila de las fotos es la **60** (0-indexado 59 → 60 como
+     * límite exclusivo): es la única alta de la zona (h=258.6 en el Excel real
+     * del cliente), entre el encabezado "D. REGISTRO FOTOGRÁFICO" de la 59 y
+     * la banda de aviso de la 61.
+     *
+     * ⚠ Antes apuntaban a la fila 61 (h=23.85), así que las tres fotos salían
+     * como tiras aplastadas de ~24 pt sobre el texto de esa banda.
+     *
+     * `leyenda: null` a propósito: este layout **no tiene pie de foto**. Su
+     * fila 61 es un único merge `A61:AM61` a todo lo ancho (el aviso "No se
+     * cuenta con registro fotográfico"), no tres celdas como en el layout
+     * "equipo". Las direcciones que había aquí (`D63`/`R63`/`AE63`) caían
+     * sobre la fila de responsables (`A63:D63`, `L63:S63`, `AA63:AI63`) y
+     * **pisaban las etiquetas** "Responsable de la Evaluación (Monitorista)",
+     * "Supervisor Responsable" y "Responsable de la revisión" con el nombre de
+     * la foto.
+     *
+     * Las **columnas** siguen siendo una estimación proporcional al layout
+     * "equipo": los Excel reales "sin equipo" disponibles no traen fotos de
+     * ambiente. Ajustar con el primero que sí las traiga.
+     */
     ambiente: [
-      { tl: { col: 3, row: 60 }, br: { col: 9, row: 61 }, leyenda: 'D63' },
-      { tl: { col: 17, row: 60 }, br: { col: 23, row: 61 }, leyenda: 'R63' },
-      { tl: { col: 30, row: 60 }, br: { col: 37, row: 61 }, leyenda: 'AE63' },
+      { tl: { col: 3, row: 59 }, br: { col: 9, row: 60 }, leyenda: null },
+      { tl: { col: 17, row: 59 }, br: { col: 23, row: 60 }, leyenda: null },
+      { tl: { col: 30, row: 59 }, br: { col: 37, row: 60 }, leyenda: null },
     ],
   },
 };
@@ -494,14 +545,31 @@ export class PolvoExportService {
     };
 
     const usadas = new Set<number>();
-    const nombresFijos: [string, Ancla | null][] = [
-      ['Fotografía 1', layout.imagenes.fotografia1],
-      ['Fotografía 2', layout.imagenes.fotografia2],
+
+    // Registro fotográfico de la sección A: el formato admite una o dos fotos
+    // del puesto. Con una sola ocupa todo el recuadro; con las dos, se reparten
+    // en mitades. Se decide por cuántas trae la ficha, no por el layout.
+    const indicesPuesto: number[] = [];
+    for (const nombre of ['Fotografía 1', 'Fotografía 2']) {
+      const idx = fotos.findIndex(
+        (ft, i) => !indicesPuesto.includes(i) && ft.fotoNombre === nombre,
+      );
+      if (idx >= 0) indicesPuesto.push(idx);
+    }
+    const anclasPuesto: Ancla[] =
+      indicesPuesto.length >= 2
+        ? layout.imagenes.registroFotografico.dos
+        : [layout.imagenes.registroFotografico.una];
+    indicesPuesto.forEach((idx, i) => {
+      const ancla = anclasPuesto[i];
+      if (ancla && agregar(fotos[idx].fotoUrl, ancla)) usadas.add(idx);
+    });
+
+    const nombresFijos: [string, Ancla][] = [
       ['Foto de precalibración', layout.imagenes.precalibracion],
       ['Foto de postcalibración', layout.imagenes.postcalibracion],
     ];
     for (const [nombre, ancla] of nombresFijos) {
-      if (!ancla) continue; // sin slot dedicado en este layout (cae a ambiente)
       const idx = fotos.findIndex((ft, i) => !usadas.has(i) && ft.fotoNombre === nombre);
       if (idx >= 0 && agregar(fotos[idx].fotoUrl, ancla)) usadas.add(idx);
     }
@@ -510,7 +578,7 @@ export class PolvoExportService {
     layout.imagenes.ambiente.forEach((ancla, i) => {
       const ft = restantes[i];
       if (!ft) return;
-      if (agregar(ft.fotoUrl, ancla)) set(ancla.leyenda, ft.fotoNombre ?? '');
+      if (agregar(ft.fotoUrl, ancla) && ancla.leyenda) set(ancla.leyenda, ft.fotoNombre ?? '');
     });
     if (restantes.length > layout.imagenes.ambiente.length) {
       const sobran = restantes.slice(layout.imagenes.ambiente.length).map((f) => f.fotoNombre ?? '(sin nombre)');
