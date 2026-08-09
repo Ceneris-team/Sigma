@@ -85,3 +85,29 @@ export function descargarCadenaHumosMetalicosPdf(fichaId: string): Promise<void>
     `cadena-${fichaId}.pdf`,
   );
 }
+
+/** Cadena de Plomo en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaPlomoExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/plomo-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Plomo en PDF (A3 vertical, una página). */
+export function descargarCadenaPlomoPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/plomo-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Ácido Sulfúrico (Neblinas Ácidas) en el formato oficial (Excel). */
+export function descargarCadenaNeblinaAcidaExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/neblina-acida-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena de Neblina Ácida en PDF (A3 vertical, una página). */
+export function descargarCadenaNeblinaAcidaPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/neblina-acida-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}

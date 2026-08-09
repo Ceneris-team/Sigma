@@ -37,6 +37,10 @@ import { ArsenicoExportService } from './arsenico-export.service';
 import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
+import { PlomoExportService } from './plomo-export.service';
+import { PlomoPdfExportService } from './plomo-pdf-export.service';
+import { NeblinaAcidaExportService } from './neblina-acida-export.service';
+import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
 
 @Module({
   imports: [
@@ -80,6 +84,10 @@ import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.ser
     ArsenicoPdfExportService,
     HumosMetalicosExportService,
     HumosMetalicosPdfExportService,
+    PlomoExportService,
+    PlomoPdfExportService,
+    NeblinaAcidaExportService,
+    NeblinaAcidaPdfExportService,
   ],
   exports: [
     MonitoreoService,

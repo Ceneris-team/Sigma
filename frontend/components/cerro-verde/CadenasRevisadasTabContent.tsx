@@ -14,6 +14,10 @@ import {
   descargarCadenaArsenicoExcel,
   descargarCadenaArsenicoPdf,
   descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
   descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
@@ -71,6 +75,19 @@ function esHumosMetalicos(agenteNombre: string): boolean {
     .startsWith('humos metalicos');
 }
 
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -78,7 +95,9 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esVibracion(agenteNombre) ||
     esPolvo(agenteNombre) ||
     esArsenico(agenteNombre) ||
-    esHumosMetalicos(agenteNombre)
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -90,6 +109,8 @@ function slugPantalla(agenteNombre: string): string | null {
   if (esPolvo(agenteNombre)) return 'polvo';
   if (esArsenico(agenteNombre)) return 'arsenico';
   if (esHumosMetalicos(agenteNombre)) return 'humos-metalicos';
+  if (esPlomo(agenteNombre)) return 'plomo';
+  if (esNeblinaAcida(agenteNombre)) return 'neblina-acida';
   return null;
 }
 
@@ -129,6 +150,12 @@ export function CadenasRevisadasTabContent() {
       } else if (esHumosMetalicos(agenteNombre)) {
         if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(fichaId);
         else await descargarCadenaHumosMetalicosPdf(fichaId);
+      } else if (esPlomo(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(fichaId);
+        else await descargarCadenaPlomoPdf(fichaId);
+      } else if (esNeblinaAcida(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(fichaId);
       } else {

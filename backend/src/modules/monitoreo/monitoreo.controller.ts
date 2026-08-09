@@ -37,6 +37,10 @@ import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
 import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { PlomoExportService } from './plomo-export.service';
+import { PlomoPdfExportService } from './plomo-pdf-export.service';
+import { NeblinaAcidaExportService } from './neblina-acida-export.service';
+import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
@@ -102,6 +106,10 @@ export class MonitoreoController {
     private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
     private readonly humosMetalicosExportService: HumosMetalicosExportService,
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
+    private readonly plomoExportService: PlomoExportService,
+    private readonly plomoPdfExportService: PlomoPdfExportService,
+    private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
+    private readonly neblinaAcidaPdfExportService: NeblinaAcidaPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -362,6 +370,70 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/plomo-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Plomo, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/plomo-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
+  @Get('fichas/:id/export/neblina-acida-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Neblina Ácida, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/neblina-acida-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);

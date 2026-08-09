@@ -954,7 +954,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Temperatura">
               <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
             </Field>
-            <Field label="Presión">
+            <Field label="Presión (hPa)">
               <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
             </Field>
             <Field label="Humedad">

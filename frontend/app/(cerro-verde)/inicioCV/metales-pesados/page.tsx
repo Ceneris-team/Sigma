@@ -903,7 +903,9 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Temperatura (°C)">
               <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
             </Field>
-            <Field label="Presión (mmHg)">
+            {/* hPa, no mmHg: es la unidad que traen las cadenas reales del
+                cliente y la que escribe el export de Cerro Verde. */}
+            <Field label="Presión (hPa)">
               <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
             </Field>
             <Field label="Humedad (%)">

@@ -35,7 +35,11 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
         ? 'arsenico'
         : sinTildes.startsWith('humos metalicos')
           ? 'humos-metalicos'
-          : null;
+          : nombre.startsWith('plomo')
+            ? 'plomo'
+            : sinTildes.startsWith('acido sulfurico')
+              ? 'neblina-acida'
+              : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }

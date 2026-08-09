@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Arsénico de Cerro Verde en el formato oficial
  * CEN.DS-01.1 v1. La plantilla `templates/cadena-arsenico-cv.xlsx` se derivó
@@ -106,8 +106,10 @@ const IMAGENES = {
    * columnas: V está oculta (0 pt) y W mide 112.5 pt ella sola, así que el
    * corte parejo de los 272.25 pt de la caja cae dentro de W, en `22.643`
    * (T+U = 63.75 pt, faltan 72.4 de los 112.5 de W para llegar a la mitad).
-   * Las anclas fraccionarias son válidas — así vienen las de los propios Excel
-   * del cliente (p. ej. `col: 24.999975`).
+   * ⚠ Las anclas fraccionarias solo caen donde dicen si se escriben con
+   * `anclaNativa()` (ver `ancla-imagen.util.ts`): pasarlas crudas a
+   * `ws.addImage` las guarda en una unidad interna de ExcelJS que el .xlsx
+   * interpreta como EMU, y el corte sale desplazado.
    *
    * ⚠ Los puntos son los del motor de render: `(floor(width*7)+5)*0.75`, que es
    * la fórmula real de Excel. Calcularlo con `width*7+5` da píxeles, un 33% más
@@ -432,7 +434,7 @@ export class ArsenicoExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
 

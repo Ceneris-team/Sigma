@@ -6,6 +6,7 @@ import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
@@ -516,6 +517,11 @@ function ArsenicoCerroVerdeContent() {
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Administrador de Contrato que autoriza la cadena. Su celda ya existía en la
+  // plantilla (`AK63`, "Responsable de la revisión") pero el formulario no tenía
+  // el campo, así que salía siempre en blanco en el Excel y el PDF.
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
 
   useEffect(() => {
     let activo = true;
@@ -623,6 +629,7 @@ function ArsenicoCerroVerdeContent() {
 
     setResponsableEvaluacion(str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
   });
 
   const volver = () => {
@@ -735,6 +742,7 @@ function ArsenicoCerroVerdeContent() {
         },
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         cantidadImagenesRegistro: cantidadImagenes,
       };
 
@@ -987,7 +995,7 @@ function ArsenicoCerroVerdeContent() {
             <Field label="Temperatura">
               <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
             </Field>
-            <Field label="Presión">
+            <Field label="Presión (hPa)">
               <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
             </Field>
             <Field label="Humedad">
@@ -1421,6 +1429,17 @@ function ArsenicoCerroVerdeContent() {
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
                 {SUPERVISORES_RESPONSABLES.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {responsablesRevision.map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>

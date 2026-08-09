@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Anclas (col/fila 0-indexadas) de cada imagen en la plantilla CEN.DS-01.1, copiadas
  * del Excel emitido de referencia.
@@ -266,7 +266,7 @@ export class DosimetriaExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
 

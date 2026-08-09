@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Humos Metálicos de Cerro Verde en el formato oficial del
  * cliente. La plantilla `templates/cadena-humos-metalicos-cv.xlsx` se derivó
@@ -110,9 +110,12 @@ const IMAGENES = {
    *
    * Con dos se parte **por ancho visible**, no por número de columnas: U y X
    * están ocultas (0 pt) y la Y mide 161.25 pt ella sola, así que el corte
-   * parejo de los 283.5 pt de la caja cae dentro de Y, en `24.395`. Las anclas
-   * fraccionarias son válidas — así vienen las de los propios Excel del cliente
-   * (p. ej. `col: 24.999975`).
+   * parejo de los 283.5 pt de la caja cae dentro de Y, en `24.395`.
+   *
+   * ⚠ Las anclas fraccionarias solo caen donde dicen si se escriben con
+   * `anclaNativa()` (ver `ancla-imagen.util.ts`): pasarlas crudas a
+   * `ws.addImage` las guarda en una unidad interna de ExcelJS que el .xlsx
+   * interpreta como EMU, y el corte sale desplazado.
    *
    * ⚠ Los puntos son los del motor de render: `(floor(width*7)+5)*0.75`, la
    * fórmula real de Excel. Calcularlo con `width*7+5` da píxeles, un 33% más
@@ -445,7 +448,7 @@ export class HumosMetalicosExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
 

@@ -60,4 +60,6 @@ export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
   'polvo',
   'arsenico',
   'humos-metalicos',
+  'plomo',
+  'neblina-acida',
 ]);

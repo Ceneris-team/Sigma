@@ -127,17 +127,24 @@ export const AGENTES_POLVO_RESPIRABLE = new Set(['Polvo Respirable y Sílice']);
  * en el Excel auditado del cliente: usan solo las columnas comunes, igual que
  * Polvo (verificado contra 2 sesiones reales de ese archivo).
  *
- * ⚠ Arsénico se agregó aquí sin haber podido contrastar una fila real suya en
- * el Excel de Base de Datos (el cliente no lo tenía a mano). Se limita a
- * rellenar las mismas columnas comunes que ya usa Polvo — no se inventó ninguna
- * columna nueva ni se tocó el orden, que es el contrato auditado. Si al ver el
- * archivo real Arsénico usara alguna columna distinta, se ajusta aquí.
+ * ⚠ Arsénico, Humos Metálicos, Plomo y Ácido Sulfúrico (Neblinas Ácidas) se
+ * agregaron aquí sin haber podido contrastar una fila real suya en el Excel de
+ * Base de Datos (el cliente no lo tenía a mano). Se limitan a rellenar las
+ * mismas columnas comunes que ya usa Polvo — no se inventó ninguna columna
+ * nueva ni se tocó el orden, que es el contrato auditado. Si al ver el archivo
+ * real usaran alguna columna distinta, se ajusta aquí.
  *
- * A diferencia de Polvo, Arsénico sale como **una sola fila** (Polvo se duplica
- * en "Polvo" y "Sílice" — esa lógica vive en `BaseDatosService` y depende de
- * `AGENTES_POLVO_RESPIRABLE`, no de este set).
+ * A diferencia de Polvo, los otros cuatro salen como **una sola fila** (Polvo
+ * se duplica en "Polvo" y "Sílice" — esa lógica vive en `BaseDatosService` y
+ * depende de `AGENTES_POLVO_RESPIRABLE`, no de este set).
  */
-const AGENTES_QUIMICOS_CASSETTE = new Set(['Polvo Respirable y Sílice', 'Arsénico']);
+const AGENTES_QUIMICOS_CASSETTE = new Set([
+  'Polvo Respirable y Sílice',
+  'Arsénico',
+  'Humos Metálicos',
+  'Plomo',
+  'Ácido Sulfúrico (Neblinas Ácidas)',
+]);
 
 function s(v: unknown): string {
   if (v === null || v === undefined) return '';

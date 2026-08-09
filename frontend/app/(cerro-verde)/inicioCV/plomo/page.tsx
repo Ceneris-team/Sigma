@@ -6,6 +6,7 @@ import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
@@ -322,13 +323,26 @@ function PlomoCerroVerdeContent() {
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal`, disparado desde `nueva-ficha`). Llegan por
+  // query string y solo sirven de valor inicial: el monitorista los puede
+  // corregir. Al reabrir un borrador no vienen en la URL — se rehidratan desde
+  // `datosAgente.condicionesAmbientales` en `useCargarBorrador`.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+
+  // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
+  // lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
@@ -341,7 +355,7 @@ function PlomoCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [supervisor, setSupervisor] = useState(() => caSupervisor);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -353,7 +367,7 @@ function PlomoCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
@@ -384,11 +398,12 @@ function PlomoCerroVerdeContent() {
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
 
-  // Condiciones ambientales
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  // Condiciones ambientales. Valor inicial: lo capturado en el paso previo
+  // (`CondicionesAmbientalesModal`), editable aquí.
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   // Descripción de uso del protector respiratorio
   const [tipoProtector, setTipoProtector] = useState('');
@@ -493,6 +508,11 @@ function PlomoCerroVerdeContent() {
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
+  // plantilla ("Responsable de la revisión") pero el formulario no tenía el
+  // campo, así que salía siempre en blanco en el Excel y el PDF.
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
 
   useEffect(() => {
     let activo = true;
@@ -594,6 +614,7 @@ function PlomoCerroVerdeContent() {
 
     setResponsableEvaluacion(str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
   });
 
   const volver = () => {
@@ -625,7 +646,7 @@ function PlomoCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -706,6 +727,7 @@ function PlomoCerroVerdeContent() {
         },
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         cantidadImagenesRegistro: cantidadImagenes,
       };
 
@@ -721,6 +743,15 @@ function PlomoCerroVerdeContent() {
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
+        // Sin al menos uno de estos, `MonitoreoPolvoService.validarGenerar`
+        // rechaza "Guardar y generar reporte" con "Ingrese al menos un valor de
+        // concentración (TWA o máx.)" — la pantalla nunca los mandaba, así que
+        // esta cadena no se podía generar. Mismo mapeo que Polvo y Arsénico: el
+        // resultado de laboratorio del agente químico llega días después por
+        // otro canal, así que lo medible en campo es el volumen de aire.
+        valorMax: volumenAireCalc ?? undefined,
+        limitePermisible: numOrUndef(leo),
+        notasCampo: comentariosAdicionales || undefined,
         datosAgente,
       };
 
@@ -733,7 +764,12 @@ function PlomoCerroVerdeContent() {
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else {
+        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -784,16 +820,42 @@ function PlomoCerroVerdeContent() {
           Registro de Monitoreo - Plomo
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                  style={{ background: BTN_PRIMARY_BG }}>
+                  EDITAR
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -802,7 +864,22 @@ function PlomoCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
+      {/* `fieldset disabled` deshabilita de forma nativa todos los campos que
+          contiene, sin tener que tocar uno por uno los ~90 inputs. */}
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
         {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
@@ -903,7 +980,10 @@ function PlomoCerroVerdeContent() {
             <Field label="Temperatura (°C)">
               <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
             </Field>
-            <Field label="Presión (mmHg)">
+            {/* hPa, no mmHg: es la unidad que trae la cadena real del cliente
+                ("1015.9 hPa") y la que escribe el export de los 4 agentes CV
+                que tienen esta celda. */}
+            <Field label="Presión (hPa)">
               <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
             </Field>
             <Field label="Humedad (%)">
@@ -1342,10 +1422,21 @@ function PlomoCerroVerdeContent() {
                 ))}
               </select>
             </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {responsablesRevision.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
           </div>
         </div>
       </Section>
-      </div>
+      </fieldset>
     </div>
   );
 }

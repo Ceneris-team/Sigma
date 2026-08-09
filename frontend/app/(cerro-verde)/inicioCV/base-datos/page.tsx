@@ -20,6 +20,10 @@ import {
   descargarCadenaArsenicoExcel,
   descargarCadenaArsenicoPdf,
   descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
   descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
@@ -52,13 +56,27 @@ function esHumosMetalicos(agenteNombre: string): boolean {
     .startsWith('humos metalicos');
 }
 
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
     esDosimetria(agenteNombre) ||
     esVibracion(agenteNombre) ||
     esPolvo(agenteNombre) ||
     esArsenico(agenteNombre) ||
-    esHumosMetalicos(agenteNombre)
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -116,6 +134,12 @@ export default function BaseDatosPage() {
       } else if (esHumosMetalicos(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
         else await descargarCadenaHumosMetalicosPdf(f.fichaId);
+      } else if (esPlomo(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
+        else await descargarCadenaPlomoPdf(f.fichaId);
+      } else if (esNeblinaAcida(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

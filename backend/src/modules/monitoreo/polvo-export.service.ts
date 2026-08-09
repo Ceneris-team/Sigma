@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Polvo Respirable y Sílice de Cerro Verde en el formato
  * oficial CEN.DS-01.1. A diferencia de Dosimetría/Vibración, el layout real del
@@ -267,9 +267,12 @@ const LAYOUT_SIN_EQUIPO: LayoutPolvo = {
      * de columnas: la columna U está oculta (0 pt) y la V mide 112.5 pt ella
      * sola, así que un corte "a mitad de columnas" dejaría 65%/35%. El corte
      * parejo cae dentro de V, en `21.643` (S+T = 63.8 pt, faltan 72.3 de los
-     * 112.5 de V para llegar a los 136.1 de media caja). Las anclas
-     * fraccionarias son válidas: así vienen las de los propios Excel del
-     * cliente (p. ej. `col: 24.999975`).
+     * 112.5 de V para llegar a los 136.1 de media caja).
+     *
+     * ⚠ Las anclas fraccionarias solo caen donde dicen si se escriben con
+     * `anclaNativa()` (ver `ancla-imagen.util.ts`): pasarlas crudas a
+     * `ws.addImage` las guarda en una unidad interna de ExcelJS que el .xlsx
+     * interpreta como EMU, y el corte sale desplazado.
      *
      * ⚠ El reparto en dos es geometría **derivada**, no copiada: ningún Excel
      * real "sin equipo" disponible trae las dos fotos. Se mantiene dentro del
@@ -536,7 +539,7 @@ export class PolvoExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
     const set = (addr: string, valor: unknown) => {

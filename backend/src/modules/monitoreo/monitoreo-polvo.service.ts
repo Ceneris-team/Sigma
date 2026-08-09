@@ -76,6 +76,29 @@ export class MonitoreoPolvoService {
     return { codigoCadena };
   }
 
+  /**
+   * `hora_inicio`/`hora_fin` son NOT NULL **y** la tabla tiene un CHECK
+   * `hora_fin > hora_inicio`, pero un borrador puede llegar sin ninguna de las
+   * dos: el monitorista abre la ficha al empezar el turno, cuando todavía no
+   * cerró ningún cassette (ver el `ValidateIf` de `GuardarFichaPolvoDto`).
+   *
+   * Cuando falta alguna se guarda el par marcador `00:00`–`00:01`, que cumple
+   * el CHECK. No se pierde nada: las horas reales de cada cassette viven en
+   * `datosAgente.resultadosEvaluacion.muestreo` (que es de donde las relee la
+   * pantalla al reabrir el borrador), y "Guardar y generar reporte" exige las
+   * de verdad antes de dejar avanzar la ficha.
+   *
+   * ⚠ No basta con `|| '00:00'` en las dos: `00:00 > 00:00` es falso y el
+   * insert revienta con un 500 de constraint (`fichas_monitoreo_check`).
+   */
+  private horasParaGuardar(
+    horaInicio?: string,
+    horaFin?: string,
+  ): { horaInicio: string; horaFin: string } {
+    if (horaInicio && horaFin) return { horaInicio, horaFin };
+    return { horaInicio: '00:00', horaFin: '00:01' };
+  }
+
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
       throw new BadRequestException(
@@ -194,8 +217,7 @@ export class MonitoreoPolvoService {
       equipoId: null,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,
-      horaInicio: dto.horaInicio,
-      horaFin: dto.horaFin,
+      ...this.horasParaGuardar(dto.horaInicio, dto.horaFin),
       dniEvaluado: dto.dniEvaluado ?? null,
       nombreEvaluado: (dto.nombreEvaluado ?? '').trim() || null,
       puestoEvaluado: dto.puestoEvaluado ?? null,

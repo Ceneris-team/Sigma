@@ -8,6 +8,7 @@ import * as schema from '../../db/schema';
 import { historialFicha } from '../../db/schema/monitoreo';
 import { roles, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
+import { anclaNativa } from './ancla-imagen.util';
 
 type Ancla = { tl: { col: number; row: number }; br: { col: number; row: number } };
 
@@ -84,7 +85,11 @@ export class FirmaAprobadorService {
       const extension = ext === 'jpg' || ext === 'jpeg' ? 'jpeg' : 'png';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: extension as any });
       const hoja = wb.worksheets[0];
-      hoja.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      // `anclaNativa` porque las anclas de firma llevan fracción de fila (se
+      // ocupa el 60% superior de la celda de responsables): sin convertir a EMU,
+      // ExcelJS la guarda en su unidad propia y la firma cae más arriba de lo
+      // pedido. Ver el comentario largo de `ancla-imagen.util.ts`.
+      hoja.addImage(imageId, anclaNativa(hoja, ancla) as any);
       if (celdaNombre) {
         hoja.getCell(celdaNombre).value = null;
       }

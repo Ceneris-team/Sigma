@@ -19,6 +19,10 @@ import {
   descargarCadenaArsenicoExcel,
   descargarCadenaArsenicoPdf,
   descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
   descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
@@ -36,7 +40,10 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   arsenico: ['Arsénico'],
   'humos-metalicos': ['Humos Metálicos'],
   plomo: ['Plomo'],
-  'neblina-acida': ['Neblina Ácida'],
+  // El agente en `agentes_monitoreo` se llama con el nombre oficial de la
+  // taxonomía del cliente, no "Neblina Ácida": con el nombre viejo la rejilla
+  // contaba siempre 0 informes para este agente.
+  'neblina-acida': ['Ácido Sulfúrico (Neblinas Ácidas)'],
   'metales-pesados': ['Metales Pesados'],
   'gases-voc': ['Gases VOC'],
   'gases-voc-blackline': ['Gases VOC Blackline'],
@@ -89,6 +96,19 @@ function esHumosMetalicos(agenteNombre: string): boolean {
     .startsWith('humos metalicos');
 }
 
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -96,7 +116,9 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esVibracion(agenteNombre) ||
     esPolvo(agenteNombre) ||
     esArsenico(agenteNombre) ||
-    esHumosMetalicos(agenteNombre)
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -112,7 +134,11 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
         ? 'arsenico'
         : esHumosMetalicos(f.agenteNombre)
           ? 'humos-metalicos'
-          : null;
+          : esPlomo(f.agenteNombre)
+            ? 'plomo'
+            : esNeblinaAcida(f.agenteNombre)
+              ? 'neblina-acida'
+              : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -161,6 +187,12 @@ export function InformesTabContent() {
       } else if (esHumosMetalicos(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
         else await descargarCadenaHumosMetalicosPdf(f.fichaId);
+      } else if (esPlomo(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
+        else await descargarCadenaPlomoPdf(f.fichaId);
+      } else if (esNeblinaAcida(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

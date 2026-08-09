@@ -104,7 +104,9 @@ export function CondicionesAmbientalesModal({
             <input type="number" step="0.1" className={campoCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
           </label>
           <label className="block">
-            <span className={labelCls}>Presión</span>
+            {/* hPa: es la unidad de las cadenas reales del cliente ("1015.9 hPa")
+                y la que escriben los exports de Cerro Verde. */}
+            <span className={labelCls}>Presión (hPa)</span>
             <input type="number" step="0.1" className={campoCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
           </label>
           <label className="block">
