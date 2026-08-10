@@ -8,6 +8,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
+import { sembrarRbacBase } from './rbac-sembrar';
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
@@ -192,6 +193,15 @@ async function main() {
       await runFile(sql, path.join(drizzleDir, file), file);
     }
     console.log('\nMigraciones completadas.');
+
+    // Solo en la corrida completa: con `-- <archivo>` se pidió una migración
+    // puntual y no corresponde tocar el RBAC.
+    if (!onlyFile) {
+      const r = await sembrarRbacBase(sql);
+      console.log(
+        `RBAC base: ${r.roles} roles, ${r.permisos} permisos y ${r.asignaciones} asignaciones nuevas.`,
+      );
+    }
   } finally {
     await sql.end();
   }

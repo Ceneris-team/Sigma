@@ -47,6 +47,21 @@ Desde la raíz del proyecto:
 npm install
 ```
 
+## base de datos
+
+Con `backend/.env` apuntando a tu Postgres (`DATABASE_URL`):
+
+```bash
+cd backend && npm run db:migrate
+```
+
+Aplica las migraciones pendientes y, al final, siembra el RBAC base (roles,
+permisos y sus asignaciones) si falta algo. Es idempotente: corre este comando
+en cada máquina nueva y cada vez que traigas migraciones nuevas.
+
+No hace falta `src/db/seed.ts` para tener roles: ese seed es destructivo (borra
+usuarios, roles y permisos antes de insertar) y solo aplica a una base vacía.
+
 ## backend
 
 ```bash
