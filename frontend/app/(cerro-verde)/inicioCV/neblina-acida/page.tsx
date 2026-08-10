@@ -244,6 +244,12 @@ function NeblinaAcidaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
   const agenteInfo = useMemo(() => AGENTES_CERRO_VERDE.find((a) => a.id === 'neblina-acida'), []);
 
@@ -277,7 +283,7 @@ function NeblinaAcidaCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
   const [regimenOtro, setRegimenOtro] = useState('');
@@ -302,10 +308,10 @@ function NeblinaAcidaCerroVerdeContent() {
   const [fotoPreview1, setFotoPreview1] = useState<string | null>(null);
   const [fotoPreview2, setFotoPreview2] = useState<string | null>(null);
 
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   const [tipoProtector, setTipoProtector] = useState('');
   const [marcaModeloProtector, setMarcaModeloProtector] = useState('');
@@ -403,7 +409,7 @@ function NeblinaAcidaCerroVerdeContent() {
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('Juan Enrique Herrera Vásquez');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
 
   const [seccionesVisibles, setSeccionesVisibles] = useState<boolean[]>([false, false, false, false, false]);
 

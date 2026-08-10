@@ -45,6 +45,8 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   // Nombre canónico en `agentes_monitoreo` + legado previo a la fusión.
   'COV': 'gases-voc',
   'COVs': 'gases-voc',
+  // VOC con equipo de lectura directa Blackline: agente y ficha propios (ver 0063).
+  'Gases VOC Blackline': 'gases-voc-blackline',
 };
 
 function fmtFecha(fecha: string): string {

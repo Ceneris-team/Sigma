@@ -17,7 +17,7 @@ const TITULOS: Record<string, string> = {
 /** Fichas de campo que se muestran a pantalla completa: sin barra lateral y sin
  *  margen, para que el formato ocupe todo el ancho. Su propia cabecera ya trae
  *  el botón «Regresar», que es la salida de la pantalla. */
-const RUTAS_PANTALLA_COMPLETA = ['/inicioCV/gases-voc'];
+const RUTAS_PANTALLA_COMPLETA = ['/inicioCV/gases-voc', '/inicioCV/gases-voc-blackline'];
 
 function tituloPorRuta(pathname: string): string {
   if (TITULOS[pathname]) return TITULOS[pathname];

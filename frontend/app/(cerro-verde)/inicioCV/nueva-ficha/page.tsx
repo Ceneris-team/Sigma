@@ -6,7 +6,6 @@ import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
 import {
   AGENTES_CERRO_VERDE,
   AGENTES_CV_HABILITADOS,
-  AGENTES_CON_CONDICIONES_AMBIENTALES,
   type AgenteCerroVerde,
 } from '../cerro-verde-agentes';
 import {
@@ -185,7 +184,10 @@ function FichasTabContent() {
   const searchParams = useSearchParams();
   // El proyecto ya no lo elige el monitorista (ver resolverProyectoCvPorDefecto):
   // se resuelve solo, en silencio, para poder armar la URL del formulario.
-  const [cargandoProyecto, setCargandoProyecto] = useState(true);
+  // Si el proyectoId ya viene en la URL no hay nada que resolver, así que el
+  // estado arranca directamente en "listo" en vez de apagar la carga desde un
+  // efecto (eso provocaba un render intermedio con el botón deshabilitado).
+  const [cargandoProyecto, setCargandoProyecto] = useState(() => !searchParams.get('proyectoId'));
   const [proyectoId, setProyectoId] = useState(() => searchParams.get('proyectoId') ?? '');
   const [errorProyecto, setErrorProyecto] = useState<string | null>(null);
   const [agenteId, setAgenteId] = useState('');
@@ -209,10 +211,7 @@ function FichasTabContent() {
   useEffect(() => {
     // Si ya llegó un proyectoId por la URL (p. ej. al volver de un formulario),
     // no hace falta resolver nada de nuevo.
-    if (proyectoId) {
-      setCargandoProyecto(false);
-      return;
-    }
+    if (proyectoId) return;
     let activo = true;
     void (async () => {
       try {
@@ -265,13 +264,14 @@ function FichasTabContent() {
     router.push(`/inicioCV/${agente.id}?${params.toString()}`);
   };
 
+  // Las condiciones ambientales son el paso previo de TODA ficha de campo, sin
+  // excepciones (pedido del cliente): se toman una vez, al entrar, y viajan por
+  // query string hacia el formulario del agente, que prellena con ellas sus
+  // propios campos (temperatura/presión/humedad/clima, fecha de monitoreo y
+  // supervisor responsable). Ningún agente habilitado las descarta.
   const continuar = () => {
     if (!agenteSeleccionado) return;
-    if (AGENTES_CON_CONDICIONES_AMBIENTALES.has(agenteSeleccionado.id)) {
-      setMostrarCondiciones(true);
-      return;
-    }
-    irAFormulario(agenteSeleccionado);
+    setMostrarCondiciones(true);
   };
 
   return (

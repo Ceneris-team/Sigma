@@ -314,6 +314,12 @@ function ArsenicoCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
@@ -347,7 +353,7 @@ function ArsenicoCerroVerdeContent() {
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
@@ -379,10 +385,10 @@ function ArsenicoCerroVerdeContent() {
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
 
   // Condiciones ambientales
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   // Descripción de uso del protector respiratorio
   const [tipoProtector, setTipoProtector] = useState('');
@@ -476,7 +482,7 @@ function ArsenicoCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
 
   useEffect(() => {
     let activo = true;

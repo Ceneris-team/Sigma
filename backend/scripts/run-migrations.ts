@@ -76,6 +76,7 @@ const MIGRATION_FILES = [
   '0060_rol_administrador_contrato.sql', // rol "Administrador de Contrato" (único usuario) + historial_ficha admite accion 'firmada'
   '0061_base_datos_overrides.sql', // fichas_monitoreo.base_datos_overrides: correcciones manuales por columna en el módulo "Base de Datos"
   '0062_catalogo_clima_condiciones_ambientales.sql', // catálogo 'cv_condiciones_ambientales_clima' para el paso previo "Condiciones ambientales"
+  '0063_agente_gases_voc_blackline.sql', // agente real 'Gases VOC Blackline' (CV): ficha propia, separada de COV
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

@@ -28,10 +28,11 @@ const labelCls = 'text-[13px] font-semibold text-gray-700 dark:text-gray-200';
 /**
  * Paso previo a abrir la ficha de un agente: réplica del formulario
  * "CONDICIONES AMBIENTALES" del sistema anterior del cliente (Windows Forms).
- * Se dispara desde `nueva-ficha/page.tsx` al pulsar "Continuar", solo para
- * los agentes en `AGENTES_CON_CONDICIONES_AMBIENTALES`. Los valores que
- * confirma el monitorista viajan por query string hacia el formulario del
- * agente, que decide cuáles de sus propios campos rellenar con ellos (ver
+ * Se dispara desde `nueva-ficha/page.tsx` al pulsar "Continuar", para
+ * CUALQUIER agente de higiene. Los valores que confirma el monitorista viajan
+ * por query string (`caFecha`, `caTemperatura`, `caPresion`, `caHumedad`,
+ * `caClima`, `caSupervisorCeneris`) hacia el formulario del agente, que
+ * prellena con ellos los campos equivalentes de su propia ficha (ver
  * `dosimetria/page.tsx` y `vibracion/page.tsx` para el patrón de consumo).
  */
 export function CondicionesAmbientalesModal({
@@ -53,17 +54,23 @@ export function CondicionesAmbientalesModal({
   const [supervisorCeneris, setSupervisorCeneris] = useState('');
   const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
 
-  // Reinicia el formulario cada vez que se abre, para no arrastrar los
-  // valores de un agente al siguiente si el monitorista cancela y elige otro.
-  useEffect(() => {
-    if (!abierto) return;
-    setFecha(fechaHoyLocal());
-    setTemperatura('');
-    setPresion('');
-    setHumedad('');
-    setClima('');
-    setSupervisorCeneris('');
-  }, [abierto]);
+  // Reinicia el formulario cada vez que se abre, para no arrastrar los valores
+  // de un agente al siguiente si el monitorista cancela y elige otro. El ajuste
+  // va durante el render y no en un efecto (patrón recomendado por React para
+  // estado derivado de props): así no hay un render intermedio mostrando los
+  // datos del agente anterior.
+  const [abiertoPrevio, setAbiertoPrevio] = useState(abierto);
+  if (abierto !== abiertoPrevio) {
+    setAbiertoPrevio(abierto);
+    if (abierto) {
+      setFecha(fechaHoyLocal());
+      setTemperatura('');
+      setPresion('');
+      setHumedad('');
+      setClima('');
+      setSupervisorCeneris('');
+    }
+  }
 
   useEffect(() => {
     let activo = true;
