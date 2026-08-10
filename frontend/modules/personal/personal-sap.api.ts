@@ -43,6 +43,20 @@ export async function buscarPersonalSap(codSap: string): Promise<PersonalSap | n
   return apiFetch<PersonalSap | null>(`/personal/sap/${encodeURIComponent(cod)}`);
 }
 
+/**
+ * Valores distintos del listado SAP para los desplegables de la ficha de campo:
+ * ~531 puestos y ~111 superintendencias. Se piden una sola vez al montar el
+ * formulario (no por tecla) — ver `listarCatalogos` en el backend.
+ */
+export interface CatalogosSap {
+  puestos: string[];
+  superintendencias: string[];
+}
+
+export async function listarCatalogosSap(): Promise<CatalogosSap> {
+  return apiFetch<CatalogosSap>('/personal/sap/catalogos');
+}
+
 export interface ListaPersonalSap {
   items: PersonalSap[];
   total: number;

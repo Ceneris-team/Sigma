@@ -41,6 +41,17 @@ export interface ListarPersonalSapResultado {
   total: number;
 }
 
+/**
+ * Valores distintos del listado SAP, para alimentar los desplegables de la
+ * ficha de campo. Son ~531 puestos y ~111 superintendencias: caben de sobra en
+ * una sola respuesta, así que el formulario los pide una vez al montarse en vez
+ * de consultar el servidor en cada tecla.
+ */
+export interface CatalogosSapDto {
+  puestos: string[];
+  superintendencias: string[];
+}
+
 export interface ActualizarPersonalSapDatos {
   nombreCompletoSap?: string;
   puesto?: string | null;
@@ -211,6 +222,35 @@ export class PersonalSapService {
     const [row] = await this.db.select(COLUMNAS_SAP).from(personalSap).where(eq(personalSap.codSap, cod)).limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * Puestos (posición SAP) y superintendencias distintos del listado importado.
+   *
+   * El puesto es el punto de entrada de "Datos del Puesto y Personal Evaluado":
+   * el monitorista lo elige primero y con él se filtra el buscador de
+   * colaboradores. La superintendencia se sirve aparte porque su desplegable
+   * debe ofrecer TODAS las del listado, no solo las del puesto elegido (el
+   * colaborador puede haber apoyado otra área ese día).
+   */
+  async listarCatalogos(): Promise<CatalogosSapDto> {
+    const [puestos, superintendencias] = await Promise.all([
+      this.db
+        .selectDistinct({ valor: personalSap.puesto })
+        .from(personalSap)
+        .where(isNotNull(personalSap.puesto))
+        .orderBy(personalSap.puesto),
+      this.db
+        .selectDistinct({ valor: personalSap.superintendencia })
+        .from(personalSap)
+        .where(isNotNull(personalSap.superintendencia))
+        .orderBy(personalSap.superintendencia),
+    ]);
+
+    return {
+      puestos: puestos.map((p) => p.valor as string).filter(Boolean),
+      superintendencias: superintendencias.map((s) => s.valor as string).filter(Boolean),
+    };
   }
 
   /** Listado paginado y buscable, para la tabla de administración en /inicioCV/personal. */
