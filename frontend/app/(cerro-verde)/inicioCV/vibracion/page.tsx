@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -267,13 +269,13 @@ function VibracionCerroVerdeContent() {
 
   // Valores capturados en el paso previo "Condiciones ambientales"
   // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
-  // "Continuar"). Fecha y Supervisor prellenan directamente su propio estado,
+  // "Continuar"). Fecha y Supervisor de Ceneris prellenan su propio estado,
   // más abajo. Temperatura/Presión/Humedad/Clima no tienen campo visible en
   // Vibración hoy: no se pierden, viajan igual dentro de
   // `datosAgente.condicionesAmbientales` al guardar, y se rehidratan desde
   // ahí al reabrir un borrador.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
   const [condTemperatura, setCondTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
   const [condPresion, setCondPresion] = useState(() => searchParams.get('caPresion') ?? '');
   const [condHumedad, setCondHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
@@ -304,7 +306,7 @@ function VibracionCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -400,6 +402,21 @@ function VibracionCerroVerdeContent() {
   const estiloAuto = (campo: CampoAutocompletableVib) =>
     autocompletado[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
 
+  // Resultados de evaluación. Se declaran aquí, antes de `aplicarPdfVibracion`,
+  // porque esa función autocompleta estos campos desde el PDF y no puede usar
+  // sus setters antes de que existan.
+  const [aeqEjeX, setAeqEjeX] = useState('');
+  const [aeqEjeY, setAeqEjeY] = useState('');
+  const [aeqEjeZ, setAeqEjeZ] = useState('');
+  const [nivelAccion, setNivelAccion] = useState('');
+  const [aeq8EjeX, setAeq8EjeX] = useState('');
+  const [aeq8EjeY, setAeq8EjeY] = useState('');
+  const [aeq8EjeZ, setAeq8EjeZ] = useState('');
+  const [lmp, setLmp] = useState('');
+  // Misma razón: el PDF trae el gráfico de historia del tiempo y
+  // `aplicarPdfVibracion` lo guarda aquí.
+  const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
+
   const aplicarPdfVibracion = useCallback(async (archivo: File) => {
     setCargandoPdf(true);
     setErrorPdf(null);
@@ -451,7 +468,6 @@ function VibracionCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
-  const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const fotosAmbienteGuardadas = useMemo(
     () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
     [fotosGuardadas.fotos],
@@ -484,19 +500,9 @@ function VibracionCerroVerdeContent() {
   const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
-  // Resultados de evaluación
-  const [aeqEjeX, setAeqEjeX] = useState('');
-  const [aeqEjeY, setAeqEjeY] = useState('');
-  const [aeqEjeZ, setAeqEjeZ] = useState('');
-  const [nivelAccion, setNivelAccion] = useState('');
-  const [aeq8EjeX, setAeq8EjeX] = useState('');
-  const [aeq8EjeY, setAeq8EjeY] = useState('');
-  const [aeq8EjeZ, setAeq8EjeZ] = useState('');
-  const [lmp, setLmp] = useState('');
-
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
 
   useEffect(() => {
     let activo = true;
@@ -765,6 +771,9 @@ function VibracionCerroVerdeContent() {
         });
       } else {
         setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
@@ -861,7 +870,8 @@ function VibracionCerroVerdeContent() {
       </header>
 
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}

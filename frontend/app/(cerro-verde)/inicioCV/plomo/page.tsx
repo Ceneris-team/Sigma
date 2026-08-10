@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
@@ -323,14 +325,12 @@ function PlomoCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
-
-  // Valores capturados en el paso previo "Condiciones ambientales"
-  // (`CondicionesAmbientalesModal`, disparado desde `nueva-ficha`). Llegan por
-  // query string y solo sirven de valor inicial: el monitorista los puede
-  // corregir. Al reabrir un borrador no vienen en la URL — se rehidratan desde
-  // `datosAgente.condicionesAmbientales` en `useCargarBorrador`.
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
   // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
   // lectura hasta que el revisor pulse EDITAR.
@@ -364,7 +364,7 @@ function PlomoCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -516,7 +516,7 @@ function PlomoCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
   // plantilla ("Responsable de la revisión") pero el formulario no tenía el
   // campo, así que salía siempre en blanco en el Excel y el PDF.
@@ -789,6 +789,9 @@ function PlomoCerroVerdeContent() {
         });
       } else {
         setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
@@ -922,7 +925,8 @@ function PlomoCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Tipo de monitoreo */}

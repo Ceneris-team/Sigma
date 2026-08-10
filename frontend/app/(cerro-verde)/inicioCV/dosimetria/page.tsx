@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -319,9 +321,9 @@ function DosimetriaCerroVerdeContent() {
   // Valores capturados en el paso previo "Condiciones ambientales"
   // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
   // "Continuar"). Los que tienen campo equivalente en esta ficha (fecha,
-  // supervisor) prellenan directamente su propio estado, más abajo.
+  // supervisor de Ceneris) prellenan directamente su propio estado, más abajo.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
   // Temperatura/Presión/Humedad/Clima no tienen campo visible en Dosimetría
   // hoy: no se pierden, viajan igual dentro de `datosAgente.condicionesAmbientales`
   // al guardar (ver `guardar`), y se rehidratan desde ahí al reabrir un
@@ -387,7 +389,7 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -554,6 +556,10 @@ function DosimetriaCerroVerdeContent() {
       elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
     }
     if (elegido != null) {
+      // El valor no es derivado puro: se siembra desde el PDF y a partir de ahí
+      // el monitorista puede corregirlo a mano, así que tiene que vivir en
+      // estado y no recalcularse en cada render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValorMax(elegido);
       setAutocompletado((prev) => ({ ...prev, valorMax: true }));
     }
@@ -571,6 +577,8 @@ function DosimetriaCerroVerdeContent() {
     if (lmpCandidatos) {
       const valor = esDoce ? lmpCandidatos.doce : lmpCandidatos.ocho;
       if (valor != null) {
+        // Mismo caso que valorMax: siembra desde el PDF, editable después.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLmp(valor);
         setAutocompletado((prev) => ({ ...prev, lmp: true }));
       }
@@ -616,7 +624,7 @@ function DosimetriaCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
   const aplicarPdf = useCallback(async (archivo: File) => {
@@ -965,6 +973,9 @@ function DosimetriaCerroVerdeContent() {
       } else {
         setExito('Borrador guardado.');
       }
+      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -1097,7 +1108,8 @@ function DosimetriaCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}

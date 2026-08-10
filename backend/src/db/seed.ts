@@ -8,6 +8,7 @@ import { db } from './client';
 import { roles, permisos, rolesPermisos, agentesMonitoreo, usuarios, tiposEquipo } from './schema';
 import { hashSync } from 'bcrypt';
 import { CATALOGO_17_AGENTES } from '../modules/agentes/agentes-catalogo.constants';
+import { ROLES_BASE, PERMISOS_BASE, permisosDeRol } from './rbac-catalogo';
 
 async function seed() {
   console.log('🌱 Iniciando seed...');
@@ -24,111 +25,21 @@ async function seed() {
   console.log('  ✅ Base de datos limpia');
 
   // ── 1. Roles ───────────────────────────────────────────────────────────────
-  const [
-    rolAdmin, rolLider, rolMonitorista, rolGabinete, rolSoporte, rolLectura,
-  ] = await db.insert(roles).values([
-    { nombre: 'administrador',  etiqueta: 'Administrador',       descripcion: 'Acceso total al sistema.' },
-    { nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto',   descripcion: 'Gestión de proyectos, cronograma y aprobación de informes.' },
-    { nombre: 'monitorista',    etiqueta: 'Monitorista de Campo',descripcion: 'Completar fichas digitales y firmas en campo.' },
-    { nombre: 'gabinete',       etiqueta: 'Analista de Gabinete',descripcion: 'Generación y validación de informes técnicos.' },
-    { nombre: 'soporte_tecnico',etiqueta: 'Soporte Técnico',     descripcion: 'Gestión de calibraciones y equipos.' },
-    { nombre: 'solo_lectura',   etiqueta: 'Solo Lectura',        descripcion: 'Visualización sin escritura.' },
-  ]).returning();
-  console.log('  ✅ Roles creados');
+  const rolesCreados = await db.insert(roles).values(ROLES_BASE).returning();
+  const rolAdmin = rolesCreados.find((r) => r.nombre === 'administrador')!;
+  console.log(`  ✅ ${rolesCreados.length} roles creados`);
 
   // ── 2. Permisos ────────────────────────────────────────────────────────────
-  const permisosData = [
-    // Usuarios
-    { modulo: 'usuarios',    accion: 'ver',               descripcion: 'Ver listado y detalle de usuarios' },
-    { modulo: 'usuarios',    accion: 'crear',             descripcion: 'Crear nuevos usuarios' },
-    { modulo: 'usuarios',    accion: 'editar',            descripcion: 'Editar datos de usuarios' },
-    { modulo: 'usuarios',    accion: 'desactivar',        descripcion: 'Activar o desactivar cuentas' },
-    { modulo: 'roles',       accion: 'gestionar',         descripcion: 'Gestionar roles y permisos' },
-    // Personal y EMOs
-    { modulo: 'personal',    accion: 'ver',               descripcion: 'Ver listado y perfil del personal' },
-    { modulo: 'personal',    accion: 'crear',             descripcion: 'Registrar nuevo personal' },
-    { modulo: 'personal',    accion: 'editar',            descripcion: 'Editar datos del personal' },
-    { modulo: 'emos',        accion: 'ver',               descripcion: 'Ver EMOs y aptitud del personal' },
-    { modulo: 'emos',        accion: 'sincronizar',       descripcion: 'Ejecutar sync con sistema externo de EMOs' },
-    { modulo: 'ausencias',   accion: 'ver',               descripcion: 'Ver ausencias del personal' },
-    { modulo: 'ausencias',   accion: 'registrar',         descripcion: 'Registrar ausencias' },
-    { modulo: 'ausencias',   accion: 'aprobar',           descripcion: 'Aprobar o rechazar ausencias' },
-    // Equipos
-    { modulo: 'equipos',     accion: 'ver',               descripcion: 'Ver estado y ubicación de equipos' },
-    { modulo: 'equipos',     accion: 'crear',             descripcion: 'Registrar nuevos equipos' },
-    { modulo: 'equipos',     accion: 'editar',            descripcion: 'Editar información de equipos' },
-    { modulo: 'equipos',     accion: 'calibracion_cargar',descripcion: 'Cargar certificados de calibración' },
-    // Proyectos
-    { modulo: 'proyectos',   accion: 'ver',               descripcion: 'Ver cronograma y detalle de proyectos' },
-    { modulo: 'proyectos',   accion: 'crear',             descripcion: 'Crear nuevos proyectos' },
-    { modulo: 'proyectos',   accion: 'editar',            descripcion: 'Editar proyectos' },
-    { modulo: 'proyectos',   accion: 'asignar_recursos',  descripcion: 'Asignar equipos y personal' },
-    { modulo: 'proyectos',   accion: 'reprogramar',       descripcion: 'Reprogramar fechas de proyectos' },
-    { modulo: 'cronograma',  accion: 'registrar_dias',    descripcion: 'Registrar días de cronograma' },
-    // Campo
-    { modulo: 'campo',       accion: 'fichas_completar',  descripcion: 'Completar fichas digitales' },
-    { modulo: 'campo',       accion: 'fichas_ver',        descripcion: 'Ver fichas completadas' },
-    { modulo: 'campo',       accion: 'fotos_adjuntar',    descripcion: 'Adjuntar fotografías a fichas' },
-    { modulo: 'campo',       accion: 'firmas_capturar',   descripcion: 'Capturar firmas digitales' },
-    { modulo: 'campo',       accion: 'data_cargar',       descripcion: 'Cargar archivos de data del equipo' },
-    // Informes
-    { modulo: 'informes',    accion: 'ver',               descripcion: 'Ver informes generados' },
-    { modulo: 'informes',    accion: 'generar',           descripcion: 'Generar informes técnicos' },
-    { modulo: 'informes',    accion: 'aprobar',           descripcion: 'Aprobar informes para entrega' },
-    { modulo: 'informes',    accion: 'exportar',          descripcion: 'Descargar informes en PDF/Excel' },
-  ];
-
-  const permisosCreados = await db.insert(permisos).values(permisosData).returning();
+  const permisosCreados = await db.insert(permisos).values(PERMISOS_BASE).returning();
   console.log(`  ✅ ${permisosCreados.length} permisos creados`);
 
-  // Helper: buscar permiso por modulo+accion
-  const perm = (mod: string, acc: string) =>
-    permisosCreados.find((p) => p.modulo === mod && p.accion === acc)!;
-
   // ── 3. Asignación de permisos por rol ─────────────────────────────────────
-  const asignaciones: { rolId: string; permisoId: string }[] = [];
-
-  // Administrador: todos
-  permisosCreados.forEach((p) =>
-    asignaciones.push({ rolId: rolAdmin.id, permisoId: p.id }),
+  const asignaciones = rolesCreados.flatMap((rol) =>
+    permisosDeRol(rol.nombre).map((ref) => ({
+      rolId: rol.id,
+      permisoId: permisosCreados.find((p) => p.modulo === ref.modulo && p.accion === ref.accion)!.id,
+    })),
   );
-
-  // Líder de Proyecto
-  [
-    perm('personal','ver'), perm('emos','ver'),
-    perm('ausencias','ver'), perm('ausencias','registrar'), perm('ausencias','aprobar'),
-    perm('equipos','ver'),
-    perm('proyectos','ver'), perm('proyectos','crear'), perm('proyectos','editar'),
-    perm('proyectos','asignar_recursos'), perm('proyectos','reprogramar'),
-    perm('cronograma','registrar_dias'),
-    perm('campo','fichas_ver'),
-    perm('informes','ver'), perm('informes','generar'), perm('informes','aprobar'), perm('informes','exportar'),
-  ].forEach((p) => asignaciones.push({ rolId: rolLider.id, permisoId: p.id }));
-
-  // Monitorista
-  [
-    perm('proyectos','ver'), perm('equipos','ver'),
-    perm('campo','fichas_completar'), perm('campo','fichas_ver'),
-    perm('campo','fotos_adjuntar'), perm('campo','firmas_capturar'), perm('campo','data_cargar'),
-  ].forEach((p) => asignaciones.push({ rolId: rolMonitorista.id, permisoId: p.id }));
-
-  // Gabinete
-  [
-    perm('personal','ver'), perm('emos','ver'), perm('proyectos','ver'), perm('equipos','ver'),
-    perm('campo','fichas_ver'),
-    perm('informes','ver'), perm('informes','generar'), perm('informes','exportar'),
-  ].forEach((p) => asignaciones.push({ rolId: rolGabinete.id, permisoId: p.id }));
-
-  // Soporte Técnico
-  [
-    perm('equipos','ver'), perm('equipos','crear'), perm('equipos','editar'),
-    perm('equipos','calibracion_cargar'), perm('proyectos','ver'),
-  ].forEach((p) => asignaciones.push({ rolId: rolSoporte.id, permisoId: p.id }));
-
-  // Solo Lectura: solo los 'ver'
-  permisosCreados
-    .filter((p) => p.accion === 'ver')
-    .forEach((p) => asignaciones.push({ rolId: rolLectura.id, permisoId: p.id }));
 
   await db.insert(rolesPermisos).values(asignaciones);
   console.log(`  ✅ ${asignaciones.length} asignaciones rol-permiso`);

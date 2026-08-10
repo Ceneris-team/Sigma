@@ -42,6 +42,8 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'plomo',
   'neblina-acida',
   'metales-pesados',
+  'gases-voc',
+  'gases-voc-blackline',
 ]);
 
 /**

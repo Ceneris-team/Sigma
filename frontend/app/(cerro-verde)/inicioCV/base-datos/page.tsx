@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconDatabase, IconEdit, IconFileSpreadsheet, IconFileTypePdf, IconDownload } from '@tabler/icons-react';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -98,20 +98,29 @@ export default function BaseDatosPage() {
   const [editando, setEditando] = useState<FilaBaseDatos | null>(null);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
 
+  const traerDatos = useCallback(
+    () =>
+      listarBaseDatos()
+        .then((data) => {
+          setItems(data);
+          setError(null);
+        })
+        .catch((e) => setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.')))
+        .finally(() => setCargando(false)),
+    [],
+  );
+
+  /** Refresco manual (tras editar una fila): vuelve a mostrar el spinner. */
   const cargar = () => {
     setCargando(true);
-    listarBaseDatos()
-      .then((data) => {
-        setItems(data);
-        setError(null);
-      })
-      .catch((e) => setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.')))
-      .finally(() => setCargando(false));
+    void traerDatos();
   };
 
+  // Carga inicial. `cargando` ya arranca en true, así que el efecto no necesita
+  // ningún setState síncrono (que dispararía renders en cascada).
   useEffect(() => {
-    cargar();
-  }, []);
+    void traerDatos();
+  }, [traerDatos]);
 
   const exportarTodo = async () => {
     setExportandoTodo(true);
@@ -193,7 +202,7 @@ export default function BaseDatosPage() {
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
               Todas las cadenas de Cerro Verde ya aprobadas por gabinete, en el formato oficial auditado. Las
               columnas que SIGMA no puede llenar automáticamente (p. ej. resultados de laboratorio) quedan en
-              blanco — corrígelas con "Editar".
+              blanco — corrígelas con &quot;Editar&quot;.
             </p>
           </div>
         </div>

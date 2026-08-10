@@ -14,6 +14,11 @@ const TITULOS: Record<string, string> = {
   '/inicioCV/cadena-multiple': 'Cadena múltiple',
 };
 
+/** Fichas de campo que se muestran a pantalla completa: sin barra lateral y sin
+ *  margen, para que el formato ocupe todo el ancho. Su propia cabecera ya trae
+ *  el botón «Regresar», que es la salida de la pantalla. */
+const RUTAS_PANTALLA_COMPLETA = ['/inicioCV/gases-voc', '/inicioCV/gases-voc-blackline'];
+
 function tituloPorRuta(pathname: string): string {
   if (TITULOS[pathname]) return TITULOS[pathname];
   const match = Object.keys(TITULOS).find((k) => k !== '/inicioCV' && pathname.startsWith(k));
@@ -24,14 +29,15 @@ export default function InicioCerroVerdeLayout({ children }: { children: React.R
   const pathname = usePathname();
   const titulo = tituloPorRuta(pathname);
   const { theme, toggleTheme } = useTheme();
+  const pantallaCompleta = RUTAS_PANTALLA_COMPLETA.some((r) => pathname.startsWith(r));
 
   const CV_ACCENT = 'rgb(255, 225, 108)';
 
   return (
     <div className="min-h-screen w-full">
-      <CerroVerdeSidebar />
+      {!pantallaCompleta && <CerroVerdeSidebar />}
 
-      <div className="ml-[250px] flex min-h-screen flex-col">
+      <div className={`flex min-h-screen flex-col ${pantallaCompleta ? '' : 'ml-[250px]'}`}>
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl">
           <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
@@ -58,7 +64,7 @@ export default function InicioCerroVerdeLayout({ children }: { children: React.R
           </div>
         </header>
 
-        <main className="flex-1 p-6 md:p-10">{children}</main>
+        <main className={pantallaCompleta ? 'flex-1' : 'flex-1 p-6 md:p-10'}>{children}</main>
       </div>
     </div>
   );
