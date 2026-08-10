@@ -7,7 +7,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
@@ -107,6 +107,12 @@ export class MonitoreoVibracionCvService {
       fechaCampo: dto.fechaCampo,
     });
 
+    const esEdicionRevision = dto.accion === 'editar_revision';
+    if (esEdicionRevision && !dto.fichaId) {
+      throw new BadRequestException(
+        'Para editar en revisión se requiere el id de la ficha.',
+      );
+    }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
     else if (dto.horaInicio && dto.horaFin) {
@@ -226,7 +232,9 @@ export class MonitoreoVibracionCvService {
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
-      estado,
+      // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
+      // (completa/observado/aprobada) y solo cambian los datos corregidos.
+      ...(esEdicionRevision ? {} : { estado }),
       updatedAt: new Date().toISOString(),
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
       // por "Generar reporte".
@@ -260,13 +268,22 @@ export class MonitoreoVibracionCvService {
       // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
       // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
       // promoverla.
-      const conservarEstadoActual = !estricto && existente.estado !== 'borrador';
+      const conservarEstadoActual =
+        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
       if (conservarEstadoActual) estadoFinal = existente.estado;
       const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
         .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
+      if (esEdicionRevision) {
+        await this.db.insert(historialFicha).values({
+          fichaId,
+          accion: 'editada',
+          usuarioId: usuarioId ?? null,
+          comentario: dto.comentarioEdicion?.trim() || null,
+        });
+      }
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -314,7 +331,13 @@ export class MonitoreoVibracionCvService {
       codigoCadena,
       estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : pasandoARevision ? 'pendiente_oficina' : 'borrador',
+      siguientePaso: estricto
+        ? 'firmas'
+        : esEdicionRevision
+          ? 'revision'
+          : pasandoARevision
+            ? 'pendiente_oficina'
+            : 'borrador',
     };
   }
 }

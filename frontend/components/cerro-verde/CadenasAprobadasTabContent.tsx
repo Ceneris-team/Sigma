@@ -172,21 +172,6 @@ export function CadenasAprobadasTabContent() {
   const ocupado = (f: FichaAprobada, formato: 'excel' | 'pdf') =>
     exportando?.fichaId === f.fichaId && exportando.formato === formato;
 
-  const cargar = () => {
-    setCargando(true);
-    setError(null);
-    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
-      .then((data) => setItems(data))
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 403) {
-          setSinPermiso(true);
-        } else {
-          setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
-        }
-      })
-      .finally(() => setCargando(false));
-  };
-
   useEffect(() => {
     let vivo = true;
     apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
@@ -335,7 +320,6 @@ export function CadenasAprobadasTabContent() {
       <CvRevisionFichaModal
         fichaId={fichaAbierta}
         onClose={() => setFichaAbierta(null)}
-        onActualizado={cargar}
       />
     </div>
   );

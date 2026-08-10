@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from 'pdf-lib';
 import sharp from 'sharp';
+import { rasterizarPaginaPdf } from './pdftoppm.util';
+import { extraerPosicionesTexto, yDePrimeraPalabra } from './pdftotext-bbox.util';
 // pdf-parse no trae tipos propios utilizables con `import * as`; se usa require.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const pdfParse = require('pdf-parse');
@@ -15,7 +16,8 @@ export interface ExtraccionPdfDosimetria {
   postcalibracionDb: string | null;
   lmpCandidatos: { doce: string | null; ocho: string | null };
   /** Resultados de evaluación. Los "candidatos" tienen dos valores posibles en el
-   *  PDF y los resuelve el monitorista desde la UI (no se adivina). */
+   *  PDF; el propio formulario elige el que corresponde según la jornada laboral
+   *  o el más alto (L máx), sin pedirle al monitorista que elija a mano. */
   lMaxCandidatos: { lento: string | null; rapido: string | null };
   lPico: string | null;
   lpAeqT: string | null;
@@ -39,9 +41,11 @@ export class DosimetriaPdfService {
 
   async extraer(buffer: Buffer): Promise<ExtraccionPdfDosimetria> {
     let texto: string;
+    let numPaginas: number;
     try {
       const data = await pdfParse(buffer);
       texto = data.text as string;
+      numPaginas = (data.numpages as number) || 1;
     } catch {
       throw new BadRequestException('No se pudo leer el PDF. Verifica que el archivo no esté dañado.');
     }
@@ -114,9 +118,9 @@ export class DosimetriaPdfService {
 
     let graficoBase64: string | null = null;
     try {
-      graficoBase64 = await this.extraerGraficoUltimaPagina(buffer);
+      graficoBase64 = await this.extraerImagenResumen(buffer, numPaginas);
     } catch (e) {
-      this.logger.warn(`No se pudo extraer el gráfico del PDF: ${(e as Error).message}`);
+      this.logger.warn(`No se pudo extraer la imagen resumen del PDF: ${(e as Error).message}`);
     }
 
     return {
@@ -149,102 +153,142 @@ export class DosimetriaPdfService {
     return this.ultimoMatch(texto, regex)?.[1]?.trim() ?? null;
   }
 
+  /** DPI usado para rasterizar con `pdftoppm`; `pdftotext -bbox` reporta posiciones en
+   *  puntos (72pt = 1"), así que las coordenadas se escalan por `DPI_RASTERIZADO / 72`. */
+  private readonly DPI_RASTERIZADO = 150;
+
   /**
-   * El gráfico "Historia de Tiempo" viaja como imagen rasterizada embebida
-   * (XObject) en la última página del PDF, no como texto. Se toma la imagen
-   * de mayor área en esa página y se reconstruye un PNG válido a partir de
-   * su stream FlateDecode (que ya es exactamente el contenido de un IDAT de
-   * PNG con predictor), delegando el des-filtrado a libpng vía `sharp` en
-   * vez de reimplementar los predictores PNG a mano.
+   * Arma la imagen que se guarda como "Gráfico histórico": la página 1 del
+   * PDF (tablas "Informacion General del Medidor" / "Dosimetros virtuales" /
+   * "Medicion general" / Pre-Post calibración) apilada sobre la última página
+   * (gráfico "Historia de Tiempo") — el mismo par que el cliente arma a mano
+   * en su Excel de referencia. Reemplaza el enfoque anterior (que solo sacaba
+   * el XObject de imagen del gráfico, sin las tablas).
+   *
+   * Cada página se rasteriza completa con `pdftoppm` (ver `pdftoppm.util.ts`)
+   * y se recorta el margen en blanco con `sharp().trim()` antes de apilar, así
+   * el resultado no arrastra media hoja carta vacía por bloque. La página 1 además
+   * pasa por `recortarPrimeraPagina` (ver abajo) para sacar el logo/encabezado y,
+   * cuando aplica, el bloque de valores originales que "Resultados Modificados" reemplaza.
    */
-  private async extraerGraficoUltimaPagina(buffer: Buffer): Promise<string | null> {
-    const doc = await PDFDocument.load(buffer, { ignoreEncryption: true });
-    const paginaCount = doc.getPageCount();
-    if (paginaCount === 0) return null;
-    const pagina = doc.getPage(paginaCount - 1);
-    const resources = pagina.node.Resources();
-    const xobjDictRaw = resources?.lookup(PDFName.of('XObject'));
-    if (!(xobjDictRaw instanceof PDFDict)) return null;
-    const xobjDict = xobjDictRaw;
-
-    let mejor: { obj: PDFRawStream; dict: PDFDict; width: number; height: number; area: number } | null = null;
-    for (const key of xobjDict.keys()) {
-      const obj = xobjDict.lookup(key);
-      if (!(obj instanceof PDFRawStream)) continue;
-      const dict = obj.dict;
-      const filtro = dict.get(PDFName.of('Filter'))?.toString();
-      const colorSpace = dict.get(PDFName.of('ColorSpace'))?.toString();
-      if (filtro !== '/FlateDecode' || colorSpace !== '/DeviceRGB') continue;
-      const widthObj = dict.get(PDFName.of('Width'));
-      const heightObj = dict.get(PDFName.of('Height'));
-      if (!(widthObj instanceof PDFNumber) || !(heightObj instanceof PDFNumber)) continue;
-      const width = widthObj.asNumber();
-      const height = heightObj.asNumber();
-      if (!width || !height) continue;
-      const area = width * height;
-      if (!mejor || area > mejor.area) mejor = { obj, dict, width, height, area };
-    }
-    if (!mejor) return null;
-
-    const rgbPng = this.construirPng(mejor.width, mejor.height, 2, Buffer.from(mejor.obj.contents));
-
-    let imagen = sharp(rgbPng);
-    const smaskRef = mejor.dict.get(PDFName.of('SMask'));
-    if (smaskRef) {
-      const smaskObj = doc.context.lookup(smaskRef);
-      if (smaskObj instanceof PDFRawStream) {
-        const alphaPng = this.construirPng(mejor.width, mejor.height, 0, Buffer.from(smaskObj.contents));
-        imagen = sharp(rgbPng).joinChannel(alphaPng);
-      }
-    }
-
-    const pngBuffer = await imagen.png().toBuffer();
-    return `data:image/png;base64,${pngBuffer.toString('base64')}`;
-  }
-
-  /** Envuelve un stream FlateDecode de un XObject de imagen (RGB de 8 bits o gris de 8 bits) en un PNG mínimo válido. */
-  private construirPng(width: number, height: number, colorType: 0 | 2, zlibIdat: Buffer): Buffer {
-    const firma = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    const ihdr = Buffer.alloc(13);
-    ihdr.writeUInt32BE(width, 0);
-    ihdr.writeUInt32BE(height, 4);
-    ihdr[8] = 8;
-    ihdr[9] = colorType;
-    ihdr[10] = 0;
-    ihdr[11] = 0;
-    ihdr[12] = 0;
-    return Buffer.concat([
-      firma,
-      this.chunkPng('IHDR', ihdr),
-      this.chunkPng('IDAT', zlibIdat),
-      this.chunkPng('IEND', Buffer.alloc(0)),
+  private async extraerImagenResumen(buffer: Buffer, numPaginas: number): Promise<string | null> {
+    const [primeraCruda, ultima] = await Promise.all([
+      rasterizarPaginaPdf(buffer, 1, this.DPI_RASTERIZADO),
+      numPaginas > 1 ? rasterizarPaginaPdf(buffer, numPaginas, this.DPI_RASTERIZADO) : Promise.resolve(null),
     ]);
-  }
+    const primera = primeraCruda ? await this.recortarPrimeraPagina(buffer, primeraCruda) : null;
+    const bloques = [primera, ultima].filter((b): b is Buffer => !!b);
+    if (bloques.length === 0) return null;
 
-  private chunkPng(tipo: string, datos: Buffer): Buffer {
-    const tipoBuf = Buffer.from(tipo, 'ascii');
-    const lenBuf = Buffer.alloc(4);
-    lenBuf.writeUInt32BE(datos.length, 0);
-    const crcBuf = Buffer.alloc(4);
-    crcBuf.writeUInt32BE(this.crc32(Buffer.concat([tipoBuf, datos])), 0);
-    return Buffer.concat([lenBuf, tipoBuf, datos, crcBuf]);
-  }
-
-  private crc32(buf: Buffer): number {
-    let c = 0xffffffff;
-    for (let i = 0; i < buf.length; i++) {
-      c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    const recortados = await Promise.all(bloques.map((b) => sharp(b).trim().toBuffer()));
+    if (recortados.length === 1) {
+      const unico = await sharp(recortados[0]).png().toBuffer();
+      return `data:image/png;base64,${unico.toString('base64')}`;
     }
-    return (c ^ 0xffffffff) >>> 0;
+
+    const metas = await Promise.all(recortados.map((b) => sharp(b).metadata()));
+    const anchoFinal = Math.max(...metas.map((m) => m.width ?? 0));
+
+    // Si algún bloque quedó más angosto que el otro tras el recorte (la caja
+    // de tablas y la caja del gráfico no miden exactamente lo mismo), se
+    // agranda al ancho del más ancho para que el apilado no quede descentrado.
+    const ajustados = await Promise.all(
+      recortados.map((b, i) => ((metas[i].width ?? 0) < anchoFinal ? sharp(b).resize({ width: anchoFinal }).toBuffer() : b)),
+    );
+    const alturas = await Promise.all(
+      ajustados.map((b) => sharp(b).metadata().then((m) => m.height ?? 0)),
+    );
+    const altoTotal = alturas.reduce((suma, h) => suma + h, 0);
+
+    const compuesto = await sharp({
+      create: { width: anchoFinal, height: altoTotal, channels: 3, background: '#ffffff' },
+    })
+      .composite(
+        ajustados.map((input, i) => ({
+          input,
+          left: 0,
+          top: alturas.slice(0, i).reduce((suma, h) => suma + h, 0),
+        })),
+      )
+      .png()
+      .toBuffer();
+
+    return `data:image/png;base64,${compuesto.toString('base64')}`;
+  }
+
+  /**
+   * Recorta el raster de la página 1 para que coincida con lo que el cliente
+   * arma a mano en su Excel de referencia: arranca en "Informacion General del
+   * Medidor" (sin el logo/encabezado de arriba) y, si el PDF tiene "Resultados
+   * Modificados" (data cortada), salta directo de ahí a esa sección — sacando
+   * el bloque de "Dosimetros virtuales"/"Medicion general" con los valores
+   * ORIGINALES que quedaron reemplazados, para no mostrar dos veces la misma
+   * tabla con números distintos.
+   *
+   * Usa `pdftotext -bbox` para ubicar esos títulos en puntos y los escala a
+   * píxeles con el DPI de rasterizado. Nunca lanza ni deja el resultado en un
+   * estado peor que el original: ante cualquier posición no encontrada o
+   * cualquier falla, devuelve `paginaRaster` tal cual (la página completa).
+   */
+  private async recortarPrimeraPagina(bufferPdf: Buffer, paginaRaster: Buffer): Promise<Buffer> {
+    try {
+      const posiciones = await extraerPosicionesTexto(bufferPdf, 1);
+      if (!posiciones) return paginaRaster;
+
+      const yInfoGeneral = yDePrimeraPalabra(posiciones, 'Informacion');
+      if (yInfoGeneral == null) return paginaRaster;
+
+      const meta = await sharp(paginaRaster).metadata();
+      const anchoPx = meta.width ?? 0;
+      const altoPx = meta.height ?? 0;
+      if (!anchoPx || !altoPx) return paginaRaster;
+
+      const escala = this.DPI_RASTERIZADO / 72;
+      const topInfoGeneral = Math.max(0, Math.round(yInfoGeneral * escala));
+      if (topInfoGeneral >= altoPx) return paginaRaster;
+
+      const yDosimetrosOriginal = yDePrimeraPalabra(posiciones, 'Dosimetros');
+      const yResultadosModificados = yDePrimeraPalabra(posiciones, 'Resultados');
+
+      const tieneResultadosModificados =
+        yDosimetrosOriginal != null &&
+        yResultadosModificados != null &&
+        yDosimetrosOriginal > yInfoGeneral &&
+        yResultadosModificados > yDosimetrosOriginal;
+
+      if (!tieneResultadosModificados) {
+        return await sharp(paginaRaster)
+          .extract({ left: 0, top: topInfoGeneral, width: anchoPx, height: altoPx - topInfoGeneral })
+          .toBuffer();
+      }
+
+      const finInfoGeneral = Math.round((yDosimetrosOriginal as number) * escala);
+      const inicioModificados = Math.round((yResultadosModificados as number) * escala);
+      const altoBloqueA = finInfoGeneral - topInfoGeneral;
+      const altoBloqueB = altoPx - inicioModificados;
+      if (altoBloqueA <= 0 || altoBloqueB <= 0 || inicioModificados >= altoPx) {
+        return paginaRaster;
+      }
+
+      const [bloqueA, bloqueB] = await Promise.all([
+        sharp(paginaRaster).extract({ left: 0, top: topInfoGeneral, width: anchoPx, height: altoBloqueA }).toBuffer(),
+        sharp(paginaRaster).extract({ left: 0, top: inicioModificados, width: anchoPx, height: altoBloqueB }).toBuffer(),
+      ]);
+
+      return await sharp({
+        create: { width: anchoPx, height: altoBloqueA + altoBloqueB, channels: 3, background: '#ffffff' },
+      })
+        .composite([
+          { input: bloqueA, left: 0, top: 0 },
+          { input: bloqueB, left: 0, top: altoBloqueA },
+        ])
+        .png()
+        .toBuffer();
+    } catch (e) {
+      this.logger.warn(
+        `No se pudo recortar la página 1 por secciones, se usa la página completa: ${(e as Error).message}`,
+      );
+      return paginaRaster;
+    }
   }
 }
-
-const CRC_TABLE = (() => {
-  const tabla = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    tabla[n] = c >>> 0;
-  }
-  return tabla;
-})();

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
-import { CvRevisionFichaModal } from './CvRevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -41,7 +40,9 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
               ? 'neblina-acida'
               : nombre.startsWith('metales pesados')
                 ? 'metales-pesados'
-                : null;
+                : sinTildes.startsWith('vibracion')
+                  ? 'vibracion'
+                  : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -51,7 +52,6 @@ export function RevisionTabContent() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
-  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
 
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
@@ -69,12 +69,6 @@ export function RevisionTabContent() {
         }
       })
       .finally(() => setCargando(false));
-  };
-
-  /** Recarga pedida desde la UI: vuelve a mostrar el esqueleto de carga. */
-  const recargar = () => {
-    setCargando(true);
-    cargar();
   };
 
   useEffect(() => {
@@ -163,19 +157,12 @@ export function RevisionTabContent() {
                         {rutaFichaCompleta(f) && (
                           <Link
                             href={rutaFichaCompleta(f) as string}
-                            className="mr-2 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                            className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                            style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
                           >
-                            Ver ficha completa
+                            Revisar
                           </Link>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setFichaAbierta(f.fichaId)}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
-                        >
-                          Revisar
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -185,12 +172,6 @@ export function RevisionTabContent() {
           )}
         </section>
       )}
-
-      <CvRevisionFichaModal
-        fichaId={fichaAbierta}
-        onClose={() => setFichaAbierta(null)}
-        onActualizado={recargar}
-      />
     </div>
   );
 }

@@ -2459,11 +2459,13 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        programaCodigo: programas.codigo,
         numeroSerie: equipos.numeroSerie,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -2535,6 +2537,7 @@ export class MonitoreoService {
       agenteNombre: ficha.agenteNombre,
       proyectoNombre: ficha.proyectoNombre,
       proyectoCodigo: ficha.proyectoCodigo,
+      programaCodigo: ficha.programaCodigo,
       plantillaFichaCampo: plantilla,
       campos,
       firmas,
@@ -2576,6 +2579,18 @@ export class MonitoreoService {
     } catch {
       return null;
     }
+
+    // Cerro Verde tiene su propia máquina de estados, independiente de esta
+    // (borrador privado → pendiente_oficina → completa → aprobada/observado/
+    // anulado; ver MonitoreoDosimetriaService.guardar). Esta función es del
+    // flujo de San Martín (campos + firma del monitorista) y no sabe nada de
+    // "pendiente_oficina" ni de que en CV una ficha 'completa' no necesita
+    // firmas — sin este corte, revertía a 'borrador' cualquier cadena de CV
+    // recién generada por "Generar reporte" apenas un instante después de
+    // guardarse, porque `firmasCompletas` nunca es `true` para CV. Bug real,
+    // encontrado 2026-08-10 con una cadena de Dosimetría que un monitorista de
+    // oficina generó y nunca le llegó a gabinete.
+    if (resumen.programaCodigo === 'CV') return resumen.estado;
 
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
@@ -3866,6 +3881,30 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
+    // `fotoNombre` identifica un slot único por ficha (Fotografía 1, Gráfico
+    // histórico de ruido, etc.) — el frontend solo guarda un `File` a la vez
+    // por campo, así que un re-upload debe REEMPLAZAR la foto anterior de ese
+    // slot, no acumularla. Sin esto, `insertarImagenes` (que arma el Excel/PDF
+    // exportado) siempre tomaba la primera coincidencia por nombre, así que
+    // una foto vieja quedaba "pegada" para siempre en el export aunque el
+    // monitorista subiera una corregida después.
+    const nombreSlot = fotoNombre?.trim() || null;
+    if (nombreSlot) {
+      const anteriores = await this.db
+        .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+        .from(fichaFotos)
+        .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+      if (anteriores.length) {
+        await this.db
+          .delete(fichaFotos)
+          .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+        for (const previa of anteriores) {
+          const rutaPrevia = join(process.cwd(), previa.fotoUrl.replace(/^\//, ''));
+          if (existsSync(rutaPrevia)) unlinkSync(rutaPrevia);
+        }
+      }
+    }
+
     const existentes = await this.db
       .select({ id: fichaFotos.id })
       .from(fichaFotos)
@@ -3888,7 +3927,7 @@ export class MonitoreoService {
         proyectoId: ficha.proyectoId,
         fechaCampo: ficha.fechaCampo,
         fotoUrl,
-        fotoNombre: fotoNombre?.trim() || archivo.originalname || null,
+        fotoNombre: nombreSlot || archivo.originalname || null,
         orden,
         incluirInforme: true,
         subidoPor: usuarioId ?? null,

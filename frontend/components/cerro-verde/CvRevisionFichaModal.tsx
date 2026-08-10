@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiFetch, ApiError } from '@/lib/api';
 
-const CV_ACCENT = 'rgb(255, 225, 108)';
-
 interface FichaDetalle {
   id: string;
   fechaCampo: string;
@@ -52,73 +50,35 @@ function fmtFechaHistorial(iso: string): string {
   return new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-type CamposEditables = {
-  nombreEvaluado: string;
-  dniEvaluado: string;
-  puestoEvaluado: string;
-  valorMin: string;
-  valorMax: string;
-  valorPico: string;
-  valorTwa: string;
-  limitePermisible: string;
-  notasCampo: string;
-};
-
-function aCamposEditables(f: FichaDetalle): CamposEditables {
-  return {
-    nombreEvaluado: f.nombreEvaluado ?? '',
-    dniEvaluado: f.dniEvaluado ?? '',
-    puestoEvaluado: f.puestoEvaluado ?? '',
-    valorMin: f.valorMin ?? '',
-    valorMax: f.valorMax ?? '',
-    valorPico: f.valorPico ?? '',
-    valorTwa: f.valorTwa ?? '',
-    limitePermisible: f.limitePermisible ?? '',
-    notasCampo: f.notasCampo ?? '',
-  };
-}
-
-const campoCls =
-  'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white';
-
 /**
- * Modal de revisión de cadenas de Cerro Verde. A diferencia de
- * `RevisionFichaModal` (San Martín, aún en uso por sus propias pantallas), NO
- * muestra la ficha de campo genérica en PDF (esa plantilla es de SM, no
- * aplica a CV) ni la sección de Firmas (Colaborador/Monitorista/Jefe SSOMAC,
- * tampoco es el modelo de CV). Solo Aprobar o Editar los campos generales;
- * "Observar" y "Anular" quedaron fuera del flujo de CV a pedido del cliente.
+ * Vista de solo lectura de una cadena de Cerro Verde ya aprobada — usada desde
+ * la pestaña "Aprobadas" para ver el detalle + historial sin abrir el
+ * formulario completo del agente. La edición y aprobación se hacen ahora
+ * directamente en la ficha completa (`?modo=revision` en la pantalla del
+ * agente, ver `RevisionTabContent.tsx`), así que este modal ya no tiene
+ * botones de acción, solo el detalle general y el historial.
  */
 export function CvRevisionFichaModal({
   fichaId,
   onClose,
-  onActualizado,
 }: {
   fichaId: string | null;
   onClose: () => void;
-  onActualizado: () => void;
 }) {
   const [data, setData] = useState<DetalleResponse | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [editando, setEditando] = useState(false);
-  const [campos, setCampos] = useState<CamposEditables | null>(null);
-  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     if (!fichaId) return;
     let cancelled = false;
-    setEditando(false);
 
     (async () => {
       setCargando(true);
       setError(null);
       try {
         const res = await apiFetch<DetalleResponse>(`/monitoreo/fichas/${fichaId}/revision`);
-        if (!cancelled) {
-          setData(res);
-          setCampos(aCamposEditables(res.ficha));
-        }
+        if (!cancelled) setData(res);
       } catch (e) {
         if (!cancelled) setError(e instanceof ApiError ? e.message : 'Error al cargar la ficha');
       } finally {
@@ -132,48 +92,6 @@ export function CvRevisionFichaModal({
   }, [fichaId]);
 
   if (!fichaId || typeof document === 'undefined') return null;
-
-  const handleAprobar = async () => {
-    setGuardando(true);
-    setError(null);
-    try {
-      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
-      onActualizado();
-      onClose();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Error al aprobar la ficha');
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const handleGuardarEdicion = async () => {
-    if (!campos) return;
-    setGuardando(true);
-    setError(null);
-    try {
-      await apiFetch(`/monitoreo/fichas/${fichaId}/campos-generales`, {
-        method: 'PATCH',
-        body: {
-          ...campos,
-          valorMin: campos.valorMin || undefined,
-          valorMax: campos.valorMax || undefined,
-          valorPico: campos.valorPico || undefined,
-          valorTwa: campos.valorTwa || undefined,
-          limitePermisible: campos.limitePermisible || undefined,
-        },
-      });
-      setEditando(false);
-      onActualizado();
-      const actualizado = await apiFetch<DetalleResponse>(`/monitoreo/fichas/${fichaId}/revision`);
-      setData(actualizado);
-      setCampos(aCamposEditables(actualizado.ficha));
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Error al guardar los cambios');
-    } finally {
-      setGuardando(false);
-    }
-  };
 
   return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -209,89 +127,31 @@ export function CvRevisionFichaModal({
 
         {data && !cargando && (
           <>
-            {(data.ficha.estado === 'aprobada' || data.ficha.estado === 'anulado') && (
-              <div
-                className={`mb-4 rounded-lg px-3 py-2 text-xs font-semibold ${
-                  data.ficha.estado === 'aprobada'
-                    ? 'bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-                    : 'bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                }`}
-              >
-                {data.ficha.estado === 'aprobada'
-                  ? '✓ Ficha aprobada. Ya no puede editarse.'
-                  : '✕ Ficha anulada. Ya no puede editarse ni aprobarse.'}
-              </div>
-            )}
-
             <section className="mb-5">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">Datos de la cadena</h3>
-                {!editando && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
-                  <button
-                    type="button"
-                    onClick={() => setEditando(true)}
-                    className="text-sm font-bold px-5 py-2.5 rounded-full bg-[#185FA5] text-white shadow-sm hover:bg-[#134a82] transition-colors"
-                  >
-                    ✎ Editar
-                  </button>
-                )}
-              </div>
-
-              {campos && (
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <CampoValor label="Evaluado" value={campos.nombreEvaluado} editable={editando} onChange={(v) => setCampos({ ...campos, nombreEvaluado: v })} />
-                  <CampoValor label="Registro / DNI" value={campos.dniEvaluado} editable={editando} onChange={(v) => setCampos({ ...campos, dniEvaluado: v })} />
-                  <CampoValor label="Puesto de trabajo" value={campos.puestoEvaluado} editable={editando} onChange={(v) => setCampos({ ...campos, puestoEvaluado: v })} />
-                  <CampoValor label={`Fecha de campo`} value={data.ficha.fechaCampo} editable={false} onChange={() => {}} />
-                  <CampoValor label={`Valor mín. (${data.ficha.unidad})`} value={campos.valorMin} editable={editando} onChange={(v) => setCampos({ ...campos, valorMin: v })} />
-                  <CampoValor label={`Valor máx. (${data.ficha.unidad})`} value={campos.valorMax} editable={editando} onChange={(v) => setCampos({ ...campos, valorMax: v })} />
-                  <CampoValor label={`Valor pico (${data.ficha.unidad})`} value={campos.valorPico} editable={editando} onChange={(v) => setCampos({ ...campos, valorPico: v })} />
-                  <CampoValor label={`Valor TWA (${data.ficha.unidad})`} value={campos.valorTwa} editable={editando} onChange={(v) => setCampos({ ...campos, valorTwa: v })} />
-                  <CampoValor label="Límite permisible" value={campos.limitePermisible} editable={editando} onChange={(v) => setCampos({ ...campos, limitePermisible: v })} />
-                  <div className="col-span-2">
-                    <label className="block text-xs text-gray-500 dark:text-gray-400">
-                      Notas de campo
-                      {editando ? (
-                        <textarea
-                          value={campos.notasCampo}
-                          onChange={(e) => setCampos({ ...campos, notasCampo: e.target.value })}
-                          className={`${campoCls} min-h-[70px]`}
-                        />
-                      ) : (
-                        <p className="mt-1 text-sm text-gray-800 dark:text-white min-h-[1.5em]">
-                          {campos.notasCampo || '—'}
-                        </p>
-                      )}
-                    </label>
-                  </div>
-                  {editando && (
-                    <div className="col-span-2 flex gap-2 justify-end pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditando(false);
-                          setCampos(aCamposEditables(data.ficha));
-                        }}
-                        className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={guardando}
-                        onClick={() => void handleGuardarEdicion()}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-600 text-white disabled:opacity-50"
-                      >
-                        {guardando ? 'Guardando…' : 'Guardar cambios'}
-                      </button>
-                    </div>
-                  )}
+              <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Datos de la cadena</h3>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <CampoValor label="Evaluado" value={data.ficha.nombreEvaluado} />
+                <CampoValor label="Registro / DNI" value={data.ficha.dniEvaluado} />
+                <CampoValor label="Puesto de trabajo" value={data.ficha.puestoEvaluado} />
+                <CampoValor label="Fecha de campo" value={data.ficha.fechaCampo} />
+                <CampoValor label={`Valor mín. (${data.ficha.unidad})`} value={data.ficha.valorMin} />
+                <CampoValor label={`Valor máx. (${data.ficha.unidad})`} value={data.ficha.valorMax} />
+                <CampoValor label={`Valor pico (${data.ficha.unidad})`} value={data.ficha.valorPico} />
+                <CampoValor label={`Valor TWA (${data.ficha.unidad})`} value={data.ficha.valorTwa} />
+                <CampoValor label="Límite permisible" value={data.ficha.limitePermisible} />
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-500 dark:text-gray-400">
+                    Notas de campo
+                    <p className="mt-1 text-sm text-gray-800 dark:text-white min-h-[1.5em]">
+                      {data.ficha.notasCampo || '—'}
+                    </p>
+                  </label>
                 </div>
-              )}
+              </div>
             </section>
 
             {data.historial.length > 0 && (
-              <section className="mb-5">
+              <section>
                 <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
                   Historial de revisión
                 </h3>
@@ -318,20 +178,6 @@ export function CvRevisionFichaModal({
                 </div>
               </section>
             )}
-
-            {!editando && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
-              <div className="flex justify-end pt-2 border-t border-gray-100 dark:border-white/10">
-                <button
-                  type="button"
-                  disabled={guardando}
-                  onClick={() => void handleAprobar()}
-                  className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-                  style={{ background: CV_ACCENT }}
-                >
-                  {guardando ? 'Aprobando…' : '✓ Aprobar cadena'}
-                </button>
-              </div>
-            )}
           </>
         )}
       </div>
@@ -340,25 +186,11 @@ export function CvRevisionFichaModal({
   );
 }
 
-function CampoValor({
-  label,
-  value,
-  editable,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  editable: boolean;
-  onChange: (v: string) => void;
-}) {
+function CampoValor({ label, value }: { label: string; value: string | null }) {
   return (
     <label className="block text-xs text-gray-500 dark:text-gray-400">
       {label}
-      {editable ? (
-        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className={campoCls} />
-      ) : (
-        <p className="mt-1 text-sm text-gray-800 dark:text-white min-h-[1.5em]">{value || '—'}</p>
-      )}
+      <p className="mt-1 text-sm text-gray-800 dark:text-white min-h-[1.5em]">{value || '—'}</p>
     </label>
   );
 }
