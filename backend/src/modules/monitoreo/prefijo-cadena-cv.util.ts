@@ -11,15 +11,14 @@
  * `PB` (Plomo:
  * `23.05_PB-01_Ventas_Controlador Calidad Ventas_67894`) y `NAC` (Ácido
  * Sulfúrico / Neblinas Ácidas:
- * `27.01_NAC-01_Logistica, Contratos y Servicios_Analista Logistica - Matarani_74454`).
+ * `27.01_NAC-01_Logistica, Contratos y Servicios_Analista Logistica - Matarani_74454`)
+ * y `MT.A` (Metales Pesados:
+ * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`).
  *
- * ⚠ El prefijo de Metales Pesados que hay aquí (`MET`) **está mal**: la muestra
- * real del cliente usa `MT.A`. No se corrigió todavía porque cambiarlo altera el
- * código de cadenas ya guardadas de ese agente — hacerlo cuando le toque pasar
- * por el prompt-guía, junto con su export. (Humos Metálicos ya pasó por ahí: se
- * corrigió `HUM` → `HM`; Plomo, `PLO` → `PB`; Neblina Ácida, `NEB` → `NAC`. En
- * los tres casos tras verificar en BD que no había ninguna ficha guardada con
- * el prefijo viejo.)
+ * `MT.A` reemplazó al `MET` inventado que había antes (2026-08-09, al construir
+ * el export de Metales Pesados; se verificó en BD que no existía ninguna ficha
+ * guardada con el prefijo viejo). Mismo criterio con el que ya se corrigieron
+ * `HUM` → `HM`, `PLO` → `PB` y `NEB` → `NAC`.
  */
 const PREFIJO_AGENTE_CV: Record<string, string> = {
   dosimetria: 'DOS',
@@ -29,7 +28,7 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   'polvo inhalable total': 'POL',
   arsenico: 'AS',
   'humos metalicos': 'HM',
-  'metales pesados': 'MET',
+  'metales pesados': 'MT.A',
   plomo: 'PB',
   'acido sulfurico (neblinas acidas)': 'NAC',
 };

@@ -20,6 +20,10 @@ export const A3_HORIZONTAL = { ancho: 1190.55, alto: 841.89 };
 /** Carta apaisado: el tamaño en el que el cliente emite sus cadenas de Polvo
  *  (verificado sobre `29.06_PRYSI-01_..._70802.pdf`: 792×612 pt, una página). */
 export const CARTA_HORIZONTAL = { ancho: 792, alto: 612 };
+/** A4 apaisado: el tamaño que declara el propio `pageSetup` del Excel de
+ *  Metales Pesados (`paperSize: 9` = A4, `orientation: 'landscape'`,
+ *  `fitToPage` con `printArea A1:S45`). */
+export const A4_HORIZONTAL = { ancho: 841.89, alto: 595.28 };
 
 export interface TamanoPagina {
   ancho: number;

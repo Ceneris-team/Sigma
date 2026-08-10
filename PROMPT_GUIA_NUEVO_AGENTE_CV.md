@@ -23,10 +23,10 @@ Agentes que hoy **no tienen pantalla CV en absoluto** (hay que construirla desde
 
 ## PROMPT
 
-Contexto del proyecto: seguimos construyendo el módulo de Cerro Verde (CV) dentro de la Plataforma San Martín (monorepo NestJS + Next.js, en `backend/` y `frontend/`). Ya está construido de punta a punta el flujo completo para el agente **Dosimetría** (y, con export propio, **Vibración CV**) — código de cadena, guardado con roles, revisión de gabinete, firma opcional del administrador de contrato, aparición en "Base de Datos", export a Excel y PDF en el formato oficial del cliente, fotos que se recuerdan en su posición al reabrir un borrador. Necesito que repliques **exactamente ese mismo patrón** para el agente **{{ácido sulfuroico (humos pesados)}}**.
+Contexto del proyecto: seguimos construyendo el módulo de Cerro Verde (CV) dentro de la Plataforma San Martín (monorepo NestJS + Next.js, en `backend/` y `frontend/`). Ya está construido de punta a punta el flujo completo para el agente **Dosimetría** (y, con export propio, **Vibración CV**) — código de cadena, guardado con roles, revisión de gabinete, firma opcional del administrador de contrato, aparición en "Base de Datos", export a Excel y PDF en el formato oficial del cliente, fotos que se recuerdan en su posición al reabrir un borrador. Necesito que repliques **exactamente ese mismo patrón** para el agente **{{metales pesados}}**.
 
 Voy a adjuntar a este mensaje:
-- El **Excel en el formato exacto** que debe producir la exportación de {{ácido sulfuroico (humos pesados)}} (columnas, orden, nombres — es un contrato auditado por el cliente, igual que con Dosimetría: no se reordena ni se renombra nada por iniciativa propia)
+- El **Excel en el formato exacto** que debe producir la exportación de {{metales pesados}} (columnas, orden, nombres — es un contrato auditado por el cliente, igual que con Dosimetría: no se reordena ni se renombra nada por iniciativa propia)
 - {{"Un PDF de ejemplo real del que el formulario debe autocompletarse (como el Spartan 730 en Dosimetría)." SI APLICA, o bien "Este agente NO se autocompleta desde ningún PDF — todo se llena a mano, como Vibración CV." SI NO APLICA}}
 
 ### Antes de escribir una sola línea de código

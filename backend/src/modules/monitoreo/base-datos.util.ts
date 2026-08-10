@@ -127,16 +127,21 @@ export const AGENTES_POLVO_RESPIRABLE = new Set(['Polvo Respirable y Sílice']);
  * en el Excel auditado del cliente: usan solo las columnas comunes, igual que
  * Polvo (verificado contra 2 sesiones reales de ese archivo).
  *
- * ⚠ Arsénico, Humos Metálicos, Plomo y Ácido Sulfúrico (Neblinas Ácidas) se
- * agregaron aquí sin haber podido contrastar una fila real suya en el Excel de
- * Base de Datos (el cliente no lo tenía a mano). Se limitan a rellenar las
- * mismas columnas comunes que ya usa Polvo — no se inventó ninguna columna
- * nueva ni se tocó el orden, que es el contrato auditado. Si al ver el archivo
- * real usaran alguna columna distinta, se ajusta aquí.
+ * ⚠ Arsénico, Humos Metálicos, Plomo, Ácido Sulfúrico (Neblinas Ácidas) y
+ * Metales Pesados se agregaron aquí sin haber podido contrastar una fila real
+ * suya en el Excel de Base de Datos (el cliente no lo tenía a mano). Se limitan
+ * a rellenar las mismas columnas comunes que ya usa Polvo — no se inventó
+ * ninguna columna nueva ni se tocó el orden, que es el contrato auditado. Si al
+ * ver el archivo real usaran alguna columna distinta, se ajusta aquí.
  *
- * A diferencia de Polvo, los otros cuatro salen como **una sola fila** (Polvo
+ * A diferencia de Polvo, los otros cinco salen como **una sola fila** (Polvo
  * se duplica en "Polvo" y "Sílice" — esa lógica vive en `BaseDatosService` y
  * depende de `AGENTES_POLVO_RESPIRABLE`, no de este set).
+ *
+ * ⚠ Metales Pesados admite cadenas **de área**, sin colaborador: en esas filas
+ * "Nombre del trabajador" y "Registro" salen vacíos porque la ficha no los
+ * tiene, y "Puesto de trabajo" trae el área evaluada. No es un hueco a rellenar
+ * con fallbacks — es lo que dice la cadena.
  */
 const AGENTES_QUIMICOS_CASSETTE = new Set([
   'Polvo Respirable y Sílice',
@@ -144,6 +149,7 @@ const AGENTES_QUIMICOS_CASSETTE = new Set([
   'Humos Metálicos',
   'Plomo',
   'Ácido Sulfúrico (Neblinas Ácidas)',
+  'Metales Pesados',
 ]);
 
 function s(v: unknown): string {

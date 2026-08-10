@@ -16,6 +16,20 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import { CodigosFichaService } from './codigos-ficha.service';
 import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
 
+/**
+ * Agentes de Cerro Verde cuya cadena puede emitirse **sin colaborador**, como
+ * monitoreo de punto/área. Confirmado por el cliente para Metales Pesados y
+ * verificado contra su Excel emitido real
+ * (`23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`), donde
+ * NOMBRE DEL COLABORADOR, N° REGISTRO y RÉGIMEN dicen "No aplica" y la columna
+ * de resultados se titula "Descripción del área".
+ *
+ * Este DTO/servicio lo comparten seis agentes: la excepción se limita a los de
+ * este set para no aflojar la validación de Polvo/Arsénico/Plomo/H. Metálicos/
+ * Neblina Ácida, que sí son siempre de exposición personal.
+ */
+const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados']);
+
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
  * sin exigir un equipo registrado por FK — la bomba/calibrador se declaran
@@ -63,7 +77,10 @@ export class MonitoreoPolvoService {
         proyectoId,
         agenteId,
         prefijoCadenaCerroVerde(nombreAgente),
-        datosCerroVerde,
+        {
+          ...datosCerroVerde,
+          admiteCadenaDeArea: AGENTES_CV_CADENA_DE_AREA.has(nombreAgente),
+        },
       );
       return { codigoCadena };
     }
@@ -107,14 +124,33 @@ export class MonitoreoPolvoService {
     }
   }
 
-  private validarGenerar(dto: GuardarFichaPolvoDto) {
+  /**
+   * `nombreAgente` decide dos excepciones, ambas solo para los agentes de
+   * `AGENTES_CV_CADENA_DE_AREA` (hoy, Metales Pesados):
+   *
+   * 1. **Cadena de área**: sin `personalId` ni DNI/SAP no se exige colaborador
+   *    — es un monitoreo de punto, el formato oficial pone "No aplica" ahí.
+   *    Si el monitorista sí eligió colaborador, se le exige completo, igual que
+   *    a los otros cinco agentes que comparten este servicio.
+   * 2. **Sin valor de concentración**: el formato de este agente **no tiene
+   *    celda de resultado** (los metales los devuelve el laboratorio días
+   *    después), así que exigir TWA/máx. hacía imposible generar la cadena —
+   *    su pantalla ni siquiera manda esos campos.
+   */
+  private validarGenerar(dto: GuardarFichaPolvoDto, nombreAgente: string) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
-    if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
-      throw new BadRequestException(
-        'DNI y nombre del colaborador son obligatorios para generar la cadena.',
-      );
+
+    const admiteArea = AGENTES_CV_CADENA_DE_AREA.has(nombreAgente);
+    const sinColaborador = !dto.personalId && !dto.dniEvaluado?.trim();
+
+    if (!(admiteArea && sinColaborador)) {
+      if (!dto.dniEvaluado?.trim() || !dto.nombreEvaluado?.trim()) {
+        throw new BadRequestException(
+          'DNI y nombre del colaborador son obligatorios para generar la cadena.',
+        );
+      }
     }
-    if (dto.valorTwa == null && dto.valorMax == null) {
+    if (!admiteArea && dto.valorTwa == null && dto.valorMax == null) {
       throw new BadRequestException(
         'Ingrese al menos un valor de concentración (TWA o máx.) para generar el reporte.',
       );
@@ -131,8 +167,9 @@ export class MonitoreoPolvoService {
 
     const esEdicionRevision = dto.accion === 'editar_revision';
     const estricto = dto.accion === 'generar';
-    if (estricto) this.validarGenerar(dto);
-    else if (dto.horaInicio && dto.horaFin) {
+    if (estricto) {
+      this.validarGenerar(dto, await this.obtenerNombreAgente(dto.agenteId));
+    } else if (dto.horaInicio && dto.horaFin) {
       this.validarHoras(dto.horaInicio, dto.horaFin);
     }
 

@@ -111,3 +111,19 @@ export function descargarCadenaNeblinaAcidaPdf(fichaId: string): Promise<void> {
     `cadena-${fichaId}.pdf`,
   );
 }
+
+/** Cadena de Metales Pesados en el formato oficial (Excel). */
+export function descargarCadenaMetalesPesadosExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/metales-pesados-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena de Metales Pesados en PDF (A4 apaisado, una página). */
+export function descargarCadenaMetalesPesadosPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/metales-pesados-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}

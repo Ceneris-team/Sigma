@@ -41,6 +41,8 @@ import { PlomoExportService } from './plomo-export.service';
 import { PlomoPdfExportService } from './plomo-pdf-export.service';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
 import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
+import { MetalesPesadosExportService } from './metales-pesados-export.service';
+import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
 
 @Module({
   imports: [
@@ -88,6 +90,8 @@ import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service
     PlomoPdfExportService,
     NeblinaAcidaExportService,
     NeblinaAcidaPdfExportService,
+    MetalesPesadosExportService,
+    MetalesPesadosPdfExportService,
   ],
   exports: [
     MonitoreoService,

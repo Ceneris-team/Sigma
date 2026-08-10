@@ -41,6 +41,8 @@ import { PlomoExportService } from './plomo-export.service';
 import { PlomoPdfExportService } from './plomo-pdf-export.service';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
 import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
+import { MetalesPesadosExportService } from './metales-pesados-export.service';
+import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
@@ -110,6 +112,8 @@ export class MonitoreoController {
     private readonly plomoPdfExportService: PlomoPdfExportService,
     private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
     private readonly neblinaAcidaPdfExportService: NeblinaAcidaPdfExportService,
+    private readonly metalesPesadosExportService: MetalesPesadosExportService,
+    private readonly metalesPesadosPdfExportService: MetalesPesadosPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -420,6 +424,44 @@ export class MonitoreoController {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /**
+   * Cadena de Metales Pesados en el formato oficial del cliente (hoja A4
+   * apaisada, `printArea A1:S45`). A diferencia de sus cinco hermanos de la
+   * familia de Polvo, este formato es de monitoreo de **área**: admite fichas
+   * sin colaborador, donde nombre/registro/régimen salen con "No aplica".
+   */
+  @Get('fichas/:id/export/metales-pesados-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Metales Pesados, renderizada a PDF (A4 apaisado, una página). */
+  @Get('fichas/:id/export/metales-pesados-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
   }

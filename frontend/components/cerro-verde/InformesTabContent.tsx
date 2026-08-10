@@ -23,6 +23,8 @@ import {
   descargarCadenaPlomoPdf,
   descargarCadenaNeblinaAcidaExcel,
   descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
   descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
@@ -109,6 +111,10 @@ function esNeblinaAcida(agenteNombre: string): boolean {
     .startsWith('acido sulfurico');
 }
 
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -118,7 +124,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esArsenico(agenteNombre) ||
     esHumosMetalicos(agenteNombre) ||
     esPlomo(agenteNombre) ||
-    esNeblinaAcida(agenteNombre)
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -138,7 +145,9 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
             ? 'plomo'
             : esNeblinaAcida(f.agenteNombre)
               ? 'neblina-acida'
-              : null;
+              : esMetalesPesados(f.agenteNombre)
+                ? 'metales-pesados'
+                : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -193,6 +202,9 @@ export function InformesTabContent() {
       } else if (esNeblinaAcida(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
         else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
+      } else if (esMetalesPesados(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
+        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

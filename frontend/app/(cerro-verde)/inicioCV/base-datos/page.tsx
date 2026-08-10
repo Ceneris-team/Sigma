@@ -24,6 +24,8 @@ import {
   descargarCadenaPlomoPdf,
   descargarCadenaNeblinaAcidaExcel,
   descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
   descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
@@ -68,6 +70,10 @@ function esNeblinaAcida(agenteNombre: string): boolean {
     .startsWith('acido sulfurico');
 }
 
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
     esDosimetria(agenteNombre) ||
@@ -76,7 +82,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esArsenico(agenteNombre) ||
     esHumosMetalicos(agenteNombre) ||
     esPlomo(agenteNombre) ||
-    esNeblinaAcida(agenteNombre)
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -140,6 +147,9 @@ export default function BaseDatosPage() {
       } else if (esNeblinaAcida(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
         else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
+      } else if (esMetalesPesados(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
+        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

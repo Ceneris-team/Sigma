@@ -92,6 +92,23 @@ export class CodigosFichaService {
    *
    * `puestoTrabajo` queda solo como respaldo para fichas cuyo `datosAgente` no
    * traiga `seg` (borradores viejos), para no degradar a `SIN-PUESTO`.
+   *
+   * ## Cadenas de área (sin colaborador)
+   *
+   * Metales Pesados admite cadenas **de punto/área**, sin trabajador evaluado
+   * (`admiteCadenaDeArea`). Ahí no hay código SAP que poner al final, y el
+   * cliente arma el código distinto — verificado contra
+   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`, cuya
+   * celda CÓDIGO dice literalmente
+   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`:
+   *
+   * | Segmento | Cadena personal        | Cadena de área                        |
+   * |----------|------------------------|---------------------------------------|
+   * | 4º       | SEG                    | **PUESTO DE TRABAJO** (el área)       |
+   * | 5º       | código SAP             | **el mismo correlativo del día**      |
+   *
+   * La bandera solo cambia el resultado cuando además **no hay código SAP**: un
+   * Metales Pesados con colaborador elegido sale igual que los demás agentes.
    */
   async generarCodigoCadenaCerroVerde(
     proyectoId: string,
@@ -103,6 +120,7 @@ export class CodigosFichaService {
       puestoTrabajo?: string | null;
       personalId?: string | null;
       fechaCampo?: string | null;
+      admiteCadenaDeArea?: boolean;
     },
   ): Promise<string> {
     const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
@@ -132,6 +150,13 @@ export class CodigosFichaService {
     }
 
     const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+
+    if (datos?.admiteCadenaDeArea && codigoSap === 'SINSAP') {
+      const area =
+        datos?.puestoTrabajo?.trim() || datos?.seg?.trim() || 'SIN-AREA';
+      return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${area}_${correlativo}`;
+    }
+
     const seg =
       datos?.seg?.trim() || datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
 
