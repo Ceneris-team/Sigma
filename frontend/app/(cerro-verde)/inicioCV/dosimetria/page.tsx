@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -544,6 +545,10 @@ function DosimetriaCerroVerdeContent() {
       elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
     }
     if (elegido != null) {
+      // El valor no es derivado puro: se siembra desde el PDF y a partir de ahí
+      // el monitorista puede corregirlo a mano, así que tiene que vivir en
+      // estado y no recalcularse en cada render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValorMax(elegido);
       setAutocompletado((prev) => ({ ...prev, valorMax: true }));
     }
@@ -561,6 +566,8 @@ function DosimetriaCerroVerdeContent() {
     if (lmpCandidatos) {
       const valor = esDoce ? lmpCandidatos.doce : lmpCandidatos.ocho;
       if (valor != null) {
+        // Mismo caso que valorMax: siembra desde el PDF, editable después.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLmp(valor);
         setAutocompletado((prev) => ({ ...prev, lmp: true }));
       }
@@ -1054,7 +1061,8 @@ function DosimetriaCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}

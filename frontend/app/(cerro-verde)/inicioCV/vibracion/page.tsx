@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -378,6 +379,18 @@ function VibracionCerroVerdeContent() {
   const estiloAuto = (campo: CampoAutocompletableVib) =>
     autocompletado[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
 
+  // Resultados de evaluación. Se declaran aquí, antes de `aplicarPdfVibracion`,
+  // porque esa función autocompleta estos campos desde el PDF y no puede usar
+  // sus setters antes de que existan.
+  const [aeqEjeX, setAeqEjeX] = useState('');
+  const [aeqEjeY, setAeqEjeY] = useState('');
+  const [aeqEjeZ, setAeqEjeZ] = useState('');
+  const [nivelAccion, setNivelAccion] = useState('');
+  const [aeq8EjeX, setAeq8EjeX] = useState('');
+  const [aeq8EjeY, setAeq8EjeY] = useState('');
+  const [aeq8EjeZ, setAeq8EjeZ] = useState('');
+  const [lmp, setLmp] = useState('');
+
   const aplicarPdfVibracion = useCallback(async (archivo: File) => {
     setCargandoPdf(true);
     setErrorPdf(null);
@@ -457,16 +470,6 @@ function VibracionCerroVerdeContent() {
     );
   const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
-
-  // Resultados de evaluación
-  const [aeqEjeX, setAeqEjeX] = useState('');
-  const [aeqEjeY, setAeqEjeY] = useState('');
-  const [aeqEjeZ, setAeqEjeZ] = useState('');
-  const [nivelAccion, setNivelAccion] = useState('');
-  const [aeq8EjeX, setAeq8EjeX] = useState('');
-  const [aeq8EjeY, setAeq8EjeY] = useState('');
-  const [aeq8EjeZ, setAeq8EjeZ] = useState('');
-  const [lmp, setLmp] = useState('');
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
@@ -795,7 +798,8 @@ function VibracionCerroVerdeContent() {
       </header>
 
       <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + Tareas del puesto (bloque único, 3 columnas) */}
