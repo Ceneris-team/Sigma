@@ -31,6 +31,11 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   'metales pesados': 'MT.A',
   plomo: 'PB',
   'acido sulfurico (neblinas acidas)': 'NAC',
+  // ⚠ PROVISIONAL (2026-08-10): 'ILU' es convención razonable, NO verificada
+  // contra un Excel emitido real de Iluminación (a diferencia de DOS/VIBCC/
+  // PRYSI/AS/HM/PB/NAC/MT.A). Corregir en cuanto haya una cadena real del
+  // cliente para este agente. Confirmado con el usuario como valor temporal.
+  iluminacion: 'ILU',
 };
 
 function normalizarNombre(nombre: string): string {
