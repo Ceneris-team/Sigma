@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Anclas (col/fila 0-indexadas) de cada imagen en la plantilla CEN.VB-01, extraídas
  * del Excel emitido de referencia (20.07_VIBCC-01_..._73065.xlsx) con
@@ -162,16 +162,22 @@ export class VibracionCvExportService {
     const filaPosicion = FILA_POSICION[da.posicionColaborador as string];
     if (filaPosicion) set(`H${filaPosicion}`, 'X');
 
-    // Coeficiente de frecuencia: la ponderación (Wd/Wd/Wk) es fija por eje (ISO
-    // 2631-1, cuerpo completo); el factor k sí es dato (Serie 1 del formulario —
-    // el reporte del vibrómetro solo trae un set de factores, no dos).
-    set('Y23', PONDERACION_EJE.x);
-    set('Y24', PONDERACION_EJE.y);
-    set('Y25', PONDERACION_EJE.z);
-    const serie1 = da.coeficienteFrecuencia?.serie1 ?? {};
-    set('AT23', num(serie1.ejeX));
-    set('AT24', num(serie1.ejeY));
-    set('AT25', num(serie1.ejeZ));
+    // Ponderación (Wd/Wd/Wk): pasó de constante fija a campo editable del
+    // formulario (2026-08-10). Si la ficha es de antes de ese cambio y no
+    // trae `ponderacion` en datosAgente, se cae al valor ISO 2631-1 de siempre.
+    const ponderacion = da.ponderacion ?? {};
+    set('Y23', ponderacion.ejeX ?? PONDERACION_EJE.x);
+    set('Y24', ponderacion.ejeY ?? PONDERACION_EJE.y);
+    set('Y25', ponderacion.ejeZ ?? PONDERACION_EJE.z);
+    // Coeficiente de frecuencia (factor k): ya no viaja envuelto en "serie1"
+    // (nomenclatura vieja y confusa del formulario — nunca hubo una segunda
+    // serie real, el reporte del vibrómetro solo trae un set de factores).
+    // Fichas guardadas antes de ese cambio siguen leyéndose desde `.serie1`.
+    const coefFrecuencia = da.coeficienteFrecuencia ?? {};
+    const coefFrecuenciaLegacy = coefFrecuencia.serie1 ?? {};
+    set('AT23', num(coefFrecuencia.ejeX ?? coefFrecuenciaLegacy.ejeX));
+    set('AT24', num(coefFrecuencia.ejeY ?? coefFrecuenciaLegacy.ejeY));
+    set('AT25', num(coefFrecuencia.ejeZ ?? coefFrecuenciaLegacy.ejeZ));
 
     set('AP26', this.hhmm(f.horaInicio));
     set('AP27', this.hhmm(f.horaFin));
@@ -259,7 +265,7 @@ export class VibracionCvExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
 

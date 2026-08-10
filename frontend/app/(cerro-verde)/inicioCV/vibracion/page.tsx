@@ -12,6 +12,7 @@ import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrad
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -113,9 +114,9 @@ type CampoAutocompletableVib =
   | 'aeq8EjeY'
   | 'aeq8EjeZ'
   | 'lmp'
-  | 'coefEjeX1'
-  | 'coefEjeY1'
-  | 'coefEjeZ1';
+  | 'coefEjeX'
+  | 'coefEjeY'
+  | 'coefEjeZ';
 
 /** Respuesta de `POST /monitoreo/vibracion-cv/extraer-pdf` (reporte HVM200). */
 interface ExtraccionPdfVibracionCv {
@@ -131,9 +132,17 @@ interface ExtraccionPdfVibracionCv {
   aeq8EjeY: string | null;
   aeq8EjeZ: string | null;
   lmp: string | null;
-  coefEjeX1: string | null;
-  coefEjeY1: string | null;
-  coefEjeZ1: string | null;
+  coefEjeX: string | null;
+  coefEjeY: string | null;
+  coefEjeZ: string | null;
+  graficoBase64: string | null;
+}
+
+/** Convierte el data URL (base64) del gráfico extraído del PDF en un File utilizable por los inputs de foto. */
+async function dataUrlAFile(dataUrl: string, nombre: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], nombre, { type: blob.type || 'image/png' });
 }
 
 function Field({
@@ -277,13 +286,20 @@ function VibracionCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso. Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de vibración (excluyente)
   const [tipoVibracion, setTipoVibracion] = useState<'Cuerpo Completo' | 'Mano - Brazo' | ''>('');
-  const [codigoVibracion, setCodigoVibracion] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
@@ -334,12 +350,18 @@ function VibracionCerroVerdeContent() {
   const [vibrometroModelo, setVibrometroModelo] = useState('');
   const [numeroSerie, setNumeroSerie] = useState('');
   const [posicionColaborador, setPosicionColaborador] = useState<'Sentado' | 'Parado' | 'Recostado' | ''>('');
-  const [coefEjeX1, setCoefEjeX1] = useState('');
-  const [coefEjeY1, setCoefEjeY1] = useState('');
-  const [coefEjeZ1, setCoefEjeZ1] = useState('');
-  const [coefEjeX2, setCoefEjeX2] = useState('');
-  const [coefEjeY2, setCoefEjeY2] = useState('');
-  const [coefEjeZ2, setCoefEjeZ2] = useState('');
+  // Ponderación por eje (Wd/Wd/Wk): valor fijo de la norma ISO 2631-1 (cuerpo
+  // completo), no viene del PDF — arranca con el valor de siempre y queda editable
+  // solo por si algún día hiciera falta un caso distinto.
+  const [ponderacionEjeX, setPonderacionEjeX] = useState('Wd');
+  const [ponderacionEjeY, setPonderacionEjeY] = useState('Wd');
+  const [ponderacionEjeZ, setPonderacionEjeZ] = useState('Wk');
+  // Coeficiente de frecuencia (los "Factores k" del reporte del vibrómetro):
+  // sí se autocompleta desde el PDF. Antes vivía en un bloque "Serie 1"/"Serie 2"
+  // confuso (nunca hubo una segunda serie real) — se quitó esa nomenclatura.
+  const [coefEjeX, setCoefEjeX] = useState('');
+  const [coefEjeY, setCoefEjeY] = useState('');
+  const [coefEjeZ, setCoefEjeZ] = useState('');
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [horaFin, setHoraFin] = useState('17:00');
   const [dataFila1, setDataFila1] = useState(() => fechaHoyLocal());
@@ -391,6 +413,9 @@ function VibracionCerroVerdeContent() {
   const [aeq8EjeY, setAeq8EjeY] = useState('');
   const [aeq8EjeZ, setAeq8EjeZ] = useState('');
   const [lmp, setLmp] = useState('');
+  // Misma razón: el PDF trae el gráfico de historia del tiempo y
+  // `aplicarPdfVibracion` lo guarda aquí.
+  const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
 
   const aplicarPdfVibracion = useCallback(async (archivo: File) => {
     setCargandoPdf(true);
@@ -417,13 +442,17 @@ function VibracionCerroVerdeContent() {
       if (d.aeq8EjeY) { setAeq8EjeY(d.aeq8EjeY); marcados.aeq8EjeY = true; }
       if (d.aeq8EjeZ) { setAeq8EjeZ(d.aeq8EjeZ); marcados.aeq8EjeZ = true; }
       if (d.lmp) { setLmp(d.lmp); marcados.lmp = true; }
-      // Coeficiente de frecuencia: el reporte solo trae un set de "Factores k"
-      // (uno por eje), así que solo se autocompleta la Serie 1. La Serie 2 queda
-      // manual porque el PDF no trae un segundo set de valores.
-      if (d.coefEjeX1) { setCoefEjeX1(d.coefEjeX1); marcados.coefEjeX1 = true; }
-      if (d.coefEjeY1) { setCoefEjeY1(d.coefEjeY1); marcados.coefEjeY1 = true; }
-      if (d.coefEjeZ1) { setCoefEjeZ1(d.coefEjeZ1); marcados.coefEjeZ1 = true; }
+      // Coeficiente de frecuencia (Factores k): el reporte trae un solo set,
+      // uno por eje. La Ponderación (Wd/Wd/Wk) no viene del PDF — es fija.
+      if (d.coefEjeX) { setCoefEjeX(d.coefEjeX); marcados.coefEjeX = true; }
+      if (d.coefEjeY) { setCoefEjeY(d.coefEjeY); marcados.coefEjeY = true; }
+      if (d.coefEjeZ) { setCoefEjeZ(d.coefEjeZ); marcados.coefEjeZ = true; }
       setAutocompletado((prev) => ({ ...prev, ...marcados }));
+
+      if (d.graficoBase64) {
+        const file = await dataUrlAFile(d.graficoBase64, 'historia-del-tiempo.png');
+        setFotoGraficoHistorico(file);
+      }
     } catch (e) {
       setErrorPdf(getErrorMessage(e, 'No se pudo leer el PDF.'));
     } finally {
@@ -439,7 +468,6 @@ function VibracionCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
-  const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const fotosAmbienteGuardadas = useMemo(
     () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
     [fotosGuardadas.fotos],
@@ -512,6 +540,7 @@ function VibracionCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
     setHoraFin(hhmm(f.horaFin as string) || '17:00');
@@ -522,7 +551,6 @@ function VibracionCerroVerdeContent() {
 
     const tv = d.tipoVibracion;
     if (tv === 'Cuerpo Completo' || tv === 'Mano - Brazo') setTipoVibracion(tv);
-    setCodigoVibracion(str(d.codigoVibracion));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     const condAmbientales = obj(d.condicionesAmbientales);
@@ -540,15 +568,20 @@ function VibracionCerroVerdeContent() {
     const posicion = d.posicionColaborador;
     if (posicion === 'Sentado' || posicion === 'Parado' || posicion === 'Recostado') setPosicionColaborador(posicion);
 
+    // Ponderación: si la ficha es de antes del 2026-08-10 no trae este campo
+    // guardado — se mantiene el valor por defecto (Wd/Wd/Wk) ya inicializado.
+    const ponderacionGuardada = obj(d.ponderacion);
+    if (ponderacionGuardada.ejeX) setPonderacionEjeX(str(ponderacionGuardada.ejeX));
+    if (ponderacionGuardada.ejeY) setPonderacionEjeY(str(ponderacionGuardada.ejeY));
+    if (ponderacionGuardada.ejeZ) setPonderacionEjeZ(str(ponderacionGuardada.ejeZ));
+
+    // Coeficiente de frecuencia: fichas nuevas lo guardan plano; las de antes
+    // del 2026-08-10 lo traen envuelto en `.serie1` (nomenclatura vieja).
     const coef = obj(d.coeficienteFrecuencia);
-    const serie1 = obj(coef.serie1);
-    const serie2 = obj(coef.serie2);
-    setCoefEjeX1(num(serie1.ejeX));
-    setCoefEjeY1(num(serie1.ejeY));
-    setCoefEjeZ1(num(serie1.ejeZ));
-    setCoefEjeX2(num(serie2.ejeX));
-    setCoefEjeY2(num(serie2.ejeY));
-    setCoefEjeZ2(num(serie2.ejeZ));
+    const coefLegacy = obj(coef.serie1);
+    setCoefEjeX(num(coef.ejeX) || num(coefLegacy.ejeX));
+    setCoefEjeY(num(coef.ejeY) || num(coefLegacy.ejeY));
+    setCoefEjeZ(num(coef.ejeZ) || num(coefLegacy.ejeZ));
 
     const dataObs = Array.isArray(d.dataObservaciones) ? (d.dataObservaciones as Record<string, unknown>[]) : [];
     const fila1 = obj(dataObs[0]);
@@ -620,7 +653,7 @@ function VibracionCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -642,7 +675,6 @@ function VibracionCerroVerdeContent() {
     try {
       const datosAgente = {
         tipoVibracion,
-        codigoVibracion,
         superintendencia,
         supervisor,
         numeroEquipo,
@@ -653,10 +685,8 @@ function VibracionCerroVerdeContent() {
         vibrometroModelo,
         numeroSerie,
         posicionColaborador,
-        coeficienteFrecuencia: {
-          serie1: { ejeX: numOrUndef(coefEjeX1), ejeY: numOrUndef(coefEjeY1), ejeZ: numOrUndef(coefEjeZ1) },
-          serie2: { ejeX: numOrUndef(coefEjeX2), ejeY: numOrUndef(coefEjeY2), ejeZ: numOrUndef(coefEjeZ2) },
-        },
+        ponderacion: { ejeX: ponderacionEjeX, ejeY: ponderacionEjeY, ejeZ: ponderacionEjeZ },
+        coeficienteFrecuencia: { ejeX: numOrUndef(coefEjeX), ejeY: numOrUndef(coefEjeY), ejeZ: numOrUndef(coefEjeZ) },
         dataObservaciones: [
           { data: dataFila1, observaciones: obsFila1 },
           { data: dataFila2, observaciones: obsFila2 },
@@ -729,13 +759,30 @@ function VibracionCerroVerdeContent() {
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
-      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
-      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
-      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+      if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
+      } else {
+        setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      // El mensaje de éxito/error se renderiza arriba del formulario; si el
+      // monitorista estaba scrolleado en medio de un formulario largo, el
+      // clic en el botón (siempre visible, en el header sticky) no mostraba
+      // ningún cambio aparente. Sube la vista para que sea imposible perderlo.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -765,6 +812,15 @@ function VibracionCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
@@ -783,16 +839,28 @@ function VibracionCerroVerdeContent() {
           Registro de Monitoreo - Vibración
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -941,27 +1009,27 @@ function VibracionCerroVerdeContent() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Coeficiente de frecuencia (serie 1)</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Ponderación</h3>
             <Field label="Eje X">
-              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeX1')} value={coefEjeX1} onChange={(e) => { setCoefEjeX1(e.target.value); marcarManual('coefEjeX1'); }} />
+              <input className={inputCls} value={ponderacionEjeX} onChange={(e) => setPonderacionEjeX(e.target.value)} />
             </Field>
             <Field label="Eje Y">
-              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeY1')} value={coefEjeY1} onChange={(e) => { setCoefEjeY1(e.target.value); marcarManual('coefEjeY1'); }} />
+              <input className={inputCls} value={ponderacionEjeY} onChange={(e) => setPonderacionEjeY(e.target.value)} />
             </Field>
             <Field label="Eje Z">
-              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeZ1')} value={coefEjeZ1} onChange={(e) => { setCoefEjeZ1(e.target.value); marcarManual('coefEjeZ1'); }} />
+              <input className={inputCls} value={ponderacionEjeZ} onChange={(e) => setPonderacionEjeZ(e.target.value)} />
             </Field>
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Coeficiente de frecuencia (serie 2)</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Coeficiente de frecuencia</h3>
             <Field label="Eje X">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeX2} onChange={(e) => setCoefEjeX2(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeX')} value={coefEjeX} onChange={(e) => { setCoefEjeX(e.target.value); marcarManual('coefEjeX'); }} />
             </Field>
             <Field label="Eje Y">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeY2} onChange={(e) => setCoefEjeY2(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeY')} value={coefEjeY} onChange={(e) => { setCoefEjeY(e.target.value); marcarManual('coefEjeY'); }} />
             </Field>
             <Field label="Eje Z">
-              <input type="number" step="0.01" className={inputCls} value={coefEjeZ2} onChange={(e) => setCoefEjeZ2(e.target.value)} />
+              <input type="number" step="0.01" className={inputCls} style={estiloAuto('coefEjeZ')} value={coefEjeZ} onChange={(e) => { setCoefEjeZ(e.target.value); marcarManual('coefEjeZ'); }} />
             </Field>
           </div>
         </div>

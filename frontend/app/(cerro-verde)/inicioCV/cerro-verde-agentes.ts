@@ -45,3 +45,24 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'gases-voc',
   'gases-voc-blackline',
 ]);
+
+/**
+ * Agentes cuyo formulario ya consume los valores del paso previo
+ * "Condiciones ambientales" (ver `CondicionesAmbientalesModal.tsx`,
+ * disparado desde `nueva-ficha/page.tsx` al pulsar "Continuar"). Solo estos
+ * agentes muestran ese paso — el resto sigue navegando directo al
+ * formulario, tal cual antes, hasta que su propia pantalla se conecte a los
+ * valores (agrégalo aquí recién en ese momento, no antes: mostrar el paso
+ * sin que el formulario lo use se sentiría como un dato que se pide y luego
+ * desaparece).
+ */
+export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
+  'dosimetria',
+  'vibracion',
+  'polvo',
+  'arsenico',
+  'humos-metalicos',
+  'plomo',
+  'neblina-acida',
+  'metales-pesados',
+]);

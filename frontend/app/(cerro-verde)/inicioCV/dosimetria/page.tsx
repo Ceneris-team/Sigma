@@ -11,6 +11,7 @@ import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
@@ -339,8 +340,17 @@ function DosimetriaCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso (confuso — parecía que la cadena seguía
+  // pendiente de la misma acción). Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
   // Fotos ya guardadas de esta ficha, para mostrarlas de vuelta en el mismo
   // campo del que salieron (no en una galería aparte) al reabrir el borrador.
   const fotosGuardadas = useFotosGuardadas(fichaId);
@@ -735,6 +745,7 @@ function DosimetriaCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
     setHoraFin(hhmm(f.horaFin as string) || '17:00');
@@ -840,7 +851,7 @@ function DosimetriaCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (!proyecto || !agenteId) {
       setError('Falta el proyecto o el agente de higiene. Vuelva a seleccionarlos.');
       return;
@@ -949,8 +960,18 @@ function DosimetriaCerroVerdeContent() {
       if (accion === 'editar_revision') {
         setEditando(false);
         setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
       } else {
-        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+        setExito('Borrador guardado.');
       }
       // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
       // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
@@ -958,6 +979,11 @@ function DosimetriaCerroVerdeContent() {
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      // El mensaje de éxito/error se renderiza arriba del formulario; si el
+      // monitorista estaba scrolleado en medio de un formulario largo, el
+      // clic en el botón (siempre visible, en el header sticky) no mostraba
+      // ningún cambio aparente. Sube la vista para que sea imposible perderlo.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -987,6 +1013,15 @@ function DosimetriaCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
@@ -1027,6 +1062,14 @@ function DosimetriaCerroVerdeContent() {
                 </>
               )}
             </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
@@ -1034,10 +1077,10 @@ function DosimetriaCerroVerdeContent() {
                 style={{ background: BTN_PRIMARY_BG }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
-              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
                 style={{ background: BTN_PRIMARY_BG }}>
-                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
           )}

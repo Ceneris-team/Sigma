@@ -77,6 +77,8 @@ const MIGRATION_FILES = [
   '0061_base_datos_overrides.sql', // fichas_monitoreo.base_datos_overrides: correcciones manuales por columna en el módulo "Base de Datos"
   '0062_catalogo_clima_condiciones_ambientales.sql', // catálogo 'cv_condiciones_ambientales_clima' para el paso previo "Condiciones ambientales"
   '0063_agente_gases_voc_blackline.sql', // agente real 'Gases VOC Blackline' (CV): ficha propia, separada de COV
+  '0063_fichas_completado_campo_oficina.sql', // trazabilidad campo→oficina: datos_agente_campo/oficina, completado_por, fecha_completado
+  '0064_estado_pendiente_oficina.sql', // nuevo estado 'pendiente_oficina': cola compartida de "Por completar" para oficina
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

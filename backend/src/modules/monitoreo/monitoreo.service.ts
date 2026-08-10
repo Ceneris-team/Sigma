@@ -1146,14 +1146,13 @@ export class MonitoreoService {
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
-      // En Cerro Verde los borradores son compartidos entre monitoristas (de
-      // campo y de oficina): cualquiera puede continuar/completar la cadena
-      // que otro dejó a medias. En San Martín se mantiene la privacidad
-      // original — cada monitorista solo ve las suyas.
-      condiciones.push(
-        or(eq(programas.codigo, 'CV'), eq(fichasMonitoreo.creadoPor, usuarioId)) ??
-          eq(fichasMonitoreo.creadoPor, usuarioId),
-      );
+      // Un borrador es privado: solo lo ve quien lo está llenando (campo u
+      // oficina, en San Martín o Cerro Verde). Antes (2026-08-05) se compartía
+      // entre todos los monitoristas de CV; el cliente pidió revertirlo
+      // (2026-08-10) — ahora cada quien guarda su propio avance y solo lo
+      // entrega a la cola de oficina explícitamente con "Pasar a revisión"
+      // (ver `listarPendientesOficina`, estado `pendiente_oficina`).
+      condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
 
     const fichas = await this.db
@@ -1181,7 +1180,6 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -1207,6 +1205,54 @@ export class MonitoreoService {
     }
 
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
+  }
+
+  /**
+   * Cola compartida de "Por completar": cadenas que un monitorista de campo
+   * ya entregó con "Pasar a revisión" (estado `pendiente_oficina`). Cualquier
+   * monitorista de Cerro Verde puede verlas y tomarlas — no hay un rol fijo
+   * "de oficina" en el sistema, es organizativo (ver HANDOFF 2026-08-10).
+   * Solo aplica a Cerro Verde: San Martín no usa este flujo campo→oficina.
+   */
+  async listarPendientesOficina(proyectoId?: string, agenteId?: string) {
+    const condiciones = [
+      eq(fichasMonitoreo.estado, 'pendiente_oficina'),
+      eq(programas.codigo, 'CV'),
+    ];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
+
+    return this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        // Quien la creó = el monitorista de campo que la inició.
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(programas, eq(proyectos.programaId, programas.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
   }
 
   /** Fichas que ya salieron de Borradores (todo estado distinto de `borrador`),

@@ -1,11 +1,24 @@
 /**
  * Prefijo del código de cadena de Cerro Verde por agente (`{DD.MM}_{PREFIJO}-{correlativo}_...`).
- * Confirmado contra documentos reales del cliente: `DOS` (Dosimetría), `VIBCC`
- * (Vibración Cuerpo Completo, ver HANDOFF_2026-08-03_cerro-verde-vibracion.md)
- * y `PRYSI` (Polvo Respirable y Sílice, visto en la celda CÓDIGO de 3 Excel
- * reales: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`).
- * El resto sigue la misma convención (siglas del nombre del agente) a falta de
- * un ejemplo real todavía.
+ *
+ * Confirmados contra la celda CÓDIGO de Excel emitidos reales del cliente:
+ * `DOS` (Dosimetría), `VIBCC` (Vibración Cuerpo Completo, ver
+ * HANDOFF_2026-08-03_cerro-verde-vibracion.md), `PRYSI` (Polvo Respirable y
+ * Sílice: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`) y
+ * `AS` (Arsénico: `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562`),
+ * `HM` (Humos Metálicos:
+ * `02.07_HM-01_Pta Confiable Area Humeda C2_Técnico Mto Mecánico - Moly_73913`)
+ * `PB` (Plomo:
+ * `23.05_PB-01_Ventas_Controlador Calidad Ventas_67894`) y `NAC` (Ácido
+ * Sulfúrico / Neblinas Ácidas:
+ * `27.01_NAC-01_Logistica, Contratos y Servicios_Analista Logistica - Matarani_74454`)
+ * y `MT.A` (Metales Pesados:
+ * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`).
+ *
+ * `MT.A` reemplazó al `MET` inventado que había antes (2026-08-09, al construir
+ * el export de Metales Pesados; se verificó en BD que no existía ninguna ficha
+ * guardada con el prefijo viejo). Mismo criterio con el que ya se corrigieron
+ * `HUM` → `HM`, `PLO` → `PB` y `NEB` → `NAC`.
  */
 const PREFIJO_AGENTE_CV: Record<string, string> = {
   dosimetria: 'DOS',
@@ -13,11 +26,11 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   'vibracion mano brazo': 'VIBMB',
   'polvo respirable y silice': 'PRYSI',
   'polvo inhalable total': 'POL',
-  arsenico: 'ARS',
-  'humos metalicos': 'HUM',
-  'metales pesados': 'MET',
-  plomo: 'PLO',
-  'acido sulfurico (neblinas acidas)': 'NEB',
+  arsenico: 'AS',
+  'humos metalicos': 'HM',
+  'metales pesados': 'MT.A',
+  plomo: 'PB',
+  'acido sulfurico (neblinas acidas)': 'NAC',
 };
 
 function normalizarNombre(nombre: string): string {

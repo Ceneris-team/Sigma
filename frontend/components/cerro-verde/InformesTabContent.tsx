@@ -16,6 +16,16 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -32,7 +42,10 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   arsenico: ['Arsénico'],
   'humos-metalicos': ['Humos Metálicos'],
   plomo: ['Plomo'],
-  'neblina-acida': ['Neblina Ácida'],
+  // El agente en `agentes_monitoreo` se llama con el nombre oficial de la
+  // taxonomía del cliente, no "Neblina Ácida": con el nombre viejo la rejilla
+  // contaba siempre 0 informes para este agente.
+  'neblina-acida': ['Ácido Sulfúrico (Neblinas Ácidas)'],
   'metales-pesados': ['Metales Pesados'],
   'gases-voc': ['COV', 'COVs'],
   'gases-voc-blackline': ['Gases VOC Blackline'],
@@ -67,16 +80,76 @@ function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
 
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
-/** Solo Dosimetría tiene pantalla de ficha completa (modo revisión) implementada. */
+/** Solo Dosimetría, Polvo y Arsénico tienen pantalla de ficha completa (modo revisión) implementada. */
 function rutaFichaCompleta(f: FichaAprobada): string | null {
-  if (!esDosimetria(f.agenteNombre)) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const slug = esDosimetria(f.agenteNombre)
+    ? 'dosimetria'
+    : esPolvo(f.agenteNombre)
+      ? 'polvo'
+      : esArsenico(f.agenteNombre)
+        ? 'arsenico'
+        : esHumosMetalicos(f.agenteNombre)
+          ? 'humos-metalicos'
+          : esPlomo(f.agenteNombre)
+            ? 'plomo'
+            : esNeblinaAcida(f.agenteNombre)
+              ? 'neblina-acida'
+              : esMetalesPesados(f.agenteNombre)
+                ? 'metales-pesados'
+                : null;
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function InformesTabContent() {
@@ -117,6 +190,21 @@ export function InformesTabContent() {
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
+      } else if (esArsenico(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
+        else await descargarCadenaArsenicoPdf(f.fichaId);
+      } else if (esHumosMetalicos(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
+        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
+      } else if (esPlomo(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
+        else await descargarCadenaPlomoPdf(f.fichaId);
+      } else if (esNeblinaAcida(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
+      } else if (esMetalesPesados(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
+        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

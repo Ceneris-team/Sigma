@@ -17,6 +17,13 @@ import PDFDocument = require('pdfkit');
 /** Tamaños de página en puntos (1/72"). */
 export const A3_VERTICAL = { ancho: 841.89, alto: 1190.55 };
 export const A3_HORIZONTAL = { ancho: 1190.55, alto: 841.89 };
+/** Carta apaisado: el tamaño en el que el cliente emite sus cadenas de Polvo
+ *  (verificado sobre `29.06_PRYSI-01_..._70802.pdf`: 792×612 pt, una página). */
+export const CARTA_HORIZONTAL = { ancho: 792, alto: 612 };
+/** A4 apaisado: el tamaño que declara el propio `pageSetup` del Excel de
+ *  Metales Pesados (`paperSize: 9` = A4, `orientation: 'landscape'`,
+ *  `fitToPage` con `printArea A1:S45`). */
+export const A4_HORIZONTAL = { ancho: 841.89, alto: 595.28 };
 
 export interface TamanoPagina {
   ancho: number;
@@ -24,6 +31,17 @@ export interface TamanoPagina {
 }
 
 const MARGEN = 28;
+
+/** Unidad de los offsets de ancla de imagen en OOXML: 12700 EMU = 1 punto. */
+const EMU_POR_PUNTO = 12700;
+
+/** Extremo de un ancla tal como lo guarda ExcelJS al leer el XML. */
+interface PuntoNativoLeido {
+  nativeCol?: number;
+  nativeColOff?: number;
+  nativeRow?: number;
+  nativeRowOff?: number;
+}
 
 /** Excel mide el ancho de columna en "caracteres": px = floor(w*7)+5, y 1px = 0.75pt. */
 const ANCHO_COLUMNA_DEFECTO = 8.43;
@@ -81,7 +99,7 @@ export class HojaExcelPdfService {
     // Se dibuja en cuatro pasadas para que los rellenos no tapen bordes ni texto.
     this.dibujarRellenos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect);
     this.dibujarBordes(doc, ws, maxCol, maxFila, maestros, cubiertas, rect);
-    this.dibujarImagenes(doc, wb, ws, xsP, ysP, maxCol, maxFila, escala);
+    this.dibujarImagenes(doc, wb, ws, xsP, ysP, escala);
     this.dibujarTextos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect, escala);
 
     doc.end();
@@ -96,33 +114,70 @@ export class HojaExcelPdfService {
     return (Math.floor(ancho * 7) + 5) * 0.75;
   }
 
+  /**
+   * Ancho/alto efectivos de una columna/fila. Una columna oculta ocupa **cero**
+   * aunque conserve su `width`: Excel respeta el flag `hidden` y no la dibuja.
+   *
+   * ⚠ Esto no es teórico. Las plantillas de Cerro Verde usan columnas
+   * separadoras ocultas (7 en Polvo "equipo", 6 en "sin equipo", 5 en
+   * Dosimetría, 8 en Vibración) que en el Excel real del cliente tienen
+   * `width=0` + `hidden`, pero que al reconstruir la plantilla conservaron
+   * `width=9`. Contándolas, la hoja salía ~19% más ancha de lo que es y el PDF
+   * quedaba aplastado: al ajustarse a la página por el lado ancho, el contenido
+   * se encogía y dejaba franjas en blanco arriba y abajo.
+   */
+  private anchoColumnaEfectivo(col: ExcelJS.Column): number {
+    if (col.hidden) return 0;
+    return this.anchoColumnaPt(col.width);
+  }
+
+  private altoFilaEfectivo(row: ExcelJS.Row): number {
+    if (row.hidden) return 0;
+    return row.height ?? ALTO_FILA_DEFECTO;
+  }
+
   /** Offsets acumulados: `xs[i]` es la coordenada del borde izquierdo de la columna i+1. */
   private construirEjes(ws: ExcelJS.Worksheet, maxCol: number, maxFila: number) {
     const xs: number[] = [0];
     for (let c = 1; c <= maxCol; c++) {
-      xs.push(xs[c - 1] + this.anchoColumnaPt(ws.getColumn(c).width));
+      xs.push(xs[c - 1] + this.anchoColumnaEfectivo(ws.getColumn(c)));
     }
     const ys: number[] = [0];
     for (let r = 1; r <= maxFila; r++) {
-      ys.push(ys[r - 1] + (ws.getRow(r).height ?? ALTO_FILA_DEFECTO));
+      ys.push(ys[r - 1] + this.altoFilaEfectivo(ws.getRow(r)));
     }
     return { xs, ys };
   }
 
   /**
-   * Mapea un índice de columna/fila **0-indexado y fraccionario** (así vienen las anclas
-   * de imagen de ExcelJS) a coordenada.
+   * Coordenada de un extremo de ancla de imagen.
    *
    * `ejes[i]` es el borde inicial de la columna/fila 1-indexada `i+1`, es decir justo el
    * borde de la 0-indexada `i`: la base es `ejes[entero]`, no `ejes[entero + 1]`. Con el
    * +1 las imágenes salían corridas una celda y, peor, medían el alto de la fila
    * siguiente: en las filas de 0.6 pt la foto quedaba reducida a una rayita.
+   *
+   * ⚠ El desplazamiento dentro de la celda se lee en **EMU** (`nativeColOff` /
+   * `nativeRowOff`, 12700 EMU = 1 pt), que es lo que dice el estándar OOXML y lo
+   * que traen las plantillas reales del cliente. **No usar el getter `.col`/`.row`
+   * de ExcelJS**: convierte ese campo con una unidad propia
+   * (`floor(width*10000)` por columna) y satura en `celda + 0.99999`, así que el
+   * logo de las plantillas salía corrido casi una columna entera y con otro
+   * tamaño. Al escribir anclas nuestras hay que pasar por `anclaNativa()`
+   * (`ancla-imagen.util.ts`), que produce EMU de verdad.
    */
-  private interpolar(ejes: number[], indice0: number, tamano: (i: number) => number): number {
+  private desplazamiento(ejes: number[], indice0: number, offsetEmu: number, escala: number): number {
     const entero = Math.max(0, Math.floor(indice0));
-    const frac = indice0 - entero;
     const base = ejes[Math.min(entero, ejes.length - 1)];
-    return base + frac * tamano(entero + 1);
+    return base + (offsetEmu / EMU_POR_PUNTO) * escala;
+  }
+
+  private posicionX(xs: number[], p: PuntoNativoLeido, escala: number): number {
+    return this.desplazamiento(xs, p.nativeCol ?? 0, p.nativeColOff ?? 0, escala);
+  }
+
+  private posicionY(ys: number[], p: PuntoNativoLeido, escala: number): number {
+    return this.desplazamiento(ys, p.nativeRow ?? 0, p.nativeRowOff ?? 0, escala);
   }
 
   // ── Estilos ──────────────────────────────────────────────────────────────────
@@ -159,6 +214,15 @@ export class HojaExcelPdfService {
       const mi = String(valor.getUTCMinutes()).padStart(2, '0');
       // Las celdas de hora del formato usan numFmt con 'h'; el resto son fechas.
       return numFmt && /h/i.test(numFmt) ? `${hh}:${mi}` : `${dd}/${mm}/${valor.getUTCFullYear()}`;
+    }
+    // Porcentajes: la celda guarda la fracción (0.67) y Excel muestra "67%".
+    // Sin esto el PDF imprimía el número crudo mientras el Excel mostraba el
+    // porcentaje — visible en la HUMEDAD de la cadena de Plomo (`AQ12`, `0%`),
+    // la única celda numérica con formato de porcentaje de las plantillas CV
+    // (la de Polvo guarda un texto "67 %", que no pasa por aquí).
+    if (typeof valor === 'number' && numFmt && numFmt.includes('%')) {
+      const decimales = (numFmt.split('.')[1] ?? '').replace(/[^0#]/g, '').length;
+      return `${(valor * 100).toFixed(decimales)}%`;
     }
     if (typeof valor === 'object') {
       const v = valor as unknown as Record<string, unknown>;
@@ -364,28 +428,24 @@ export class HojaExcelPdfService {
     ws: ExcelJS.Worksheet,
     xs: number[],
     ys: number[],
-    maxCol: number,
-    maxFila: number,
     escala: number,
   ) {
     const media = (wb.model as unknown as { media?: { buffer?: Buffer }[] }).media ?? [];
-    // xs/ys ya vienen en espacio de página, así que los tamaños de celda también se escalan.
-    const anchoCol = (c: number) => this.anchoColumnaPt(ws.getColumn(Math.min(c, maxCol)).width) * escala;
-    const altoFila = (r: number) => (ws.getRow(Math.min(r, maxFila)).height ?? ALTO_FILA_DEFECTO) * escala;
+    // xs/ys ya vienen en espacio de página; el offset en EMU se escala igual.
 
     for (const img of ws.getImages()) {
       const buffer = media[Number(img.imageId)]?.buffer;
       if (!buffer) continue;
       const { tl, br } = img.range as unknown as {
-        tl: { col: number; row: number };
-        br?: { col: number; row: number };
+        tl?: PuntoNativoLeido;
+        br?: PuntoNativoLeido;
       };
-      if (!br) continue;
+      if (!tl || !br) continue;
 
-      const x = this.interpolar(xs, tl.col, anchoCol);
-      const y = this.interpolar(ys, tl.row, altoFila);
-      const w = this.interpolar(xs, br.col, anchoCol) - x;
-      const h = this.interpolar(ys, br.row, altoFila) - y;
+      const x = this.posicionX(xs, tl, escala);
+      const y = this.posicionY(ys, tl, escala);
+      const w = this.posicionX(xs, br, escala) - x;
+      const h = this.posicionY(ys, br, escala) - y;
       if (w <= 0 || h <= 0) continue;
 
       try {

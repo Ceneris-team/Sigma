@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import {
@@ -10,6 +10,16 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 import {
   listarFichasAprobadasParaFirmar,
@@ -29,8 +39,52 @@ function esVibracion(agenteNombre: string): boolean {
 function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
@@ -49,23 +103,32 @@ export default function FirmarCadenasPage() {
   const [firmandoId, setFirmandoId] = useState<string | null>(null);
   const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
+  const traerDatos = useCallback(
+    () =>
+      listarFichasAprobadasParaFirmar()
+        .then((data) => {
+          setItems(data);
+          setError(null);
+        })
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 403) setSinPermiso(true);
+          else setError(getErrorMessage(e, 'No se pudo cargar la bandeja de cadenas aprobadas.'));
+        })
+        .finally(() => setCargando(false)),
+    [],
+  );
+
+  /** Refresco manual (tras firmar o quitar la firma): vuelve a mostrar el spinner. */
   const cargar = () => {
     setCargando(true);
-    listarFichasAprobadasParaFirmar()
-      .then((data) => {
-        setItems(data);
-        setError(null);
-      })
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 403) setSinPermiso(true);
-        else setError(getErrorMessage(e, 'No se pudo cargar la bandeja de cadenas aprobadas.'));
-      })
-      .finally(() => setCargando(false));
+    void traerDatos();
   };
 
+  // Carga inicial. `cargando` ya arranca en true, así que el efecto no necesita
+  // ningún setState síncrono (que dispararía renders en cascada).
   useEffect(() => {
-    cargar();
-  }, []);
+    void traerDatos();
+  }, [traerDatos]);
 
   const alternarFirma = async (f: FichaAprobadaParaFirmar) => {
     setFirmandoId(f.fichaId);
@@ -91,6 +154,21 @@ export default function FirmarCadenasPage() {
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
+      } else if (esArsenico(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
+        else await descargarCadenaArsenicoPdf(f.fichaId);
+      } else if (esHumosMetalicos(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
+        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
+      } else if (esPlomo(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
+        else await descargarCadenaPlomoPdf(f.fichaId);
+      } else if (esNeblinaAcida(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
+      } else if (esMetalesPesados(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
+        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {
@@ -124,8 +202,8 @@ export default function FirmarCadenasPage() {
             Cadenas por firmar
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Cadenas de Cerro Verde ya aprobadas por gabinete. Marca "Firmar" en las que verificaste — el PDF que
-            exportes de esas llevará también tu firma bajo "Responsable de la revisión".
+            Cadenas de Cerro Verde ya aprobadas por gabinete. Marca &quot;Firmar&quot; en las que verificaste — el PDF que
+            exportes de esas llevará también tu firma bajo &quot;Responsable de la revisión&quot;.
           </p>
         </div>
       </div>

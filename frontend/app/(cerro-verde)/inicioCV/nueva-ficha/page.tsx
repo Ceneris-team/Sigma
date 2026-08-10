@@ -12,8 +12,10 @@ import {
   CondicionesAmbientalesModal,
   type CondicionesAmbientales,
 } from '@/components/cerro-verde/CondicionesAmbientalesModal';
-import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
+import { FichasCampoTabsNav, fichasCampoTabFromSearchParams, tabsVisiblesParaRol } from '@/components/cerro-verde/FichasCampoTabs';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabContent';
+import { PorCompletarTabContent } from '@/components/cerro-verde/PorCompletarTabContent';
 import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
 import { RevisionTabContent } from '@/components/cerro-verde/RevisionTabContent';
 import { CadenasAprobadasTabContent } from '@/components/cerro-verde/CadenasAprobadasTabContent';
@@ -425,14 +427,31 @@ function FichasTabContent() {
 }
 
 function NuevaFichaCerroVerdeContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const tab = fichasCampoTabFromSearchParams(searchParams.get('tab'));
+
+  // Si el rol no tiene esta pestaña habilitada (p. ej. un monitorista llegó
+  // por URL directa a ?tab=aprobadas), lo mandamos de vuelta a "Fichas" en
+  // vez de dejar que se renderice el contenido restringido.
+  useEffect(() => {
+    if (usuario && !tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab)) {
+      router.replace('/inicioCV/nueva-ficha');
+    }
+  }, [usuario, tab, router]);
+
+  if (usuario && !tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab)) {
+    return <FichasCampoTabsNav active={tab} />;
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} />
       {tab === 'borradores' ? (
         <BorradoresTabContent />
+      ) : tab === 'por-completar' ? (
+        <PorCompletarTabContent />
       ) : tab === 'firmas' ? (
         <FirmasTabContent />
       ) : tab === 'revision' ? (

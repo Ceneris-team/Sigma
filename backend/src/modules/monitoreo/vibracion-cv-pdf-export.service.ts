@@ -20,16 +20,6 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  */
 const PAGINA = A3_HORIZONTAL;
 
-/**
- * Ancla de la firma del gabinetista sobre la celda "Supervisor Responsable"
- * (`U53:AF53`, fila con altura 86.25pt). Mismo criterio y misma advertencia de
- * "sin verificar visualmente" que en Dosimetría — ver `dosimetria-pdf-export.service.ts`.
- */
-const ANCLA_FIRMA_SUPERVISOR = {
-  tl: { col: 20, row: 52 },
-  br: { col: 32, row: 52.45 },
-};
-
 /** Firma del administrador de contrato sobre "Responsable de la Revisión"
  *  (`AR53:AZ53`, misma fila). La plantilla trae la etiqueta pero el frontend
  *  todavía no escribe texto en el valor — el ancla igual funciona, se
@@ -49,7 +39,6 @@ export class VibracionCvPdfExportService {
 
   async generarPdf(fichaId: string): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const { wb, nombreBase } = await this.exportService.construirWorkbook(fichaId);
-    await this.firmaAprobador.estamparFirmaSupervisor(wb, fichaId, ANCLA_FIRMA_SUPERVISOR);
     await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION);
     const buffer = await this.hojaPdf.renderizar(wb, PAGINA);
     return { buffer, nombreArchivo: `${nombreBase}.pdf` };

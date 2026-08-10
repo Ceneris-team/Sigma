@@ -35,6 +35,16 @@ import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
+import { ArsenicoExportService } from './arsenico-export.service';
+import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { PlomoExportService } from './plomo-export.service';
+import { PlomoPdfExportService } from './plomo-pdf-export.service';
+import { NeblinaAcidaExportService } from './neblina-acida-export.service';
+import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
+import { MetalesPesadosExportService } from './metales-pesados-export.service';
+import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
+import { HumosMetalicosExportService } from './humos-metalicos-export.service';
+import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -94,6 +104,16 @@ export class MonitoreoController {
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly polvoExportService: PolvoExportService,
     private readonly polvoPdfExportService: PolvoPdfExportService,
+    private readonly arsenicoExportService: ArsenicoExportService,
+    private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
+    private readonly humosMetalicosExportService: HumosMetalicosExportService,
+    private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
+    private readonly plomoExportService: PlomoExportService,
+    private readonly plomoPdfExportService: PlomoPdfExportService,
+    private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
+    private readonly neblinaAcidaPdfExportService: NeblinaAcidaPdfExportService,
+    private readonly metalesPesadosExportService: MetalesPesadosExportService,
+    private readonly metalesPesadosPdfExportService: MetalesPesadosPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -292,6 +312,170 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/arsenico-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Arsénico, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/arsenico-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
+  @Get('fichas/:id/export/humos-metalicos-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Humos Metálicos, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/humos-metalicos-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/plomo-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Plomo, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/plomo-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
+  @Get('fichas/:id/export/neblina-acida-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /**
+   * Cadena de Metales Pesados en el formato oficial del cliente (hoja A4
+   * apaisada, `printArea A1:S45`). A diferencia de sus cinco hermanos de la
+   * familia de Polvo, este formato es de monitoreo de **área**: admite fichas
+   * sin colaborador, donde nombre/registro/régimen salen con "No aplica".
+   */
+  @Get('fichas/:id/export/metales-pesados-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Metales Pesados, renderizada a PDF (A4 apaisado, una página). */
+  @Get('fichas/:id/export/metales-pesados-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Neblina Ácida, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/neblina-acida-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -817,6 +1001,19 @@ export class MonitoreoController {
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
     );
+  }
+
+  /** "Por completar" (Cerro Verde): cadenas que un monitorista de campo entregó
+   *  con "Pasar a revisión". Cola compartida — cualquier monitorista de CV
+   *  puede verlas y completarlas, a diferencia de Borradores (privado). */
+  @Get('fichas/pendientes-oficina')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarPendientesOficina(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('agente_id') agenteId: string | undefined,
+  ) {
+    return this.monitoreoService.listarPendientesOficina(proyectoId, agenteId);
   }
 
   /** Bandeja de "Observadas" del monitorista: fichas devueltas por el lÃ­der para

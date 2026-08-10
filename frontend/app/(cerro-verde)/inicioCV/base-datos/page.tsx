@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconDatabase, IconEdit, IconFileSpreadsheet, IconFileTypePdf, IconDownload } from '@tabler/icons-react';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -17,6 +17,16 @@ import {
   descargarCadenaVibracionCvPdf,
   descargarCadenaPolvoExcel,
   descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
+  descargarCadenaHumosMetalicosPdf,
 } from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
@@ -30,8 +40,52 @@ function esVibracion(agenteNombre: string): boolean {
 function esPolvo(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().includes('polvo respirable');
 }
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (esDosimetria(agenteNombre) || esVibracion(agenteNombre) || esPolvo(agenteNombre)) return { excel: true, pdf: true };
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre)
+  )
+    return { excel: true, pdf: true };
   return { excel: false, pdf: false };
 }
 
@@ -44,20 +98,29 @@ export default function BaseDatosPage() {
   const [editando, setEditando] = useState<FilaBaseDatos | null>(null);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
 
+  const traerDatos = useCallback(
+    () =>
+      listarBaseDatos()
+        .then((data) => {
+          setItems(data);
+          setError(null);
+        })
+        .catch((e) => setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.')))
+        .finally(() => setCargando(false)),
+    [],
+  );
+
+  /** Refresco manual (tras editar una fila): vuelve a mostrar el spinner. */
   const cargar = () => {
     setCargando(true);
-    listarBaseDatos()
-      .then((data) => {
-        setItems(data);
-        setError(null);
-      })
-      .catch((e) => setError(getErrorMessage(e, 'No se pudo cargar la Base de Datos.')))
-      .finally(() => setCargando(false));
+    void traerDatos();
   };
 
+  // Carga inicial. `cargando` ya arranca en true, así que el efecto no necesita
+  // ningún setState síncrono (que dispararía renders en cascada).
   useEffect(() => {
-    cargar();
-  }, []);
+    void traerDatos();
+  }, [traerDatos]);
 
   const exportarTodo = async () => {
     setExportandoTodo(true);
@@ -81,6 +144,21 @@ export default function BaseDatosPage() {
       } else if (esPolvo(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
         else await descargarCadenaPolvoPdf(f.fichaId);
+      } else if (esArsenico(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
+        else await descargarCadenaArsenicoPdf(f.fichaId);
+      } else if (esHumosMetalicos(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
+        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
+      } else if (esPlomo(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
+        else await descargarCadenaPlomoPdf(f.fichaId);
+      } else if (esNeblinaAcida(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
+      } else if (esMetalesPesados(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
+        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {
@@ -124,7 +202,7 @@ export default function BaseDatosPage() {
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
               Todas las cadenas de Cerro Verde ya aprobadas por gabinete, en el formato oficial auditado. Las
               columnas que SIGMA no puede llenar automáticamente (p. ej. resultados de laboratorio) quedan en
-              blanco — corrígelas con "Editar".
+              blanco — corrígelas con &quot;Editar&quot;.
             </p>
           </div>
         </div>

@@ -23,8 +23,27 @@ interface FichaPendienteRevision {
 
 /** Ruta de la pantalla del agente en modo revisión (solo los agentes que ya la tienen). */
 function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaId: string }): string | null {
-  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const nombre = f.agenteNombre.toLowerCase();
+  // `arsénico` lleva tilde en `agentes_monitoreo.nombre`, así que hay que
+  // quitar diacríticos antes de comparar.
+  const sinTildes = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const slug = nombre.startsWith('dosimetr')
+    ? 'dosimetria'
+    : nombre.includes('polvo respirable')
+      ? 'polvo'
+      : sinTildes.startsWith('arsenico')
+        ? 'arsenico'
+        : sinTildes.startsWith('humos metalicos')
+          ? 'humos-metalicos'
+          : nombre.startsWith('plomo')
+            ? 'plomo'
+            : sinTildes.startsWith('acido sulfurico')
+              ? 'neblina-acida'
+              : nombre.startsWith('metales pesados')
+                ? 'metales-pesados'
+                : null;
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function RevisionTabContent() {

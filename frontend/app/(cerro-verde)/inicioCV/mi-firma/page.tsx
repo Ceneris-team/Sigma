@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { IconSignature, IconUpload } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { guardarMiFirma, eliminarMiFirma } from '@/modules/auth/firma.api';
@@ -31,12 +31,17 @@ export default function MiFirmaPage() {
   const [subiendo, setSubiendo] = useState(false);
   // `useAuth` resuelve la sesión (y con ella `firmaImagenUrl`) de forma
   // asíncrona después del primer render — el valor inicial de arriba casi
-  // siempre captura `usuario` todavía en null. Sin este efecto, la firma ya
-  // guardada en el backend nunca se reflejaba al recargar la página: se veía
-  // el cuadro de "Sube tu firma" vacío aunque el archivo sí estuviera guardado.
-  useEffect(() => {
-    setFirmaGuardada(usuario?.firmaImagenUrl ?? null);
-  }, [usuario?.firmaImagenUrl]);
+  // siempre captura `usuario` todavía en null. Sin esto, la firma ya guardada
+  // en el backend nunca se reflejaba al recargar la página: se veía el cuadro
+  // de "Sube tu firma" vacío aunque el archivo sí estuviera guardado. El ajuste
+  // va durante el render y no en un efecto (patrón recomendado por React para
+  // estado derivado): así no hay un render intermedio con el cuadro vacío.
+  const firmaDeLaSesion = usuario?.firmaImagenUrl ?? null;
+  const [firmaSesionPrevia, setFirmaSesionPrevia] = useState(firmaDeLaSesion);
+  if (firmaDeLaSesion !== firmaSesionPrevia) {
+    setFirmaSesionPrevia(firmaDeLaSesion);
+    setFirmaGuardada(firmaDeLaSesion);
+  }
   const [previa, setPrevia] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +76,7 @@ export default function MiFirmaPage() {
       setFirmaGuardada(res.firmaImagenUrl);
       setPrevia(null);
       setSubiendo(false);
-      setExito('Firma guardada. Se usará en el PDF de las cadenas que apruebes.');
+      setExito('Firma guardada. Se usará en el PDF de las cadenas que decidas firmar.');
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la firma.'));
     } finally {
@@ -80,7 +85,7 @@ export default function MiFirmaPage() {
   };
 
   const eliminar = async () => {
-    if (!window.confirm('¿Eliminar tu firma registrada? Las próximas cadenas que apruebes se exportarán sin firma hasta que registres una nueva.')) return;
+    if (!window.confirm('¿Eliminar tu firma registrada? Las próximas cadenas que firmes se exportarán sin firma hasta que registres una nueva.')) return;
     setGuardando(true);
     setError(null);
     setExito(null);
@@ -118,7 +123,7 @@ export default function MiFirmaPage() {
             Mi firma
           </h1>
           <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-            Sube una foto o escaneo de tu firma/sello. Se estampa automáticamente en el PDF de cada cadena de Cerro Verde que apruebes — el Excel se exporta sin ninguna firma.
+            Sube una foto o escaneo de tu firma/sello. Se estampa en el PDF de las cadenas de Cerro Verde que decidas firmar desde &quot;Cadenas por firmar&quot; — el Excel se exporta sin ninguna firma.
           </p>
         </div>
       </div>
