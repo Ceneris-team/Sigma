@@ -476,7 +476,7 @@ function IluminacionCerroVerdeContent() {
 
   if (cargando) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-7xl">
         <div className="h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />
       </div>
     );
@@ -484,7 +484,7 @@ function IluminacionCerroVerdeContent() {
 
   if (!proyectoIdParam || !proyecto) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="mx-auto w-full max-w-7xl">
         <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-gray-800">
             No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.
@@ -582,7 +582,7 @@ function IluminacionCerroVerdeContent() {
           revisión-solo-lectura, sin tocar input por input. */}
       <fieldset
         disabled={soloLectura}
-        className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0"
+        className="flex-1 p-4 flex flex-col gap-4 w-full min-w-0 m-0 border-0"
       >
         {modoRevision && !editando && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
@@ -804,7 +804,7 @@ function IluminacionCerroVerdeContent() {
 
 export default function IluminacionCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-7xl h-24 rounded-2xl animate-pulse" style={{ background: '#e5e7eb' }} />}>
       <IluminacionCerroVerdeContent />
     </Suspense>
   );
