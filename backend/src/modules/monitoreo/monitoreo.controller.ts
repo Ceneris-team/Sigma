@@ -1003,6 +1003,19 @@ export class MonitoreoController {
     );
   }
 
+  /** "Por completar" (Cerro Verde): cadenas que un monitorista de campo entregó
+   *  con "Pasar a revisión". Cola compartida — cualquier monitorista de CV
+   *  puede verlas y completarlas, a diferencia de Borradores (privado). */
+  @Get('fichas/pendientes-oficina')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarPendientesOficina(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('agente_id') agenteId: string | undefined,
+  ) {
+    return this.monitoreoService.listarPendientesOficina(proyectoId, agenteId);
+  }
+
   /** Bandeja de "Observadas" del monitorista: fichas devueltas por el lÃ­der para
    *  corregir y reenviar. Cada monitorista ve solo las suyas. */
   @Get('fichas/observadas')

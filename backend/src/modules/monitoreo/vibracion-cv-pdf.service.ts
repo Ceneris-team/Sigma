@@ -1,4 +1,10 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { spawn } from 'child_process';
+import { existsSync, readdirSync } from 'fs';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import sharp from 'sharp';
 // pdf-parse no trae tipos propios utilizables con `import * as`; se usa require.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const pdfParse = require('pdf-parse');
@@ -18,10 +24,15 @@ export interface ExtraccionPdfVibracionCv {
   aeq8EjeY: string | null;
   aeq8EjeZ: string | null;
   lmp: string | null;
-  /** Coeficiente de frecuencia, serie 1 (los "Factores k" del reporte). */
-  coefEjeX1: string | null;
-  coefEjeY1: string | null;
-  coefEjeZ1: string | null;
+  /** Coeficiente de frecuencia (los "Factores k" del reporte). Antes vivía como
+   *  "serie 1"/"serie 2" en el formulario — nomenclatura confusa que se quitó
+   *  (2026-08-10): el reporte solo trae un set de factores, nunca hubo dos. */
+  coefEjeX: string | null;
+  coefEjeY: string | null;
+  coefEjeZ: string | null;
+  /** PNG en base64 (`data:image/png;base64,...`) del gráfico "Historia del
+   *  tiempo" de la página 2, o `null` si no se pudo rasterizar. Ver nota debajo. */
+  graficoBase64: string | null;
 }
 
 /**
@@ -30,17 +41,23 @@ export interface ExtraccionPdfVibracionCv {
  *
  * A diferencia del reporte de Dosimetría (Spartan 730), este PDF **no trae
  * ninguna imagen embebida**: el gráfico "Historia del tiempo" de la página 2 está
- * dibujado con operadores de trazo vectorial (m/l/c/re/S — 861 en la muestra
- * verificada), no como un XObject de imagen. Verificado exhaustivamente: cero
- * imágenes en todo el documento (ni por página, ni recorriendo los objetos
- * indirectos). Reconstruir ese gráfico exigiría un rasterizador de PDF (no hay
- * poppler ni navegador headless en el proyecto — mismo límite que el export a
- * PDF de Dosimetría), así que **el gráfico queda manual**: el cliente confirmó
- * que está bien dejarlo así ("lo podemos dejar así como está para que lo
- * rellene el monitorista, no hay ningún problema").
+ * dibujado con operadores de trazo vectorial (m/l/c/re/S — hasta 861 en las
+ * muestras verificadas), no como un XObject de imagen. Verificado
+ * exhaustivamente: cero imágenes en todo el documento (ni por página, ni
+ * recorriendo los objetos indirectos). Por eso el texto SÍ se extrae por
+ * regex, pero el gráfico se **rasteriza la página completa con `pdftoppm`**
+ * (poppler-utils) en `extraerGraficoPagina2()` — no se intenta reinterpretar
+ * el trazo vectorial a mano.
  *
- * "Serie 2" del coeficiente de frecuencia tampoco se completa: el reporte solo
- * trae un set de "Factores k" (uno por eje), no dos.
+ * ⚠ Requiere `pdftoppm` en el PATH del servidor (paquete `poppler-utils` en
+ * Linux; en Windows, paquete winget `oschwartz10612.Poppler`). Si no está
+ * instalado, `graficoBase64` sale `null` y el resto de la extracción de texto
+ * sigue funcionando igual — el monitorista puede seguir subiendo la imagen a
+ * mano como hasta ahora (el cliente ya había aceptado ese fallback: "lo
+ * podemos dejar así, no hay ningún problema").
+ *
+ * El bloque "Ponderación" (Wd/Wd/Wk) no se extrae de aquí: es un valor fijo de
+ * la norma ISO 2631-1 que el formulario ya trae por defecto.
  */
 @Injectable()
 export class VibracionCvPdfService {
@@ -95,6 +112,8 @@ export class VibracionCvPdfService {
     const k = [factoresK?.[1], factoresK?.[2], factoresK?.[3]];
     const aeq8 = aeq.map((a, i) => this.multiplicar(a, k[i]));
 
+    const graficoBase64 = await this.extraerGraficoPagina2(buffer);
+
     return {
       numeroSerie,
       vibrometroModelo,
@@ -108,10 +127,92 @@ export class VibracionCvPdfService {
       aeq8EjeY: aeq8[1],
       aeq8EjeZ: aeq8[2],
       lmp,
-      coefEjeX1: k[0] ?? null,
-      coefEjeY1: k[1] ?? null,
-      coefEjeZ1: k[2] ?? null,
+      coefEjeX: k[0] ?? null,
+      coefEjeY: k[1] ?? null,
+      coefEjeZ: k[2] ?? null,
+      graficoBase64,
     };
+  }
+
+  /**
+   * Rasteriza la página 2 completa con `pdftoppm -png` a 150 DPI y recorta los
+   * márgenes en blanco con `sharp().trim()`. Nunca lanza: si `pdftoppm` no está
+   * instalado (ENOENT) o falla por cualquier motivo, solo lo registra en el log
+   * y devuelve `null` — el resto de la extracción (texto) no debe verse
+   * afectado por esto.
+   */
+  private async extraerGraficoPagina2(buffer: Buffer): Promise<string | null> {
+    let dir: string | null = null;
+    try {
+      dir = await mkdtemp(join(tmpdir(), 'vib-pdf-'));
+      const pdfPath = join(dir, 'input.pdf');
+      await writeFile(pdfPath, buffer);
+      const outPrefix = join(dir, 'pagina');
+      await this.ejecutarPdftoppm(pdfPath, outPrefix);
+
+      // El sufijo exacto ("-2.png" vs "-02.png") varía entre versiones de
+      // poppler según cómo padeen el número de página — se busca por prefijo
+      // en vez de asumir un nombre fijo.
+      const archivos = await readdir(dir);
+      const png = archivos.find((f) => f.startsWith('pagina') && f.endsWith('.png'));
+      if (!png) {
+        this.logger.warn('pdftoppm no generó ningún PNG para la página 2.');
+        return null;
+      }
+      const pngBuffer = await readFile(join(dir, png));
+      const recortado = await sharp(pngBuffer).trim().png().toBuffer();
+      return `data:image/png;base64,${recortado.toString('base64')}`;
+    } catch (e) {
+      this.logger.warn(
+        `No se pudo rasterizar la página 2 con pdftoppm (¿poppler-utils instalado en el servidor?): ${(e as Error).message}`,
+      );
+      return null;
+    } finally {
+      if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  /**
+   * En producción (Linux, `poppler-utils` instalado vía apt) `pdftoppm` ya
+   * está en el PATH del proceso, así que basta con el nombre del comando. En
+   * este entorno de desarrollo Windows, winget instala el paquete y agrega su
+   * carpeta al PATH de usuario, pero esa variable no llega a procesos que ya
+   * estaban abiertos antes de la instalación (no hay forma de "recargar" el
+   * PATH de un proceso vivo en Windows) — por eso, si el nombre plano falla,
+   * se reintenta apuntando directo a la instalación de winget conocida.
+   */
+  private resolverRutaPdftoppm(): string {
+    if (process.platform !== 'win32') return 'pdftoppm';
+    const base = join(
+      process.env.LOCALAPPDATA ?? '',
+      'Microsoft',
+      'WinGet',
+      'Packages',
+      'oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe',
+    );
+    if (!existsSync(base)) return 'pdftoppm';
+    const candidatos = readdirSync(base).filter((n) => n.toLowerCase().startsWith('poppler-'));
+    for (const carpeta of candidatos) {
+      const exe = join(base, carpeta, 'Library', 'bin', 'pdftoppm.exe');
+      if (existsSync(exe)) return exe;
+    }
+    return 'pdftoppm';
+  }
+
+  private ejecutarPdftoppm(pdfPath: string, outPrefix: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const comando = this.resolverRutaPdftoppm();
+      const proc = spawn(comando, ['-png', '-f', '2', '-l', '2', '-r', '150', pdfPath, outPrefix]);
+      let stderr = '';
+      proc.stderr.on('data', (d) => {
+        stderr += d.toString();
+      });
+      proc.on('error', reject); // p.ej. ENOENT si pdftoppm no está en el PATH
+      proc.on('close', (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(stderr.trim() || `pdftoppm salió con código ${code}`));
+      });
+    });
   }
 
   /** `0.2368 × 1.4 → "0.33152"`. Redondea a 5 decimales (precisión del reporte). */

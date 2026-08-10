@@ -16,8 +16,11 @@ import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
  * vibrómetro se declara como texto libre en datosAgente), y con el mismo
  * flujo borrador/generar-reporte que Dosimetría Cerro Verde. */
 export class GuardarFichaVibracionCvDto {
-  @IsIn(['borrador', 'generar'])
-  accion: 'borrador' | 'generar';
+  /** `pasar_revision`: el monitorista de campo entrega la cadena a la cola
+   *  compartida de oficina ('pendiente_oficina'), sin la validación estricta
+   *  de `generar`. */
+  @IsIn(['borrador', 'pasar_revision', 'generar'])
+  accion: 'borrador' | 'pasar_revision' | 'generar';
 
   @IsOptional()
   @IsUUID()

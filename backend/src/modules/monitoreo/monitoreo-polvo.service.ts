@@ -167,6 +167,10 @@ export class MonitoreoPolvoService {
 
     const esEdicionRevision = dto.accion === 'editar_revision';
     const estricto = dto.accion === 'generar';
+    // El monitorista de campo entrega su ~70% con "Pasar a revisión" (sin la
+    // validación estricta de "generar"): la ficha pasa de 'borrador' (privada,
+    // solo él la ve) a 'pendiente_oficina' (cola compartida en "Por completar").
+    const pasandoARevision = dto.accion === 'pasar_revision';
     if (estricto) {
       this.validarGenerar(dto, await this.obtenerNombreAgente(dto.agenteId));
     } else if (dto.horaInicio && dto.horaFin) {
@@ -178,14 +182,19 @@ export class MonitoreoPolvoService {
     // estado obsoleto podría pisar el código real con uno inválido). Si la
     // ficha ya existe, se reutiliza el código que ya tiene en BD.
     let codigoCadenaExistente: string | null = null;
+    let datosAgenteCampoExistente: unknown = null;
     if (dto.fichaId) {
       const [fila] = await this.db
-        .select({ codigoCadena: fichasMonitoreo.codigoCadena })
+        .select({
+          codigoCadena: fichasMonitoreo.codigoCadena,
+          datosAgenteCampo: fichasMonitoreo.datosAgenteCampo,
+        })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, dto.fichaId))
         .limit(1);
       if (!fila) throw new NotFoundException('Ficha no encontrada');
       codigoCadenaExistente = fila.codigoCadena;
+      datosAgenteCampoExistente = fila.datosAgenteCampo;
     }
     const codigoCadena =
       codigoCadenaExistente?.trim() ||
@@ -242,7 +251,15 @@ export class MonitoreoPolvoService {
       superaLimite = true;
     }
 
-    const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = estricto
+      ? 'completa'
+      : pasandoARevision
+        ? 'pendiente_oficina'
+        : 'borrador';
+    // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
+    // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
+    // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
+    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valores = {
       // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
@@ -272,6 +289,18 @@ export class MonitoreoPolvoService {
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
       updatedAt: new Date().toISOString(),
+      // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
+      // por "Generar reporte", sin importar si edicionesRevisión posteriores
+      // del gabinete cambian datosAgente después.
+      ...(estricto
+        ? {
+            datosAgenteOficina: datosAgente,
+            completadoPor: usuarioId ?? null,
+            fechaCompletado: new Date().toISOString(),
+          }
+        : {}),
+      // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
     };
 
     let fichaId = dto.fichaId;
@@ -358,7 +387,13 @@ export class MonitoreoPolvoService {
       codigoCadena,
       estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
+      siguientePaso: estricto
+        ? 'firmas'
+        : esEdicionRevision
+          ? 'revision'
+          : pasandoARevision
+            ? 'pendiente_oficina'
+            : 'borrador',
     };
   }
 }

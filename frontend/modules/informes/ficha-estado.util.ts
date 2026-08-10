@@ -54,6 +54,12 @@ export function getEstadoFichaBadge(estado: string): { label: string; className:
       className: 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400',
     };
   }
+  if (estado === 'pendiente_oficina') {
+    return {
+      label: 'Por completar (oficina)',
+      className: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    };
+  }
   return {
     label: 'Pendiente',
     className: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400',

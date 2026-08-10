@@ -2,25 +2,55 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardList, IconSignature, IconClipboardCheck, IconCircleCheck, IconFileText, IconChecklist } from '@tabler/icons-react';
+import { IconClipboardList, IconSignature, IconClipboardCheck, IconCircleCheck, IconFileText, IconChecklist, IconProgressCheck } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
 // "Informes" ya no es pestaña: pasó a ser un módulo propio del sidebar (/inicioCV/informes).
-export type FichasCampoTab = 'fichas' | 'borradores' | 'firmas' | 'revision' | 'aprobadas' | 'revisadas';
+export type FichasCampoTab =
+  | 'fichas'
+  | 'borradores'
+  | 'por-completar'
+  | 'firmas'
+  | 'revision'
+  | 'aprobadas'
+  | 'revisadas';
 
 const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
   { id: 'borradores', label: 'Borradores', icon: <IconFileText size={16} /> },
+  { id: 'por-completar', label: 'Por completar', icon: <IconProgressCheck size={16} /> },
   { id: 'firmas', label: 'Firmas', icon: <IconSignature size={16} /> },
   { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
   { id: 'aprobadas', label: 'Aprobadas', icon: <IconCircleCheck size={16} /> },
   { id: 'revisadas', label: 'Revisadas', icon: <IconChecklist size={16} /> },
 ];
 
+/**
+ * Monitorista: solo llena y sigue sus propias cadenas (Fichas/Borradores) y
+ * usa "Por completar" para terminar cadenas que otro monitorista dejó a
+ * medias (flujo campo→oficina, ver PorCompletarTabContent) — no participa
+ * del flujo de revisión/firma. Gabinete revisa y aprueba pero no usa la
+ * captura de firmas físicas (pensada para admin/líder) ni "Por completar"
+ * (es cosa de monitoristas). Pedido explícito del cliente (2026-08-10):
+ * ocultar estas pestañas por rol, no solo bloquear el contenido.
+ */
+export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
+  const rol = rolNombre?.toLowerCase();
+  if (rol === 'monitorista') return ['fichas', 'borradores', 'por-completar'];
+  if (rol === 'gabinete') return ['fichas', 'borradores', 'revision', 'aprobadas', 'revisadas'];
+  return TABS.map((t) => t.id);
+}
+
 export function fichasCampoTabFromSearchParams(value: string | null): FichasCampoTab {
-  return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'aprobadas' || value === 'revisadas'
+  return value === 'borradores' ||
+    value === 'por-completar' ||
+    value === 'firmas' ||
+    value === 'revision' ||
+    value === 'aprobadas' ||
+    value === 'revisadas'
     ? value
     : 'fichas';
 }
@@ -28,8 +58,12 @@ export function fichasCampoTabFromSearchParams(value: string | null): FichasCamp
 export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   // Aviso in-app: cuántas cadenas propias fueron devueltas a corregir.
   const [porCorregir, setPorCorregir] = useState(0);
+
+  const visibles = tabsVisiblesParaRol(usuario?.rol?.nombre);
+  const tabsMostrados = TABS.filter((tab) => visibles.includes(tab.id));
 
   useEffect(() => {
     let vivo = true;
@@ -59,7 +93,7 @@ export function FichasCampoTabsNav({ active }: { active: FichasCampoTab }) {
   return (
     <div className="w-full">
       <div className="flex w-full items-center gap-1.5 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] p-1.5">
-        {TABS.map((tab) => {
+        {tabsMostrados.map((tab) => {
           const isActive = tab.id === active;
           return (
             <button

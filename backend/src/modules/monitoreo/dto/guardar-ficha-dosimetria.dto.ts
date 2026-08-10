@@ -13,10 +13,13 @@ import {
 import { DNI_TRABAJADOR_REGEX } from './crear-ficha.dto';
 
 export class GuardarFichaDosimetriaDto {
-  /** `editar_revision`: correcciones del revisor (gabinete/líder) sobre una ficha
-   *  ya enviada; conserva el estado actual y queda registrado en el historial. */
-  @IsIn(['borrador', 'generar', 'editar_revision'])
-  accion: 'borrador' | 'generar' | 'editar_revision';
+  /** `pasar_revision`: el monitorista de campo entrega la cadena a la cola
+   *  compartida de oficina ('pendiente_oficina'), sin la validación estricta
+   *  de `generar`. `editar_revision`: correcciones del revisor (gabinete/líder)
+   *  sobre una ficha ya enviada; conserva el estado actual y queda registrado
+   *  en el historial. */
+  @IsIn(['borrador', 'pasar_revision', 'generar', 'editar_revision'])
+  accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision';
 
   @IsOptional()
   @IsUUID()

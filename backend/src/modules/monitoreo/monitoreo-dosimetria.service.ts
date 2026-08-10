@@ -357,6 +357,10 @@ export class MonitoreoDosimetriaService {
     }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
+    // El monitorista de campo entrega su ~70% con "Pasar a revisión" (sin la
+    // validación estricta de "generar"): la ficha pasa de 'borrador' (privada,
+    // solo él la ve) a 'pendiente_oficina' (cola compartida en "Por completar").
+    const pasandoARevision = dto.accion === 'pasar_revision';
 
     if (dto.equipoId) {
       await this.validarEquipo(
@@ -384,14 +388,19 @@ export class MonitoreoDosimetriaService {
     // para no quemar un correlativo nuevo en cada guardado); si es nueva, se
     // genera aquí, siempre en el servidor.
     let codigoCadenaExistente: string | null = null;
+    let datosAgenteCampoExistente: unknown = null;
     if (dto.fichaId) {
       const [fila] = await this.db
-        .select({ codigoCadena: fichasMonitoreo.codigoCadena })
+        .select({
+          codigoCadena: fichasMonitoreo.codigoCadena,
+          datosAgenteCampo: fichasMonitoreo.datosAgenteCampo,
+        })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, dto.fichaId))
         .limit(1);
       if (!fila) throw new NotFoundException('Ficha no encontrada');
       codigoCadenaExistente = fila.codigoCadena;
+      datosAgenteCampoExistente = fila.datosAgenteCampo;
     }
     const codigoCadena =
       codigoCadenaExistente?.trim() ||
@@ -452,7 +461,15 @@ export class MonitoreoDosimetriaService {
       superaLimite = true;
     }
 
-    const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = estricto
+      ? 'completa'
+      : pasandoARevision
+        ? 'pendiente_oficina'
+        : 'borrador';
+    // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
+    // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
+    // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
+    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valores = {
       // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
@@ -483,6 +500,18 @@ export class MonitoreoDosimetriaService {
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
       updatedAt: new Date().toISOString(),
+      // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
+      // por "Generar reporte", sin importar si edicionesRevisión posteriores
+      // del gabinete cambian datosAgente después.
+      ...(estricto
+        ? {
+            datosAgenteOficina: datosAgente,
+            completadoPor: usuarioId ?? null,
+            fechaCompletado: new Date().toISOString(),
+          }
+        : {}),
+      // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
     };
 
     let fichaId = dto.fichaId;
@@ -582,7 +611,13 @@ export class MonitoreoDosimetriaService {
       codigoCadena,
       estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
+      siguientePaso: estricto
+        ? 'firmas'
+        : esEdicionRevision
+          ? 'revision'
+          : pasandoARevision
+            ? 'pendiente_oficina'
+            : 'borrador',
     };
   }
 

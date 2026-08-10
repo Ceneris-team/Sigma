@@ -10,6 +10,7 @@ import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -56,7 +57,6 @@ const CALIBRADOR_OPTS = [
   'SKC / Chek - mate/22553582 con rotámetro',
   'SKC / Chek - mate/16537682 con rotámetro',
 ];
-const CICLON_OPTS = ['No Aplica'];
 const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
 const ESTATUS_OPERACION_OPTS = ['Capacidad Total', 'Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción'];
 const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
@@ -332,8 +332,16 @@ function HumosMetalicosCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso. Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de monitoreo
@@ -525,6 +533,7 @@ function HumosMetalicosCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setPersonalId(str(f.personalId));
     setDniColaborador(str(f.dniEvaluado));
@@ -621,7 +630,7 @@ function HumosMetalicosCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -734,19 +743,33 @@ function HumosMetalicosCerroVerdeContent() {
       });
 
       setFichaId(res.fichaId);
-
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
       if (accion === 'editar_revision') {
         setEditando(false);
         setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
       } else {
-        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+        setExito('Borrador guardado.');
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      // El mensaje de éxito/error se renderiza arriba del formulario; si el
+      // monitorista estaba scrolleado en medio de un formulario largo, el
+      // clic en el botón (siempre visible, en el header sticky) no mostraba
+      // ningún cambio aparente. Sube la vista para que sea imposible perderlo.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -776,6 +799,15 @@ function HumosMetalicosCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
@@ -816,6 +848,14 @@ function HumosMetalicosCerroVerdeContent() {
                 </>
               )}
             </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
@@ -823,10 +863,10 @@ function HumosMetalicosCerroVerdeContent() {
                 style={{ background: BTN_PRIMARY_BG }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
-              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
                 style={{ background: BTN_PRIMARY_BG }}>
-                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
           )}
@@ -1035,12 +1075,7 @@ function HumosMetalicosCerroVerdeContent() {
               />
             </Field>
             <Field label="Ciclón" className="flex flex-col h-full">
-              <select className={`${selectCls} mt-auto`} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {CICLON_OPTS.map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
+              <input className={`${inputCls} mt-auto`} value={ciclon} onChange={(e) => setCiclon(e.target.value)} />
             </Field>
             <Field label="Flujo de evaluación (L/min)" className="flex flex-col h-full">
               <input type="number" step="0.01" className={`${inputCls} mt-auto`} value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} />
@@ -1308,24 +1343,16 @@ function HumosMetalicosCerroVerdeContent() {
               <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Consideraciones adicionales</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Consideraciones adicionales 1">
-                  <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 2">
-                  <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 3">
-                  <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 4">
-                  <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)} />
                 </Field>
               </div>
             </div>

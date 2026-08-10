@@ -43,6 +43,16 @@ export const fichasMonitoreo = pgTable("fichas_monitoreo", {
 	/** Correcciones manuales por columna del módulo "Base de Datos" (Cerro
 	 *  Verde). Ver 0061_base_datos_overrides.sql. */
 	baseDatosOverrides: jsonb("base_datos_overrides"),
+	/** Trazabilidad campo→oficina (Cerro Verde, pedido de la ingeniera Jenny):
+	 *  datosAgenteCampo se fija una sola vez, al crear la ficha (versión del
+	 *  monitorista de campo que inició la cadena). datosAgenteOficina se
+	 *  congela cada vez que alguien hace "Guardar y generar reporte" (versión
+	 *  final, sin importar si luego el gabinete la edita en revisión). Ver
+	 *  0063_fichas_completado_campo_oficina.sql. */
+	datosAgenteCampo: jsonb("datos_agente_campo"),
+	datosAgenteOficina: jsonb("datos_agente_oficina"),
+	completadoPor: uuid("completado_por"),
+	fechaCompletado: timestamp("fecha_completado", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("idx_fichas_offline").using("btree", table.pendienteOffline.asc().nullsLast().op("bool_ops")).where(sql`(pendiente_offline = true)`),
 	index("idx_fichas_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops"), table.fechaCampo.asc().nullsLast().op("date_ops")),

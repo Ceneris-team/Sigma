@@ -39,9 +39,10 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   'Metales Pesados': 'metales-pesados',
 };
 
-/** Cadenas guardadas por cualquier monitorista (de campo u oficina) que aún no
- *  se generaron/reportaron — cualquier otro monitorista puede completarlas.
- *  Solo se muestra a monitoristas, en el panel principal de Cerro Verde. */
+/** Cadenas que un monitorista de campo entregó con "Pasar a revisión"
+ *  (estado `pendiente_oficina`) y aún nadie generó — cualquier monitorista
+ *  puede completarlas. Solo se muestra a monitoristas, en el panel principal
+ *  de Cerro Verde. */
 export function PorCompletarWidget() {
   const router = useRouter();
   const [items, setItems] = useState<BorradorFicha[]>([]);
@@ -51,13 +52,13 @@ export function PorCompletarWidget() {
     let vivo = true;
     Promise.all([
       apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-      apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
+      apiFetch<BorradorFicha[]>('/monitoreo/fichas/pendientes-oficina'),
     ])
-      .then(([proyectosCV, borradores]) => {
+      .then(([proyectosCV, pendientes]) => {
         if (!vivo) return;
         const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
         setItems(
-          borradores.filter(
+          pendientes.filter(
             (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
           ),
         );
@@ -95,7 +96,7 @@ export function PorCompletarWidget() {
         </h3>
         <button
           type="button"
-          onClick={() => router.push('/inicioCV/nueva-ficha?tab=borradores')}
+          onClick={() => router.push('/inicioCV/nueva-ficha?tab=por-completar')}
           className="text-[11px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
         >
           Ver todas →
@@ -122,7 +123,7 @@ export function PorCompletarWidget() {
                   {b.codigoCadena || `${b.agenteNombre} — ${b.nombreEvaluado || 'Sin colaborador'}`}
                 </p>
                 <p className="truncate text-[11px] text-[var(--lg-on-surface-variant)]">
-                  {b.agenteNombre} · Guardado por {b.nombreMonitorista || 'desconocido'}
+                  {b.agenteNombre} · Iniciada por {b.nombreMonitorista || 'desconocido'}
                 </p>
               </div>
             </div>
