@@ -42,6 +42,10 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'plomo',
   'neblina-acida',
   'metales-pesados',
+  'gases-voc',
+  'gases-voc-blackline',
+  'iluminacion',
+  'sonometria',
 ]);
 
 /**
@@ -63,4 +67,6 @@ export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
   'plomo',
   'neblina-acida',
   'metales-pesados',
+  'iluminacion',
+  'sonometria',
 ]);

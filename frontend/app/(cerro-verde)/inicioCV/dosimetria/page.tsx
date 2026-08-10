@@ -4,11 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
@@ -54,15 +64,6 @@ interface ProyectoCV {
 interface AgenteApi {
   id: string;
   nombre: string;
-}
-interface RosterPersonalCV {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  area: string | null;
-  codSap: string | null;
 }
 interface TareaRow {
   hora: string;
@@ -203,81 +204,6 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
  * aparece en los resultados.
  */
-function ColaboradorBuscador({
-  roster,
-  nombre,
-  onNombreChange,
-  onSeleccionar,
-  onLimpiar,
-}: {
-  roster: RosterPersonalCV[];
-  nombre: string;
-  onNombreChange: (valor: string) => void;
-  onSeleccionar: (p: RosterPersonalCV) => void;
-  onLimpiar: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const q = nombre.trim().toLowerCase();
-  const sugerencias = q
-    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
-    : [];
-
-  return (
-    <div ref={ref} className="relative">
-      <input
-        className={inputCls}
-        placeholder="Código SAP"
-        value={nombre}
-        onChange={(e) => {
-          onNombreChange(e.target.value);
-          onLimpiar();
-          setAbierto(true);
-        }}
-        onFocus={() => {
-          if (sugerencias.length > 0) setAbierto(true);
-        }}
-      />
-      {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[#ccc] bg-white shadow-lg z-50">
-          {sugerencias.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onSeleccionar(p);
-                setAbierto(false);
-              }}
-              className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-gray-800">
-                SAP {p.codSap} · {p.apellidos} {p.nombres}
-              </div>
-              <div className="text-[11px] text-gray-600 mt-0.5">
-                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
-        </div>
-      )}
-    </div>
-  );
-}
 
 function DosimetriaCerroVerdeContent() {
   const router = useRouter();
@@ -293,9 +219,9 @@ function DosimetriaCerroVerdeContent() {
   // Valores capturados en el paso previo "Condiciones ambientales"
   // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
   // "Continuar"). Los que tienen campo equivalente en esta ficha (fecha,
-  // supervisor) prellenan directamente su propio estado, más abajo.
+  // supervisor de Ceneris) prellenan directamente su propio estado, más abajo.
   const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
   // Temperatura/Presión/Humedad/Clima no tienen campo visible en Dosimetría
   // hoy: no se pierden, viajan igual dentro de `datosAgente.condicionesAmbientales`
   // al guardar (ver `guardar`), y se rehidratan desde ahí al reabrir un
@@ -361,7 +287,7 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -371,12 +297,27 @@ function DosimetriaCerroVerdeContent() {
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
-  const limpiarColaborador = useCallback(() => {
-    setPersonalId('');
-    setDniEvaluado('');
-    setPuestoEvaluado('');
-    setCodSapEvaluado('');
-  }, []);
+  const catalogosSap = useCatalogosSap();
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  /**
+   * Al elegir otro puesto, el colaborador ya seleccionado deja de ser válido si
+   * no pertenece a esa posición: se limpia junto con la superintendencia que
+   * había traído, para no dejar la ficha con datos de dos personas distintas.
+   */
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreEvaluado('');
+      setPersonalId('');
+      setDniEvaluado('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniEvaluado(''); setCodSapEvaluado(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreEvaluado(`${p.apellidos} ${p.nombres}`.trim());
@@ -528,6 +469,10 @@ function DosimetriaCerroVerdeContent() {
       elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
     }
     if (elegido != null) {
+      // El valor no es derivado puro: se siembra desde el PDF y a partir de ahí
+      // el monitorista puede corregirlo a mano, así que tiene que vivir en
+      // estado y no recalcularse en cada render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setValorMax(elegido);
       setAutocompletado((prev) => ({ ...prev, valorMax: true }));
     }
@@ -545,6 +490,8 @@ function DosimetriaCerroVerdeContent() {
     if (lmpCandidatos) {
       const valor = esDoce ? lmpCandidatos.doce : lmpCandidatos.ocho;
       if (valor != null) {
+        // Mismo caso que valorMax: siembra desde el PDF, editable después.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLmp(valor);
         setAutocompletado((prev) => ({ ...prev, lmp: true }));
       }
@@ -590,7 +537,7 @@ function DosimetriaCerroVerdeContent() {
 
   // Pie de formulario
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
   const aplicarPdf = useCallback(async (archivo: File) => {
@@ -939,6 +886,9 @@ function DosimetriaCerroVerdeContent() {
       } else {
         setExito('Borrador guardado.');
       }
+      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
@@ -1099,7 +1049,8 @@ function DosimetriaCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
@@ -1109,7 +1060,8 @@ function DosimetriaCerroVerdeContent() {
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
             <ColaboradorBuscador
-              roster={roster}
+              roster={rosterDelPuesto}
+              inputCls={inputCls}
               nombre={nombreEvaluado}
               onNombreChange={setNombreEvaluado}
               onSeleccionar={seleccionarColaborador}
@@ -1117,10 +1069,18 @@ function DosimetriaCerroVerdeContent() {
             />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+
+              placeholder="Escriba o elija la posición SAP"
+
+              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+
+              placeholder="Se completa al elegir al colaborador"
+
+              onChange={setSuperintendencia} />
             <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto

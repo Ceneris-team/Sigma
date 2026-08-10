@@ -28,7 +28,7 @@ import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
  * este set para no aflojar la validación de Polvo/Arsénico/Plomo/H. Metálicos/
  * Neblina Ácida, que sí son siempre de exposición personal.
  */
-const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados']);
+const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación']);
 
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),

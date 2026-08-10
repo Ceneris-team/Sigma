@@ -4,12 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
@@ -115,7 +125,6 @@ const SUPERVISORES_RESPONSABLES = [
 
 interface ProyectoCV { id: string; codigo: string | null; nombre: string; }
 interface AgenteApi { id: string; nombre: string; }
-interface RosterPersonalCV { id: string; dni: string; nombres: string; apellidos: string; cargo: string | null; area: string | null; codSap: string | null; }
 interface MuestreoRow { horaInicio: string; horaFin: string; codigoFiltro: string; descripcionActividades: string; observaciones: string; }
 interface EstadoEquipoFila { campo: string; bueno: boolean; deficiente: boolean; detalles: string; }
 interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
@@ -175,56 +184,6 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
-function ColaboradorBuscador({
-  roster, nombre, onNombreChange, onSeleccionar, onLimpiar,
-}: {
-  roster: RosterPersonalCV[]; nombre: string; onNombreChange: (v: string) => void;
-  onSeleccionar: (p: RosterPersonalCV) => void; onLimpiar: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  // Buscador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó la ingeniera
-  // Jenny: identifican al colaborador por su número SAP, no por nombre). El
-  // nombre/DNI/puesto solo se muestran en la sugerencia como confirmación visual.
-  const q = nombre.trim().toLowerCase();
-  const sugerencias = q
-    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
-    : [];
-
-  return (
-    <div ref={ref} className="relative">
-      <input className={inputCls} placeholder="Código SAP" value={nombre}
-        onChange={(e) => { onNombreChange(e.target.value); onLimpiar(); setAbierto(true); }}
-        onFocus={() => { if (sugerencias.length > 0) setAbierto(true); }}
-      />
-      {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded border border-[#ccc] bg-white shadow-lg z-50">
-          {sugerencias.map((p) => (
-            <button key={p.id} type="button"
-              onMouseDown={(e) => { e.preventDefault(); onSeleccionar(p); setAbierto(false); }}
-              className="w-full text-left px-2 py-1.5 text-[11px] hover:bg-gray-100 border-b border-gray-200 last:border-b-0"
-            >
-              <div className="font-medium text-gray-800">SAP {p.codSap} · {p.apellidos} {p.nombres}</div>
-              <div className="text-[10px] text-gray-500">DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}</div>
-            </button>
-          ))}
-        </div>
-      )}
-      {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-2 py-1.5 text-[10px] text-gray-500 bg-white border border-[#ccc] rounded z-50">
-          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
-        </div>
-      )}
-    </div>
-  );
-}
 
 function CondicionesAmbientalesModal({
   open, onClose, onSave,
@@ -289,16 +248,14 @@ function NeblinaAcidaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
   const agenteInfo = useMemo(() => AGENTES_CERRO_VERDE.find((a) => a.id === 'neblina-acida'), []);
-
-  // Valores capturados en el paso previo "Condiciones ambientales"
-  // (`CondicionesAmbientalesModal`, disparado desde `nueva-ficha`). Llegan por
-  // query string y solo sirven de valor inicial: el monitorista los puede
-  // corregir. Al reabrir un borrador no vienen en la URL — se rehidratan desde
-  // `datosAgente.condicionesAmbientales` en `useCargarBorrador`.
-  const caFecha = searchParams.get('caFecha') ?? '';
-  const caSupervisor = searchParams.get('caSupervisor') ?? '';
 
   // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
   // lectura hasta que el revisor pulse EDITAR.
@@ -330,8 +287,7 @@ function NeblinaAcidaCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [showSuperintendenciaDropdown, setShowSuperintendenciaDropdown] = useState(false);
-  const [supervisor, setSupervisor] = useState(() => caSupervisor);
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -348,7 +304,27 @@ function NeblinaAcidaCerroVerdeContent() {
   const [regimen, setRegimen] = useState('');
   const [regimenOtro, setRegimenOtro] = useState('');
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setPuestoEvaluado(''); setCodSapEvaluado(''); }, []);
+  const catalogosSap = useCatalogosSap();
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  /**
+   * Al elegir otro puesto, el colaborador ya seleccionado deja de ser válido si
+   * no pertenece a esa posición: se limpia junto con la superintendencia que
+   * había traído, para no dejar la ficha con datos de dos personas distintas.
+   */
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreColaborador('');
+      setPersonalId('');
+      setDniColaborador('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
@@ -492,7 +468,7 @@ function NeblinaAcidaCerroVerdeContent() {
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('Juan Enrique Herrera Vásquez');
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
   // plantilla ("Responsable de la revisión", `AF66`/`AQ66`) pero el formulario
   // no tenía el campo, así que salía siempre en blanco en el Excel y el PDF.
@@ -727,6 +703,9 @@ function NeblinaAcidaCerroVerdeContent() {
         });
       } else {
         setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
@@ -905,7 +884,8 @@ function NeblinaAcidaCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* FILA TIPO */}
@@ -929,48 +909,44 @@ function NeblinaAcidaCerroVerdeContent() {
             <div className="grid grid-cols-1 lg:grid-cols-[30%_30%_40%] gap-4">
               {/* Columna izquierda */}
               <div className="flex flex-col gap-2.5">
-                <Field label="Superintendencia">
-                  <div className="relative">
-                    <button type="button" onClick={() => setShowSuperintendenciaDropdown(!showSuperintendenciaDropdown)}
-                      className="w-full border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 bg-white text-left flex items-center justify-between hover:border-[#F5A623] transition-colors">
-                      <span>{superintendencia || 'Seleccione...'}</span>
-                      <span className="text-gray-400 text-[10px]">▼</span>
-                    </button>
-                    {showSuperintendenciaDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#ccc] rounded shadow-lg z-30 max-h-40 overflow-y-auto">
-                        {['Concentradora', 'Lixiviación', 'Mina', 'Mantenimiento', 'SMCV General'].map((s) => (
-                          <button key={s} type="button"
-                            onClick={() => { setSuperintendencia(s); setShowSuperintendenciaDropdown(false); }}
-                            className="w-full text-left px-2 py-1.5 text-xs hover:bg-gray-100">{s}</button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
-                </Field>
-                <Field label="Supervisor">
-                  <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
-                </Field>
-                <div className="grid grid-cols-3 gap-2">
-                  <Field label="Puesto de Trabajo (Posición SAP)">
-                    <input className={inputCls} value={puestoEvaluado} onChange={(e) => setPuestoEvaluado(e.target.value)} />
-                  </Field>
-                  <Field label="Número Equipo">
-                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-                  </Field>
-                  <Field label="SEG">
-                    <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
-                  </Field>
-                </div>
+                {/* El orden es el del llenado en campo, no el del formato impreso:
+                  * COLABORADOR → PUESTO → SUPERINTENDENCIA. El colaborador va
+                  * primero (se busca por código SAP, que es lo que el monitorista
+                  * tiene a la mano) y de él salen ya rellenos el puesto y la
+                  * superintendencia. El puesto sirve también al revés: si se elige
+                  * primero, acota el buscador a esa posición. Están todos los
+                  * campos de siempre, solo movidos. */}
                 <div className="flex items-end gap-2">
                   <Field label="Nombre del Colaborador" className="flex-1">
-                    <ColaboradorBuscador roster={roster} nombre={nombreColaborador}
+                    <ColaboradorBuscador roster={rosterDelPuesto} nombre={nombreColaborador} inputCls={inputCls}
                       onNombreChange={setNombreColaborador} onSeleccionar={seleccionarColaborador} onLimpiar={limpiarColaborador} />
                   </Field>
                   <button type="button"
                     className="px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors whitespace-nowrap">
                     REGISTRO
                   </button>
+                </div>
+                <Field label="Puesto de Trabajo (Posición SAP)">
+                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+                    placeholder="Escriba o elija la posición SAP"
+                    onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
+                </Field>
+                <Field label="Superintendencia">
+                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+                    placeholder="Se completa al elegir al colaborador"
+                    onChange={setSuperintendencia} />
+                  <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
+                </Field>
+                <Field label="Supervisor">
+                  <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+                </Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Número Equipo">
+                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
+                  </Field>
+                  <Field label="SEG">
+                    <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+                  </Field>
                 </div>
                 <Field label="Fecha de Monitoreo">
                   <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { IconSignature, IconUpload } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { guardarMiFirma, eliminarMiFirma } from '@/modules/auth/firma.api';
@@ -31,12 +31,17 @@ export default function MiFirmaPage() {
   const [subiendo, setSubiendo] = useState(false);
   // `useAuth` resuelve la sesión (y con ella `firmaImagenUrl`) de forma
   // asíncrona después del primer render — el valor inicial de arriba casi
-  // siempre captura `usuario` todavía en null. Sin este efecto, la firma ya
-  // guardada en el backend nunca se reflejaba al recargar la página: se veía
-  // el cuadro de "Sube tu firma" vacío aunque el archivo sí estuviera guardado.
-  useEffect(() => {
-    setFirmaGuardada(usuario?.firmaImagenUrl ?? null);
-  }, [usuario?.firmaImagenUrl]);
+  // siempre captura `usuario` todavía en null. Sin esto, la firma ya guardada
+  // en el backend nunca se reflejaba al recargar la página: se veía el cuadro
+  // de "Sube tu firma" vacío aunque el archivo sí estuviera guardado. El ajuste
+  // va durante el render y no en un efecto (patrón recomendado por React para
+  // estado derivado): así no hay un render intermedio con el cuadro vacío.
+  const firmaDeLaSesion = usuario?.firmaImagenUrl ?? null;
+  const [firmaSesionPrevia, setFirmaSesionPrevia] = useState(firmaDeLaSesion);
+  if (firmaDeLaSesion !== firmaSesionPrevia) {
+    setFirmaSesionPrevia(firmaDeLaSesion);
+    setFirmaGuardada(firmaDeLaSesion);
+  }
   const [previa, setPrevia] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);

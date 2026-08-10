@@ -47,7 +47,7 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   // contaba siempre 0 informes para este agente.
   'neblina-acida': ['Ácido Sulfúrico (Neblinas Ácidas)'],
   'metales-pesados': ['Metales Pesados'],
-  'gases-voc': ['Gases VOC'],
+  'gases-voc': ['COV', 'COVs'],
   'gases-voc-blackline': ['Gases VOC Blackline'],
   iluminacion: ['Iluminación'],
   sonometria: ['Sonometría'],
