@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -676,6 +677,9 @@ function GasesVocBlacklineCerroVerdeContent() {
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
       setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {

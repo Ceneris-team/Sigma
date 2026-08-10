@@ -19,6 +19,21 @@ const TABS: { id: FichasCampoTab; label: string; icon: React.ReactNode }[] = [
   { id: 'revisadas', label: 'Revisadas', icon: <IconChecklist size={16} /> },
 ];
 
+/**
+ * Query param con el id de la ficha recién guardada. La pestaña Borradores lo
+ * usa para resaltarla: al guardar un borrador el monitorista aterriza ahí y
+ * tiene que reconocer de inmediato cuál es la que acaba de llenar.
+ */
+export const PARAM_BORRADOR_NUEVO = 'nuevo';
+
+/** URL de la pestaña Borradores, resaltando opcionalmente una ficha. */
+export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
+  const params = new URLSearchParams({ tab: 'borradores' });
+  if (proyectoId) params.set('proyectoId', proyectoId);
+  if (fichaId) params.set(PARAM_BORRADOR_NUEVO, fichaId);
+  return `/inicioCV/nueva-ficha?${params.toString()}`;
+}
+
 export function fichasCampoTabFromSearchParams(value: string | null): FichasCampoTab {
   return value === 'borradores' || value === 'firmas' || value === 'revision' || value === 'aprobadas' || value === 'revisadas'
     ? value

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { IconEdit, IconFileText, IconLoader2, IconTrash } from '@tabler/icons-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { IconCircleCheck, IconEdit, IconFileText, IconLoader2, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
+import { PARAM_BORRADOR_NUEVO } from './FichasCampoTabs';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -58,6 +59,10 @@ function fmtFecha(fecha: string): string {
 
 export function BorradoresTabContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Ficha que el monitorista acaba de guardar y que lo trajo hasta aquí (ver
+  // `urlBorradoresCv`): se resalta en la tabla para que la reconozca de una.
+  const fichaRecien = searchParams.get(PARAM_BORRADOR_NUEVO);
   const [items, setItems] = useState<BorradorFicha[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +145,25 @@ export function BorradoresTabContent() {
         <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
       )}
 
+      {/* Confirmación del guardado. Solo se muestra si la ficha realmente está
+        * en la lista: si el listado aún no cargó, o la ficha quedó fuera del
+        * filtro, no se afirma algo que la tabla no respalda. */}
+      {fichaRecien && items.some((b) => b.id === fichaRecien) && (
+        <div
+          className="flex items-start gap-3 rounded-xl px-4 py-3 text-sm"
+          style={{
+            border: '1px solid rgba(255, 225, 108, 0.45)',
+            background: 'rgba(255, 225, 108, 0.08)',
+          }}
+        >
+          <IconCircleCheck size={18} className="mt-0.5 shrink-0" style={{ color: CV_ACCENT }} />
+          <p className="text-[var(--lg-on-surface)]">
+            Tu ficha se guardó como borrador y queda resaltada abajo. Puedes continuarla cuando
+            quieras con el botón de editar.
+          </p>
+        </div>
+      )}
+
       <section className="glass-card rounded-2xl p-6">
         <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
           Fichas pendientes de completar
@@ -169,10 +193,31 @@ export function BorradoresTabContent() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((b) => (
-                  <tr key={b.id} className="border-t border-[var(--lg-overlay-border)]">
+                {items.map((b) => {
+                  const recien = b.id === fichaRecien;
+                  return (
+                  <tr
+                    key={b.id}
+                    className="border-t border-[var(--lg-overlay-border)]"
+                    style={
+                      recien
+                        ? {
+                            background: 'rgba(255, 225, 108, 0.10)',
+                            boxShadow: `inset 3px 0 0 ${CV_ACCENT}`,
+                          }
+                        : undefined
+                    }
+                  >
                     <td className="py-3 pr-3 text-[var(--lg-on-surface)] font-mono text-[12px]">
                       {b.codigoCadena || '—'}
+                      {recien && (
+                        <span
+                          className="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black"
+                          style={{ background: CV_ACCENT }}
+                        >
+                          Recién guardada
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{b.agenteNombre}</td>
                     <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
@@ -220,7 +265,8 @@ export function BorradoresTabContent() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
@@ -951,6 +952,9 @@ function DosimetriaCerroVerdeContent() {
       } else {
         setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
       }
+      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
