@@ -1,26 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
+import { IconCircleCheck } from '@tabler/icons-react';
 import { ApiError, getErrorMessage } from '@/lib/api';
-import {
-  descargarCadenaDosimetriaExcel,
-  descargarCadenaDosimetriaPdf,
-  descargarCadenaVibracionCvExcel,
-  descargarCadenaVibracionCvPdf,
-  descargarCadenaPolvoExcel,
-  descargarCadenaPolvoPdf,
-  descargarCadenaArsenicoExcel,
-  descargarCadenaArsenicoPdf,
-  descargarCadenaHumosMetalicosExcel,
-  descargarCadenaPlomoExcel,
-  descargarCadenaPlomoPdf,
-  descargarCadenaNeblinaAcidaExcel,
-  descargarCadenaNeblinaAcidaPdf,
-  descargarCadenaMetalesPesadosExcel,
-  descargarCadenaMetalesPesadosPdf,
-  descargarCadenaHumosMetalicosPdf,
-} from '@/modules/monitoreo/export.api';
+import { fmtFechaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
+import { CvBotonesExport } from '@/components/cerro-verde/CvBotonesExport';
 import {
   listarFichasAprobadasParaFirmar,
   firmarComoAdminContrato,
@@ -30,78 +14,12 @@ import {
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
-function esDosimetria(agenteNombre: string): boolean {
-  return agenteNombre.toLowerCase().startsWith('dosimetr');
-}
-function esVibracion(agenteNombre: string): boolean {
-  return agenteNombre.toLowerCase().startsWith('vibraci');
-}
-function esPolvo(agenteNombre: string): boolean {
-  return agenteNombre.toLowerCase().includes('polvo respirable');
-}
-/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
-function esArsenico(agenteNombre: string): boolean {
-  return agenteNombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .startsWith('arsenico');
-}
-
-/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
-function esHumosMetalicos(agenteNombre: string): boolean {
-  return agenteNombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .startsWith('humos metalicos');
-}
-
-function esPlomo(agenteNombre: string): boolean {
-  return agenteNombre.toLowerCase().startsWith('plomo');
-}
-/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
-function esNeblinaAcida(agenteNombre: string): boolean {
-  return agenteNombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .startsWith('acido sulfurico');
-}
-
-function esMetalesPesados(agenteNombre: string): boolean {
-  return agenteNombre.toLowerCase().startsWith('metales pesados');
-}
-
-function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
-  if (
-    esDosimetria(agenteNombre) ||
-    esVibracion(agenteNombre) ||
-    esPolvo(agenteNombre) ||
-    esArsenico(agenteNombre) ||
-    esHumosMetalicos(agenteNombre) ||
-    esPlomo(agenteNombre) ||
-    esNeblinaAcida(agenteNombre) ||
-    esMetalesPesados(agenteNombre)
-  )
-    return { excel: true, pdf: true };
-  return { excel: false, pdf: false };
-}
-
-function fmtFecha(fecha: string): string {
-  if (!fecha) return '—';
-  const d = new Date(fecha);
-  if (Number.isNaN(d.getTime())) return fecha;
-  return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
-
 export default function FirmarCadenasPage() {
   const [items, setItems] = useState<FichaAprobadaParaFirmar[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [firmandoId, setFirmandoId] = useState<string | null>(null);
-  const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
   const traerDatos = useCallback(
     () =>
@@ -143,45 +61,6 @@ export default function FirmarCadenasPage() {
       setFirmandoId(null);
     }
   };
-
-  const exportar = async (f: FichaAprobadaParaFirmar, formato: 'excel' | 'pdf') => {
-    setExportando({ fichaId: f.fichaId, formato });
-    setError(null);
-    try {
-      if (esVibracion(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaVibracionCvExcel(f.fichaId);
-        else await descargarCadenaVibracionCvPdf(f.fichaId);
-      } else if (esPolvo(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaPolvoExcel(f.fichaId);
-        else await descargarCadenaPolvoPdf(f.fichaId);
-      } else if (esArsenico(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaArsenicoExcel(f.fichaId);
-        else await descargarCadenaArsenicoPdf(f.fichaId);
-      } else if (esHumosMetalicos(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(f.fichaId);
-        else await descargarCadenaHumosMetalicosPdf(f.fichaId);
-      } else if (esPlomo(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaPlomoExcel(f.fichaId);
-        else await descargarCadenaPlomoPdf(f.fichaId);
-      } else if (esNeblinaAcida(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(f.fichaId);
-        else await descargarCadenaNeblinaAcidaPdf(f.fichaId);
-      } else if (esMetalesPesados(f.agenteNombre)) {
-        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
-        else await descargarCadenaMetalesPesadosPdf(f.fichaId);
-      } else if (formato === 'excel') {
-        await descargarCadenaDosimetriaExcel(f.fichaId);
-      } else {
-        await descargarCadenaDosimetriaPdf(f.fichaId);
-      }
-    } catch (e) {
-      setError(getErrorMessage(e, `No se pudo exportar la cadena a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
-    } finally {
-      setExportando(null);
-    }
-  };
-  const ocupado = (f: FichaAprobadaParaFirmar, formato: 'excel' | 'pdf') =>
-    exportando?.fichaId === f.fichaId && exportando.formato === formato;
 
   return (
     <div className="mx-auto w-full max-w-5xl flex flex-col gap-8">
@@ -254,7 +133,7 @@ export default function FirmarCadenasPage() {
                       </td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.agenteNombre}</td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
-                        {f.fechaCampo && `${fmtFecha(f.fechaCampo)} — `}
+                        {f.fechaCampo && `${fmtFechaCv(f.fechaCampo)} — `}
                         {f.nombreEvaluado || 'Sin colaborador asignado'}
                       </td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.aprobadaPorNombre || '—'}</td>
@@ -284,30 +163,11 @@ export default function FirmarCadenasPage() {
                           >
                             {firmandoId === f.fichaId ? '…' : f.firmada ? 'Quitar firma' : 'Firmar'}
                           </button>
-                          {formatosExportables(f.agenteNombre).excel && (
-                            <button
-                              type="button"
-                              onClick={() => void exportar(f, 'excel')}
-                              disabled={exportando !== null}
-                              title="Exportar en el formato oficial (Excel)"
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
-                            >
-                              <IconFileSpreadsheet size={14} />
-                              {ocupado(f, 'excel') ? '...' : 'Excel'}
-                            </button>
-                          )}
-                          {formatosExportables(f.agenteNombre).pdf && (
-                            <button
-                              type="button"
-                              onClick={() => void exportar(f, 'pdf')}
-                              disabled={exportando !== null}
-                              title="Exportar en formato oficial (PDF)"
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                            >
-                              <IconFileTypePdf size={14} />
-                              {ocupado(f, 'pdf') ? '...' : 'PDF'}
-                            </button>
-                          )}
+                          <CvBotonesExport
+                            fichaId={f.fichaId}
+                            agenteNombre={f.agenteNombre}
+                            onError={setError}
+                          />
                         </div>
                       </td>
                     </tr>

@@ -86,8 +86,14 @@ const campoCls =
  * `RevisionFichaModal` (San Martín, aún en uso por sus propias pantallas), NO
  * muestra la ficha de campo genérica en PDF (esa plantilla es de SM, no
  * aplica a CV) ni la sección de Firmas (Colaborador/Monitorista/Jefe SSOMAC,
- * tampoco es el modelo de CV). Solo Aprobar o Editar los campos generales;
- * "Observar" y "Anular" quedaron fuera del flujo de CV a pedido del cliente.
+ * tampoco es el modelo de CV).
+ *
+ * Acciones: **Aprobar**, **Editar** los campos generales y **Observar** con un
+ * motivo. "Observar" había quedado fuera en el rediseño del 2026-08-05 (solo
+ * Aprobar / Editar→Aprobar), pero se reincorporó el 2026-08-10 a pedido del
+ * usuario: sin ella, "Revisadas → Devueltas para corregir" no podía llenarse
+ * nunca y el monitorista no tenía forma de enterarse de un error. "Anular"
+ * sigue fuera del flujo de CV.
  */
 export function CvRevisionFichaModal({
   fichaId,
@@ -104,11 +110,27 @@ export function CvRevisionFichaModal({
   const [editando, setEditando] = useState(false);
   const [campos, setCampos] = useState<CamposEditables | null>(null);
   const [guardando, setGuardando] = useState(false);
+  // Observación: el motivo es obligatorio, así que el formulario se abre aparte
+  // en vez de pedirlo con un `prompt()`.
+  const [observando, setObservando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+
+  // Abrir otra cadena tiene que dejar el modal en su estado de partida (ni
+  // editando, ni con un motivo de observación a medio escribir). El reinicio va
+  // durante el render y no en un efecto: es estado derivado de `fichaId`, y así
+  // no hay un render intermedio mostrando el formulario de la cadena anterior
+  // (mismo patrón que `mi-firma/page.tsx`, recomendado por React).
+  const [fichaPrevia, setFichaPrevia] = useState(fichaId);
+  if (fichaId !== fichaPrevia) {
+    setFichaPrevia(fichaId);
+    setEditando(false);
+    setObservando(false);
+    setMotivo('');
+  }
 
   useEffect(() => {
     if (!fichaId) return;
     let cancelled = false;
-    setEditando(false);
 
     (async () => {
       setCargando(true);
@@ -142,6 +164,25 @@ export function CvRevisionFichaModal({
       onClose();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Error al aprobar la ficha');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleObservar = async () => {
+    const comentario = motivo.trim();
+    if (!comentario) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/observar`, {
+        method: 'PATCH',
+        body: { comentario },
+      });
+      onActualizado();
+      onClose();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Error al observar la cadena');
     } finally {
       setGuardando(false);
     }
@@ -320,16 +361,61 @@ export function CvRevisionFichaModal({
             )}
 
             {!editando && !['aprobada', 'anulado'].includes(data.ficha.estado) && (
-              <div className="flex justify-end pt-2 border-t border-gray-100 dark:border-white/10">
-                <button
-                  type="button"
-                  disabled={guardando}
-                  onClick={() => void handleAprobar()}
-                  className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-                  style={{ background: CV_ACCENT }}
-                >
-                  {guardando ? 'Aprobando…' : '✓ Aprobar cadena'}
-                </button>
+              <div className="pt-2 border-t border-gray-100 dark:border-white/10">
+                {observando ? (
+                  <div className="rounded-lg border border-amber-300/60 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/10 p-3">
+                    <label className="block text-xs font-semibold text-amber-800 dark:text-amber-400">
+                      Motivo de la observación
+                      <textarea
+                        value={motivo}
+                        onChange={(e) => setMotivo(e.target.value)}
+                        autoFocus
+                        placeholder="Explica qué debe corregir el monitorista. Lo verá tal cual en «Revisadas»."
+                        className={`${campoCls} min-h-[80px] font-normal`}
+                      />
+                    </label>
+                    <div className="flex justify-end gap-2 mt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setObservando(false);
+                          setMotivo('');
+                        }}
+                        className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={guardando || !motivo.trim()}
+                        onClick={() => void handleObservar()}
+                        className="text-xs font-semibold px-4 py-1.5 rounded-full bg-amber-500 text-white disabled:opacity-50"
+                      >
+                        {guardando ? 'Devolviendo…' : 'Devolver para corregir'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => setObservando(true)}
+                      className="text-xs font-semibold px-4 py-2 rounded-full border border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors disabled:opacity-50"
+                    >
+                      ✎ Observar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardando}
+                      onClick={() => void handleAprobar()}
+                      className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
+                      style={{ background: CV_ACCENT }}
+                    >
+                      {guardando ? 'Aprobando…' : '✓ Aprobar cadena'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </>

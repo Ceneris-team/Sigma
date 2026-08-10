@@ -12,14 +12,19 @@ import {
   CondicionesAmbientalesModal,
   type CondicionesAmbientales,
 } from '@/components/cerro-verde/CondicionesAmbientalesModal';
-import { FichasCampoTabsNav, fichasCampoTabFromSearchParams, tabsVisiblesParaRol } from '@/components/cerro-verde/FichasCampoTabs';
+import {
+  FichasCampoTabsNav,
+  fichasCampoTabFromSearchParams,
+  tabsVisiblesParaRol,
+  vistaCadenasFromSearchParams,
+  vistasVisiblesParaRol,
+  type VistaCadenas,
+} from '@/components/cerro-verde/FichasCampoTabs';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabContent';
-import { PorCompletarTabContent } from '@/components/cerro-verde/PorCompletarTabContent';
-import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
-import { RevisionTabContent } from '@/components/cerro-verde/RevisionTabContent';
-import { CadenasAprobadasTabContent } from '@/components/cerro-verde/CadenasAprobadasTabContent';
-import { CadenasRevisadasTabContent } from '@/components/cerro-verde/CadenasRevisadasTabContent';
+import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProcesoPanel';
+import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
+import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
+import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -426,43 +431,68 @@ function FichasTabContent() {
   );
 }
 
+/** Contenido de la sub-vista activa dentro de Seguimiento o Revisión. */
+function VistaCadenasContent({ vista }: { vista: VistaCadenas }) {
+  switch (vista) {
+    case 'borradores':
+      return <CadenasEnProcesoPanel modo="borradores" />;
+    case 'por-completar':
+      return <CadenasEnProcesoPanel modo="por-completar" />;
+    case 'revisadas':
+      return <CadenasRevisadasPanel />;
+    case 'sincronizacion':
+      return <SincronizacionPanel />;
+    case 'pendientes':
+      return <RevisionPanel vista="pendientes" />;
+    case 'aprobadas':
+      return <RevisionPanel vista="aprobadas" />;
+  }
+}
+
 function NuevaFichaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
-  const tab = fichasCampoTabFromSearchParams(searchParams.get('tab'));
+  const tabParam = searchParams.get('tab');
+  const tab = fichasCampoTabFromSearchParams(tabParam);
+  const vistaSolicitada = vistaCadenasFromSearchParams(tab, tabParam, searchParams.get('vista'));
+
+  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab);
+  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre);
+  // Si el rol no alcanza la sub-vista pedida (p. ej. gabinete entrando por URL
+  // a ?vista=sincronizacion), cae a la primera que sí tiene en vez de quedar en
+  // blanco.
+  const vista =
+    vistaSolicitada && vistasPermitidas.some((v) => v.id === vistaSolicitada)
+      ? vistaSolicitada
+      : (vistasPermitidas[0]?.id ?? null);
 
   // Si el rol no tiene esta pestaña habilitada (p. ej. un monitorista llegó
-  // por URL directa a ?tab=aprobadas), lo mandamos de vuelta a "Fichas" en
+  // por URL directa a ?tab=revision), lo mandamos de vuelta a "Fichas" en
   // vez de dejar que se renderice el contenido restringido.
   useEffect(() => {
-    if (usuario && !tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab)) {
-      router.replace('/inicioCV/nueva-ficha');
-    }
-  }, [usuario, tab, router]);
+    if (!tabPermitido) router.replace('/inicioCV/nueva-ficha');
+  }, [tabPermitido, router]);
 
-  if (usuario && !tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab)) {
-    return <FichasCampoTabsNav active={tab} />;
-  }
+  /** Cambiar de sub-vista no ensucia el historial: es navegación lateral. */
+  const irAVista = (v: VistaCadenas) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', tab);
+    params.set('vista', v);
+    router.replace(`/inicioCV/nueva-ficha?${params.toString()}`, { scroll: false });
+  };
 
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
-      <FichasCampoTabsNav active={tab} />
-      {tab === 'borradores' ? (
-        <BorradoresTabContent />
-      ) : tab === 'por-completar' ? (
-        <PorCompletarTabContent />
-      ) : tab === 'firmas' ? (
-        <FirmasTabContent />
-      ) : tab === 'revision' ? (
-        <RevisionTabContent />
-      ) : tab === 'aprobadas' ? (
-        <CadenasAprobadasTabContent />
-      ) : tab === 'revisadas' ? (
-        <CadenasRevisadasTabContent />
-      ) : (
-        <FichasTabContent />
+      <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
+      {/* La `key` remonta el panel al cambiar de vista, para que cada uno
+          arranque con su propia carga en limpio. */}
+      {tabPermitido && vista && (
+        <div key={vista}>
+          <VistaCadenasContent vista={vista} />
+        </div>
       )}
+      {tabPermitido && !vista && <FichasTabContent />}
     </div>
   );
 }
