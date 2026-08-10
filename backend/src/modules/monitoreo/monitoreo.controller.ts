@@ -1404,11 +1404,13 @@ export class MonitoreoController {
       // de multer.
       limits: { fileSize: 20 * 1024 * 1024 },
       fileFilter: (_req, file, callback) => {
-        const allowedExt = new Set(['.jpg', '.jpeg', '.png']);
+        // PDF admitido junto a imágenes: la columna "SUBIR PDF" de cada punto de
+        // Sonometría CV usa este mismo endpoint (ver FotoCampoFilePipe).
+        const allowedExt = new Set(['.jpg', '.jpeg', '.png', '.pdf']);
         const ext = extname(file.originalname).toLowerCase();
         if (!allowedExt.has(ext)) {
           return callback(
-            new BadRequestException('Formato no permitido. Usa JPG o PNG.'),
+            new BadRequestException('Formato no permitido. Usa JPG, PNG o PDF.'),
             false,
           );
         }

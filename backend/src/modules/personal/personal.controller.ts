@@ -173,8 +173,11 @@ export class PersonalController {
   }
 
   // ── Listado SAP de referencia (Cerro Verde) ─────────────────────────────────
-  // Solo VALIDA la superintendencia que el monitorista escribe a mano en la
-  // cadena; nunca la autocompleta. Ver 0057_personal_sap.sql.
+  // Alimenta "Datos del Puesto y Personal Evaluado" de la ficha de campo: el
+  // monitorista elige el puesto (posición SAP), eso filtra el buscador de
+  // colaboradores y, al elegir a la persona, se autocompleta su superintendencia
+  // (editable, y `SuperintendenciaSap` sigue avisando si la corrige y diverge).
+  // Ver 0057_personal_sap.sql.
 
   /** POST /personal/sap/importar-excel — carga (upsert por código SAP) el listado de RRHH. */
   @Public()
@@ -210,6 +213,19 @@ export class PersonalController {
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
+  }
+
+  /**
+   * GET /personal/sap/catalogos — puestos y superintendencias distintos del
+   * listado, para los desplegables de la ficha de campo.
+   *
+   * OJO: tiene que declararse ANTES de `personal/sap/:codSap`; si no, Nest
+   * resuelve "catalogos" como un código SAP y esta ruta nunca se alcanza.
+   */
+  @Public()
+  @Get('personal/sap/catalogos')
+  catalogosPersonalSap() {
+    return this.personalSapService.listarCatalogos();
   }
 
   /** GET /personal/sap/:codSap — datos SAP de referencia para un código (o null si no está importado). */

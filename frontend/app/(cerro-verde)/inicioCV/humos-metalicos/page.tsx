@@ -11,6 +11,14 @@ import { useControlesImplementados } from '@/modules/catalogos/useControlesImple
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 
@@ -117,15 +125,6 @@ interface ProyectoCV {
 interface AgenteApi {
   id: string;
   nombre: string;
-}
-interface RosterPersonalCV {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  area: string | null;
-  codSap: string | null;
 }
 interface MuestreoRow {
   horaInicio: string;
@@ -236,81 +235,6 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
  * aparece en los resultados.
  */
-function ColaboradorBuscador({
-  roster,
-  nombre,
-  onNombreChange,
-  onSeleccionar,
-  onLimpiar,
-}: {
-  roster: RosterPersonalCV[];
-  nombre: string;
-  onNombreChange: (valor: string) => void;
-  onSeleccionar: (p: RosterPersonalCV) => void;
-  onLimpiar: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const q = nombre.trim().toLowerCase();
-  const sugerencias = q
-    ? roster.filter((p) => (p.codSap ?? '').toLowerCase().includes(q)).slice(0, 10)
-    : [];
-
-  return (
-    <div ref={ref} className="relative">
-      <input
-        className={inputCls}
-        placeholder="Código SAP"
-        value={nombre}
-        onChange={(e) => {
-          onNombreChange(e.target.value);
-          onLimpiar();
-          setAbierto(true);
-        }}
-        onFocus={() => {
-          if (sugerencias.length > 0) setAbierto(true);
-        }}
-      />
-      {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[#ccc] bg-white shadow-lg z-50">
-          {sugerencias.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onSeleccionar(p);
-                setAbierto(false);
-              }}
-              className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-gray-800">
-                SAP {p.codSap} · {p.apellidos} {p.nombres}
-              </div>
-              <div className="text-[11px] text-gray-600 mt-0.5">
-                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          Sin resultados. Verifica que el colaborador tenga su código SAP cargado en /inicioCV/personal.
-        </div>
-      )}
-    </div>
-  );
-}
 
 function HumosMetalicosCerroVerdeContent() {
   const router = useRouter();
@@ -371,12 +295,27 @@ function HumosMetalicosCerroVerdeContent() {
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
-  const limpiarColaborador = useCallback(() => {
-    setPersonalId('');
-    setDniColaborador('');
-    setPuestoEvaluado('');
-    setCodSapEvaluado('');
-  }, []);
+  const catalogosSap = useCatalogosSap();
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  /**
+   * Al elegir otro puesto, el colaborador ya seleccionado deja de ser válido si
+   * no pertenece a esa posición: se limpia junto con la superintendencia que
+   * había traído, para no dejar la ficha con datos de dos personas distintas.
+   */
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreColaborador('');
+      setPersonalId('');
+      setDniColaborador('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
@@ -928,7 +867,8 @@ function HumosMetalicosCerroVerdeContent() {
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
             <ColaboradorBuscador
-              roster={roster}
+              roster={rosterDelPuesto}
+              inputCls={inputCls}
               nombre={nombreColaborador}
               onNombreChange={setNombreColaborador}
               onSeleccionar={seleccionarColaborador}
@@ -936,10 +876,18 @@ function HumosMetalicosCerroVerdeContent() {
             />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+
+              placeholder="Escriba o elija la posición SAP"
+
+              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+
+              placeholder="Se completa al elegir al colaborador"
+
+              onChange={setSuperintendencia} />
             <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           <Field label="Supervisor">
