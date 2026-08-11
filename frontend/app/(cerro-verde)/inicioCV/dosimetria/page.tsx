@@ -20,6 +20,7 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
@@ -208,6 +209,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function DosimetriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // `?modo=revision`: el revisor (gabinete/líder) abre la MISMA pantalla del
   // monitorista para ver la cadena tal cual la llenó; arranca en solo lectura y
@@ -287,7 +289,11 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  // El "Supervisor de Ceneris" que se elige en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie de la ficha, que es
+  // un rol distinto y no se prellena desde ahí.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -536,8 +542,20 @@ function DosimetriaCerroVerdeContent() {
   const [zonasTrabajo, setZonasTrabajo] = useState('');
 
   // Pie de formulario
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11) — nunca cambia aunque oficina o gabinete la editen
+  // después. Para una ficha nueva es quien la está llenando ahora mismo (se
+  // completa apenas carga la sesión); para una ficha existente, `useCargarBorrador`
+  // la pisa con `creadoPorNombre` de la ficha real. El campo queda deshabilitado.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  const esFichaNueva = !searchParams.get('ficha_id');
+  useEffect(() => {
+    if (esFichaNueva && usuario) {
+      setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+    }
+  }, [esFichaNueva, usuario]);
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
   const [responsableRevision, setResponsableRevision] = useState('');
 
   const aplicarPdf = useCallback(async (archivo: File) => {
@@ -723,7 +741,9 @@ function DosimetriaCerroVerdeContent() {
     setActividadMayorInfluencia(str(d.actividadMayorInfluencia));
     setFuentesExposicionAsociadas(str(d.fuentesExposicionAsociadas));
     setZonasTrabajo(str(d.zonasTrabajo));
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    // Fijo al monitorista de campo que creó la ficha, nunca a lo que haya
+    // quedado guardado en datosAgente (podía haberse escrito a mano antes).
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
     setObservacionesPostcalibracion(str(d.observacionesPostcalibracion));
@@ -1086,12 +1106,8 @@ function DosimetriaCerroVerdeContent() {
           {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
               del "Supervisor responsable" del pie de la ficha. */}
           <Field label="Supervisor">
-            <select className={selectCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_supervisor').map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
+            <ComboSap valor={supervisor} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+              placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
           {/* "¿Opera equipo?" ya no es un check manual: el cliente confirmó que la
               condición es automática — si el monitorista llena el número de equipo,
@@ -1590,7 +1606,8 @@ function DosimetriaCerroVerdeContent() {
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             <Field label="Responsable de la evaluación (monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>

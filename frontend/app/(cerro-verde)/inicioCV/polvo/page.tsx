@@ -8,7 +8,7 @@ import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
-import { CAMPO_RESPONSABLE_REVISION, useOpcionesCatalogo } from '@/modules/catalogos/useOpcionesCatalogo';
+import { CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE, useOpcionesCatalogo } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
@@ -22,6 +22,7 @@ import {
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -44,17 +45,6 @@ const btnSecondary =
 
 const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo',
-  'Jeysson Solís',
-  'Victor Quiñones',
-  'Marjorie Costa',
-  'Daniel Otazú',
-  'Andreina Cornejo',
-  'Henry Cerpa',
-  'Ronald Cornejo',
-  'Paolo Linares',
-];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No aplica'];
 const MARCA_MODELO_PROTECTOR_OPTS = ['3M/8511', '3M/8576', '3M/8577', '3M/7502', '3M/6300', '3M/6800', 'No aplica'];
 const FILTROS_USADOS_OPTS = [
@@ -228,6 +218,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function PolvoCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   const caFecha = searchParams.get('caFecha') ?? '';
   const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
@@ -264,7 +255,11 @@ function PolvoCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -423,8 +418,18 @@ function PolvoCerroVerdeContent() {
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
   // Pie de formulario
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11). Para una ficha nueva es quien la está llenando ahora
+  // mismo; para una existente, `useCargarBorrador` la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
-  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  const esFichaNueva = !searchParams.get('ficha_id');
+  useEffect(() => {
+    if (esFichaNueva && usuario) {
+      setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+    }
+  }, [esFichaNueva, usuario]);
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
   // Administrador de Contrato que autoriza la cadena. Su celda ya existía en
   // las dos plantillas ("Responsable de la revisión") pero el formulario nunca
   // tuvo el campo, así que salía siempre en blanco en el Excel y el PDF.
@@ -527,7 +532,7 @@ function PolvoCerroVerdeContent() {
     setOtrosEquipo(str(d.otrosEquipo));
     setZonasTrabajo(str(d.zonasTrabajo));
     setComentariosAdicionales(str(d.comentariosAdicionales));
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
   });
@@ -901,7 +906,8 @@ function PolvoCerroVerdeContent() {
               <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
             </Field>
             <Field label="Supervisor">
-              <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+              <ComboSap valor={supervisor} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
             </Field>
             <Field label="Número equipo">
               <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
@@ -1403,12 +1409,13 @@ function PolvoCerroVerdeContent() {
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Field label="Responsable de la evaluación (monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {SUPERVISORES_RESPONSABLES.map((n) => (
+                {supervisoresResponsables.map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>

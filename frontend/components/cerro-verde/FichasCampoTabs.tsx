@@ -47,15 +47,18 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
  * Monitorista: solo llena y sigue sus propias cadenas (Fichas/Borradores) y
  * usa "Por completar" para terminar cadenas que otro monitorista dejó a
  * medias (flujo campo→oficina, ver PorCompletarTabContent) — no participa
- * del flujo de revisión/firma. Gabinete revisa y aprueba pero no usa la
- * captura de firmas físicas (pensada para admin/líder) ni "Por completar"
- * (es cosa de monitoristas). Pedido explícito del cliente (2026-08-10):
- * ocultar estas pestañas por rol, no solo bloquear el contenido.
+ * del flujo de revisión/firma. Gabinete solo revisa y aprueba: no crea
+ * fichas propias, así que no necesita Fichas/Borradores ni Revisadas (esa
+ * pestaña es "mis fichas ya revisadas", pensada para quien las crea, no para
+ * quien las revisa) — "Aprobadas" ya cubre el historial de aprobación de
+ * TODO gabinete, no solo la propia (ver `CadenasAprobadasTabContent`).
+ * Pedido explícito del cliente (2026-08-10 y 2026-08-11): ocultar estas
+ * pestañas por rol, no solo bloquear el contenido.
  */
 export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
   if (rol === 'monitorista') return ['fichas', 'borradores', 'por-completar'];
-  if (rol === 'gabinete') return ['fichas', 'borradores', 'revision', 'aprobadas', 'revisadas'];
+  if (rol === 'gabinete') return ['revision', 'aprobadas'];
   return TABS.map((t) => t.id);
 }
 

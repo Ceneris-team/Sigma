@@ -94,6 +94,17 @@ function esMetalesPesados(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('metales pesados');
 }
 
+/** `COV` es el nombre canónico en `agentes_monitoreo`; `COVs` es legado. No
+ *  confundir con Blackline, que es un agente propio (ver más abajo). */
+function esGasesVoc(agenteNombre: string): boolean {
+  const n = agenteNombre.toLowerCase();
+  return (n === 'cov' || n === 'covs' || n.includes('voc')) && !esGasesVocBlackline(agenteNombre);
+}
+
+function esGasesVocBlackline(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases voc blackline');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -119,6 +130,8 @@ function slugPantalla(agenteNombre: string): string | null {
   if (esPlomo(agenteNombre)) return 'plomo';
   if (esNeblinaAcida(agenteNombre)) return 'neblina-acida';
   if (esMetalesPesados(agenteNombre)) return 'metales-pesados';
+  if (esGasesVocBlackline(agenteNombre)) return 'gases-voc-blackline';
+  if (esGasesVoc(agenteNombre)) return 'gases-voc';
   return null;
 }
 

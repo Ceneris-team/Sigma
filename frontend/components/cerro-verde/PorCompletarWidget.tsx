@@ -31,12 +31,20 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   'Dosimetría': 'dosimetria',
   'Vibración Mano Brazo': 'vibracion',
   'Vibración Cuerpo Completo': 'vibracion',
-  'Polvo': 'polvo',
+  // `Polvo Respirable y Sílice` y `Ácido Sulfúrico (Neblinas Ácidas)` son los
+  // nombres REALES en `agentes_monitoreo` — las claves anteriores ('Polvo',
+  // 'Neblina Ácida') nunca calzaban con ninguna ficha real.
+  'Polvo Respirable y Sílice': 'polvo',
   'Arsénico': 'arsenico',
   'Humos Metálicos': 'humos-metalicos',
   'Plomo': 'plomo',
-  'Neblina Ácida': 'neblina-acida',
+  'Ácido Sulfúrico (Neblinas Ácidas)': 'neblina-acida',
   'Metales Pesados': 'metales-pesados',
+  'Iluminación': 'iluminacion',
+  'Sonometría': 'sonometria',
+  'COV': 'gases-voc',
+  'COVs': 'gases-voc',
+  'Gases VOC Blackline': 'gases-voc-blackline',
 };
 
 /** Cadenas que un monitorista de campo entregó con "Pasar a revisión"

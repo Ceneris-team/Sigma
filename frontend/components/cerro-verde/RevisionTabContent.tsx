@@ -18,6 +18,21 @@ interface FichaPendienteRevision {
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+  /** Monitorista de campo que creó la cadena. */
+  creadoPorNombre: string | null;
+  /** Monitorista de oficina que la completó y generó el reporte (si pasó por
+   *  el flujo campo→oficina; si el mismo monitorista la hizo de un tirón,
+   *  suele coincidir con `creadoPorNombre`). */
+  completadoPorNombre: string | null;
+}
+
+/** "Quién hizo esta cadena": si campo y oficina son personas distintas se ven
+ *  ambas; si es la misma (o solo hay una etapa), un solo nombre. */
+function realizadaPor(f: Pick<FichaPendienteRevision, 'creadoPorNombre' | 'completadoPorNombre'>): string {
+  const campo = f.creadoPorNombre;
+  const oficina = f.completadoPorNombre;
+  if (campo && oficina && campo !== oficina) return `Campo: ${campo} · Oficina: ${oficina}`;
+  return oficina || campo || '—';
 }
 
 /** Ruta de la pantalla del agente en modo revisión (solo los agentes que ya la tienen). */
@@ -42,7 +57,15 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
                 ? 'metales-pesados'
                 : sinTildes.startsWith('vibracion')
                   ? 'vibracion'
-                  : null;
+                  // "Gases VOC Blackline" antes que el genérico COV/VOC: es un
+                  // agente propio (equipo de lectura directa), no un alias.
+                  : nombre.startsWith('gases voc blackline')
+                    ? 'gases-voc-blackline'
+                    : nombre === 'cov' || nombre === 'covs' || nombre.includes('voc')
+                      ? 'gases-voc'
+                      : sinTildes.startsWith('iluminacion')
+                        ? 'iluminacion'
+                        : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -132,6 +155,7 @@ export function RevisionTabContent() {
                     <th className="pb-3 pr-3">Proyecto</th>
                     <th className="pb-3 pr-3">Agente</th>
                     <th className="pb-3 pr-3">Ficha</th>
+                    <th className="pb-3 pr-3">Realizada por</th>
                     <th className="pb-3 pr-3">Estado</th>
                     <th className="pb-3" />
                   </tr>
@@ -145,6 +169,9 @@ export function RevisionTabContent() {
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{f.agenteNombre}</td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
                         {f.fechaCampo} — {f.nombreEvaluado || 'Sin colaborador asignado'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {realizadaPor(f)}
                       </td>
                       <td className="py-3 pr-3">
                         <span

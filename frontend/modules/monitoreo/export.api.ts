@@ -127,3 +127,19 @@ export function descargarCadenaMetalesPesadosPdf(fichaId: string): Promise<void>
     `cadena-${fichaId}.pdf`,
   );
 }
+
+/** Cadena de Iluminación en el formato oficial CEN.SN-01 (Excel). */
+export function descargarCadenaIluminacionCvExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena CEN.SN-01 de Iluminación en PDF. */
+export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}

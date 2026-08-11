@@ -1794,14 +1794,22 @@ export class MonitoreoService {
   }
 
   async obtenerFicha(id: string) {
-    const rows = await this.db
-      .select()
+    // `creadoPorNombre` es el monitorista de campo que inició la cadena — se
+    // usa para fijar "Responsable de la Evaluación" en los formularios de CV
+    // sin depender de lo que haya quedado guardado en `datosAgente` (que
+    // podía ser editado a mano); ver `guardar()` de cada agente CV.
+    const [row] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        creadoPorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
       .from(fichasMonitoreo)
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(eq(fichasMonitoreo.id, id))
       .limit(1);
 
-    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
-    return rows[0];
+    if (!row) throw new NotFoundException('Ficha no encontrada');
+    return row;
   }
 
   /** Tablas del dominio monitoreo + equipos usadas en sustento e informe (referencia de esquema). */
@@ -2883,7 +2891,27 @@ export class MonitoreoService {
     const firmas = await this.firmasFichaParaRevision(fichaId);
     const historial = await this.obtenerHistorialFicha(fichaId);
 
-    return { ficha, firmas, historial };
+    // Quién inició la cadena (campo) y quién la completó (oficina), para el
+    // modal "Visualizar" de Cerro Verde (ver CvRevisionFichaModal.tsx): cada
+    // etapa muestra su fecha + nombre y un botón "Ver versión" con el
+    // snapshot congelado correspondiente (`datosAgenteCampo`/`datosAgenteOficina`).
+    const idsUsuarios = [ficha.creadoPor, ficha.completadoPor].filter(
+      (id): id is string => !!id,
+    );
+    const nombresPorId = new Map<string, string>();
+    if (idsUsuarios.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, idsUsuarios));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+    const creadoPorNombre = ficha.creadoPor ? (nombresPorId.get(ficha.creadoPor) ?? null) : null;
+    const completadoPorNombre = ficha.completadoPor
+      ? (nombresPorId.get(ficha.completadoPor) ?? null)
+      : null;
+
+    return { ficha: { ...ficha, creadoPorNombre, completadoPorNombre }, firmas, historial };
   }
 
   /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
@@ -3166,7 +3194,7 @@ export class MonitoreoService {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }
 
-    return this.db
+    const fichas = await this.db
       .select({
         fichaId: fichasMonitoreo.id,
         estado: fichasMonitoreo.estado,
@@ -3179,6 +3207,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3187,6 +3217,31 @@ export class MonitoreoService {
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
+
+    if (fichas.length === 0) return [];
+
+    // Quién dejó la cadena en revisión: el monitorista de campo que la creó y,
+    // si pasó por el flujo campo→oficina, quien la completó y generó el
+    // reporte. Se resuelve con un solo batch (no un join x2 por fila).
+    const usuarioIds = [
+      ...new Set(
+        fichas.flatMap((f) => [f.creadoPor, f.completadoPor]).filter((id): id is string => !!id),
+      ),
+    ];
+    const nombresPorId = new Map<string, string>();
+    if (usuarioIds.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, usuarioIds));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+
+    return fichas.map((f) => ({
+      ...f,
+      creadoPorNombre: f.creadoPor ? (nombresPorId.get(f.creadoPor) ?? null) : null,
+      completadoPorNombre: f.completadoPor ? (nombresPorId.get(f.completadoPor) ?? null) : null,
+    }));
   }
 
   /** Fichas aprobadas cuya última acción de aprobación (historial_ficha) fue del usuario dado,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
@@ -21,6 +21,8 @@ import {
   descargarCadenaMetalesPesadosExcel,
   descargarCadenaMetalesPesadosPdf,
   descargarCadenaHumosMetalicosPdf,
+  descargarCadenaIluminacionCvExcel,
+  descargarCadenaIluminacionCvPdf,
 } from '@/modules/monitoreo/export.api';
 import { CvRevisionFichaModal } from './CvRevisionFichaModal';
 
@@ -28,7 +30,6 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
 
 interface FichaAprobada {
   fichaId: string;
-  estado: string;
   fechaCampo: string;
   dniEvaluado: string | null;
   nombreEvaluado: string | null;
@@ -37,6 +38,10 @@ interface FichaAprobada {
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+  /** Cuándo quedó aprobada (`updatedAt` de la ficha en el momento de aprobar). */
+  updatedAt: string;
+  /** Quién la aprobó (cualquier gabinetista, no solo el usuario logueado). */
+  aprobadaPorNombre: string | null;
 }
 
 function esDosimetria(agenteNombre: string): boolean {
@@ -87,6 +92,21 @@ function esMetalesPesados(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('metales pesados');
 }
 
+/** `COV` es el nombre canónico en `agentes_monitoreo`; `COVs` es legado. No
+ *  confundir con Blackline, que es un agente propio (ver más abajo). */
+function esGasesVoc(agenteNombre: string): boolean {
+  const n = agenteNombre.toLowerCase();
+  return (n === 'cov' || n === 'covs' || n.includes('voc')) && !esGasesVocBlackline(agenteNombre);
+}
+
+function esGasesVocBlackline(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases voc blackline');
+}
+
+function esIluminacion(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('iluminaci');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -97,7 +117,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esHumosMetalicos(agenteNombre) ||
     esPlomo(agenteNombre) ||
     esNeblinaAcida(agenteNombre) ||
-    esMetalesPesados(agenteNombre)
+    esMetalesPesados(agenteNombre) ||
+    esIluminacion(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -119,7 +140,13 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
               ? 'neblina-acida'
               : esMetalesPesados(f.agenteNombre)
                 ? 'metales-pesados'
-                : null;
+                : esGasesVocBlackline(f.agenteNombre)
+                  ? 'gases-voc-blackline'
+                  : esGasesVoc(f.agenteNombre)
+                    ? 'gases-voc'
+                    : esIluminacion(f.agenteNombre)
+                      ? 'iluminacion'
+                      : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -132,6 +159,12 @@ export function CadenasAprobadasTabContent() {
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
   // Se guarda también el formato para que solo el botón pulsado muestre "...".
   const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
+
+  // Filtros: sobre la lista ya cargada, no viajan al backend — el volumen de
+  // cadenas aprobadas de Cerro Verde no lo amerita todavía.
+  const [filtroAgente, setFiltroAgente] = useState('');
+  const [filtroAprobador, setFiltroAprobador] = useState('');
+  const [filtroFecha, setFiltroFecha] = useState('');
 
   const exportar = async (f: FichaAprobada, formato: 'excel' | 'pdf') => {
     setExportando({ fichaId: f.fichaId, formato });
@@ -158,6 +191,9 @@ export function CadenasAprobadasTabContent() {
       } else if (esMetalesPesados(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
         else await descargarCadenaMetalesPesadosPdf(f.fichaId);
+      } else if (esIluminacion(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaIluminacionCvExcel(f.fichaId);
+        else await descargarCadenaIluminacionCvPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {
@@ -174,7 +210,7 @@ export function CadenasAprobadasTabContent() {
 
   useEffect(() => {
     let vivo = true;
-    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas-por-mi')
+    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas')
       .then((data) => { if (vivo) setItems(data); })
       .catch((e) => {
         if (!vivo) return;
@@ -187,6 +223,26 @@ export function CadenasAprobadasTabContent() {
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
   }, []);
+
+  const agentesDisponibles = useMemo(
+    () => [...new Set(items.map((f) => f.agenteNombre))].sort((a, b) => a.localeCompare(b)),
+    [items],
+  );
+  const aprobadoresDisponibles = useMemo(
+    () => [...new Set(items.map((f) => f.aprobadaPorNombre).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b)),
+    [items],
+  );
+  const itemsFiltrados = useMemo(
+    () =>
+      items.filter(
+        (f) =>
+          (!filtroAgente || f.agenteNombre === filtroAgente) &&
+          (!filtroAprobador || f.aprobadaPorNombre === filtroAprobador) &&
+          (!filtroFecha || f.updatedAt.slice(0, 10) === filtroFecha),
+      ),
+    [items, filtroAgente, filtroAprobador, filtroFecha],
+  );
+  const hayFiltrosActivos = !!(filtroAgente || filtroAprobador || filtroFecha);
 
   return (
     <div className="mx-auto w-full max-w-4xl flex flex-col gap-8">
@@ -208,7 +264,7 @@ export function CadenasAprobadasTabContent() {
               Aprobadas
             </h1>
             <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Cadenas que aprobaste y confirmaste como correctas.
+              Todas las cadenas de Cerro Verde ya aprobadas, de cualquier gabinetista.
             </p>
           </div>
         </div>
@@ -220,9 +276,48 @@ export function CadenasAprobadasTabContent() {
         </div>
       ) : (
         <section className="glass-card rounded-2xl p-6">
-          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-4">
-            Aprobadas por mí
-          </label>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
+              Todas las aprobadas
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={filtroAgente}
+                onChange={(e) => setFiltroAgente(e.target.value)}
+                className="text-xs rounded-full px-3 py-1.5 bg-[var(--lg-overlay-soft)] border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface)]"
+              >
+                <option value="">Todos los agentes</option>
+                {agentesDisponibles.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+              <select
+                value={filtroAprobador}
+                onChange={(e) => setFiltroAprobador(e.target.value)}
+                className="text-xs rounded-full px-3 py-1.5 bg-[var(--lg-overlay-soft)] border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface)]"
+              >
+                <option value="">Todos los gabinetistas</option>
+                {aprobadoresDisponibles.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+              <input
+                type="date"
+                value={filtroFecha}
+                onChange={(e) => setFiltroFecha(e.target.value)}
+                className="text-xs rounded-full px-3 py-1.5 bg-[var(--lg-overlay-soft)] border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface)]"
+              />
+              {hayFiltrosActivos && (
+                <button
+                  type="button"
+                  onClick={() => { setFiltroAgente(''); setFiltroAprobador(''); setFiltroFecha(''); }}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
+          </div>
 
           {error && (
             <div className="mb-4 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
@@ -237,7 +332,11 @@ export function CadenasAprobadasTabContent() {
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-              Aún no has aprobado ninguna cadena.
+              Todavía no hay cadenas aprobadas.
+            </div>
+          ) : itemsFiltrados.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+              Ninguna cadena aprobada coincide con estos filtros.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -248,11 +347,13 @@ export function CadenasAprobadasTabContent() {
                     <th className="pb-3 pr-3">Agente</th>
                     <th className="pb-3 pr-3">Ficha</th>
                     <th className="pb-3 pr-3">Código de cadena</th>
+                    <th className="pb-3 pr-3">Aprobó</th>
+                    <th className="pb-3 pr-3">Fecha aprobación</th>
                     <th className="pb-3" />
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((f) => (
+                  {itemsFiltrados.map((f) => (
                     <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
                       <td className="py-3 pr-3 text-[var(--lg-on-surface)]">
                         {f.proyectoCodigo ? `${f.proyectoCodigo} — ${f.proyectoNombre}` : f.proyectoNombre}
@@ -263,6 +364,12 @@ export function CadenasAprobadasTabContent() {
                       </td>
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)] font-mono text-[12px]">
                         {f.codigoCadena || '—'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.aprobadaPorNombre || '—'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.updatedAt.slice(0, 10)}
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">

@@ -16,6 +16,7 @@ import {
   IconChevronLeft,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -151,16 +152,20 @@ export function CerroVerdeSidebar() {
         </div>
       </nav>
 
-      {/* Volver a proyectos */}
-      <div className="px-3 pb-2">
-        <button
-          onClick={() => router.push('/seleccionar-espacio')}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
-        >
-          <IconChevronLeft size={16} />
-          Volver a proyectos
-        </button>
-      </div>
+      {/* "Volver a proyectos" lleva a `/seleccionar-espacio`, el dashboard de
+          selección de espacios del owner — para cualquier otro rol es un
+          destino sin sentido (ni el guard de esa ruta los deja quedarse). */}
+      {usuario?.rol?.nombre === ROL_OWNER && (
+        <div className="px-3 pb-2">
+          <button
+            onClick={() => router.push('/seleccionar-espacio')}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
+          >
+            <IconChevronLeft size={16} />
+            Volver a proyectos
+          </button>
+        </div>
+      )}
 
       {/* Usuario */}
       <div className="border-t border-[var(--lg-overlay-border)] px-4 py-3">
