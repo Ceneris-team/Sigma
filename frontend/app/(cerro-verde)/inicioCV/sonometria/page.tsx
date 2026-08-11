@@ -129,6 +129,30 @@ function nombreArchivoResultado(idx: number, tipo: 'PDF' | 'Foto'): string {
   return `Resultado ${idx + 1} - ${tipo}`;
 }
 
+/** Columnas de la tabla de resultados que el reporte del sonómetro puede llenar solo. */
+type CampoAutoResultado =
+  | 'codigoData'
+  | 'zonaEvaluacion'
+  | 'tiempoEvaluacion'
+  | 'lmax'
+  | 'lmin'
+  | 'lpico'
+  | 'leq';
+
+const CAMPOS_AUTO_RESULTADO: CampoAutoResultado[] = [
+  'codigoData',
+  'zonaEvaluacion',
+  'tiempoEvaluacion',
+  'lmax',
+  'lmin',
+  'lpico',
+  'leq',
+];
+
+/** Respuesta de `POST /monitoreo/sonometria/extraer-pdf`. Cada campo que el
+ *  reporte no traiga viene en `null` y se deja la celda como estaba. */
+type ExtraccionPdfSonometria = Record<CampoAutoResultado, string | null>;
+
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */
 function fechaHoyLocal(): string {
   const d = new Date();
@@ -294,8 +318,66 @@ function SonometriaCerroVerdeContent() {
   const [cantidadLote, setCantidadLote] = useState('');
   const cuposRestantes = MAX_PUNTOS_RESULTADO - resultados.length;
 
-  const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) =>
+  // Campos que se llenaron solos con el PDF de cada fila, para sombrearlos en
+  // verde (mismo criterio visual que Dosimetría). La clave externa es el id de
+  // la fila, así cada punto de monitoreo lleva su propio marcado.
+  const [autoResultado, setAutoResultado] = useState<
+    Record<string, Partial<Record<CampoAutoResultado, boolean>>>
+  >({});
+  const [pdfCargandoId, setPdfCargandoId] = useState<string | null>(null);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
+
+  const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) => {
     setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
+    // Corregir a mano un campo deja de ser "autocompletado": pierde el verde.
+    setAutoResultado((prev) => {
+      if (!prev[id]?.[key as CampoAutoResultado]) return prev;
+      return { ...prev, [id]: { ...prev[id], [key]: false } };
+    });
+  };
+
+  /** Sombreado verde de los campos que llegaron del PDF. */
+  const estiloAuto = (id: string, campo: CampoAutoResultado) =>
+    autoResultado[id]?.[campo] ? { background: '#e8f5e9', borderColor: '#34a853' } : undefined;
+
+  /**
+   * Al subir el PDF del sonómetro en una fila se rellenan, en esa MISMA fila,
+   * las columnas de la izquierda: código de data, zona y tiempo de evaluación y
+   * los cuatro niveles de ruido. Lo que el reporte no traiga se queda como
+   * estaba, en vez de borrar lo que el monitorista ya hubiera escrito.
+   */
+  const aplicarPdfEnFila = async (id: string, file: File | null) => {
+    setResultadoCampo(id, 'pdf', file);
+    if (!file) return;
+    setPdfCargandoId(id);
+    setErrorPdf(null);
+    try {
+      const form = new FormData();
+      form.append('pdf', file);
+      const d = await apiFetch<ExtraccionPdfSonometria>('/monitoreo/sonometria/extraer-pdf', {
+        method: 'POST',
+        body: form,
+        isFormData: true,
+      });
+
+      const valores: Partial<Record<CampoAutoResultado, string>> = {};
+      const marcados: Partial<Record<CampoAutoResultado, boolean>> = {};
+      for (const campo of CAMPOS_AUTO_RESULTADO) {
+        const valor = d[campo];
+        if (valor == null || valor === '') continue;
+        valores[campo] = valor;
+        marcados[campo] = true;
+      }
+      setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, ...valores } : r)));
+      setAutoResultado((prev) => ({ ...prev, [id]: { ...prev[id], ...marcados } }));
+    } catch (e) {
+      setErrorPdf(
+        getErrorMessage(e, 'No se pudo leer el PDF. Verifica que sea un reporte de sonómetro Larson Davis LxT.'),
+      );
+    } finally {
+      setPdfCargandoId(null);
+    }
+  };
 
   const eliminarResultado = (id: string) =>
     setResultados((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
@@ -825,6 +907,17 @@ function SonometriaCerroVerdeContent() {
           <p className="text-center text-[12px] font-semibold text-gray-600 uppercase tracking-wide">
             Recuerde que solo pueden ingresarse una cantidad máxima de {MAX_PUNTOS_RESULTADO} puntos
           </p>
+          <p className="text-center text-[11px] text-gray-500">
+            Al subir el PDF del sonómetro en una fila se completan solas sus columnas de la izquierda
+            (código de data, zona y tiempo de evaluación y los cuatro niveles de ruido). Lo que se llene
+            así queda <span className="px-1 rounded" style={{ background: '#e8f5e9', border: '1px solid #34a853' }}>sombreado en verde</span>;
+            si lo corriges a mano, el sombreado desaparece.
+          </p>
+          {errorPdf && (
+            <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              {errorPdf}
+            </div>
+          )}
 
           {/* Generador de lotes: se ingresa una cantidad y ACEPTAR agrega esas
               filas, hasta completar los 40 puntos. */}
@@ -881,32 +974,35 @@ function SonometriaCerroVerdeContent() {
                   <tr key={r.id} className="align-top">
                     <td className="border border-[#ccc] px-1 py-2 text-center font-semibold">{idx + 1}</td>
                     <td className="border border-[#ccc] p-1">
-                      <input className={`${inputCls} text-[12px] px-2`} value={r.codigoData} onChange={(e) => setResultadoCampo(r.id, 'codigoData', e.target.value)} />
+                      <input className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'codigoData')} value={r.codigoData} onChange={(e) => setResultadoCampo(r.id, 'codigoData', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.zonaEvaluacion} onChange={(e) => setResultadoCampo(r.id, 'zonaEvaluacion', e.target.value)} />
+                      <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} style={estiloAuto(r.id, 'zonaEvaluacion')} value={r.zonaEvaluacion} onChange={(e) => setResultadoCampo(r.id, 'zonaEvaluacion', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} value={r.tiempoEvaluacion} onChange={(e) => setResultadoCampo(r.id, 'tiempoEvaluacion', e.target.value)} />
+                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'tiempoEvaluacion')} value={r.tiempoEvaluacion} onChange={(e) => setResultadoCampo(r.id, 'tiempoEvaluacion', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} value={r.lmax} onChange={(e) => setResultadoCampo(r.id, 'lmax', e.target.value)} />
+                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'lmax')} value={r.lmax} onChange={(e) => setResultadoCampo(r.id, 'lmax', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} value={r.lmin} onChange={(e) => setResultadoCampo(r.id, 'lmin', e.target.value)} />
+                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'lmin')} value={r.lmin} onChange={(e) => setResultadoCampo(r.id, 'lmin', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} value={r.lpico} onChange={(e) => setResultadoCampo(r.id, 'lpico', e.target.value)} />
+                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'lpico')} value={r.lpico} onChange={(e) => setResultadoCampo(r.id, 'lpico', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} value={r.leq} onChange={(e) => setResultadoCampo(r.id, 'leq', e.target.value)} />
+                      <input type="number" step="0.1" className={`${inputCls} text-[12px] px-2`} style={estiloAuto(r.id, 'leq')} value={r.leq} onChange={(e) => setResultadoCampo(r.id, 'leq', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
                       <PdfCell
                         value={r.pdf}
-                        onChange={(file) => setResultadoCampo(r.id, 'pdf', file)}
+                        onChange={(file) => void aplicarPdfEnFila(r.id, file)}
                         {...propsArchivoGuardado(nombreArchivoResultado(idx, 'PDF'))}
                       />
+                      {pdfCargandoId === r.id && (
+                        <span className="mt-1 block text-center text-[9px] text-gray-500">Leyendo…</span>
+                      )}
                     </td>
                     <td className="border border-[#ccc] p-1">
                       <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.observaciones} onChange={(e) => setResultadoCampo(r.id, 'observaciones', e.target.value)} />

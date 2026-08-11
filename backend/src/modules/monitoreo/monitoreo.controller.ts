@@ -28,6 +28,7 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { SonometriaPdfService } from './sonometria-pdf.service';
 import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
 import { VibracionCvExportService } from './vibracion-cv-export.service';
 import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
@@ -129,6 +130,7 @@ export class MonitoreoController {
     private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly usoPantallasService: MonitoreoUsoPantallasService,
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
+    private readonly sonometriaPdfService: SonometriaPdfService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
     private readonly baseDatosService: BaseDatosService,
   ) {}
@@ -492,6 +494,21 @@ export class MonitoreoController {
       throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
     }
     return this.dosimetriaPdfService.extraer(pdf.buffer);
+  }
+
+  /** Autocompletado de una fila de "Resultados de evaluación" de sonometría a
+   *  partir del reporte del sonómetro Larson Davis LxT. */
+  @Post('sonometria/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfSonometria(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.sonometriaPdfService.extraer(pdf.buffer);
   }
 
   @Post('vibracion-cv/extraer-pdf')
