@@ -174,15 +174,15 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
           <CvVacio>{copy.vacio}</CvVacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm border-separate border-spacing-0">
               <thead>
                 <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
-                  <th className="pb-3 pr-3">Código de cadena</th>
-                  <th className="pb-3 pr-3">Agente</th>
-                  <th className="pb-3 pr-3">Evaluado</th>
-                  <th className="pb-3 pr-3">Fecha</th>
-                  <th className="pb-3 pr-3">{copy.columnaAutor}</th>
-                  {modo === 'borradores' && <th className="pb-3 pr-3">Estado</th>}
+                  <th className="pb-3 pr-4">Código de cadena</th>
+                  <th className="pb-3 pr-4">Agente</th>
+                  <th className="pb-3 pr-4">Evaluado</th>
+                  <th className="pb-3 pr-4 whitespace-nowrap">Fecha</th>
+                  <th className="pb-3 pr-4">{copy.columnaAutor}</th>
+                  {modo === 'borradores' && <th className="pb-3 pr-4">Estado</th>}
                   <th className="pb-3" />
                 </tr>
               </thead>
@@ -192,33 +192,33 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                   return (
                     <tr
                       key={c.id}
-                      className="border-t border-[var(--lg-overlay-border)]"
+                      className="[&>td]:border-t [&>td]:border-[var(--lg-overlay-border)] align-top"
                       style={
                         recien
                           ? { background: 'rgba(255, 225, 108, 0.10)', boxShadow: `inset 3px 0 0 ${CV_ACCENT}` }
                           : undefined
                       }
                     >
-                      <td className="py-3 pr-3 text-[var(--lg-on-surface)] font-mono text-[12px]">
-                        {c.codigoCadena || '—'}
+                      <td className="py-4 pr-4 text-[var(--lg-on-surface)] font-mono text-[12px] leading-relaxed">
+                        <span className="block break-words">{c.codigoCadena || '—'}</span>
                         {recien && (
                           <span
-                            className="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black"
+                            className="mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black"
                             style={{ background: CV_ACCENT }}
                           >
                             Recién guardada
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{c.agenteNombre}</td>
-                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                      <td className="py-4 pr-4 text-[var(--lg-on-surface-variant)] whitespace-nowrap">{c.agenteNombre}</td>
+                      <td className="py-4 pr-4 text-[var(--lg-on-surface-variant)] leading-relaxed">
                         {c.nombreEvaluado || 'Sin colaborador asignado'}
                         {c.dniEvaluado ? ` (${c.dniEvaluado})` : ''}
                       </td>
-                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{fmtFechaCv(c.fechaCampo)}</td>
-                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">{c.nombreMonitorista || '—'}</td>
+                      <td className="py-4 pr-4 text-[var(--lg-on-surface-variant)] whitespace-nowrap">{fmtFechaCv(c.fechaCampo)}</td>
+                      <td className="py-4 pr-4 text-[var(--lg-on-surface-variant)] leading-relaxed">{c.nombreMonitorista || '—'}</td>
                       {modo === 'borradores' && (
-                        <td className="py-3 pr-3">
+                        <td className="py-4 pr-4">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(c.estado).className}`}
                             title={c.estado === 'observado' ? (c.ultimaObservacion ?? undefined) : undefined}
@@ -232,7 +232,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                           )}
                         </td>
                       )}
-                      <td className="py-3 text-right">
+                      <td className="py-4 text-right">
                         {modo === 'borradores' ? (
                           <div className="flex items-center justify-end gap-2">
                             <button

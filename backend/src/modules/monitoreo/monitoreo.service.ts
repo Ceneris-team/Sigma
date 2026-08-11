@@ -2577,6 +2577,25 @@ export class MonitoreoService {
       return null;
     }
 
+    // Cerro Verde queda fuera de este recálculo: tiene su propia máquina de
+    // estados (borrador → pendiente_oficina → completa → aprobada) y su firma
+    // NO vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
+    // "Cadenas por firmar" / Administrador de Contrato). Como
+    // `evaluarCompletitudFicha` exige siempre la firma del monitorista en
+    // `ficha_firmas`, toda cadena CV daba `listaParaPendiente: false` y, al
+    // pulsar "Generar reporte" (estado `completa`, que sí es recalculable),
+    // caía por la rama de "quedó incompleta" y era degradada a `borrador`
+    // inmediatamente después de guardarse: volvía a Borradores de quien la
+    // creó y desaparecía para el resto del equipo.
+    const [programaFicha] = await this.db
+      .select({ codigo: programas.codigo })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (programaFicha?.codigo === 'CV') return resumen.estado;
+
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
@@ -3143,6 +3162,49 @@ export class MonitoreoService {
 
   /** Bandeja de revisión: fichas listas para aprobar/observar, acotadas al programa del
    *  usuario salvo administrador (ve todos los programas). */
+  /**
+   * Nombres de usuario por id, para resolver `creadoPor`/`completadoPor` en un
+   * solo viaje. Se hace aparte (y no con dos `leftJoin` sobre `usuarios`)
+   * porque harían falta dos alias de la misma tabla; con una lista de ids el
+   * SQL queda más simple y es el mismo patrón que ya usa el historial.
+   */
+  private async mapaNombresUsuarios(
+    ids: (string | null)[],
+  ): Promise<Map<string, string>> {
+    const unicos = [...new Set(ids.filter((id): id is string => !!id))];
+    if (unicos.length === 0) return new Map();
+    const filas = await this.db
+      .select({
+        id: usuarios.id,
+        nombre: sql<string>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(usuarios)
+      .where(inArray(usuarios.id, unicos));
+    return new Map(filas.map((f) => [f.id, f.nombre]));
+  }
+
+  /**
+   * Adjunta a cada fila quién llenó la cadena en campo (`creadoPor`) y quién
+   * pulsó "Generar reporte" (`completadoPor`). `completadoPorNombre` queda en
+   * `null` cuando es la misma persona, para que la UI muestre un solo nombre
+   * sin etiquetas en vez de repetirlo dos veces.
+   */
+  private async conMonitoristas<
+    T extends { creadoPor: string | null; completadoPor: string | null },
+  >(filas: T[]): Promise<(T & { creadoPorNombre: string | null; completadoPorNombre: string | null })[]> {
+    const nombres = await this.mapaNombresUsuarios(
+      filas.flatMap((f) => [f.creadoPor, f.completadoPor]),
+    );
+    return filas.map((f) => ({
+      ...f,
+      creadoPorNombre: f.creadoPor ? (nombres.get(f.creadoPor) ?? null) : null,
+      completadoPorNombre:
+        f.completadoPor && f.completadoPor !== f.creadoPor
+          ? (nombres.get(f.completadoPor) ?? null)
+          : null,
+    }));
+  }
+
   async listarFichasPendientesRevision(rolNombre: string, usuarioProgramaId: string | null) {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
@@ -3151,7 +3213,7 @@ export class MonitoreoService {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }
 
-    return this.db
+    const fichas = await this.db
       .select({
         fichaId: fichasMonitoreo.id,
         estado: fichasMonitoreo.estado,
@@ -3164,6 +3226,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3172,6 +3236,8 @@ export class MonitoreoService {
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
+
+    return this.conMonitoristas(fichas);
   }
 
   /** Fichas aprobadas cuya última acción de aprobación (historial_ficha) fue del usuario dado,
@@ -3200,6 +3266,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         updatedAt: fichasMonitoreo.updatedAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3229,7 +3297,9 @@ export class MonitoreoService {
       }
     }
 
-    return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+    return this.conMonitoristas(
+      fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId),
+    );
   }
 
   /**

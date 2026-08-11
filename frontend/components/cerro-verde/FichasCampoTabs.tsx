@@ -94,15 +94,18 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
 
 /**
  * Monitorista: solo sus propias cadenas — no participa del flujo de revisión.
- * Gabinete revisa y aprueba, y ve Borradores/Revisadas para dar contexto, pero
- * no "Por completar" (cola de monitoristas) ni "Sincronización" (trabaja en
- * oficina, con conexión). Pedido explícito del cliente (2026-08-10): ocultar
- * por rol, no solo bloquear el contenido.
+ * Gabinete NO ve "Seguimiento": esa pestaña es el avance personal de quien
+ * llena cadenas en campo (Borradores, Por completar, Revisadas, Sincronización)
+ * y gabinete no llena fichas de campo — solo revisa y aprueba lo que ya llegó.
+ * Antes se le mostraba Borradores/Revisadas "para dar contexto", pero eran
+ * bandejas ajenas: Borradores es privado de cada autor y "Revisadas" lista las
+ * cadenas propias, así que para gabinete salían siempre vacías o irrelevantes.
+ * Pedido del cliente: ocultar por rol, no solo bloquear el contenido.
  */
 export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
   if (rol === 'monitorista') return ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return ['fichas', 'seguimiento', 'revision'];
+  if (rol === 'gabinete') return ['fichas', 'revision'];
   return TABS.map((t) => t.id);
 }
 
@@ -114,9 +117,10 @@ export function vistasVisiblesParaRol(
   const rol = rolNombre?.toLowerCase();
   if (tab === 'revision') return VISTAS_REVISION;
   if (tab !== 'seguimiento') return [];
-  if (rol === 'gabinete') {
-    return VISTAS_SEGUIMIENTO.filter((v) => v.id === 'borradores' || v.id === 'revisadas');
-  }
+  // Gabinete ya no llega a "Seguimiento" (ver `tabsVisiblesParaRol`); si aterriza
+  // ahí por una URL vieja no se le abre ninguna sub-vista y la página lo devuelve
+  // a una pestaña permitida.
+  if (rol === 'gabinete') return [];
   return VISTAS_SEGUIMIENTO;
 }
 

@@ -35,6 +35,45 @@ interface FichaRevision {
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+  /** Monitorista que llenó la cadena en campo. */
+  creadoPorNombre: string | null;
+  /** Quien pulsó "Generar reporte". El backend lo manda en `null` cuando es la
+   *  misma persona que la creó, para no repetir el nombre dos veces. */
+  completadoPorNombre: string | null;
+}
+
+/**
+ * Quiénes tocaron la cadena. Una sola persona (lo habitual) se muestra como
+ * nombre suelto; cuando campo y oficina son distintos se etiquetan ambos, que
+ * es la información que le falta a gabinete para saber a quién preguntarle por
+ * qué parte de la cadena.
+ */
+function Monitoristas({ ficha }: { ficha: FichaRevision }) {
+  const { creadoPorNombre, completadoPorNombre } = ficha;
+  if (!creadoPorNombre && !completadoPorNombre) {
+    return <span className="text-[var(--lg-on-surface-variant)]">—</span>;
+  }
+  if (!completadoPorNombre) {
+    return <span className="text-[var(--lg-on-surface-variant)]">{creadoPorNombre}</span>;
+  }
+  const chip = (texto: string) => (
+    <span
+      className="inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--lg-on-surface-variant)]"
+      style={{ background: 'var(--lg-overlay-medium)' }}
+    >
+      {texto}
+    </span>
+  );
+  return (
+    <div className="flex flex-col gap-1 text-[var(--lg-on-surface-variant)]">
+      <span className="inline-flex items-center gap-1.5">
+        {chip('Campo')} {creadoPorNombre}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        {chip('Oficina')} {completadoPorNombre}
+      </span>
+    </div>
+  );
 }
 
 const COPY: Record<
@@ -126,6 +165,7 @@ export function RevisionPanel({ vista }: { vista: VistaRevisionPanel }) {
                     <th className="pb-3 pr-3">
                       {vista === 'aprobadas' ? 'Código de cadena' : 'Estado'}
                     </th>
+                    <th className="pb-3 pr-3">Monitoristas</th>
                     <th className="pb-3" />
                   </tr>
                 </thead>
@@ -150,6 +190,9 @@ export function RevisionPanel({ vista }: { vista: VistaRevisionPanel }) {
                               {getEstadoFichaBadge(f.estado).label}
                             </span>
                           )}
+                        </td>
+                        <td className="py-3 pr-3 text-[12px] leading-snug">
+                          <Monitoristas ficha={f} />
                         </td>
                         <td className="py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">

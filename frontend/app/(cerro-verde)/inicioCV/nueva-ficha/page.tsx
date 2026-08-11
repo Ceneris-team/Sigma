@@ -483,7 +483,7 @@ function NuevaFichaCerroVerdeContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-6xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
       {/* La `key` remonta el panel al cambiar de vista, para que cada uno
           arranque con su propia carga en limpio. */}
@@ -499,7 +499,7 @@ function NuevaFichaCerroVerdeContent() {
 
 export default function NuevaFichaCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-6xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
       <NuevaFichaCerroVerdeContent />
     </Suspense>
   );

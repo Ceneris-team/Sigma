@@ -414,7 +414,6 @@ function DosimetriaCerroVerdeContent() {
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
-  const [observacionesPostcalibracion, setObservacionesPostcalibracion] = useState('');
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -752,7 +751,6 @@ function DosimetriaCerroVerdeContent() {
     setResponsableEvaluacion(str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
-    setObservacionesPostcalibracion(str(d.observacionesPostcalibracion));
     const registroArr = arr<{ descripcion?: unknown }>(d.registroFotografico);
     if (registroArr) {
       setPhotoFields(
@@ -850,7 +848,6 @@ function DosimetriaCerroVerdeContent() {
         responsableEvaluacion,
         supervisorResponsable,
         responsableRevision,
-        observacionesPostcalibracion,
         // Las descripciones viajan como `fotoNombre` de cada foto, pero también se
         // guardan aquí para poder rehidratarlas al reabrir el borrador.
         registroFotografico: photoFields.map((f) => ({ descripcion: f.descripcion })),
@@ -1161,15 +1158,6 @@ function DosimetriaCerroVerdeContent() {
                 value={fotoPostcalibracion}
                 onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
                 {...propsFotoGuardada('Foto de post calibración')}
-              />
-            </Field>
-            <Field label="Observaciones (opcional)">
-              <textarea
-                className={textareaCls}
-                rows={3}
-                placeholder="Ej. Valor de calibración, fecha, observaciones..."
-                value={observacionesPostcalibracion}
-                onChange={(e) => setObservacionesPostcalibracion(e.target.value)}
               />
             </Field>
           </div>
