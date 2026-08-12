@@ -126,6 +126,10 @@ export const usuarios = pgTable("usuarios", {
 	// Firma propia (gabinetista, luego administrador de contrato) para el PDF de
 	// Cerro Verde exportado. Ver 0059_usuarios_firma.sql
 	firmaImagenUrl: varchar("firma_imagen_url", { length: 300 }),
+	// Trabaja como monitorista Y gabinetista a la vez. Lo activa el líder de
+	// proyecto o el supervisor desde "Equipo de trabajo" (CV).
+	// Ver 0066_rol_supervisor_y_usuarios_hibrido.sql
+	hibrido: boolean().default(false).notNull(),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),

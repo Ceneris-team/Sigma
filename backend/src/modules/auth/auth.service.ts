@@ -43,6 +43,7 @@ export class AuthService {
         programaId:       usuarios.programaId,
         programaCodigo:   programas.codigo,
         programaNombre:   programas.nombre,
+        hibrido:          usuarios.hibrido,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
@@ -128,6 +129,7 @@ export class AuthService {
         programa: usuario.programaCodigo
           ? { codigo: usuario.programaCodigo, nombre: usuario.programaNombre ?? '' }
           : null,
+        hibrido: usuario.hibrido,
       },
     };
   }
@@ -155,6 +157,7 @@ export class AuthService {
         programaCodigo: programas.codigo,
         programaNombre: programas.nombre,
         firmaImagenUrl: usuarios.firmaImagenUrl,
+        hibrido: usuarios.hibrido,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
@@ -179,6 +182,10 @@ export class AuthService {
         ? { codigo: row.programaCodigo, nombre: row.programaNombre ?? '' }
         : null,
       firmaImagenUrl: row.firmaImagenUrl,
+      // Modo híbrido: se lee aquí (y no del JWT) a propósito — el líder puede
+      // activarlo con el usuario ya logueado y el cambio debe verse al
+      // refrescar, sin obligarlo a cerrar sesión. Ver common/roles-hibridos.ts.
+      hibrido: row.hibrido,
     };
   }
 

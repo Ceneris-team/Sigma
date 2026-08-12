@@ -32,6 +32,7 @@ export type RolUsuarioEspacio =
   | 'gabinete'
   | 'administrador'
   | 'lider'
+  | 'supervisor'
   | 'owner'
   | 'administrador_contrato';
 

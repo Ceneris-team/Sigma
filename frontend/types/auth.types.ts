@@ -26,6 +26,13 @@ export type UsuarioAuth = {
   /** Firma propia (gabinetista, luego administrador de contrato), estampada
    *  en el PDF de Cerro Verde exportado. null si no la registró. */
   firmaImagenUrl?: string | null;
+  /**
+   * Modo híbrido (Cerro Verde): monitorista o gabinetista que trabaja en los
+   * dos frentes a la vez. Lo activa el líder/supervisor desde "Equipo de
+   * trabajo"; llega fresco en cada `/auth/me`, no del JWT, para que el cambio
+   * se vea al recargar sin volver a iniciar sesión.
+   */
+  hibrido?: boolean;
 };
 
 export type LoginResponse = {

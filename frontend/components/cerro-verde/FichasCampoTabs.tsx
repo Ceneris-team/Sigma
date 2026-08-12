@@ -105,10 +105,16 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
  * de aprobación de TODO gabinete (ver `CadenasAprobadasTabContent`), ahora
  * accesible como sub-vista de "Revisión".
  */
-export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
+export function tabsVisiblesParaRol(
+  rolNombre: string | undefined,
+  /** Modo híbrido: la persona trabaja en los dos frentes, así que ve las
+   *  pestañas de los dos roles. Lo activa el líder/supervisor desde
+   *  "Equipo de trabajo" (ver `modules/cerro-verde/equipo-trabajo.api`). */
+  hibrido = false,
+): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
-  if (rol === 'monitorista') return ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return ['fichas', 'revision'];
+  if (rol === 'monitorista') return hibrido ? TABS.map((t) => t.id) : ['fichas', 'seguimiento'];
+  if (rol === 'gabinete') return hibrido ? TABS.map((t) => t.id) : ['fichas', 'revision'];
   return TABS.map((t) => t.id);
 }
 
@@ -116,14 +122,16 @@ export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoT
 export function vistasVisiblesParaRol(
   tab: FichasCampoTab,
   rolNombre: string | undefined,
+  hibrido = false,
 ): VistaDef[] {
   const rol = rolNombre?.toLowerCase();
   if (tab === 'revision') return VISTAS_REVISION;
   if (tab !== 'seguimiento') return [];
   // Gabinete ya no llega a "Seguimiento" (ver `tabsVisiblesParaRol`); si aterriza
   // ahí por una URL vieja no se le abre ninguna sub-vista y la página lo devuelve
-  // a una pestaña permitida.
-  if (rol === 'gabinete') return [];
+  // a una pestaña permitida. Un gabinetista híbrido sí llena fichas en campo,
+  // así que para él "Seguimiento" vuelve a tener sentido.
+  if (rol === 'gabinete' && !hibrido) return [];
   return VISTAS_SEGUIMIENTO;
 }
 
@@ -191,9 +199,9 @@ export function FichasCampoTabsNav({
   const [porCorregir, setPorCorregir] = useState(0);
   const [porSincronizar, setPorSincronizar] = useState(0);
 
-  const visibles = tabsVisiblesParaRol(usuario?.rol?.nombre);
+  const visibles = tabsVisiblesParaRol(usuario?.rol?.nombre, usuario?.hibrido);
   const tabsMostrados = TABS.filter((tab) => visibles.includes(tab.id));
-  const vistas = vistasVisiblesParaRol(active, usuario?.rol?.nombre);
+  const vistas = vistasVisiblesParaRol(active, usuario?.rol?.nombre, usuario?.hibrido);
 
   useEffect(() => {
     let vivo = true;

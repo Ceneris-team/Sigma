@@ -6,6 +6,7 @@ import { useEspacioContext } from '@/modules/espacios/EspacioContext';
 import { useUsuariosEspacio } from '@/modules/espacios/hooks';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import { estiloBadgeRol, visualDeRol } from '@/modules/roles/roles-colores';
 import type {
   CrearUsuarioEspacioInput,
   EditarUsuarioEspacioInput,
@@ -19,17 +20,10 @@ import { ResetPasswordModal } from '../ResetPasswordModal';
 import { UsuarioEditModal } from '../UsuarioEditModal';
 import { UsuarioFormModal } from '../UsuarioFormModal';
 
-/** Tinte del badge de rol. Gabinete lleva el suyo para no confundirse con monitorista. */
-const COLOR_ROL: Partial<Record<RolUsuarioEspacio, string>> = {
-  lider:
-    'bg-[var(--lg-secondary-container)]/20 border-[var(--lg-secondary)]/30 text-[var(--lg-secondary)] hover:bg-[var(--lg-secondary-container)]/30',
-  gabinete: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20',
-  monitorista:
-    'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
-  administrador:
-    'bg-[var(--lg-primary)]/10 border-[var(--lg-primary)]/30 text-[var(--lg-primary)] hover:bg-[var(--lg-primary)]/20',
-  administrador_contrato: 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20',
-};
+// El tinte del badge sale de la paleta única de roles (`modules/roles/roles-colores`),
+// la misma que usa "Equipo de trabajo" de Cerro Verde: cada rol tiene SU color y
+// ninguno se repite. Antes monitorista y administrador compartían --lg-primary,
+// así que el badge no distinguía uno de otro.
 
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
@@ -45,7 +39,7 @@ export function UsuariosTab() {
   const esOwner = usuarioActual?.rol?.nombre?.toLowerCase() === ROL_OWNER;
 
   // Orden del ciclo del botón "Cambiar rol", de menor a mayor alcance.
-  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'lider', 'administrador'];
+  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'supervisor', 'lider', 'administrador'];
 
   function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
     // 'administrador_contrato' queda fuera del ciclo a propósito (pensado
@@ -117,16 +111,20 @@ export function UsuariosTab() {
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
                 <td className="px-6 py-4">
                   {usuario.rol === 'owner' || usuario.rol === 'administrador_contrato' ? (
-                    <span className="px-3 py-1.5 rounded-full text-xs border bg-amber-500/10 border-amber-500/30 text-amber-400 inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">shield_person</span>
+                    <span
+                      className="px-3 py-1.5 rounded-full text-xs inline-flex items-center gap-1"
+                      style={estiloBadgeRol(usuario.rol)}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">
+                        {visualDeRol(usuario.rol).icono}
+                      </span>
                       {ROL_LABEL[usuario.rol]}
                     </span>
                   ) : (
                     <button
                       onClick={() => siguienteRol(usuario.id, usuario.rol)}
-                      className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
-                        COLOR_ROL[usuario.rol] ?? COLOR_ROL.monitorista
-                      }`}
+                      className="px-3 py-1.5 rounded-full text-xs transition-opacity hover:opacity-80"
+                      style={estiloBadgeRol(usuario.rol)}
                       title="Cambiar rol"
                     >
                       {ROL_LABEL[usuario.rol]}

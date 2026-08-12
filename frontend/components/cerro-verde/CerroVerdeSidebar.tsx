@@ -14,9 +14,13 @@ import {
   IconDatabase,
   IconLogout,
   IconChevronLeft,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_OWNER } from '@/modules/auth/monitorista-access';
+import { ROLES_EQUIPO_TRABAJO } from '@/modules/cerro-verde/equipo-trabajo.api';
+import { rolesEfectivosDeUsuario } from '@/modules/roles/hibrido';
+import { colorDeRol } from '@/modules/roles/roles-colores';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -32,6 +36,14 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
   { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
+  // Composición de la cuadrilla (monitoristas / gabinetistas / híbridos). Es un
+  // módulo de mando: monitoristas y gabinetistas no deben ni verlo.
+  {
+    label: 'Equipo de trabajo',
+    href: '/inicioCV/equipo',
+    icon: <IconUsersGroup size={18} />,
+    roles: ROLES_EQUIPO_TRABAJO,
+  },
   {
     label: 'Catálogos',
     href: '/inicioCV/catalogos',
@@ -69,8 +81,12 @@ export function CerroVerdeSidebar() {
   const router = useRouter();
   const { usuario, logout } = useAuth();
 
+  // Un híbrido ve también los módulos del rol complementario ("Informes",
+  // "Base de Datos"…): es justamente lo que significa trabajar en los dos
+  // frentes. Ver `modules/roles/hibrido.ts`.
+  const rolesUsuario = rolesEfectivosDeUsuario(usuario);
   const navItems = NAV_ITEMS.filter(
-    (item) => !item.roles || item.roles.includes(usuario?.rol?.nombre ?? ''),
+    (item) => !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol)),
   );
 
   const isActive = (href: string) =>
@@ -170,9 +186,16 @@ export function CerroVerdeSidebar() {
       {/* Usuario */}
       <div className="border-t border-[var(--lg-overlay-border)] px-4 py-3">
         <div className="flex items-center gap-3">
+          {/* El avatar lleva el color del rol (paleta única de
+              `modules/roles/roles-colores`), para reconocer de un vistazo con
+              qué rol se está trabajando. */}
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-black"
-            style={{ background: CV_ACCENT }}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
+            style={{
+              background: `${colorDeRol(usuario?.rol?.nombre)}26`,
+              color: colorDeRol(usuario?.rol?.nombre),
+              border: `1px solid ${colorDeRol(usuario?.rol?.nombre)}66`,
+            }}
           >
             {usuario ? `${usuario.nombres[0] ?? ''}${usuario.apellidos[0] ?? ''}`.toUpperCase() : '?'}
           </div>
@@ -180,8 +203,9 @@ export function CerroVerdeSidebar() {
             <p className="truncate text-[13px] font-medium text-[var(--lg-on-surface)]">
               {usuario ? `${usuario.nombres} ${usuario.apellidos}` : 'Usuario'}
             </p>
-            <p className="truncate text-[10px] text-[var(--lg-on-surface-variant)]">
+            <p className="truncate text-[10px]" style={{ color: colorDeRol(usuario?.rol?.nombre) }}>
               {usuario?.rol?.etiqueta ?? ''}
+              {usuario?.hibrido && ' · Híbrido'}
             </p>
           </div>
           <button

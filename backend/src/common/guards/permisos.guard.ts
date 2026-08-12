@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
+import { tienePermisoPorHibrido } from '../roles-hibridos';
+
 export const PERMISOS_KEY = 'permisos';
 
 // Decorator para marcar el permiso requerido en el controller
@@ -17,7 +19,7 @@ export const RequierePermiso = (modulo: string, accion: string) =>
 export class PermisosGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const permiso = this.reflector.getAllAndOverride<{
       modulo: string;
       accion: string;
@@ -37,7 +39,13 @@ export class PermisosGuard implements CanActivate {
     const permisos: string[] = usuario.permisos ?? [];
     const claveRequerida = `${permiso.modulo}:${permiso.accion}`;
 
-    const tienePermiso = permisos.includes(claveRequerida);
+    // El JWT se firma en el login y ya no cambia: si al usuario lo marcaron
+    // híbrido después de entrar, sus permisos extra no están en la lista del
+    // token y hay que resolverlos contra la base. Solo se consulta cuando el
+    // permiso falta, así que el caso normal sigue sin tocar la BD.
+    const tienePermiso =
+      permisos.includes(claveRequerida) ||
+      (await tienePermisoPorHibrido(usuario.sub, permiso.modulo, permiso.accion));
 
     if (!tienePermiso) {
       throw new ForbiddenException(

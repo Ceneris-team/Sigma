@@ -1,0 +1,451 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { IconArrowsLeftRight, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+
+import { getErrorMessage } from '@/lib/api';
+import {
+  cambiarHibrido,
+  fetchEquipoTrabajo,
+  type MiembroEquipo,
+} from '@/modules/cerro-verde/equipo-trabajo.api';
+import {
+  HIBRIDO_VISUAL,
+  ROLES_VISUAL,
+  colorDeRol,
+  estiloBadgeRol,
+  visualDeRol,
+} from '@/modules/roles/roles-colores';
+
+const ROL_MONITORISTA = 'monitorista';
+const ROL_GABINETE = 'gabinete';
+
+/** Roles que NO son de las dos columnas: líder, supervisor, administradores. */
+const ROLES_COLUMNAS = [ROL_MONITORISTA, ROL_GABINETE];
+
+function iniciales(m: MiembroEquipo): string {
+  return `${m.nombres[0] ?? ''}${m.apellidos[0] ?? ''}`.toUpperCase() || '?';
+}
+
+/** Tarjeta de una persona dentro de una de las dos columnas. */
+function MiembroCard({
+  miembro,
+  rolColumna,
+  modoHibridos,
+  guardando,
+  onToggleHibrido,
+}: {
+  miembro: MiembroEquipo;
+  rolColumna: string;
+  modoHibridos: boolean;
+  guardando: boolean;
+  onToggleHibrido: (m: MiembroEquipo) => void;
+}) {
+  const color = colorDeRol(rolColumna);
+
+  return (
+    <div
+      className="flex items-center gap-3 rounded-xl border p-3 transition-all duration-300"
+      style={{
+        borderColor: miembro.hibrido ? `${HIBRIDO_VISUAL.color}66` : `${color}33`,
+        background: miembro.hibrido
+          ? `linear-gradient(120deg, ${color}14, ${HIBRIDO_VISUAL.color}14)`
+          : `${color}0D`,
+        opacity: miembro.activo ? 1 : 0.55,
+      }}
+    >
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+        style={{ background: `${color}26`, color, border: `1px solid ${color}59` }}
+      >
+        {iniciales(miembro)}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-medium text-[var(--lg-on-surface)]">{miembro.nombre}</p>
+        <p className="truncate text-[11px] text-[var(--lg-on-surface-variant)]">{miembro.email}</p>
+        {/* La condición de híbrido se lee bajo el nombre, en verde pasto: la
+            persona sigue en la columna de su rol base (no se duplica en la
+            otra), y esta marca es la que dice que cubre los dos frentes. */}
+        {miembro.hibrido && (
+          <span
+            className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+            style={{
+              color: HIBRIDO_VISUAL.color,
+              background: `${HIBRIDO_VISUAL.color}1F`,
+              border: `1px solid ${HIBRIDO_VISUAL.color}59`,
+            }}
+            title="Monitorea y gabinetea a la vez"
+          >
+            <span className="material-symbols-outlined text-[13px]">{HIBRIDO_VISUAL.icono}</span>
+            {HIBRIDO_VISUAL.etiqueta}
+          </span>
+        )}
+      </div>
+
+      {modoHibridos && miembro.puedeSerHibrido && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={miembro.hibrido}
+          aria-label={`Modo híbrido de ${miembro.nombre}`}
+          disabled={guardando}
+          onClick={() => onToggleHibrido(miembro)}
+          className="relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50"
+          style={{
+            background: miembro.hibrido ? HIBRIDO_VISUAL.color : 'var(--lg-overlay-medium)',
+            boxShadow: miembro.hibrido ? `0 0 12px ${HIBRIDO_VISUAL.color}66` : undefined,
+          }}
+        >
+          <span
+            className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all duration-300"
+            style={{ left: miembro.hibrido ? '1.375rem' : '0.125rem' }}
+          />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Columna de un rol (monitoristas a la izquierda, gabinetistas a la derecha). */
+function ColumnaRol({
+  rol,
+  titulo,
+  miembros,
+  modoHibridos,
+  guardandoId,
+  onToggleHibrido,
+}: {
+  rol: string;
+  titulo: string;
+  miembros: MiembroEquipo[];
+  modoHibridos: boolean;
+  guardandoId: string | null;
+  onToggleHibrido: (m: MiembroEquipo) => void;
+}) {
+  const color = colorDeRol(rol);
+  const visual = visualDeRol(rol);
+
+  return (
+    <section
+      className="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border p-4"
+      style={{ borderColor: `${color}40`, background: `${color}08` }}
+    >
+      <header className="flex items-center gap-3">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          style={{ background: `${color}1F`, color, border: `1px solid ${color}59` }}
+        >
+          <span className="material-symbols-outlined text-[20px]">{visual.icono}</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold" style={{ color }}>
+            {titulo}
+          </h3>
+          <p className="text-[11px] text-[var(--lg-on-surface-variant)]">
+            {miembros.length} {miembros.length === 1 ? 'persona' : 'personas'}
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-2">
+        {miembros.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] px-3 py-6 text-center text-[12px] text-[var(--lg-on-surface-variant)]">
+            Nadie con este rol todavía.
+          </p>
+        ) : (
+          miembros.map((m) => (
+            <MiembroCard
+              key={`${rol}-${m.id}`}
+              miembro={m}
+              rolColumna={rol}
+              modoHibridos={modoHibridos}
+              guardando={guardandoId === m.id}
+              onToggleHibrido={onToggleHibrido}
+            />
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function EquipoTrabajoPanel() {
+  const [miembros, setMiembros] = useState<MiembroEquipo[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [modoHibridos, setModoHibridos] = useState(false);
+  const [guardandoId, setGuardandoId] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState('');
+
+  // `recarga` es el disparador del botón "Actualizar": el fetch vive dentro del
+  // efecto (mismo patrón que los demás paneles de CV) para que la carga se
+  // cancele sola si el componente se desmonta a mitad.
+  const [recarga, setRecarga] = useState(0);
+
+  useEffect(() => {
+    let vivo = true;
+    fetchEquipoTrabajo()
+      .then((data) => {
+        if (!vivo) return;
+        setMiembros(data);
+        setError(null);
+        // Si ya hay alguien marcado como híbrido, el modo arranca desplegado:
+        // si no, la pantalla escondería un estado que sí está activo en la base.
+        setModoHibridos((activo) => activo || data.some((m) => m.hibrido));
+      })
+      .catch((e) => {
+        if (vivo) setError(getErrorMessage(e, 'No se pudo cargar el equipo de trabajo.'));
+      })
+      .finally(() => {
+        if (vivo) setCargando(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [recarga]);
+
+  const recargar = () => {
+    setCargando(true);
+    setError(null);
+    setRecarga((n) => n + 1);
+  };
+
+  const q = busqueda.trim().toLowerCase();
+  const coincide = useCallback(
+    (m: MiembroEquipo) => !q || m.nombre.toLowerCase().includes(q) || m.email.toLowerCase().includes(q),
+    [q],
+  );
+
+  // Cada persona aparece UNA sola vez, en la columna de su rol base. Un híbrido
+  // no se duplica en la otra columna: que cubre los dos frentes ya lo dice su
+  // marca "Híbrido" bajo el nombre.
+  const porRol = useCallback(
+    (rol: string) => miembros.filter((m) => m.rolDb === rol && coincide(m)),
+    [miembros, coincide],
+  );
+
+  const monitoristas = useMemo(() => porRol(ROL_MONITORISTA), [porRol]);
+  const gabinetistas = useMemo(() => porRol(ROL_GABINETE), [porRol]);
+  const hibridos = useMemo(() => miembros.filter((m) => m.hibrido), [miembros]);
+  const otros = useMemo(
+    () => miembros.filter((m) => !ROLES_COLUMNAS.includes(m.rolDb) && coincide(m)),
+    [miembros, coincide],
+  );
+
+  const alternarHibrido = async (m: MiembroEquipo) => {
+    setGuardandoId(m.id);
+    setError(null);
+    try {
+      const actualizado = await cambiarHibrido(m.id, !m.hibrido);
+      setMiembros((prev) => prev.map((x) => (x.id === actualizado.id ? actualizado : x)));
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo cambiar el modo híbrido.'));
+    } finally {
+      setGuardandoId(null);
+    }
+  };
+
+  if (cargando) {
+    return (
+      <div className="h-64 w-full animate-pulse rounded-2xl" style={{ background: 'var(--lg-skeleton)' }} />
+    );
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-5">
+      {error && (
+        <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {error}
+        </div>
+      )}
+
+      {/* Buscador + recarga */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative">
+          <IconSearch
+            size={15}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]"
+          />
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar persona..."
+            className="h-10 w-56 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] pl-9 pr-8 text-[13px] text-[var(--lg-on-surface)] outline-none placeholder:text-[var(--lg-on-surface-variant)]"
+          />
+          {busqueda && (
+            <button
+              type="button"
+              onClick={() => setBusqueda('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)]"
+              aria-label="Limpiar búsqueda"
+            >
+              <IconX size={14} />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={recargar}
+          className="flex h-10 items-center gap-2 rounded-xl border border-[var(--lg-overlay-border)] px-3 text-[13px] text-[var(--lg-on-surface-variant)] transition-colors hover:text-[var(--lg-on-surface)]"
+        >
+          <IconRefresh size={15} />
+          Actualizar
+        </button>
+      </div>
+
+      {/* Dos columnas + eje central de híbridos */}
+      <div className="flex flex-col items-stretch gap-4 lg:flex-row">
+        <ColumnaRol
+          rol={ROL_MONITORISTA}
+          titulo="Monitoristas"
+          miembros={monitoristas}
+          modoHibridos={modoHibridos}
+          guardandoId={guardandoId}
+          onToggleHibrido={(m) => void alternarHibrido(m)}
+        />
+
+        {/* Eje central: el botón que habilita el modo híbrido */}
+        <div className="flex shrink-0 flex-row items-center justify-center gap-3 lg:w-[190px] lg:flex-col">
+          <span
+            className="hidden w-px flex-1 lg:block"
+            style={{
+              background: `linear-gradient(to bottom, transparent, ${HIBRIDO_VISUAL.color}55, transparent)`,
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setModoHibridos((v) => !v)}
+            aria-pressed={modoHibridos}
+            className="flex w-full flex-col items-center gap-1.5 rounded-2xl border px-4 py-4 text-center transition-all duration-300 hover:-translate-y-0.5"
+            style={{
+              borderColor: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-overlay-border-strong)',
+              background: modoHibridos ? `${HIBRIDO_VISUAL.color}14` : 'var(--lg-overlay-soft)',
+              boxShadow: modoHibridos ? `0 8px 24px ${HIBRIDO_VISUAL.color}26` : undefined,
+            }}
+          >
+            <span
+              className="flex h-10 w-10 items-center justify-center rounded-full"
+              style={{
+                background: modoHibridos ? `${HIBRIDO_VISUAL.color}26` : 'var(--lg-overlay-medium)',
+                color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface-variant)',
+              }}
+            >
+              <IconArrowsLeftRight size={20} />
+            </span>
+            <span
+              className="text-[13px] font-semibold"
+              style={{ color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface)' }}
+            >
+              {modoHibridos ? 'Híbridos activos' : 'Habilitar híbridos'}
+            </span>
+            <span className="text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
+              {modoHibridos
+                ? 'Marca a quién quieres que monitoree y gabinetee a la vez.'
+                : 'Permite que una misma persona monitoree y gabinetee.'}
+            </span>
+            {hibridos.length > 0 && (
+              <span
+                className="mt-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                style={{ background: `${HIBRIDO_VISUAL.color}26`, color: HIBRIDO_VISUAL.color }}
+              >
+                {hibridos.length} híbrido{hibridos.length === 1 ? '' : 's'}
+              </span>
+            )}
+          </button>
+          <span
+            className="hidden w-px flex-1 lg:block"
+            style={{
+              background: `linear-gradient(to top, transparent, ${HIBRIDO_VISUAL.color}55, transparent)`,
+            }}
+          />
+        </div>
+
+        <ColumnaRol
+          rol={ROL_GABINETE}
+          titulo="Gabinetistas"
+          miembros={gabinetistas}
+          modoHibridos={modoHibridos}
+          guardandoId={guardandoId}
+          onToggleHibrido={(m) => void alternarHibrido(m)}
+        />
+      </div>
+
+      {modoHibridos && (
+        <p className="rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
+          Quien queda en híbrido ve las fichas de los dos roles: sigue llenando las suyas en campo y
+          además entra a la bandeja de revisión de gabinete. El cambio se aplica en cuanto la persona
+          recarga su pantalla — no necesita volver a iniciar sesión.
+        </p>
+      )}
+
+      {/* Resto del equipo: los roles que no llenan ni revisan fichas en columnas */}
+      {otros.length > 0 && (
+        <section className="glass-card rounded-2xl p-5">
+          <h3 className="mb-3 text-sm font-semibold text-[var(--lg-on-surface)]">Resto del equipo</h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {otros.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center gap-3 rounded-xl border p-3"
+                style={{
+                  borderColor: `${colorDeRol(m.rolDb)}33`,
+                  background: `${colorDeRol(m.rolDb)}0D`,
+                }}
+              >
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+                  style={{
+                    background: `${colorDeRol(m.rolDb)}26`,
+                    color: colorDeRol(m.rolDb),
+                    border: `1px solid ${colorDeRol(m.rolDb)}59`,
+                  }}
+                >
+                  {iniciales(m)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium text-[var(--lg-on-surface)]">{m.nombre}</p>
+                  <p className="truncate text-[11px] text-[var(--lg-on-surface-variant)]">{m.email}</p>
+                </div>
+                <span
+                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  style={estiloBadgeRol(m.rolDb)}
+                >
+                  {visualDeRol(m.rolDb).etiqueta}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Leyenda: todos los roles del sistema con su color */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3">
+        <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--lg-on-surface-variant)]">
+          Colores por rol
+        </span>
+        {Object.entries(ROLES_VISUAL).map(([rol, visual]) => (
+          <span
+            key={rol}
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
+            style={estiloBadgeRol(rol)}
+          >
+            <span className="h-2 w-2 rounded-full" style={{ background: visual.color }} />
+            {visual.etiqueta}
+          </span>
+        ))}
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
+          style={{
+            color: HIBRIDO_VISUAL.color,
+            background: `${HIBRIDO_VISUAL.color}1A`,
+            border: `1px solid ${HIBRIDO_VISUAL.color}4D`,
+          }}
+        >
+          <span className="h-2 w-2 rounded-full" style={{ background: HIBRIDO_VISUAL.color }} />
+          {HIBRIDO_VISUAL.etiqueta}
+        </span>
+      </div>
+    </div>
+  );
+}

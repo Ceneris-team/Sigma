@@ -10,6 +10,7 @@ export const ROL_FRONTEND_A_DB = {
   gabinete: 'gabinete',
   administrador: 'administrador',
   lider: 'lider_proyecto',
+  supervisor: 'supervisor',
   administrador_contrato: 'administrador_contrato',
 } as const;
 
@@ -22,6 +23,7 @@ const ROL_DB_A_FRONTEND: Record<string, RolFrontend> = {
   gabinete: 'gabinete',
   administrador: 'administrador',
   lider_proyecto: 'lider',
+  supervisor: 'supervisor',
   owner: 'owner',
   administrador_contrato: 'administrador_contrato',
 };

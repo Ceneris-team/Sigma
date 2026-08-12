@@ -457,8 +457,8 @@ function NuevaFichaCerroVerdeContent() {
   const tab = fichasCampoTabFromSearchParams(tabParam);
   const vistaSolicitada = vistaCadenasFromSearchParams(tab, tabParam, searchParams.get('vista'));
 
-  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab);
-  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre);
+  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre, usuario.hibrido).includes(tab);
+  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre, usuario?.hibrido);
   // Si el rol no alcanza la sub-vista pedida (p. ej. gabinete entrando por URL
   // a ?vista=sincronizacion), cae a la primera que sí tiene en vez de quedar en
   // blanco.

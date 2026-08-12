@@ -19,6 +19,7 @@ export const ROLES_BASE: RolBase[] = [
   { nombre: 'lider_proyecto', etiqueta: 'Líder de Proyecto',    descripcion: 'Gestión de proyectos, cronograma y aprobación de informes.' },
   { nombre: 'monitorista',    etiqueta: 'Monitorista de Campo', descripcion: 'Completar fichas digitales y firmas en campo.' },
   { nombre: 'gabinete',       etiqueta: 'Analista de Gabinete', descripcion: 'Generación y validación de informes técnicos.' },
+  { nombre: 'supervisor',     etiqueta: 'Supervisor',           descripcion: 'Supervisión operativa de la cuadrilla: composición del equipo (monitoristas, gabinetistas, híbridos) y revisión de fichas.' },
   { nombre: 'soporte_tecnico',etiqueta: 'Soporte Técnico',      descripcion: 'Gestión de calibraciones y equipos.' },
   { nombre: 'solo_lectura',   etiqueta: 'Solo Lectura',         descripcion: 'Visualización sin escritura.' },
 ];
@@ -89,6 +90,14 @@ const PERMISOS_EXPLICITOS: Record<string, PermisoRef[]> = {
     p('campo','fichas_ver'),
     p('informes','ver'), p('informes','generar'), p('informes','exportar'),
   ],
+  // Supervisor: lectura + revisión, sin la gestión de proyectos/cronograma que
+  // sí tiene el líder. `campo.fichas_revisar` no está en PERMISOS_BASE (lo crea
+  // la migración 0049), así que su asignación va en PERMISOS_DE_MIGRACIONES.
+  supervisor: [
+    p('personal','ver'), p('proyectos','ver'), p('equipos','ver'),
+    p('campo','fichas_ver'),
+    p('informes','ver'), p('informes','exportar'),
+  ],
   soporte_tecnico: [
     p('equipos','ver'), p('equipos','crear'), p('equipos','editar'),
     p('equipos','calibracion_cargar'), p('proyectos','ver'),
@@ -113,6 +122,8 @@ export const PERMISOS_DE_MIGRACIONES: { modulo: string; accion: string; roles: s
   { modulo: 'ausencias',      accion: 'flujo_validar',  roles: ['lider_proyecto'] },
   // 0049_revision_ficha_permisos.sql
   { modulo: 'campo',          accion: 'fichas_revisar', roles: ['gabinete', 'lider_proyecto', 'administrador'] },
+  // 0066_rol_supervisor_y_usuarios_hibrido.sql
+  { modulo: 'campo',          accion: 'fichas_revisar', roles: ['supervisor'] },
 ];
 
 /** Permisos que corresponden a un rol base. Devuelve [] para roles ajenos al

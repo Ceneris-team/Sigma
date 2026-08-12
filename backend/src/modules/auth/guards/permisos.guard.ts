@@ -9,6 +9,7 @@ import { eq, and } from 'drizzle-orm';
 import { PERMISOS_KEY } from '../decorators/permisos.decorator';
 import { db } from '../../../db/client';
 import { rolesPermisos, permisos } from '../../../db/schema';
+import { tienePermisoPorHibrido } from '../../../common/roles-hibridos';
 import type { JwtPayload } from '../jwt-payload.interface';
 
 @Injectable()
@@ -40,7 +41,12 @@ export class PermisosGuard implements CanActivate {
       )
       .limit(1);
 
-    if (resultado.length === 0) {
+    // Modo híbrido: los permisos del rol complementario no cuelgan de
+    // `user.rolId`, se resuelven aparte (ver common/roles-hibridos.ts).
+    if (
+      resultado.length === 0 &&
+      !(await tienePermisoPorHibrido(user.sub, permisoRequerido.modulo, permisoRequerido.accion))
+    ) {
       throw new ForbiddenException(
         `Sin permiso para: ${permisoRequerido.modulo}.${permisoRequerido.accion}`,
       );

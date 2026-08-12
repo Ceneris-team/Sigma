@@ -15,7 +15,10 @@ interface UsuarioFormModalProps {
 
 const ROLES = [
   { value: 'administrador', label: 'Administrador', icono: 'manage_accounts' },
-  { value: 'lider', label: 'Líder de Proyecto', icono: 'supervisor_account' },
+  { value: 'lider', label: 'Líder de Proyecto', icono: 'flag' },
+  // Junto con el líder, es quien administra la composición del equipo en
+  // "Equipo de trabajo" (Cerro Verde). Ver 0066.
+  { value: 'supervisor', label: 'Supervisor', icono: 'supervisor_account' },
   { value: 'gabinete', label: 'Gabinete', icono: 'fact_check' },
   { value: 'monitorista', label: 'Monitorista', icono: 'monitoring' },
   // Cerro Verde, pensado para un único usuario: firma final de cadenas ya
