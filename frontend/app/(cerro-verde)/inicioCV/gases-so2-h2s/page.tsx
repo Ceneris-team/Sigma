@@ -202,6 +202,12 @@ function GasesSo2H2sCerroVerdeContent() {
   // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
   // lectura hasta que el revisor pulse EDITAR.
   const modoRevision = searchParams.get('modo') === 'revision';
+  // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
+  // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
+  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  const versionHistorica = searchParams.get('version');
+  const versionAutor = searchParams.get('versionAutor');
+  const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
@@ -467,6 +473,10 @@ function GasesSo2H2sCerroVerdeContent() {
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
+      return;
+    }
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === NOMBRE_AGENTE_SO2_H2S);
     if (!agente) { setError(`No se encontró el agente "${NOMBRE_AGENTE_SO2_H2S}". Vuelva a intentarlo.`); return; }
@@ -532,6 +542,10 @@ function GasesSo2H2sCerroVerdeContent() {
 
   const aprobarCadena = async () => {
     if (!fichaId) return;
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para aprobar.');
+      return;
+    }
     setGuardando('aprobar');
     setError(null);
     try {
@@ -668,6 +682,12 @@ function GasesSo2H2sCerroVerdeContent() {
         disabled={soloLectura}
         className="flex-1 p-4 flex flex-col gap-4 w-full min-w-0 m-0 border-0 animate-[fadeIn_300ms_ease-out]"
       >
+        {versionHistorica && (
+          <div className="rounded border border-purple-300 bg-purple-50 px-3 py-2 text-xs text-purple-800">
+            Versión histórica de solo lectura{versionAutor ? ` — ${versionAutor}` : ''}
+            {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
+          </div>
+        )}
         {modoRevision && !editando && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.

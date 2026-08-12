@@ -17,6 +17,8 @@ import {
   descargarCadenaMetalesPesadosPdf,
   descargarCadenaGasesVocBlacklineExcel,
   descargarCadenaGasesVocBlacklinePdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
   descargarCadenaGasesSo2H2sExcel,
   descargarCadenaGasesSo2H2sPdf,
   descargarCadenaAcidoInorganicoVolatilExcel,
@@ -89,7 +91,7 @@ const AGENTES_CADENA_CV: AgenteCadenaCv[] = [
   { slug: 'gases-voc-blackline', exportable: true, coincide: (n) => n.includes('blackline') },
   {
     slug: 'gases-voc',
-    exportable: false,
+    exportable: true,
     coincide: (n) => n === 'cov' || n === 'covs' || n.startsWith('gases voc'),
   },
   { slug: 'gases-so2-h2s', exportable: true, coincide: (n) => n.startsWith('gases so2') },
@@ -169,6 +171,8 @@ export function descargarCadenaCv(
       return esExcel
         ? descargarCadenaGasesVocBlacklineExcel(fichaId)
         : descargarCadenaGasesVocBlacklinePdf(fichaId);
+    case 'gases-voc':
+      return esExcel ? descargarCadenaGasesVocExcel(fichaId) : descargarCadenaGasesVocPdf(fichaId);
     case 'gases-so2-h2s':
       return esExcel ? descargarCadenaGasesSo2H2sExcel(fichaId) : descargarCadenaGasesSo2H2sPdf(fichaId);
     case 'acido-inorganico-volatil':
