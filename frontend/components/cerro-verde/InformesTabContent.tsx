@@ -30,6 +30,12 @@ import {
   descargarCadenaIluminacionCvPdf,
   descargarCadenaGasesVocExcel,
   descargarCadenaGasesVocPdf,
+  descargarCadenaGasesSo2H2sExcel,
+  descargarCadenaGasesSo2H2sPdf,
+  descargarCadenaAcidoInorganicoVolatilExcel,
+  descargarCadenaAcidoInorganicoVolatilPdf,
+  descargarCadenaGasesVocBlacklineExcel,
+  descargarCadenaGasesVocBlacklinePdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -53,6 +59,8 @@ const AGENTE_ID_A_NOMBRES: Record<string, string[]> = {
   'metales-pesados': ['Metales Pesados'],
   'gases-voc': ['COV', 'COVs'],
   'gases-voc-blackline': ['Gases VOC Blackline'],
+  'gases-so2-h2s': ['Gases SO2 y H2S'],
+  'acido-inorganico-volatil': ['Ácido Inorgánico Volátil'],
   iluminacion: ['Iluminación'],
   sonometria: ['Sonometría'],
 };
@@ -134,6 +142,18 @@ function esIluminacion(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('iluminaci');
 }
 
+function esGasesSo2H2s(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases so2');
+}
+
+function esAcidoInorganicoVolatil(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido inorganico volatil');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -146,7 +166,10 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esNeblinaAcida(agenteNombre) ||
     esMetalesPesados(agenteNombre) ||
     esIluminacion(agenteNombre) ||
-    esGasesVoc(agenteNombre)
+    esGasesVoc(agenteNombre) ||
+    esGasesVocBlackline(agenteNombre) ||
+    esGasesSo2H2s(agenteNombre) ||
+    esAcidoInorganicoVolatil(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -172,9 +195,13 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
                   ? 'gases-voc-blackline'
                   : esGasesVoc(f.agenteNombre)
                     ? 'gases-voc'
-                    : esIluminacion(f.agenteNombre)
-                      ? 'iluminacion'
-                      : null;
+                    : esGasesSo2H2s(f.agenteNombre)
+                      ? 'gases-so2-h2s'
+                      : esAcidoInorganicoVolatil(f.agenteNombre)
+                        ? 'acido-inorganico-volatil'
+                        : esIluminacion(f.agenteNombre)
+                          ? 'iluminacion'
+                          : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -238,6 +265,15 @@ export function InformesTabContent() {
       } else if (esGasesVoc(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
         else await descargarCadenaGasesVocPdf(f.fichaId);
+      } else if (esGasesVocBlackline(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocBlacklineExcel(f.fichaId);
+        else await descargarCadenaGasesVocBlacklinePdf(f.fichaId);
+      } else if (esGasesSo2H2s(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesSo2H2sExcel(f.fichaId);
+        else await descargarCadenaGasesSo2H2sPdf(f.fichaId);
+      } else if (esAcidoInorganicoVolatil(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaAcidoInorganicoVolatilExcel(f.fichaId);
+        else await descargarCadenaAcidoInorganicoVolatilPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

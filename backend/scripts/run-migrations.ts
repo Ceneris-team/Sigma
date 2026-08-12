@@ -81,7 +81,9 @@ const MIGRATION_FILES = [
   '0064_estado_pendiente_oficina.sql', // nuevo estado 'pendiente_oficina': cola compartida de "Por completar" para oficina
   '0065_rbac_constraints_faltantes.sql', // índices únicos que la siembra de RBAC necesita para sus ON CONFLICT
   '0066_rol_supervisor_y_usuarios_hibrido.sql', // rol 'supervisor' + usuarios.hibrido (módulo "Equipo de trabajo" de CV)
+  '0066_agente_gases_so2_h2s.sql', // agente real 'Gases SO2 y H2S' (CV): ficha propia, lectura directa con detector portátil
   '0067_usuarios_hibrido_asignacion.sql', // quién activó el modo híbrido y cuándo (lista de híbridos de "Equipo de trabajo")
+  '0067_agente_acido_inorganico_volatil.sql', // agente real 'Ácido Inorgánico Volátil' (CV): ficha propia, muestreo con bomba y cassette de cuarzo
   '0068_usuarios_hibrido_vigencia.sql', // duración elegida (X días/semanas/meses/años) y fecha de vencimiento del híbrido
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',

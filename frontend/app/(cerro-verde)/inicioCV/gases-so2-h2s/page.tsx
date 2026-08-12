@@ -1,0 +1,1082 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
+import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
+import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
+import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
+import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+
+const HEADER_BG = '#37474F';
+const BTN_PRIMARY_BG = '#d4541e';
+const ACCENT = '#F5A623';
+const SURFACE_BG = '#f5f5f5';
+
+const inputCls =
+  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
+const selectCls = `${inputCls} appearance-none`;
+const textareaCls =
+  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
+const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
+
+// Opciones tal cual el formato oficial (`06.08_SO2YH2S-01_..._67216.xlsx`), la
+// misma lista de EPP que usan Gases VOC y Neblina Ácida (comparten fabricante
+// y modelos de protección respiratoria en Cerro Verde).
+const JORNADA_OPTS = ['8 horas', '12 horas'];
+const REGIMEN_OPTS = ['14x7', '10x10', '5x5', '5x2', '4x3', 'Otro'];
+const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];
+const MARCA_MODELO_PROTECTOR_OPTS = [
+  '3M / 8511', '3M / 8576', '3M / 8577', '3M / 7502', '3M / 6300', '3M / 6800', 'No Aplica',
+];
+const FILTROS_USADOS_OPTS = [
+  '3M / 6003', '3M / 6003 con 3M / 7093', '3M / 2097', '3M / 7093',
+  '3M / 6003 con paños retenedores de partículas', '3M / 2078', 'No Aplica',
+];
+const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
+
+/** Nombre canónico en `agentes_monitoreo` (ver migración `agente_gases_so2_h2s`). */
+const NOMBRE_AGENTE_SO2_H2S = 'Gases SO2 y H2S';
+
+interface ProyectoCV { id: string; codigo: string | null; nombre: string; }
+interface AgenteApi { id: string; nombre: string; }
+/**
+ * A diferencia de los demás agentes de la familia de Polvo (un solo valor
+ * lab-analizado por cassette), SO2 y H2S se leen directo de un detector
+ * portátil (equipo "Blackline" en el formato real): cada cassette trae 6
+ * valores propios (Max/Min/Avg de cada gas), no uno solo.
+ */
+interface MuestreoRow {
+  horaInicio: string; horaFin: string; codigoEquipo: string;
+  so2Max: string; so2Min: string; so2Avg: string;
+  h2sMax: string; h2sMin: string; h2sAvg: string;
+  descripcionActividades: string; observaciones: string;
+}
+interface ControlFila { campo: string; bueno: boolean; deficiente: boolean; detalles: string; }
+interface FotoDinamica { id: string; file: File | null; previewUrl: string | null; descripcion: string; }
+
+/** `fotoNombre` de los campos fijos (ver `subirFotos`) — el resto son del
+ *  bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set(['Fotografía 1', 'Fotografía 2']);
+
+function nuevaFotoDinamica(): FotoDinamica {
+  return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
+}
+
+const MUESTREO_VACIO: MuestreoRow = {
+  horaInicio: '', horaFin: '', codigoEquipo: '',
+  so2Max: '', so2Min: '', so2Avg: '', h2sMax: '', h2sMin: '', h2sAvg: '',
+  descripcionActividades: '', observaciones: '',
+};
+const CONTROLES_VACIO: ControlFila[] = Array.from({ length: 4 }, () => ({ campo: '', bueno: false, deficiente: false, detalles: '' }));
+
+function fechaHoyLocal(): string {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function calcularTiempoTotalMin(horaInicio: string, horaFin: string): number | null {
+  if (!/^\d{2}:\d{2}$/.test(horaInicio) || !/^\d{2}:\d{2}$/.test(horaFin)) return null;
+  const [hi, mi] = horaInicio.split(':').map(Number);
+  const [hf, mf] = horaFin.split(':').map(Number);
+  const total = hf * 60 + mf - (hi * 60 + mi);
+  return total > 0 ? total : null;
+}
+
+function numOrUndef(v: string): number | undefined {
+  if (v.trim() === '') return undefined;
+  const n = Number(v);
+  return Number.isNaN(n) ? undefined : n;
+}
+
+function Field({ label, required, className, children }: { label: ReactNode; required?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      <label className={labelCls}>
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <div className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider" style={{ background: HEADER_BG }}>
+      {title}
+    </div>
+  );
+}
+
+function CondicionesAmbientalesModal({
+  open, onClose, onSave,
+  valores, setValores,
+}: {
+  open: boolean; onClose: () => void; onSave: () => void;
+  valores: { fecha: string; temperatura: string; presion: string; humedad: string; clima: string; supervisor: string };
+  setValores: (v: { fecha: string; temperatura: string; presion: string; humedad: string; clima: string; supervisor: string }) => void;
+}) {
+  if (!open) return null;
+  const set = (k: string, v: string) => setValores({ ...valores, [k]: v });
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center animate-[fadeIn_200ms_ease-out]" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div
+        className="relative bg-white rounded-lg shadow-2xl w-full max-w-md animate-[scaleIn_200ms_ease-out]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="py-2.5 px-4 text-center text-white text-sm font-bold uppercase rounded-t-lg" style={{ background: HEADER_BG }}>
+          Condiciones Ambientales
+        </div>
+        <div className="p-5 flex flex-col gap-3">
+          <Field label="Fecha de Registro">
+            <input type="date" className={inputCls} value={valores.fecha} onChange={(e) => set('fecha', e.target.value)} />
+          </Field>
+          <Field label="Temperatura">
+            <div className="flex items-center gap-1">
+              <input type="number" step="0.1" className={inputCls} value={valores.temperatura} onChange={(e) => set('temperatura', e.target.value)} />
+              <span className="text-xs font-bold" style={{ color: ACCENT }}>°C</span>
+            </div>
+          </Field>
+          <Field label="Presión">
+            <input type="number" step="0.1" className={inputCls} value={valores.presion} onChange={(e) => set('presion', e.target.value)} />
+          </Field>
+          <Field label="Humedad">
+            <input type="number" step="0.1" className={inputCls} value={valores.humedad} onChange={(e) => set('humedad', e.target.value)} />
+          </Field>
+          <Field label="Clima">
+            <input className={inputCls} value={valores.clima} onChange={(e) => set('clima', e.target.value)} />
+          </Field>
+          <Field label="Supervisor">
+            <input className={inputCls} value={valores.supervisor} onChange={(e) => set('supervisor', e.target.value)} />
+          </Field>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button type="button" onClick={onSave}
+              className="px-5 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              GUARDAR
+            </button>
+            <button type="button" onClick={onClose}
+              className="px-5 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02] bg-gray-500 hover:bg-gray-600">
+              CANCELAR
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GasesSo2H2sCerroVerdeContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { usuario } = useAuth();
+  const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
+
+  // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
+  // lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
+
+  const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
+  const [agentes, setAgentes] = useState<AgenteApi[]>([]);
+  const [cargando, setCargando] = useState(() => !!proyectoIdParam);
+  const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
+  const [fichaId, setFichaId] = useState<string | undefined>();
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
+  const fotosGuardadas = useFotosGuardadas(fichaId);
+
+  const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
+  const [personalId, setPersonalId] = useState('');
+  const [superintendencia, setSuperintendencia] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
+  const catalogosSap = useCatalogosSap();
+  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  const controlesImplementados = useControlesImplementados();
+  const [seg, setSeg] = useState('');
+  const [nombreColaborador, setNombreColaborador] = useState('');
+  const [dniColaborador, setDniColaborador] = useState('');
+  const [puestoEvaluado, setPuestoEvaluado] = useState('');
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
+  const [jornadaLaboral, setJornadaLaboral] = useState('');
+  const [regimen, setRegimen] = useState('');
+  const [regimenOtro, setRegimenOtro] = useState('');
+
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
+  const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
+    setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
+    setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
+  }, []);
+
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreColaborador('');
+      setPersonalId('');
+      setDniColaborador('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
+  const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
+  const [fotoPreview1, setFotoPreview1] = useState<string | null>(null);
+  const [fotoPreview2, setFotoPreview2] = useState<string | null>(null);
+
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
+
+  const [tipoProtector, setTipoProtector] = useState('');
+  const [marcaModeloProtector, setMarcaModeloProtector] = useState('');
+  const [filtrosUsados, setFiltrosUsados] = useState('');
+
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalValores, setModalValores] = useState({
+    fecha: fechaHoyLocal(), temperatura: '', presion: '', humedad: '', clima: '', supervisor: '',
+  });
+  const guardarModal = () => {
+    setTemperatura(modalValores.temperatura);
+    setPresion(modalValores.presion);
+    setHumedad(modalValores.humedad);
+    setClima(modalValores.clima);
+    setModalAbierto(false);
+  };
+
+  const [muestreo, setMuestreo] = useState<MuestreoRow[]>([{ ...MUESTREO_VACIO }]);
+  const setMuestreoCampo = (idx: number, key: keyof MuestreoRow, value: string) =>
+    setMuestreo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  const addMuestreo = () => setMuestreo((prev) => [...prev, { ...MUESTREO_VACIO }]);
+  const removeMuestreo = (idx: number) => setMuestreo((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+
+  const tiempoTotalMinCalc = useMemo(() => {
+    const total = muestreo.reduce((acc, m) => acc + (calcularTiempoTotalMin(m.horaInicio, m.horaFin) ?? 0), 0);
+    return total > 0 ? total : null;
+  }, [muestreo]);
+
+  const [fuentesExposicion, setFuentesExposicion] = useState('');
+  const [actividadMayorInfluencia, setActividadMayorInfluencia] = useState('');
+  const [fuenteExposicionAsociada, setFuenteExposicionAsociada] = useState('');
+  const [consideracion1, setConsideracion1] = useState('');
+  const [consideracion2, setConsideracion2] = useState('');
+  const [consideracion3, setConsideracion3] = useState('');
+  const [consideracion4, setConsideracion4] = useState('');
+
+  const [controles, setControles] = useState<ControlFila[]>(CONTROLES_VACIO);
+  const setControlCampo = (idx: number, key: keyof ControlFila, value: string | boolean) =>
+    setControles((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
+  const [otros, setOtros] = useState('');
+  const [zonasTrabajo, setZonasTrabajo] = useState('');
+  const [comentariosAdicionales, setComentariosAdicionales] = useState('');
+
+  const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [nuevaFotoDinamica(), nuevaFotoDinamica(), nuevaFotoDinamica(), nuevaFotoDinamica()]);
+  const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  const savedUrlPara = (nombre: string): string | null => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return foto ? urlFotoFicha(foto.fotoUrl) : null;
+  };
+
+  const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
+  const removePhotoField = (id: string) => setPhotoFields((prev) => {
+    if (prev.length <= 1) return prev;
+    const target = prev.find((f) => f.id === id);
+    if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+    return prev.filter((f) => f.id !== id);
+  });
+  const setPhotoFieldFile = (id: string, file: File | null) =>
+    setPhotoFields((prev) => prev.map((f) => {
+      if (f.id !== id) return f;
+      if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+      return { ...f, file, previewUrl: file ? URL.createObjectURL(file) : null };
+    }));
+  const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
+    setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
+
+  // "Responsable de la Evaluación" es siempre el monitorista de campo que
+  // INICIÓ la cadena, fijo para siempre — igual que en los demás 12 agentes.
+  const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
+
+  const [seccionesVisibles, setSeccionesVisibles] = useState<boolean[]>([false, false, false, false]);
+
+  useEffect(() => {
+    const timers = seccionesVisibles.map((_, i) =>
+      setTimeout(() => setSeccionesVisibles((prev) => { const n = [...prev]; n[i] = true; return n; }), 80 * (i + 1))
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let activo = true;
+    if (!proyectoIdParam) return;
+    void (async () => {
+      try {
+        const [proyectos, agentesData, personalProyecto] = await Promise.all([
+          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+        ]);
+        if (!activo) return;
+        setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
+        setAgentes(agentesData);
+        setRoster(personalProyecto);
+      } catch (e) {
+        if (activo) setError(getErrorMessage(e, 'No se pudo cargar el contexto del formulario.'));
+      } finally {
+        if (activo) setCargando(false);
+      }
+    })();
+    return () => { activo = false; };
+  }, [proyectoIdParam]);
+
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const d = (f.datosAgente ?? {}) as Record<string, unknown>;
+
+    setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
+    if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setPersonalId(str(f.personalId));
+    setDniColaborador(str(f.dniEvaluado));
+    setNombreColaborador(str(f.nombreEvaluado));
+    setPuestoEvaluado(str(f.puestoEvaluado));
+
+    setSuperintendencia(str(d.superintendencia));
+    setSupervisor(str(d.supervisor));
+    setSeg(str(d.seg));
+    setJornadaLaboral(str(d.jornadaLaboral));
+    const regimenGuardado = str(d.regimen);
+    if (regimenGuardado && !REGIMEN_OPTS.slice(0, -1).includes(regimenGuardado)) {
+      setRegimen('Otro');
+      setRegimenOtro(regimenGuardado);
+    } else {
+      setRegimen(regimenGuardado);
+    }
+
+    const condiciones = obj(d.condicionesAmbientales);
+    setTemperatura(str(condiciones.temperatura));
+    setPresion(str(condiciones.presion));
+    setHumedad(str(condiciones.humedad));
+    setClima(str(condiciones.clima));
+
+    const protector = obj(d.protectorRespiratorio);
+    setTipoProtector(str(protector.tipo));
+    setMarcaModeloProtector(str(protector.marcaModelo));
+    setFiltrosUsados(str(protector.filtrosUsados));
+
+    const resultados = obj(d.resultadosEvaluacion);
+    const muestreoArr = arr(resultados.muestreo) as MuestreoRow[];
+    if (muestreoArr.length) setMuestreo(muestreoArr);
+    setFuentesExposicion(str(resultados.fuentesExposicion));
+    setActividadMayorInfluencia(str(resultados.actividadMayorInfluencia));
+    setFuenteExposicionAsociada(str(resultados.fuenteExposicionAsociada));
+    const consideraciones = arr(resultados.consideracionesAdicionales) as string[];
+    setConsideracion1(consideraciones[0] ?? '');
+    setConsideracion2(consideraciones[1] ?? '');
+    setConsideracion3(consideraciones[2] ?? '');
+    setConsideracion4(consideraciones[3] ?? '');
+    const controlesArr = arr(resultados.controles) as ControlFila[];
+    if (controlesArr.length) setControles(controlesArr);
+    setOtros(str(resultados.otros));
+    setZonasTrabajo(str(resultados.zonasTrabajo));
+    setComentariosAdicionales(str(resultados.comentariosAdicionales));
+
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
+    setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
+  });
+
+  const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
+
+  const subirFotos = async (fichaId: string) => {
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
+      const form = new FormData();
+      form.append('foto', file);
+      form.append('fotoNombre', nombre);
+      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => handleFotoRegistro(1, null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => handleFotoRegistro(2, null));
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
+    }
+  };
+
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
+    if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
+    const agente = agentes.find((a) => a.nombre === NOMBRE_AGENTE_SO2_H2S);
+    if (!agente) { setError(`No se encontró el agente "${NOMBRE_AGENTE_SO2_H2S}". Vuelva a intentarlo.`); return; }
+    setError(null); setExito(null); setGuardando(accion);
+    try {
+      const primeraMuestra = muestreo[0];
+      const datosAgente = {
+        superintendencia, supervisor, seg, jornadaLaboral,
+        regimen: regimen === 'Otro' ? regimenOtro : regimen,
+        condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
+        protectorRespiratorio: { tipo: tipoProtector, marcaModelo: marcaModeloProtector, filtrosUsados },
+        resultadosEvaluacion: {
+          muestreo: muestreo.filter((m) => m.codigoEquipo.trim() || m.descripcionActividades.trim())
+            .map((m) => ({ ...m, tiempoTotalMin: calcularTiempoTotalMin(m.horaInicio, m.horaFin) })),
+          fuentesExposicion,
+          tiempoTotalMin: tiempoTotalMinCalc ?? undefined,
+          actividadMayorInfluencia, fuenteExposicionAsociada,
+          consideracionesAdicionales: [consideracion1, consideracion2, consideracion3, consideracion4],
+          controles, otros, zonasTrabajo, comentariosAdicionales,
+        },
+        responsableEvaluacion, supervisorResponsable, responsableRevision,
+        cantidadImagenesRegistro: cantidadImagenes,
+      };
+      const dto = {
+        fichaId: fichaId || undefined,
+        accion, proyectoId: proyecto.id, personalId: personalId || undefined, agenteId: agente.id,
+        fechaCampo, horaInicio: primeraMuestra?.horaInicio ?? '', horaFin: primeraMuestra?.horaFin ?? '',
+        dniEvaluado: dniColaborador || undefined, nombreEvaluado: nombreColaborador || undefined,
+        puestoEvaluado: puestoEvaluado || undefined,
+        datosAgente,
+      };
+      // `GuardarFichaPolvoDto` es genérico (equipo como texto libre en `datosAgente`,
+      // sin FK) — el mismo endpoint que ya usan Neblina Ácida, Gases VOC, etc.
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
+      setFichaId(res.fichaId);
+      await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
+
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
+      } else {
+        setExito('Borrador guardado.');
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+      }
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  const handleFotoRegistro = (idx: 1 | 2, file: File | null) => {
+    const setFoto = idx === 1 ? setFotoRegistro1 : setFotoRegistro2;
+    const setPreview = idx === 1 ? setFotoPreview1 : setFotoPreview2;
+    const oldPreview = idx === 1 ? fotoPreview1 : fotoPreview2;
+    if (oldPreview) URL.revokeObjectURL(oldPreview);
+    setFoto(file);
+    setPreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  if (cargando) {
+    return <div className="mx-auto w-full max-w-7xl"><div className="h-24 rounded animate-pulse bg-gray-200" /></div>;
+  }
+
+  if (!proyectoIdParam || !proyecto) {
+    return (
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="bg-white rounded border border-[#ccc] p-6 flex flex-col items-start gap-3">
+          <p className="text-sm text-gray-700">No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.</p>
+          <button type="button" onClick={volver}
+            className="flex items-center gap-1 px-4 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            Volver a Fichas de campo
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const sectionAnim = (idx: number) =>
+    `transition-all duration-300 ${seccionesVisibles[idx] ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`;
+
+  return (
+    <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
+      {/* HEADER FIJO */}
+      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={volver}
+            className="flex items-center gap-1 px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            <IconArrowLeft size={14} />
+            REGRESAR
+          </button>
+          <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
+            <span className="inline-flex items-center gap-1">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" stroke="#d4541e" strokeWidth="2" fill="none"/>
+                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="#d4541e"/>
+              </svg>
+              Ceneris
+            </span>
+          </span>
+        </div>
+        <h1 className="text-white text-sm font-bold uppercase tracking-wider hidden sm:block">
+          Registro de Monitoreo - Gases SO2 y H2S
+        </h1>
+        <div className="flex items-center gap-2">
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 w-full min-w-0 m-0 border-0 animate-[fadeIn_300ms_ease-out]"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
+        {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
+
+        {/* SECCIÓN A — DATOS DEL PUESTO Y PERSONAL EVALUADO */}
+        <div className={sectionAnim(0)}>
+          <SectionHeader title="Datos del Puesto y Personal Evaluado" />
+          <div className="bg-white border border-t-0 border-[#ccc] p-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,4fr)] gap-4">
+              {/* Columna izquierda */}
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-end gap-2">
+                  <Field label="Nombre del Colaborador" className="flex-1">
+                    <ColaboradorBuscador roster={rosterDelPuesto} nombre={nombreColaborador} inputCls={inputCls}
+                      onNombreChange={setNombreColaborador} onSeleccionar={seleccionarColaborador} onLimpiar={limpiarColaborador} />
+                  </Field>
+                  <button type="button"
+                    className="px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors whitespace-nowrap">
+                    REGISTRO
+                  </button>
+                </div>
+                <Field label="N° Registro">
+                  <input className={`${inputCls} bg-gray-100`} value={codSapEvaluado} disabled placeholder="Se completa al elegir al colaborador" />
+                </Field>
+                <Field label="Puesto de Trabajo (Posición SAP)">
+                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+                    placeholder="Escriba o elija la posición SAP"
+                    onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
+                </Field>
+                <Field label="Superintendencia">
+                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+                    placeholder="Se completa al elegir al colaborador"
+                    onChange={setSuperintendencia} />
+                  <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
+                </Field>
+                <Field label="Supervisor">
+                  <ComboSap valor={supervisor} opciones={supervisoresResponsables} inputCls={inputCls}
+                    placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
+                </Field>
+                <Field label="SEG">
+                  <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+                </Field>
+                <Field label="Fecha de Monitoreo">
+                  <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
+                </Field>
+                <Field label="Jornada Laboral">
+                  <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                    {JORNADA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </Field>
+                <div className="flex items-end gap-2">
+                  <Field label="Régimen" className="flex-1">
+                    <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
+                      <option value="">Seleccione...</option>
+                      {REGIMEN_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </Field>
+                  {regimen === 'Otro' && (
+                    <div className="flex-1">
+                      <input className={inputCls} placeholder="Especifique..." value={regimenOtro} onChange={(e) => setRegimenOtro(e.target.value)} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Columna centro — Registro Fotográfico */}
+              <div className="flex flex-col gap-2.5">
+                <span className={labelCls}>Registro Fotográfico</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
+                    {fotoPreview1 || savedUrlPara('Fotografía 1') ? (
+                      <img src={fotoPreview1 ?? savedUrlPara('Fotografía 1') ?? ''} alt="Foto 1" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
+                    )}
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
+                    {!fotoPreview1 && fotosGuardadas.porNombre('Fotografía 1') && (
+                      <button type="button"
+                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 1')!.id)}
+                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
+                    {fotoPreview2 || savedUrlPara('Fotografía 2') ? (
+                      <img src={fotoPreview2 ?? savedUrlPara('Fotografía 2') ?? ''} alt="Foto 2" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
+                    )}
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
+                    {!fotoPreview2 && fotosGuardadas.porNombre('Fotografía 2') && (
+                      <button type="button"
+                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 2')!.id)}
+                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Columna derecha — Condiciones Ambientales + Protector Respiratorio */}
+              <div className="flex flex-col gap-2.5 min-w-0">
+                <button type="button" onClick={() => setModalAbierto(true)}
+                  className="self-start px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors">
+                  CONDICIONES AMBIENTALES
+                </button>
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center">
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Temperatura</span>
+                    <input className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Presión</span>
+                    <input className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Humedad</span>
+                    <input className={inputCls} value={humedad} onChange={(e) => setHumedad(e.target.value)} />
+                    <span className="text-[10px] font-bold text-gray-600 uppercase">Clima</span>
+                    <input className={inputCls} value={clima} onChange={(e) => setClima(e.target.value)} />
+                  </div>
+                </div>
+                <hr className="border-gray-300 my-1" />
+                <span className="text-[10px] font-bold text-gray-600 uppercase">Descripción de Uso del Protector Respiratorio</span>
+                <Field label="Tipo">
+                  <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                    {TIPO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </Field>
+                <Field label="Marca y Modelo">
+                  <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                    {MARCA_MODELO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </Field>
+                <Field label="Filtros Usados">
+                  <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
+                    <option value="">Seleccione...</option>
+                    {FILTROS_USADOS_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECCIÓN C — RESULTADOS DE EVALUACIÓN
+          * No hay sección B (Información Técnica): a diferencia de la familia
+          * de Polvo (bomba + filtro + calibración de flujo), SO2 y H2S se leen
+          * directo de un detector portátil — el formato oficial salta de A a
+          * C sin sección intermedia. */}
+        <div className={sectionAnim(1)}>
+          <SectionHeader title="Resultados de Evaluación" />
+          <div className="bg-white border border-t-0 border-[#ccc] p-4 flex flex-col gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4">
+              {/* Tabla izquierda — Cassettes */}
+              <div className="flex flex-col gap-3">
+                {muestreo.map((m, idx) => {
+                  const tiempoTotal = calcularTiempoTotalMin(m.horaInicio, m.horaFin);
+                  return (
+                    <div key={idx} className="border border-[#ccc] rounded p-3 flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-gray-600">Cassette {idx + 1}</span>
+                        <button type="button" onClick={() => removeMuestreo(idx)} disabled={muestreo.length <= 1}
+                          className="text-[10px] text-red-500 hover:text-red-700 disabled:opacity-40 flex items-center gap-0.5">
+                          <IconTrash size={12} /> Eliminar
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <Field label="Hora de Inicio">
+                          <input type="time" className={inputCls} value={m.horaInicio} onChange={(e) => setMuestreoCampo(idx, 'horaInicio', e.target.value)} />
+                        </Field>
+                        <Field label="Hora de Finalización">
+                          <input type="time" className={inputCls} value={m.horaFin} onChange={(e) => setMuestreoCampo(idx, 'horaFin', e.target.value)} />
+                        </Field>
+                        <Field label="Tiempo Total (min)">
+                          <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Auto" />
+                        </Field>
+                        <Field label="Código de Equipo">
+                          <input className={inputCls} value={m.codigoEquipo} onChange={(e) => setMuestreoCampo(idx, 'codigoEquipo', e.target.value)} />
+                        </Field>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <Field label="SO2 Max (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.so2Max} onChange={(e) => setMuestreoCampo(idx, 'so2Max', e.target.value)} />
+                        </Field>
+                        <Field label="SO2 Min (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.so2Min} onChange={(e) => setMuestreoCampo(idx, 'so2Min', e.target.value)} />
+                        </Field>
+                        <Field label="SO2 Avg (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.so2Avg} onChange={(e) => setMuestreoCampo(idx, 'so2Avg', e.target.value)} />
+                        </Field>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <Field label="H2S Max (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.h2sMax} onChange={(e) => setMuestreoCampo(idx, 'h2sMax', e.target.value)} />
+                        </Field>
+                        <Field label="H2S Min (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.h2sMin} onChange={(e) => setMuestreoCampo(idx, 'h2sMin', e.target.value)} />
+                        </Field>
+                        <Field label="H2S Avg (ppm)">
+                          <input type="number" step="0.01" className={inputCls} value={m.h2sAvg} onChange={(e) => setMuestreoCampo(idx, 'h2sAvg', e.target.value)} />
+                        </Field>
+                      </div>
+                      <Field label="Descripción de Actividades">
+                        <textarea className={textareaCls} rows={2} value={m.descripcionActividades}
+                          onChange={(e) => setMuestreoCampo(idx, 'descripcionActividades', e.target.value)} />
+                      </Field>
+                      <Field label="Observaciones / Lugar-Área">
+                        <textarea className={textareaCls} rows={2} value={m.observaciones}
+                          onChange={(e) => setMuestreoCampo(idx, 'observaciones', e.target.value)} />
+                      </Field>
+                    </div>
+                  );
+                })}
+                <button type="button" onClick={addMuestreo}
+                  className="self-start flex items-center gap-1 px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50">
+                  <IconPlus size={12} /> Añadir cassette
+                </button>
+              </div>
+
+              {/* Bloque centro — Fuentes de Exposición */}
+              <div className="flex flex-col gap-2 min-w-[180px]">
+                <Field label="Fuentes de Exposición">
+                  <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
+                </Field>
+              </div>
+
+              {/* Bloque derecha — Verificación de Controles Implementados
+                * (SO2/H2S no tiene el toggle "Estado del equipo línea amarilla"
+                * de los demás agentes: el formato real no trae "Número de
+                * Equipo" en la sección A, solo el panel de controles). */}
+              <div className="flex flex-col gap-3">
+                <div className="border border-[#ccc] rounded p-2">
+                  <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">Verificación de Controles Implementados</span>
+                  <div className="flex flex-col gap-2">
+                    <datalist id="cv-controles-implementados">
+                      {controlesImplementados.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
+                    {controles.map((_, idx) => (
+                      <div key={idx} className="grid grid-cols-[1fr_auto_auto_1fr] gap-2 items-end">
+                        <Field label={`Control ${idx + 1}`}>
+                          <input
+                            className={inputCls}
+                            list="cv-controles-implementados"
+                            placeholder="Elija o escriba un control"
+                            value={controles[idx]?.campo ?? ''}
+                            onChange={(e) => setControlCampo(idx, 'campo', e.target.value)}
+                          />
+                        </Field>
+                        <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
+                          <input type="checkbox" checked={controles[idx]?.bueno ?? false}
+                            onChange={(e) => setControlCampo(idx, 'bueno', e.target.checked)}
+                            className="w-3 h-3 accent-[#d4541e]" />
+                          Bueno
+                        </label>
+                        <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
+                          <input type="checkbox" checked={controles[idx]?.deficiente ?? false}
+                            onChange={(e) => setControlCampo(idx, 'deficiente', e.target.checked)}
+                            className="w-3 h-3 accent-[#d4541e]" />
+                          Deficiente
+                        </label>
+                        <Field label="Detalles Adicionales">
+                          <select className={selectCls} value={controles[idx]?.detalles ?? ''}
+                            onChange={(e) => setControlCampo(idx, 'detalles', e.target.value)}>
+                            <option value="">Seleccione...</option>
+                            {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        </Field>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <Field label="Otros">
+                  <input className={inputCls} value={otros} onChange={(e) => setOtros(e.target.value)} />
+                </Field>
+                <Field label="Zona de Tránsito Durante la Actividad">
+                  <input className={inputCls} value={zonasTrabajo} onChange={(e) => setZonasTrabajo(e.target.value)} />
+                </Field>
+                <Field label="Comentarios Adicionales">
+                  <input className={inputCls} value={comentariosAdicionales} onChange={(e) => setComentariosAdicionales(e.target.value)} />
+                </Field>
+              </div>
+            </div>
+
+            {/* Fila inferior de resultados */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t border-[#ccc] pt-3">
+              <Field label="Tiempo Total (min.)">
+                <input className={inputCls} value={tiempoTotalMinCalc ?? '0.0'} disabled />
+              </Field>
+              <Field label="Actividad de Mayor Influencia">
+                <textarea className={textareaCls} rows={2} value={actividadMayorInfluencia} onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
+              </Field>
+              <Field label="Fuente de Exposición Asociada">
+                <textarea className={textareaCls} rows={2} value={fuenteExposicionAsociada} onChange={(e) => setFuenteExposicionAsociada(e.target.value)} />
+              </Field>
+              <div className="flex flex-col gap-1.5">
+                <span className={labelCls}>Consideraciones Adicionales</span>
+                <input className={inputCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)} placeholder="1" />
+                <input className={inputCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)} placeholder="2" />
+                <input className={inputCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)} placeholder="3" />
+                <input className={inputCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)} placeholder="4" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECCIÓN D — REGISTRO FOTOGRÁFICO - AMBIENTE DE TRABAJO */}
+        <div className={sectionAnim(2)}>
+          <SectionHeader title="Registro Fotográfico - Ambiente de Trabajo" />
+          <div className="bg-white border border-t-0 border-[#ccc] p-4 flex flex-col gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {photoFields.map((f, idx) => {
+                const guardada = fotosAmbienteGuardadas[idx];
+                const previewSrc = f.previewUrl ?? (guardada ? urlFotoFicha(guardada.fotoUrl) : null);
+                return (
+                <div key={f.id} className="flex flex-col gap-1.5">
+                  <div className="relative bg-gray-300 rounded h-44 flex items-center justify-center overflow-hidden">
+                    {previewSrc ? (
+                      <img src={previewSrc} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
+                    )}
+                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
+                    {!f.previewUrl && guardada && (
+                      <button type="button" onClick={() => fotosGuardadas.eliminar(guardada.id)}
+                        className="absolute top-1 left-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
+                        title="Eliminar foto guardada">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
+                    {photoFields.length > 1 && (
+                      <button type="button" onClick={() => removePhotoField(f.id)}
+                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
+                        <IconTrash size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <input className={inputCls} placeholder="Descripción de la imagen"
+                    value={f.descripcion} onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)} />
+                </div>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between">
+              <button type="button" onClick={addPhotoField}
+                className="flex items-center gap-1 px-3 h-7 rounded border border-[#ccc] text-[10px] font-bold text-gray-600 bg-white hover:bg-gray-50">
+                <IconPlus size={12} /> Añadir imagen
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-gray-600 uppercase">Cantidad de Imágenes en Registro:</span>
+                <input className={`${inputCls} w-12 text-center`} value={cantidadImagenes} disabled />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* FOOTER — Responsables */}
+        <div className={`${sectionAnim(3)} bg-white border border-[#ccc] rounded p-4`}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field label="Responsable de la Evaluación (Monitorista)" required>
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
+            </Field>
+            <Field label="Supervisor Responsable" required>
+              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {supervisoresResponsables.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field label="Responsable de la revisión">
+              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {responsablesRevision.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Modal Condiciones Ambientales */}
+      <CondicionesAmbientalesModal
+        open={modalAbierto} onClose={() => setModalAbierto(false)} onSave={guardarModal}
+        valores={modalValores} setValores={setModalValores}
+      />
+
+      <style jsx global>{`
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+      `}</style>
+    </div>
+  );
+}
+
+export default function GasesSo2H2sCerroVerdePage() {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-7xl h-24 rounded animate-pulse bg-gray-200" />}>
+      <GasesSo2H2sCerroVerdeContent />
+    </Suspense>
+  );
+}
