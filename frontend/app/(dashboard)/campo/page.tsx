@@ -90,6 +90,18 @@ interface EquipoPorSerie {
 const DNI_MAX_DIGITOS = 8;
 const DNI_REGEX = /^\d{1,8}$/;
 
+// Agentes exclusivos de Cerro Verde: no deben aparecer en el selector de San Martín.
+const AGENTES_OCULTOS_SAN_MARTIN = new Set<string>([
+  'Ácido Sulfúrico (Neblinas Ácidas)',
+  'Arsénico',
+  'Metales Pesados',
+  'Polvo Respirable y Sílice',
+]);
+
+function filtrarAgentesSanMartin(lista: Agente[]): Agente[] {
+  return lista.filter((a) => !AGENTES_OCULTOS_SAN_MARTIN.has(a.nombre));
+}
+
 function normalizarDniInput(value: string): string {
   return value.replace(/\D/g, '').slice(0, DNI_MAX_DIGITOS);
 }
@@ -602,7 +614,7 @@ function CampoPageContent() {
         apiFetch<Proyecto[]>('/monitoreo/proyectos'),
         apiFetch<TipoEquipo[]>('/equipos/tipos'),
       ]);
-      setAgentes(a);
+      setAgentes(filtrarAgentesSanMartin(a));
       setProyectos(p);
       setTiposEquipo(tipos);
       writeCatalogoCache(CACHE_KEYS.agentes, a);
@@ -625,7 +637,7 @@ function CampoPageContent() {
       const cachedAgentes = readCatalogoCache<Agente[]>(CACHE_KEYS.agentes);
       const cachedProyectos = readCatalogoCache<Proyecto[]>(CACHE_KEYS.proyectos);
       const cachedTipos = readCatalogoCache<TipoEquipo[]>(CACHE_KEYS.tiposEquipo);
-      if (cachedAgentes?.length) setAgentes(cachedAgentes);
+      if (cachedAgentes?.length) setAgentes(filtrarAgentesSanMartin(cachedAgentes));
       if (cachedProyectos?.length) setProyectos(cachedProyectos);
       if (cachedTipos?.length) setTiposEquipo(cachedTipos);
       setPendientesCount(getFichasPendientes().length);

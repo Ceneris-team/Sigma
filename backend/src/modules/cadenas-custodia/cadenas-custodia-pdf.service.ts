@@ -1518,9 +1518,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderVibracionPagina1(doc, data);
-        doc.addPage();
-        this._renderVibracionPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._manoBrazoTieneAnexos(data);
+        this._renderVibracionPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderVibracionPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -2256,7 +2262,17 @@ export class CadenasCustodiaPdfService {
     }, maxBottom);
   }
 
-  private _renderVibracionPagina1(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _manoBrazoTieneAnexos(d: VibracionManoBrazoFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderVibracionPagina1(
+    doc: PDFKit.PDFDocument,
+    d: VibracionManoBrazoFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(
       doc,
@@ -2305,7 +2321,7 @@ export class CadenasCustodiaPdfService {
     y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
     y = this._drawResultadosVibracion(doc, y, d.filasResultados);
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56, true);
-    this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
+    y = this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
       {
         titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
         texto: [d.descripcionAmbiente, d.observaciones]
@@ -2314,6 +2330,15 @@ export class CadenasCustodiaPdfService {
           .join('\n'),
       },
     ]);
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas son obligatorias, así que se anclan
+      // al fondo de la hoja 1 igual que harían al pie de la hoja 2.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+      const firmasY = Math.max(y, firmasBottom - VMB_FIRMAS_H - 8);
+      this._drawFirmasVibracion(doc, firmasY, d, firmasBottom + 4);
+      this._drawPiePagina2(doc, d);
+    }
   }
 
   private _renderVibracionPagina2(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
