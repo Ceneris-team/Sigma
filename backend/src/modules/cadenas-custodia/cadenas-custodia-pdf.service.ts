@@ -3424,10 +3424,12 @@ export class CadenasCustodiaPdfService {
     y = this._drawGasesBloqueFuente(doc, y, d);
 
     if (!conAnexos) {
-      // Ficha de una sola hoja: las firmas van justo debajo de FUENTE DE
-      // EXPOSICIÓN / MEDIDAS DE CONTROL y el pie cierra la página.
-      const tope = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
-      this._drawFirmasGases(doc, y, d, Math.min(y + 8 + GAS_FIRMAS_H, tope));
+      // Ficha de una sola hoja: las firmas quedan siempre ancladas al pie,
+      // igual que en la hoja 2, con un espacio libre por encima que separa
+      // FUENTE DE EXPOSICIÓN / MEDIDAS DE CONTROL del bloque de firmas.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
+      const firmasY = firmasBottom - GAS_FIRMAS_H - 8;
+      this._drawFirmasGases(doc, Math.max(y, firmasY), d, firmasBottom);
       this._drawPiePagina2(doc, d);
     }
   }
