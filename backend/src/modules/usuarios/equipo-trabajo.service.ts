@@ -1,5 +1,5 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { and, eq, inArray, lte } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ROLES_HIBRIDABLES, rolesEfectivos } from '../../common/roles-hibridos';
@@ -7,6 +7,7 @@ import * as schema from '../../db/schema';
 import { roles, usuarios } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import { UnidadDuracionHibrido } from './dto/cambiar-hibrido.dto';
 import { rolDbAFrontend } from './usuarios.constants';
 
 export interface MiembroEquipo {
@@ -31,7 +32,22 @@ export interface MiembroEquipo {
   hibridoAsignadoPorNombre: string | null;
   /** ISO del momento en que se activó el híbrido vigente. */
   hibridoAsignadoEn: string | null;
+  /** ISO del momento en que vence el híbrido vigente y vuelve solo a su rol base. */
+  hibridoExpiraEn: string | null;
+  /** El "X" de "X días/semanas/meses/años" que eligió quien lo asignó. */
+  hibridoDuracionCantidad: number | null;
+  hibridoDuracionUnidad: UnidadDuracionHibrido | null;
 }
+
+/** Milisegundos que representa cada unidad de duración. Los meses y años se
+ *  aproximan a 30 y 365 días: la vigencia es un plazo operativo (cuándo el
+ *  líder quiere revisar de nuevo), no un cálculo calendario exacto. */
+const MS_POR_UNIDAD: Record<UnidadDuracionHibrido, number> = {
+  dias: 24 * 60 * 60 * 1000,
+  semanas: 7 * 24 * 60 * 60 * 1000,
+  meses: 30 * 24 * 60 * 60 * 1000,
+  anios: 365 * 24 * 60 * 60 * 1000,
+};
 
 /**
  * Composición del equipo de un programa (Cerro Verde): quién monitorea, quién
@@ -40,6 +56,8 @@ export interface MiembroEquipo {
  */
 @Injectable()
 export class EquipoTrabajoService {
+  private readonly logger = new Logger(EquipoTrabajoService.name);
+
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
@@ -95,10 +113,18 @@ export class EquipoTrabajoService {
    *
    * @param actorId líder/supervisor que hace el cambio — queda registrado junto
    *   con la fecha para que la lista de híbridos diga quién lo puso y cuándo.
-   *   Al quitar el híbrido ambos datos se limpian: describen la asignación
-   *   vigente, no un historial.
+   * @param duracion obligatorio al activar: por cuánto tiempo (el DTO ya lo
+   *   valida). Se guarda tal cual la eligió el actor y de ahí se calcula
+   *   `hibridoExpiraEn`, que es lo que consulta el cron de expiración.
+   *   Al quitar el híbrido —a mano o por vencimiento— los cuatro campos se
+   *   limpian: describen la asignación vigente, no un historial.
    */
-  async cambiarHibrido(id: string, hibrido: boolean, actorId?: string | null): Promise<MiembroEquipo> {
+  async cambiarHibrido(
+    id: string,
+    hibrido: boolean,
+    actorId?: string | null,
+    duracion?: { cantidad: number; unidad: UnidadDuracionHibrido },
+  ): Promise<MiembroEquipo> {
     const [fila] = await this.db
       .select({ rolNombre: roles.nombre })
       .from(usuarios)
@@ -112,15 +138,26 @@ export class EquipoTrabajoService {
         'El modo híbrido solo aplica a monitoristas y gabinetistas: son los dos frentes que combina.',
       );
     }
+    if (hibrido && !duracion) {
+      throw new BadRequestException('Indica por cuánto tiempo va a ser híbrido esta persona.');
+    }
 
-    const ahora = new Date().toISOString();
+    const ahora = new Date();
+    const ahoraIso = ahora.toISOString();
+    const expiraEn = hibrido && duracion
+      ? new Date(ahora.getTime() + duracion.cantidad * MS_POR_UNIDAD[duracion.unidad]).toISOString()
+      : null;
+
     await this.db
       .update(usuarios)
       .set({
         hibrido,
         hibridoAsignadoPor: hibrido ? (actorId ?? null) : null,
-        hibridoAsignadoEn: hibrido ? ahora : null,
-        updatedAt: ahora,
+        hibridoAsignadoEn: hibrido ? ahoraIso : null,
+        hibridoExpiraEn: expiraEn,
+        hibridoDuracionCantidad: hibrido ? (duracion?.cantidad ?? null) : null,
+        hibridoDuracionUnidad: hibrido ? (duracion?.unidad ?? null) : null,
+        updatedAt: ahoraIso,
       })
       .where(eq(usuarios.id, id));
 
@@ -135,6 +172,39 @@ export class EquipoTrabajoService {
     return EquipoTrabajoService.mapear(actualizado, asignadores);
   }
 
+  /**
+   * Apaga los híbridos cuyo plazo ya venció. Lo llama el cron
+   * `EquipoTrabajoExpiracionCron`; vive en el servicio (no en el job) para
+   * poder probarlo y para que cualquier otro disparador futuro lo reuse.
+   *
+   * @returns cuántas personas volvieron a su rol base.
+   */
+  async revertirExpirados(): Promise<number> {
+    const ahoraIso = new Date().toISOString();
+    const vencidos = await this.db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(and(eq(usuarios.hibrido, true), lte(usuarios.hibridoExpiraEn, ahoraIso)));
+
+    if (vencidos.length === 0) return 0;
+
+    await this.db
+      .update(usuarios)
+      .set({
+        hibrido: false,
+        hibridoAsignadoPor: null,
+        hibridoAsignadoEn: null,
+        hibridoExpiraEn: null,
+        hibridoDuracionCantidad: null,
+        hibridoDuracionUnidad: null,
+        updatedAt: ahoraIso,
+      })
+      .where(inArray(usuarios.id, vencidos.map((v) => v.id)));
+
+    this.logger.log(`Híbrido vencido y apagado para ${vencidos.length} persona(s).`);
+    return vencidos.length;
+  }
+
   private static readonly COLUMNAS = {
     id: usuarios.id,
     nombres: usuarios.nombres,
@@ -144,6 +214,9 @@ export class EquipoTrabajoService {
     hibrido: usuarios.hibrido,
     hibridoAsignadoPor: usuarios.hibridoAsignadoPor,
     hibridoAsignadoEn: usuarios.hibridoAsignadoEn,
+    hibridoExpiraEn: usuarios.hibridoExpiraEn,
+    hibridoDuracionCantidad: usuarios.hibridoDuracionCantidad,
+    hibridoDuracionUnidad: usuarios.hibridoDuracionUnidad,
     rolNombre: roles.nombre,
   };
 
@@ -160,6 +233,9 @@ export class EquipoTrabajoService {
     hibrido: boolean;
     hibridoAsignadoPor: string | null;
     hibridoAsignadoEn: string | null;
+    hibridoExpiraEn: string | null;
+    hibridoDuracionCantidad: number | null;
+    hibridoDuracionUnidad: string | null;
     rolNombre: string;
   }, asignadores: Map<string, string>): MiembroEquipo {
     const puedeSerHibrido = ROLES_HIBRIDABLES.includes(f.rolNombre);
@@ -184,6 +260,9 @@ export class EquipoTrabajoService {
       hibridoAsignadoPorNombre:
         hibrido && f.hibridoAsignadoPor ? (asignadores.get(f.hibridoAsignadoPor) ?? null) : null,
       hibridoAsignadoEn: hibrido ? f.hibridoAsignadoEn : null,
+      hibridoExpiraEn: hibrido ? f.hibridoExpiraEn : null,
+      hibridoDuracionCantidad: hibrido ? f.hibridoDuracionCantidad : null,
+      hibridoDuracionUnidad: hibrido ? (f.hibridoDuracionUnidad as UnidadDuracionHibrido | null) : null,
     };
   }
 }

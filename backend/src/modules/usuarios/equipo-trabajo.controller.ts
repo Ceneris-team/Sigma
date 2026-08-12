@@ -38,6 +38,10 @@ export class EquipoTrabajoController {
     @Body() dto: CambiarHibridoDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.equipoTrabajoService.cambiarHibrido(id, dto.hibrido, user?.sub ?? null);
+    const duracion =
+      dto.hibrido && dto.duracionCantidad && dto.duracionUnidad
+        ? { cantidad: dto.duracionCantidad, unidad: dto.duracionUnidad }
+        : undefined;
+    return this.equipoTrabajoService.cambiarHibrido(id, dto.hibrido, user?.sub ?? null, duracion);
   }
 }

@@ -136,6 +136,11 @@ export const usuarios = pgTable("usuarios", {
 	// Ver 0067_usuarios_hibrido_asignacion.sql
 	hibridoAsignadoPor: uuid("hibrido_asignado_por"),
 	hibridoAsignadoEn: timestamp("hibrido_asignado_en", { withTimezone: true, mode: 'string' }),
+	// Duración elegida al activar el híbrido y cuándo vence. El cron de
+	// expiración lo apaga solo al pasar `hibridoExpiraEn`. Ver 0068_usuarios_hibrido_vigencia.sql
+	hibridoExpiraEn: timestamp("hibrido_expira_en", { withTimezone: true, mode: 'string' }),
+	hibridoDuracionCantidad: smallint("hibrido_duracion_cantidad"),
+	hibridoDuracionUnidad: varchar("hibrido_duracion_unidad", { length: 10 }),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),

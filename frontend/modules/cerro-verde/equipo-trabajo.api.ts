@@ -27,6 +27,31 @@ export interface MiembroEquipo {
   hibridoAsignadoPorNombre: string | null;
   /** ISO del momento en que se activó el híbrido vigente. */
   hibridoAsignadoEn: string | null;
+  /** ISO del momento en que vence el híbrido vigente y vuelve solo a su rol base. */
+  hibridoExpiraEn: string | null;
+  /** El "X" de "X días/semanas/meses/años" que eligió quien lo asignó. */
+  hibridoDuracionCantidad: number | null;
+  hibridoDuracionUnidad: UnidadDuracionHibrido | null;
+}
+
+export const UNIDADES_DURACION_HIBRIDO = ['dias', 'semanas', 'meses', 'anios'] as const;
+export type UnidadDuracionHibrido = (typeof UNIDADES_DURACION_HIBRIDO)[number];
+
+export const ETIQUETA_UNIDAD_DURACION: Record<UnidadDuracionHibrido, { singular: string; plural: string }> = {
+  dias: { singular: 'día', plural: 'días' },
+  semanas: { singular: 'semana', plural: 'semanas' },
+  meses: { singular: 'mes', plural: 'meses' },
+  anios: { singular: 'año', plural: 'años' },
+};
+
+/** "3 días", "1 semana" — como se lee la duración elegida por el líder/supervisor. */
+export function formatearDuracionHibrido(
+  cantidad: number | null,
+  unidad: UnidadDuracionHibrido | null,
+): string | null {
+  if (!cantidad || !unidad) return null;
+  const etiqueta = ETIQUETA_UNIDAD_DURACION[unidad];
+  return `${cantidad} ${cantidad === 1 ? etiqueta.singular : etiqueta.plural}`;
 }
 
 /** Fecha y hora de asignación, en el formato corto que usa el resto de CV. */
@@ -54,9 +79,16 @@ export function fetchEquipoTrabajo(programa = PROGRAMA_CV): Promise<MiembroEquip
   return apiFetch<MiembroEquipo[]>(`/equipo-trabajo?programa=${encodeURIComponent(programa)}`);
 }
 
-export function cambiarHibrido(usuarioId: string, hibrido: boolean): Promise<MiembroEquipo> {
+/** `duracion` es obligatorio al activar (`hibrido: true`); se ignora al apagar. */
+export function cambiarHibrido(
+  usuarioId: string,
+  hibrido: boolean,
+  duracion?: { cantidad: number; unidad: UnidadDuracionHibrido },
+): Promise<MiembroEquipo> {
   return apiFetch<MiembroEquipo>(`/equipo-trabajo/${encodeURIComponent(usuarioId)}/hibrido`, {
     method: 'PATCH',
-    body: { hibrido },
+    body: hibrido && duracion
+      ? { hibrido, duracionCantidad: duracion.cantidad, duracionUnidad: duracion.unidad }
+      : { hibrido },
   });
 }

@@ -4,11 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconArrowsLeftRight, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 
 import { getErrorMessage } from '@/lib/api';
+import { HibridoDuracionModal } from './HibridoDuracionModal';
 import {
   cambiarHibrido,
   fetchEquipoTrabajo,
   formatearAsignacionHibrido,
+  formatearDuracionHibrido,
   type MiembroEquipo,
+  type UnidadDuracionHibrido,
 } from '@/modules/cerro-verde/equipo-trabajo.api';
 import {
   HIBRIDO_VISUAL,
@@ -118,6 +121,8 @@ function MiembroCard({
 function HibridoCard({ miembro }: { miembro: MiembroEquipo }) {
   const color = colorDeRol(miembro.rolDb);
   const fecha = formatearAsignacionHibrido(miembro.hibridoAsignadoEn);
+  const vencimiento = formatearAsignacionHibrido(miembro.hibridoExpiraEn);
+  const duracion = formatearDuracionHibrido(miembro.hibridoDuracionCantidad, miembro.hibridoDuracionUnidad);
 
   return (
     <li
@@ -158,6 +163,16 @@ function HibridoCard({ miembro }: { miembro: MiembroEquipo }) {
           <span className="flex items-center gap-1 text-[10px] text-[var(--lg-on-surface-variant)]">
             <span className="material-symbols-outlined shrink-0 text-[12px]">schedule</span>
             {fecha}
+            {duracion && <span className="opacity-70">· {duracion}</span>}
+          </span>
+        )}
+        {vencimiento && (
+          <span
+            className="flex items-center gap-1 text-[10px] font-medium"
+            style={{ color: HIBRIDO_VISUAL.color }}
+          >
+            <span className="material-symbols-outlined shrink-0 text-[12px]">event_upcoming</span>
+            Vence {vencimiento}
           </span>
         )}
       </div>
@@ -235,6 +250,9 @@ export function EquipoTrabajoPanel() {
   const [modoHibridos, setModoHibridos] = useState(false);
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
+  // Persona pendiente de confirmar duración en el modal — solo se llena al
+  // ENCENDER el interruptor de alguien. Apagarlo no pasa por aquí.
+  const [candidatoHibrido, setCandidatoHibrido] = useState<MiembroEquipo | null>(null);
 
   // `recarga` es el disparador del botón "Actualizar": el fetch vive dentro del
   // efecto (mismo patrón que los demás paneles de CV) para que la carga se
@@ -300,14 +318,36 @@ export function EquipoTrabajoPanel() {
     [miembros, coincide],
   );
 
+  // Apagar es inmediato. Encender pide primero la duración: abre el modal en
+  // vez de llamar a la API, y es `confirmarActivarHibrido` quien la llama.
   const alternarHibrido = async (m: MiembroEquipo) => {
+    if (!m.hibrido) {
+      setCandidatoHibrido(m);
+      return;
+    }
     setGuardandoId(m.id);
     setError(null);
     try {
-      const actualizado = await cambiarHibrido(m.id, !m.hibrido);
+      const actualizado = await cambiarHibrido(m.id, false);
       setMiembros((prev) => prev.map((x) => (x.id === actualizado.id ? actualizado : x)));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo cambiar el modo híbrido.'));
+    } finally {
+      setGuardandoId(null);
+    }
+  };
+
+  const confirmarActivarHibrido = async (cantidad: number, unidad: UnidadDuracionHibrido) => {
+    const m = candidatoHibrido;
+    if (!m) return;
+    setGuardandoId(m.id);
+    setError(null);
+    try {
+      const actualizado = await cambiarHibrido(m.id, true, { cantidad, unidad });
+      setMiembros((prev) => prev.map((x) => (x.id === actualizado.id ? actualizado : x)));
+      setCandidatoHibrido(null);
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo activar el modo híbrido.'));
     } finally {
       setGuardandoId(null);
     }
@@ -551,6 +591,14 @@ export function EquipoTrabajoPanel() {
           {HIBRIDO_VISUAL.etiqueta}
         </span>
       </div>
+
+      <HibridoDuracionModal
+        abierto={candidatoHibrido !== null}
+        nombrePersona={candidatoHibrido?.nombre ?? ''}
+        guardando={guardandoId === candidatoHibrido?.id}
+        onCancelar={() => setCandidatoHibrido(null)}
+        onConfirmar={(cantidad, unidad) => void confirmarActivarHibrido(cantidad, unidad)}
+      />
     </div>
   );
 }
