@@ -21,6 +21,26 @@ export interface MiembroEquipo {
   rolesEfectivos: string[];
   /** Solo monitoristas y gabinetistas pueden ser híbridos. */
   puedeSerHibrido: boolean;
+  /** Id de quien activó el híbrido vigente. */
+  hibridoAsignadoPor: string | null;
+  /** "Apellidos, Nombres" de quien lo activó — null si esa cuenta ya no existe. */
+  hibridoAsignadoPorNombre: string | null;
+  /** ISO del momento en que se activó el híbrido vigente. */
+  hibridoAsignadoEn: string | null;
+}
+
+/** Fecha y hora de asignación, en el formato corto que usa el resto de CV. */
+export function formatearAsignacionHibrido(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString('es-PE', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export const PROGRAMA_CV = 'CV';

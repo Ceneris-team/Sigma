@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { ROLES_HIBRIDABLES, rolesEfectivos } from '../../common/roles-hibridos';
@@ -25,6 +25,12 @@ export interface MiembroEquipo {
   rolesEfectivos: string[];
   /** Solo monitoristas y gabinetistas pueden ser híbridos. */
   puedeSerHibrido: boolean;
+  /** Id de quien activó el híbrido vigente (null si no es híbrido o si esa cuenta ya no existe). */
+  hibridoAsignadoPor: string | null;
+  /** "Apellidos, Nombres" de quien lo activó, para no resolverlo en el frontend. */
+  hibridoAsignadoPorNombre: string | null;
+  /** ISO del momento en que se activó el híbrido vigente. */
+  hibridoAsignadoEn: string | null;
 }
 
 /**
@@ -58,10 +64,41 @@ export class EquipoTrabajoService {
       .where(programaId ? eq(usuarios.programaId, programaId) : undefined)
       .orderBy(usuarios.apellidos, usuarios.nombres);
 
-    return filas.map(EquipoTrabajoService.mapear);
+    const asignadores = await this.nombresDeAsignadores(filas);
+    return filas.map((f) => EquipoTrabajoService.mapear(f, asignadores));
   }
 
-  async cambiarHibrido(id: string, hibrido: boolean): Promise<MiembroEquipo> {
+  /**
+   * Nombres de quienes asignaron los híbridos, en una sola consulta.
+   *
+   * Se resuelve aparte en vez de con un auto-join sobre `usuarios`: el alias de
+   * la propia tabla rompe la inferencia de tipos de drizzle en este esquema.
+   */
+  private async nombresDeAsignadores(
+    filas: { hibridoAsignadoPor: string | null }[],
+  ): Promise<Map<string, string>> {
+    const ids = [...new Set(filas.map((f) => f.hibridoAsignadoPor).filter((v): v is string => !!v))];
+    if (ids.length === 0) return new Map();
+
+    const personas = await this.db
+      .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+      .from(usuarios)
+      .where(inArray(usuarios.id, ids));
+
+    return new Map(
+      personas.map((p) => [p.id, EquipoTrabajoService.nombreCompleto(p.apellidos, p.nombres)]),
+    );
+  }
+
+  /**
+   * Activa o quita el modo híbrido de una persona.
+   *
+   * @param actorId líder/supervisor que hace el cambio — queda registrado junto
+   *   con la fecha para que la lista de híbridos diga quién lo puso y cuándo.
+   *   Al quitar el híbrido ambos datos se limpian: describen la asignación
+   *   vigente, no un historial.
+   */
+  async cambiarHibrido(id: string, hibrido: boolean, actorId?: string | null): Promise<MiembroEquipo> {
     const [fila] = await this.db
       .select({ rolNombre: roles.nombre })
       .from(usuarios)
@@ -76,9 +113,15 @@ export class EquipoTrabajoService {
       );
     }
 
+    const ahora = new Date().toISOString();
     await this.db
       .update(usuarios)
-      .set({ hibrido, updatedAt: new Date().toISOString() })
+      .set({
+        hibrido,
+        hibridoAsignadoPor: hibrido ? (actorId ?? null) : null,
+        hibridoAsignadoEn: hibrido ? ahora : null,
+        updatedAt: ahora,
+      })
       .where(eq(usuarios.id, id));
 
     const [actualizado] = await this.db
@@ -88,7 +131,8 @@ export class EquipoTrabajoService {
       .where(eq(usuarios.id, id))
       .limit(1);
 
-    return EquipoTrabajoService.mapear(actualizado);
+    const asignadores = await this.nombresDeAsignadores([actualizado]);
+    return EquipoTrabajoService.mapear(actualizado, asignadores);
   }
 
   private static readonly COLUMNAS = {
@@ -98,8 +142,14 @@ export class EquipoTrabajoService {
     email: usuarios.email,
     activo: usuarios.activo,
     hibrido: usuarios.hibrido,
+    hibridoAsignadoPor: usuarios.hibridoAsignadoPor,
+    hibridoAsignadoEn: usuarios.hibridoAsignadoEn,
     rolNombre: roles.nombre,
   };
+
+  private static nombreCompleto(apellidos?: string | null, nombres?: string | null): string {
+    return [apellidos ?? '', nombres ?? ''].filter(Boolean).join(', ');
+  }
 
   private static mapear(f: {
     id: string;
@@ -108,8 +158,10 @@ export class EquipoTrabajoService {
     email: string;
     activo: boolean;
     hibrido: boolean;
+    hibridoAsignadoPor: string | null;
+    hibridoAsignadoEn: string | null;
     rolNombre: string;
-  }): MiembroEquipo {
+  }, asignadores: Map<string, string>): MiembroEquipo {
     const puedeSerHibrido = ROLES_HIBRIDABLES.includes(f.rolNombre);
     // Un rol no hibridable ignora el flag aunque lo arrastre de un cambio de rol
     // posterior — así la UI no muestra un switch encendido que no hace nada.
@@ -118,7 +170,7 @@ export class EquipoTrabajoService {
       id: f.id,
       nombres: f.nombres ?? '',
       apellidos: f.apellidos ?? '',
-      nombre: [f.apellidos ?? '', f.nombres ?? ''].filter(Boolean).join(', '),
+      nombre: EquipoTrabajoService.nombreCompleto(f.apellidos, f.nombres),
       email: f.email,
       rol: rolDbAFrontend(f.rolNombre),
       rolDb: f.rolNombre,
@@ -126,6 +178,12 @@ export class EquipoTrabajoService {
       hibrido,
       rolesEfectivos: rolesEfectivos(f.rolNombre, hibrido),
       puedeSerHibrido,
+      // Si el flag quedó anulado por un cambio de rol, la asignación tampoco
+      // aplica: se reporta como si no hubiera híbrido.
+      hibridoAsignadoPor: hibrido ? f.hibridoAsignadoPor : null,
+      hibridoAsignadoPorNombre:
+        hibrido && f.hibridoAsignadoPor ? (asignadores.get(f.hibridoAsignadoPor) ?? null) : null,
+      hibridoAsignadoEn: hibrido ? f.hibridoAsignadoEn : null,
     };
   }
 }

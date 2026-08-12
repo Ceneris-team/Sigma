@@ -81,6 +81,7 @@ const MIGRATION_FILES = [
   '0064_estado_pendiente_oficina.sql', // nuevo estado 'pendiente_oficina': cola compartida de "Por completar" para oficina
   '0065_rbac_constraints_faltantes.sql', // índices únicos que la siembra de RBAC necesita para sus ON CONFLICT
   '0066_rol_supervisor_y_usuarios_hibrido.sql', // rol 'supervisor' + usuarios.hibrido (módulo "Equipo de trabajo" de CV)
+  '0067_usuarios_hibrido_asignacion.sql', // quién activó el modo híbrido y cuándo (lista de híbridos de "Equipo de trabajo")
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

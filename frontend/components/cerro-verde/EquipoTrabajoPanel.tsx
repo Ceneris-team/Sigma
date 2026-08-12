@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/lib/api';
 import {
   cambiarHibrido,
   fetchEquipoTrabajo,
+  formatearAsignacionHibrido,
   type MiembroEquipo,
 } from '@/modules/cerro-verde/equipo-trabajo.api';
 import {
@@ -104,6 +105,63 @@ function MiembroCard({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Ficha de un híbrido en la lista del centro: además del nombre lleva la
+ * trazabilidad de la asignación — quién lo puso en híbrido y cuándo —, que es
+ * lo que permite reclamar una decisión que cambia en qué bandejas trabaja la
+ * persona. Los datos vienen de la BD (`usuarios.hibrido_asignado_por/_en`), así
+ * que sobreviven al refresco y a cerrar sesión.
+ */
+function HibridoCard({ miembro }: { miembro: MiembroEquipo }) {
+  const color = colorDeRol(miembro.rolDb);
+  const fecha = formatearAsignacionHibrido(miembro.hibridoAsignadoEn);
+
+  return (
+    <li
+      className="flex flex-col gap-1.5 rounded-xl border p-2.5"
+      style={{
+        borderColor: `${HIBRIDO_VISUAL.color}40`,
+        background: `linear-gradient(120deg, ${color}12, ${HIBRIDO_VISUAL.color}12)`,
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+          style={{ background: `${color}26`, color, border: `1px solid ${color}59` }}
+        >
+          {iniciales(miembro)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[12px] font-medium text-[var(--lg-on-surface)]">{miembro.nombre}</p>
+          <p className="truncate text-[10px]" style={{ color }}>
+            {visualDeRol(miembro.rolDb).etiqueta}
+          </p>
+        </div>
+      </div>
+
+      <div
+        className="flex flex-col gap-0.5 border-t pt-1.5"
+        style={{ borderColor: `${HIBRIDO_VISUAL.color}26` }}
+      >
+        <span className="flex items-start gap-1 text-[10px] leading-snug text-[var(--lg-on-surface-variant)]">
+          <span className="material-symbols-outlined shrink-0 text-[12px]">person_check</span>
+          {/* Sin nombre = la cuenta que lo asignó se eliminó (la FK es ON DELETE
+              SET NULL); sin fecha = quedó marcado antes de que se registrara. */}
+          <span className="min-w-0 break-words">
+            {miembro.hibridoAsignadoPorNombre ?? 'Asignación anterior al registro'}
+          </span>
+        </span>
+        {fecha && (
+          <span className="flex items-center gap-1 text-[10px] text-[var(--lg-on-surface-variant)]">
+            <span className="material-symbols-outlined shrink-0 text-[12px]">schedule</span>
+            {fecha}
+          </span>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -227,7 +285,16 @@ export function EquipoTrabajoPanel() {
 
   const monitoristas = useMemo(() => porRol(ROL_MONITORISTA), [porRol]);
   const gabinetistas = useMemo(() => porRol(ROL_GABINETE), [porRol]);
-  const hibridos = useMemo(() => miembros.filter((m) => m.hibrido), [miembros]);
+  // La lista del centro NO se filtra con el buscador: es el registro de quién
+  // está en híbrido, y esconder filas al escribir haría dudar de si alguien
+  // dejó de serlo. El más reciente arriba.
+  const hibridos = useMemo(
+    () =>
+      miembros
+        .filter((m) => m.hibrido)
+        .sort((a, b) => (b.hibridoAsignadoEn ?? '').localeCompare(a.hibridoAsignadoEn ?? '')),
+    [miembros],
+  );
   const otros = useMemo(
     () => miembros.filter((m) => !ROLES_COLUMNAS.includes(m.rolDb) && coincide(m)),
     [miembros, coincide],
@@ -305,54 +372,92 @@ export function EquipoTrabajoPanel() {
           onToggleHibrido={(m) => void alternarHibrido(m)}
         />
 
-        {/* Eje central: el botón que habilita el modo híbrido */}
-        <div className="flex shrink-0 flex-row items-center justify-center gap-3 lg:w-[190px] lg:flex-col">
+        {/* Eje central: el modo híbrido y quiénes lo tienen, en un solo bloque */}
+        <div className="flex shrink-0 flex-col items-stretch justify-center gap-3 lg:w-[250px]">
           <span
             className="hidden w-px flex-1 lg:block"
             style={{
               background: `linear-gradient(to bottom, transparent, ${HIBRIDO_VISUAL.color}55, transparent)`,
             }}
           />
-          <button
-            type="button"
-            onClick={() => setModoHibridos((v) => !v)}
-            aria-pressed={modoHibridos}
-            className="flex w-full flex-col items-center gap-1.5 rounded-2xl border px-4 py-4 text-center transition-all duration-300 hover:-translate-y-0.5"
+          {/* Un solo contenedor: el interruptor del modo y la lista de quiénes
+              están en híbrido son la misma unidad — el estado y su consecuencia
+              se leen sin saltar entre tarjetas. */}
+          <div
+            className="overflow-hidden rounded-2xl border transition-all duration-300"
             style={{
               borderColor: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-overlay-border-strong)',
               background: modoHibridos ? `${HIBRIDO_VISUAL.color}14` : 'var(--lg-overlay-soft)',
               boxShadow: modoHibridos ? `0 8px 24px ${HIBRIDO_VISUAL.color}26` : undefined,
             }}
           >
-            <span
-              className="flex h-10 w-10 items-center justify-center rounded-full"
-              style={{
-                background: modoHibridos ? `${HIBRIDO_VISUAL.color}26` : 'var(--lg-overlay-medium)',
-                color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface-variant)',
-              }}
+            <button
+              type="button"
+              onClick={() => setModoHibridos((v) => !v)}
+              aria-pressed={modoHibridos}
+              className="flex w-full flex-col items-center gap-1.5 px-4 py-4 text-center transition-colors duration-300 hover:bg-[var(--lg-overlay-soft)]"
             >
-              <IconArrowsLeftRight size={20} />
-            </span>
-            <span
-              className="text-[13px] font-semibold"
-              style={{ color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface)' }}
-            >
-              {modoHibridos ? 'Híbridos activos' : 'Habilitar híbridos'}
-            </span>
-            <span className="text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
-              {modoHibridos
-                ? 'Marca a quién quieres que monitoree y gabinetee a la vez.'
-                : 'Permite que una misma persona monitoree y gabinetee.'}
-            </span>
-            {hibridos.length > 0 && (
               <span
-                className="mt-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                style={{ background: `${HIBRIDO_VISUAL.color}26`, color: HIBRIDO_VISUAL.color }}
+                className="flex h-10 w-10 items-center justify-center rounded-full"
+                style={{
+                  background: modoHibridos ? `${HIBRIDO_VISUAL.color}26` : 'var(--lg-overlay-medium)',
+                  color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface-variant)',
+                }}
               >
-                {hibridos.length} híbrido{hibridos.length === 1 ? '' : 's'}
+                <IconArrowsLeftRight size={20} />
               </span>
+              <span
+                className="text-[13px] font-semibold"
+                style={{ color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface)' }}
+              >
+                {modoHibridos ? 'Híbridos activos' : 'Habilitar híbridos'}
+              </span>
+              <span className="text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
+                {modoHibridos
+                  ? 'Marca a quién quieres que monitoree y gabinetee a la vez.'
+                  : 'Permite que una misma persona monitoree y gabinetee.'}
+              </span>
+              {hibridos.length > 0 && (
+                <span
+                  className="mt-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                  style={{ background: `${HIBRIDO_VISUAL.color}26`, color: HIBRIDO_VISUAL.color }}
+                >
+                  {hibridos.length} híbrido{hibridos.length === 1 ? '' : 's'}
+                </span>
+              )}
+            </button>
+
+            {/* Lista de híbridos vigentes con su trazabilidad */}
+            {modoHibridos && (
+              <section
+                className="border-t p-3"
+                style={{
+                  borderColor: `${HIBRIDO_VISUAL.color}33`,
+                  background: `${HIBRIDO_VISUAL.color}0A`,
+                }}
+              >
+                <h3
+                  className="mb-2 text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: HIBRIDO_VISUAL.color }}
+                >
+                  En híbrido
+                </h3>
+                {hibridos.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] px-2 py-4 text-center text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
+                    Todavía nadie. Activa el interruptor de una persona en cualquiera de las dos
+                    columnas y aparecerá aquí.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {hibridos.map((m) => (
+                      <HibridoCard key={`hibrido-${m.id}`} miembro={m} />
+                    ))}
+                  </ul>
+                )}
+              </section>
             )}
-          </button>
+          </div>
+
           <span
             className="hidden w-px flex-1 lg:block"
             style={{

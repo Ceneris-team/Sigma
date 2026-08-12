@@ -1,7 +1,9 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
 
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { CambiarHibridoDto } from './dto/cambiar-hibrido.dto';
 import { EquipoTrabajoService } from './equipo-trabajo.service';
 
@@ -28,8 +30,14 @@ export class EquipoTrabajoController {
     return this.equipoTrabajoService.listar(programa);
   }
 
+  /** El autor sale del JWT, no del body: quién asigna el híbrido es dato de
+   *  auditoría y no debe poder falsificarse desde el cliente. */
   @Patch(':id/hibrido')
-  cambiarHibrido(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CambiarHibridoDto) {
-    return this.equipoTrabajoService.cambiarHibrido(id, dto.hibrido);
+  cambiarHibrido(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CambiarHibridoDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.equipoTrabajoService.cambiarHibrido(id, dto.hibrido, user?.sub ?? null);
   }
 }

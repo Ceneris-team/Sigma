@@ -130,6 +130,12 @@ export const usuarios = pgTable("usuarios", {
 	// proyecto o el supervisor desde "Equipo de trabajo" (CV).
 	// Ver 0066_rol_supervisor_y_usuarios_hibrido.sql
 	hibrido: boolean().default(false).notNull(),
+	// Quién activó el modo híbrido vigente y cuándo. Ambas se limpian al quitarlo.
+	// La FK usuarios_hibrido_asignado_por_fkey → usuarios(id) existe en BD (0067);
+	// no se declara aquí porque una auto-referencia degrada la inferencia de tipos.
+	// Ver 0067_usuarios_hibrido_asignacion.sql
+	hibridoAsignadoPor: uuid("hibrido_asignado_por"),
+	hibridoAsignadoEn: timestamp("hibrido_asignado_en", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("idx_usuarios_personal").using("btree", table.personalId.asc().nullsLast().op("uuid_ops")),
 	index("idx_usuarios_programa").using("btree", table.programaId.asc().nullsLast().op("uuid_ops")),
