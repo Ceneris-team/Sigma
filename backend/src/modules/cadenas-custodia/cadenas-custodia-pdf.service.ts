@@ -17,6 +17,11 @@ const FIRMAS2_H = 95;
 const QUIMICO_FIRMAS_H = 80;
 /** Altura del bloque de firmas de vibración mano-brazo, usada para anclarlo al fondo de la hoja 2. */
 const VMB_FIRMAS_H = 95;
+/** Espacio que reserva el bloque de firmas de sonometría, usado para anclarlo al fondo de la hoja. */
+const SONO_FIRMAS_H = 148;
+/** Alto que necesita el perfil estadístico Ln (gráfico + título). Espeja el
+ *  umbral de salto de página interno de `_drawPerfilLnSonometria`. */
+const PERFIL_LN_H = 130 + 24;
 /** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
 const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
 /** Altura bloque de firmas en hoja 3 FD. */
@@ -1487,9 +1492,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderSonometriaPagina1(doc, data);
-        doc.addPage();
-        this._renderSonometriaPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._sonometriaTieneAnexos(data);
+        this._renderSonometriaPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderSonometriaPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -2751,7 +2762,24 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _renderSonometriaPagina1(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
+  /**
+   * Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual.
+   * La evolución temporal cuenta también: es el respaldo que la hoja 2 dibuja
+   * cuando el SVG del análisis gráfico no está en disco, así que sin ella en la
+   * condición se perdería el gráfico al colapsar la ficha a una sola hoja.
+   */
+  private _sonometriaTieneAnexos(d: SonometriaFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    if (!!grafica && existsSync(grafica)) return true;
+    if ((d.fotos?.length ?? 0) > 0) return true;
+    return !!d.incluirGraficaPdf && (d.serieTemporal?.length ?? 0) >= 2;
+  }
+
+  private _renderSonometriaPagina1(
+    doc: PDFKit.PDFDocument,
+    d: SonometriaFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
     y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2784,8 +2812,38 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
-    if (d.incluirGraficaPdf && d.percentiles && d.percentiles.length >= 2) {
-      y = this._drawPerfilLnSonometria(doc, y, d.percentiles, PAGE1_CONTENT_BOTTOM);
+    const percentiles = d.percentiles ?? [];
+    const hayPerfil = !!d.incluirGraficaPdf && percentiles.length >= 2;
+
+    if (conAnexos) {
+      if (hayPerfil) this._drawPerfilLnSonometria(doc, y, percentiles, PAGE1_CONTENT_BOTTOM);
+      return;
+    }
+
+    // Ficha de una sola hoja: las firmas son obligatorias en la hoja 1, así que
+    // se anclan al fondo primero y el perfil Ln se conforma con el hueco que
+    // quede por encima.
+    const firmasY = PAGE2_CONTENT_BOTTOM - SONO_FIRMAS_H;
+    const perfilCabe = hayPerfil && y + PERFIL_LN_H <= firmasY;
+    if (perfilCabe) this._drawPerfilLnSonometria(doc, y, percentiles, firmasY);
+    this._drawFirmasSonometria(doc, firmasY, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+
+    // Si el perfil no entra junto a las firmas se va a una hoja propia; mover
+    // las firmas fuera de la primera hoja no es opción.
+    if (hayPerfil && !perfilCabe) {
+      doc.addPage();
+      const y2 = this._drawHeader(
+        doc,
+        PAGE.margin,
+        d.codigoEvaluacion,
+        d.versionDocumento,
+        d.fechaDocumento,
+        undefined,
+        'FICHA DE CAMPO - SONOMETRÍA DE RUIDO',
+      );
+      this._drawPerfilLnSonometria(doc, y2 + 4, percentiles, PAGE2_CONTENT_BOTTOM);
+      this._drawPiePagina2(doc, d);
     }
   }
 
