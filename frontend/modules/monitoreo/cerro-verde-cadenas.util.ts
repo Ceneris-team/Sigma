@@ -15,6 +15,12 @@ import {
   descargarCadenaNeblinaAcidaPdf,
   descargarCadenaMetalesPesadosExcel,
   descargarCadenaMetalesPesadosPdf,
+  descargarCadenaGasesVocBlacklineExcel,
+  descargarCadenaGasesVocBlacklinePdf,
+  descargarCadenaGasesSo2H2sExcel,
+  descargarCadenaGasesSo2H2sPdf,
+  descargarCadenaAcidoInorganicoVolatilExcel,
+  descargarCadenaAcidoInorganicoVolatilPdf,
 } from './export.api';
 
 /**
@@ -80,11 +86,17 @@ const AGENTES_CADENA_CV: AgenteCadenaCv[] = [
   { slug: 'metales-pesados', exportable: true, coincide: (n) => n.startsWith('metales pesados') },
   // VOC con equipo de lectura directa Blackline: ficha propia, antes que la
   // regla genérica de COV/VOC.
-  { slug: 'gases-voc-blackline', exportable: false, coincide: (n) => n.includes('blackline') },
+  { slug: 'gases-voc-blackline', exportable: true, coincide: (n) => n.includes('blackline') },
   {
     slug: 'gases-voc',
     exportable: false,
     coincide: (n) => n === 'cov' || n === 'covs' || n.startsWith('gases voc'),
+  },
+  { slug: 'gases-so2-h2s', exportable: true, coincide: (n) => n.startsWith('gases so2') },
+  {
+    slug: 'acido-inorganico-volatil',
+    exportable: true,
+    coincide: (n) => n.startsWith('acido inorganico volatil'),
   },
   { slug: 'iluminacion', exportable: false, coincide: (n) => n.startsWith('iluminaci') },
   { slug: 'sonometria', exportable: false, coincide: (n) => n.startsWith('sonometr') },
@@ -153,6 +165,16 @@ export function descargarCadenaCv(
       return esExcel
         ? descargarCadenaMetalesPesadosExcel(fichaId)
         : descargarCadenaMetalesPesadosPdf(fichaId);
+    case 'gases-voc-blackline':
+      return esExcel
+        ? descargarCadenaGasesVocBlacklineExcel(fichaId)
+        : descargarCadenaGasesVocBlacklinePdf(fichaId);
+    case 'gases-so2-h2s':
+      return esExcel ? descargarCadenaGasesSo2H2sExcel(fichaId) : descargarCadenaGasesSo2H2sPdf(fichaId);
+    case 'acido-inorganico-volatil':
+      return esExcel
+        ? descargarCadenaAcidoInorganicoVolatilExcel(fichaId)
+        : descargarCadenaAcidoInorganicoVolatilPdf(fichaId);
     default:
       // Dosimetría y cualquier agente aún sin export propio caen al formato
       // CEN.DS-01.1, que es el que el backend sirve por defecto.

@@ -53,6 +53,8 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   'COVs': 'gases-voc',
   // VOC con equipo de lectura directa Blackline: agente y ficha propios (ver 0063).
   'Gases VOC Blackline': 'gases-voc-blackline',
+  'Gases SO2 y H2S': 'gases-so2-h2s',
+  'Ácido Inorgánico Volátil': 'acido-inorganico-volatil',
 };
 
 function fmtFecha(fecha: string): string {

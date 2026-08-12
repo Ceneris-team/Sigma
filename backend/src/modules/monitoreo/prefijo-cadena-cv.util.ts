@@ -41,11 +41,25 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   // C2_71129.xlsx`, compartido 2026-08-11). El nombre del agente en
   // `agentes_monitoreo` es 'COV' (canónico) / 'COVs' (legado).
   //
-  // ⚠ PROVISIONAL (2026-08-11): 'VOCB' (Blackline) sigue sin verificar contra
-  // un Excel/cadena emitida real — corregir en cuanto llegue una.
+  // Blackline usa el MISMO prefijo 'VOC' — confirmado contra el Excel real
+  // emitido por el cliente para este formato
+  // (`07.08_VOC-01_Pta Confiable Area Humeda C2_Técnico Mto Mecánico -
+  // Moly_9990410391.xlsx`, compartido 2026-08-12): su código de cadena
+  // también es "VOC-01", no "VOCB-01" como se había asumido antes sin
+  // verificar. No hay colisión de correlativo con COV/COVs: el contador se
+  // calcula por `agenteId`, no por el texto del prefijo (ver
+  // `codigos-ficha.service.ts`, `generarCodigoCadenaCerroVerde`).
   cov: 'VOC',
   covs: 'VOC',
-  'gases voc blackline': 'VOCB',
+  'gases voc blackline': 'VOC',
+  // 'SO2YH2S' confirmado contra el Excel real emitido por el cliente
+  // (`06.08_SO2YH2S-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico -
+  // Moly y Filtros C1_67216.xlsx`, compartido 2026-08-12).
+  'gases so2 y h2s': 'SO2YH2S',
+  // 'ACIV' confirmado contra el Excel real emitido por el cliente
+  // (`28.07_ACIV-01_Laboratorio Quimico y Caracterizacion_Técnico Lab.
+  // Químico Abastecimiento de Reactivos_80284.xlsx`, compartido 2026-08-12).
+  'acido inorganico volatil': 'ACIV',
 };
 
 function normalizarNombre(nombre: string): string {

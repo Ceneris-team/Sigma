@@ -63,9 +63,13 @@ function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaI
                     ? 'gases-voc-blackline'
                     : nombre === 'cov' || nombre === 'covs' || nombre.includes('voc')
                       ? 'gases-voc'
-                      : sinTildes.startsWith('iluminacion')
-                        ? 'iluminacion'
-                        : null;
+                      : sinTildes.startsWith('gases so2')
+                        ? 'gases-so2-h2s'
+                        : sinTildes.startsWith('acido inorganico volatil')
+                          ? 'acido-inorganico-volatil'
+                          : sinTildes.startsWith('iluminacion')
+                            ? 'iluminacion'
+                            : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }

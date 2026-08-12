@@ -12,23 +12,38 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) de Cerro Verde en el
- * formato oficial del cliente. La plantilla
- * `templates/cadena-neblina-acida-cv.xlsx` se derivó celda por celda del Excel
- * emitido real
- * `27.01_NAC-01_Logistica, Contratos y Servicios_Analista Logistica - Matarani_74454.xlsx`,
- * vaciando solo las 67 celdas de dato (141 fusiones y todos los rótulos
- * intactos, fotos del trabajador purgadas: 24 KB con el logo como única
- * imagen).
+ * formato oficial del cliente. La plantilla `templates/cadena-neblina-acida-cv.xlsx`
+ * se derivó celda por celda del Excel emitido real
+ * `30.07_NAC-01_Laboratorio Quimico y Caracterizacion_Supervisor Mantenimiento
+ * Mecánico_66798.xlsx` (compartido 2026-08-12), vaciando solo las celdas de
+ * dato y purgando las 3 fotos reales (trabajador + 2 dispositivos de
+ * calibración): queda solo el logo, ~23 KB.
  *
- * ⚠ Igual que en Arsénico, Humos Metálicos y Plomo hay **una sola plantilla**:
- * la sección A de este formato no tiene celda de "NÚMERO EQUIPO", y su bloque
- * inferior derecho solo cambia de encabezado (`AL44`) según si hay número de
- * equipo — no son dos layouts distintos como en Polvo.
+ * ⚠ RECONSTRUIDA 2026-08-12: la plantilla anterior (50 columnas, derivada de
+ * `27.01_NAC-01_..._74454.xlsx`) quedó OBSOLETA — el cliente migró a un
+ * formato más angosto de 46 columnas, el mismo que ya usan Ácido Inorgánico
+ * Volátil, Gases SO2/H2S y Gases VOC Blackline (confirmado comparando
+ * celda por celda contra ambos Excel reales: cada campo de esta cadena cae
+ * exactamente en la misma dirección que en Ácido Inorgánico Volátil). Si
+ * llega una cadena vieja con el layout de 50 columnas, este mapeo ya NO
+ * sirve — pero no debería volver a pasar: el cliente ya no genera ese
+ * formato.
  *
- * ⚠ `datosAgente` de Neblina Ácida viene **anidado** (`informacionTecnica`,
- * `resultadosEvaluacion`, `condicionesAmbientales`, `protectorRespiratorio`),
- * no plano como el de Polvo: se leen ambas formas por si un borrador viejo trae
- * la otra.
+ * A diferencia de Ácido Inorgánico Volátil, en ESTE archivo real:
+ * - La fecha (`C19`) y las horas (`C45`/`D45`/`L45`) son celdas de TEXTO, no
+ *   de fecha/hora con `numFmt` — se escriben como texto plano.
+ * - `AQ36` (promedio de calibración) y `C53` (tiempo total agregado) son
+ *   celdas PLANAS, no fórmulas: se calculan en TypeScript y se escriben
+ *   directamente. `K53` (volumen de aire) SÍ es fórmula (`=AQ36*C53`) y se
+ *   conserva intacta — Excel la recalcula sola a partir de lo que sí se
+ *   escribe.
+ *
+ * ⚠ Igual que en Arsénico, Humos Metálicos y Plomo hay **una sola
+ * plantilla**: la sección A de este formato no tiene celda de "NÚMERO
+ * EQUIPO" en el Excel real (no se usó en esta cadena), pero el formulario de
+ * campo sí lo pide — se conserva el toggle "Estado del Equipo Línea Amarilla
+ * o Pesado" / "Verificación de Controles Implementados" por si algún día se
+ * usa.
  */
 
 type Ancla = { tl: { col: number; row: number }; br: { col: number; row: number } };
@@ -47,25 +62,25 @@ const CELDAS = {
   jornadaLaboral: 'C23',
   regimen: 'I25',
   // A. Condiciones ambientales + protector respiratorio
-  temperatura: 'AV7',
-  presion: 'AV10',
-  humedad: 'AV12',
-  clima: 'AV14',
-  tipoProtector: 'AV20',
-  marcaModeloProtector: 'AV22',
-  filtrosUsados: 'AV24',
+  temperatura: 'AR7',
+  presion: 'AR10',
+  humedad: 'AR12',
+  clima: 'AR14',
+  tipoProtector: 'AR20',
+  marcaModeloProtector: 'AR22',
+  filtrosUsados: 'AR24',
   // B. Información técnica
   bombaModelo: 'C31',
   numeroSerieBomba: 'F31',
   calibrador: 'N31',
-  precalibracion: 'AA32',
-  postcalibracion: 'AJ32',
-  promedioCalibracion: 'AU36',
+  precalibracion: 'Y32',
+  postcalibracion: 'AG32',
+  promedioCalibracion: 'AQ36',
   metodologiaMuestreo: 'C37',
   medioMuestreo: 'F37',
   ciclon: 'N37',
-  flujoEvaluacion: 'V37',
-  leo: 'W39',
+  flujoEvaluacion: 'U37',
+  leo: 'V39',
   periodoEvaluacion: 'C40',
   estatusOperacion: 'G40',
   estrategiaMuestreo: 'O40',
@@ -75,121 +90,82 @@ const CELDAS = {
   tiempoTotalTexto: 'L45',
   tiempoTotalMinCassette: 'M45',
   codigoFiltro: 'P45',
-  descripcionActividades: 'U45',
-  observaciones: 'AE45',
-  fuentesExposicion: 'AE49',
-  tituloEstadoEquipo: 'AL44',
+  descripcionActividades: 'T45',
+  observaciones: 'AC45',
+  fuentesExposicion: 'AC49',
+  tituloEstadoEquipo: 'AI44',
   estadoEquipoFilas: [
-    { campo: 'AL45', bueno: 'AR45', deficiente: 'AT45', detalles: 'AX45' },
-    { campo: 'AL46', bueno: 'AR46', deficiente: 'AT46', detalles: 'AX46' },
-    { campo: 'AL47', bueno: 'AR47', deficiente: 'AT47', detalles: 'AX47' },
-    { campo: 'AL48', bueno: 'AR48', deficiente: 'AT48', detalles: 'AX48' },
+    { campo: 'AI45', bueno: 'AN45', deficiente: 'AP45', detalles: 'AT45' },
+    { campo: 'AI46', bueno: 'AN46', deficiente: 'AP46', detalles: 'AT46' },
+    { campo: 'AI47', bueno: 'AN47', deficiente: 'AP47', detalles: 'AT47' },
+    { campo: 'AI48', bueno: 'AN48', deficiente: 'AP48', detalles: 'AT48' },
   ],
-  otros: 'AR49',
-  comentariosAdicionales: 'AR50',
-  zonasTrabajo: 'AR51',
+  otros: 'AN49',
+  comentariosAdicionales: 'AN50',
+  zonasTrabajo: 'AN51',
   tiempoTotalMin: 'C53',
   volumenAire: 'K53',
-  actividadMayorInfluencia: 'T53',
-  fuenteExposicionAsociada: 'AD53',
-  consideraciones: ['AL53', 'AL54', 'AL55', 'AL56'],
+  actividadMayorInfluencia: 'S53',
+  fuenteExposicionAsociada: 'AB53',
+  consideraciones: ['AI53', 'AI54', 'AI55', 'AI56'],
   // D. Registro fotográfico y responsables
-  responsableEvaluacion: 'H66',
-  supervisorResponsable: 'Z66',
-  responsableRevision: 'AQ66',
+  responsableEvaluacion: 'H63',
+  supervisorResponsable: 'X63',
+  responsableRevision: 'AM63',
 } as const;
 
-/**
- * Pies de foto que trae la plantilla dibujados (con su recuadro). Son
- * exactamente los dos que usa la cadena real. Cuando la ficha no trae 2 fotos
- * de ambiente se reconstruyen para que queden bajo cada foto — ver
- * `reconstruirPiesDeFoto`.
- */
-const PIES_PLANTILLA = ['Q63:W63', 'AG63:AO63'];
+const TEXTO_SIN_FOTOS = 'No se cuenta con registro fotográfico';
+const CELDA_SIN_FOTOS = 'C61';
 
 const IMAGENES = {
-  /**
-   * "REGISTRO FOTOGRÁFICO" de la sección A: un único merge `Y9:AG25`
-   * (0-indexado col 24..32, `br` exclusivo 33). Con una sola foto ocupa el
-   * recuadro entero — así sale el Excel real del cliente.
-   *
-   * Con dos se parte **por ancho visible**, no por número de columnas: AA está
-   * oculta (0 pt) y AE mide 157.5 pt ella sola, así que el corte parejo de los
-   * 290.3 pt de la caja cae dentro de AE, en `30.383`.
-   *
-   * ⚠ Los puntos son los del motor de render: `(floor(width*7)+5)*0.75`, la
-   * fórmula real de Excel, con las columnas ocultas contadas como cero.
-   *
-   * ⚠ Las anclas fraccionarias **solo** caen donde dicen si se escriben con
-   * `anclaNativa()` (ver `ancla-imagen.util.ts`): pasarlas crudas a
-   * `ws.addImage` las guarda en una unidad interna de ExcelJS que el .xlsx
-   * interpreta como EMU, y el corte sale ~32/68 en vez de mitad y mitad.
-   */
-  registroFotografico: {
-    una: { tl: { col: 24, row: 8 }, br: { col: 33, row: 25 } } as Ancla,
-    dos: [
-      { tl: { col: 24, row: 8 }, br: { col: 30.383, row: 25 } },
-      { tl: { col: 30.383, row: 8 }, br: { col: 33, row: 25 } },
-    ] as [Ancla, Ancla],
-  },
-  /** Merges `AC35:AH40` y `AK35:AR40`, los dos recuadros bajo TASA DE FLUJO. */
-  precalibracion: { tl: { col: 28, row: 34 }, br: { col: 34, row: 40 } } as Ancla,
-  postcalibracion: { tl: { col: 36, row: 34 }, br: { col: 44, row: 40 } } as Ancla,
-};
-
-/**
- * Bloque D. La fila de las fotos es la **61** (0-indexado 60, `br` exclusivo
- * 61): es la única alta de la zona (216 pt) entre la banda de la 60 (23.45 pt)
- * y la 62 (9.75 pt). Apuntar a una vecina dejaría las fotos como tiras finas.
- *
- * A diferencia de Polvo/Arsénico/Plomo, **este formato sí tiene pie de foto**:
- * la fila 63 trae dos recuadros dibujados (`Q63:W63` y `AG63:AO63`) alineados
- * con los dos huecos de imagen del Excel real (`Q61:W61` y `AG61:AO61`).
- *
- * El cliente pidió admitir de 1 a 4 fotos, repartidas parejo y centradas cuando
- * hay una sola. Los repartos de 1, 3 y 4 se calcularon sobre el ancho visible
- * de la banda C..AX (1533.0 pt, columnas ocultas en cero), con cajas del mismo
- * tamaño que las del cliente (224 pt) para no deformar las fotos — se estiran
- * al rectángulo del ancla, así que cambiarles la proporción las achata.
- *
- * **El reparto de 2 es el del propio Excel emitido**, no el calculado: las dos
- * cajas del cliente caen en 404.3..628.5 y 973.5..1197.0, no en los tercios
- * teóricos, y sus pies ya vienen dibujados ahí.
- */
-const AMBIENTE: Record<number, { ancla: Ancla; pie: string }[]> = {
-  1: [{ ancla: { tl: { col: 23.53, row: 60 }, br: { col: 30.683, row: 61 } }, pie: 'Y63:AE63' }],
-  2: [
-    { ancla: { tl: { col: 16, row: 60 }, br: { col: 23, row: 61 } }, pie: PIES_PLANTILLA[0] },
-    { ancla: { tl: { col: 32, row: 60 }, br: { col: 41, row: 61 } }, pie: PIES_PLANTILLA[1] },
-  ],
-  3: [
-    { ancla: { tl: { col: 4.503, row: 60 }, br: { col: 12.862, row: 61 } }, pie: 'F63:M63' },
-    { ancla: { tl: { col: 23.53, row: 60 }, br: { col: 30.683, row: 61 } }, pie: 'Y63:AE63' },
-    { ancla: { tl: { col: 40.547, row: 60 }, br: { col: 49.067, row: 61 } }, pie: 'AP63:AW63' },
-  ],
-  4: [
-    { ancla: { tl: { col: 2.781, row: 60 }, br: { col: 11.879, row: 61 } }, pie: 'D63:L63' },
-    { ancla: { tl: { col: 16.877, row: 60 }, br: { col: 24.056, row: 61 } }, pie: 'R63:X63' },
-    { ancla: { tl: { col: 30.477, row: 60 }, br: { col: 38.199, row: 61 } }, pie: 'AE63:AL63' },
-    { ancla: { tl: { col: 41.72, row: 60 }, br: { col: 49.482, row: 61 } }, pie: 'AQ63:AW63' },
-  ],
+  /** "REGISTRO FOTOGRÁFICO" de la sección A: merge `W9:AD25`. */
+  registroFotografico: { tl: { col: 22, row: 8 }, br: { col: 30, row: 25 } } as Ancla,
+  /** Recuadros bajo TASA DE FLUJO: `AA35:AE40` y `AH35:AN40`. */
+  precalibracion: { tl: { col: 26, row: 34 }, br: { col: 31, row: 40 } } as Ancla,
+  postcalibracion: { tl: { col: 33, row: 34 }, br: { col: 40, row: 40 } } as Ancla,
+  /** "D. REGISTRO FOTOGRÁFICO - AMBIENTE DE TRABAJO": fila 60 (sin fusionar,
+   *  alta y ancha, igual que en Ácido Inorgánico Volátil y Gases SO2/H2S). */
+  ambiente: { tl: { col: 2, row: 59 }, br: { col: 46, row: 60 } } as Ancla,
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
 const PLANTILLA = 'cadena-neblina-acida-cv.xlsx';
 
-function columnasDelRango(rango: string): { fila: number; desde: number; hasta: number } {
-  const [a, b] = rango.split(':');
-  const parse = (addr: string) => {
-    const m = addr.match(/^([A-Z]+)(\d+)$/);
-    if (!m) throw new Error(`Rango inválido: ${rango}`);
-    let c = 0;
-    for (const ch of m[1]) c = c * 26 + (ch.charCodeAt(0) - 64);
-    return { c, r: Number(m[2]) };
+/**
+ * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de
+ * columna. Igual que en el resto de agentes de esta familia (Ácido
+ * Inorgánico Volátil, Gases SO2/H2S): sin un Excel real con 2+ fotos de
+ * ambiente para calcar los cortes a mano, se calculan proporcionalmente.
+ */
+function repartirHorizontal(ws: ExcelJS.Worksheet, ancla: Ancla, n: number): Ancla[] {
+  const anchoCol = (col: number): number => {
+    const c = ws.getColumn(col + 1);
+    const w = c.width ?? ws.properties.defaultColWidth ?? 8.43;
+    return (Math.floor(w * 7) + 5) * 0.75;
   };
-  const A = parse(a);
-  const B = parse(b);
-  return { fila: A.r, desde: A.c, hasta: B.c };
+  const acumulado: number[] = [0];
+  for (let c = ancla.tl.col; c < ancla.br.col; c++) {
+    acumulado.push(acumulado[acumulado.length - 1] + anchoCol(c));
+  }
+  const total = acumulado[acumulado.length - 1];
+  const colEnPunto = (pts: number): number => {
+    for (let i = 0; i < acumulado.length - 1; i++) {
+      if (pts <= acumulado[i + 1]) {
+        const inicio = acumulado[i];
+        const fin = acumulado[i + 1];
+        return ancla.tl.col + i + (fin > inicio ? (pts - inicio) / (fin - inicio) : 0);
+      }
+    }
+    return ancla.br.col;
+  };
+  const cajas: Ancla[] = [];
+  for (let i = 0; i < n; i++) {
+    cajas.push({
+      tl: { col: colEnPunto((total * i) / n), row: ancla.tl.row },
+      br: { col: colEnPunto((total * (i + 1)) / n), row: ancla.br.row },
+    });
+  }
+  return cajas;
 }
 
 @Injectable()
@@ -248,11 +224,8 @@ export class NeblinaAcidaExportService {
     return { ...row, fotos };
   }
 
-  /**
-   * `2026-01-27` -> `27/01/2026`. En este formato la fecha (`C19`) es una celda
-   * de TEXTO, no una celda de fecha con `numFmt` como la de Plomo: el Excel
-   * real la guarda como cadena.
-   */
+  /** `2026-01-27` -> `27/01/2026`. En este formato la fecha (`C19`) es una
+   *  celda de TEXTO, no una celda de fecha con `numFmt`. */
   private fechaTexto(v: unknown): string {
     const s = String(v ?? '').slice(0, 10);
     const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -339,10 +312,8 @@ export class NeblinaAcidaExportService {
     set(CELDAS.jornadaLaboral, dato('jornadaLaboral'));
     set(CELDAS.regimen, dato('regimen'));
 
-    // Las tres llevan la unidad dentro del texto, tal como las escribe el
-    // cliente en esta cadena: "26 °C", "1015.9 hPa", "65 %" — con espacio en
-    // las tres (ojo: el formato de Plomo las escribe distinto, "21°C" sin
-    // espacio y la humedad como celda numérica con formato `0%`).
+    // Las tres van con la unidad ya incluida en el texto ("21 °C", "1028.1
+    // hPa", "14 %"), tal como las escribe el cliente en el Excel real.
     const temperatura = dato('temperatura', condiciones);
     const presion = dato('presion', condiciones);
     const humedad = dato('humedad', condiciones);
@@ -356,15 +327,15 @@ export class NeblinaAcidaExportService {
 
     // ── B. Información técnica ──────────────────────────────────────────────
     set(CELDAS.bombaModelo, dato('bombaModelo', tecnica));
-    // En el Excel real es celda NUMÉRICA (86337), no texto.
+    // En el Excel real es celda NUMÉRICA, no texto.
     set(CELDAS.numeroSerieBomba, num(dato('numeroSerieBomba', tecnica)));
     set(CELDAS.calibrador, dato('calibrador', tecnica));
     const pre = num(dato('precalibracion', tecnica));
     const post = num(dato('postcalibracion', tecnica));
     set(CELDAS.precalibracion, pre);
     set(CELDAS.postcalibracion, post);
-    // `AU36` es el promedio de pre/post en el Excel real
-    // (1.999 + 1.9497 -> 1.97435): se calcula, no se pide.
+    // `AQ36` es el promedio de pre/post en el Excel real: es una celda PLANA
+    // (no fórmula) en este formato, así que se calcula y se escribe.
     const promedio = num(dato('promedioCalibracion', tecnica));
     const promedioCalculado =
       typeof pre === 'number' && typeof post === 'number'
@@ -379,7 +350,7 @@ export class NeblinaAcidaExportService {
     // En el Excel real esta celda es TEXTO ("2"), no numérica.
     const flujo = dato('flujoEvaluacion', tecnica);
     set(CELDAS.flujoEvaluacion, flujo != null ? String(flujo) : null);
-    // `W39` no es un número: es el bloque de límites recalculados de los 6
+    // `V39` no es un número: es el bloque de límites recalculados de los
     // ácidos que trae el formato oficial (ver `LEO_12_HORAS` en la pantalla).
     set(CELDAS.leo, dato('leo', tecnica));
     set(CELDAS.periodoEvaluacion, dato('periodoEvaluacion', tecnica));
@@ -391,8 +362,7 @@ export class NeblinaAcidaExportService {
     const muestreo: any[] = Array.isArray(muestreoRaw) ? muestreoRaw : [];
     const primera = muestreo[0];
     if (primera) {
-      // Horas como TEXTO ("06:07"), que es como las guarda el Excel real de
-      // este agente — no como valor de hora con `numFmt` (ese es Plomo).
+      // Horas como TEXTO ("08:00"), igual que el Excel real de este agente.
       set(CELDAS.horaInicio, this.hhmm(primera.horaInicio));
       set(CELDAS.horaFin, this.hhmm(primera.horaFin));
       const minutos =
@@ -438,18 +408,11 @@ export class NeblinaAcidaExportService {
     set(CELDAS.comentariosAdicionales, dato('comentariosAdicionales', resultados));
     set(CELDAS.zonasTrabajo, dato('zonasTrabajo', resultados));
 
+    // `C53` (tiempo total agregado) es celda PLANA en este formato (no
+    // fórmula): se escribe directo. `K53` (volumen de aire) SÍ es fórmula
+    // (`=AQ36*C53`) y se deja intacta — Excel la recalcula sola.
     const tiempoTotal = num(dato('tiempoTotalMin', resultados));
     set(CELDAS.tiempoTotalMin, tiempoTotal);
-    // En el Excel real el volumen es minutos × promedio de calibración
-    // (510 × 1.97435 = 1006.9185), no minutos × flujo nominal.
-    const volumen = num(dato('volumenAire', resultados));
-    const volumenCalculado =
-      typeof tiempoTotal === 'number' && promedioCalculado != null
-        ? Math.round(tiempoTotal * promedioCalculado * 10000) / 10000
-        : typeof volumen === 'number'
-          ? volumen
-          : null;
-    set(CELDAS.volumenAire, volumenCalculado);
     set(CELDAS.actividadMayorInfluencia, dato('actividadMayorInfluencia', resultados));
     set(CELDAS.fuenteExposicionAsociada, dato('fuenteExposicionAsociada', resultados));
     const considRaw = dato('consideracionesAdicionales', resultados);
@@ -490,27 +453,20 @@ export class NeblinaAcidaExportService {
 
     const usadas = new Set<number>();
 
-    // Registro fotográfico de la sección A: una o dos fotos del puesto. Con una
-    // sola ocupa todo el recuadro; con dos, se reparten. Lo decide cuántas trae
-    // la ficha, no el layout.
+    // Registro fotográfico de la sección A: una o dos fotos del puesto.
     const indicesPuesto: number[] = [];
     for (const nombre of ['Fotografía 1', 'Fotografía 2']) {
       const idx = fotos.findIndex((ft, i) => !indicesPuesto.includes(i) && ft.fotoNombre === nombre);
       if (idx >= 0) indicesPuesto.push(idx);
     }
-    const anclasPuesto: Ancla[] =
-      indicesPuesto.length >= 2
-        ? IMAGENES.registroFotografico.dos
-        : [IMAGENES.registroFotografico.una];
-    indicesPuesto.forEach((idx, i) => {
-      const ancla = anclasPuesto[i];
-      if (ancla && agregar(fotos[idx].fotoUrl, ancla)) usadas.add(idx);
-    });
+    if (indicesPuesto.length > 0) {
+      const cajas = repartirHorizontal(ws, IMAGENES.registroFotografico, indicesPuesto.length);
+      indicesPuesto.forEach((idx, i) => agregar(fotos[idx].fotoUrl, cajas[i]));
+      indicesPuesto.forEach((idx) => usadas.add(idx));
+    }
 
-    // `neblina-acida/page.tsx` etiqueta estas dos SIN espacio en
-    // "postcalibración" (Dosimetría usa "Foto de post calibración", con
-    // espacio). Se aceptan las dos variantes para no depender de esa
-    // divergencia entre pantallas.
+    // Precalibración / postcalibración: mismas etiquetas que el resto de
+    // agentes de esta familia.
     const nombresFijos: [string[], Ancla][] = [
       [['Foto de precalibración', 'Foto de pre calibración'], IMAGENES.precalibracion],
       [['Foto de postcalibración', 'Foto de post calibración'], IMAGENES.postcalibracion],
@@ -524,22 +480,13 @@ export class NeblinaAcidaExportService {
     const restantes = fotos.filter((_, i) => !usadas.has(i));
     const cuantas = Math.min(restantes.length, MAX_FOTOS_AMBIENTE);
     if (cuantas > 0) {
-      const huecos = AMBIENTE[cuantas];
-      this.reconstruirPiesDeFoto(
-        ws,
-        huecos.map((h) => h.pie),
-      );
-      huecos.forEach((hueco, i) => {
+      const cajas = repartirHorizontal(ws, IMAGENES.ambiente, cuantas);
+      cajas.forEach((caja, i) => {
         const ft = restantes[i];
-        if (!ft) return;
-        agregar(ft.fotoUrl, hueco.ancla);
-        // El pie es la descripción que escribió el monitorista; los nombres
-        // genéricos ("Registro fotográfico 3") no aportan nada en la cadena.
-        const nombre = ft.fotoNombre ?? '';
-        if (nombre && !/^Registro fotográfico \d+$/.test(nombre)) {
-          ws.getCell(hueco.pie.split(':')[0]).value = nombre;
-        }
+        if (ft) agregar(ft.fotoUrl, caja);
       });
+    } else {
+      ws.getCell(CELDA_SIN_FOTOS).value = TEXTO_SIN_FOTOS;
     }
     if (restantes.length > MAX_FOTOS_AMBIENTE) {
       const sobran = restantes
@@ -549,57 +496,6 @@ export class NeblinaAcidaExportService {
         `La ficha tiene ${restantes.length} fotos de ambiente y el formato admite ` +
           `${MAX_FOTOS_AMBIENTE}. No se exportaron: ${sobran.join(', ')}`,
       );
-    }
-  }
-
-  /**
-   * Deja la fila 63 con exactamente los recuadros de pie de foto que pidan los
-   * huecos usados. Si son los dos que ya trae la plantilla (el caso de 2 fotos,
-   * el del Excel real) no toca nada. Si no, deshace esos dos y dibuja los
-   * nuevos con el mismo estilo, para que cada pie quede debajo de su foto.
-   *
-   * ⚠ El borde va en TODAS las celdas del rango, no solo en la maestra: el
-   * motor de PDF dibuja el perímetro de una fusión tomando el estilo de las
-   * celdas de cada lado (ver `dibujarBordes` en `hoja-excel-pdf.service.ts`).
-   */
-  private reconstruirPiesDeFoto(ws: ExcelJS.Worksheet, rangos: string[]) {
-    const iguales =
-      rangos.length === PIES_PLANTILLA.length &&
-      rangos.every((r, i) => r === PIES_PLANTILLA[i]);
-    if (iguales) return;
-
-    const modelo = ws.getCell(PIES_PLANTILLA[0].split(':')[0]);
-    const estilo = {
-      border: modelo.border,
-      alignment: modelo.alignment,
-      font: modelo.font,
-    };
-
-    for (const rango of PIES_PLANTILLA) {
-      const { fila, desde, hasta } = columnasDelRango(rango);
-      ws.unMergeCells(rango);
-      for (let c = desde; c <= hasta; c++) {
-        const cell = ws.getCell(fila, c);
-        cell.value = null;
-        cell.border = {};
-      }
-    }
-
-    for (const rango of rangos) {
-      const { fila, desde, hasta } = columnasDelRango(rango);
-      ws.mergeCells(rango);
-      for (let c = desde; c <= hasta; c++) {
-        const cell = ws.getCell(fila, c);
-        cell.border = {
-          top: estilo.border?.top,
-          bottom: estilo.border?.bottom,
-          left: c === desde ? estilo.border?.left : undefined,
-          right: c === hasta ? estilo.border?.right : undefined,
-        };
-      }
-      const maestra = ws.getCell(fila, desde);
-      maestra.alignment = estilo.alignment;
-      maestra.font = estilo.font;
     }
   }
 }

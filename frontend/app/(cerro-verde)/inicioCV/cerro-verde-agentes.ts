@@ -28,6 +28,8 @@ export const AGENTES_CERRO_VERDE: AgenteCerroVerde[] = [
   { id: 'metales-pesados', nombre: 'Metales Pesados', icono: 'scatter_plot', color: '#b45309', descripcion: 'Metales pesados en aire' },
   { id: 'gases-voc', nombre: 'Gases VOC', icono: 'air', color: '#f97316', descripcion: 'Compuestos orgánicos volátiles' },
   { id: 'gases-voc-blackline', nombre: 'Gases VOC Blackline', icono: 'sensors', color: '#78350f', descripcion: 'VOC con equipos Blackline' },
+  { id: 'gases-so2-h2s', nombre: 'Gases SO2 y H2S', icono: 'masks', color: '#0e7490', descripcion: 'Dióxido de azufre y ácido sulfhídrico' },
+  { id: 'acido-inorganico-volatil', nombre: 'Ácido Inorgánico Volátil', icono: 'science', color: '#a16207', descripcion: 'Ácidos clorhídrico, bromhídrico y nítrico' },
   { id: 'iluminacion', nombre: 'Iluminación', icono: 'lightbulb', color: '#eab308', descripcion: 'Niveles de iluminación por área' },
   { id: 'sonometria', nombre: 'Sonometría', icono: 'volume_up', color: '#d97706', descripcion: 'Medición por fuente o máquina' },
 ];
@@ -44,6 +46,8 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'metales-pesados',
   'gases-voc',
   'gases-voc-blackline',
+  'gases-so2-h2s',
+  'acido-inorganico-volatil',
   'iluminacion',
   'sonometria',
 ]);
@@ -67,6 +71,8 @@ export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
   'plomo',
   'neblina-acida',
   'metales-pesados',
+  'gases-so2-h2s',
+  'acido-inorganico-volatil',
   'iluminacion',
   'sonometria',
 ]);

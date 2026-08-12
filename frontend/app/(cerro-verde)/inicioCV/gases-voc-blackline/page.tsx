@@ -65,7 +65,7 @@ const resMiniBtnCls =
 
 const JORNADA_OPTS = ['8 horas', '12 horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x2', '4x3', 'Otro'];
-const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];
+const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona de Media Cara', 'Full Face', 'No Aplica'];
 const MARCA_MODELO_PROTECTOR_OPTS = [
   '3M / 8511', '3M / 8576', '3M / 8577', '3M / 7502', '3M / 6300', '3M / 6800', 'No Aplica',
 ];
@@ -91,14 +91,10 @@ const TWA_BLACKLINE_EJEMPLO = 'Según analito.';
 const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
 const ESTATUS_OPERACION_OPTS = ['Capacidad Total', 'Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción'];
 const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
-const ESTADO_EQUIPO_OPTS = [
-  'Estado del sello de puerta', 'Estado de gomas de puerta',
-  'Funcionamiento sistema de ventilación', 'Estado de láminas',
-];
-const ESTADO_EQUIPO_ETIQUETAS = [
-  'Estado del sello de puerta', 'Estado de gomas de puerta',
-  'Funcionamiento sistema de ventilación', 'Estado de láminas',
-];
+/** 4 filas fijas de "Verificación de Controles Implementados" — el formato
+ *  real de Blackline no tiene "Número de Equipo" en la sección A, así que a
+ *  diferencia de Gases VOC (con bomba) nunca alterna a "Estado del Equipo". */
+const CONTROL_ETIQUETAS = ['Control 1', 'Control 2', 'Control 3', 'Control 4'];
 const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
 /** Nombre del agente en `agentes_monitoreo` (migración 0063). Blackline es
  *  el mismo analito que COV pero con equipo de lectura directa, y el cliente
@@ -138,7 +134,7 @@ const MUESTREO_VACIO: MuestreoRow = { horaInicio: '', horaFin: '', descripcionAc
 /** El Blackline se calibra con isobutileno, así que ese es el analito por
  *  defecto de la tabla de resultados (editable: puede reportarse otro). */
 const RESULTADO_VOC_VACIO: ResultadoVocRow = { agente: 'Isobutileno', max: '', min: '', avg: '', grafica: null, graficaPreview: null };
-const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.map(() => ({ campo: '', bueno: false, deficiente: false, detalles: '' }));
+const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = CONTROL_ETIQUETAS.map(() => ({ campo: '', bueno: false, deficiente: false, detalles: '' }));
 
 function fechaHoyLocal(): string {
   const d = new Date();
@@ -300,9 +296,6 @@ function GasesVocBlacklineCerroVerdeContent() {
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
-  const [tipoOcupacional, setTipoOcupacional] = useState(false);
-  const [tipoAmbiental, setTipoAmbiental] = useState(false);
-
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
@@ -311,12 +304,9 @@ function GasesVocBlacklineCerroVerdeContent() {
   // ambientales" es la MISMA persona que este campo (supervisor del área del
   // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
   const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
-  const [numeroEquipo, setNumeroEquipo] = useState('');
-  // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
-  // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
-  // línea amarilla o pesado"; si lo deja vacío, muestra "Verificación de
-  // controles implementados" (confirmado por el cliente: es automático).
-  const operaEquipo = numeroEquipo.trim() !== '';
+  // El formato real de Blackline no tiene "Número de Equipo" en la sección A:
+  // a diferencia de Gases VOC (con bomba), no hay toggle a "Estado del
+  // Equipo" — siempre muestra "Verificación de Controles Implementados".
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -419,9 +409,11 @@ function GasesVocBlacklineCerroVerdeContent() {
   // muestreado: en lectura directa el resultado es la concentración leída por
   // el equipo, por eso ese campo no existe en esta ficha.
 
+  // A diferencia de Gases VOC (con bomba), el formato real de Blackline no
+  // trae "Actividad de Mayor Influencia" ni "Fuente de Exposición Asociada"
+  // al pie de Resultados de Evaluación — salta directo a "RESULTADOS DE
+  // MONITOREO DE GASES (VOC)".
   const [fuentesExposicion, setFuentesExposicion] = useState('');
-  const [actividadMayorInfluencia, setActividadMayorInfluencia] = useState('');
-  const [fuenteExposicionAsociada, setFuenteExposicionAsociada] = useState('');
 
   const [resultadosVoc, setResultadosVoc] = useState<ResultadoVocRow[]>([{ ...RESULTADO_VOC_VACIO }]);
   const setResultadoVocCampo = (idx: number, key: 'agente' | 'max' | 'min' | 'avg', value: string) =>
@@ -534,7 +526,6 @@ function GasesVocBlacklineCerroVerdeContent() {
   useCargarBorrador((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
-    const bool = (v: unknown): boolean => v === true;
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
     const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
@@ -547,12 +538,8 @@ function GasesVocBlacklineCerroVerdeContent() {
     setNombreColaborador(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
 
-    const tipoMonitoreo = obj(d.tipoMonitoreo);
-    setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
-    setTipoAmbiental(bool(tipoMonitoreo.ambiental));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
-    setNumeroEquipo(str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     const regimenGuardado = str(d.regimen);
@@ -589,8 +576,6 @@ function GasesVocBlacklineCerroVerdeContent() {
     const muestreoArr = arr(resultados.muestreo) as MuestreoRow[];
     if (muestreoArr.length) setMuestreo(muestreoArr);
     setFuentesExposicion(str(resultados.fuentesExposicion));
-    setActividadMayorInfluencia(str(resultados.actividadMayorInfluencia));
-    setFuenteExposicionAsociada(str(resultados.fuenteExposicionAsociada));
     const monitoreoGases = arr(resultados.monitoreoGases) as Record<string, unknown>[];
     if (monitoreoGases.length) {
       setResultadosVoc(monitoreoGases.map((r) => ({
@@ -645,8 +630,7 @@ function GasesVocBlacklineCerroVerdeContent() {
     try {
       const primeraMuestra = muestreo[0];
       const datosAgente = {
-        tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
-        superintendencia, supervisor, operaEquipo, numeroEquipo, seg, jornadaLaboral,
+        superintendencia, supervisor, seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
         protectorRespiratorio: { tipo: tipoProtector, marcaModelo: marcaModeloProtector, filtrosUsados },
@@ -659,7 +643,6 @@ function GasesVocBlacklineCerroVerdeContent() {
             .map((m) => ({ ...m, tiempoTotalMin: calcularTiempoTotalMin(m.horaInicio, m.horaFin) })),
           fuentesExposicion,
           tiempoTotalMin: tiempoTotalMinCalc ?? undefined,
-          actividadMayorInfluencia, fuenteExposicionAsociada,
           // Resultados del equipo de lectura directa: un analito por fila, con
           // su máximo/mínimo/promedio en ppm. La gráfica va como foto de la
           // ficha (`Gráfica VOC n`), igual que el registro fotográfico.
@@ -765,16 +748,15 @@ function GasesVocBlacklineCerroVerdeContent() {
     `transition-all duration-300 ${seccionesVisibles[idx] ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`;
 
   /* Filas de la rejilla de "Resultados de Evaluación" (la fila 1 es la cabecera):
-   * una por tramo de monitoreo y cuatro fijas al pie — cabecera y cuerpo de
-   * Fuentes de Exposición, y cabecera y cuerpo de la fila que comparten
-   * "Actividad de Mayor Influencia" y "Fuente de Exposición Asociada". Las
-   * columnas de horarios abarcan todo el cuerpo, así que necesitan saber
-   * cuántas filas hay en total. */
-  const filasCuerpoResultados = muestreo.length + 4;
+   * una por tramo de monitoreo y dos fijas al pie — cabecera y cuerpo de
+   * Fuentes de Exposición. El formato real de Blackline no trae "Actividad
+   * de Mayor Influencia" ni "Fuente de Exposición Asociada" (a diferencia de
+   * Gases VOC con bomba): salta directo a "RESULTADOS DE MONITOREO DE GASES
+   * (VOC)". Las columnas de horarios abarcan todo el cuerpo, así que
+   * necesitan saber cuántas filas hay en total. */
+  const filasCuerpoResultados = muestreo.length + 2;
   const filaFuentesHead = 2 + muestreo.length;
   const filaFuentesBody = filaFuentesHead + 1;
-  const filaSubHead = filaFuentesHead + 2;
-  const filaSubBody = filaFuentesHead + 3;
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
@@ -886,20 +868,6 @@ function GasesVocBlacklineCerroVerdeContent() {
         <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
-        {/* FILA TIPO */}
-        <div className="bg-white rounded border border-[#ccc] p-3 flex items-center gap-6 flex-wrap">
-          <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
-            <input type="checkbox" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#d4541e]" />
-            OCUPACIONAL
-          </label>
-          <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
-            <input type="checkbox" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#d4541e]" />
-            AMBIENTAL
-          </label>
-        </div>
-
         {/* SECCIÓN 1 — DATOS DEL PUESTO Y PERSONAL EVALUADO */}
         <div className={sectionAnim(0)}>
           <SectionHeader title="Datos del Puesto y Personal Evaluado" />
@@ -940,11 +908,11 @@ function GasesVocBlacklineCerroVerdeContent() {
                     placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label="Número Equipo">
-                    <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-                  </Field>
                   <Field label="SEG">
                     <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+                  </Field>
+                  <Field label="N° Registro">
+                    <input className={`${inputCls} bg-gray-100`} value={codSapEvaluado} disabled placeholder="Se completa al elegir al colaborador" />
                   </Field>
                 </div>
                 <Field label="Fecha de Monitoreo">
@@ -1130,9 +1098,8 @@ function GasesVocBlacklineCerroVerdeContent() {
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3 items-stretch">
               {/* Rejilla izquierda — horarios, actividades y observaciones, tal
                 * como está distribuida en el formato oficial: una fila por
-                * tramo de monitoreo y, debajo, los bloques de síntesis
-                * (fuentes de exposición, actividad de mayor influencia y
-                * fuente de exposición asociada) colgando de sus columnas. */}
+                * tramo de monitoreo y, debajo, el bloque de Fuentes de
+                * Exposición colgando de su columna. */}
               <div
                 className="grid h-full"
                 style={{
@@ -1193,17 +1160,12 @@ function GasesVocBlacklineCerroVerdeContent() {
                 })}
 
                 {/* Columna "Descripción de actividades": hueco a la altura de
-                  * Fuentes de Exposición y, debajo, la actividad de mayor influencia. */}
+                  * Fuentes de Exposición, para que la columna quede pareja. */}
                 <div className={RES_BODY} style={{ gridColumn: 5, gridRow: `${filaFuentesHead} / span 2` }} />
-                <div className={RES_SUBHEAD} style={{ gridColumn: 5, gridRow: filaSubHead }}>
-                  ACTIVIDAD DE MAYOR INFLUENCIA
-                </div>
-                <div className={`${RES_BODY} min-h-[56px]`} style={{ gridColumn: 5, gridRow: filaSubBody }}>
-                  <textarea className={`${resTextareaCls} min-h-[42px]`} value={actividadMayorInfluencia}
-                    onChange={(e) => setActividadMayorInfluencia(e.target.value)} />
-                </div>
 
-                {/* Columna "Observaciones": fuentes de exposición y fuente asociada. */}
+                {/* Columna "Observaciones": fuentes de exposición. El formato
+                  * real de Blackline no trae "Fuente de Exposición Asociada"
+                  * (a diferencia de Gases VOC con bomba). */}
                 <div className={RES_SUBHEAD} style={{ gridColumn: 6, gridRow: filaFuentesHead }}>
                   Fuentes de Exposición
                 </div>
@@ -1211,16 +1173,9 @@ function GasesVocBlacklineCerroVerdeContent() {
                   <textarea className={resTextareaCls} value={fuentesExposicion}
                     onChange={(e) => setFuentesExposicion(e.target.value)} />
                 </div>
-                <div className={RES_SUBHEAD} style={{ gridColumn: 6, gridRow: filaSubHead }}>
-                  FUENTE DE EXPOSICIÓN ASOCIADA
-                </div>
-                <div className={`${RES_BODY} min-h-[56px]`} style={{ gridColumn: 6, gridRow: filaSubBody }}>
-                  <textarea className={`${resTextareaCls} min-h-[42px]`} value={fuenteExposicionAsociada}
-                    onChange={(e) => setFuenteExposicionAsociada(e.target.value)} />
-                </div>
               </div>
 
-              {/* Bloque derecha — Estado del equipo, con la rejilla gris del formato oficial */}
+              {/* Bloque derecha — Verificación de Controles Implementados */}
               <div className="flex flex-col gap-[2px] min-w-0">
                 <datalist id="cv-controles-implementados">
                   {controlesImplementados.map((o) => (
@@ -1231,9 +1186,7 @@ function GasesVocBlacklineCerroVerdeContent() {
                 {/* Cabecera: título en píldora + rótulos de columna */}
                 <div className={`${GRID_BOX} grid gap-[2px] grid-cols-[minmax(0,1.5fr)_64px_64px_minmax(0,1.6fr)]`}>
                   <div className={CELL}>
-                    <span className={pillCls}>
-                      {operaEquipo ? 'Estado del Equipo Línea Amarilla o Pesado' : 'Verificación de Controles Implementados'}
-                    </span>
+                    <span className={pillCls}>Verificación de Controles Implementados</span>
                   </div>
                   <div className={CELL}><span className={CELL_LABEL}>Bueno</span></div>
                   <div className={CELL}><span className={CELL_LABEL}>Deficiente</span></div>
@@ -1242,26 +1195,18 @@ function GasesVocBlacklineCerroVerdeContent() {
 
                 {/* Las 4 filas fijas del formato */}
                 <div className={`${GRID_BOX} grid gap-[2px] grid-cols-[minmax(0,1.5fr)_64px_64px_minmax(0,1.6fr)]`}>
-                  {ESTADO_EQUIPO_ETIQUETAS.map((etiqueta, idx) => (
+                  {CONTROL_ETIQUETAS.map((etiqueta, idx) => (
                     <Fragment key={etiqueta}>
                       <div className={CELL}>
-                        {operaEquipo ? (
-                          <select className={gridSelectCls} value={estadoEquipo[idx]?.campo ?? ''}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>
-                            <option value="">Seleccione...</option>
-                            {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
-                          </select>
-                        ) : (
-                          /* Catálogo cv_control_implementado, pero de texto libre: si el control
-                             no está en la lista, el monitorista lo escribe. */
-                          <input
-                            className={gridInputCls}
-                            list="cv-controles-implementados"
-                            placeholder={`Control ${idx + 1}`}
-                            value={estadoEquipo[idx]?.campo ?? ''}
-                            onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
-                          />
-                        )}
+                        {/* Catálogo cv_control_implementado, pero de texto libre: si el control
+                           no está en la lista, el monitorista lo escribe. */}
+                        <input
+                          className={gridInputCls}
+                          list="cv-controles-implementados"
+                          placeholder={`Control ${idx + 1}`}
+                          value={estadoEquipo[idx]?.campo ?? ''}
+                          onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
+                        />
                       </div>
                       <label className={`${CELL} cursor-pointer`}>
                         <input type="checkbox" className={checkBoxCls}
