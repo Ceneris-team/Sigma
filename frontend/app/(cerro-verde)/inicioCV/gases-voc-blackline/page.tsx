@@ -8,6 +8,7 @@ import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
+import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
@@ -20,6 +21,8 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -101,10 +104,6 @@ const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'In
  *  el mismo analito que COV pero con equipo de lectura directa, y el cliente
  *  lo reporta por separado: agente propio, no un alias de COV. */
 const NOMBRE_AGENTE_VOC_BLACKLINE = 'Gases VOC Blackline';
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo', 'Jeysson Solís', 'Victor Quiñones', 'Marjorie Costa',
-  'Daniel Otazú', 'Andreina Cornejo', 'Henry Cerpa', 'Ronald Cornejo', 'Paolo Linares',
-];
 
 interface ProyectoCV { id: string; codigo: string | null; nombre: string; }
 interface AgenteApi { id: string; nombre: string; }
@@ -269,6 +268,7 @@ function CondicionesAmbientalesModal({
 function GasesVocBlacklineCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
   // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
@@ -277,24 +277,40 @@ function GasesVocBlacklineCerroVerdeContent() {
   const caFecha = searchParams.get('caFecha') ?? '';
   const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
+  // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
+  // lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
+
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso. Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
   const fotosGuardadas = useFotosGuardadas(fichaId);
 
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoGasesVoc, setCodigoGasesVoc] = useState('');
 
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -460,8 +476,26 @@ function GasesVocBlacklineCerroVerdeContent() {
   const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
-  const [responsableEvaluacion, setResponsableEvaluacion] = useState('Juan Enrique Herrera Vásquez');
-  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11) — ya no un default hardcodeado. Para una ficha nueva
+  // es quien la está llenando ahora mismo; para una existente, `useCargarBorrador`
+  // la pisa con `creadoPorNombre`.
+  const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Administrador de Contrato: es donde se estampa su firma en el PDF, así que
+  // sin este campo la cadena sale con la etiqueta y el valor en blanco.
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
 
   const [seccionesVisibles, setSeccionesVisibles] = useState<boolean[]>([false, false, false, false, false]);
 
@@ -506,6 +540,7 @@ function GasesVocBlacklineCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setPersonalId(str(f.personalId));
     setDniColaborador(str(f.dniEvaluado));
@@ -515,7 +550,6 @@ function GasesVocBlacklineCerroVerdeContent() {
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoGasesVoc(str(d.codigoGasesVoc));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
@@ -570,8 +604,9 @@ function GasesVocBlacklineCerroVerdeContent() {
     setZonasTrabajo(str(resultados.zonasTrabajo));
     setComentariosAdicionales(str(resultados.comentariosAdicionales));
 
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
   });
 
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
@@ -602,7 +637,7 @@ function GasesVocBlacklineCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === NOMBRE_AGENTE_VOC_BLACKLINE);
     if (!agente) { setError('No se encontró el agente "Gases VOC Blackline". Vuelva a intentarlo.'); return; }
@@ -611,7 +646,6 @@ function GasesVocBlacklineCerroVerdeContent() {
       const primeraMuestra = muestreo[0];
       const datosAgente = {
         tipoMonitoreo: { ocupacional: tipoOcupacional, ambiental: tipoAmbiental },
-        codigoGasesVoc,
         superintendencia, supervisor, operaEquipo, numeroEquipo, seg, jornadaLaboral,
         regimen: regimen === 'Otro' ? regimenOtro : regimen,
         condicionesAmbientales: { temperatura: numOrUndef(temperatura), presion: numOrUndef(presion), humedad: numOrUndef(humedad), clima },
@@ -634,7 +668,7 @@ function GasesVocBlacklineCerroVerdeContent() {
             .map((r) => ({ agente: r.agente, max: numOrUndef(r.max), min: numOrUndef(r.min), avg: numOrUndef(r.avg) })),
           estadoEquipo, otrosEquipo, zonasTrabajo, comentariosAdicionales,
         },
-        responsableEvaluacion, supervisorResponsable,
+        responsableEvaluacion, supervisorResponsable, responsableRevision,
         cantidadImagenesRegistro: cantidadImagenes,
       };
       const dto = {
@@ -652,13 +686,49 @@ function GasesVocBlacklineCerroVerdeContent() {
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
-      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
-      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
-      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
+      } else {
+        setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  /** Aprobar cadena desde la propia ficha en modo revisión (reemplaza al viejo
+   *  modal aparte "Revisar"): el gabinetista ya está viendo todos los campos y,
+   *  si hizo falta, ya los corrigió con EDITAR/GUARDAR CAMBIOS — aprobar es un
+   *  paso más del mismo flujo, no una pantalla distinta. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -708,6 +778,15 @@ function GasesVocBlacklineCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-5 py-4 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-3">
@@ -733,20 +812,76 @@ function GasesVocBlacklineCerroVerdeContent() {
           Registro de Monitoreo - Gases (VOC) Blackline
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-4 h-9 rounded text-xs font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-4 h-9 rounded text-xs font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
+                className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 w-full animate-[fadeIn_300ms_ease-out]">
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 w-full min-w-0 m-0 border-0 animate-[fadeIn_300ms_ease-out]"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
         {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
         <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
@@ -763,10 +898,6 @@ function GasesVocBlacklineCerroVerdeContent() {
               className="w-3.5 h-3.5 accent-[#d4541e]" />
             AMBIENTAL
           </label>
-          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <span className="text-[10px] font-bold uppercase text-gray-600 whitespace-nowrap">Código Gases VOC Blackline</span>
-            <input className={`${inputCls} flex-1`} value={codigoGasesVoc} onChange={(e) => setCodigoGasesVoc(e.target.value)} />
-          </div>
         </div>
 
         {/* SECCIÓN 1 — DATOS DEL PUESTO Y PERSONAL EVALUADO */}
@@ -805,7 +936,8 @@ function GasesVocBlacklineCerroVerdeContent() {
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
                 </Field>
                 <Field label="Supervisor">
-                  <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+                  <ComboSap valor={supervisor} opciones={supervisoresResponsables} inputCls={inputCls}
+                    placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Número Equipo">
@@ -1311,19 +1443,29 @@ function GasesVocBlacklineCerroVerdeContent() {
 
         {/* FOOTER — Responsables */}
         <div className={`${sectionAnim(4)} bg-white border border-[#ccc] rounded p-4`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Field label="Responsable de la Evaluación (Monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor Responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {SUPERVISORES_RESPONSABLES.map((n) => <option key={n} value={n}>{n}</option>)}
+                {supervisoresResponsables.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+                <option value="">Seleccione...</option>
+                {responsablesRevision.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>
           </div>
         </div>
-      </div>
+      </fieldset>
 
       {/* Modal Condiciones Ambientales */}
       <CondicionesAmbientalesModal

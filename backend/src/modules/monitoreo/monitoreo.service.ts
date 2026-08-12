@@ -1794,14 +1794,22 @@ export class MonitoreoService {
   }
 
   async obtenerFicha(id: string) {
-    const rows = await this.db
-      .select()
+    // `creadoPorNombre` es el monitorista de campo que inició la cadena — se
+    // usa para fijar "Responsable de la Evaluación" en los formularios de CV
+    // sin depender de lo que haya quedado guardado en `datosAgente` (que
+    // podía ser editado a mano); ver `guardar()` de cada agente CV.
+    const [row] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        creadoPorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
       .from(fichasMonitoreo)
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(eq(fichasMonitoreo.id, id))
       .limit(1);
 
-    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
-    return rows[0];
+    if (!row) throw new NotFoundException('Ficha no encontrada');
+    return row;
   }
 
   /** Tablas del dominio monitoreo + equipos usadas en sustento e informe (referencia de esquema). */
@@ -2459,11 +2467,13 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        programaCodigo: programas.codigo,
         numeroSerie: equipos.numeroSerie,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -2535,6 +2545,7 @@ export class MonitoreoService {
       agenteNombre: ficha.agenteNombre,
       proyectoNombre: ficha.proyectoNombre,
       proyectoCodigo: ficha.proyectoCodigo,
+      programaCodigo: ficha.programaCodigo,
       plantillaFichaCampo: plantilla,
       campos,
       firmas,
@@ -2578,23 +2589,19 @@ export class MonitoreoService {
     }
 
     // Cerro Verde queda fuera de este recálculo: tiene su propia máquina de
-    // estados (borrador → pendiente_oficina → completa → aprobada) y su firma
-    // NO vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
-    // "Cadenas por firmar" / Administrador de Contrato). Como
-    // `evaluarCompletitudFicha` exige siempre la firma del monitorista en
-    // `ficha_firmas`, toda cadena CV daba `listaParaPendiente: false` y, al
-    // pulsar "Generar reporte" (estado `completa`, que sí es recalculable),
-    // caía por la rama de "quedó incompleta" y era degradada a `borrador`
-    // inmediatamente después de guardarse: volvía a Borradores de quien la
-    // creó y desaparecía para el resto del equipo.
-    const [programaFicha] = await this.db
-      .select({ codigo: programas.codigo })
-      .from(fichasMonitoreo)
-      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .leftJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .limit(1);
-    if (programaFicha?.codigo === 'CV') return resumen.estado;
+    // estados (borrador privado → pendiente_oficina → completa → aprobada/
+    // observado/anulado; ver MonitoreoDosimetriaService.guardar). Su firma NO
+    // vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
+    // "Cadenas por firmar" / Administrador de Contrato), así que
+    // `evaluarCompletitudFicha` — pensada para San Martín — daba siempre
+    // `listaParaPendiente: false` para CV y, al pulsar "Generar reporte"
+    // (estado `completa`, que sí es recalculable), caía por la rama de "quedó
+    // incompleta" y degradaba la cadena a `borrador` un instante después de
+    // guardarse: volvía a Borradores de quien la creó y desaparecía para el
+    // resto del equipo. Bug real, encontrado 2026-08-10 con una cadena de
+    // Dosimetría que un monitorista de oficina generó y nunca le llegó a
+    // gabinete.
+    if (resumen.programaCodigo === 'CV') return resumen.estado;
 
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
@@ -2887,7 +2894,27 @@ export class MonitoreoService {
     const firmas = await this.firmasFichaParaRevision(fichaId);
     const historial = await this.obtenerHistorialFicha(fichaId);
 
-    return { ficha, firmas, historial };
+    // Quién inició la cadena (campo) y quién la completó (oficina), para el
+    // modal "Visualizar" de Cerro Verde (ver CvRevisionFichaModal.tsx): cada
+    // etapa muestra su fecha + nombre y un botón "Ver versión" con el
+    // snapshot congelado correspondiente (`datosAgenteCampo`/`datosAgenteOficina`).
+    const idsUsuarios = [ficha.creadoPor, ficha.completadoPor].filter(
+      (id): id is string => !!id,
+    );
+    const nombresPorId = new Map<string, string>();
+    if (idsUsuarios.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, idsUsuarios));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+    const creadoPorNombre = ficha.creadoPor ? (nombresPorId.get(ficha.creadoPor) ?? null) : null;
+    const completadoPorNombre = ficha.completadoPor
+      ? (nombresPorId.get(ficha.completadoPor) ?? null)
+      : null;
+
+    return { ficha: { ...ficha, creadoPorNombre, completadoPorNombre }, firmas, historial };
   }
 
   /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
@@ -3936,6 +3963,30 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
+    // `fotoNombre` identifica un slot único por ficha (Fotografía 1, Gráfico
+    // histórico de ruido, etc.) — el frontend solo guarda un `File` a la vez
+    // por campo, así que un re-upload debe REEMPLAZAR la foto anterior de ese
+    // slot, no acumularla. Sin esto, `insertarImagenes` (que arma el Excel/PDF
+    // exportado) siempre tomaba la primera coincidencia por nombre, así que
+    // una foto vieja quedaba "pegada" para siempre en el export aunque el
+    // monitorista subiera una corregida después.
+    const nombreSlot = fotoNombre?.trim() || null;
+    if (nombreSlot) {
+      const anteriores = await this.db
+        .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+        .from(fichaFotos)
+        .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+      if (anteriores.length) {
+        await this.db
+          .delete(fichaFotos)
+          .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+        for (const previa of anteriores) {
+          const rutaPrevia = join(process.cwd(), previa.fotoUrl.replace(/^\//, ''));
+          if (existsSync(rutaPrevia)) unlinkSync(rutaPrevia);
+        }
+      }
+    }
+
     const existentes = await this.db
       .select({ id: fichaFotos.id })
       .from(fichaFotos)
@@ -3958,7 +4009,7 @@ export class MonitoreoService {
         proyectoId: ficha.proyectoId,
         fechaCampo: ficha.fechaCampo,
         fotoUrl,
-        fotoNombre: fotoNombre?.trim() || archivo.originalname || null,
+        fotoNombre: nombreSlot || archivo.originalname || null,
         orden,
         incluirInforme: true,
         subidoPor: usuarioId ?? null,

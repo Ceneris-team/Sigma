@@ -12,8 +12,13 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  * `templates/cadena-dosimetria-cv.xlsx` se refleja solo.
  */
 
-/** A3 vertical. La hoja mide 1614x2045 pt: entra completa en una página a ~0.49 de
- *  escala (fuentes de 11pt → ~5.4pt, legibles). En A4 haría falta 0.33 → ilegible. */
+/**
+ * A3 vertical. La hoja mide ~1614x2573 pt (creció de 2045 el 2026-08-10, al
+ * agrandar la fila del "Gráfico Histórico de Ruido en Minutos" para que quepa
+ * la imagen compuesta tablas+gráfico sin estirarse — ver `dosimetria-pdf.service.ts`):
+ * entra completa en una página a ~0.39 de escala (fuentes de 11pt → ~4.3pt,
+ * legibles pero más chicas que antes). En A4 sería ilegible.
+ */
 const PAGINA = A3_VERTICAL;
 
 /** Firma del administrador de contrato, sobre "Responsable de la revisión"

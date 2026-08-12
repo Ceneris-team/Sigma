@@ -10,6 +10,8 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -43,17 +45,6 @@ const TIPO_LUMINARIA_OPTS = [
 const FILAS_RESULTADO_POR_DEFECTO = 3;
 /** Máximo de puntos de monitoreo por ficha (rótulo del formato oficial). */
 const MAX_PUNTOS_RESULTADO = 40;
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo',
-  'Jeysson Solís',
-  'Victor Quiñones',
-  'Marjorie Costa',
-  'Daniel Otazú',
-  'Andreina Cornejo',
-  'Henry Cerpa',
-  'Ronald Cornejo',
-  'Paolo Linares',
-];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -167,6 +158,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function IluminacionCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
@@ -193,15 +185,32 @@ function IluminacionCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [estadoActual, setEstadoActual] = useState<string | null>(null);
   const [codigoCadena, setCodigoCadena] = useState('');
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
 
   // Encabezado
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11). Para una ficha nueva es quien la está llenando ahora
+  // mismo; para una existente, `useCargarBorrador` la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
+  // Falta en el formato oficial de Iluminación (CEN.SN-01) al lado de los otros
+  // dos responsables del pie — mismo catálogo que ya usan el resto de agentes CV.
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
 
   // A. Datos de la evaluación
   const [areaUbicacion, setAreaUbicacion] = useState('');
@@ -295,8 +304,9 @@ function IluminacionCerroVerdeContent() {
     // datosAgente.areaUbicacion; se relee de cualquiera de los dos.
     setAreaUbicacion(str(f.puestoEvaluado) || str(d.areaUbicacion));
     setComentarios(str(f.notasCampo) || str(d.comentarios));
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
 
     const info = obj(d.informacionTecnica);
     setLuxometroMarcaModelo(str(info.luxometroMarcaModelo) || LUXOMETRO_POR_DEFECTO);
@@ -411,6 +421,7 @@ function IluminacionCerroVerdeContent() {
           })),
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         // Capturadas en el paso previo "Condiciones ambientales" — sin campo
         // visible en este formato, viajan igual para no perderse (ver
         // useCargarBorrador, donde se rehidratan).
@@ -474,6 +485,24 @@ function IluminacionCerroVerdeContent() {
     }
   };
 
+  /** Aprobar cadena desde la propia ficha en modo revisión: el gabinetista ya
+   *  está viendo todos los campos y, si hizo falta, ya los corrigió con
+   *  EDITAR/GUARDAR CAMBIOS — aprobar es un paso más del mismo flujo. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
   if (cargando) {
     return (
       <div className="mx-auto w-full max-w-7xl">
@@ -529,11 +558,20 @@ function IluminacionCerroVerdeContent() {
           {modoRevision ? (
             <>
               {!editando ? (
-                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
-                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                  style={{ background: BTN_PRIMARY_BG }}>
-                  EDITAR
-                </button>
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
@@ -599,14 +637,23 @@ function IluminacionCerroVerdeContent() {
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
         {/* Encabezado: responsables + código de cadena */}
-        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
           <Field label="Responsable de la Evaluación (Monitorista)">
-            <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+            {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+            <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
           </Field>
           <Field label="Supervisor Responsable">
             <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
               <option value="">Seleccione...</option>
-              {SUPERVISORES_RESPONSABLES.map((o) => (
+              {supervisoresResponsables.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Responsable de la Revisión">
+            <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {responsablesRevision.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>

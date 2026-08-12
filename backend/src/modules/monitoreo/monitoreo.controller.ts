@@ -38,6 +38,8 @@ import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
 import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { IluminacionCvExportService } from './iluminacion-cv-export.service';
+import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
 import { PlomoExportService } from './plomo-export.service';
 import { PlomoPdfExportService } from './plomo-pdf-export.service';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
@@ -46,6 +48,8 @@ import { MetalesPesadosExportService } from './metales-pesados-export.service';
 import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
+import { GasesVocExportService } from './gases-voc-export.service';
+import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -107,8 +111,12 @@ export class MonitoreoController {
     private readonly polvoPdfExportService: PolvoPdfExportService,
     private readonly arsenicoExportService: ArsenicoExportService,
     private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
+    private readonly iluminacionCvExportService: IluminacionCvExportService,
+    private readonly iluminacionCvPdfExportService: IluminacionCvPdfExportService,
     private readonly humosMetalicosExportService: HumosMetalicosExportService,
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
+    private readonly gasesVocExportService: GasesVocExportService,
+    private readonly gasesVocPdfExportService: GasesVocPdfExportService,
     private readonly plomoExportService: PlomoExportService,
     private readonly plomoPdfExportService: PlomoPdfExportService,
     private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
@@ -345,6 +353,68 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/gases-voc-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Gases VOC, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/gases-voc-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
+  @Get('fichas/:id/export/iluminacion-cv-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarIluminacionCvExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.iluminacionCvExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.SN-01 de Iluminación, renderizada a PDF. */
+  @Get('fichas/:id/export/iluminacion-cv-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarIluminacionCvPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.iluminacionCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -1157,6 +1227,20 @@ export class MonitoreoController {
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );
+  }
+
+  /** Pestaña "Aprobadas" de la bandeja de gabinete (Cerro Verde): TODAS las
+   *  cadenas ya aprobadas, de cualquier gabinetista (no solo "por mí" como
+   *  `aprobadas-por-mi`, que es para el módulo de Informes) — con quién la
+   *  aprobó, para poder filtrar en el frontend por agente/gabinetista/fecha.
+   *  Reutiliza la misma consulta que ya arma la bandeja del Administrador de
+   *  Contrato (ver `listarFichasAprobadasParaAdminContrato`). */
+  @Get('fichas/aprobadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadas() {
+    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
   }
 
   /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del

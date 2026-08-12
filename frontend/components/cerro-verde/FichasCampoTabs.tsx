@@ -100,7 +100,10 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
  * Antes se le mostraba Borradores/Revisadas "para dar contexto", pero eran
  * bandejas ajenas: Borradores es privado de cada autor y "Revisadas" lista las
  * cadenas propias, así que para gabinete salían siempre vacías o irrelevantes.
- * Pedido del cliente: ocultar por rol, no solo bloquear el contenido.
+ * Pedido explícito del cliente (2026-08-10 y 2026-08-11): ocultar por rol,
+ * no solo bloquear el contenido. La bandeja "Aprobadas" ya cubre el historial
+ * de aprobación de TODO gabinete (ver `CadenasAprobadasTabContent`), ahora
+ * accesible como sub-vista de "Revisión".
  */
 export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();

@@ -8,7 +8,7 @@ import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
-import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
+import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
@@ -23,6 +23,7 @@ import {
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -118,10 +119,6 @@ const ESTADO_EQUIPO_ETIQUETAS = [
   'Funcionamiento sistema de ventilación', 'Estado de láminas',
 ];
 const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo', 'Jeysson Solís', 'Victor Quiñones', 'Marjorie Costa',
-  'Daniel Otazú', 'Andreina Cornejo', 'Henry Cerpa', 'Ronald Cornejo', 'Paolo Linares',
-];
 
 interface ProyectoCV { id: string; codigo: string | null; nombre: string; }
 interface AgenteApi { id: string; nombre: string; }
@@ -247,6 +244,7 @@ function CondicionesAmbientalesModal({
 function NeblinaAcidaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
   // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
@@ -268,7 +266,7 @@ function NeblinaAcidaCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
   // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
@@ -287,7 +285,10 @@ function NeblinaAcidaCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -467,13 +468,29 @@ function NeblinaAcidaCerroVerdeContent() {
   const setPhotoFieldDescripcion = (id: string, descripcion: string) =>
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
-  const [responsableEvaluacion, setResponsableEvaluacion] = useState('Juan Enrique Herrera Vásquez');
-  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11) — ya no un default hardcodeado. Para una ficha nueva
+  // es quien la está llenando ahora mismo; para una existente, `useCargarBorrador`
+  // la pisa con `creadoPorNombre`.
+  const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado del responsable en ficha nueva: se hace durante el render (patrón
+  // "adjusting state during rendering" de React) en vez de un useEffect, para
+  // no encadenar un segundo render solo para setear el valor por defecto y
+  // evitar el warning `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
+  const [supervisorResponsable, setSupervisorResponsable] = useState('');
   // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
   // plantilla ("Responsable de la revisión", `AF66`/`AQ66`) pero el formulario
   // no tenía el campo, así que salía siempre en blanco en el Excel y el PDF.
   const [responsableRevision, setResponsableRevision] = useState('');
   const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
 
   const [seccionesVisibles, setSeccionesVisibles] = useState<boolean[]>([false, false, false, false, false]);
 
@@ -593,7 +610,7 @@ function NeblinaAcidaCerroVerdeContent() {
     setZonasTrabajo(str(resultados.zonasTrabajo));
     setComentariosAdicionales(str(resultados.comentariosAdicionales));
 
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
   });
@@ -719,6 +736,25 @@ function NeblinaAcidaCerroVerdeContent() {
     }
   };
 
+  /** Aprobar cadena desde la propia ficha en modo revisión (reemplaza al viejo
+   *  modal aparte "Revisar"): el gabinetista ya está viendo todos los campos y,
+   *  si hizo falta, ya los corrigió con EDITAR/GUARDAR CAMBIOS — aprobar es un
+   *  paso más del mismo flujo, no una pantalla distinta. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
   const handleFotoRegistro = (idx: 1 | 2, file: File | null) => {
     const setFoto = idx === 1 ? setFotoRegistro1 : setFotoRegistro2;
     const setPreview = idx === 1 ? setFotoPreview1 : setFotoPreview2;
@@ -791,11 +827,20 @@ function NeblinaAcidaCerroVerdeContent() {
           {modoRevision ? (
             <>
               {!editando ? (
-                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
-                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                  style={{ background: BTN_PRIMARY_BG }}>
-                  EDITAR
-                </button>
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
@@ -910,7 +955,8 @@ function NeblinaAcidaCerroVerdeContent() {
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
                 </Field>
                 <Field label="Supervisor">
-                  <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+                  <ComboSap valor={supervisor} opciones={supervisoresResponsables} inputCls={inputCls}
+                    placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Número Equipo">
@@ -1229,9 +1275,6 @@ function NeblinaAcidaCerroVerdeContent() {
 
               {/* Bloque centro — Fuentes de Exposición */}
               <div className="flex flex-col gap-2 min-w-[180px]">
-                <div className="bg-gray-300 rounded h-40 flex items-center justify-center">
-                  <span className="text-gray-500 text-[10px]">Imagen</span>
-                </div>
                 <Field label="Fuentes de Exposición">
                   <textarea className={textareaCls} rows={3} value={fuentesExposicion} onChange={(e) => setFuentesExposicion(e.target.value)} />
                 </Field>
@@ -1383,12 +1426,13 @@ function NeblinaAcidaCerroVerdeContent() {
         <div className={`${sectionAnim(4)} bg-white border border-[#ccc] rounded p-4`}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Field label="Responsable de la Evaluación (Monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor Responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {SUPERVISORES_RESPONSABLES.map((n) => <option key={n} value={n}>{n}</option>)}
+                {supervisoresResponsables.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>
             {/* Opciones del catálogo `dosimetria_responsable_revision`, editable

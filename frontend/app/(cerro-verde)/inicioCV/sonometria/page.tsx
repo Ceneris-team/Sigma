@@ -10,6 +10,8 @@ import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -38,17 +40,6 @@ const PONDERACION_OPTS = ['A', 'C', 'Z'];
 const FILAS_RESULTADO_POR_DEFECTO = 3;
 /** Máximo de puntos de monitoreo por ficha (rótulo del formato oficial). */
 const MAX_PUNTOS_RESULTADO = 40;
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo',
-  'Jeysson Solís',
-  'Victor Quiñones',
-  'Marjorie Costa',
-  'Daniel Otazú',
-  'Andreina Cornejo',
-  'Henry Cerpa',
-  'Ronald Cornejo',
-  'Paolo Linares',
-];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -258,6 +249,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function SonometriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
@@ -291,8 +283,21 @@ function SonometriaCerroVerdeContent() {
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
 
   // Encabezado
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11). Para una ficha nueva es quien la está llenando ahora
+  // mismo; para una existente, `useCargarBorrador` la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
 
   // A. Datos de la evaluación
   const [areaUbicacion, setAreaUbicacion] = useState('');
@@ -445,7 +450,7 @@ function SonometriaCerroVerdeContent() {
     // datosAgente.areaUbicacion; se relee de cualquiera de los dos.
     setAreaUbicacion(str(f.puestoEvaluado) || str(d.areaUbicacion));
     setComentarios(str(f.notasCampo) || str(d.comentarios));
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
 
     const filas = Array.isArray(d.informacionTecnica)
@@ -775,12 +780,13 @@ function SonometriaCerroVerdeContent() {
         {/* Encabezado: responsables + código de cadena */}
         <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
           <Field label="Responsable de la Evaluación (Monitorista)">
-            <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+            {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+            <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
           </Field>
           <Field label="Supervisor Responsable">
             <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
               <option value="">Seleccione...</option>
-              {SUPERVISORES_RESPONSABLES.map((o) => (
+              {supervisoresResponsables.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>

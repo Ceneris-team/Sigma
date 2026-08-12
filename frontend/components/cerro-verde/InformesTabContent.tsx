@@ -26,6 +26,10 @@ import {
   descargarCadenaMetalesPesadosExcel,
   descargarCadenaMetalesPesadosPdf,
   descargarCadenaHumosMetalicosPdf,
+  descargarCadenaIluminacionCvExcel,
+  descargarCadenaIluminacionCvPdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -115,6 +119,21 @@ function esMetalesPesados(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('metales pesados');
 }
 
+/** `COV` es el nombre canónico en `agentes_monitoreo`; `COVs` es legado. No
+ *  confundir con Blackline, que es un agente propio (ver más abajo). */
+function esGasesVoc(agenteNombre: string): boolean {
+  const n = agenteNombre.toLowerCase();
+  return (n === 'cov' || n === 'covs' || n.includes('voc')) && !esGasesVocBlackline(agenteNombre);
+}
+
+function esGasesVocBlackline(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases voc blackline');
+}
+
+function esIluminacion(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('iluminaci');
+}
+
 /** Qué formatos de export existen hoy para este agente. */
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
@@ -125,7 +144,9 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esHumosMetalicos(agenteNombre) ||
     esPlomo(agenteNombre) ||
     esNeblinaAcida(agenteNombre) ||
-    esMetalesPesados(agenteNombre)
+    esMetalesPesados(agenteNombre) ||
+    esIluminacion(agenteNombre) ||
+    esGasesVoc(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -147,7 +168,13 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
               ? 'neblina-acida'
               : esMetalesPesados(f.agenteNombre)
                 ? 'metales-pesados'
-                : null;
+                : esGasesVocBlackline(f.agenteNombre)
+                  ? 'gases-voc-blackline'
+                  : esGasesVoc(f.agenteNombre)
+                    ? 'gases-voc'
+                    : esIluminacion(f.agenteNombre)
+                      ? 'iluminacion'
+                      : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -205,6 +232,12 @@ export function InformesTabContent() {
       } else if (esMetalesPesados(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
         else await descargarCadenaMetalesPesadosPdf(f.fichaId);
+      } else if (esIluminacion(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaIluminacionCvExcel(f.fichaId);
+        else await descargarCadenaIluminacionCvPdf(f.fichaId);
+      } else if (esGasesVoc(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
+        else await descargarCadenaGasesVocPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

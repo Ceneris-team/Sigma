@@ -14,6 +14,15 @@ import { listarCatalogo } from './api';
 export const CAMPO_RESPONSABLE_REVISION = 'dosimetria_responsable_revision';
 
 /**
+ * Catálogo del "Supervisor Responsable" (Supervisor de Ceneris) — el mismo
+ * que `CondicionesAmbientalesModal` usa para prellenar `caSupervisorCeneris`.
+ * Agentes que todavía tienen esta lista hardcodeada en vez de leerla de aquí
+ * no reciben ese autocompletado: el valor que llega por URL no calza con
+ * ninguna `<option>` del `<select>` y se ve vacío aunque el dato sí viaje.
+ */
+export const CAMPO_SUPERVISOR_RESPONSABLE = 'dosimetria_supervisor_responsable';
+
+/**
  * Valores activos de un catálogo, para las pantallas de agente que no cargan
  * el mapa completo de catálogos (las 6 de la familia de Polvo). Mismo patrón
  * que `useControlesImplementados`, pero parametrizado por campo.
