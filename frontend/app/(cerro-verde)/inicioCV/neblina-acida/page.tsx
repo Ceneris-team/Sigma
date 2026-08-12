@@ -475,11 +475,15 @@ function NeblinaAcidaCerroVerdeContent() {
   // la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const esFichaNueva = !searchParams.get('ficha_id');
-  useEffect(() => {
-    if (esFichaNueva && usuario) {
-      setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
-    }
-  }, [esFichaNueva, usuario]);
+  // Sembrado del responsable en ficha nueva: se hace durante el render (patrón
+  // "adjusting state during rendering" de React) en vez de un useEffect, para
+  // no encadenar un segundo render solo para setear el valor por defecto y
+  // evitar el warning `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
   // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
   // plantilla ("Responsable de la revisión", `AF66`/`AQ66`) pero el formulario

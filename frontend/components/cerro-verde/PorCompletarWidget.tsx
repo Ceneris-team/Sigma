@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconClockHour4, IconArrowRight } from '@tabler/icons-react';
-import { apiFetch, getErrorMessage } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
+import { esAgenteCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -25,28 +26,6 @@ interface BorradorFicha {
   nombreMonitorista: string | null;
 }
 
-// Mismo mapeo que `BorradoresTabContent`: nombre del agente en BD -> slug de
-// ruta de Cerro Verde (Vibración comparte pantalla entre sus dos agentes).
-const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
-  'Dosimetría': 'dosimetria',
-  'Vibración Mano Brazo': 'vibracion',
-  'Vibración Cuerpo Completo': 'vibracion',
-  // `Polvo Respirable y Sílice` y `Ácido Sulfúrico (Neblinas Ácidas)` son los
-  // nombres REALES en `agentes_monitoreo` — las claves anteriores ('Polvo',
-  // 'Neblina Ácida') nunca calzaban con ninguna ficha real.
-  'Polvo Respirable y Sílice': 'polvo',
-  'Arsénico': 'arsenico',
-  'Humos Metálicos': 'humos-metalicos',
-  'Plomo': 'plomo',
-  'Ácido Sulfúrico (Neblinas Ácidas)': 'neblina-acida',
-  'Metales Pesados': 'metales-pesados',
-  'Iluminación': 'iluminacion',
-  'Sonometría': 'sonometria',
-  'COV': 'gases-voc',
-  'COVs': 'gases-voc',
-  'Gases VOC Blackline': 'gases-voc-blackline',
-};
-
 /** Cadenas que un monitorista de campo entregó con "Pasar a revisión"
  *  (estado `pendiente_oficina`) y aún nadie generó — cualquier monitorista
  *  puede completarlas. Solo se muestra a monitoristas, en el panel principal
@@ -66,9 +45,7 @@ export function PorCompletarWidget() {
         if (!vivo) return;
         const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
         setItems(
-          pendientes.filter(
-            (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
-          ),
+          pendientes.filter((b) => nombresCV.has(b.proyectoNombre) && esAgenteCv(b.agenteNombre)),
         );
       })
       .catch(() => {
@@ -84,12 +61,8 @@ export function PorCompletarWidget() {
   }, []);
 
   const continuar = (b: BorradorFicha) => {
-    const slug = AGENTE_NOMBRE_A_RUTA_CV[b.agenteNombre];
-    if (!slug) return;
-    const params = new URLSearchParams();
-    params.set('proyectoId', b.proyectoId);
-    params.set('ficha_id', b.id);
-    router.push(`/inicioCV/${slug}?${params}`);
+    const ruta = rutaFichaCv({ agenteNombre: b.agenteNombre, proyectoId: b.proyectoId, fichaId: b.id });
+    if (ruta) router.push(ruta);
   };
 
   if (cargando || items.length === 0) return null;
@@ -104,7 +77,7 @@ export function PorCompletarWidget() {
         </h3>
         <button
           type="button"
-          onClick={() => router.push('/inicioCV/nueva-ficha?tab=por-completar')}
+          onClick={() => router.push('/inicioCV/nueva-ficha?tab=seguimiento&vista=por-completar')}
           className="text-[11px] font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
         >
           Ver todas →

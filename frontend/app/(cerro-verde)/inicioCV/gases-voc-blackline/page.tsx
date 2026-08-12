@@ -483,11 +483,13 @@ function GasesVocBlacklineCerroVerdeContent() {
   // la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const esFichaNueva = !searchParams.get('ficha_id');
-  useEffect(() => {
-    if (esFichaNueva && usuario) {
-      setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
-    }
-  }, [esFichaNueva, usuario]);
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
   // Administrador de Contrato: es donde se estampa su firma en el PDF, así que
   // sin este campo la cadena sale con la etiqueta y el valor en blanco.

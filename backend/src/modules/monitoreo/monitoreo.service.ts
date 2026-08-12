@@ -2588,16 +2588,19 @@ export class MonitoreoService {
       return null;
     }
 
-    // Cerro Verde tiene su propia máquina de estados, independiente de esta
-    // (borrador privado → pendiente_oficina → completa → aprobada/observado/
-    // anulado; ver MonitoreoDosimetriaService.guardar). Esta función es del
-    // flujo de San Martín (campos + firma del monitorista) y no sabe nada de
-    // "pendiente_oficina" ni de que en CV una ficha 'completa' no necesita
-    // firmas — sin este corte, revertía a 'borrador' cualquier cadena de CV
-    // recién generada por "Generar reporte" apenas un instante después de
-    // guardarse, porque `firmasCompletas` nunca es `true` para CV. Bug real,
-    // encontrado 2026-08-10 con una cadena de Dosimetría que un monitorista de
-    // oficina generó y nunca le llegó a gabinete.
+    // Cerro Verde queda fuera de este recálculo: tiene su propia máquina de
+    // estados (borrador privado → pendiente_oficina → completa → aprobada/
+    // observado/anulado; ver MonitoreoDosimetriaService.guardar). Su firma NO
+    // vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
+    // "Cadenas por firmar" / Administrador de Contrato), así que
+    // `evaluarCompletitudFicha` — pensada para San Martín — daba siempre
+    // `listaParaPendiente: false` para CV y, al pulsar "Generar reporte"
+    // (estado `completa`, que sí es recalculable), caía por la rama de "quedó
+    // incompleta" y degradaba la cadena a `borrador` un instante después de
+    // guardarse: volvía a Borradores de quien la creó y desaparecía para el
+    // resto del equipo. Bug real, encontrado 2026-08-10 con una cadena de
+    // Dosimetría que un monitorista de oficina generó y nunca le llegó a
+    // gabinete.
     if (resumen.programaCodigo === 'CV') return resumen.estado;
 
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
@@ -3186,6 +3189,49 @@ export class MonitoreoService {
 
   /** Bandeja de revisión: fichas listas para aprobar/observar, acotadas al programa del
    *  usuario salvo administrador (ve todos los programas). */
+  /**
+   * Nombres de usuario por id, para resolver `creadoPor`/`completadoPor` en un
+   * solo viaje. Se hace aparte (y no con dos `leftJoin` sobre `usuarios`)
+   * porque harían falta dos alias de la misma tabla; con una lista de ids el
+   * SQL queda más simple y es el mismo patrón que ya usa el historial.
+   */
+  private async mapaNombresUsuarios(
+    ids: (string | null)[],
+  ): Promise<Map<string, string>> {
+    const unicos = [...new Set(ids.filter((id): id is string => !!id))];
+    if (unicos.length === 0) return new Map();
+    const filas = await this.db
+      .select({
+        id: usuarios.id,
+        nombre: sql<string>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(usuarios)
+      .where(inArray(usuarios.id, unicos));
+    return new Map(filas.map((f) => [f.id, f.nombre]));
+  }
+
+  /**
+   * Adjunta a cada fila quién llenó la cadena en campo (`creadoPor`) y quién
+   * pulsó "Generar reporte" (`completadoPor`). `completadoPorNombre` queda en
+   * `null` cuando es la misma persona, para que la UI muestre un solo nombre
+   * sin etiquetas en vez de repetirlo dos veces.
+   */
+  private async conMonitoristas<
+    T extends { creadoPor: string | null; completadoPor: string | null },
+  >(filas: T[]): Promise<(T & { creadoPorNombre: string | null; completadoPorNombre: string | null })[]> {
+    const nombres = await this.mapaNombresUsuarios(
+      filas.flatMap((f) => [f.creadoPor, f.completadoPor]),
+    );
+    return filas.map((f) => ({
+      ...f,
+      creadoPorNombre: f.creadoPor ? (nombres.get(f.creadoPor) ?? null) : null,
+      completadoPorNombre:
+        f.completadoPor && f.completadoPor !== f.creadoPor
+          ? (nombres.get(f.completadoPor) ?? null)
+          : null,
+    }));
+  }
+
   async listarFichasPendientesRevision(rolNombre: string, usuarioProgramaId: string | null) {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
@@ -3218,30 +3264,7 @@ export class MonitoreoService {
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
 
-    if (fichas.length === 0) return [];
-
-    // Quién dejó la cadena en revisión: el monitorista de campo que la creó y,
-    // si pasó por el flujo campo→oficina, quien la completó y generó el
-    // reporte. Se resuelve con un solo batch (no un join x2 por fila).
-    const usuarioIds = [
-      ...new Set(
-        fichas.flatMap((f) => [f.creadoPor, f.completadoPor]).filter((id): id is string => !!id),
-      ),
-    ];
-    const nombresPorId = new Map<string, string>();
-    if (usuarioIds.length > 0) {
-      const filas = await this.db
-        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
-        .from(usuarios)
-        .where(inArray(usuarios.id, usuarioIds));
-      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
-    }
-
-    return fichas.map((f) => ({
-      ...f,
-      creadoPorNombre: f.creadoPor ? (nombresPorId.get(f.creadoPor) ?? null) : null,
-      completadoPorNombre: f.completadoPor ? (nombresPorId.get(f.completadoPor) ?? null) : null,
-    }));
+    return this.conMonitoristas(fichas);
   }
 
   /** Fichas aprobadas cuya última acción de aprobación (historial_ficha) fue del usuario dado,
@@ -3270,6 +3293,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         updatedAt: fichasMonitoreo.updatedAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3299,7 +3324,9 @@ export class MonitoreoService {
       }
     }
 
-    return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+    return this.conMonitoristas(
+      fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId),
+    );
   }
 
   /**

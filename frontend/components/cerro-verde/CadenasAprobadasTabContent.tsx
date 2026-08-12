@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
@@ -214,21 +214,33 @@ export function CadenasAprobadasTabContent() {
   const ocupado = (f: FichaAprobada, formato: 'excel' | 'pdf') =>
     exportando?.fichaId === f.fichaId && exportando.formato === formato;
 
+  const traerDatos = useCallback(
+    () =>
+      apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas')
+        .then((data) => {
+          setItems(data);
+          setError(null);
+        })
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 403) {
+            setSinPermiso(true);
+          } else {
+            setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
+          }
+        })
+        .finally(() => setCargando(false)),
+    [],
+  );
+
+  // Refresco tras aprobar/observar desde la modal: vuelve a mostrar el spinner.
+  const recargar = () => {
+    setCargando(true);
+    void traerDatos();
+  };
+
   useEffect(() => {
-    let vivo = true;
-    apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas')
-      .then((data) => { if (vivo) setItems(data); })
-      .catch((e) => {
-        if (!vivo) return;
-        if (e instanceof ApiError && e.status === 403) {
-          setSinPermiso(true);
-        } else {
-          setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
-        }
-      })
-      .finally(() => { if (vivo) setCargando(false); });
-    return () => { vivo = false; };
-  }, []);
+    void traerDatos();
+  }, [traerDatos]);
 
   const agentesDisponibles = useMemo(
     () => [...new Set(items.map((f) => f.agenteNombre))].sort((a, b) => a.localeCompare(b)),
@@ -433,6 +445,7 @@ export function CadenasAprobadasTabContent() {
       <CvRevisionFichaModal
         fichaId={fichaAbierta}
         onClose={() => setFichaAbierta(null)}
+        onActualizado={recargar}
       />
     </div>
   );

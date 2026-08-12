@@ -23,6 +23,7 @@ import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { SonometriaPdfService } from './sonometria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
@@ -76,6 +77,7 @@ import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
     DosimetriaPdfService,
+    SonometriaPdfService,
     DosimetriaExportService,
     HojaExcelPdfService,
     FirmaAprobadorService,

@@ -393,7 +393,6 @@ function DosimetriaCerroVerdeContent() {
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
-  const [observacionesPostcalibracion, setObservacionesPostcalibracion] = useState('');
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -549,11 +548,13 @@ function DosimetriaCerroVerdeContent() {
   // la pisa con `creadoPorNombre` de la ficha real. El campo queda deshabilitado.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const esFichaNueva = !searchParams.get('ficha_id');
-  useEffect(() => {
-    if (esFichaNueva && usuario) {
-      setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
-    }
-  }, [esFichaNueva, usuario]);
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
   const [responsableRevision, setResponsableRevision] = useState('');
 
@@ -745,7 +746,6 @@ function DosimetriaCerroVerdeContent() {
     setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
-    setObservacionesPostcalibracion(str(d.observacionesPostcalibracion));
     const registroArr = arr<{ descripcion?: unknown }>(d.registroFotografico);
     if (registroArr) {
       setPhotoFields(
@@ -843,7 +843,6 @@ function DosimetriaCerroVerdeContent() {
         responsableEvaluacion,
         supervisorResponsable,
         responsableRevision,
-        observacionesPostcalibracion,
         // Las descripciones viajan como `fotoNombre` de cada foto, pero también se
         // guardan aquí para poder rehidratarlas al reabrir el borrador.
         registroFotografico: photoFields.map((f) => ({ descripcion: f.descripcion })),
@@ -1161,13 +1160,23 @@ function DosimetriaCerroVerdeContent() {
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
-            <Field label="Observaciones de calibración (opcional)">
-              <textarea
-                className={textareaCls}
-                rows={3}
-                placeholder="Ej. Valor de calibración, fecha, observaciones..."
-                value={observacionesPostcalibracion}
-                onChange={(e) => setObservacionesPostcalibracion(e.target.value)}
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
+            <Field label="Foto de precalibración">
+              <ImagePasteInput className={fileCls}
+                value={fotoPrecalibracion}
+                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de precalibración')}
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Post calibración</h3>
+            <Field label="Foto de post calibración">
+              <ImagePasteInput className={fileCls}
+                value={fotoPostcalibracion}
+                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de post calibración')}
               />
             </Field>
           </div>
