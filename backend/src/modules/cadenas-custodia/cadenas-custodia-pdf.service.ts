@@ -1527,9 +1527,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderCuerpoCompletoPagina1(doc, data);
-        doc.addPage();
-        this._renderCuerpoCompletoPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._cuerpoCompletoTieneAnexos(data);
+        this._renderCuerpoCompletoPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderCuerpoCompletoPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -2011,7 +2017,17 @@ export class CadenasCustodiaPdfService {
     return yBody + bodyH;
   }
 
-  private _renderCuerpoCompletoPagina1(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _cuerpoCompletoTieneAnexos(d: VibracionCuerpoCompletoFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderCuerpoCompletoPagina1(
+    doc: PDFKit.PDFDocument,
+    d: VibracionCuerpoCompletoFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(
       doc,
@@ -2066,7 +2082,7 @@ export class CadenasCustodiaPdfService {
       zonaTransito: d.zonaTransito,
       tipoSuperficie: d.tipoSuperficie,
     });
-    this._drawEquipoVibracionConAmbiente(
+    y = this._drawEquipoVibracionConAmbiente(
       doc,
       y,
       d.equipoTrabajo,
@@ -2081,6 +2097,15 @@ export class CadenasCustodiaPdfService {
       ],
       'DETALLES DEL EQUIPO O HERRAMIENTA DE TRABAJO',
     );
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas son obligatorias, así que se anclan
+      // al fondo de la hoja 1 igual que harían al pie de la hoja 2.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+      const firmasY = Math.max(y, firmasBottom - VMB_FIRMAS_H - 8);
+      this._drawFirmasVibracionCuerpo(doc, firmasY, d, firmasBottom + 4);
+      this._drawPiePagina2(doc, d);
+    }
   }
 
   private _renderCuerpoCompletoPagina2(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
