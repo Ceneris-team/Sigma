@@ -9601,12 +9601,16 @@ export class CadenasCustodiaPdfService {
     const bloquePuestosY = y;
     y = this._drawTablaPuestosIluminacion(doc, y, d.puestosArea);
     y = this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
-    const graficoMaxH = IL_PAGE_BOTTOM - y - firmasH;
+    // Las firmas siempre se anclan al pie de la última hoja (misma posición
+    // que en la página 2 de continuación), independientemente de cuánto
+    // ocupen los resultados de evaluación. El gráfico queda compacto y
+    // el hueco restante se deja intencionalmente en blanco.
+    const firmasY = IL_PAGE_BOTTOM - IL_FIRMAS_H - 2;
+    const graficoMaxH = Math.max(0, firmasY - y - 4);
     y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, graficoMaxH);
     doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, bloquePuestosY, USABLE_W, y - bloquePuestosY).stroke();
     doc.lineWidth(0.5);
-    y += 4;
-    this._drawFirmasIluminacion(doc, y, d);
+    this._drawFirmasIluminacion(doc, firmasY, d);
     this._drawPiePagina2(doc, d);
     return paginas;
   }
