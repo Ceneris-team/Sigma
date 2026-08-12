@@ -8,6 +8,6 @@
 -- admite y la base de producción ya los tiene creados a mano.
 CREATE UNIQUE INDEX IF NOT EXISTS "permisos_modulo_accion_key"
   ON "public"."permisos" ("modulo", "accion");
-
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "roles_permisos_rol_id_permiso_id_key"
   ON "public"."roles_permisos" ("rol_id", "permiso_id");

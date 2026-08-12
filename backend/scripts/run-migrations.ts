@@ -79,6 +79,7 @@ const MIGRATION_FILES = [
   '0063_agente_gases_voc_blackline.sql', // agente real 'Gases VOC Blackline' (CV): ficha propia, separada de COV
   '0063_fichas_completado_campo_oficina.sql', // trazabilidad campo→oficina: datos_agente_campo/oficina, completado_por, fecha_completado
   '0064_estado_pendiente_oficina.sql', // nuevo estado 'pendiente_oficina': cola compartida de "Por completar" para oficina
+  '0065_rbac_constraints_faltantes.sql', // índices únicos que la siembra de RBAC necesita para sus ON CONFLICT
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];
