@@ -27,6 +27,8 @@ const AGENTES_NOMBRE_CV = [
   'COVs',
   'Gases VOC',
   'Gases VOC Blackline',
+  'Gases SO2 y H2S',
+  'Ácido Inorgánico Volátil',
 ];
 
 interface ProyectoCV {

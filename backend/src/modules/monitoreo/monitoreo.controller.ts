@@ -49,6 +49,12 @@ import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
 import { GasesVocExportService } from './gases-voc-export.service';
 import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
+import { GasesSo2H2sExportService } from './gases-so2-h2s-export.service';
+import { GasesSo2H2sPdfExportService } from './gases-so2-h2s-pdf-export.service';
+import { AcidoInorganicoVolatilExportService } from './acido-inorganico-volatil-export.service';
+import { AcidoInorganicoVolatilPdfExportService } from './acido-inorganico-volatil-pdf-export.service';
+import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.service';
+import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -116,6 +122,12 @@ export class MonitoreoController {
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
     private readonly gasesVocExportService: GasesVocExportService,
     private readonly gasesVocPdfExportService: GasesVocPdfExportService,
+    private readonly gasesSo2H2sExportService: GasesSo2H2sExportService,
+    private readonly gasesSo2H2sPdfExportService: GasesSo2H2sPdfExportService,
+    private readonly acidoInorganicoVolatilExportService: AcidoInorganicoVolatilExportService,
+    private readonly acidoInorganicoVolatilPdfExportService: AcidoInorganicoVolatilPdfExportService,
+    private readonly gasesVocBlacklineExportService: GasesVocBlacklineExportService,
+    private readonly gasesVocBlacklinePdfExportService: GasesVocBlacklinePdfExportService,
     private readonly plomoExportService: PlomoExportService,
     private readonly plomoPdfExportService: PlomoPdfExportService,
     private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
@@ -382,6 +394,99 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Gases SO2 y H2S CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/gases-so2-h2s-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesSo2H2sExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesSo2H2sExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Gases SO2 y H2S, renderizada a PDF (A3 horizontal, una página). */
+  @Get('fichas/:id/export/gases-so2-h2s-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesSo2H2sPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesSo2H2sPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Ácido Inorgánico Volátil CV en el formato oficial (Excel). */
+  @Get('fichas/:id/export/acido-inorganico-volatil-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarAcidoInorganicoVolatilExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.acidoInorganicoVolatilExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Ácido Inorgánico Volátil, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/acido-inorganico-volatil-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarAcidoInorganicoVolatilPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.acidoInorganicoVolatilPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Gases VOC Blackline CV en el formato oficial CEN.GAS-01.1 (Excel). */
+  @Get('fichas/:id/export/gases-voc-blackline-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocBlacklineExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocBlacklineExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.GAS-01.1 de Gases VOC Blackline, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/gases-voc-blackline-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocBlacklinePdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocBlacklinePdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);

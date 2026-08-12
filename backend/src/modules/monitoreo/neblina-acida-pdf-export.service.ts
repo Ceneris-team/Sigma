@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
-import { A3_VERTICAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
+import { A3_HORIZONTAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
@@ -11,34 +11,33 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  * mapeo de datos ni el layout. El Excel nunca lleva firma; solo el PDF.
  */
 /**
- * A3 vertical (841.89×1190.55 pt). El cliente no envió un PDF emitido de este
- * agente, así que el tamaño se dedujo de la geometría de su propia hoja, medida
- * con la fórmula del motor (`(floor(width*7)+5)*0.75`, la real de Excel) y con
- * las columnas ocultas ya descontadas: **1542.8 × 1729.8 pt, relación 0.892** —
- * es una hoja **vertical**, como las de Plomo (0.901) y Humos Metálicos (0.928)
- * y al revés que Polvo (1.035) y Arsénico (1.026), que sí son apaisadas y por
- * eso salen en carta horizontal. En A3 vertical entra completa a escala 0.520
- * (fuentes de 11 pt → 5.7 pt); en carta apaisado quedaría en 0.331 → 3.6 pt,
- * ilegible y con franjas en blanco a los lados. Si más adelante llega un PDF
- * real de este agente, medirlo con `pdf-lib` (`page.getSize()`) y ajustar solo
+ * A3 horizontal (1190.55×841.89 pt). El cliente no envió un PDF emitido de
+ * este agente con el layout nuevo, así que el tamaño se dedujo de la
+ * geometría de su propia hoja: **1808.25 × 1780.10 pt, relación 1.016** —
+ * casi cuadrada, ligeramente más ancha que alta. Ninguna opción disponible
+ * calza esa proporción exacta; se eligió A3 horizontal por dar la escala más
+ * grande de las disponibles (0.473 contra 0.344 de carta horizontal), mismo
+ * criterio que Ácido Inorgánico Volátil/Gases SO2 y H2S cuando no hay una
+ * opción que coincida. Si llega un PDF real, medirlo con `pdf-lib` y ajustar
  * esta constante.
+ *
+ * ⚠ RECONSTRUIDA 2026-08-12 junto con el export Excel: la plantilla vieja
+ * (50 columnas) usaba A3 vertical — ya no aplica, la nueva plantilla (46
+ * columnas) tiene una geometría distinta.
  */
-const PAGINA = A3_VERTICAL;
+const PAGINA = A3_HORIZONTAL;
 
 /**
  * Ancla de la firma del administrador de contrato sobre "Responsable de la
- * revisión" (`AQ66:AX66` en la plantilla, 0-indexado col 42..49, `br` exclusivo
- * 50). Se ocupa el 60% superior de la fila 66 (75.2 pt de alto, pensada para
- * firma + nombre), mismo criterio que el resto de agentes CV. Los gabinetistas
- * ya no firman.
+ * revisión" (`AM63:AT63` en la plantilla, 0-indexado col 38..46, fila 62).
+ * Ocupa el 60% superior de la fila, mismo criterio que el resto de agentes CV.
  *
- * ⚠ Sin verificar visualmente contra un PDF abierto (no hay poppler/pdfjs en el
- * entorno — límite ya documentado en handoffs anteriores). Lo que sí se
- * comprueba es que la imagen no salga degenerada (ver verificación con pdf-lib).
+ * ⚠ Sin verificar visualmente contra un PDF abierto (no hay poppler/pdfjs en
+ * el entorno — límite ya documentado en handoffs anteriores).
  */
 const ANCLA_FIRMA_REVISION = {
-  tl: { col: 42, row: 65 },
-  br: { col: 50, row: 65.6 },
+  tl: { col: 38, row: 62 },
+  br: { col: 46, row: 62.6 },
 };
 
 @Injectable()
@@ -52,7 +51,7 @@ export class NeblinaAcidaPdfExportService {
   async generarPdf(fichaId: string): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const { wb, nombreBase } = await this.exportService.construirWorkbook(fichaId);
 
-    await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION, 'AQ66');
+    await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION, 'AM63');
 
     const buffer = await this.hojaPdf.renderizar(wb, PAGINA);
     return { buffer, nombreArchivo: `${nombreBase}.pdf` };

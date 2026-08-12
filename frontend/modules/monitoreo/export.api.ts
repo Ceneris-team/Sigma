@@ -153,3 +153,33 @@ export function descargarCadenaGasesVocExcel(fichaId: string): Promise<void> {
 export function descargarCadenaGasesVocPdf(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-pdf`, `cadena-${fichaId}.pdf`);
 }
+
+/** Cadena de Gases SO2 y H2S en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaGasesSo2H2sExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-so2-h2s-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Gases SO2 y H2S en PDF (A3 horizontal, una página). */
+export function descargarCadenaGasesSo2H2sPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-so2-h2s-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Ácido Inorgánico Volátil en el formato oficial (Excel). */
+export function descargarCadenaAcidoInorganicoVolatilExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/acido-inorganico-volatil-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena de Ácido Inorgánico Volátil en PDF (A3 vertical, una página). */
+export function descargarCadenaAcidoInorganicoVolatilPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/acido-inorganico-volatil-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Gases VOC Blackline en el formato oficial CEN.GAS-01.1 (Excel). */
+export function descargarCadenaGasesVocBlacklineExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-blackline-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.GAS-01.1 de Gases VOC Blackline en PDF (A3 vertical, una página). */
+export function descargarCadenaGasesVocBlacklinePdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-blackline-pdf`, `cadena-${fichaId}.pdf`);
+}

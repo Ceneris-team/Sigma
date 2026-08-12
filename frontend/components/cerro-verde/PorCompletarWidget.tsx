@@ -45,6 +45,8 @@ const AGENTE_NOMBRE_A_RUTA_CV: Record<string, string> = {
   'COV': 'gases-voc',
   'COVs': 'gases-voc',
   'Gases VOC Blackline': 'gases-voc-blackline',
+  'Gases SO2 y H2S': 'gases-so2-h2s',
+  'Ácido Inorgánico Volátil': 'acido-inorganico-volatil',
 };
 
 /** Cadenas que un monitorista de campo entregó con "Pasar a revisión"

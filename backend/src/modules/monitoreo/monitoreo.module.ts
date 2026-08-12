@@ -47,6 +47,12 @@ import { IluminacionCvExportService } from './iluminacion-cv-export.service';
 import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
 import { GasesVocExportService } from './gases-voc-export.service';
 import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
+import { GasesSo2H2sExportService } from './gases-so2-h2s-export.service';
+import { GasesSo2H2sPdfExportService } from './gases-so2-h2s-pdf-export.service';
+import { AcidoInorganicoVolatilExportService } from './acido-inorganico-volatil-export.service';
+import { AcidoInorganicoVolatilPdfExportService } from './acido-inorganico-volatil-pdf-export.service';
+import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.service';
+import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
 
 @Module({
   imports: [
@@ -100,6 +106,12 @@ import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
     IluminacionCvPdfExportService,
     GasesVocExportService,
     GasesVocPdfExportService,
+    GasesSo2H2sExportService,
+    GasesSo2H2sPdfExportService,
+    AcidoInorganicoVolatilExportService,
+    AcidoInorganicoVolatilPdfExportService,
+    GasesVocBlacklineExportService,
+    GasesVocBlacklinePdfExportService,
   ],
   exports: [
     MonitoreoService,
