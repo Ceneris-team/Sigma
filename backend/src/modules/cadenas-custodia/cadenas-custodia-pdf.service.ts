@@ -17,6 +17,11 @@ const FIRMAS2_H = 95;
 const QUIMICO_FIRMAS_H = 80;
 /** Altura del bloque de firmas de vibración mano-brazo, usada para anclarlo al fondo de la hoja 2. */
 const VMB_FIRMAS_H = 95;
+/** Espacio que reserva el bloque de firmas de sonometría, usado para anclarlo al fondo de la hoja. */
+const SONO_FIRMAS_H = 148;
+/** Alto que necesita el perfil estadístico Ln (gráfico + título). Espeja el
+ *  umbral de salto de página interno de `_drawPerfilLnSonometria`. */
+const PERFIL_LN_H = 130 + 24;
 /** Límite inferior de contenido (ficha disergonómicos, 3 hojas fijas). */
 const FD_PAGE_BOTTOM = PAGE.h - PAGE.margin - 10;
 /** Altura bloque de firmas en hoja 3 FD. */
@@ -1487,9 +1492,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderSonometriaPagina1(doc, data);
-        doc.addPage();
-        this._renderSonometriaPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._sonometriaTieneAnexos(data);
+        this._renderSonometriaPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderSonometriaPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -1507,9 +1518,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderVibracionPagina1(doc, data);
-        doc.addPage();
-        this._renderVibracionPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._manoBrazoTieneAnexos(data);
+        this._renderVibracionPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderVibracionPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -1527,9 +1544,15 @@ export class CadenasCustodiaPdfService {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
 
-        this._renderCuerpoCompletoPagina1(doc, data);
-        doc.addPage();
-        this._renderCuerpoCompletoPagina2(doc, data);
+        // La hoja 2 solo existe si la ficha trae análisis gráfico CSV o
+        // evidencia visual; si no, las firmas bajan a la hoja 1 y la ficha
+        // entra completa en una sola hoja.
+        const conAnexos = this._cuerpoCompletoTieneAnexos(data);
+        this._renderCuerpoCompletoPagina1(doc, data, conAnexos);
+        if (conAnexos) {
+          doc.addPage();
+          this._renderCuerpoCompletoPagina2(doc, data);
+        }
 
         doc.end();
       } catch (e) {
@@ -2011,7 +2034,17 @@ export class CadenasCustodiaPdfService {
     return yBody + bodyH;
   }
 
-  private _renderCuerpoCompletoPagina1(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _cuerpoCompletoTieneAnexos(d: VibracionCuerpoCompletoFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderCuerpoCompletoPagina1(
+    doc: PDFKit.PDFDocument,
+    d: VibracionCuerpoCompletoFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(
       doc,
@@ -2066,7 +2099,7 @@ export class CadenasCustodiaPdfService {
       zonaTransito: d.zonaTransito,
       tipoSuperficie: d.tipoSuperficie,
     });
-    this._drawEquipoVibracionConAmbiente(
+    y = this._drawEquipoVibracionConAmbiente(
       doc,
       y,
       d.equipoTrabajo,
@@ -2081,6 +2114,15 @@ export class CadenasCustodiaPdfService {
       ],
       'DETALLES DEL EQUIPO O HERRAMIENTA DE TRABAJO',
     );
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas son obligatorias, así que se anclan
+      // al fondo de la hoja 1 igual que harían al pie de la hoja 2.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+      const firmasY = Math.max(y, firmasBottom - VMB_FIRMAS_H - 8);
+      this._drawFirmasVibracionCuerpo(doc, firmasY, d, firmasBottom + 4);
+      this._drawPiePagina2(doc, d);
+    }
   }
 
   private _renderCuerpoCompletoPagina2(doc: PDFKit.PDFDocument, d: VibracionCuerpoCompletoFichaPdfData) {
@@ -2220,7 +2262,17 @@ export class CadenasCustodiaPdfService {
     }, maxBottom);
   }
 
-  private _renderVibracionPagina1(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
+  /** Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual. */
+  private _manoBrazoTieneAnexos(d: VibracionManoBrazoFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    return (!!grafica && existsSync(grafica)) || (d.fotos?.length ?? 0) > 0;
+  }
+
+  private _renderVibracionPagina1(
+    doc: PDFKit.PDFDocument,
+    d: VibracionManoBrazoFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(
       doc,
@@ -2269,7 +2321,7 @@ export class CadenasCustodiaPdfService {
     y = this._drawTareasVibracion(doc, y, d.filasTareas, 0);
     y = this._drawResultadosVibracion(doc, y, d.filasResultados);
     y = this._drawRow1(doc, y, 'DESCRIPCIÓN DE CICLOS DE TRABAJO', d.descripcionCiclos, 32, 56, true);
-    this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
+    y = this._drawEquipoVibracionConAmbiente(doc, y, d.equipoVibracion, [
       {
         titulo: 'DESCRIPCIÓN DEL AMBIENTE / OBSERVACIONES',
         texto: [d.descripcionAmbiente, d.observaciones]
@@ -2278,6 +2330,15 @@ export class CadenasCustodiaPdfService {
           .join('\n'),
       },
     ]);
+
+    if (!conAnexos) {
+      // Ficha de una sola hoja: las firmas son obligatorias, así que se anclan
+      // al fondo de la hoja 1 igual que harían al pie de la hoja 2.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - 12;
+      const firmasY = Math.max(y, firmasBottom - VMB_FIRMAS_H - 8);
+      this._drawFirmasVibracion(doc, firmasY, d, firmasBottom + 4);
+      this._drawPiePagina2(doc, d);
+    }
   }
 
   private _renderVibracionPagina2(doc: PDFKit.PDFDocument, d: VibracionManoBrazoFichaPdfData) {
@@ -2726,7 +2787,24 @@ export class CadenasCustodiaPdfService {
     return y + blockH;
   }
 
-  private _renderSonometriaPagina1(doc: PDFKit.PDFDocument, d: SonometriaFichaPdfData) {
+  /**
+   * Hay hoja 2 solo si la ficha trae análisis gráfico CSV o evidencia visual.
+   * La evolución temporal cuenta también: es el respaldo que la hoja 2 dibuja
+   * cuando el SVG del análisis gráfico no está en disco, así que sin ella en la
+   * condición se perdería el gráfico al colapsar la ficha a una sola hoja.
+   */
+  private _sonometriaTieneAnexos(d: SonometriaFichaPdfData): boolean {
+    const grafica = d.graficaCsvUrl ? this._resolveUploadPath(d.graficaCsvUrl) : null;
+    if (!!grafica && existsSync(grafica)) return true;
+    if ((d.fotos?.length ?? 0) > 0) return true;
+    return !!d.incluirGraficaPdf && (d.serieTemporal?.length ?? 0) >= 2;
+  }
+
+  private _renderSonometriaPagina1(
+    doc: PDFKit.PDFDocument,
+    d: SonometriaFichaPdfData,
+    conAnexos = true,
+  ) {
     let y = PAGE.margin;
     y = this._drawHeader(doc, y, d.codigoEvaluacion, d.versionDocumento, d.fechaDocumento, undefined, "FICHA DE CAMPO - SONOMETRÍA DE RUIDO");
     y = this._drawRow3Inline(doc, y, 'EMPRESA', d.empresa, 'SEDE', d.sede, 'FECHA', this._fmtDate(d.fechaCampo));
@@ -2759,8 +2837,38 @@ export class CadenasCustodiaPdfService {
       40,
       56,
     );
-    if (d.incluirGraficaPdf && d.percentiles && d.percentiles.length >= 2) {
-      y = this._drawPerfilLnSonometria(doc, y, d.percentiles, PAGE1_CONTENT_BOTTOM);
+    const percentiles = d.percentiles ?? [];
+    const hayPerfil = !!d.incluirGraficaPdf && percentiles.length >= 2;
+
+    if (conAnexos) {
+      if (hayPerfil) this._drawPerfilLnSonometria(doc, y, percentiles, PAGE1_CONTENT_BOTTOM);
+      return;
+    }
+
+    // Ficha de una sola hoja: las firmas son obligatorias en la hoja 1, así que
+    // se anclan al fondo primero y el perfil Ln se conforma con el hueco que
+    // quede por encima.
+    const firmasY = PAGE2_CONTENT_BOTTOM - SONO_FIRMAS_H;
+    const perfilCabe = hayPerfil && y + PERFIL_LN_H <= firmasY;
+    if (perfilCabe) this._drawPerfilLnSonometria(doc, y, percentiles, firmasY);
+    this._drawFirmasSonometria(doc, firmasY, d, PAGE2_CONTENT_BOTTOM);
+    this._drawPiePagina2(doc, d);
+
+    // Si el perfil no entra junto a las firmas se va a una hoja propia; mover
+    // las firmas fuera de la primera hoja no es opción.
+    if (hayPerfil && !perfilCabe) {
+      doc.addPage();
+      const y2 = this._drawHeader(
+        doc,
+        PAGE.margin,
+        d.codigoEvaluacion,
+        d.versionDocumento,
+        d.fechaDocumento,
+        undefined,
+        'FICHA DE CAMPO - SONOMETRÍA DE RUIDO',
+      );
+      this._drawPerfilLnSonometria(doc, y2 + 4, percentiles, PAGE2_CONTENT_BOTTOM);
+      this._drawPiePagina2(doc, d);
     }
   }
 
@@ -3316,10 +3424,12 @@ export class CadenasCustodiaPdfService {
     y = this._drawGasesBloqueFuente(doc, y, d);
 
     if (!conAnexos) {
-      // Ficha de una sola hoja: las firmas van justo debajo de FUENTE DE
-      // EXPOSICIÓN / MEDIDAS DE CONTROL y el pie cierra la página.
-      const tope = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
-      this._drawFirmasGases(doc, y, d, Math.min(y + 8 + GAS_FIRMAS_H, tope));
+      // Ficha de una sola hoja: las firmas quedan siempre ancladas al pie,
+      // igual que en la hoja 2, con un espacio libre por encima que separa
+      // FUENTE DE EXPOSICIÓN / MEDIDAS DE CONTROL del bloque de firmas.
+      const firmasBottom = PAGE2_CONTENT_BOTTOM - GAS_FIRMAS_PIE_GAP;
+      const firmasY = firmasBottom - GAS_FIRMAS_H - 8;
+      this._drawFirmasGases(doc, Math.max(y, firmasY), d, firmasBottom);
       this._drawPiePagina2(doc, d);
     }
   }
@@ -9493,12 +9603,16 @@ export class CadenasCustodiaPdfService {
     const bloquePuestosY = y;
     y = this._drawTablaPuestosIluminacion(doc, y, d.puestosArea);
     y = this._drawSplitLuminariaAmbiente(doc, y, d.tiposLuminaria, d.descripcionAmbiente, splitH);
-    const graficoMaxH = IL_PAGE_BOTTOM - y - firmasH;
+    // Las firmas siempre se anclan al pie de la última hoja (misma posición
+    // que en la página 2 de continuación), independientemente de cuánto
+    // ocupen los resultados de evaluación. El gráfico queda compacto y
+    // el hueco restante se deja intencionalmente en blanco.
+    const firmasY = IL_PAGE_BOTTOM - IL_FIRMAS_H - 2;
+    const graficoMaxH = Math.max(0, firmasY - y - 4);
     y = this._drawGraficoReferencialIluminacion(doc, y, d.graficoReferencialUrl, graficoMaxH);
     doc.lineWidth(1.2).strokeColor(COLORS.border).rect(PAGE.margin, bloquePuestosY, USABLE_W, y - bloquePuestosY).stroke();
     doc.lineWidth(0.5);
-    y += 4;
-    this._drawFirmasIluminacion(doc, y, d);
+    this._drawFirmasIluminacion(doc, firmasY, d);
     this._drawPiePagina2(doc, d);
     return paginas;
   }

@@ -215,9 +215,14 @@ export class MonitoreoController {
     return this.monitoreoService.listarProyectos(programa);
   }
 
+  /** Roster del proyecto para el buscador "Nombre del trabajador". El rol de
+   *  quien consulta decide si los monitoristas aparecen como evaluables. */
   @Get('personal-proyecto')
-  listarPersonalProyecto(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
-    return this.monitoreoService.listarPersonalProyecto(proyectoId);
+  listarPersonalProyecto(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.listarPersonalProyecto(proyectoId, req.user?.rolNombre ?? null);
   }
 
   @Get('dosimetria/codigo-cadena')
