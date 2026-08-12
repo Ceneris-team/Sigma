@@ -372,7 +372,11 @@ function GasesVocCerroVerdeContent() {
   const [bombaModelo, setBombaModelo] = useState('');
   const [numeroSerieBomba, setNumeroSerieBomba] = useState('');
   const [calibrador, setCalibrador] = useState('');
-  const [tasaFlujoIzq, setTasaFlujoIzq] = useState('');
+  // "PROMEDIO DE CALIBRACIÓN" en el Excel real (nombre de estado heredado de
+  // una etiqueta equivocada del front, "Tasa de Flujo"): promedio de pre/post
+  // calibración, no un valor manual. Se recalcula solo (ver `promedioCalibracionCalc`
+  // más abajo); si el borrador viejo trae un valor guardado y todavía no hay
+  // pre/post, se usa ese como respaldo hasta que el monitorista los complete.
   const [tasaFlujoDer, setTasaFlujoDer] = useState('');
   const [precalibracion, setPrecalibracion] = useState('');
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
@@ -395,6 +399,16 @@ function GasesVocCerroVerdeContent() {
     setMuestreo((prev) => prev.map((f, i) => (i === idx ? { ...f, [key]: value } : f)));
   const addMuestreo = () => setMuestreo((prev) => [...prev, { ...MUESTREO_VACIO }]);
   const removeMuestreo = (idx: number) => setMuestreo((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+
+  /** Promedio de pre/post calibración ("PROMEDIO DE CALIBRACIÓN" del Excel real). */
+  const promedioCalibracionCalc = useMemo(() => {
+    const pre = Number(precalibracion);
+    const post = Number(postcalibracion);
+    if (precalibracion.trim() === '' || postcalibracion.trim() === '' || Number.isNaN(pre) || Number.isNaN(post)) {
+      return null;
+    }
+    return Math.round(((pre + post) / 2) * 10000) / 10000;
+  }, [precalibracion, postcalibracion]);
 
   const tiempoTotalMinCalc = useMemo(() => {
     const total = muestreo.reduce((acc, m) => acc + (calcularTiempoTotalMin(m.horaInicio, m.horaFin) ?? 0), 0);
@@ -559,7 +573,6 @@ function GasesVocCerroVerdeContent() {
     setLeo(str(infoTecnica.leo));
     setPrecalibracion(num(infoTecnica.precalibracion));
     setPostcalibracion(num(infoTecnica.postcalibracion));
-    setTasaFlujoIzq(num(infoTecnica.tasaFlujoIzq));
     setTasaFlujoDer(num(infoTecnica.tasaFlujoDer));
 
     const resultados = obj(d.resultadosEvaluacion);
@@ -630,7 +643,7 @@ function GasesVocCerroVerdeContent() {
           bombaModelo, numeroSerieBomba, calibrador, ciclon, metodologiaMuestreo, medioMuestreo,
           flujoEvaluacion: numOrUndef(flujoEvaluacion), periodoEvaluacion, estatusOperacion, estrategiaMuestreo,
           estrategiaEvaluacion, leo, precalibracion: numOrUndef(precalibracion), postcalibracion: numOrUndef(postcalibracion),
-          tasaFlujoIzq: numOrUndef(tasaFlujoIzq), tasaFlujoDer: numOrUndef(tasaFlujoDer),
+          tasaFlujoDer: numOrUndef(promedioCalibracionCalc != null ? String(promedioCalibracionCalc) : tasaFlujoDer),
         },
         resultadosEvaluacion: {
           muestreo: muestreo.filter((m) => m.codigoFiltro.trim() || m.descripcionActividades.trim())
@@ -1169,10 +1182,10 @@ function GasesVocCerroVerdeContent() {
                 </div>
 
                 <div className="flex flex-col">
-                  <CeldaTitulo label="Tasa de Flujo (L/min)" />
+                  <CeldaTitulo label="Promedio de Calibración" />
                   <div className="flex flex-1 items-center justify-center border border-t-0 border-[#ccc] bg-[#e4e4e4] p-3">
-                    <input type="number" step="0.01" className={`${inputCls} text-center`}
-                      value={tasaFlujoDer} onChange={(e) => setTasaFlujoDer(e.target.value)} />
+                    <input className={`${inputCls} text-center`} disabled
+                      value={promedioCalibracionCalc ?? tasaFlujoDer} placeholder="Calculado" />
                   </div>
                 </div>
               </div>

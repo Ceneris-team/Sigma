@@ -20,6 +20,8 @@ import {
   descargarCadenaMetalesPesadosExcel,
   descargarCadenaMetalesPesadosPdf,
   descargarCadenaHumosMetalicosPdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 import {
   listarFichasAprobadasParaFirmar,
@@ -73,6 +75,17 @@ function esMetalesPesados(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('metales pesados');
 }
 
+/** `COV` es el nombre canónico en `agentes_monitoreo`; `COVs` es legado. No
+ *  confundir con Blackline, que es un agente propio (ver más abajo). */
+function esGasesVoc(agenteNombre: string): boolean {
+  const n = agenteNombre.toLowerCase();
+  return (n === 'cov' || n === 'covs' || n.includes('voc')) && !esGasesVocBlackline(agenteNombre);
+}
+
+function esGasesVocBlackline(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases voc blackline');
+}
+
 function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
   if (
     esDosimetria(agenteNombre) ||
@@ -82,7 +95,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esHumosMetalicos(agenteNombre) ||
     esPlomo(agenteNombre) ||
     esNeblinaAcida(agenteNombre) ||
-    esMetalesPesados(agenteNombre)
+    esMetalesPesados(agenteNombre) ||
+    esGasesVoc(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -169,6 +183,9 @@ export default function FirmarCadenasPage() {
       } else if (esMetalesPesados(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(f.fichaId);
         else await descargarCadenaMetalesPesadosPdf(f.fichaId);
+      } else if (esGasesVoc(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
+        else await descargarCadenaGasesVocPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

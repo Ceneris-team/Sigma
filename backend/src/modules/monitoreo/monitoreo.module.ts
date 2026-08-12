@@ -45,6 +45,8 @@ import { MetalesPesadosExportService } from './metales-pesados-export.service';
 import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
 import { IluminacionCvExportService } from './iluminacion-cv-export.service';
 import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
+import { GasesVocExportService } from './gases-voc-export.service';
+import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 
 @Module({
   imports: [
@@ -96,6 +98,8 @@ import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.servi
     MetalesPesadosPdfExportService,
     IluminacionCvExportService,
     IluminacionCvPdfExportService,
+    GasesVocExportService,
+    GasesVocPdfExportService,
   ],
   exports: [
     MonitoreoService,

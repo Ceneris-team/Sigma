@@ -47,6 +47,8 @@ import { MetalesPesadosExportService } from './metales-pesados-export.service';
 import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
 import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
+import { GasesVocExportService } from './gases-voc-export.service';
+import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -112,6 +114,8 @@ export class MonitoreoController {
     private readonly iluminacionCvPdfExportService: IluminacionCvPdfExportService,
     private readonly humosMetalicosExportService: HumosMetalicosExportService,
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
+    private readonly gasesVocExportService: GasesVocExportService,
+    private readonly gasesVocPdfExportService: GasesVocPdfExportService,
     private readonly plomoExportService: PlomoExportService,
     private readonly plomoPdfExportService: PlomoPdfExportService,
     private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
@@ -347,6 +351,37 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/gases-voc-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Gases VOC, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/gases-voc-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);

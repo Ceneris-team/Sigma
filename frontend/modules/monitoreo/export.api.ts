@@ -143,3 +143,13 @@ export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> 
     `cadena-${fichaId}.pdf`,
   );
 }
+
+/** Cadena de Gases VOC en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaGasesVocExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Gases VOC en PDF (carta apaisado, una página). */
+export function descargarCadenaGasesVocPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-pdf`, `cadena-${fichaId}.pdf`);
+}

@@ -28,6 +28,8 @@ import {
   descargarCadenaHumosMetalicosPdf,
   descargarCadenaIluminacionCvExcel,
   descargarCadenaIluminacionCvPdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -143,7 +145,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esPlomo(agenteNombre) ||
     esNeblinaAcida(agenteNombre) ||
     esMetalesPesados(agenteNombre) ||
-    esIluminacion(agenteNombre)
+    esIluminacion(agenteNombre) ||
+    esGasesVoc(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -232,6 +235,9 @@ export function InformesTabContent() {
       } else if (esIluminacion(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaIluminacionCvExcel(f.fichaId);
         else await descargarCadenaIluminacionCvPdf(f.fichaId);
+      } else if (esGasesVoc(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
+        else await descargarCadenaGasesVocPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

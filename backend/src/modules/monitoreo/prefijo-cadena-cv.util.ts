@@ -36,12 +36,13 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   // PRYSI/AS/HM/PB/NAC/MT.A). Corregir en cuanto haya una cadena real del
   // cliente para este agente. Confirmado con el usuario como valor temporal.
   iluminacion: 'ILU',
-  // ⚠ PROVISIONAL (2026-08-11): 'VOC'/'VOCB' son convención razonable, NO
-  // verificadas contra ningún Excel/cadena emitida real del cliente para
-  // Gases VOC — el proyecto no tiene todavía un ejemplo real de este agente
-  // (a diferencia de DOS/VIBCC/PRYSI/AS/HM/PB/NAC/MT.A). Mismo tratamiento
-  // que 'ILU': corregir en cuanto aparezca una cadena real. El nombre del
-  // agente en `agentes_monitoreo` es 'COV' (canónico) / 'COVs' (legado).
+  // 'VOC' confirmado contra el Excel real emitido por el cliente
+  // (`06.08_VOC-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Aguas
+  // C2_71129.xlsx`, compartido 2026-08-11). El nombre del agente en
+  // `agentes_monitoreo` es 'COV' (canónico) / 'COVs' (legado).
+  //
+  // ⚠ PROVISIONAL (2026-08-11): 'VOCB' (Blackline) sigue sin verificar contra
+  // un Excel/cadena emitida real — corregir en cuanto llegue una.
   cov: 'VOC',
   covs: 'VOC',
   'gases voc blackline': 'VOCB',

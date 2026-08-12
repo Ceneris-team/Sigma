@@ -23,6 +23,8 @@ import {
   descargarCadenaHumosMetalicosPdf,
   descargarCadenaIluminacionCvExcel,
   descargarCadenaIluminacionCvPdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 import { CvRevisionFichaModal } from './CvRevisionFichaModal';
 
@@ -118,7 +120,8 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esPlomo(agenteNombre) ||
     esNeblinaAcida(agenteNombre) ||
     esMetalesPesados(agenteNombre) ||
-    esIluminacion(agenteNombre)
+    esIluminacion(agenteNombre) ||
+    esGasesVoc(agenteNombre)
   )
     return { excel: true, pdf: true };
   return { excel: false, pdf: false };
@@ -194,6 +197,9 @@ export function CadenasAprobadasTabContent() {
       } else if (esIluminacion(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaIluminacionCvExcel(f.fichaId);
         else await descargarCadenaIluminacionCvPdf(f.fichaId);
+      } else if (esGasesVoc(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
+        else await descargarCadenaGasesVocPdf(f.fichaId);
       } else if (formato === 'excel') {
         await descargarCadenaDosimetriaExcel(f.fichaId);
       } else {

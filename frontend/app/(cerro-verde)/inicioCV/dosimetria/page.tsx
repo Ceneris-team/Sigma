@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -29,7 +29,6 @@ import {
   type EstadoEquipoFila,
 } from '@/components/cerro-verde/BloqueEstadoEquipo';
 
-const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
 const SURFACE_BG = '#f5f5f5';
@@ -1162,26 +1161,7 @@ function DosimetriaCerroVerdeContent() {
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
-            <Field label="Foto de precalibración">
-              <ImagePasteInput className={fileCls}
-                value={fotoPrecalibracion}
-                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
-                {...propsFotoGuardada('Foto de precalibración')}
-              />
-            </Field>
-          </div>
-
-          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Post calibración</h3>
-            <Field label="Foto de post calibración">
-              <ImagePasteInput className={fileCls}
-                value={fotoPostcalibracion}
-                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
-                {...propsFotoGuardada('Foto de post calibración')}
-              />
-            </Field>
-            <Field label="Observaciones (opcional)">
+            <Field label="Observaciones de calibración (opcional)">
               <textarea
                 className={textareaCls}
                 rows={3}
@@ -1190,14 +1170,6 @@ function DosimetriaCerroVerdeContent() {
                 onChange={(e) => setObservacionesPostcalibracion(e.target.value)}
               />
             </Field>
-          </div>
-
-          <div
-            className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11px]"
-            style={{ background: 'rgba(212,84,30,0.08)', border: '1px solid rgba(212,84,30,0.25)', color: 'var(--lg-on-surface-variant)' }}
-          >
-            <IconInfoCircle size={16} className="shrink-0 mt-0.5" style={{ color: CV_ACCENT }} />
-            <span>Sube las imágenes de precalibración y post calibración del dosímetro para el registro completo de la evaluación.</span>
           </div>
         </div>
 
@@ -1347,12 +1319,6 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Tiempo total (min)">
             <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
           </Field>
-          <Field label="Pre calibración dB(A)" required>
-            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
-          </Field>
-          <Field label="Post calibración dB(A)" required>
-            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
-          </Field>
           <Field label="Estatus de la operación">
             <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
               <option value="">Seleccione...</option>
@@ -1360,6 +1326,26 @@ function DosimetriaCerroVerdeContent() {
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
+          </Field>
+          <Field label="Pre calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
+          </Field>
+          <Field label="Foto de precalibración">
+            <ImagePasteInput className={fileCls}
+              value={fotoPrecalibracion}
+              onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Foto de precalibración')}
+            />
+          </Field>
+          <Field label="Post calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
+          </Field>
+          <Field label="Foto de post calibración">
+            <ImagePasteInput className={fileCls}
+              value={fotoPostcalibracion}
+              onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Foto de post calibración')}
+            />
           </Field>
           <Field label="Estrategia de muestreo" required>
             <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
