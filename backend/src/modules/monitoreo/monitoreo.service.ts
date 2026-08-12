@@ -445,7 +445,21 @@ export class MonitoreoService {
    * SAP (ver PersonalSapService) queda disponible de inmediato en cualquier
    * cadena de cualquier proyecto CV.
    */
-  async listarPersonalProyecto(proyectoId: string) {
+  /**
+   * Personal seleccionable como trabajador evaluado en una ficha de campo.
+   *
+   * Un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
+   * que cuando quien consulta es monitorista se ocultan los monitoristas del
+   * roster. Los demás roles (líder de proyecto, owner, gabinete…) sí los ven,
+   * porque desde gabinete se registran fichas del propio personal de SIGMA.
+   *
+   * Se considera monitorista al personal cuya cuenta tiene ese rol y, como
+   * respaldo mientras `usuarios.personal_id` no esté enlazado, al que trae el
+   * cargo exactamente "monitorista". La comparación es exacta a propósito: hay
+   * colaboradores evaluables con cargo "CONDUCTOR-MONITORISTA" u "OPERADOR
+   * MONITOR" que no deben desaparecer del buscador.
+   */
+  async listarPersonalProyecto(proyectoId: string, rolSolicitante?: string | null) {
     const columnas = {
       id: personal.id,
       dni: personal.dni,
@@ -463,12 +477,30 @@ export class MonitoreoService {
       .where(eq(proyectos.id, proyectoId))
       .limit(1);
 
+    const ocultarMonitoristas = rolSolicitante === 'monitorista';
+    const noEsMonitorista = ocultarMonitoristas
+      ? sql`
+          lower(btrim(coalesce(${personal.cargo}, ''))) <> 'monitorista'
+          AND NOT EXISTS (
+            SELECT 1 FROM ${usuarios}
+            JOIN ${roles} ON ${roles.id} = ${usuarios.rolId}
+            WHERE ${usuarios.personalId} = ${personal.id} AND ${roles.nombre} = 'monitorista'
+          )
+        `
+      : undefined;
+
     const rows =
       proyecto?.programaCodigo === 'CV' && proyecto.programaId
         ? await this.db
             .select(columnas)
             .from(personal)
-            .where(and(eq(personal.activo, true), eq(personal.programaOrigenId, proyecto.programaId)))
+            .where(
+              and(
+                eq(personal.activo, true),
+                eq(personal.programaOrigenId, proyecto.programaId),
+                noEsMonitorista,
+              ),
+            )
             .orderBy(personal.dni)
         : await this.db
             .select(columnas)
@@ -481,7 +513,7 @@ export class MonitoreoService {
                 isNull(proyectoPersonal.fechaDesasignacion),
               ),
             )
-            .where(eq(personal.activo, true))
+            .where(and(eq(personal.activo, true), noEsMonitorista))
             .orderBy(personal.dni);
 
     return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
