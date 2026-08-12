@@ -7,13 +7,14 @@ import {
 import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
-import { agentesMonitoreo } from '../../db/schema/proyectos';
+import { fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
+import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
 
 /** Ficha de Vibración de Cerro Verde: reutiliza la tabla genérica
  * fichasMonitoreo (igual que Dosimetría Cerro Verde), sin exigir un equipo
@@ -41,8 +42,33 @@ export class MonitoreoVibracionCvService {
   async generarCodigoCadena(
     proyectoId: string,
     agenteId: string,
+    datosCerroVerde?: {
+      superintendencia?: string | null;
+      seg?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+    },
   ): Promise<{ codigoCadena: string }> {
     const nombreAgente = await this.obtenerNombreAgente(agenteId);
+
+    const [proyecto] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    if (proyecto?.programaCodigo === 'CV') {
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
+        proyectoId,
+        agenteId,
+        prefijoCadenaCerroVerde(nombreAgente),
+        datosCerroVerde,
+      );
+      return { codigoCadena };
+    }
+
     const codigoCadena = await this.codigosFichaService.generarCodigo(
       proyectoId,
       agenteId,
@@ -81,16 +107,73 @@ export class MonitoreoVibracionCvService {
       fechaCampo: dto.fechaCampo,
     });
 
+    const esEdicionRevision = dto.accion === 'editar_revision';
+    if (esEdicionRevision && !dto.fichaId) {
+      throw new BadRequestException(
+        'Para editar en revisión se requiere el id de la ficha.',
+      );
+    }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
     else if (dto.horaInicio && dto.horaFin) {
       this.validarHoras(dto.horaInicio, dto.horaFin);
     }
+    // El monitorista de campo entrega su ~70% con "Pasar a revisión" (sin la
+    // validación estricta de "generar"): la ficha pasa de 'borrador' (privada,
+    // solo él la ve) a 'pendiente_oficina' (cola compartida en "Por completar").
+    const pasandoARevision = dto.accion === 'pasar_revision';
 
+    // El código de cadena nunca se toma del DTO — ver el comentario largo en
+    // el mismo punto de monitoreo-dosimetria.service.ts (un cliente con
+    // estado obsoleto podría pisar el código real con uno inválido). Si la
+    // ficha ya existe, se reutiliza el código que ya tiene en BD.
+    let codigoCadenaExistente: string | null = null;
+    let datosAgenteCampoExistente: unknown = null;
+    if (dto.fichaId) {
+      const [fila] = await this.db
+        .select({
+          codigoCadena: fichasMonitoreo.codigoCadena,
+          datosAgenteCampo: fichasMonitoreo.datosAgenteCampo,
+        })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, dto.fichaId))
+        .limit(1);
+      if (!fila) throw new NotFoundException('Ficha no encontrada');
+      codigoCadenaExistente = fila.codigoCadena;
+      datosAgenteCampoExistente = fila.datosAgenteCampo;
+    }
     const codigoCadena =
-      dto.codigoCadena?.trim() ||
-      (await this.generarCodigoCadena(dto.proyectoId, dto.agenteId))
-        .codigoCadena;
+      codigoCadenaExistente?.trim() ||
+      (
+        await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
+          superintendencia:
+            typeof dto.datosAgente?.['superintendencia'] === 'string'
+              ? (dto.datosAgente['superintendencia'] as string)
+              : null,
+          // El 4º segmento del código es el SEG de la sección A, no el puesto
+          // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
+          // queda de respaldo para fichas viejas sin `seg` en datosAgente.
+          seg:
+            typeof dto.datosAgente?.['seg'] === 'string'
+              ? (dto.datosAgente['seg'] as string)
+              : null,
+          puestoTrabajo: dto.puestoEvaluado ?? null,
+          personalId: dto.personalId ?? null,
+          fechaCampo: dto.fechaCampo,
+        })
+      ).codigoCadena;
+
+    // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
+    // salta cuando la ficha ya trae código propio): hace falta saber si el
+    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // la cadena de custodia de San Martín.
+    const [proyectoPrograma] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, dto.proyectoId))
+      .limit(1);
+    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
 
     const datosAgente = { ...dto.datosAgente };
 
@@ -114,7 +197,15 @@ export class MonitoreoVibracionCvService {
       superaLimite = true;
     }
 
-    const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = estricto
+      ? 'completa'
+      : pasandoARevision
+        ? 'pendiente_oficina'
+        : 'borrador';
+    // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
+    // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
+    // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
+    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valores = {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
@@ -141,27 +232,58 @@ export class MonitoreoVibracionCvService {
       superaLimite,
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
-      estado,
+      // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
+      // (completa/observado/aprobada) y solo cambian los datos corregidos.
+      ...(esEdicionRevision ? {} : { estado }),
       updatedAt: new Date().toISOString(),
+      // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
+      // por "Generar reporte".
+      ...(estricto
+        ? {
+            datosAgenteOficina: datosAgente,
+            completadoPor: usuarioId ?? null,
+            fechaCompletado: new Date().toISOString(),
+          }
+        : {}),
+      // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
     };
 
     let fichaId = dto.fichaId;
     let cadenaCustodiaIdExistente: string | null = null;
+    let estadoFinal: string = estado;
     if (fichaId) {
       const [existente] = await this.db
         .select({
           id: fichasMonitoreo.id,
           cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
+          estado: fichasMonitoreo.estado,
         })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
+      // Un "Guardar borrador" sobre una ficha que ya avanzó de estado (completa,
+      // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
+      // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
+      // promoverla.
+      const conservarEstadoActual =
+        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
+      if (conservarEstadoActual) estadoFinal = existente.estado;
+      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
-        .set(valores)
+        .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
+      if (esEdicionRevision) {
+        await this.db.insert(historialFicha).values({
+          fichaId,
+          accion: 'editada',
+          usuarioId: usuarioId ?? null,
+          comentario: dto.comentarioEdicion?.trim() || null,
+        });
+      }
     } else {
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
@@ -174,32 +296,48 @@ export class MonitoreoVibracionCvService {
       fichaId = nueva.id;
     }
 
+    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
+    // San Martín — Cerro Verde exporta con `VibracionCvExportService`/`VibracionCvPdfExportService`
+    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
+    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
+    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
+    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
+    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
+    // la ficha ya hubiera quedado `completa` en BD.
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (fichaId && cadenaCustodiaIdExistente) {
-      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
-      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
-    } else if (estricto && fichaId) {
-      cadena = await this.cadenasService.generarDesdeFicha(
-        fichaId,
-        usuarioId ?? '',
-      );
-      await this.db
-        .update(fichasMonitoreo)
-        .set({
-          cadenaCustodiaId: cadena.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(fichasMonitoreo.id, fichaId));
+    if (!esCerroVerde) {
+      if (fichaId && cadenaCustodiaIdExistente) {
+        await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+        cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+      } else if (estricto && fichaId) {
+        cadena = await this.cadenasService.generarDesdeFicha(
+          fichaId,
+          usuarioId ?? '',
+        );
+        await this.db
+          .update(fichasMonitoreo)
+          .set({
+            cadenaCustodiaId: cadena.id,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(fichasMonitoreo.id, fichaId));
+      }
     }
 
     return {
       fichaId,
       codigoCadena,
-      estado,
+      estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : 'borrador',
+      siguientePaso: estricto
+        ? 'firmas'
+        : esEdicionRevision
+          ? 'revision'
+          : pasandoARevision
+            ? 'pendiente_oficina'
+            : 'borrador',
     };
   }
 }

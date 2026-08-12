@@ -4,7 +4,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { ausencias } from '../../db/schema/personal';
-import { proyectoPersonal } from '../../db/schema/proyectos';
+import { programas, proyectoPersonal, proyectos } from '../../db/schema/proyectos';
 
 const ESTADOS_AUSENCIA_BLOQUEO = [
   'pendiente',
@@ -157,22 +157,35 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
 
   const personalIdValidado = persona.id;
 
-  const [asignacion] = await db
-    .select({ id: proyectoPersonal.id })
-    .from(proyectoPersonal)
-    .where(
-      and(
-        eq(proyectoPersonal.proyectoId, proyectoId),
-        eq(proyectoPersonal.personalId, personalIdValidado),
-        isNull(proyectoPersonal.fechaDesasignacion),
-      ),
-    )
+  // Cerro Verde no exige asignación previa a un proyecto puntual (decisión del
+  // cliente, confirmada por la ingeniera Jenny): cualquier colaborador del
+  // programa sirve para cualquier proyecto/cadena CV, identificado por su
+  // código SAP. San Martín mantiene la exigencia de asignación de siempre.
+  const [proyecto] = await db
+    .select({ programaCodigo: programas.codigo })
+    .from(proyectos)
+    .leftJoin(programas, eq(proyectos.programaId, programas.id))
+    .where(eq(proyectos.id, proyectoId))
     .limit(1);
 
-  if (!asignacion) {
-    throw new BadRequestException(
-      'El trabajador no está asignado al proyecto seleccionado.',
-    );
+  if (proyecto?.programaCodigo !== 'CV') {
+    const [asignacion] = await db
+      .select({ id: proyectoPersonal.id })
+      .from(proyectoPersonal)
+      .where(
+        and(
+          eq(proyectoPersonal.proyectoId, proyectoId),
+          eq(proyectoPersonal.personalId, personalIdValidado),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .limit(1);
+
+    if (!asignacion) {
+      throw new BadRequestException(
+        'El trabajador no está asignado al proyecto seleccionado.',
+      );
+    }
   }
 
   const ausencia = await obtenerAusenciaBloqueoEnFecha(

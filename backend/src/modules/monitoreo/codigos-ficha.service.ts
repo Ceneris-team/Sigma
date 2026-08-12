@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { contadoresCodigoFicha } from '../../db/schema/monitoreo';
+import { contadoresCodigoFicha, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { proyectos } from '../../db/schema/proyectos';
+import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { numeroAgente } from '../cadenas-custodia/codigo-informe.constants';
 
@@ -68,5 +69,97 @@ export class CodigosFichaService {
       return `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`;
     }
     return `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
+  }
+
+  /**
+   * Código de cadena de Cerro Verde: `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
+   * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
+   * el proyecto/agente (no un contador persistente): reinicia solo cada día.
+   * Compartido por todos los agentes de Cerro Verde (Dosimetría, Vibración,
+   * familia de Polvo) — el prefijo es lo único que cambia entre ellos.
+   *
+   * ⚠ El 4º segmento es el **SEG**, no el "PUESTO DE TRABAJO (Posición SAP)".
+   * Son campos distintos de la sección A y en la práctica casi nunca coinciden.
+   * Verificado contra 4 cadenas emitidas reales del cliente — en las 3 en que
+   * difieren, el código lleva siempre el SEG:
+   *
+   * | Cadena real                | SEG (usado en el código) | Puesto SAP                            |
+   * |----------------------------|--------------------------|---------------------------------------|
+   * | `25.06_AS-01_..._68562`    | Tecnico Metalurgia       | Tecnico III Metalurgia                |
+   * | `02.01_PRYSI-02_..._67130` | Op. Cuarto Control Moly  | Asistente Supervisor Ops Concentradora|
+   * | `02.01_DOS-01_..._73135`   | Op. Celdas Columnas Moly | Tecnico III Operaciones Concentradora |
+   * | `23.05_PB-01_..._67894`    | Controlador Calidad Ventas (ambos iguales)                       |
+   *
+   * `puestoTrabajo` queda solo como respaldo para fichas cuyo `datosAgente` no
+   * traiga `seg` (borradores viejos), para no degradar a `SIN-PUESTO`.
+   *
+   * ## Cadenas de área (sin colaborador)
+   *
+   * Metales Pesados admite cadenas **de punto/área**, sin trabajador evaluado
+   * (`admiteCadenaDeArea`). Ahí no hay código SAP que poner al final, y el
+   * cliente arma el código distinto — verificado contra
+   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`, cuya
+   * celda CÓDIGO dice literalmente
+   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`:
+   *
+   * | Segmento | Cadena personal        | Cadena de área                        |
+   * |----------|------------------------|---------------------------------------|
+   * | 4º       | SEG                    | **PUESTO DE TRABAJO** (el área)       |
+   * | 5º       | código SAP             | **el mismo correlativo del día**      |
+   *
+   * La bandera solo cambia el resultado cuando además **no hay código SAP**: un
+   * Metales Pesados con colaborador elegido sale igual que los demás agentes.
+   */
+  async generarCodigoCadenaCerroVerde(
+    proyectoId: string,
+    agenteId: string,
+    prefijo: string,
+    datos?: {
+      superintendencia?: string | null;
+      seg?: string | null;
+      puestoTrabajo?: string | null;
+      personalId?: string | null;
+      fechaCampo?: string | null;
+      admiteCadenaDeArea?: boolean;
+    },
+  ): Promise<string> {
+    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
+    const [, mes, dia] = fechaCampo.split('-');
+    const fechaCodigo = `${dia}.${mes}`;
+
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(fichasMonitoreo)
+      .where(
+        and(
+          eq(fichasMonitoreo.proyectoId, proyectoId),
+          eq(fichasMonitoreo.agenteId, agenteId),
+          eq(fichasMonitoreo.fechaCampo, fechaCampo),
+        ),
+      );
+    const correlativo = String((total ?? 0) + 1).padStart(2, '0');
+
+    let codigoSap = 'SINSAP';
+    if (datos?.personalId) {
+      const [p] = await this.db
+        .select({ codSap: personal.codSap })
+        .from(personal)
+        .where(eq(personal.id, datos.personalId))
+        .limit(1);
+      if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
+    }
+
+    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+
+    if (datos?.admiteCadenaDeArea && codigoSap === 'SINSAP') {
+      const area =
+        datos?.puestoTrabajo?.trim() || datos?.seg?.trim() || 'SIN-AREA';
+      return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${area}_${correlativo}`;
+    }
+
+    const seg =
+      datos?.seg?.trim() || datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
+
+    return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${seg}_${codigoSap}`;
   }
 }

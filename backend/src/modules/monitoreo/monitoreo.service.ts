@@ -433,29 +433,56 @@ export class MonitoreoService {
     return base.where(eq(proyectos.activo, true)).orderBy(proyectos.nombre);
   }
 
-  /** Roster de personal asignado a un proyecto, usado para precargar el caché
-   *  offline de fichas de campo (búsqueda de trabajador por DNI sin conexión). */
+  /**
+   * Roster de personal para el buscador de colaborador de las fichas de campo.
+   *
+   * San Martín filtra por asignación al proyecto puntual (`proyectoPersonal`),
+   * como siempre. **Cerro Verde ya no usa ese concepto**: decisión del cliente,
+   * confirmada por la ingeniera Jenny tras ver el avance de esta funcionalidad —
+   * "que se vaya directo a las cadenas", sin paso previo de asignación. Para CV
+   * el roster es todo el personal activo de ese programa (`programaOrigenId`),
+   * identificado por su código SAP; así, cualquiera importado desde el listado
+   * SAP (ver PersonalSapService) queda disponible de inmediato en cualquier
+   * cadena de cualquier proyecto CV.
+   */
   async listarPersonalProyecto(proyectoId: string) {
-    const rows = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-        area: personal.areaNombre,
-      })
-      .from(personal)
-      .innerJoin(
-        proyectoPersonal,
-        and(
-          eq(proyectoPersonal.personalId, personal.id),
-          eq(proyectoPersonal.proyectoId, proyectoId),
-          isNull(proyectoPersonal.fechaDesasignacion),
-        ),
-      )
-      .where(eq(personal.activo, true))
-      .orderBy(personal.dni);
+    const columnas = {
+      id: personal.id,
+      dni: personal.dni,
+      nombres: personal.nombres,
+      apellidos: personal.apellidos,
+      cargo: personal.cargo,
+      area: personal.areaNombre,
+      codSap: personal.codSap,
+    };
+
+    const [proyecto] = await this.db
+      .select({ programaId: proyectos.programaId, programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, proyectoId))
+      .limit(1);
+
+    const rows =
+      proyecto?.programaCodigo === 'CV' && proyecto.programaId
+        ? await this.db
+            .select(columnas)
+            .from(personal)
+            .where(and(eq(personal.activo, true), eq(personal.programaOrigenId, proyecto.programaId)))
+            .orderBy(personal.dni)
+        : await this.db
+            .select(columnas)
+            .from(personal)
+            .innerJoin(
+              proyectoPersonal,
+              and(
+                eq(proyectoPersonal.personalId, personal.id),
+                eq(proyectoPersonal.proyectoId, proyectoId),
+                isNull(proyectoPersonal.fechaDesasignacion),
+              ),
+            )
+            .where(eq(personal.activo, true))
+            .orderBy(personal.dni);
 
     return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
   }
@@ -1119,6 +1146,12 @@ export class MonitoreoService {
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+      // Un borrador es privado: solo lo ve quien lo está llenando (campo u
+      // oficina, en San Martín o Cerro Verde). Antes (2026-08-05) se compartía
+      // entre todos los monitoristas de CV; el cliente pidió revertirlo
+      // (2026-08-10) — ahora cada quien guarda su propio avance y solo lo
+      // entrega a la cola de oficina explícitamente con "Pasar a revisión"
+      // (ver `listarPendientesOficina`, estado `pendiente_oficina`).
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
 
@@ -1172,6 +1205,54 @@ export class MonitoreoService {
     }
 
     return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
+  }
+
+  /**
+   * Cola compartida de "Por completar": cadenas que un monitorista de campo
+   * ya entregó con "Pasar a revisión" (estado `pendiente_oficina`). Cualquier
+   * monitorista de Cerro Verde puede verlas y tomarlas — no hay un rol fijo
+   * "de oficina" en el sistema, es organizativo (ver HANDOFF 2026-08-10).
+   * Solo aplica a Cerro Verde: San Martín no usa este flujo campo→oficina.
+   */
+  async listarPendientesOficina(proyectoId?: string, agenteId?: string) {
+    const condiciones = [
+      eq(fichasMonitoreo.estado, 'pendiente_oficina'),
+      eq(programas.codigo, 'CV'),
+    ];
+    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
+
+    return this.db
+      .select({
+        id: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+        agenteId: fichasMonitoreo.agenteId,
+        estado: fichasMonitoreo.estado,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        horaInicio: fichasMonitoreo.horaInicio,
+        horaFin: fichasMonitoreo.horaFin,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        puestoEvaluado: fichasMonitoreo.puestoEvaluado,
+        areaEvaluado: fichasMonitoreo.areaEvaluado,
+        puntoMonitoreo: fichasMonitoreo.puntoMonitoreo,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        updatedAt: fichasMonitoreo.updatedAt,
+        agenteNombre: agentesMonitoreo.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        creadoPor: fichasMonitoreo.creadoPor,
+        // Quien la creó = el monitorista de campo que la inició.
+        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(programas, eq(proyectos.programaId, programas.id))
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
+      .where(and(...condiciones))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
   }
 
   /** Fichas que ya salieron de Borradores (todo estado distinto de `borrador`),
@@ -1713,14 +1794,22 @@ export class MonitoreoService {
   }
 
   async obtenerFicha(id: string) {
-    const rows = await this.db
-      .select()
+    // `creadoPorNombre` es el monitorista de campo que inició la cadena — se
+    // usa para fijar "Responsable de la Evaluación" en los formularios de CV
+    // sin depender de lo que haya quedado guardado en `datosAgente` (que
+    // podía ser editado a mano); ver `guardar()` de cada agente CV.
+    const [row] = await this.db
+      .select({
+        ...getTableColumns(fichasMonitoreo),
+        creadoPorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
       .from(fichasMonitoreo)
+      .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(eq(fichasMonitoreo.id, id))
       .limit(1);
 
-    if (!rows.length) throw new NotFoundException('Ficha no encontrada');
-    return rows[0];
+    if (!row) throw new NotFoundException('Ficha no encontrada');
+    return row;
   }
 
   /** Tablas del dominio monitoreo + equipos usadas en sustento e informe (referencia de esquema). */
@@ -2378,11 +2467,13 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
+        programaCodigo: programas.codigo,
         numeroSerie: equipos.numeroSerie,
       })
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -2454,6 +2545,7 @@ export class MonitoreoService {
       agenteNombre: ficha.agenteNombre,
       proyectoNombre: ficha.proyectoNombre,
       proyectoCodigo: ficha.proyectoCodigo,
+      programaCodigo: ficha.programaCodigo,
       plantillaFichaCampo: plantilla,
       campos,
       firmas,
@@ -2495,6 +2587,21 @@ export class MonitoreoService {
     } catch {
       return null;
     }
+
+    // Cerro Verde queda fuera de este recálculo: tiene su propia máquina de
+    // estados (borrador privado → pendiente_oficina → completa → aprobada/
+    // observado/anulado; ver MonitoreoDosimetriaService.guardar). Su firma NO
+    // vive en `ficha_firmas`, sino en el flujo del sidebar ("Mi firma" /
+    // "Cadenas por firmar" / Administrador de Contrato), así que
+    // `evaluarCompletitudFicha` — pensada para San Martín — daba siempre
+    // `listaParaPendiente: false` para CV y, al pulsar "Generar reporte"
+    // (estado `completa`, que sí es recalculable), caía por la rama de "quedó
+    // incompleta" y degradaba la cadena a `borrador` un instante después de
+    // guardarse: volvía a Borradores de quien la creó y desaparecía para el
+    // resto del equipo. Bug real, encontrado 2026-08-10 con una cadena de
+    // Dosimetría que un monitorista de oficina generó y nunca le llegó a
+    // gabinete.
+    if (resumen.programaCodigo === 'CV') return resumen.estado;
 
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
@@ -2787,7 +2894,27 @@ export class MonitoreoService {
     const firmas = await this.firmasFichaParaRevision(fichaId);
     const historial = await this.obtenerHistorialFicha(fichaId);
 
-    return { ficha, firmas, historial };
+    // Quién inició la cadena (campo) y quién la completó (oficina), para el
+    // modal "Visualizar" de Cerro Verde (ver CvRevisionFichaModal.tsx): cada
+    // etapa muestra su fecha + nombre y un botón "Ver versión" con el
+    // snapshot congelado correspondiente (`datosAgenteCampo`/`datosAgenteOficina`).
+    const idsUsuarios = [ficha.creadoPor, ficha.completadoPor].filter(
+      (id): id is string => !!id,
+    );
+    const nombresPorId = new Map<string, string>();
+    if (idsUsuarios.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, idsUsuarios));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+    const creadoPorNombre = ficha.creadoPor ? (nombresPorId.get(ficha.creadoPor) ?? null) : null;
+    const completadoPorNombre = ficha.completadoPor
+      ? (nombresPorId.get(ficha.completadoPor) ?? null)
+      : null;
+
+    return { ficha: { ...ficha, creadoPorNombre, completadoPorNombre }, firmas, historial };
   }
 
   /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
@@ -3062,6 +3189,49 @@ export class MonitoreoService {
 
   /** Bandeja de revisión: fichas listas para aprobar/observar, acotadas al programa del
    *  usuario salvo administrador (ve todos los programas). */
+  /**
+   * Nombres de usuario por id, para resolver `creadoPor`/`completadoPor` en un
+   * solo viaje. Se hace aparte (y no con dos `leftJoin` sobre `usuarios`)
+   * porque harían falta dos alias de la misma tabla; con una lista de ids el
+   * SQL queda más simple y es el mismo patrón que ya usa el historial.
+   */
+  private async mapaNombresUsuarios(
+    ids: (string | null)[],
+  ): Promise<Map<string, string>> {
+    const unicos = [...new Set(ids.filter((id): id is string => !!id))];
+    if (unicos.length === 0) return new Map();
+    const filas = await this.db
+      .select({
+        id: usuarios.id,
+        nombre: sql<string>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+      })
+      .from(usuarios)
+      .where(inArray(usuarios.id, unicos));
+    return new Map(filas.map((f) => [f.id, f.nombre]));
+  }
+
+  /**
+   * Adjunta a cada fila quién llenó la cadena en campo (`creadoPor`) y quién
+   * pulsó "Generar reporte" (`completadoPor`). `completadoPorNombre` queda en
+   * `null` cuando es la misma persona, para que la UI muestre un solo nombre
+   * sin etiquetas en vez de repetirlo dos veces.
+   */
+  private async conMonitoristas<
+    T extends { creadoPor: string | null; completadoPor: string | null },
+  >(filas: T[]): Promise<(T & { creadoPorNombre: string | null; completadoPorNombre: string | null })[]> {
+    const nombres = await this.mapaNombresUsuarios(
+      filas.flatMap((f) => [f.creadoPor, f.completadoPor]),
+    );
+    return filas.map((f) => ({
+      ...f,
+      creadoPorNombre: f.creadoPor ? (nombres.get(f.creadoPor) ?? null) : null,
+      completadoPorNombre:
+        f.completadoPor && f.completadoPor !== f.creadoPor
+          ? (nombres.get(f.completadoPor) ?? null)
+          : null,
+    }));
+  }
+
   async listarFichasPendientesRevision(rolNombre: string, usuarioProgramaId: string | null) {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
@@ -3070,7 +3240,7 @@ export class MonitoreoService {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }
 
-    return this.db
+    const fichas = await this.db
       .select({
         fichaId: fichasMonitoreo.id,
         estado: fichasMonitoreo.estado,
@@ -3083,6 +3253,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         fichaCreada: fichasMonitoreo.createdAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3091,6 +3263,8 @@ export class MonitoreoService {
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
+
+    return this.conMonitoristas(fichas);
   }
 
   /** Fichas aprobadas cuya última acción de aprobación (historial_ficha) fue del usuario dado,
@@ -3119,6 +3293,8 @@ export class MonitoreoService {
         agenteNombre: agentesMonitoreo.nombre,
         programaCodigo: programas.codigo,
         updatedAt: fichasMonitoreo.updatedAt,
+        creadoPor: fichasMonitoreo.creadoPor,
+        completadoPor: fichasMonitoreo.completadoPor,
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
@@ -3148,7 +3324,111 @@ export class MonitoreoService {
       }
     }
 
-    return fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId);
+    return this.conMonitoristas(
+      fichas.filter((f) => aprobadorPorFicha.get(f.fichaId) === usuarioId),
+    );
+  }
+
+  /**
+   * Bandeja del "Administrador de Contrato" (Cerro Verde): todas las cadenas
+   * ya aprobadas por gabinete (de cualquier gabinetista, no solo "por mí"
+   * como la bandeja de gabinete), con quién la aprobó y si él mismo ya la
+   * firmó (última acción `firmada` en `historial_ficha`). Firmar no cambia el
+   * estado de la ficha — solo decide si el PDF exportado lleva también su
+   * firma bajo "Responsable de la revisión".
+   */
+  async listarFichasAprobadasParaAdminContrato() {
+    const fichas = await this.db
+      .select({
+        fichaId: fichasMonitoreo.id,
+        fechaCampo: fichasMonitoreo.fechaCampo,
+        dniEvaluado: fichasMonitoreo.dniEvaluado,
+        nombreEvaluado: fichasMonitoreo.nombreEvaluado,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+        proyectoId: fichasMonitoreo.proyectoId,
+        proyectoCodigo: proyectos.codigo,
+        proyectoNombre: proyectos.nombre,
+        agenteNombre: agentesMonitoreo.nombre,
+        updatedAt: fichasMonitoreo.updatedAt,
+      })
+      .from(fichasMonitoreo)
+      .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, 'CV')))
+      .orderBy(desc(fichasMonitoreo.updatedAt))
+      .limit(200);
+
+    if (fichas.length === 0) return [];
+    const ids = fichas.map((f) => f.fichaId);
+
+    const historial = await this.db
+      .select({
+        fichaId: historialFicha.fichaId,
+        accion: historialFicha.accion,
+        usuarioId: historialFicha.usuarioId,
+        fecha: historialFicha.fecha,
+      })
+      .from(historialFicha)
+      .where(and(inArray(historialFicha.fichaId, ids), inArray(historialFicha.accion, ['aprobada', 'firmada'])))
+      .orderBy(desc(historialFicha.fecha));
+
+    const aprobadaPorFicha = new Map<string, string | null>();
+    const firmadaPorFicha = new Map<string, string | null>();
+    for (const h of historial) {
+      const mapa = h.accion === 'aprobada' ? aprobadaPorFicha : firmadaPorFicha;
+      if (!mapa.has(h.fichaId)) mapa.set(h.fichaId, h.usuarioId);
+    }
+
+    const usuarioIds = [
+      ...new Set([...aprobadaPorFicha.values(), ...firmadaPorFicha.values()].filter((id): id is string => !!id)),
+    ];
+    const nombresPorId = new Map<string, string>();
+    if (usuarioIds.length > 0) {
+      const filas = await this.db
+        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .from(usuarios)
+        .where(inArray(usuarios.id, usuarioIds));
+      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+    }
+
+    return fichas.map((f) => {
+      const aprobadaPor = aprobadaPorFicha.get(f.fichaId) ?? null;
+      const firmadaPor = firmadaPorFicha.get(f.fichaId) ?? null;
+      return {
+        ...f,
+        aprobadaPorNombre: aprobadaPor ? (nombresPorId.get(aprobadaPor) ?? null) : null,
+        firmada: !!firmadaPor,
+        firmadaPorNombre: firmadaPor ? (nombresPorId.get(firmadaPor) ?? null) : null,
+      };
+    });
+  }
+
+  /** El administrador de contrato marca una cadena ya aprobada como firmada
+   *  por él: el próximo PDF exportado la lleva también bajo "Responsable de
+   *  la revisión". No cambia `estado` — sigue 'aprobada'. */
+  async firmarComoAdminContrato(fichaId: string, usuarioId: string) {
+    const [ficha] = await this.db
+      .select({ id: fichasMonitoreo.id, estado: fichasMonitoreo.estado })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    if (ficha.estado !== 'aprobada') {
+      throw new BadRequestException('Solo se pueden firmar cadenas ya aprobadas por gabinete.');
+    }
+    await this.db.insert(historialFicha).values({ fichaId, accion: 'firmada', usuarioId });
+    return { firmada: true };
+  }
+
+  /** Deshace la firma del administrador de contrato sobre una cadena (antes de
+   *  exportarla) — borra el registro de `firmada`, no afecta `estado` ni la
+   *  aprobación de gabinete. */
+  async quitarFirmaAdminContrato(fichaId: string) {
+    await this.db
+      .delete(historialFicha)
+      .where(and(eq(historialFicha.fichaId, fichaId), eq(historialFicha.accion, 'firmada')));
+    return { firmada: false };
   }
 
   /**
@@ -3683,6 +3963,30 @@ export class MonitoreoService {
 
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
+    // `fotoNombre` identifica un slot único por ficha (Fotografía 1, Gráfico
+    // histórico de ruido, etc.) — el frontend solo guarda un `File` a la vez
+    // por campo, así que un re-upload debe REEMPLAZAR la foto anterior de ese
+    // slot, no acumularla. Sin esto, `insertarImagenes` (que arma el Excel/PDF
+    // exportado) siempre tomaba la primera coincidencia por nombre, así que
+    // una foto vieja quedaba "pegada" para siempre en el export aunque el
+    // monitorista subiera una corregida después.
+    const nombreSlot = fotoNombre?.trim() || null;
+    if (nombreSlot) {
+      const anteriores = await this.db
+        .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+        .from(fichaFotos)
+        .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+      if (anteriores.length) {
+        await this.db
+          .delete(fichaFotos)
+          .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+        for (const previa of anteriores) {
+          const rutaPrevia = join(process.cwd(), previa.fotoUrl.replace(/^\//, ''));
+          if (existsSync(rutaPrevia)) unlinkSync(rutaPrevia);
+        }
+      }
+    }
+
     const existentes = await this.db
       .select({ id: fichaFotos.id })
       .from(fichaFotos)
@@ -3705,7 +4009,7 @@ export class MonitoreoService {
         proyectoId: ficha.proyectoId,
         fechaCampo: ficha.fechaCampo,
         fotoUrl,
-        fotoNombre: fotoNombre?.trim() || archivo.originalname || null,
+        fotoNombre: nombreSlot || archivo.originalname || null,
         orden,
         incluirInforme: true,
         subidoPor: usuarioId ?? null,

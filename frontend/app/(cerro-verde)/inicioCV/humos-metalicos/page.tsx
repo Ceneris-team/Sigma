@@ -4,10 +4,25 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type React
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -54,7 +69,6 @@ const CALIBRADOR_OPTS = [
   'SKC / Chek - mate/22553582 con rotámetro',
   'SKC / Chek - mate/16537682 con rotámetro',
 ];
-const CICLON_OPTS = ['No Aplica'];
 const PERIODO_EVALUACION_OPTS = ['Tiempo Completo', 'Tiempo Parcial'];
 const ESTATUS_OPERACION_OPTS = ['Capacidad Total', 'Capacidad Parcial', 'Mantenimiento', 'Parada', 'Construcción'];
 const ESTRATEGIA_MUESTREO_OPTS = ['Típica', 'Peor de los casos', 'Queja', 'Conformidad'];
@@ -91,17 +105,6 @@ const ESTADO_EQUIPO_ETIQUETAS = [
   'Estado de láminas',
 ];
 const DETALLES_ADICIONALES_OPTS = ['Verificado visualmente por Monitorista', 'Indicado por el Operador'];
-const SUPERVISORES_RESPONSABLES = [
-  'Christopher Begazo',
-  'Jeysson Solís',
-  'Victor Quiñones',
-  'Marjorie Costa',
-  'Daniel Otazú',
-  'Andreina Cornejo',
-  'Henry Cerpa',
-  'Ronald Cornejo',
-  'Paolo Linares',
-];
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 
@@ -113,14 +116,6 @@ interface ProyectoCV {
 interface AgenteApi {
   id: string;
   nombre: string;
-}
-interface RosterPersonalCV {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  area: string | null;
 }
 interface MuestreoRow {
   horaInicio: string;
@@ -141,6 +136,15 @@ interface FotoDinamica {
   previewUrl: string | null;
   descripcion: string;
 }
+
+/** `fotoNombre` de los campos fijos (ver `subirFotos`) — el resto son del
+ *  bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Foto de precalibración',
+  'Foto de postcalibración',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: crypto.randomUUID(), file: null, previewUrl: null, descripcion: '' };
@@ -215,144 +219,114 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   );
 }
 
-/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
-function ColaboradorBuscador({
-  roster,
-  nombre,
-  onNombreChange,
-  onSeleccionar,
-  onLimpiar,
-}: {
-  roster: RosterPersonalCV[];
-  nombre: string;
-  onNombreChange: (valor: string) => void;
-  onSeleccionar: (p: RosterPersonalCV) => void;
-  onLimpiar: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const q = nombre.trim().toLowerCase();
-  const sugerencias = q
-    ? roster
-        .filter((p) => {
-          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
-          return (
-            completo.includes(q) ||
-            p.apellidos.toLowerCase().includes(q) ||
-            p.nombres.toLowerCase().includes(q) ||
-            p.dni.includes(q)
-          );
-        })
-        .slice(0, 10)
-    : [];
-
-  return (
-    <div ref={ref} className="relative">
-      <input
-        className={inputCls}
-        placeholder="Apellido Nombre"
-        value={nombre}
-        onChange={(e) => {
-          onNombreChange(e.target.value);
-          onLimpiar();
-          setAbierto(true);
-        }}
-        onFocus={() => {
-          if (sugerencias.length > 0) setAbierto(true);
-        }}
-      />
-      {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[#ccc] bg-white shadow-lg z-50">
-          {sugerencias.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onSeleccionar(p);
-                setAbierto(false);
-              }}
-              className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-gray-800">
-                {p.apellidos} {p.nombres}
-              </div>
-              <div className="text-[11px] text-gray-600 mt-0.5">
-                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          No se encontraron resultados
-        </div>
-      )}
-    </div>
-  );
-}
+/**
+ * Buscador de colaborador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó
+ * la ingeniera Jenny: identifican al colaborador por su número SAP, no por nombre).
+ * Muestra nombre/DNI/puesto en la sugerencia solo como confirmación visual antes
+ * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
+ * aparece en los resultados.
+ */
 
 function HumosMetalicosCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
+  // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
+  // components/cerro-verde/CondicionesAmbientalesModal.tsx): llegan por query
+  // string y solo sirven como valor inicial — el monitorista puede corregirlas
+  // aquí y, al reabrir un borrador, lo guardado manda sobre ellas.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
+  // Modo revisión de gabinete: la misma pantalla del monitorista, con TODOS sus
+  // campos, en solo lectura hasta que el revisor pulse EDITAR.
+  const modoRevision = searchParams.get('modo') === 'revision';
+  const [editando, setEditando] = useState(false);
+  const soloLectura = modoRevision && !editando;
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso. Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Tipo de monitoreo
   const [tipoOcupacional, setTipoOcupacional] = useState(false);
   const [tipoAmbiental, setTipoAmbiental] = useState(false);
-  const [codigoHumosMetalicos, setCodigoHumosMetalicos] = useState('');
 
   // Datos del puesto y personal evaluado
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
+  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
   const [numeroEquipo, setNumeroEquipo] = useState('');
-  // Si no opera equipo, el bloque de la derecha pasa a ser "Verificación de
-  // controles implementados" (así lo trae el Excel oficial).
-  const [operaEquipo, setOperaEquipo] = useState(false);
+  // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
+  // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
+  // línea amarilla o pesado"; si lo deja vacío, muestra "Verificación de
+  // controles implementados" (confirmado por el cliente: es automático).
+  const operaEquipo = numeroEquipo.trim() !== '';
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
   const [dniColaborador, setDniColaborador] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [areaEvaluado, setAreaEvaluado] = useState('');
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
-  const limpiarColaborador = useCallback(() => {
-    setPersonalId('');
-    setDniColaborador('');
-    setPuestoEvaluado('');
-    setAreaEvaluado('');
-  }, []);
+  const catalogosSap = useCatalogosSap();
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  /**
+   * Al elegir otro puesto, el colaborador ya seleccionado deja de ser válido si
+   * no pertenece a esa posición: se limpia junto con la superintendencia que
+   * había traído, para no dejar la ficha con datos de dos personas distintas.
+   */
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreColaborador('');
+      setPersonalId('');
+      setDniColaborador('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni);
     setPuestoEvaluado(p.cargo ?? '');
-    setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
+    // Precarga la superintendencia desde el listado SAP importado. Queda en un
+    // input editable: si el colaborador apoyó otra área ese día, el monitorista
+    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
   }, []);
 
   // Registro fotográfico estático
@@ -360,10 +334,10 @@ function HumosMetalicosCerroVerdeContent() {
   const [fotoRegistro2, setFotoRegistro2] = useState<File | null>(null);
 
   // Condiciones ambientales
-  const [temperatura, setTemperatura] = useState('');
-  const [presion, setPresion] = useState('');
-  const [humedad, setHumedad] = useState('');
-  const [clima, setClima] = useState('');
+  const [temperatura, setTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [presion, setPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [humedad, setHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [clima, setClima] = useState(() => searchParams.get('caClima') ?? '');
 
   // Descripción de uso del protector respiratorio
   const [tipoProtector, setTipoProtector] = useState('');
@@ -423,6 +397,18 @@ function HumosMetalicosCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) =>
@@ -444,7 +430,19 @@ function HumosMetalicosCerroVerdeContent() {
     setPhotoFields((prev) => prev.map((f) => (f.id === id ? { ...f, descripcion } : f)));
 
   // Pie de formulario
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11). Para una ficha nueva es quien la está llenando ahora
+  // mismo; para una existente, `useCargarBorrador` la pisa con `creadoPorNombre`.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
 
   useEffect(() => {
@@ -484,22 +482,19 @@ function HumosMetalicosCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setPersonalId(str(f.personalId));
     setDniColaborador(str(f.dniEvaluado));
     setNombreColaborador(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
-    setAreaEvaluado(str(f.areaEvaluado));
 
     const tipoMonitoreo = obj(d.tipoMonitoreo);
     setTipoOcupacional(bool(tipoMonitoreo.ocupacional));
     setTipoAmbiental(bool(tipoMonitoreo.ambiental));
-    setCodigoHumosMetalicos(str(d.codigoHumosMetalicos));
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
     setNumeroEquipo(str(d.numeroEquipo));
-    // Borradores anteriores al check infieren el valor de si traían número de equipo.
-    setOperaEquipo(typeof d.operaEquipo === 'boolean' ? d.operaEquipo : !!str(d.numeroEquipo));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     setRegimen(str(d.regimen));
@@ -551,7 +546,7 @@ function HumosMetalicosCerroVerdeContent() {
     setZonasTrabajo(str(resultados.zonasTrabajo));
     setComentariosAdicionales(str(resultados.comentariosAdicionales));
 
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
   });
 
@@ -560,22 +555,31 @@ function HumosMetalicosCerroVerdeContent() {
   };
 
   const subirFotos = async (fichaId: string) => {
-    const pendientes: { file: File }[] = [];
-    if (fotoRegistro1) pendientes.push({ file: fotoRegistro1 });
-    if (fotoRegistro2) pendientes.push({ file: fotoRegistro2 });
-    if (fotoPrecalibracion) pendientes.push({ file: fotoPrecalibracion });
-    if (fotoPostcalibracion) pendientes.push({ file: fotoPostcalibracion });
-    for (const f of photoFields) {
-      if (f.file) pendientes.push({ file: f.file });
-    }
-    for (const { file } of pendientes) {
+    // `fotoNombre` identifica de qué campo salió cada foto: sin esta etiqueta
+    // no hay forma de saber cuál es cuál al reabrir el borrador ni de
+    // exportarlas a su ancla correcta (mismo bug ya corregido en Dosimetría y
+    // Vibración — aquí nunca se había enviado).
+    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
+      if (!file) return;
       const form = new FormData();
       form.append('foto', file);
+      form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
+      limpiar();
+    };
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
+    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
+    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => setFotoPrecalibracion(null));
+    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => setFotoPostcalibracion(null));
+    for (const [idx, f] of photoFields.entries()) {
+      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
+      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -599,11 +603,12 @@ function HumosMetalicosCerroVerdeContent() {
           ocupacional: tipoOcupacional,
           ambiental: tipoAmbiental,
         },
-        codigoHumosMetalicos,
         superintendencia,
         supervisor,
+        // `operaEquipo` viaja igual por compatibilidad, pero ya es un valor
+        // derivado de `numeroEquipo`, no una decisión manual aparte.
         operaEquipo,
-        numeroEquipo: operaEquipo ? numeroEquipo : '',
+        numeroEquipo,
         seg,
         jornadaLaboral,
         regimen,
@@ -670,7 +675,14 @@ function HumosMetalicosCerroVerdeContent() {
         dniEvaluado: dniColaborador || undefined,
         nombreEvaluado: nombreColaborador || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
-        areaEvaluado: areaEvaluado || superintendencia || undefined,
+        // Mismo mapeo que Polvo y Arsénico (comparten `GuardarFichaPolvoDto`):
+        // sin al menos uno de `valorTwa`/`valorMax`, `MonitoreoPolvoService`
+        // rechaza el "Guardar y generar reporte" con "Ingrese al menos un valor
+        // de concentración". Esta pantalla no los enviaba, así que generar la
+        // cadena fallaba siempre.
+        valorMax: numOrUndef(volumenAire),
+        limitePermisible: numOrUndef(leo),
+        notasCampo: comentariosAdicionales || undefined,
         datosAgente,
       };
 
@@ -680,13 +692,55 @@ function HumosMetalicosCerroVerdeContent() {
       });
 
       setFichaId(res.fichaId);
-
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
 
-      setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+      if (accion === 'editar_revision') {
+        setEditando(false);
+        setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
+      } else {
+        setExito('Borrador guardado.');
+        // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+        // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+        router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
+      }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      // El mensaje de éxito/error se renderiza arriba del formulario; si el
+      // monitorista estaba scrolleado en medio de un formulario largo, el
+      // clic en el botón (siempre visible, en el header sticky) no mostraba
+      // ningún cambio aparente. Sube la vista para que sea imposible perderlo.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  /** Aprobar cadena desde la propia ficha en modo revisión (reemplaza al viejo
+   *  modal aparte "Revisar"): el gabinetista ya está viendo todos los campos y,
+   *  si hizo falta, ya los corrigió con EDITAR/GUARDAR CAMBIOS — aprobar es un
+   *  paso más del mismo flujo, no una pantalla distinta. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -716,6 +770,15 @@ function HumosMetalicosCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
@@ -734,16 +797,59 @@ function HumosMetalicosCerroVerdeContent() {
           Registro de Monitoreo - H. Metálicos
         </h1>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
-          </button>
-          <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
-          </button>
+          {modoRevision ? (
+            <>
+              {!editando ? (
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+                  </button>
+                  <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white/90 border border-white/40 transition-all duration-150 hover:scale-[1.02]">
+                    CANCELAR
+                  </button>
+                </>
+              )}
+            </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
+              </button>
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
+                className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                style={{ background: BTN_PRIMARY_BG }}>
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
+              </button>
+            </>
+          )}
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -752,14 +858,29 @@ function HumosMetalicosCerroVerdeContent() {
         </div>
       </header>
 
-      <div className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full">
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+      {/* `fieldset disabled` deshabilita de forma nativa todos los campos que
+          contiene, sin tener que tocar uno por uno los ~90 inputs. */}
+      <fieldset
+        disabled={soloLectura}
+        className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0"
+      >
+        {modoRevision && !editando && (
+          <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
+          </div>
+        )}
+        {modoRevision && editando && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
+          </div>
+        )}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
-        {/* Tipo de monitoreo y código */}
-      <Section title="Tipo de monitoreo y código">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Tipo de monitoreo */}
+      <Section title="Tipo de monitoreo">
+        <div className="grid grid-cols-1 gap-4">
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
@@ -772,9 +893,6 @@ function HumosMetalicosCerroVerdeContent() {
               </label>
             </div>
           </Field>
-          <Field label="Código H. Metálicos">
-            <input className={inputCls} value={codigoHumosMetalicos} onChange={(e) => setCodigoHumosMetalicos(e.target.value)} />
-          </Field>
         </div>
       </Section>
 
@@ -785,47 +903,36 @@ function HumosMetalicosCerroVerdeContent() {
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
             <ColaboradorBuscador
-              roster={roster}
+              roster={rosterDelPuesto}
+              inputCls={inputCls}
               nombre={nombreColaborador}
               onNombreChange={setNombreColaborador}
               onSeleccionar={seleccionarColaborador}
               onLimpiar={limpiarColaborador}
             />
           </Field>
-          <Field label="DNI del colaborador">
-            <input className={inputCls} value={dniColaborador} disabled readOnly placeholder="Autocompletado" />
-          </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
-          <Field label="Área">
-            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+
+              placeholder="Escriba o elija la posición SAP"
+
+              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+
+              placeholder="Se completa al elegir al colaborador"
+
+              onChange={setSuperintendencia} />
+            <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           <Field label="Supervisor">
-            <input className={inputCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)} />
+            <ComboSap valor={supervisor} opciones={supervisoresResponsables} inputCls={inputCls}
+              placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
-          <Field label="¿El colaborador opera equipo?">
-            <label className="h-11 flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
-              <input
-                type="checkbox"
-                className="w-3.5 h-3.5"
-                checked={operaEquipo}
-                onChange={(e) => {
-                  setOperaEquipo(e.target.checked);
-                  if (!e.target.checked) setNumeroEquipo('');
-                }}
-              />
-              Opera equipo (camión, línea amarilla, etc.)
-            </label>
+          <Field label="Número de equipo">
+            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
           </Field>
-          {operaEquipo && (
-            <Field label="Número de equipo">
-              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-            </Field>
-          )}
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>
@@ -854,10 +961,20 @@ function HumosMetalicosCerroVerdeContent() {
         <div className="flex flex-col gap-4">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro1}
+              onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 1')}
+            />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro2}
+              onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 2')}
+            />
           </Field>
         </div>
 
@@ -868,7 +985,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Temperatura">
               <input type="number" step="0.1" className={inputCls} value={temperatura} onChange={(e) => setTemperatura(e.target.value)} />
             </Field>
-            <Field label="Presión">
+            <Field label="Presión (hPa)">
               <input type="number" step="0.1" className={inputCls} value={presion} onChange={(e) => setPresion(e.target.value)} />
             </Field>
             <Field label="Humedad">
@@ -949,12 +1066,7 @@ function HumosMetalicosCerroVerdeContent() {
               />
             </Field>
             <Field label="Ciclón" className="flex flex-col h-full">
-              <select className={`${selectCls} mt-auto`} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {CICLON_OPTS.map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
+              <input className={`${inputCls} mt-auto`} value={ciclon} onChange={(e) => setCiclon(e.target.value)} />
             </Field>
             <Field label="Flujo de evaluación (L/min)" className="flex flex-col h-full">
               <input type="number" step="0.01" className={`${inputCls} mt-auto`} value={flujoEvaluacion} onChange={(e) => setFlujoEvaluacion(e.target.value)} />
@@ -1012,7 +1124,12 @@ function HumosMetalicosCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de precalibración">
-              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoPrecalibracion}
+                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de precalibración')}
+              />
             </Field>
           </div>
 
@@ -1022,7 +1139,12 @@ function HumosMetalicosCerroVerdeContent() {
               <input type="number" step="0.01" className={inputCls} placeholder="0.00" value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
             </Field>
             <Field label="Foto de postcalibración">
-              <ImagePasteInput className={fileCls} onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoPostcalibracion}
+                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de postcalibración')}
+              />
             </Field>
           </div>
         </div>
@@ -1212,24 +1334,16 @@ function HumosMetalicosCerroVerdeContent() {
               <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Consideraciones adicionales</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Consideraciones adicionales 1">
-                  <select className={selectCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion1} onChange={(e) => setConsideracion1(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 2">
-                  <select className={selectCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion2} onChange={(e) => setConsideracion2(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 3">
-                  <select className={selectCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion3} onChange={(e) => setConsideracion3(e.target.value)} />
                 </Field>
                 <Field label="Consideraciones adicionales 4">
-                  <select className={selectCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)}>
-                    <option value="">Seleccione...</option>
-                  </select>
+                  <input className={inputCls} value={consideracion4} onChange={(e) => setConsideracion4(e.target.value)} />
                 </Field>
               </div>
             </div>
@@ -1257,7 +1371,13 @@ function HumosMetalicosCerroVerdeContent() {
                 </button>
               </div>
               <ImagePasteInput className={fileCls}
+                value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                savedUrl={fotosAmbienteGuardadas[idx] ? urlFotoFicha(fotosAmbienteGuardadas[idx].fotoUrl) : null}
+                onDeleteSaved={
+                  fotosAmbienteGuardadas[idx] ? () => fotosGuardadas.eliminar(fotosAmbienteGuardadas[idx].id) : undefined
+                }
+                eliminandoSaved={fotosGuardadas.eliminandoId === fotosAmbienteGuardadas[idx]?.id}
               />
               <input
                 className={inputCls}
@@ -1276,12 +1396,13 @@ function HumosMetalicosCerroVerdeContent() {
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Responsable de la evaluación (monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {SUPERVISORES_RESPONSABLES.map((n) => (
+                {supervisoresResponsables.map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
@@ -1290,7 +1411,7 @@ function HumosMetalicosCerroVerdeContent() {
         </div>
       </Section>
 
-      </div>
+      </fieldset>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from '../../db/schema';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt-payload.interface';
+import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
 
 @Injectable()
 export class AuthService {
@@ -153,6 +154,7 @@ export class AuthService {
         rolEtiqueta:  roles.etiqueta,
         programaCodigo: programas.codigo,
         programaNombre: programas.nombre,
+        firmaImagenUrl: usuarios.firmaImagenUrl,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
@@ -176,7 +178,37 @@ export class AuthService {
       programa: row.programaCodigo
         ? { codigo: row.programaCodigo, nombre: row.programaNombre ?? '' }
         : null,
+      firmaImagenUrl: row.firmaImagenUrl,
     };
+  }
+
+  // ── Firma propia (solo administrador de contrato) ───────────────────────────
+  /** Roles habilitados para registrar una firma que se estampa en el PDF de
+   *  Cerro Verde exportado. Los gabinetistas ya no firman — solo el
+   *  administrador de contrato (un único usuario, Christofer Begazo). */
+  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato'];
+
+  async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
+    const url = guardarFirmaUsuario(imagenBase64, usuarioId);
+    await db
+      .update(usuarios)
+      .set({ firmaImagenUrl: url, updatedAt: new Date().toISOString() })
+      .where(eq(usuarios.id, usuarioId));
+    return { firmaImagenUrl: url };
+  }
+
+  async eliminarFirmaPropia(usuarioId: string) {
+    const [row] = await db
+      .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    eliminarFirmaUsuarioArchivo(row?.firmaImagenUrl ?? null);
+    await db
+      .update(usuarios)
+      .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
+      .where(eq(usuarios.id, usuarioId));
+    return { firmaImagenUrl: null };
   }
 
   // ── Permisos del rol ───────────────────────────────────────────────────────

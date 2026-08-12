@@ -23,8 +23,31 @@ import { MonitoreoRadiacionUvService } from './monitoreo-radiacion-uv.service';
 import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { SonometriaPdfService } from './sonometria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
+import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionCvExportService } from './vibracion-cv-export.service';
+import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
+import { HojaExcelPdfService } from './hoja-excel-pdf.service';
+import { FirmaAprobadorService } from './firma-aprobador.service';
+import { BaseDatosService } from './base-datos.service';
+import { PolvoExportService } from './polvo-export.service';
+import { PolvoPdfExportService } from './polvo-pdf-export.service';
+import { ArsenicoExportService } from './arsenico-export.service';
+import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { HumosMetalicosExportService } from './humos-metalicos-export.service';
+import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
+import { PlomoExportService } from './plomo-export.service';
+import { PlomoPdfExportService } from './plomo-pdf-export.service';
+import { NeblinaAcidaExportService } from './neblina-acida-export.service';
+import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
+import { MetalesPesadosExportService } from './metales-pesados-export.service';
+import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
+import { IluminacionCvExportService } from './iluminacion-cv-export.service';
+import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
+import { GasesVocExportService } from './gases-voc-export.service';
+import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 
 @Module({
   imports: [
@@ -54,8 +77,31 @@ import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
     MonitoreoRadiacionUvService,
     MonitoreoUsoPantallasService,
     DosimetriaPdfService,
+    SonometriaPdfService,
     DosimetriaExportService,
+    HojaExcelPdfService,
+    FirmaAprobadorService,
+    BaseDatosService,
     DosimetriaPdfExportService,
+    VibracionCvPdfService,
+    VibracionCvExportService,
+    VibracionCvPdfExportService,
+    PolvoExportService,
+    PolvoPdfExportService,
+    ArsenicoExportService,
+    ArsenicoPdfExportService,
+    HumosMetalicosExportService,
+    HumosMetalicosPdfExportService,
+    PlomoExportService,
+    PlomoPdfExportService,
+    NeblinaAcidaExportService,
+    NeblinaAcidaPdfExportService,
+    MetalesPesadosExportService,
+    MetalesPesadosPdfExportService,
+    IluminacionCvExportService,
+    IluminacionCvPdfExportService,
+    GasesVocExportService,
+    GasesVocPdfExportService,
   ],
   exports: [
     MonitoreoService,

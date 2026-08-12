@@ -18,6 +18,9 @@ const ROLES = [
   { value: 'lider', label: 'Líder de Proyecto', icono: 'supervisor_account' },
   { value: 'gabinete', label: 'Gabinete', icono: 'fact_check' },
   { value: 'monitorista', label: 'Monitorista', icono: 'monitoring' },
+  // Cerro Verde, pensado para un único usuario: firma final de cadenas ya
+  // aprobadas por gabinete.
+  { value: 'administrador_contrato', label: 'Administrador de Contrato', icono: 'verified' },
 ] as const;
 
 const ESTADO_INICIAL = {
@@ -133,10 +136,12 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [saving, setSaving] = useState(false);
   const [verContrasena, setVerContrasena] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function handleClose() {
     setForm(ESTADO_INICIAL);
     setVerContrasena(false);
+    setError(null);
     onClose();
   }
 
@@ -144,9 +149,14 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
     e.preventDefault();
     if (!form.apellidos.trim() || !form.nombres.trim() || !form.email.trim() || !form.rol) return;
     setSaving(true);
+    setError(null);
     try {
       await onCreate(form as CrearUsuarioEspacioInput);
       handleClose();
+    } catch (e) {
+      // Se queda en el modal (con lo ya tipeado) para que se pueda corregir
+      // y reintentar, en vez de perderse como un error sin manejar.
+      setError(e instanceof Error ? e.message : 'No se pudo crear el usuario');
     } finally {
       setSaving(false);
     }
@@ -155,6 +165,11 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
   return (
     <GlassModal open={open} onClose={handleClose} title="Nuevo usuario">
       <form className="space-y-6" onSubmit={handleSubmit}>
+        {error && (
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
         <GlassField label="Apellidos">
           <GlassInput
             value={form.apellidos}
@@ -188,6 +203,7 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
               onChange={(e) => setForm((p) => ({ ...p, contrasena: e.target.value }))}
               placeholder="Contraseña"
               className="pr-12"
+              minLength={8}
               required
             />
             <button
@@ -200,6 +216,7 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
               {verContrasena ? <IconEyeOff size={18} /> : <IconEye size={18} />}
             </button>
           </div>
+          <p className="mt-1.5 text-xs text-[var(--lg-on-surface-variant)]">Mínimo 8 caracteres.</p>
         </GlassField>
         <GlassField label="Rol">
           <RolSelect

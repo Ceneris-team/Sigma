@@ -18,6 +18,8 @@ import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
 import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
+import { PersonalSapService } from './personal-sap.service';
+import { ActualizarPersonalSapDto } from './dto/actualizar-personal-sap.dto';
 
 /**
  * Routes:
@@ -37,6 +39,7 @@ export class PersonalController {
     private readonly personalService: PersonalService,
     private readonly habilitacionesService: HabilitacionesService,
     private readonly cenerisDbService: CenerisDbService,
+    private readonly personalSapService: PersonalSapService,
   ) { }
 
   /**
@@ -167,6 +170,84 @@ export class PersonalController {
   @HttpCode(HttpStatus.OK)
   eliminarPersonalCerroVerde(@Param('id', ParseUUIDPipe) id: string) {
     return this.personalService.eliminarCerroVerde(id);
+  }
+
+  // ── Listado SAP de referencia (Cerro Verde) ─────────────────────────────────
+  // Alimenta "Datos del Puesto y Personal Evaluado" de la ficha de campo: el
+  // monitorista elige el puesto (posición SAP), eso filtra el buscador de
+  // colaboradores y, al elegir a la persona, se autocompleta su superintendencia
+  // (editable, y `SuperintendenciaSap` sigue avisando si la corrige y diverge).
+  // Ver 0057_personal_sap.sql.
+
+  /** POST /personal/sap/importar-excel — carga (upsert por código SAP) el listado de RRHH. */
+  @Public()
+  @Post('personal/sap/importar-excel')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('archivo', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        const ok = /\.xlsx$/i.test(file.originalname);
+        cb(ok ? null : new Error('Solo se aceptan archivos .xlsx'), ok);
+      },
+    }),
+  )
+  async importarPersonalSap(@UploadedFile() archivo: Express.Multer.File) {
+    if (!archivo?.buffer?.length) {
+      throw new BadRequestException('No se recibió ningún archivo.');
+    }
+    return this.personalSapService.importarExcel(archivo.buffer);
+  }
+
+  /** GET /personal/sap?buscar=&page=&pageSize= — listado paginado/buscable para la tabla de administración. */
+  @Public()
+  @Get('personal/sap')
+  listarPersonalSap(
+    @Query('buscar') buscar?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.personalSapService.listar({
+      buscar,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  /**
+   * GET /personal/sap/catalogos — puestos y superintendencias distintos del
+   * listado, para los desplegables de la ficha de campo.
+   *
+   * OJO: tiene que declararse ANTES de `personal/sap/:codSap`; si no, Nest
+   * resuelve "catalogos" como un código SAP y esta ruta nunca se alcanza.
+   */
+  @Public()
+  @Get('personal/sap/catalogos')
+  catalogosPersonalSap() {
+    return this.personalSapService.listarCatalogos();
+  }
+
+  /** GET /personal/sap/:codSap — datos SAP de referencia para un código (o null si no está importado). */
+  @Public()
+  @Get('personal/sap/:codSap')
+  buscarPersonalSap(@Param('codSap') codSap: string) {
+    return this.personalSapService.buscarPorCodSap(codSap);
+  }
+
+  /** PUT /personal/sap/:codSap — corrige una fila ya importada (el código SAP es la clave, no se edita). */
+  @Public()
+  @Put('personal/sap/:codSap')
+  actualizarPersonalSap(@Param('codSap') codSap: string, @Body() dto: ActualizarPersonalSapDto) {
+    return this.personalSapService.actualizar(codSap, dto);
+  }
+
+  /** DELETE /personal/sap/:codSap — elimina una fila importada por error. */
+  @Public()
+  @Delete('personal/sap/:codSap')
+  @HttpCode(HttpStatus.OK)
+  eliminarPersonalSap(@Param('codSap') codSap: string) {
+    return this.personalSapService.eliminar(codSap);
   }
 
   // ── HU-08: Habilitaciones por persona ───────────────────────────────────────

@@ -1,0 +1,334 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as schema from '../../db/schema';
+import { personal } from '../../db/schema/auth';
+import { personalSap } from '../../db/schema/personal';
+import { programas } from '../../db/schema/proyectos';
+import { DB } from '../../db/tokens';
+import { parsearExcelPersonalSap } from './personal-sap-excel.parser';
+import { parseNombresCompletos } from '../../common/excel/excel-parsing.util';
+
+/** Filas por lote al insertar: 5403 filas en un solo INSERT es más de lo prudente. */
+const TAMANO_LOTE = 500;
+
+export interface ResultadoImportacionSap {
+  total: number;
+  creados: number;
+  actualizados: number;
+  personalCreados: number;
+  personalActualizados: number;
+}
+
+export interface PersonalSapDto {
+  codSap: string;
+  nombreCompletoSap: string;
+  nombreColaborador: string | null;
+  puesto: string | null;
+  gerenciaGeneral: string | null;
+  gerencia: string | null;
+  superintendencia: string | null;
+}
+
+export interface ListarPersonalSapParams {
+  buscar?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListarPersonalSapResultado {
+  items: PersonalSapDto[];
+  total: number;
+}
+
+/**
+ * Valores distintos del listado SAP, para alimentar los desplegables de la
+ * ficha de campo. Son ~531 puestos y ~111 superintendencias: caben de sobra en
+ * una sola respuesta, así que el formulario los pide una vez al montarse en vez
+ * de consultar el servidor en cada tecla.
+ */
+export interface CatalogosSapDto {
+  puestos: string[];
+  superintendencias: string[];
+}
+
+export interface ActualizarPersonalSapDatos {
+  nombreCompletoSap?: string;
+  puesto?: string | null;
+  gerenciaGeneral?: string | null;
+  gerencia?: string | null;
+  superintendencia?: string | null;
+}
+
+const COLUMNAS_SAP = {
+  codSap: personalSap.codSap,
+  nombreCompletoSap: personalSap.nombreCompletoSap,
+  nombreColaborador: personalSap.nombreColaborador,
+  puesto: personalSap.puesto,
+  gerenciaGeneral: personalSap.gerenciaGeneral,
+  gerencia: personalSap.gerencia,
+  superintendencia: personalSap.superintendencia,
+};
+
+@Injectable()
+export class PersonalSapService {
+  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
+
+  private async obtenerProgramaCV() {
+    const [programa] = await this.db.select({ id: programas.id }).from(programas).where(eq(programas.codigo, 'CV')).limit(1);
+    if (!programa) throw new NotFoundException('El programa Cerro Verde no está registrado.');
+    return programa;
+  }
+
+  /**
+   * Importa (upsert por código SAP) el listado que RRHH le entrega al monitorista.
+   *
+   * Hace DOS cosas, no una:
+   * 1. Actualiza `personal_sap`, la tabla de referencia usada para VALIDAR (nunca
+   *    autocompletar) la superintendencia que el monitorista escribe a mano en la
+   *    cadena — ver 0057_personal_sap.sql.
+   * 2. Crea/actualiza el registro real en `personal` (Cerro Verde) para cada fila,
+   *    para que el colaborador quede disponible de inmediato en el buscador de
+   *    cualquier cadena con solo su código SAP. Decisión del cliente (confirmada
+   *    por la ingeniera Jenny tras ver el avance): **sin paso de asignación a un
+   *    proyecto puntual** — a diferencia de San Martín, en Cerro Verde cualquier
+   *    colaborador importado sirve para cualquier proyecto/cadena.
+   *
+   * Como esta fuente no trae DNI, se usa el propio código SAP como identificador
+   * en `personal.dni` (columna que ya acepta cualquier numérico de hasta 15
+   * dígitos — ver `CrearPersonalCerroVerdeDto`). Si el colaborador ya estaba
+   * registrado a mano con su DNI real y también tiene el código SAP cargado, el
+   * emparejamiento es por `codSap` (no por DNI), así que se actualiza ESE registro
+   * sin tocar su DNI real. Solo se crea un registro nuevo (con el código SAP como
+   * DNI provisional) cuando no existía ninguno con ese código SAP.
+   */
+  async importarExcel(buffer: Buffer): Promise<ResultadoImportacionSap> {
+    const filas = await parsearExcelPersonalSap(buffer);
+
+    const existentes = await this.db.select({ codSap: personalSap.codSap }).from(personalSap);
+    const existentesSet = new Set(existentes.map((e) => e.codSap));
+
+    let creados = 0;
+    let actualizados = 0;
+
+    for (let i = 0; i < filas.length; i += TAMANO_LOTE) {
+      const lote = filas.slice(i, i + TAMANO_LOTE);
+      await this.db
+        .insert(personalSap)
+        .values(
+          lote.map((f) => ({
+            codSap: f.codSap,
+            nombreCompletoSap: f.nombreCompletoSap,
+            nombreColaborador: f.nombreColaborador || null,
+            puesto: f.puesto || null,
+            gerenciaGeneral: f.gerenciaGeneral || null,
+            gerencia: f.gerencia || null,
+            superintendencia: f.superintendencia || null,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: personalSap.codSap,
+          set: {
+            nombreCompletoSap: sql`excluded.nombre_completo_sap`,
+            nombreColaborador: sql`excluded.nombre_colaborador`,
+            puesto: sql`excluded.puesto`,
+            gerenciaGeneral: sql`excluded.gerencia_general`,
+            gerencia: sql`excluded.gerencia`,
+            superintendencia: sql`excluded.superintendencia`,
+            updatedAt: sql`now()`,
+          },
+        });
+
+      for (const f of lote) {
+        if (existentesSet.has(f.codSap)) actualizados++;
+        else creados++;
+      }
+    }
+
+    const { creados: personalCreados, actualizados: personalActualizados } = await this.sincronizarPersonal(filas);
+
+    return { total: filas.length, creados, actualizados, personalCreados, personalActualizados };
+  }
+
+  /** Crea/actualiza los registros reales de `personal` a partir de las filas ya parseadas. */
+  private async sincronizarPersonal(
+    filas: { codSap: string; nombreCompletoSap: string; puesto: string; gerencia: string; gerenciaGeneral: string }[],
+  ): Promise<{ creados: number; actualizados: number }> {
+    const programaCV = await this.obtenerProgramaCV();
+
+    const existentes = await this.db
+      .select({ id: personal.id, codSap: personal.codSap })
+      .from(personal)
+      .where(isNotNull(personal.codSap));
+    const porCodSap = new Map(existentes.filter((p) => p.codSap).map((p) => [p.codSap as string, p.id]));
+
+    let creados = 0;
+    let actualizados = 0;
+
+    for (let i = 0; i < filas.length; i += TAMANO_LOTE) {
+      const lote = filas.slice(i, i + TAMANO_LOTE);
+
+      for (const f of lote) {
+        const { nombres, apellidos } = parseNombresCompletos(f.nombreCompletoSap);
+        const areaNombre = f.gerencia || f.gerenciaGeneral || null;
+        const idExistente = porCodSap.get(f.codSap);
+
+        if (idExistente) {
+          await this.db
+            .update(personal)
+            .set({
+              nombres: nombres || f.nombreCompletoSap,
+              apellidos: apellidos || '',
+              cargo: f.puesto || null,
+              areaNombre,
+              activo: true,
+              updatedAt: sql`now()`,
+            })
+            .where(eq(personal.id, idExistente));
+          actualizados++;
+        } else {
+          // dni: no hay uno real en esta fuente; se usa el código SAP como
+          // identificador provisional. Si por coincidencia ya existiera un
+          // `personal` con ese DNI (otra persona registrada a mano), se omite
+          // esta fila en vez de fallar todo el lote — no debería pasar en la
+          // práctica (los DNI reales son de 8 dígitos; los códigos SAP vistos,
+          // de 5-6), pero es más seguro que un error masivo de importación.
+          await this.db
+            .insert(personal)
+            .values({
+              dni: f.codSap,
+              nombres: nombres || f.nombreCompletoSap,
+              apellidos: apellidos || '',
+              cargo: f.puesto || null,
+              areaNombre,
+              codSap: f.codSap,
+              programaOrigenId: programaCV.id,
+              activo: true,
+            })
+            .onConflictDoNothing({ target: personal.dni });
+          creados++;
+        }
+      }
+    }
+
+    return { creados, actualizados };
+  }
+
+  /** Para la validación en la cadena: null si el código no está en el listado importado. */
+  async buscarPorCodSap(codSap: string): Promise<PersonalSapDto | null> {
+    const cod = codSap.trim();
+    if (!cod) return null;
+
+    const [row] = await this.db.select(COLUMNAS_SAP).from(personalSap).where(eq(personalSap.codSap, cod)).limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Puestos (posición SAP) y superintendencias distintos del listado importado.
+   *
+   * El puesto es el punto de entrada de "Datos del Puesto y Personal Evaluado":
+   * el monitorista lo elige primero y con él se filtra el buscador de
+   * colaboradores. La superintendencia se sirve aparte porque su desplegable
+   * debe ofrecer TODAS las del listado, no solo las del puesto elegido (el
+   * colaborador puede haber apoyado otra área ese día).
+   */
+  async listarCatalogos(): Promise<CatalogosSapDto> {
+    const [puestos, superintendencias] = await Promise.all([
+      this.db
+        .selectDistinct({ valor: personalSap.puesto })
+        .from(personalSap)
+        .where(isNotNull(personalSap.puesto))
+        .orderBy(personalSap.puesto),
+      this.db
+        .selectDistinct({ valor: personalSap.superintendencia })
+        .from(personalSap)
+        .where(isNotNull(personalSap.superintendencia))
+        .orderBy(personalSap.superintendencia),
+    ]);
+
+    return {
+      puestos: puestos.map((p) => p.valor as string).filter(Boolean),
+      superintendencias: superintendencias.map((s) => s.valor as string).filter(Boolean),
+    };
+  }
+
+  /** Listado paginado y buscable, para la tabla de administración en /inicioCV/personal. */
+  async listar(params: ListarPersonalSapParams): Promise<ListarPersonalSapResultado> {
+    const pageSize = Math.min(Math.max(params.pageSize ?? 20, 1), 100);
+    const page = Math.max(params.page ?? 1, 1);
+    const buscar = params.buscar?.trim();
+
+    const condicion = buscar
+      ? or(
+          ilike(personalSap.codSap, `%${buscar}%`),
+          ilike(personalSap.nombreCompletoSap, `%${buscar}%`),
+          ilike(personalSap.puesto, `%${buscar}%`),
+          ilike(personalSap.superintendencia, `%${buscar}%`),
+        )
+      : undefined;
+
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(personalSap)
+      .where(condicion);
+
+    const items = await this.db
+      .select(COLUMNAS_SAP)
+      .from(personalSap)
+      .where(condicion)
+      .orderBy(personalSap.nombreCompletoSap)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
+
+    return { items, total };
+  }
+
+  /** Corrige una fila ya importada (el código SAP no se edita: es la clave). */
+  async actualizar(codSap: string, datos: ActualizarPersonalSapDatos): Promise<PersonalSapDto> {
+    const cod = codSap.trim();
+    const set: Record<string, unknown> = { updatedAt: sql`now()` };
+    if (datos.nombreCompletoSap !== undefined) set.nombreCompletoSap = datos.nombreCompletoSap.trim();
+    if (datos.puesto !== undefined) set.puesto = datos.puesto?.trim() || null;
+    if (datos.gerenciaGeneral !== undefined) set.gerenciaGeneral = datos.gerenciaGeneral?.trim() || null;
+    if (datos.gerencia !== undefined) set.gerencia = datos.gerencia?.trim() || null;
+    if (datos.superintendencia !== undefined) set.superintendencia = datos.superintendencia?.trim() || null;
+
+    const [row] = await this.db
+      .update(personalSap)
+      .set(set)
+      .where(eq(personalSap.codSap, cod))
+      .returning(COLUMNAS_SAP);
+
+    if (!row) throw new NotFoundException(`No existe un registro SAP con código ${cod}.`);
+
+    // Mantiene sincronizado el registro real usado en las cadenas (mismo código
+    // SAP): si se corrige el nombre o el puesto aquí, debe reflejarse allá.
+    if (datos.nombreCompletoSap !== undefined || datos.puesto !== undefined || datos.gerencia !== undefined || datos.gerenciaGeneral !== undefined) {
+      const { nombres, apellidos } = parseNombresCompletos(row.nombreCompletoSap);
+      const setPersonal: Record<string, unknown> = { updatedAt: sql`now()` };
+      if (datos.nombreCompletoSap !== undefined) {
+        setPersonal.nombres = nombres || row.nombreCompletoSap;
+        setPersonal.apellidos = apellidos || '';
+      }
+      if (datos.puesto !== undefined) setPersonal.cargo = row.puesto;
+      if (datos.gerencia !== undefined || datos.gerenciaGeneral !== undefined) {
+        setPersonal.areaNombre = row.gerencia || row.gerenciaGeneral || null;
+      }
+      await this.db.update(personal).set(setPersonal).where(eq(personal.codSap, cod));
+    }
+
+    return row;
+  }
+
+  /**
+   * Elimina la fila de referencia y desactiva (soft-delete, mismo patrón que el
+   * resto del módulo) al colaborador correspondiente en `personal`, para que deje
+   * de aparecer en el buscador de las cadenas.
+   */
+  async eliminar(codSap: string): Promise<void> {
+    const cod = codSap.trim();
+    await this.db.delete(personalSap).where(eq(personalSap.codSap, cod));
+    await this.db.update(personal).set({ activo: false, updatedAt: sql`now()` }).where(eq(personal.codSap, cod));
+  }
+}

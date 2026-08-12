@@ -7,11 +7,30 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 const OWNER_EMAIL = 'owner@sigma.pe';
 
+/**
+ * El backend (NestJS) devuelve `{ statusCode, message, error }` en sus
+ * errores — `message` es un string (excepciones propias, p. ej. email
+ * duplicado) o un array de strings (errores de validación de class-validator,
+ * p. ej. "contrasena must be longer than or equal to 8 characters"). Sin
+ * esto, cualquier fallo se mostraba como un genérico "No se pudo..." que no
+ * decía si el problema era un email repetido, una contraseña muy corta, etc.
+ */
+async function mensajeError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as { message?: string | string[] };
+    if (Array.isArray(body.message)) return body.message.join(' — ');
+    if (typeof body.message === 'string') return body.message;
+  } catch {
+    // Respuesta sin cuerpo JSON (p. ej. error de red o 5xx sin handler): usa el fallback.
+  }
+  return fallback;
+}
+
 /** `programa` (SM, CV…) limita el listado a los usuarios de ese programa/espacio. */
 export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEspacio[]> {
   const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
   const res = await fetch(`${API}/usuarios${query}`);
-  if (!res.ok) throw new Error('No se pudieron cargar los usuarios');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudieron cargar los usuarios'));
   const usuarios = (await res.json()) as UsuarioEspacio[];
   return usuarios.map((u) => ({
     ...u,
@@ -33,7 +52,7 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
       programa,
     }),
   });
-  if (!res.ok) throw new Error('No se pudo crear el usuario');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo crear el usuario'));
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
 }
@@ -51,7 +70,7 @@ export async function editarUsuarioReal(
       email: input.email,
     }),
   });
-  if (!res.ok) throw new Error('No se pudo editar el usuario');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo editar el usuario'));
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
 }
@@ -62,14 +81,14 @@ export async function resetearContrasenaUsuarioReal(usuarioId: string, contrasen
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contrasena }),
   });
-  if (!res.ok) throw new Error('No se pudo restablecer la contraseña');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo restablecer la contraseña'));
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
 }
 
 export async function eliminarUsuarioReal(usuarioId: string): Promise<void> {
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('No se pudo eliminar el usuario');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo eliminar el usuario'));
 }
 
 export async function cambiarRolUsuarioReal(usuarioId: string, rol: RolUsuarioEspacio): Promise<UsuarioEspacio> {
@@ -78,7 +97,7 @@ export async function cambiarRolUsuarioReal(usuarioId: string, rol: RolUsuarioEs
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ rol }),
   });
-  if (!res.ok) throw new Error('No se pudo cambiar el rol');
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo cambiar el rol'));
   const usuario = (await res.json()) as UsuarioEspacio;
   return { ...usuario, fotoUrl: usuario.fotoUrl ?? null };
 }

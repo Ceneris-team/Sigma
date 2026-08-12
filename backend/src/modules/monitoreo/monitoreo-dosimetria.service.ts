@@ -45,6 +45,7 @@ export class MonitoreoDosimetriaService {
     agenteId?: string,
     datosCerroVerde?: {
       superintendencia?: string | null;
+      seg?: string | null;
       puestoTrabajo?: string | null;
       personalId?: string | null;
       fechaCampo?: string | null;
@@ -70,9 +71,10 @@ export class MonitoreoDosimetriaService {
       .limit(1);
 
     if (proyecto?.programaCodigo === 'CV') {
-      const codigoCadena = await this.generarCodigoCadenaCerroVerde(
+      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaCerroVerde(
         proyectoId,
         id,
+        'DOS',
         datosCerroVerde,
       );
       return { codigoCadena };
@@ -84,53 +86,6 @@ export class MonitoreoDosimetriaService {
       AGENTE_DOSIMETRIA,
     );
     return { codigoCadena };
-  }
-
-  /**
-   * Código de cadena de Cerro Verde: `{DD.MM}_DOS-{correlativo del día}_{superintendencia}_{puesto}_{código SAP del colaborador}`.
-   * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
-   * el proyecto/agente (no un contador persistente): reinicia solo cada día.
-   */
-  private async generarCodigoCadenaCerroVerde(
-    proyectoId: string,
-    agenteId: string,
-    datos?: {
-      superintendencia?: string | null;
-      puestoTrabajo?: string | null;
-      personalId?: string | null;
-      fechaCampo?: string | null;
-    },
-  ): Promise<string> {
-    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
-    const [, mes, dia] = fechaCampo.split('-');
-    const fechaCodigo = `${dia}.${mes}`;
-
-    const [{ total }] = await this.db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(fichasMonitoreo)
-      .where(
-        and(
-          eq(fichasMonitoreo.proyectoId, proyectoId),
-          eq(fichasMonitoreo.agenteId, agenteId),
-          eq(fichasMonitoreo.fechaCampo, fechaCampo),
-        ),
-      );
-    const correlativo = String((total ?? 0) + 1).padStart(2, '0');
-
-    let codigoSap = 'SINSAP';
-    if (datos?.personalId) {
-      const [p] = await this.db
-        .select({ codSap: personal.codSap })
-        .from(personal)
-        .where(eq(personal.id, datos.personalId))
-        .limit(1);
-      if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
-    }
-
-    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
-    const puesto = datos?.puestoTrabajo?.trim() || 'SIN-PUESTO';
-
-    return `${fechaCodigo}_DOS-${correlativo}_${superintendencia}_${puesto}_${codigoSap}`;
   }
 
   async obtenerPrefill(
@@ -402,6 +357,10 @@ export class MonitoreoDosimetriaService {
     }
     const estricto = dto.accion === 'generar';
     if (estricto) this.validarGenerar(dto);
+    // El monitorista de campo entrega su ~70% con "Pasar a revisión" (sin la
+    // validación estricta de "generar"): la ficha pasa de 'borrador' (privada,
+    // solo él la ve) a 'pendiente_oficina' (cola compartida en "Por completar").
+    const pasandoARevision = dto.accion === 'pasar_revision';
 
     if (dto.equipoId) {
       await this.validarEquipo(
@@ -420,19 +379,61 @@ export class MonitoreoDosimetriaService {
       );
     }
 
+    // El código de cadena NUNCA se toma del DTO: el frontend actual no lo
+    // envía, pero si algún cliente viejo/con estado obsoleto (otra pestaña,
+    // un bundle cacheado) lo manda igual, aceptarlo permite que un código
+    // inválido (p. ej. del formato de San Martín) pise el real de la ficha —
+    // ya pasó una vez, ver HANDOFF más reciente. Si la ficha ya existe, se
+    // reutiliza el código que ya tiene en BD (nunca se regenera al editar,
+    // para no quemar un correlativo nuevo en cada guardado); si es nueva, se
+    // genera aquí, siempre en el servidor.
+    let codigoCadenaExistente: string | null = null;
+    let datosAgenteCampoExistente: unknown = null;
+    if (dto.fichaId) {
+      const [fila] = await this.db
+        .select({
+          codigoCadena: fichasMonitoreo.codigoCadena,
+          datosAgenteCampo: fichasMonitoreo.datosAgenteCampo,
+        })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, dto.fichaId))
+        .limit(1);
+      if (!fila) throw new NotFoundException('Ficha no encontrada');
+      codigoCadenaExistente = fila.codigoCadena;
+      datosAgenteCampoExistente = fila.datosAgenteCampo;
+    }
     const codigoCadena =
-      dto.codigoCadena?.trim() ||
+      codigoCadenaExistente?.trim() ||
       (
         await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
           superintendencia:
             typeof dto.datosAgente?.['superintendencia'] === 'string'
               ? (dto.datosAgente['superintendencia'] as string)
               : null,
+          // El 4º segmento del código es el SEG de la sección A, no el puesto
+          // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
+          // queda de respaldo para fichas viejas sin `seg` en datosAgente.
+          seg:
+            typeof dto.datosAgente?.['seg'] === 'string'
+              ? (dto.datosAgente['seg'] as string)
+              : null,
           puestoTrabajo: dto.puestoEvaluado ?? null,
           personalId: dto.personalId ?? null,
           fechaCampo: dto.fechaCampo,
         })
       ).codigoCadena;
+
+    // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
+    // salta cuando la ficha ya trae código propio): hace falta saber si el
+    // proyecto es de Cerro Verde para decidir más abajo si corresponde generar
+    // la cadena de custodia de San Martín.
+    const [proyectoPrograma] = await this.db
+      .select({ programaCodigo: programas.codigo })
+      .from(proyectos)
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
+      .where(eq(proyectos.id, dto.proyectoId))
+      .limit(1);
+    const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
 
     const datosAgente = {
       ...dto.datosAgente,
@@ -460,7 +461,15 @@ export class MonitoreoDosimetriaService {
       superaLimite = true;
     }
 
-    const estado: 'completa' | 'borrador' = estricto ? 'completa' : 'borrador';
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = estricto
+      ? 'completa'
+      : pasandoARevision
+        ? 'pendiente_oficina'
+        : 'borrador';
+    // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
+    // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
+    // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
+    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valores = {
       // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
@@ -491,6 +500,18 @@ export class MonitoreoDosimetriaService {
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
       updatedAt: new Date().toISOString(),
+      // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
+      // por "Generar reporte", sin importar si edicionesRevisión posteriores
+      // del gabinete cambian datosAgente después.
+      ...(estricto
+        ? {
+            datosAgenteOficina: datosAgente,
+            completadoPor: usuarioId ?? null,
+            fechaCompletado: new Date().toISOString(),
+          }
+        : {}),
+      // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
     };
 
     let fichaId = dto.fichaId;
@@ -508,10 +529,18 @@ export class MonitoreoDosimetriaService {
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
       cadenaCustodiaIdExistente = existente.cadenaCustodiaId;
-      if (esEdicionRevision) estadoFinal = existente.estado;
+      // Un "Guardar borrador" sobre una ficha que ya avanzó de estado (completa,
+      // observado, aprobada...) no debe retrocederla en silencio y sacarla de la
+      // bandeja de revisión: solo "Guardar y generar reporte" (estricto) vuelve a
+      // promoverla. Sin esto, reabrir una ficha ya generada para agregar/corregir
+      // algo y guardarla sin querer como borrador la volvía invisible para gabinete.
+      const conservarEstadoActual =
+        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
+      if (conservarEstadoActual) estadoFinal = existente.estado;
+      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
         .update(fichasMonitoreo)
-        .set(valores)
+        .set(conservarEstadoActual ? valoresSinEstado : valores)
         .where(eq(fichasMonitoreo.id, fichaId));
       if (esEdicionRevision) {
         await this.db.insert(historialFicha).values({
@@ -547,24 +576,34 @@ export class MonitoreoDosimetriaService {
       );
     }
 
+    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
+    // San Martín — Cerro Verde exporta con `DosimetriaExportService`/`DosimetriaPdfExportService`
+    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
+    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
+    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
+    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
+    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
+    // la ficha ya hubiera quedado `completa` en BD.
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;
-    if (fichaId && cadenaCustodiaIdExistente) {
-      await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
-      cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
-    } else if (estricto && fichaId) {
-      cadena = await this.cadenasService.generarDesdeFicha(
-        fichaId,
-        usuarioId ?? '',
-      );
-      await this.db
-        .update(fichasMonitoreo)
-        .set({
-          cadenaCustodiaId: cadena.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(fichasMonitoreo.id, fichaId));
+    if (!esCerroVerde) {
+      if (fichaId && cadenaCustodiaIdExistente) {
+        await this.cadenasService.regenerarPdfDesdeFicha(fichaId);
+        cadena = await this.cadenasService.obtener(cadenaCustodiaIdExistente);
+      } else if (estricto && fichaId) {
+        cadena = await this.cadenasService.generarDesdeFicha(
+          fichaId,
+          usuarioId ?? '',
+        );
+        await this.db
+          .update(fichasMonitoreo)
+          .set({
+            cadenaCustodiaId: cadena.id,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(fichasMonitoreo.id, fichaId));
+      }
     }
 
     return {
@@ -572,7 +611,13 @@ export class MonitoreoDosimetriaService {
       codigoCadena,
       estado: estadoFinal,
       cadena,
-      siguientePaso: estricto ? 'firmas' : esEdicionRevision ? 'revision' : 'borrador',
+      siguientePaso: estricto
+        ? 'firmas'
+        : esEdicionRevision
+          ? 'revision'
+          : pasandoARevision
+            ? 'pendiente_oficina'
+            : 'borrador',
     };
   }
 

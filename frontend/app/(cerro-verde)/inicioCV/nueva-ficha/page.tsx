@@ -3,13 +3,28 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
-import { AGENTES_CERRO_VERDE, AGENTES_CV_HABILITADOS, type AgenteCerroVerde } from '../cerro-verde-agentes';
-import { FichasCampoTabsNav, fichasCampoTabFromSearchParams } from '@/components/cerro-verde/FichasCampoTabs';
-import { BorradoresTabContent } from '@/components/cerro-verde/BorradoresTabContent';
-import { FirmasTabContent } from '@/components/cerro-verde/FirmasTabContent';
-import { RevisionTabContent } from '@/components/cerro-verde/RevisionTabContent';
-import { CadenasAprobadasTabContent } from '@/components/cerro-verde/CadenasAprobadasTabContent';
-import { CadenasRevisadasTabContent } from '@/components/cerro-verde/CadenasRevisadasTabContent';
+import {
+  AGENTES_CERRO_VERDE,
+  AGENTES_CV_HABILITADOS,
+  type AgenteCerroVerde,
+} from '../cerro-verde-agentes';
+import {
+  CondicionesAmbientalesModal,
+  type CondicionesAmbientales,
+} from '@/components/cerro-verde/CondicionesAmbientalesModal';
+import {
+  FichasCampoTabsNav,
+  fichasCampoTabFromSearchParams,
+  tabsVisiblesParaRol,
+  vistaCadenasFromSearchParams,
+  vistasVisiblesParaRol,
+  type VistaCadenas,
+} from '@/components/cerro-verde/FichasCampoTabs';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProcesoPanel';
+import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
+import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
+import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -20,6 +35,46 @@ interface ProyectoCV {
 }
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
+
+function fechaHoyLocal(): string {
+  const d = new Date();
+  const offsetMs = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+/**
+ * Cerro Verde ya no pide elegir/crear un proyecto para armar una cadena
+ * (decisión del cliente, confirmada por la ingeniera Jenny: "que vaya
+ * directamente a crear cadenas"). El campo `proyectoId` sigue existiendo en el
+ * backend (fichas_monitoreo.proyecto_id es obligatorio), así que se resuelve
+ * solo, en silencio: se reutiliza el primer proyecto activo del programa CV
+ * si existe, o se crea uno con datos por defecto la primera vez que no hay
+ * ninguno (p. ej. una base recién sembrada).
+ */
+async function resolverProyectoCvPorDefecto(): Promise<string> {
+  const res = await fetch(`${API}/monitoreo/proyectos?programa=CV`);
+  if (res.ok) {
+    const data = (await res.json()) as ProyectoCV[];
+    if (data.length > 0) return data[0].id;
+  }
+
+  const hoy = fechaHoyLocal();
+  const fechaFin = `${Number(hoy.slice(0, 4)) + 5}${hoy.slice(4)}`;
+  const creado = await fetch(`${API}/proyectos/programa/CV`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      nombre: 'Monitoreo',
+      sedeNombre: 'Cerro Verde',
+      fechaInicio: hoy,
+      fechaFin,
+    }),
+  });
+  if (!creado.ok) throw new Error('No se pudo preparar el proyecto de Cerro Verde.');
+  const proyecto = (await creado.json()) as { id: string };
+  return proyecto.id;
+}
 
 interface RippleData {
   id: number;
@@ -134,11 +189,17 @@ function AgenteCard({
 function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [proyectos, setProyectos] = useState<ProyectoCV[]>([]);
-  const [cargandoProyectos, setCargandoProyectos] = useState(true);
+  // El proyecto ya no lo elige el monitorista (ver resolverProyectoCvPorDefecto):
+  // se resuelve solo, en silencio, para poder armar la URL del formulario.
+  // Si el proyectoId ya viene en la URL no hay nada que resolver, así que el
+  // estado arranca directamente en "listo" en vez de apagar la carga desde un
+  // efecto (eso provocaba un render intermedio con el botón deshabilitado).
+  const [cargandoProyecto, setCargandoProyecto] = useState(() => !searchParams.get('proyectoId'));
   const [proyectoId, setProyectoId] = useState(() => searchParams.get('proyectoId') ?? '');
+  const [errorProyecto, setErrorProyecto] = useState<string | null>(null);
   const [agenteId, setAgenteId] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [mostrarCondiciones, setMostrarCondiciones] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -155,22 +216,24 @@ function FichasTabContent() {
   }, []);
 
   useEffect(() => {
+    // Si ya llegó un proyectoId por la URL (p. ej. al volver de un formulario),
+    // no hace falta resolver nada de nuevo.
+    if (proyectoId) return;
     let activo = true;
     void (async () => {
       try {
-        const res = await fetch(`${API}/monitoreo/proyectos?programa=CV`);
-        if (!res.ok) throw new Error('bad status');
-        const data = (await res.json()) as ProyectoCV[];
-        if (activo) setProyectos(data);
-      } catch {
-        if (activo) setProyectos([]);
+        const id = await resolverProyectoCvPorDefecto();
+        if (activo) setProyectoId(id);
+      } catch (e) {
+        if (activo) setErrorProyecto(e instanceof Error ? e.message : 'No se pudo preparar el proyecto de Cerro Verde.');
       } finally {
-        if (activo) setCargandoProyectos(false);
+        if (activo) setCargandoProyecto(false);
       }
     })();
     return () => {
       activo = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const agenteSeleccionado = useMemo<AgenteCerroVerde | undefined>(
@@ -193,6 +256,29 @@ function FichasTabContent() {
     const activo = agente.id === agenteId;
     setAgenteId(activo ? '' : agente.id);
     if (!activo) mostrarToast(`Agente seleccionado: ${agente.nombre}`);
+  };
+
+  const irAFormulario = (agente: AgenteCerroVerde, condiciones?: CondicionesAmbientales) => {
+    const params = new URLSearchParams({ proyectoId });
+    if (condiciones) {
+      if (condiciones.fecha) params.set('caFecha', condiciones.fecha);
+      if (condiciones.temperatura) params.set('caTemperatura', condiciones.temperatura);
+      if (condiciones.presion) params.set('caPresion', condiciones.presion);
+      if (condiciones.humedad) params.set('caHumedad', condiciones.humedad);
+      if (condiciones.clima) params.set('caClima', condiciones.clima);
+      if (condiciones.supervisorCeneris) params.set('caSupervisorCeneris', condiciones.supervisorCeneris);
+    }
+    router.push(`/inicioCV/${agente.id}?${params.toString()}`);
+  };
+
+  // Las condiciones ambientales son el paso previo de TODA ficha de campo, sin
+  // excepciones (pedido del cliente): se toman una vez, al entrar, y viajan por
+  // query string hacia el formulario del agente, que prellena con ellas sus
+  // propios campos (temperatura/presión/humedad/clima, fecha de monitoreo y
+  // supervisor responsable). Ningún agente habilitado las descarta.
+  const continuar = () => {
+    if (!agenteSeleccionado) return;
+    setMostrarCondiciones(true);
   };
 
   return (
@@ -226,43 +312,16 @@ function FichasTabContent() {
                 Nueva ficha de campo
               </h1>
               <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-                Seleccione el proyecto y el agente de higiene a monitorear — Cerro Verde
+                Seleccione el agente de higiene a monitorear — Cerro Verde
               </p>
             </div>
           </div>
 
-          {/* Proyecto */}
-          <section className="glass-card rounded-2xl p-6 animate-fade-in-down">
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-2">
-              Proyecto
-            </label>
-            {cargandoProyectos ? (
-              <div className="h-12 rounded-xl skeleton-shimmer" />
-            ) : proyectos.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-                Aún no hay proyectos asignados a Cerro Verde. Podrá seleccionarlos aquí
-                cuando se registren en el sistema.
-              </div>
-            ) : (
-              <div className="relative">
-                <select
-                  value={proyectoId}
-                  onChange={(e) => setProyectoId(e.target.value)}
-                  className="w-full appearance-none rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-12 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-                >
-                  <option value="">— Seleccionar proyecto —</option>
-                  {proyectos.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.codigo ? `${p.codigo} — ${p.nombre}` : p.nombre}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]">
-                  expand_more
-                </span>
-              </div>
-            )}
-          </section>
+          {errorProyecto && (
+            <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+              {errorProyecto}
+            </div>
+          )}
 
           {/* Agentes de higiene */}
           <section className="glass-card rounded-2xl p-6 animate-fade-in-up">
@@ -340,7 +399,7 @@ function FichasTabContent() {
                   </p>
                   <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
                     {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id)
-                      ? 'Complete el proyecto y continúe para abrir el formulario de campo.'
+                      ? 'Continúe para abrir el formulario de campo.'
                       : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
                   </p>
                 </div>
@@ -348,8 +407,8 @@ function FichasTabContent() {
               {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
                 <button
                   type="button"
-                  disabled={!proyectoId}
-                  onClick={() => router.push(`/inicioCV/${agenteSeleccionado.id}?proyectoId=${proyectoId}`)}
+                  disabled={!proyectoId || cargandoProyecto}
+                  onClick={continuar}
                   className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(255,225,108,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
                   style={{ background: CV_ACCENT }}
                 >
@@ -358,37 +417,89 @@ function FichasTabContent() {
               )}
             </section>
           )}
+
+          <CondicionesAmbientalesModal
+            abierto={mostrarCondiciones}
+            agenteNombre={agenteSeleccionado?.nombre ?? ''}
+            onCancelar={() => setMostrarCondiciones(false)}
+            onConfirmar={(datos) => {
+              setMostrarCondiciones(false);
+              if (agenteSeleccionado) irAFormulario(agenteSeleccionado, datos);
+            }}
+          />
     </div>
   );
 }
 
+/** Contenido de la sub-vista activa dentro de Seguimiento o Revisión. */
+function VistaCadenasContent({ vista }: { vista: VistaCadenas }) {
+  switch (vista) {
+    case 'borradores':
+      return <CadenasEnProcesoPanel modo="borradores" />;
+    case 'por-completar':
+      return <CadenasEnProcesoPanel modo="por-completar" />;
+    case 'revisadas':
+      return <CadenasRevisadasPanel />;
+    case 'sincronizacion':
+      return <SincronizacionPanel />;
+    case 'pendientes':
+      return <RevisionPanel vista="pendientes" />;
+    case 'aprobadas':
+      return <RevisionPanel vista="aprobadas" />;
+  }
+}
+
 function NuevaFichaCerroVerdeContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const tab = fichasCampoTabFromSearchParams(searchParams.get('tab'));
+  const { usuario } = useAuth();
+  const tabParam = searchParams.get('tab');
+  const tab = fichasCampoTabFromSearchParams(tabParam);
+  const vistaSolicitada = vistaCadenasFromSearchParams(tab, tabParam, searchParams.get('vista'));
+
+  const tabPermitido = !usuario || tabsVisiblesParaRol(usuario.rol?.nombre).includes(tab);
+  const vistasPermitidas = vistasVisiblesParaRol(tab, usuario?.rol?.nombre);
+  // Si el rol no alcanza la sub-vista pedida (p. ej. gabinete entrando por URL
+  // a ?vista=sincronizacion), cae a la primera que sí tiene en vez de quedar en
+  // blanco.
+  const vista =
+    vistaSolicitada && vistasPermitidas.some((v) => v.id === vistaSolicitada)
+      ? vistaSolicitada
+      : (vistasPermitidas[0]?.id ?? null);
+
+  // Si el rol no tiene esta pestaña habilitada (p. ej. un monitorista llegó
+  // por URL directa a ?tab=revision), lo mandamos de vuelta a "Fichas" en
+  // vez de dejar que se renderice el contenido restringido.
+  useEffect(() => {
+    if (!tabPermitido) router.replace('/inicioCV/nueva-ficha');
+  }, [tabPermitido, router]);
+
+  /** Cambiar de sub-vista no ensucia el historial: es navegación lateral. */
+  const irAVista = (v: VistaCadenas) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', tab);
+    params.set('vista', v);
+    router.replace(`/inicioCV/nueva-ficha?${params.toString()}`, { scroll: false });
+  };
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex flex-col gap-6">
-      <FichasCampoTabsNav active={tab} />
-      {tab === 'borradores' ? (
-        <BorradoresTabContent />
-      ) : tab === 'firmas' ? (
-        <FirmasTabContent />
-      ) : tab === 'revision' ? (
-        <RevisionTabContent />
-      ) : tab === 'aprobadas' ? (
-        <CadenasAprobadasTabContent />
-      ) : tab === 'revisadas' ? (
-        <CadenasRevisadasTabContent />
-      ) : (
-        <FichasTabContent />
+    <div className="mx-auto w-full max-w-6xl flex flex-col gap-6">
+      <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
+      {/* La `key` remonta el panel al cambiar de vista, para que cada uno
+          arranque con su propia carga en limpio. */}
+      {tabPermitido && vista && (
+        <div key={vista}>
+          <VistaCadenasContent vista={vista} />
+        </div>
       )}
+      {tabPermitido && !vista && <FichasTabContent />}
     </div>
   );
 }
 
 export default function NuevaFichaCerroVerdePage() {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-4xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
+    <Suspense fallback={<div className="mx-auto w-full max-w-6xl h-24 rounded-2xl animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />}>
       <NuevaFichaCerroVerdeContent />
     </Suspense>
   );

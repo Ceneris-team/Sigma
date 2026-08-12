@@ -20,11 +20,11 @@ export interface AgenteCerroVerde {
 export const AGENTES_CERRO_VERDE: AgenteCerroVerde[] = [
   { id: 'dosimetria', nombre: 'Dosimetría', icono: 'graphic_eq', color: '#f59e0b', descripcion: 'Exposición personal al ruido' },
   { id: 'vibracion', nombre: 'Vibración', icono: 'vibration', color: '#f97316', descripcion: 'Vibración mano-brazo y cuerpo completo' },
-  { id: 'polvo', nombre: 'Polvo', icono: 'grain', color: '#d97706', descripcion: 'Partículas respirables e inhalables' },
+  { id: 'polvo', nombre: 'Polvo Respirable y Sílice', icono: 'grain', color: '#d97706', descripcion: 'Partículas respirables e inhalables' },
   { id: 'arsenico', nombre: 'Arsénico', icono: 'science', color: '#eab308', descripcion: 'Monitoreo de arsénico en aire' },
   { id: 'humos-metalicos', nombre: 'H. Metálicos', icono: 'local_fire_department', color: '#ea580c', descripcion: 'Humos metálicos de soldadura' },
   { id: 'plomo', nombre: 'Plomo', icono: 'colorize', color: '#ca8a04', descripcion: 'Monitoreo de plomo en aire' },
-  { id: 'neblina-acida', nombre: 'Neblina Ácida', icono: 'foggy', color: '#f59e0b', descripcion: 'Neblina de ácido sulfúrico' },
+  { id: 'neblina-acida', nombre: 'Ácido Sulfúrico (Neblinas Ácidas)', icono: 'foggy', color: '#f59e0b', descripcion: 'Neblina de ácido sulfúrico' },
   { id: 'metales-pesados', nombre: 'Metales Pesados', icono: 'scatter_plot', color: '#b45309', descripcion: 'Metales pesados en aire' },
   { id: 'gases-voc', nombre: 'Gases VOC', icono: 'air', color: '#f97316', descripcion: 'Compuestos orgánicos volátiles' },
   { id: 'gases-voc-blackline', nombre: 'Gases VOC Blackline', icono: 'sensors', color: '#78350f', descripcion: 'VOC con equipos Blackline' },
@@ -42,4 +42,31 @@ export const AGENTES_CV_HABILITADOS = new Set([
   'plomo',
   'neblina-acida',
   'metales-pesados',
+  'gases-voc',
+  'gases-voc-blackline',
+  'iluminacion',
+  'sonometria',
+]);
+
+/**
+ * Agentes cuyo formulario ya consume los valores del paso previo
+ * "Condiciones ambientales" (ver `CondicionesAmbientalesModal.tsx`,
+ * disparado desde `nueva-ficha/page.tsx` al pulsar "Continuar"). Solo estos
+ * agentes muestran ese paso — el resto sigue navegando directo al
+ * formulario, tal cual antes, hasta que su propia pantalla se conecte a los
+ * valores (agrégalo aquí recién en ese momento, no antes: mostrar el paso
+ * sin que el formulario lo use se sentiría como un dato que se pide y luego
+ * desaparece).
+ */
+export const AGENTES_CON_CONDICIONES_AMBIENTALES = new Set([
+  'dosimetria',
+  'vibracion',
+  'polvo',
+  'arsenico',
+  'humos-metalicos',
+  'plomo',
+  'neblina-acida',
+  'metales-pesados',
+  'iluminacion',
+  'sonometria',
 ]);

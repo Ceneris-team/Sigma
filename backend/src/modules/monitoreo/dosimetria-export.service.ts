@@ -9,7 +9,7 @@ import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, clientes, proyectos, sedesMineras } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-
+import { anclaNativa } from './ancla-imagen.util';
 /**
  * Anclas (col/fila 0-indexadas) de cada imagen en la plantilla CEN.DS-01.1, copiadas
  * del Excel emitido de referencia.
@@ -213,7 +213,15 @@ export class DosimetriaExportService {
     // El encabezado del bloque cambia según si el colaborador opera equipo, igual
     // que en los Excel emitidos: DOS-01 (con equipo) trae "ESTADO DEL EQUIPO...",
     // y DOS-05 / DOS.MC-09 (sin equipo) traen "VERIFICACIÓN DE CONTROLES...".
-    ws.getCell('AK56').value = da.operaEquipo
+    //
+    // La condición es "¿tiene número de equipo?", no un flag aparte: el cliente
+    // confirmó que todo equipo de línea amarilla tiene naturalmente un número, así
+    // que basta con eso para condicionarlo ("si el monitorista llena el número de
+    // equipo, aparece la línea amarilla; si no lo rellena, verificación de
+    // controles"). Se deriva de `numeroEquipo` en vez de leer `da.operaEquipo` para
+    // que el export no dependa de que el frontend calcule bien ese flag.
+    const operaEquipo = !!String(da.numeroEquipo ?? '').trim();
+    ws.getCell('AK56').value = operaEquipo
       ? 'ESTADO DEL EQUIPO LINEA AMARILLA O PESADO'
       : 'VERIFICACIÓN DE CONTROLES IMPLEMENTADOS';
 
@@ -258,7 +266,7 @@ export class DosimetriaExportService {
       }
       const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
       const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
-      ws.addImage(imageId, { tl: ancla.tl as any, br: ancla.br as any });
+      ws.addImage(imageId, anclaNativa(ws, ancla) as any);
       return true;
     };
 

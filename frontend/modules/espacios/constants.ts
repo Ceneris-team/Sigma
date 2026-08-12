@@ -60,4 +60,5 @@ export const ROL_LABEL: Record<string, string> = {
   administrador: 'Administrador',
   lider: 'Líder de Proyecto',
   owner: 'Owner',
+  administrador_contrato: 'Administrador de Contrato',
 };

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
-import { RevisionFichaModal } from '@/app/(dashboard)/campo/components/RevisionFichaModal';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -19,12 +18,56 @@ interface FichaPendienteRevision {
   proyectoCodigo: string | null;
   proyectoNombre: string;
   agenteNombre: string;
+  /** Monitorista de campo que creó la cadena. */
+  creadoPorNombre: string | null;
+  /** Monitorista de oficina que la completó y generó el reporte (si pasó por
+   *  el flujo campo→oficina; si el mismo monitorista la hizo de un tirón,
+   *  suele coincidir con `creadoPorNombre`). */
+  completadoPorNombre: string | null;
+}
+
+/** "Quién hizo esta cadena": si campo y oficina son personas distintas se ven
+ *  ambas; si es la misma (o solo hay una etapa), un solo nombre. */
+function realizadaPor(f: Pick<FichaPendienteRevision, 'creadoPorNombre' | 'completadoPorNombre'>): string {
+  const campo = f.creadoPorNombre;
+  const oficina = f.completadoPorNombre;
+  if (campo && oficina && campo !== oficina) return `Campo: ${campo} · Oficina: ${oficina}`;
+  return oficina || campo || '—';
 }
 
 /** Ruta de la pantalla del agente en modo revisión (solo los agentes que ya la tienen). */
 function rutaFichaCompleta(f: { agenteNombre: string; proyectoId: string; fichaId: string }): string | null {
-  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const nombre = f.agenteNombre.toLowerCase();
+  // `arsénico` lleva tilde en `agentes_monitoreo.nombre`, así que hay que
+  // quitar diacríticos antes de comparar.
+  const sinTildes = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const slug = nombre.startsWith('dosimetr')
+    ? 'dosimetria'
+    : nombre.includes('polvo respirable')
+      ? 'polvo'
+      : sinTildes.startsWith('arsenico')
+        ? 'arsenico'
+        : sinTildes.startsWith('humos metalicos')
+          ? 'humos-metalicos'
+          : nombre.startsWith('plomo')
+            ? 'plomo'
+            : sinTildes.startsWith('acido sulfurico')
+              ? 'neblina-acida'
+              : nombre.startsWith('metales pesados')
+                ? 'metales-pesados'
+                : sinTildes.startsWith('vibracion')
+                  ? 'vibracion'
+                  // "Gases VOC Blackline" antes que el genérico COV/VOC: es un
+                  // agente propio (equipo de lectura directa), no un alias.
+                  : nombre.startsWith('gases voc blackline')
+                    ? 'gases-voc-blackline'
+                    : nombre === 'cov' || nombre === 'covs' || nombre.includes('voc')
+                      ? 'gases-voc'
+                      : sinTildes.startsWith('iluminacion')
+                        ? 'iluminacion'
+                        : null;
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function RevisionTabContent() {
@@ -32,7 +75,6 @@ export function RevisionTabContent() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
-  const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
 
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
@@ -50,12 +92,6 @@ export function RevisionTabContent() {
         }
       })
       .finally(() => setCargando(false));
-  };
-
-  /** Recarga pedida desde la UI: vuelve a mostrar el esqueleto de carga. */
-  const recargar = () => {
-    setCargando(true);
-    cargar();
   };
 
   useEffect(() => {
@@ -119,6 +155,7 @@ export function RevisionTabContent() {
                     <th className="pb-3 pr-3">Proyecto</th>
                     <th className="pb-3 pr-3">Agente</th>
                     <th className="pb-3 pr-3">Ficha</th>
+                    <th className="pb-3 pr-3">Realizada por</th>
                     <th className="pb-3 pr-3">Estado</th>
                     <th className="pb-3" />
                   </tr>
@@ -133,6 +170,9 @@ export function RevisionTabContent() {
                       <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
                         {f.fechaCampo} — {f.nombreEvaluado || 'Sin colaborador asignado'}
                       </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {realizadaPor(f)}
+                      </td>
                       <td className="py-3 pr-3">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(f.estado).className}`}
@@ -144,19 +184,12 @@ export function RevisionTabContent() {
                         {rutaFichaCompleta(f) && (
                           <Link
                             href={rutaFichaCompleta(f) as string}
-                            className="mr-2 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                            className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                            style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
                           >
-                            Ver ficha completa
+                            Revisar
                           </Link>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setFichaAbierta(f.fichaId)}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                          style={{ color: CV_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
-                        >
-                          Revisar
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -166,12 +199,6 @@ export function RevisionTabContent() {
           )}
         </section>
       )}
-
-      <RevisionFichaModal
-        fichaId={fichaAbierta}
-        onClose={() => setFichaAbierta(null)}
-        onActualizado={recargar}
-      />
     </div>
   );
 }

@@ -4,7 +4,26 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconChecklist, IconAlertTriangle, IconCircleCheck, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { descargarCadenaDosimetriaExcel, descargarCadenaDosimetriaPdf } from '@/modules/monitoreo/export.api';
+import {
+  descargarCadenaDosimetriaExcel,
+  descargarCadenaDosimetriaPdf,
+  descargarCadenaVibracionCvExcel,
+  descargarCadenaVibracionCvPdf,
+  descargarCadenaPolvoExcel,
+  descargarCadenaPolvoPdf,
+  descargarCadenaArsenicoExcel,
+  descargarCadenaArsenicoPdf,
+  descargarCadenaHumosMetalicosExcel,
+  descargarCadenaPlomoExcel,
+  descargarCadenaPlomoPdf,
+  descargarCadenaNeblinaAcidaExcel,
+  descargarCadenaNeblinaAcidaPdf,
+  descargarCadenaMetalesPesadosExcel,
+  descargarCadenaMetalesPesadosPdf,
+  descargarCadenaHumosMetalicosPdf,
+  descargarCadenaGasesVocExcel,
+  descargarCadenaGasesVocPdf,
+} from '@/modules/monitoreo/export.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -29,15 +48,107 @@ function fmtFecha(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function esDosimetria(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('dosimetr');
+}
+
+/** Vibración Cuerpo Completo y Mano Brazo comparten el mismo formato CEN.VB-01. */
+function esVibracion(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('vibraci');
+}
+
+function esPolvo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().includes('polvo respirable');
+}
+
+/** `Arsénico` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esArsenico(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('arsenico');
+}
+
+/** `Humos Metálicos` lleva tilde en `agentes_monitoreo.nombre`: hay que normalizar. */
+function esHumosMetalicos(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .startsWith('humos metalicos');
+}
+
+function esPlomo(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('plomo');
+}
+
+/** El agente se llama `Ácido Sulfúrico (Neblinas Ácidas)`: lleva tildes, hay que normalizar. */
+function esNeblinaAcida(agenteNombre: string): boolean {
+  return agenteNombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .startsWith('acido sulfurico');
+}
+
+function esMetalesPesados(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('metales pesados');
+}
+
+/** `COV` es el nombre canónico en `agentes_monitoreo`; `COVs` es legado. No
+ *  confundir con Blackline, que es un agente propio (ver más abajo). */
+function esGasesVoc(agenteNombre: string): boolean {
+  const n = agenteNombre.toLowerCase();
+  return (n === 'cov' || n === 'covs' || n.includes('voc')) && !esGasesVocBlackline(agenteNombre);
+}
+
+function esGasesVocBlackline(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('gases voc blackline');
+}
+
+/** Qué formatos de export existen hoy para este agente. */
+function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boolean } {
+  if (
+    esDosimetria(agenteNombre) ||
+    esVibracion(agenteNombre) ||
+    esPolvo(agenteNombre) ||
+    esArsenico(agenteNombre) ||
+    esHumosMetalicos(agenteNombre) ||
+    esPlomo(agenteNombre) ||
+    esNeblinaAcida(agenteNombre) ||
+    esMetalesPesados(agenteNombre) ||
+    esGasesVoc(agenteNombre)
+  )
+    return { excel: true, pdf: true };
+  return { excel: false, pdf: false };
+}
+
+/** Slug de la pantalla propia del agente, si ya está construida. */
+function slugPantalla(agenteNombre: string): string | null {
+  if (esDosimetria(agenteNombre)) return 'dosimetria';
+  if (esPolvo(agenteNombre)) return 'polvo';
+  if (esArsenico(agenteNombre)) return 'arsenico';
+  if (esHumosMetalicos(agenteNombre)) return 'humos-metalicos';
+  if (esPlomo(agenteNombre)) return 'plomo';
+  if (esNeblinaAcida(agenteNombre)) return 'neblina-acida';
+  if (esMetalesPesados(agenteNombre)) return 'metales-pesados';
+  if (esGasesVocBlackline(agenteNombre)) return 'gases-voc-blackline';
+  if (esGasesVoc(agenteNombre)) return 'gases-voc';
+  return null;
+}
+
 /** Ruta para retomar la corrección (solo agentes con pantalla propia). */
 function rutaEditar(f: FichaRevisada): string | null {
-  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`;
+  const slug = slugPantalla(f.agenteNombre);
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}`;
 }
 
 function rutaVer(f: FichaRevisada): string | null {
-  if (!f.agenteNombre.toLowerCase().startsWith('dosimetr')) return null;
-  return `/inicioCV/dosimetria?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
+  const slug = slugPantalla(f.agenteNombre);
+  if (!slug) return null;
+  return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
 
 export function CadenasRevisadasTabContent() {
@@ -47,12 +158,39 @@ export function CadenasRevisadasTabContent() {
   // Se guarda también el formato para que solo el botón pulsado muestre "...".
   const [exportando, setExportando] = useState<{ fichaId: string; formato: 'excel' | 'pdf' } | null>(null);
 
-  const exportar = async (fichaId: string, formato: 'excel' | 'pdf') => {
+  const exportar = async (fichaId: string, agenteNombre: string, formato: 'excel' | 'pdf') => {
     setExportando({ fichaId, formato });
     setError(null);
     try {
-      if (formato === 'excel') await descargarCadenaDosimetriaExcel(fichaId);
-      else await descargarCadenaDosimetriaPdf(fichaId);
+      if (esVibracion(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaVibracionCvExcel(fichaId);
+        else await descargarCadenaVibracionCvPdf(fichaId);
+      } else if (esPolvo(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPolvoExcel(fichaId);
+        else await descargarCadenaPolvoPdf(fichaId);
+      } else if (esArsenico(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaArsenicoExcel(fichaId);
+        else await descargarCadenaArsenicoPdf(fichaId);
+      } else if (esHumosMetalicos(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaHumosMetalicosExcel(fichaId);
+        else await descargarCadenaHumosMetalicosPdf(fichaId);
+      } else if (esPlomo(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaPlomoExcel(fichaId);
+        else await descargarCadenaPlomoPdf(fichaId);
+      } else if (esNeblinaAcida(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaNeblinaAcidaExcel(fichaId);
+        else await descargarCadenaNeblinaAcidaPdf(fichaId);
+      } else if (esMetalesPesados(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaMetalesPesadosExcel(fichaId);
+        else await descargarCadenaMetalesPesadosPdf(fichaId);
+      } else if (esGasesVoc(agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaGasesVocExcel(fichaId);
+        else await descargarCadenaGasesVocPdf(fichaId);
+      } else if (formato === 'excel') {
+        await descargarCadenaDosimetriaExcel(fichaId);
+      } else {
+        await descargarCadenaDosimetriaPdf(fichaId);
+      }
     } catch (e) {
       setError(getErrorMessage(e, `No se pudo exportar la cadena a ${formato === 'excel' ? 'Excel' : 'PDF'}.`));
     } finally {
@@ -229,26 +367,30 @@ export function CadenasRevisadasTabContent() {
                                 Ver
                               </Link>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => void exportar(f.fichaId, 'excel')}
-                              disabled={exportando !== null}
-                              title="Exportar en formato CEN.DS-01.1"
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
-                            >
-                              <IconFileSpreadsheet size={14} />
-                              {ocupado(f.fichaId, 'excel') ? '...' : 'Excel'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void exportar(f.fichaId, 'pdf')}
-                              disabled={exportando !== null}
-                              title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-                            >
-                              <IconFileTypePdf size={14} />
-                              {ocupado(f.fichaId, 'pdf') ? '...' : 'PDF'}
-                            </button>
+                            {formatosExportables(f.agenteNombre).excel && (
+                              <button
+                                type="button"
+                                onClick={() => void exportar(f.fichaId, f.agenteNombre, 'excel')}
+                                disabled={exportando !== null}
+                                title="Exportar en el formato oficial (Excel)"
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-green-500/40 text-green-400 hover:bg-green-500/10 transition-colors disabled:opacity-50"
+                              >
+                                <IconFileSpreadsheet size={14} />
+                                {ocupado(f.fichaId, 'excel') ? '...' : 'Excel'}
+                              </button>
+                            )}
+                            {formatosExportables(f.agenteNombre).pdf && (
+                              <button
+                                type="button"
+                                onClick={() => void exportar(f.fichaId, f.agenteNombre, 'pdf')}
+                                disabled={exportando !== null}
+                                title="Exportar en formato CEN.DS-01.1 (PDF, A3)"
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                              >
+                                <IconFileTypePdf size={14} />
+                                {ocupado(f.fichaId, 'pdf') ? '...' : 'PDF'}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

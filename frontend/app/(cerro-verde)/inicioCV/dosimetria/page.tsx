@@ -2,12 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
+import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
+import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
 import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
-import { FotosGuardadasFicha } from '@/components/cerro-verde/FotosGuardadasFicha';
+import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
+import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
+import {
+  ColaboradorBuscador,
+  ComboSap,
+  normalizarBusqueda,
+  useCatalogosSap,
+  useRosterDelPuesto,
+  type RosterPersonalCV,
+} from '@/components/cerro-verde/PersonalSapCampos';
+import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
   BloqueEstadoEquipo,
@@ -15,7 +29,6 @@ import {
   type EstadoEquipoFila,
 } from '@/components/cerro-verde/BloqueEstadoEquipo';
 
-const CV_ACCENT = '#d4541e';
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
 const SURFACE_BG = '#f5f5f5';
@@ -52,14 +65,6 @@ interface AgenteApi {
   id: string;
   nombre: string;
 }
-interface RosterPersonalCV {
-  id: string;
-  dni: string;
-  nombres: string;
-  apellidos: string;
-  cargo: string | null;
-  area: string | null;
-}
 interface TareaRow {
   hora: string;
   descripcion: string;
@@ -94,6 +99,15 @@ type CamposAutocompletables =
 
 const TAREA_VACIA: TareaRow = { hora: '', descripcion: '', ubicacion: '', fuente: '' };
 const FUENTE_RUIDO_VACIA: FuenteRuidoRow = { fuente: '', comentario: '' };
+/** `fotoNombre` de los campos de foto fijos (ver `subirFotos`) — el resto de
+ *  fotos guardadas son las del bloque dinámico "ambiente de trabajo". */
+const NOMBRES_FOTO_FIJOS = new Set([
+  'Fotografía 1',
+  'Fotografía 2',
+  'Gráfico histórico de ruido',
+  'Foto de precalibración',
+  'Foto de post calibración',
+]);
 
 function nuevaFotoDinamica(): FotoDinamica {
   return { id: nuevoId(), file: null, previewUrl: null, descripcion: '' };
@@ -183,122 +197,18 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  * Valores que el PDF trae por duplicado (12h/8h, Slow/Fast): se muestran como
  * opciones para que el monitorista elija, en vez de adivinar cuál corresponde.
  */
-function CandidatosPdf({
-  opciones,
-  onElegir,
-}: {
-  opciones: { valor: string | null; etiqueta: string }[];
-  onElegir: (valor: string) => void;
-}) {
-  const disponibles = opciones.filter((o) => o.valor);
-  if (disponibles.length === 0) return null;
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <span className="text-[11px] text-gray-500">Del PDF:</span>
-      {disponibles.map((o) => (
-        <button
-          key={o.etiqueta}
-          type="button"
-          onClick={() => onElegir(o.valor as string)}
-          className="rounded-full border border-[#ccc] px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-        >
-          {o.valor} {o.etiqueta}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Buscador de colaborador por "Apellido Nombre" (o DNI) con autocompletado de DNI/Puesto/Área. */
-function ColaboradorBuscador({
-  roster,
-  nombre,
-  onNombreChange,
-  onSeleccionar,
-  onLimpiar,
-}: {
-  roster: RosterPersonalCV[];
-  nombre: string;
-  onNombreChange: (valor: string) => void;
-  onSeleccionar: (p: RosterPersonalCV) => void;
-  onLimpiar: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const q = nombre.trim().toLowerCase();
-  const sugerencias = q
-    ? roster
-        .filter((p) => {
-          const completo = `${p.apellidos} ${p.nombres}`.toLowerCase();
-          return (
-            completo.includes(q) ||
-            p.apellidos.toLowerCase().includes(q) ||
-            p.nombres.toLowerCase().includes(q) ||
-            p.dni.includes(q)
-          );
-        })
-        .slice(0, 10)
-    : [];
-
-  return (
-    <div ref={ref} className="relative">
-      <input
-        className={inputCls}
-        placeholder="Apellido Nombre"
-        value={nombre}
-        onChange={(e) => {
-          onNombreChange(e.target.value);
-          onLimpiar();
-          setAbierto(true);
-        }}
-        onFocus={() => {
-          if (sugerencias.length > 0) setAbierto(true);
-        }}
-      />
-      {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-[#ccc] bg-white shadow-lg z-50">
-          {sugerencias.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onSeleccionar(p);
-                setAbierto(false);
-              }}
-              className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-100 border-b border-[#ccc] last:border-b-0 transition-colors"
-            >
-              <div className="font-medium text-gray-800">
-                {p.apellidos} {p.nombres}
-              </div>
-              <div className="text-[11px] text-gray-600 mt-0.5">
-                DNI: {p.dni} · {p.cargo || '—'} · {p.area || '—'}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-      {abierto && q && sugerencias.length === 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-600 bg-white border border-[#ccc] rounded-lg z-50">
-          No se encontraron resultados
-        </div>
-      )}
-    </div>
-  );
-}
+/**
+ * Buscador de colaborador por CÓDIGO SAP (así lo hacen en campo, según lo confirmó
+ * la ingeniera Jenny: identifican al colaborador por su número SAP, no por nombre).
+ * Muestra nombre/DNI/puesto en la sugerencia solo como confirmación visual antes
+ * de elegir. Un colaborador sin código SAP cargado en /inicioCV/personal no
+ * aparece en los resultados.
+ */
 
 function DosimetriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // `?modo=revision`: el revisor (gabinete/líder) abre la MISMA pantalla del
   // monitorista para ver la cadena tal cual la llenó; arranca en solo lectura y
@@ -307,14 +217,42 @@ function DosimetriaCerroVerdeContent() {
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
+  // Valores capturados en el paso previo "Condiciones ambientales"
+  // (`CondicionesAmbientalesModal.tsx`, disparado desde nueva-ficha al pulsar
+  // "Continuar"). Los que tienen campo equivalente en esta ficha (fecha,
+  // supervisor de Ceneris) prellenan directamente su propio estado, más abajo.
+  const caFecha = searchParams.get('caFecha') ?? '';
+  const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
+  // Temperatura/Presión/Humedad/Clima no tienen campo visible en Dosimetría
+  // hoy: no se pierden, viajan igual dentro de `datosAgente.condicionesAmbientales`
+  // al guardar (ver `guardar`), y se rehidratan desde ahí al reabrir un
+  // borrador — igual que ya lo hace la familia de Polvo con estos mismos
+  // cuatro campos, pero visibles en su formulario.
+  const [condTemperatura, setCondTemperatura] = useState(() => searchParams.get('caTemperatura') ?? '');
+  const [condPresion, setCondPresion] = useState(() => searchParams.get('caPresion') ?? '');
+  const [condHumedad, setCondHumedad] = useState(() => searchParams.get('caHumedad') ?? '');
+  const [condClima, setCondClima] = useState(() => searchParams.get('caClima') ?? '');
+
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agenteId, setAgenteId] = useState('');
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
+  // Estado real de la ficha cargada (null = ficha nueva). Decide qué botones
+  // mostrar: 'borrador' (o nueva) → Guardar borrador/Pasar a revisión;
+  // 'pendiente_oficina' → solo Generar reporte (flujo campo→oficina).
+  const [estadoActual, setEstadoActual] = useState<string | null>(null);
+  // Modal de "Pasar a revisión"/"Generar reporte": corta el flujo con un
+  // aviso explícito en vez de dejar al monitorista en la misma ficha viendo
+  // el botón del siguiente paso (confuso — parecía que la cadena seguía
+  // pendiente de la misma acción). Al aceptar, vuelve a la lista de Cadenas.
+  const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
+  // Fotos ya guardadas de esta ficha, para mostrarlas de vuelta en el mismo
+  // campo del que salieron (no en una galería aparte) al reabrir el borrador.
+  const fotosGuardadas = useFotosGuardadas(fichaId);
 
   // Catálogos administrables (jornada, régimen, orejeras/tapones, etc.) — ver /inicioCV/catalogos.
   const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
@@ -342,35 +280,64 @@ function DosimetriaCerroVerdeContent() {
   }, []);
 
   // Datos del puesto y personal evaluado
-  const [fechaCampo, setFechaCampo] = useState(() => fechaHoyLocal());
+  const [fechaCampo, setFechaCampo] = useState(() => caFecha || fechaHoyLocal());
   const [roster, setRoster] = useState<RosterPersonalCV[]>([]);
   const [personalId, setPersonalId] = useState('');
   const [dniEvaluado, setDniEvaluado] = useState('');
   const [nombreEvaluado, setNombreEvaluado] = useState('');
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
-  const [areaEvaluado, setAreaEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
-  const [supervisor, setSupervisor] = useState('');
+  const [codSapEvaluado, setCodSapEvaluado] = useState('');
+  // El "Supervisor de Ceneris" que se elige en el paso previo "Condiciones
+  // ambientales" es la MISMA persona que este campo (supervisor del área del
+  // colaborador) — no el "Supervisor Responsable" del pie de la ficha, que es
+  // un rol distinto y no se prellena desde ahí.
+  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
   const [numeroEquipo, setNumeroEquipo] = useState('');
-  // Solo el personal que opera un equipo (camión, línea amarilla, etc.) declara su número.
-  const [operaEquipo, setOperaEquipo] = useState(false);
+  // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
+  // contenido. Confirmado por el cliente ("si el monitorista llena el número de
+  // equipo, aparece la línea amarilla; si no lo rellena, verificación de controles").
+  const operaEquipo = numeroEquipo.trim() !== '';
   const [seg, setSeg] = useState('');
   const [jornadaLaboral, setJornadaLaboral] = useState('');
   const [regimen, setRegimen] = useState('');
 
-  const limpiarColaborador = useCallback(() => {
-    setPersonalId('');
-    setDniEvaluado('');
-    setPuestoEvaluado('');
-    setAreaEvaluado('');
-  }, []);
+  const catalogosSap = useCatalogosSap();
+  const rosterDelPuesto = useRosterDelPuesto(roster, puestoEvaluado);
+
+  /**
+   * Al elegir otro puesto, el colaborador ya seleccionado deja de ser válido si
+   * no pertenece a esa posición: se limpia junto con la superintendencia que
+   * había traído, para no dejar la ficha con datos de dos personas distintas.
+   */
+  const elegirPuesto = useCallback((puesto: string) => {
+    setPuestoEvaluado(puesto);
+    const seleccionado = roster.find((p) => p.id === personalId);
+    if (seleccionado && normalizarBusqueda(seleccionado.cargo ?? '') !== normalizarBusqueda(puesto)) {
+      setNombreEvaluado('');
+      setPersonalId('');
+      setDniEvaluado('');
+      setCodSapEvaluado('');
+      setSuperintendencia('');
+    }
+  }, [roster, personalId]);
+
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniEvaluado(''); setCodSapEvaluado(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreEvaluado(`${p.apellidos} ${p.nombres}`.trim());
     setDniEvaluado(p.dni);
     setPuestoEvaluado(p.cargo ?? '');
-    setAreaEvaluado(p.area ?? '');
     setPersonalId(p.id);
+    setCodSapEvaluado(p.codSap ?? '');
+    // Precarga la superintendencia desde el listado SAP importado. Queda en un
+    // input editable: si el colaborador apoyó otra área ese día, el monitorista
+    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
+    if (p.codSap) {
+      void buscarPersonalSap(p.codSap).then((datos) => {
+        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+      });
+    }
   }, []);
 
   // Información técnica
@@ -426,7 +393,6 @@ function DosimetriaCerroVerdeContent() {
   const [fotoGraficoHistorico, setFotoGraficoHistorico] = useState<File | null>(null);
   const [fotoPrecalibracion, setFotoPrecalibracion] = useState<File | null>(null);
   const [fotoPostcalibracion, setFotoPostcalibracion] = useState<File | null>(null);
-  const [observacionesPostcalibracion, setObservacionesPostcalibracion] = useState('');
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [
@@ -435,6 +401,22 @@ function DosimetriaCerroVerdeContent() {
     nuevaFotoDinamica(),
   ]);
   const cantidadImagenes = useMemo(() => photoFields.filter((f) => f.file).length, [photoFields]);
+  // Fotos de "ambiente de trabajo" ya guardadas: son las que no calzan con
+  // ningún campo fijo (Fotografía 1/2, calibración, gráfico), en el mismo
+  // orden (`orden, createdAt`) con el que ya se emparejan al exportar.
+  const fotosAmbienteGuardadas = useMemo(
+    () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
+    [fotosGuardadas.fotos],
+  );
+  /** Props de `ImagePasteInput` para un campo fijo, a partir de su `fotoNombre`. */
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
+  };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
   const removePhotoField = (id: string) =>
@@ -477,6 +459,63 @@ function DosimetriaCerroVerdeContent() {
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
 
+  // L máx: el PDF trae dos lecturas (Slow/Fast) del mismo instante; se toma
+  // siempre la más alta (criterio del cliente), sin esperar a que el
+  // monitorista elija manualmente.
+  useEffect(() => {
+    if (!lMaxCandidatos) return;
+    const lento = lMaxCandidatos.lento != null ? Number(lMaxCandidatos.lento) : null;
+    const rapido = lMaxCandidatos.rapido != null ? Number(lMaxCandidatos.rapido) : null;
+    let elegido: string | null = null;
+    if (lento != null && rapido != null) {
+      elegido = rapido > lento ? lMaxCandidatos.rapido : lMaxCandidatos.lento;
+    } else {
+      elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
+    }
+    if (elegido != null) {
+      // El valor no es derivado puro: se siembra desde el PDF y a partir de ahí
+      // el monitorista puede corregirlo a mano, así que tiene que vivir en
+      // estado y no recalcularse en cada render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setValorMax(elegido);
+      setAutocompletado((prev) => ({ ...prev, valorMax: true }));
+    }
+  }, [lMaxCandidatos]);
+
+  // LMP, DOSIS y TWA: el PDF trae una lectura para 8h y otra para 12h. Cuál
+  // corresponde lo decide la jornada laboral que registra el monitorista, así
+  // que estos campos se recalculan cada vez que la jornada cambia (o cuando
+  // recién se cargan los candidatos, si la jornada ya estaba elegida).
+  useEffect(() => {
+    const esDoce = jornadaLaboral.includes('12');
+    const esOcho = !esDoce && jornadaLaboral.includes('8');
+    if (!esDoce && !esOcho) return;
+
+    if (lmpCandidatos) {
+      const valor = esDoce ? lmpCandidatos.doce : lmpCandidatos.ocho;
+      if (valor != null) {
+        // Mismo caso que valorMax: siembra desde el PDF, editable después.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLmp(valor);
+        setAutocompletado((prev) => ({ ...prev, lmp: true }));
+      }
+    }
+    if (dosisCandidatos) {
+      const valor = esDoce ? dosisCandidatos.doce : dosisCandidatos.ocho;
+      if (valor != null) {
+        setDosisPorcentaje(valor);
+        setAutocompletado((prev) => ({ ...prev, dosisPorcentaje: true }));
+      }
+    }
+    if (twaCandidatos) {
+      const valor = esDoce ? twaCandidatos.doce : twaCandidatos.ocho;
+      if (valor != null) {
+        setValorTwa(valor);
+        setAutocompletado((prev) => ({ ...prev, valorTwa: true }));
+      }
+    }
+  }, [jornadaLaboral, lmpCandidatos, dosisCandidatos, twaCandidatos]);
+
   // Descripción de actividades / fuentes de ruido durante la medición
   const [tareas, setTareas] = useState<TareaRow[]>([{ ...TAREA_VACIA }]);
   const setTareaCampo = (idx: number, key: keyof TareaRow, value: string) =>
@@ -501,7 +540,21 @@ function DosimetriaCerroVerdeContent() {
   const [zonasTrabajo, setZonasTrabajo] = useState('');
 
   // Pie de formulario
+  // "Responsable de la Evaluación" ya no se escribe a mano: es siempre el
+  // monitorista de campo que INICIÓ la cadena, fijo para siempre (pedido del
+  // cliente 2026-08-11) — nunca cambia aunque oficina o gabinete la editen
+  // después. Para una ficha nueva es quien la está llenando ahora mismo (se
+  // completa apenas carga la sesión); para una ficha existente, `useCargarBorrador`
+  // la pisa con `creadoPorNombre` de la ficha real. El campo queda deshabilitado.
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
+  const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
+  const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
+  if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
+    setUsuarioSeedId(usuario.id);
+    setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
+  }
   const [supervisorResponsable, setSupervisorResponsable] = useState('');
   const [responsableRevision, setResponsableRevision] = useState('');
 
@@ -623,6 +676,7 @@ function DosimetriaCerroVerdeContent() {
     const d = (f.datosAgente ?? {}) as Record<string, unknown>;
 
     setFichaId(f.id);
+    setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setHoraInicio(hhmm(f.horaInicio as string) || '08:00');
     setHoraFin(hhmm(f.horaFin as string) || '17:00');
@@ -630,7 +684,6 @@ function DosimetriaCerroVerdeContent() {
     setDniEvaluado(str(f.dniEvaluado));
     setNombreEvaluado(str(f.nombreEvaluado));
     setPuestoEvaluado(str(f.puestoEvaluado));
-    setAreaEvaluado(str(f.areaEvaluado));
     setValorMin(num(f.valorMin));
     setValorMax(num(f.valorMax));
     setValorPico(num(f.valorPico));
@@ -639,9 +692,12 @@ function DosimetriaCerroVerdeContent() {
 
     setSuperintendencia(str(d.superintendencia));
     setSupervisor(str(d.supervisor));
+    const condAmbientales = (d.condicionesAmbientales ?? {}) as Record<string, unknown>;
+    setCondTemperatura(num(condAmbientales.temperatura));
+    setCondPresion(num(condAmbientales.presion));
+    setCondHumedad(num(condAmbientales.humedad));
+    setCondClima(str(condAmbientales.clima));
     setNumeroEquipo(str(d.numeroEquipo));
-    // Borradores previos al campo `operaEquipo`: se infiere de si ya traía número.
-    setOperaEquipo(d.operaEquipo === true || (d.operaEquipo == null && !!str(d.numeroEquipo)));
     setSeg(str(d.seg));
     setJornadaLaboral(str(d.jornadaLaboral));
     setRegimen(str(d.regimen));
@@ -685,10 +741,11 @@ function DosimetriaCerroVerdeContent() {
     setActividadMayorInfluencia(str(d.actividadMayorInfluencia));
     setFuentesExposicionAsociadas(str(d.fuentesExposicionAsociadas));
     setZonasTrabajo(str(d.zonasTrabajo));
-    setResponsableEvaluacion(str(d.responsableEvaluacion));
+    // Fijo al monitorista de campo que creó la ficha, nunca a lo que haya
+    // quedado guardado en datosAgente (podía haberse escrito a mano antes).
+    setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
     setResponsableRevision(str(d.responsableRevision));
-    setObservacionesPostcalibracion(str(d.observacionesPostcalibracion));
     const registroArr = arr<{ descripcion?: unknown }>(d.registroFotografico);
     if (registroArr) {
       setPhotoFields(
@@ -726,7 +783,7 @@ function DosimetriaCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (!proyecto || !agenteId) {
       setError('Falta el proyecto o el agente de higiene. Vuelva a seleccionarlos.');
       return;
@@ -738,8 +795,10 @@ function DosimetriaCerroVerdeContent() {
       const datosAgente = {
         superintendencia,
         supervisor,
+        // `operaEquipo` viaja igual por compatibilidad con lecturas existentes, pero
+        // ya es un valor derivado de `numeroEquipo`, no una decisión manual aparte.
         operaEquipo,
-        numeroEquipo: operaEquipo ? numeroEquipo : '',
+        numeroEquipo,
         seg,
         jornadaLaboral,
         regimen,
@@ -784,11 +843,19 @@ function DosimetriaCerroVerdeContent() {
         responsableEvaluacion,
         supervisorResponsable,
         responsableRevision,
-        observacionesPostcalibracion,
         // Las descripciones viajan como `fotoNombre` de cada foto, pero también se
         // guardan aquí para poder rehidratarlas al reabrir el borrador.
         registroFotografico: photoFields.map((f) => ({ descripcion: f.descripcion })),
         cantidadImagenesRegistro: cantidadImagenes,
+        // Capturadas en el paso previo "Condiciones ambientales" — sin campo
+        // visible en este formulario, viajan igual para no perderse (ver
+        // `useCargarBorrador` más arriba, donde se rehidratan).
+        condicionesAmbientales: {
+          temperatura: numOrUndef(condTemperatura),
+          presion: numOrUndef(condPresion),
+          humedad: numOrUndef(condHumedad),
+          clima: condClima,
+        },
       };
 
       const dto = {
@@ -803,7 +870,6 @@ function DosimetriaCerroVerdeContent() {
         dniEvaluado: dniEvaluado || undefined,
         nombreEvaluado: nombreEvaluado || undefined,
         puestoEvaluado: puestoEvaluado || undefined,
-        areaEvaluado: areaEvaluado || undefined,
         valorMin: numOrUndef(valorMin),
         valorMax: numOrUndef(valorMax),
         valorPico: numOrUndef(valorPico),
@@ -820,16 +886,54 @@ function DosimetriaCerroVerdeContent() {
 
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
+      fotosGuardadas.recargar();
 
       if (accion === 'editar_revision') {
         setEditando(false);
         setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
+      } else if (accion === 'generar') {
+        setModalResultado({
+          titulo: 'Reporte generado',
+          mensaje: 'La cadena fue enviada a revisión de gabinete.',
+        });
       } else {
-        setExito(accion === 'generar' ? 'Ficha guardada y reporte generado.' : 'Borrador guardado.');
+        setExito('Borrador guardado.');
       }
+      // Guardado el borrador, el monitorista va directo a "Borradores": ahí ve
+      // la ficha que acaba de llenar, resaltada, sin tener que buscarla.
+      if (accion === 'borrador') router.push(urlBorradoresCv(proyectoIdParam, res.fichaId));
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
     } finally {
+      // El mensaje de éxito/error se renderiza arriba del formulario; si el
+      // monitorista estaba scrolleado en medio de un formulario largo, el
+      // clic en el botón (siempre visible, en el header sticky) no mostraba
+      // ningún cambio aparente. Sube la vista para que sea imposible perderlo.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  /** Aprobar cadena desde la propia ficha en modo revisión (reemplaza al viejo
+   *  modal aparte "Revisar"): el gabinetista ya está viendo todos los campos y,
+   *  si hizo falta, ya los corrigió con EDITAR/GUARDAR CAMBIOS — aprobar es un
+   *  paso más del mismo flujo, no una pantalla distinta. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
     }
   };
@@ -859,6 +963,15 @@ function DosimetriaCerroVerdeContent() {
 
   return (
     <div className="w-full min-h-screen flex flex-col" style={{ background: SURFACE_BG, fontFamily: "'Roboto Condensed', 'Arial Narrow', sans-serif" }}>
+      <CadenaResultadoModal
+        abierto={!!modalResultado}
+        titulo={modalResultado?.titulo ?? ''}
+        mensaje={modalResultado?.mensaje ?? ''}
+        onAceptar={() => {
+          setModalResultado(null);
+          volver();
+        }}
+      />
       {/* HEADER FIJO */}
       <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
@@ -880,11 +993,20 @@ function DosimetriaCerroVerdeContent() {
           {modoRevision ? (
             <>
               {!editando ? (
-                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
-                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                  style={{ background: BTN_PRIMARY_BG }}>
-                  EDITAR
-                </button>
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
@@ -899,6 +1021,14 @@ function DosimetriaCerroVerdeContent() {
                 </>
               )}
             </>
+          ) : estadoActual === 'pendiente_oficina' ? (
+            // Cadena ya entregada por campo (ver "Por completar"): el monitorista
+            // de oficina solo puede terminarla y generar el reporte final.
+            <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
+            </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
@@ -906,10 +1036,10 @@ function DosimetriaCerroVerdeContent() {
                 style={{ background: BTN_PRIMARY_BG }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
-              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
                 style={{ background: BTN_PRIMARY_BG }}>
-                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
           )}
@@ -937,9 +1067,9 @@ function DosimetriaCerroVerdeContent() {
             Modo edición: tus correcciones quedarán registradas en el historial de la ficha a tu nombre.
           </div>
         )}
-        {error && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
+        {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
+        <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-        <FotosGuardadasFicha fichaId={fichaId} />
 
         {/* Datos del puesto y personal evaluado + Registro fotográfico + EPP auditiva (bloque único, 3 columnas) */}
       <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
@@ -948,55 +1078,43 @@ function DosimetriaCerroVerdeContent() {
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
           <Field label="Nombre del colaborador" required>
             <ColaboradorBuscador
-              roster={roster}
+              roster={rosterDelPuesto}
+              inputCls={inputCls}
               nombre={nombreEvaluado}
               onNombreChange={setNombreEvaluado}
               onSeleccionar={seleccionarColaborador}
               onLimpiar={limpiarColaborador}
             />
           </Field>
-          <Field label="DNI del colaborador">
-            <input className={inputCls} value={dniEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <input className={inputCls} value={puestoEvaluado} disabled readOnly placeholder="Autocompletado" />
-          </Field>
-          <Field label="Área">
-            <input className={inputCls} value={areaEvaluado} disabled readOnly placeholder="Autocompletado" />
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+
+              placeholder="Escriba o elija la posición SAP"
+
+              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <input className={inputCls} value={superintendencia} onChange={(e) => setSuperintendencia(e.target.value)} />
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+
+              placeholder="Se completa al elegir al colaborador"
+
+              onChange={setSuperintendencia} />
+            <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
           </Field>
           {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
               del "Supervisor responsable" del pie de la ficha. */}
           <Field label="Supervisor">
-            <select className={selectCls} value={supervisor} onChange={(e) => setSupervisor(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_supervisor').map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
+            <ComboSap valor={supervisor} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+              placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
-          <Field label="¿El colaborador opera equipo?">
-            <label className="h-11 flex items-center gap-2 text-[14px] text-gray-800 cursor-pointer">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded"
-                style={{ accentColor: CV_ACCENT }}
-                checked={operaEquipo}
-                onChange={(e) => {
-                  setOperaEquipo(e.target.checked);
-                  if (!e.target.checked) setNumeroEquipo('');
-                }}
-              />
-              Opera equipo (camión, línea amarilla, etc.)
-            </label>
+          {/* "¿Opera equipo?" ya no es un check manual: el cliente confirmó que la
+              condición es automática — si el monitorista llena el número de equipo,
+              el bloque de la derecha pasa a "Estado del equipo línea amarilla o
+              pesado"; si lo deja vacío, muestra "Verificación de controles
+              implementados". `operaEquipo` es un valor derivado, no un estado propio. */}
+          <Field label="Número de equipo">
+            <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
           </Field>
-          {operaEquipo && (
-            <Field label="Número de equipo">
-              <input className={inputCls} value={numeroEquipo} onChange={(e) => setNumeroEquipo(e.target.value)} />
-            </Field>
-          )}
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
           </Field>
@@ -1025,10 +1143,20 @@ function DosimetriaCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
-            <ImagePasteInput className={fileCls} value={fotoRegistro1} onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro1}
+              onChange={(e) => setFotoRegistro1(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 1')}
+            />
           </Field>
           <Field label="Fotografía 2">
-            <ImagePasteInput className={fileCls} value={fotoRegistro2} onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)} />
+            <ImagePasteInput
+              className={fileCls}
+              value={fotoRegistro2}
+              onChange={(e) => setFotoRegistro2(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Fotografía 2')}
+            />
           </Field>
 
           <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
@@ -1037,6 +1165,7 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={fotoPrecalibracion}
                 onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de precalibración')}
               />
             </Field>
           </div>
@@ -1047,25 +1176,9 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={fotoPostcalibracion}
                 onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Foto de post calibración')}
               />
             </Field>
-            <Field label="Observaciones (opcional)">
-              <textarea
-                className={textareaCls}
-                rows={3}
-                placeholder="Ej. Valor de calibración, fecha, observaciones..."
-                value={observacionesPostcalibracion}
-                onChange={(e) => setObservacionesPostcalibracion(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          <div
-            className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-[11px]"
-            style={{ background: 'rgba(212,84,30,0.08)', border: '1px solid rgba(212,84,30,0.25)', color: 'var(--lg-on-surface-variant)' }}
-          >
-            <IconInfoCircle size={16} className="shrink-0 mt-0.5" style={{ color: CV_ACCENT }} />
-            <span>Sube las imágenes de precalibración y post calibración del dosímetro para el registro completo de la evaluación.</span>
           </div>
         </div>
 
@@ -1215,12 +1328,6 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Tiempo total (min)">
             <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
           </Field>
-          <Field label="Pre calibración dB(A)" required>
-            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
-          </Field>
-          <Field label="Post calibración dB(A)" required>
-            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
-          </Field>
           <Field label="Estatus de la operación">
             <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
               <option value="">Seleccione...</option>
@@ -1228,6 +1335,26 @@ function DosimetriaCerroVerdeContent() {
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
+          </Field>
+          <Field label="Pre calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
+          </Field>
+          <Field label="Foto de precalibración">
+            <ImagePasteInput className={fileCls}
+              value={fotoPrecalibracion}
+              onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Foto de precalibración')}
+            />
+          </Field>
+          <Field label="Post calibración dB(A)" required>
+            <input type="number" step="0.01" className={inputCls} style={estiloAuto('postcalibracionDb')} value={postcalibracionDb} onChange={(e) => { setPostcalibracionDb(e.target.value); marcarManual('postcalibracionDb'); }} />
+          </Field>
+          <Field label="Foto de post calibración">
+            <ImagePasteInput className={fileCls}
+              value={fotoPostcalibracion}
+              onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
+              {...propsFotoGuardada('Foto de post calibración')}
+            />
           </Field>
           <Field label="Estrategia de muestreo" required>
             <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
@@ -1239,13 +1366,6 @@ function DosimetriaCerroVerdeContent() {
           </Field>
           <Field label="Límite máximo permisible dB(A)" required>
             <input type="number" step="0.1" className={inputCls} style={estiloAuto('lmp')} value={lmp} onChange={(e) => { setLmp(e.target.value); marcarManual('lmp'); }} />
-            <CandidatosPdf
-              opciones={[
-                { valor: lmpCandidatos?.doce ?? null, etiqueta: 'dB (12h)' },
-                { valor: lmpCandidatos?.ocho ?? null, etiqueta: 'dB (8h)' },
-              ]}
-              onElegir={(v) => { setLmp(v); setAutocompletado((prev) => ({ ...prev, lmp: true })); }}
-            />
           </Field>
         </div>
 
@@ -1278,13 +1398,6 @@ function DosimetriaCerroVerdeContent() {
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-5 items-end">
           <Field label="L máx dB(A)">
             <input type="number" step="0.1" className={inputCls} style={estiloAuto('valorMax')} value={valorMax} onChange={(e) => { setValorMax(e.target.value); marcarManual('valorMax'); }} />
-            <CandidatosPdf
-              opciones={[
-                { valor: lMaxCandidatos?.lento ?? null, etiqueta: 'dB (Slow)' },
-                { valor: lMaxCandidatos?.rapido ?? null, etiqueta: 'dB (Fast)' },
-              ]}
-              onElegir={(v) => { setValorMax(v); setAutocompletado((prev) => ({ ...prev, valorMax: true })); }}
-            />
           </Field>
           <Field label="L mín dB(A)">
             <input type="number" step="0.1" className={inputCls} value={valorMin} onChange={(e) => setValorMin(e.target.value)} />
@@ -1297,23 +1410,9 @@ function DosimetriaCerroVerdeContent() {
           </Field>
           <Field label="DOSIS (%)">
             <input type="number" step="0.1" min="0" className={inputCls} style={estiloAuto('dosisPorcentaje')} value={dosisPorcentaje} onChange={(e) => { setDosisPorcentaje(e.target.value); marcarManual('dosisPorcentaje'); }} />
-            <CandidatosPdf
-              opciones={[
-                { valor: dosisCandidatos?.doce ?? null, etiqueta: '% (12h)' },
-                { valor: dosisCandidatos?.ocho ?? null, etiqueta: '% (8h)' },
-              ]}
-              onElegir={(v) => { setDosisPorcentaje(v); setAutocompletado((prev) => ({ ...prev, dosisPorcentaje: true })); }}
-            />
           </Field>
           <Field label="TWA dB(A)">
             <input type="number" step="0.1" className={inputCls} style={estiloAuto('valorTwa')} value={valorTwa} onChange={(e) => { setValorTwa(e.target.value); marcarManual('valorTwa'); }} />
-            <CandidatosPdf
-              opciones={[
-                { valor: twaCandidatos?.doce ?? null, etiqueta: 'dB (12h)' },
-                { valor: twaCandidatos?.ocho ?? null, etiqueta: 'dB (8h)' },
-              ]}
-              onElegir={(v) => { setValorTwa(v); setAutocompletado((prev) => ({ ...prev, valorTwa: true })); }}
-            />
           </Field>
           <Field label="TWA(12) dB(A)">
             <input type="number" step="0.1" className={inputCls} style={estiloAuto('twa12DbA')} value={twa12DbA} onChange={(e) => { setTwa12DbA(e.target.value); marcarManual('twa12DbA'); }} />
@@ -1325,7 +1424,12 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-4">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
             <Field label="Imagen del gráfico">
-              <ImagePasteInput className={fileCls} value={fotoGraficoHistorico} onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)} />
+              <ImagePasteInput
+                className={fileCls}
+                value={fotoGraficoHistorico}
+                onChange={(e) => setFotoGraficoHistorico(e.target.files?.[0] ?? null)}
+                {...propsFotoGuardada('Gráfico histórico de ruido')}
+              />
             </Field>
           </div>
 
@@ -1474,6 +1578,11 @@ function DosimetriaCerroVerdeContent() {
               <ImagePasteInput className={fileCls}
                 value={f.file}
                 onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                savedUrl={fotosAmbienteGuardadas[idx] ? urlFotoFicha(fotosAmbienteGuardadas[idx].fotoUrl) : null}
+                onDeleteSaved={
+                  fotosAmbienteGuardadas[idx] ? () => fotosGuardadas.eliminar(fotosAmbienteGuardadas[idx].id) : undefined
+                }
+                eliminandoSaved={fotosGuardadas.eliminandoId === fotosAmbienteGuardadas[idx]?.id}
               />
               <input
                 className={inputCls}
@@ -1492,7 +1601,8 @@ function DosimetriaCerroVerdeContent() {
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             <Field label="Responsable de la evaluación (monitorista)" required>
-              <input className={inputCls} value={responsableEvaluacion} onChange={(e) => setResponsableEvaluacion(e.target.value)} />
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
               <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>

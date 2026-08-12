@@ -1,7 +1,7 @@
 import { getApiUrl } from '@/lib/api-url';
 
 /** Descarga un archivo del backend conservando la cookie de sesión. */
-async function descargar(path: string, nombrePorDefecto: string): Promise<void> {
+export async function descargar(path: string, nombrePorDefecto: string): Promise<void> {
   const res = await fetch(`${getApiUrl()}${path}`, { credentials: 'include' });
   if (!res.ok) {
     let mensaje = `Error del servidor (${res.status})`;
@@ -38,4 +38,118 @@ export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
 /** La misma cadena CEN.DS-01.1 en PDF (A3 vertical, una página). */
 export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+export function descargarCadenaVibracionCvExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.VB-01 en PDF (A3 horizontal, una página). */
+export function descargarCadenaVibracionCvPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaPolvoExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/polvo-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Polvo en PDF (A3 vertical, una página). */
+export function descargarCadenaPolvoPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/polvo-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Arsénico en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaArsenicoExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/arsenico-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Arsénico en PDF (carta apaisado, una página). */
+export function descargarCadenaArsenicoPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/arsenico-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Humos Metálicos en el formato oficial del cliente (Excel). */
+export function descargarCadenaHumosMetalicosExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/humos-metalicos-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena de Humos Metálicos en PDF (A3 vertical, una página). */
+export function descargarCadenaHumosMetalicosPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/humos-metalicos-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}
+
+/** Cadena de Plomo en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaPlomoExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/plomo-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Plomo en PDF (A3 vertical, una página). */
+export function descargarCadenaPlomoPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/plomo-pdf`, `cadena-${fichaId}.pdf`);
+}
+
+/** Cadena de Ácido Sulfúrico (Neblinas Ácidas) en el formato oficial (Excel). */
+export function descargarCadenaNeblinaAcidaExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/neblina-acida-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena de Neblina Ácida en PDF (A3 vertical, una página). */
+export function descargarCadenaNeblinaAcidaPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/neblina-acida-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}
+
+/** Cadena de Metales Pesados en el formato oficial (Excel). */
+export function descargarCadenaMetalesPesadosExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/metales-pesados-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena de Metales Pesados en PDF (A4 apaisado, una página). */
+export function descargarCadenaMetalesPesadosPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/metales-pesados-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}
+
+/** Cadena de Iluminación en el formato oficial CEN.SN-01 (Excel). */
+export function descargarCadenaIluminacionCvExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena CEN.SN-01 de Iluminación en PDF. */
+export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}
+
+/** Cadena de Gases VOC en el formato oficial CEN.DS-01.1 (Excel). */
+export function descargarCadenaGasesVocExcel(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-excel`, `cadena-${fichaId}.xlsx`);
+}
+
+/** La misma cadena CEN.DS-01.1 de Gases VOC en PDF (carta apaisado, una página). */
+export function descargarCadenaGasesVocPdf(fichaId: string): Promise<void> {
+  return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-pdf`, `cadena-${fichaId}.pdf`);
 }

@@ -401,6 +401,102 @@ Vibración **no tiene** el bloque de "controles implementados" de §10.5 ni expo
 
 ---
 
+## 10.7 Corrección: "opera equipo" ya no es un check manual (2026-08-03)
+
+**Reemplaza el mecanismo de §10.5 y §10.6.** En una reunión posterior el cliente aclaró la condición exacta, confirmada dos veces ("Correcto"):
+
+> "Si el monitorista llena el número de equipo, aparece la línea amarilla o pesada. Si no lo rellena, aparece verificación de controles implementados." — *"Porque naturalmente todos los equipos de línea amarilla tienen un número. Así que lo puedes condicionar de esa manera."*
+
+Es decir: la condición es **"¿tiene contenido el campo Número de equipo?"**, no un checkbox aparte que el monitorista deba recordar marcar. El checkbox `¿El colaborador opera equipo?` que se agregó en §10.5/§10.6 quedó **eliminado** de las 8 pantallas CV con este patrón (dosimetría, polvo, arsénico, humos metálicos, plomo, neblina ácida, metales pesados, vibración):
+
+- `numeroEquipo` es ahora un campo **siempre visible**, ya no se oculta ni se limpia.
+- `operaEquipo` pasó de `useState` a **valor derivado**: `const operaEquipo = numeroEquipo.trim() !== '';`. Ya no es un estado que haya que recuperar del borrador ni sincronizar a mano.
+- El payload sigue mandando `operaEquipo` (por compatibilidad con lecturas existentes), pero es el mismo derivado — no una decisión manual aparte.
+- **Backend robustecido de la misma forma:** `DosimetriaExportService` ya no lee `da.operaEquipo` para decidir el encabezado `AK56`; deriva `!!String(da.numeroEquipo ?? '').trim()` directamente. Así el export no depende de que el frontend haya calculado bien ese flag — protege contra datos viejos donde ambos campos quedaron inconsistentes. Verificado con 4 casos (con número, sin número pero flag viejo en `true`, número solo con espacios, `numeroEquipo` ausente): los 4 caen del lado correcto.
+
+En Vibración, el bloque "Estado de asiento" usa el mismo derivado; el texto de "no aplica" ahora indica *"falta el número de equipo"* en vez de referirse a un check.
+
+### Pendiente: los otros 4 agentes CV
+
+El cliente pidió explícitamente que la capacidad "número de equipo → línea amarilla / controles" esté disponible **en los 12 agentes** (por si más adelante piden vigilar equipo en otros), pero **solo existen páginas CV para 8**: dosimetría, polvo, arsénico, humos metálicos, plomo, neblina ácida, metales pesados y vibración. Los 4 restantes del mapeo de `InformesTabContent` (`gases-voc`, `gases-voc-blackline`, `iluminacion`, `sonometria`) **no tienen pantalla de Cerro Verde todavía** — no hay nada que parchear ahí. Cuando se construyan esas pantallas, replicar el mismo patrón: `numeroEquipo` siempre visible + `operaEquipo` derivado, sin checkbox.
+
+---
+
+## 10.8 Vibración: autocompletado real desde PDF (2026-08-03)
+
+**El "autocompletado" de Vibración era el mismo tipo de mock que tenía Dosimetría antes de la sesión del 27/07** (ver §4): `mockExtractPdfDataVibracion()` devolvía 4 valores hardcodeados (`SV 106`, `SN-2026-014`, `08:00`, `16:00`) sin leer el archivo subido. Se reemplazó por extracción real.
+
+### El reporte: "HVM Informe Sumario" (Larson Davis HVM200)
+
+Reporte de **Vibración Cuerpo Completo**, distinto del Spartan 730 de Dosimetría. Mapeo verificado contra `20.07_VIBCC-01_..._73065.pdf` — 10/10 valores exactos, incluida la hora final que el cliente confirmó de palabra ("las 11:30"):
+
+| Campo del formulario | Origen en el PDF |
+|---|---|
+| Modelo del vibrómetro | `Modelo` |
+| N.º de serie | `Número de Serie` |
+| Hora inicio | `Tiempo de inicio` (fecha + hora) |
+| Hora fin | `Tiempo de inicio` + `Tiempo de ejecución (hh:mm:ss)`, sumados — **no viene directo**, se calcula |
+| AEQ eje X/Y/Z | fila `aRMS` (aceleración durante toda la medición) |
+| Nivel de acción | `Accion Exposicion` (valor único, no por eje) |
+| AEQ(8) eje X/Y/Z | fila `A(8)` (normalizado a jornada de 8h) |
+| LMP | `Limite de exposicion` (valor único, no por eje) |
+| Coeficiente de frecuencia, Serie 1 (eje X/Y/Z) | `Factores k` |
+
+### Lo que el PDF NO trae
+
+- **Coeficiente de frecuencia, Serie 2**: el reporte solo trae **un** set de factores k (uno por eje), no dos. La Serie 2 del formulario queda manual — no hay de dónde sacarla.
+- **Posición del colaborador** (Sentado/Parado/Recostado): no es un dato del reporte (`Modo Funcionamiento: WholeBody` es el tipo de exposición, no la postura física). Sigue manual.
+
+### ⚠ El gráfico de la página 2 NO se pudo extraer, y no es un descuido
+
+El cliente ofreció explícitamente la salida de no extraerlo ("lo podemos dejar así... no hay ningún problema"), y **se confirmó que hace falta usarla**: a diferencia del Spartan 730 (Dosimetría), donde el gráfico viaja como imagen rasterizada embebida, **este reporte dibuja "Historia del tiempo" con operadores de trazo vectorial** (`m`/`l`/`c`/`re`/`S`) directamente en el content stream — 861 operadores de trazo en la página 2 de la muestra. Verificado exhaustivamente con `pdf-lib`: **cero XObjects de imagen en todo el documento**, ni por página ni recorriendo todos los objetos indirectos.
+
+Reconstruir esa gráfica exigiría un rasterizador de PDF (mismo límite ya documentado en §10.1: no hay poppler ni navegador headless en el proyecto). El campo de imagen del gráfico queda manual, como el propio cliente autorizó.
+
+### Archivos
+
+- `backend/src/modules/monitoreo/vibracion-cv-pdf.service.ts` (nuevo) — `POST /monitoreo/vibracion-cv/extraer-pdf`
+- `frontend/app/(cerro-verde)/inicioCV/vibracion/page.tsx` — se quitó `mockExtractPdfDataVibracion`, se llama al endpoint real, y los 14 campos autocompletados se sombrean en verde (mismo patrón `autocompletado`/`estiloAuto` de Dosimetría).
+
+Verificado end-to-end contra el endpoint real corriendo (no solo el parser aislado): los 10 valores numéricos/de texto salen exactos.
+
+---
+
+## 10.9 Vibración: export a Excel CEN.VB-01 (2026-08-03)
+
+Mismo patrón que Dosimetría (§7): plantilla real vaciada + servicio que la rellena. Construida desde `20.07_VIBCC-01_Operaciones Mina Acarreo_Op. Camión_73065.xlsx` (Cuerpo Completo). El cliente confirmó que Cuerpo Completo y Mano-Brazo comparten el mismo formato (§10.6: "los valores son los que varían, no los campos"), así que un solo servicio exporta ambos.
+
+- **Plantilla:** `backend/templates/cadena-vibracion-cv.xlsx` — ~42 celdas de dato vaciadas, fotos purgadas (solo el logo, 21 KB; mismo cuidado de privacidad que dosimetría: filtrar `ws._media` no basta, hay que reasignar `wb.media` y remapear el `imageId`).
+- **Servicio:** `backend/src/modules/monitoreo/vibracion-cv-export.service.ts`
+- **Endpoint:** `GET /monitoreo/fichas/:id/export/vibracion-cv-excel`
+- **Frontend:** `descargarCadenaVibracionCvExcel()` en `export.api.ts`; botón Excel en Informes, Aprobadas y Revisadas.
+
+### ⚠ Bug bloqueante encontrado y corregido: `fotoNombre` nunca se enviaba
+
+Idéntico al bug ya documentado para Dosimetría en su momento (§9.2), pero en Vibración **nunca se había corregido**: `subirFotos()` en `vibracion/page.tsx` no mandaba `fotoNombre` en ningún upload, así que `ficha_fotos.foto_nombre` quedaba `NULL` para todas las fotos — sin esa etiqueta el export no tiene forma de saber cuál foto es cuál. Tampoco limpiaba el `File` del estado tras subir, así que un segundo "Guardar" re-subía las mismas fotos como duplicadas (el mismo bug de fondo). Se corrigió con el mismo patrón `subirYLimpiar` de Dosimetría.
+
+### ⚠ Hallazgo importante: AEQ(8) NO es la fila "A(8)" del PDF del vibrómetro
+
+Al cruzar `vibracion-cv-pdf.service.ts` contra el Excel realmente emitido se encontró que las celdas "AEQ(8)" (fila 42 del Excel) **no coinciden con la fila "A(8)" del reporte HVM200** (esa fila da 0.1657/0.1230/0.1889). La relación real, verificada exacta en los 3 ejes:
+
+**AEQ(8) = AEQ (aRMS) × Factor k**, por eje → 0.2368×1.4=0.33152, 0.1757×1.4=0.24598, 0.3778×1.0=0.3778.
+
+Se corrigió `VibracionCvPdfService` para calcular AEQ(8) así en vez de leer la fila "A(8)" del PDF (que es otra métrica del propio equipo, normalizada por su duración configurada — no la que usa este formato). El campo `nivelAccion`/`lmp` sí vienen directos del PDF (`Accion Exposicion` / `Limite de exposicion`, valores únicos no por eje).
+
+### Otras decisiones de mapeo
+
+- **Ponderación por eje (Wd/Wd/Wk)**: se hardcodea como constante (ISO 2631-1: X/Y horizontales usan Wd, Z vertical usa Wk). No es un dato variable — el Excel de referencia y el propio PDF del vibrómetro lo traen exactamente así en los 3 ejes verificados.
+- **N.º de serie del vibrómetro**: en el Excel emitido es una celda NUMÉRICA (`5203`, sin ceros a la izquierda), no texto. El export usa `Number()`, igual que "Número de equipo" (`130`) y "Registro/SAP" (`73065`).
+- **Ciclo de trabajo (filas 29/30, "Data"/"Observaciones")**: el número de ciclo ("1"/"2") **solo se escribe si esa fila tiene dato** — verificado que el Excel de referencia deja la fila 30 completamente en blanco (ni siquiera el "2") cuando solo hubo un ciclo de trabajo.
+- **Ancla de imagen del gráfico histórico**: `ws.getImages()` devuelve `br.col = -Infinity` para esta imagen puntual (algo en el ancho de la columna 43 rompe el cálculo interno de ExcelJS). Se leyó el XML crudo (`xl/drawings/drawing1.xml`) para sacar las coordenadas EMU exactas y calcular la fracción de fila a mano (mismo tipo de cuidado que la ancla de imagen de dosimetría, pero esta vez el bug está en ExcelJS, no en el archivo).
+- **Export gating por agente, corregido en 3 componentes:** `CadenasAprobadasTabContent.tsx` **no filtraba por agente en absoluto** — el botón Excel llamaba siempre a `descargarCadenaDosimetriaExcel`, sin importar qué agente fuera la ficha (bug preexistente, no introducido hoy). Se generalizó a un helper `formatosExportables(agenteNombre)` en los 3 componentes (Informes, Aprobadas, Revisadas): Dosimetría tiene Excel+PDF, Vibración tiene solo Excel (no se construyó export a PDF para Vibración), el resto de agentes no tiene ninguno.
+
+### Verificación
+
+Comparación celda por celda contra el Excel real emitido, con datos idénticos: **54/55 exactas** (la única diferencia es cosmética: una celda vacía vs. un espacio en blanco de la plantilla original, mismo resultado visual). 7 imágenes insertadas (6 fotos + logo), ninguna con ancla degenerada. `tsc --noEmit` limpio en backend y frontend; endpoint verificado vivo y protegido (401 sin sesión, igual que Dosimetría).
+
+---
+
 ## 11. Cómo verificar rápido
 
 ```bash

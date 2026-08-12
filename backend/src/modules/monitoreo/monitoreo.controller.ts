@@ -1,5 +1,6 @@
 ﻿import {
   BadRequestException,
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -27,8 +28,28 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib';
 import { MonitoreoService } from './monitoreo.service';
 import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
+import { SonometriaPdfService } from './sonometria-pdf.service';
+import { VibracionCvPdfService } from './vibracion-cv-pdf.service';
+import { VibracionCvExportService } from './vibracion-cv-export.service';
+import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
+import { PolvoExportService } from './polvo-export.service';
+import { PolvoPdfExportService } from './polvo-pdf-export.service';
+import { ArsenicoExportService } from './arsenico-export.service';
+import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
+import { IluminacionCvExportService } from './iluminacion-cv-export.service';
+import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
+import { PlomoExportService } from './plomo-export.service';
+import { PlomoPdfExportService } from './plomo-pdf-export.service';
+import { NeblinaAcidaExportService } from './neblina-acida-export.service';
+import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
+import { MetalesPesadosExportService } from './metales-pesados-export.service';
+import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
+import { HumosMetalicosExportService } from './humos-metalicos-export.service';
+import { HumosMetalicosPdfExportService } from './humos-metalicos-pdf-export.service';
+import { GasesVocExportService } from './gases-voc-export.service';
+import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 import { MonitoreoSiliceService } from './monitoreo-silice.service';
 import { MonitoreoSonometriaService } from './monitoreo-sonometria.service';
 import { MonitoreoVibracionManoBrazoService } from './monitoreo-vibracion-mano-brazo.service';
@@ -60,6 +81,7 @@ import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion
 import { GuardarFichaVibracionCvDto } from './dto/guardar-ficha-vibracion-cv.dto';
 import { GuardarFichaPolvoDto } from './dto/guardar-ficha-polvo.dto';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
+import { BaseDatosService } from './base-datos.service';
 import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
@@ -80,8 +102,27 @@ export class MonitoreoController {
     private readonly monitoreoService: MonitoreoService,
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
+    private readonly vibracionCvPdfService: VibracionCvPdfService,
+    private readonly vibracionCvExportService: VibracionCvExportService,
+    private readonly vibracionCvPdfExportService: VibracionCvPdfExportService,
     private readonly dosimetriaExportService: DosimetriaExportService,
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
+    private readonly polvoExportService: PolvoExportService,
+    private readonly polvoPdfExportService: PolvoPdfExportService,
+    private readonly arsenicoExportService: ArsenicoExportService,
+    private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
+    private readonly iluminacionCvExportService: IluminacionCvExportService,
+    private readonly iluminacionCvPdfExportService: IluminacionCvPdfExportService,
+    private readonly humosMetalicosExportService: HumosMetalicosExportService,
+    private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
+    private readonly gasesVocExportService: GasesVocExportService,
+    private readonly gasesVocPdfExportService: GasesVocPdfExportService,
+    private readonly plomoExportService: PlomoExportService,
+    private readonly plomoPdfExportService: PlomoPdfExportService,
+    private readonly neblinaAcidaExportService: NeblinaAcidaExportService,
+    private readonly neblinaAcidaPdfExportService: NeblinaAcidaPdfExportService,
+    private readonly metalesPesadosExportService: MetalesPesadosExportService,
+    private readonly metalesPesadosPdfExportService: MetalesPesadosPdfExportService,
     private readonly siliceService: MonitoreoSiliceService,
     private readonly sonometriaService: MonitoreoSonometriaService,
     private readonly vibracionManoBrazoService: MonitoreoVibracionManoBrazoService,
@@ -97,7 +138,9 @@ export class MonitoreoController {
     private readonly radiacionUvService: MonitoreoRadiacionUvService,
     private readonly usoPantallasService: MonitoreoUsoPantallasService,
     private readonly estresTermicoFrioService: MonitoreoEstresTermicoFrioService,
+    private readonly sonometriaPdfService: SonometriaPdfService,
     private readonly cadenasCustodiaService: CadenasCustodiaService,
+    private readonly baseDatosService: BaseDatosService,
   ) {}
 
   /**
@@ -208,6 +251,23 @@ export class MonitoreoController {
     res.send(buffer);
   }
 
+  /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+  @Get('fichas/:id/export/vibracion-cv-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarVibracionCvExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.vibracionCvExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
   /** La misma cadena CEN.DS-01.1, renderizada a PDF (A3 vertical, una página). */
   @Get('fichas/:id/export/dosimetria-pdf')
   @RequiereAuth()
@@ -217,6 +277,277 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.VB-01, renderizada a PDF (A3 horizontal, una página). */
+  @Get('fichas/:id/export/vibracion-cv-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarVibracionCvPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.vibracionCvPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/polvo-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPolvoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.polvoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Polvo, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/polvo-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPolvoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/arsenico-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Arsénico, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/arsenico-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarArsenicoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/gases-voc-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Gases VOC, renderizada a PDF (carta apaisado, una página). */
+  @Get('fichas/:id/export/gases-voc-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarGasesVocPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
+  @Get('fichas/:id/export/iluminacion-cv-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarIluminacionCvExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.iluminacionCvExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.SN-01 de Iluminación, renderizada a PDF. */
+  @Get('fichas/:id/export/iluminacion-cv-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarIluminacionCvPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.iluminacionCvPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
+  @Get('fichas/:id/export/humos-metalicos-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Humos Metálicos, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/humos-metalicos-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarHumosMetalicosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
+  @Get('fichas/:id/export/plomo-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.DS-01.1 de Plomo, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/plomo-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarPlomoPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.plomoPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
+  @Get('fichas/:id/export/neblina-acida-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /**
+   * Cadena de Metales Pesados en el formato oficial del cliente (hoja A4
+   * apaisada, `printArea A1:S45`). A diferencia de sus cinco hermanos de la
+   * familia de Polvo, este formato es de monitoreo de **área**: admite fichas
+   * sin colaborador, donde nombre/registro/régimen salen con "No aplica".
+   */
+  @Get('fichas/:id/export/metales-pesados-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Metales Pesados, renderizada a PDF (A4 apaisado, una página). */
+  @Get('fichas/:id/export/metales-pesados-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarMetalesPesadosPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.metalesPesadosPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena de Neblina Ácida, renderizada a PDF (A3 vertical, una página). */
+  @Get('fichas/:id/export/neblina-acida-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarNeblinaAcidaPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } =
+      await this.neblinaAcidaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -233,6 +564,34 @@ export class MonitoreoController {
       throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
     }
     return this.dosimetriaPdfService.extraer(pdf.buffer);
+  }
+
+  /** Autocompletado de una fila de "Resultados de evaluación" de sonometría a
+   *  partir del reporte del sonómetro Larson Davis LxT. */
+  @Post('sonometria/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfSonometria(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.sonometriaPdfService.extraer(pdf.buffer);
+  }
+
+  @Post('vibracion-cv/extraer-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('pdf'))
+  extraerPdfVibracionCv(@UploadedFile() pdf: Express.Multer.File) {
+    if (!pdf) {
+      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+    }
+    if (pdf.mimetype !== 'application/pdf') {
+      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+    }
+    return this.vibracionCvPdfService.extraer(pdf.buffer);
   }
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):
@@ -731,6 +1090,19 @@ export class MonitoreoController {
     );
   }
 
+  /** "Por completar" (Cerro Verde): cadenas que un monitorista de campo entregó
+   *  con "Pasar a revisión". Cola compartida — cualquier monitorista de CV
+   *  puede verlas y completarlas, a diferencia de Borradores (privado). */
+  @Get('fichas/pendientes-oficina')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  listarPendientesOficina(
+    @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('agente_id') agenteId: string | undefined,
+  ) {
+    return this.monitoreoService.listarPendientesOficina(proyectoId, agenteId);
+  }
+
   /** Bandeja de "Observadas" del monitorista: fichas devueltas por el lÃ­der para
    *  corregir y reenviar. Cada monitorista ve solo las suyas. */
   @Get('fichas/observadas')
@@ -855,6 +1227,101 @@ export class MonitoreoController {
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
     );
+  }
+
+  /** Pestaña "Aprobadas" de la bandeja de gabinete (Cerro Verde): TODAS las
+   *  cadenas ya aprobadas, de cualquier gabinetista (no solo "por mí" como
+   *  `aprobadas-por-mi`, que es para el módulo de Informes) — con quién la
+   *  aprobó, para poder filtrar en el frontend por agente/gabinetista/fecha.
+   *  Reutiliza la misma consulta que ya arma la bandeja del Administrador de
+   *  Contrato (ver `listarFichasAprobadasParaAdminContrato`). */
+  @Get('fichas/aprobadas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadas() {
+    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
+  }
+
+  /** "Base de Datos" (Cerro Verde): tabla plana en el formato auditado del
+   *  cliente, una fila por cadena aprobada. Solo gabinete y administrador de
+   *  contrato. */
+  @Get('base-datos')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarBaseDatos(@Request() req: any) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    return this.baseDatosService.listar();
+  }
+
+  @Patch('base-datos/:id')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  actualizarBaseDatos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: { codigo: string; valor: string },
+    @Request() req: any,
+  ) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    if (!dto?.codigo) throw new BadRequestException('Falta el código de columna a editar.');
+    return this.baseDatosService.actualizarOverride(id, dto.codigo, dto.valor ?? '');
+  }
+
+  @Get('base-datos/export')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  async exportarBaseDatos(@Request() req: any, @Res() res: Response) {
+    if (!['gabinete', 'administrador_contrato'].includes(req.user?.rolNombre ?? '')) {
+      throw new ForbiddenException('No tienes acceso a la Base de Datos.');
+    }
+    const buffer = await this.baseDatosService.exportarExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="base-datos-cerro-verde.xlsx"');
+    res.send(buffer);
+  }
+
+  /** Bandeja del Administrador de Contrato: todas las cadenas de Cerro Verde
+   *  ya aprobadas por gabinete (cualquier gabinetista), con si él ya la firmó. */
+  @Get('fichas/aprobadas-para-firmar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  listarFichasAprobadasParaFirmar(@Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato accede a esta bandeja.');
+    }
+    return this.monitoreoService.listarFichasAprobadasParaAdminContrato();
+  }
+
+  /** El administrador de contrato marca una cadena aprobada como firmada por
+   *  él: el próximo PDF exportado lleva también su firma. */
+  @Patch('fichas/:id/firmar-admin-contrato')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  firmarComoAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato puede firmar cadenas.');
+    }
+    return this.monitoreoService.firmarComoAdminContrato(id, req.user?.sub ?? '');
+  }
+
+  @Patch('fichas/:id/quitar-firma-admin-contrato')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('campo', 'fichas_revisar')
+  quitarFirmaAdminContrato(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+    if (req.user?.rolNombre !== 'administrador_contrato') {
+      throw new ForbiddenException('Solo el Administrador de Contrato puede quitar su firma.');
+    }
+    return this.monitoreoService.quitarFirmaAdminContrato(id);
   }
 
   /** Detalle completo (campos + firmas) para la ventana emergente de revisión
@@ -1032,13 +1499,19 @@ export class MonitoreoController {
           callback(null, `${unique}${extname(file.originalname).toLowerCase()}`);
         },
       }),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      // Ceiling por encima del límite real (15 MB, ver FotoCampoFilePipe) para
+      // que sea el pipe quien rechace con un mensaje en español legible; solo
+      // un archivo verdaderamente descomunal llega a tocar este límite crudo
+      // de multer.
+      limits: { fileSize: 20 * 1024 * 1024 },
       fileFilter: (_req, file, callback) => {
-        const allowedExt = new Set(['.jpg', '.jpeg', '.png']);
+        // PDF admitido junto a imágenes: la columna "SUBIR PDF" de cada punto de
+        // Sonometría CV usa este mismo endpoint (ver FotoCampoFilePipe).
+        const allowedExt = new Set(['.jpg', '.jpeg', '.png', '.pdf']);
         const ext = extname(file.originalname).toLowerCase();
         if (!allowedExt.has(ext)) {
           return callback(
-            new BadRequestException('Formato no permitido. Usa JPG o PNG.'),
+            new BadRequestException('Formato no permitido. Usa JPG, PNG o PDF.'),
             false,
           );
         }

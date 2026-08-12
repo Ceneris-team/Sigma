@@ -6,14 +6,17 @@ import {
   IconLayoutDashboard,
   IconClipboardList,
   IconLink,
-  IconFolderPlus,
   IconUsers,
   IconListDetails,
   IconReportAnalytics,
+  IconSignature,
+  IconRubberStamp,
+  IconDatabase,
   IconLogout,
   IconChevronLeft,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -27,7 +30,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', href: '/inicioCV', icon: <IconLayoutDashboard size={18} /> },
-  { label: 'Proyectos', href: '/inicioCV/proyectos', icon: <IconFolderPlus size={18} /> },
   { label: 'Personal', href: '/inicioCV/personal', icon: <IconUsers size={18} /> },
   { label: 'Cadenas', href: '/inicioCV/nueva-ficha', icon: <IconClipboardList size={18} /> },
   {
@@ -38,6 +40,27 @@ const NAV_ITEMS: NavItem[] = [
   },
   // Informes vive del endpoint `fichas/aprobadas-por-mi`, que exige `campo:fichas_revisar`.
   { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} />, roles: ['gabinete'] },
+  // Bandeja del Administrador de Contrato: cadenas ya aprobadas por gabinete, listas para su firma final.
+  {
+    label: 'Cadenas por firmar',
+    href: '/inicioCV/firmar-cadenas',
+    icon: <IconRubberStamp size={18} />,
+    roles: ['administrador_contrato'],
+  },
+  // Firma que se estampa en el PDF exportado — solo el administrador de contrato firma.
+  {
+    label: 'Mi firma',
+    href: '/inicioCV/mi-firma',
+    icon: <IconSignature size={18} />,
+    roles: ['administrador_contrato'],
+  },
+  // Tabla plana en el formato auditado del cliente, una fila por cadena aprobada.
+  {
+    label: 'Base de Datos',
+    href: '/inicioCV/base-datos',
+    icon: <IconDatabase size={18} />,
+    roles: ['gabinete', 'administrador_contrato'],
+  },
   { label: 'Cadena múltiple', href: '/inicioCV/cadena-multiple', icon: <IconLink size={18} /> },
 ];
 
@@ -129,16 +152,20 @@ export function CerroVerdeSidebar() {
         </div>
       </nav>
 
-      {/* Volver a proyectos */}
-      <div className="px-3 pb-2">
-        <button
-          onClick={() => router.push('/seleccionar-espacio')}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
-        >
-          <IconChevronLeft size={16} />
-          Volver a proyectos
-        </button>
-      </div>
+      {/* "Volver a proyectos" lleva a `/seleccionar-espacio`, el dashboard de
+          selección de espacios del owner — para cualquier otro rol es un
+          destino sin sentido (ni el guard de esa ruta los deja quedarse). */}
+      {usuario?.rol?.nombre === ROL_OWNER && (
+        <div className="px-3 pb-2">
+          <button
+            onClick={() => router.push('/seleccionar-espacio')}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)] transition-colors"
+          >
+            <IconChevronLeft size={16} />
+            Volver a proyectos
+          </button>
+        </div>
+      )}
 
       {/* Usuario */}
       <div className="border-t border-[var(--lg-overlay-border)] px-4 py-3">
