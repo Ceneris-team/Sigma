@@ -128,20 +128,12 @@ export function UsuariosTab() {
                   </div>
                   <div className="min-w-0">
                     <span className="block text-[var(--lg-on-surface)] truncate">{usuario.nombre}</span>
-                    {/* Sin ficha de planilla el monitorista no puede asignarse al
-                        equipo de ningún proyecto: se avisa aquí para que no se
-                        descubra recién al intentar asignarlo en Cronograma. */}
-                    {usuario.rol === 'monitorista' &&
-                      (usuario.personalId ? (
-                        <span className="block text-[11px] text-[var(--lg-on-surface-variant)] truncate">
-                          Planilla: {usuario.personalNombre}
-                          {usuario.personalDni ? ` · DNI ${usuario.personalDni}` : ''}
-                        </span>
-                      ) : (
-                        <span className="block text-[11px] text-amber-400 truncate">
-                          Sin ficha de planilla — no se puede asignar a proyectos
-                        </span>
-                      ))}
+                    {usuario.rol === 'monitorista' && usuario.personalId && (
+                      <span className="block text-[11px] text-[var(--lg-on-surface-variant)] truncate">
+                        Planilla: {usuario.personalNombre}
+                        {usuario.personalDni ? ` · DNI ${usuario.personalDni}` : ''}
+                      </span>
+                    )}
                   </div>
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
