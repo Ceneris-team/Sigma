@@ -465,15 +465,24 @@ function DosimetriaCerroVerdeContent() {
   const [dosisPorcentaje, setDosisPorcentaje] = useState('');
   const [twa12DbA, setTwa12DbA] = useState('');
 
-  // L máx: el PDF trae dos lecturas (Slow/Fast) del mismo instante; se toma
-  // siempre la más alta (criterio del cliente), sin esperar a que el
-  // monitorista elija manualmente.
+  // L máx: el PDF trae dos lecturas del mismo instante, LASmax (respuesta
+  // Slow) y LAFmax (respuesta Fast) — sigue la "Respuesta" que el monitorista
+  // elige en Información técnica, no un valor fijo. Si todavía no eligió
+  // Respuesta al subir el PDF, se ofrece la más alta como punto de partida y
+  // se recalcula solo en cuanto elige SLOW o FAST (Fast es siempre ≥ Slow por
+  // cómo miden esas dos constantes de tiempo, así que "la más alta" y "Fast"
+  // suelen coincidir, pero no hay que asumirlo: si el equipo quedó en Slow,
+  // el valor de la ficha tiene que ser LASmax aunque sea el menor de los dos).
   useEffect(() => {
     if (!lMaxCandidatos) return;
     const lento = lMaxCandidatos.lento != null ? Number(lMaxCandidatos.lento) : null;
     const rapido = lMaxCandidatos.rapido != null ? Number(lMaxCandidatos.rapido) : null;
     let elegido: string | null = null;
-    if (lento != null && rapido != null) {
+    if (respuesta === 'SLOW') {
+      elegido = lMaxCandidatos.lento;
+    } else if (respuesta === 'FAST') {
+      elegido = lMaxCandidatos.rapido;
+    } else if (lento != null && rapido != null) {
       elegido = rapido > lento ? lMaxCandidatos.rapido : lMaxCandidatos.lento;
     } else {
       elegido = lMaxCandidatos.lento ?? lMaxCandidatos.rapido;
@@ -486,7 +495,7 @@ function DosimetriaCerroVerdeContent() {
       setValorMax(elegido);
       setAutocompletado((prev) => ({ ...prev, valorMax: true }));
     }
-  }, [lMaxCandidatos]);
+  }, [lMaxCandidatos, respuesta]);
 
   // LMP, DOSIS y TWA: el PDF trae una lectura para 8h y otra para 12h. Cuál
   // corresponde lo decide la jornada laboral que registra el monitorista, así
@@ -1096,25 +1105,8 @@ function DosimetriaCerroVerdeContent() {
         {/* Columna 1: Datos del puesto y personal evaluado */}
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
-          <Field label="Nombre del colaborador" required>
-            <ColaboradorBuscador
-              roster={rosterDelPuesto}
-              inputCls={inputCls}
-              nombre={nombreEvaluado}
-              onNombreChange={setNombreEvaluado}
-              onSeleccionar={seleccionarColaborador}
-              onLimpiar={limpiarColaborador}
-            />
-          </Field>
-          <Field label="Puesto de trabajo (Posición SAP)">
-            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
-
-              placeholder="Escriba o elija la posición SAP"
-
-              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
-          </Field>
           <Field label="Superintendencia">
-            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
 
               placeholder="Se completa al elegir al colaborador"
 
@@ -1127,6 +1119,13 @@ function DosimetriaCerroVerdeContent() {
             <ComboSap valor={supervisor} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
               placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
+          <Field label="Puesto de trabajo (Posición SAP)">
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
+
+              placeholder="Escriba o elija la posición SAP"
+
+              onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
+          </Field>
           {/* "¿Opera equipo?" ya no es un check manual: el cliente confirmó que la
               condición es automática — si el monitorista llena el número de equipo,
               el bloque de la derecha pasa a "Estado del equipo línea amarilla o
@@ -1137,6 +1136,16 @@ function DosimetriaCerroVerdeContent() {
           </Field>
           <Field label="SEG">
             <input className={inputCls} value={seg} onChange={(e) => setSeg(e.target.value)} />
+          </Field>
+          <Field label="Nombre del colaborador" required>
+            <ColaboradorBuscador
+              roster={rosterDelPuesto}
+              inputCls={inputCls}
+              nombre={nombreEvaluado}
+              onNombreChange={setNombreEvaluado}
+              onSeleccionar={seleccionarColaborador}
+              onLimpiar={limpiarColaborador}
+            />
           </Field>
           <Field label="Fecha de monitoreo" required>
             <input type="date" className={inputCls} value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} />
@@ -1159,7 +1168,9 @@ function DosimetriaCerroVerdeContent() {
           </Field>
         </div>
 
-        {/* Columna 2: Registro fotográfico */}
+        {/* Columna 2: Registro fotográfico. Las fotos de pre/post calibración se
+            piden de nuevo en Información técnica (junto a sus valores numéricos,
+            como en el formato real) — se dejan también aquí, no se duplican. */}
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Registro fotográfico</h2>
           <Field label="Fotografía 1">
@@ -1178,59 +1189,77 @@ function DosimetriaCerroVerdeContent() {
               {...propsFotoGuardada('Fotografía 2')}
             />
           </Field>
-
-          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Precalibración</h3>
-            <Field label="Foto de precalibración">
-              <ImagePasteInput className={fileCls}
-                value={fotoPrecalibracion}
-                onChange={(e) => setFotoPrecalibracion(e.target.files?.[0] ?? null)}
-                {...propsFotoGuardada('Foto de precalibración')}
-              />
-            </Field>
-          </div>
-
-          <div className="flex flex-col gap-3 pt-2 border-t border-[#ccc]">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Post calibración</h3>
-            <Field label="Foto de post calibración">
-              <ImagePasteInput className={fileCls}
-                value={fotoPostcalibracion}
-                onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
-                {...propsFotoGuardada('Foto de post calibración')}
-              />
-            </Field>
-          </div>
         </div>
 
-        {/* Columna 3: Equipos de protección personal auditiva */}
+        {/* Columna 3: Descripción de las actividades durante la medición +
+            Equipos de protección personal auditiva (mismo orden y agrupación
+            que el formato real: ambos bloques comparten esta columna). */}
         <div className="flex flex-col gap-5">
-          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Equipos de protección personal auditiva</h2>
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Descripción de las actividades durante la medición</h2>
+          <div className="flex flex-col gap-3">
+            {tareas.map((t, idx) => (
+              <div key={idx} className="flex flex-col gap-2 border border-[#ccc] rounded-lg p-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Hora inicio">
+                    <input
+                      type="time"
+                      className={timeInputCls}
+                      value={t.hora}
+                      onChange={(e) => setTareaCampo(idx, 'hora', e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Hora fin">
+                    <input
+                      type="time"
+                      className={timeInputCls}
+                      value={t.ubicacion}
+                      onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Field label="Descripción">
+                  <textarea
+                    rows={2}
+                    className={textareaCls}
+                    value={t.descripcion}
+                    onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)}
+                  />
+                </Field>
+                <button
+                  type="button"
+                  onClick={() => removeTarea(idx)}
+                  disabled={tareas.length <= 1}
+                  className="self-end inline-flex items-center gap-1 text-[12px] text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <IconTrash size={14} /> Eliminar
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={addTarea} className={btnSecondary + ' self-start'}>
+            <IconPlus size={16} /> Añadir fila
+          </button>
+
+          <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded mt-2" style={{ background: '#37474F' }}>Equipos de protección personal auditiva</h2>
           <Field label="Obs.">
-            <select className={selectCls} value={obsEpp} onChange={(e) => setObsEpp(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_obs_epp').map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+            <ComboSap valor={obsEpp} opciones={opcionesCatalogo('dosimetria_obs_epp')} inputCls={inputCls}
+              placeholder="Escriba o elija una observación" onChange={setObsEpp} />
           </Field>
 
           <div className="flex flex-col gap-3">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Orejeras</h3>
             <Field label="Marca y modelo">
-              <select
-                className={selectCls}
-                value={protOrejerasMarca && protOrejerasModelo ? `${protOrejerasMarca} / ${protOrejerasModelo}` : protOrejerasMarca}
-                onChange={(e) => {
-                  const [marca, ...resto] = e.target.value.split(' / ');
+              <ComboSap
+                valor={protOrejerasMarca && protOrejerasModelo ? `${protOrejerasMarca} / ${protOrejerasModelo}` : protOrejerasMarca}
+                opciones={opcionesCatalogo('dosimetria_orejeras_marca_modelo')}
+                inputCls={inputCls}
+                placeholder="Escriba o elija marca y modelo"
+                onChange={(v) => {
+                  const [marca, ...resto] = v.split(' / ');
                   setProtOrejerasMarca(marca ?? '');
                   setProtOrejerasModelo(resto.join(' / '));
                 }}
-              >
-                <option value="">Seleccione...</option>
-                {opcionesCatalogo('dosimetria_orejeras_marca_modelo').map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
+              />
             </Field>
             <Field label="NRR (dB)">
               <input type="number" step="0.1" className={inputCls} value={protOrejerasNrr} onChange={(e) => setProtOrejerasNrr(e.target.value)} />
@@ -1240,20 +1269,17 @@ function DosimetriaCerroVerdeContent() {
           <div className="flex flex-col gap-3">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Tapones</h3>
             <Field label="Marca y modelo">
-              <select
-                className={selectCls}
-                value={protTaponesMarca && protTaponesModelo ? `${protTaponesMarca} / ${protTaponesModelo}` : protTaponesMarca}
-                onChange={(e) => {
-                  const [marca, ...resto] = e.target.value.split(' / ');
+              <ComboSap
+                valor={protTaponesMarca && protTaponesModelo ? `${protTaponesMarca} / ${protTaponesModelo}` : protTaponesMarca}
+                opciones={opcionesCatalogo('dosimetria_tapones_marca_modelo')}
+                inputCls={inputCls}
+                placeholder="Escriba o elija marca y modelo"
+                onChange={(v) => {
+                  const [marca, ...resto] = v.split(' / ');
                   setProtTaponesMarca(marca ?? '');
                   setProtTaponesModelo(resto.join(' / '));
                 }}
-              >
-                <option value="">Seleccione...</option>
-                {opcionesCatalogo('dosimetria_tapones_marca_modelo').map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
+              />
             </Field>
             <Field label="NRR (dB)">
               <input type="number" step="0.1" className={inputCls} value={protTaponesNrr} onChange={(e) => setProtTaponesNrr(e.target.value)} />
@@ -1281,20 +1307,12 @@ function DosimetriaCerroVerdeContent() {
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Equipo de calibración</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
               <Field label="Modelo calibrador">
-                <select className={selectCls} value={modeloCalibrador} onChange={(e) => setModeloCalibrador(e.target.value)}>
-                  <option value="">Seleccione...</option>
-                  {opcionesCatalogo('dosimetria_modelo_calibrador').map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+                <ComboSap valor={modeloCalibrador} opciones={opcionesCatalogo('dosimetria_modelo_calibrador')} inputCls={inputCls}
+                  placeholder="Escriba o elija el modelo" onChange={setModeloCalibrador} />
               </Field>
               <Field label="Número de serie (calibrador)">
-                <select className={selectCls} value={numeroSerieCalibrador} onChange={(e) => setNumeroSerieCalibrador(e.target.value)}>
-                  <option value="">Seleccione...</option>
-                  {opcionesCatalogo('dosimetria_numero_serie_calibrador').map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
+                <ComboSap valor={numeroSerieCalibrador} opciones={opcionesCatalogo('dosimetria_numero_serie_calibrador')} inputCls={inputCls}
+                  placeholder="Escriba o elija el número de serie" onChange={setNumeroSerieCalibrador} />
               </Field>
             </div>
           </div>
@@ -1348,14 +1366,6 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Tiempo total (min)">
             <input className={inputCls} value={tiempoTotal ?? ''} disabled placeholder="Calculado automáticamente" />
           </Field>
-          <Field label="Estatus de la operación">
-            <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_estatus_operacion').map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </Field>
           <Field label="Pre calibración dB(A)" required>
             <input type="number" step="0.01" className={inputCls} style={estiloAuto('precalibracionDb')} value={precalibracionDb} onChange={(e) => { setPrecalibracionDb(e.target.value); marcarManual('precalibracionDb'); }} />
           </Field>
@@ -1375,6 +1385,14 @@ function DosimetriaCerroVerdeContent() {
               onChange={(e) => setFotoPostcalibracion(e.target.files?.[0] ?? null)}
               {...propsFotoGuardada('Foto de post calibración')}
             />
+          </Field>
+          <Field label="Estatus de la operación">
+            <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
+              <option value="">Seleccione...</option>
+              {opcionesCatalogo('dosimetria_estatus_operacion').map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
           </Field>
           <Field label="Estrategia de muestreo" required>
             <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
@@ -1439,9 +1457,11 @@ function DosimetriaCerroVerdeContent() {
           </Field>
         </div>
 
-        {/* Fila 2: Gráfico (izq) + Descripción de actividades (der) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-10 pt-6 border-t border-[#ccc]">
-          <div className="flex flex-col gap-4">
+        {/* Fila 2: Gráfico histórico. "Descripción de las actividades durante la
+            medición" vive ahora en "Datos del puesto y personal evaluado",
+            igual que en el formato real (CEN.DS-01.1). */}
+        <div className="grid grid-cols-1 pt-6 border-t border-[#ccc]">
+          <div className="flex flex-col gap-4 max-w-xl">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Gráfico histórico de ruido en minutos</h3>
             <Field label="Imagen del gráfico">
               <ImagePasteInput
@@ -1451,52 +1471,6 @@ function DosimetriaCerroVerdeContent() {
                 {...propsFotoGuardada('Gráfico histórico de ruido')}
               />
             </Field>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Descripción de las actividades durante la medición</h3>
-            <div className="flex flex-col gap-3">
-              {tareas.map((t, idx) => (
-                <div key={idx} className="grid grid-cols-[130px_130px_minmax(0,1fr)_auto] gap-2 items-start">
-                  <Field label={idx === 0 ? 'Hora inicio' : ''}>
-                    <input
-                      type="time"
-                      className={timeInputCls}
-                      value={t.hora}
-                      onChange={(e) => setTareaCampo(idx, 'hora', e.target.value)}
-                    />
-                  </Field>
-                  <Field label={idx === 0 ? 'Hora fin' : ''}>
-                    <input
-                      type="time"
-                      className={timeInputCls}
-                      value={t.ubicacion}
-                      onChange={(e) => setTareaCampo(idx, 'ubicacion', e.target.value)}
-                    />
-                  </Field>
-                  <Field label={idx === 0 ? 'Descripción' : ''}>
-                    <textarea
-                      rows={2}
-                      className={textareaCls}
-                      value={t.descripcion}
-                      onChange={(e) => setTareaCampo(idx, 'descripcion', e.target.value)}
-                    />
-                  </Field>
-                  <button
-                    type="button"
-                    onClick={() => removeTarea(idx)}
-                    disabled={tareas.length <= 1}
-                    className="mt-[26px] h-11 inline-flex items-center justify-center rounded-lg border border-[#ccc] px-2 text-red-500 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                    aria-label="Eliminar fila"
-                  >
-                    <IconTrash size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button type="button" onClick={addTarea} className={btnSecondary + ' self-start'}>
-              <IconPlus size={16} /> Añadir fila
-            </button>
           </div>
         </div>
 
@@ -1512,16 +1486,9 @@ function DosimetriaCerroVerdeContent() {
               </div>
               {fuentesRuido.map((f, idx) => (
                 <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
-                  <select
-                    className={selectCls}
-                    value={f.fuente}
-                    onChange={(e) => setFuenteRuidoCampo(idx, 'fuente', e.target.value)}
-                  >
-                    <option value="">Seleccione...</option>
-                    {opcionesCatalogo('dosimetria_fuente_ruido').map((o) => (
-                      <option key={o} value={o}>{o}</option>
-                    ))}
-                  </select>
+                  <ComboSap valor={f.fuente} opciones={opcionesCatalogo('dosimetria_fuente_ruido')} inputCls={inputCls}
+                    placeholder="Escriba o elija una fuente"
+                    onChange={(v) => setFuenteRuidoCampo(idx, 'fuente', v)} />
                   <input className={inputCls} value={f.comentario} onChange={(e) => setFuenteRuidoCampo(idx, 'comentario', e.target.value)} />
                   <button
                     type="button"
@@ -1548,14 +1515,9 @@ function DosimetriaCerroVerdeContent() {
               </Field>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <Field label="Fuentes de exposición asociadas" className="flex flex-col">
-                <textarea className={`${textareaCls} min-h-[120px]`} value={fuentesExposicionAsociadas} onChange={(e) => setFuentesExposicionAsociadas(e.target.value)} />
-              </Field>
-              <Field label="Otras fuentes de ruido">
-                <input className={inputCls} value={otrasFuentesRuido} onChange={(e) => setOtrasFuentesRuido(e.target.value)} />
-              </Field>
-            </div>
+            <Field label="Fuentes de exposición asociadas" className="flex flex-col">
+              <textarea className={`${textareaCls} min-h-[120px]`} value={fuentesExposicionAsociadas} onChange={(e) => setFuentesExposicionAsociadas(e.target.value)} />
+            </Field>
           </div>
 
           {/* Panel derecho: estado del equipo (opera) o controles implementados (no opera) */}
@@ -1574,6 +1536,12 @@ function DosimetriaCerroVerdeContent() {
             onComentarios={setComentariosAdicionalesEquipo}
           />
         </div>
+
+        {/* Último campo del formato real (fila 70, debajo de Zonas de trabajo /
+            Comentarios adicionales del panel derecho). */}
+        <Field label="Otras fuentes de ruido" className="pt-6 border-t border-[#ccc] max-w-md">
+          <input className={inputCls} value={otrasFuentesRuido} onChange={(e) => setOtrasFuentesRuido(e.target.value)} />
+        </Field>
       </Section>
 
       {/* Registro fotográfico — Ambiente de trabajo + Responsables */}
@@ -1625,20 +1593,12 @@ function DosimetriaCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
-              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {opcionesCatalogo('dosimetria_supervisor_responsable').map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+              <ComboSap valor={supervisorResponsable} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             <Field label="Responsable de la revisión" required>
-              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {opcionesCatalogo('dosimetria_responsable_revision').map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+              <ComboSap valor={responsableRevision} opciones={opcionesCatalogo('dosimetria_responsable_revision')} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>
         </div>

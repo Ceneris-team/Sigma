@@ -32,6 +32,7 @@ const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   { campo: 'cv_control_implementado', etiqueta: 'Controles implementados (todos los agentes)' },
   // Paso previo "Condiciones ambientales" (ver CondicionesAmbientalesModal.tsx), también sin prefijo de agente.
   { campo: 'cv_condiciones_ambientales_clima', etiqueta: 'Clima (condiciones ambientales)' },
+  { campo: 'cv_condiciones_ambientales_supervisor_ceneris', etiqueta: 'Supervisor de Ceneris (condiciones ambientales)' },
   { campo: 'dosimetria_supervisor', etiqueta: 'Supervisor (área del colaborador)' },
   { campo: 'dosimetria_supervisor_responsable', etiqueta: 'Supervisor responsable' },
   { campo: 'dosimetria_responsable_revision', etiqueta: 'Responsable de la revisión' },

@@ -964,12 +964,12 @@ function NeblinaAcidaCerroVerdeContent() {
                   </button>
                 </div>
                 <Field label="Puesto de Trabajo (Posición SAP)">
-                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
                     placeholder="Escriba o elija la posición SAP"
                     onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
                 </Field>
                 <Field label="Superintendencia">
-                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
                     placeholder="Se completa al elegir al colaborador"
                     onChange={setSuperintendencia} />
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
@@ -1450,19 +1450,15 @@ function NeblinaAcidaCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor Responsable" required>
-              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {supervisoresResponsables.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
                 desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
                 para todos los agentes, por eso se reutiliza ese catálogo. */}
             <Field label="Responsable de la revisión">
-              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {responsablesRevision.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>
         </div>

@@ -82,6 +82,7 @@ const MIGRATION_FILES = [
   '0065_rbac_constraints_faltantes.sql', // índices únicos que la siembra de RBAC necesita para sus ON CONFLICT
   '0066_agente_gases_so2_h2s.sql', // agente real 'Gases SO2 y H2S' (CV): ficha propia, lectura directa con detector portátil
   '0067_agente_acido_inorganico_volatil.sql', // agente real 'Ácido Inorgánico Volátil' (CV): ficha propia, muestreo con bomba y cassette de cuarzo
+  '0068_catalogo_supervisor_ceneris.sql', // catálogo propio 'cv_condiciones_ambientales_supervisor_ceneris', separado de 'dosimetria_supervisor_responsable'
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

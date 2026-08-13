@@ -12,6 +12,7 @@ import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGua
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
+import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -800,12 +801,8 @@ function SonometriaCerroVerdeContent() {
             <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
           </Field>
           <Field label="Supervisor Responsable">
-            <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {supervisoresResponsables.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+            <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+              placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
           </Field>
           <Field label="Código">
             {/* Se genera solo al guardar; nunca es editable en pantalla. */}

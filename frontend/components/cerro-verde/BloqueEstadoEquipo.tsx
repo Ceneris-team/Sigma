@@ -47,7 +47,6 @@ export const ESTADO_EQUIPO_VACIO: EstadoEquipoFila[] = ESTADO_EQUIPO_ETIQUETAS.m
 const labelCls = 'block text-[11px] font-semibold uppercase tracking-wide text-gray-600 mb-1.5';
 const inputCls =
   'w-full h-11 px-3 rounded-md border border-[#ccc] bg-white text-[14px] text-gray-900 outline-none focus:border-[#34a853]';
-const selectCls = `${inputCls} appearance-none`;
 
 interface Props {
   operaEquipo: boolean;
@@ -89,20 +88,15 @@ export function BloqueEstadoEquipo({
         {operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}
       </h3>
 
-      {!operaEquipo && (
-        <p className="-mt-3 text-[12px] text-gray-600">
-          El colaborador no opera equipo: registre los controles de ingeniería del área. Puede elegir uno de la lista o
-          escribir uno nuevo.
-        </p>
-      )}
+      <p className="-mt-3 text-[12px] text-gray-600">
+        Puede elegir una opción de la lista o escribir una nueva si no está.
+      </p>
 
-      {!operaEquipo && (
-        <datalist id={listaId}>
-          {opcionesControles.map((o) => (
-            <option key={o} value={o} />
-          ))}
-        </datalist>
-      )}
+      <datalist id={listaId}>
+        {(operaEquipo ? opcionesEstadoEquipo : opcionesControles).map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
 
       <div className="flex flex-col gap-4">
         {filas.map((fila, idx) => (
@@ -110,18 +104,13 @@ export function BloqueEstadoEquipo({
             {operaEquipo ? (
               <div>
                 <label className={labelCls}>{ESTADO_EQUIPO_ETIQUETAS[idx]}</label>
-                <select
-                  className={selectCls}
+                <input
+                  className={inputCls}
+                  list={listaId}
+                  placeholder="Elija o escriba una opción"
                   value={fila?.campo ?? ''}
                   onChange={(e) => onCampo(idx, 'campo', e.target.value)}
-                >
-                  <option value="">Seleccione...</option>
-                  {opcionesEstadoEquipo.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             ) : (
               <div>

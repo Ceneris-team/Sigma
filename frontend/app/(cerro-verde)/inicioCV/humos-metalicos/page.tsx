@@ -932,14 +932,14 @@ function HumosMetalicosCerroVerdeContent() {
             />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
 
               placeholder="Escriba o elija la posición SAP"
 
               onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
 
               placeholder="Se completa al elegir al colaborador"
 
@@ -1420,12 +1420,8 @@ function HumosMetalicosCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
-              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {supervisoresResponsables.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
           </div>
         </div>

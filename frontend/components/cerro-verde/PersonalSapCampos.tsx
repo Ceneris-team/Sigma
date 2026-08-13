@@ -130,6 +130,7 @@ const avisoCls =
  */
 export function ComboSap({
   valor, opciones, placeholder, inputCls, onChange, onElegir,
+  sinCoincidenciaTexto = 'No está en la lista. Puedes dejarlo escrito tal cual.',
 }: {
   valor: string;
   opciones: string[];
@@ -138,6 +139,11 @@ export function ComboSap({
   onChange: (v: string) => void;
   /** Solo al elegir una opción del catálogo (no al teclear): dispara el autocompletado. */
   onElegir?: (v: string) => void;
+  /** Este combo se reutiliza para catálogos que no son del listado SAP (531
+   *  puestos / 111 superintendencias importados de RRHH) — el aviso por
+   *  defecto es genérico; los campos que sí leen ese listado (Puesto de
+   *  trabajo, Superintendencia) pasan el texto específico de SAP. */
+  sinCoincidenciaTexto?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useCerrarAlClicFuera(() => setAbierto(false));
@@ -171,7 +177,7 @@ export function ComboSap({
       )}
       {abierto && q && sugerencias.length === 0 && (
         <div className={avisoCls}>
-          No está en el listado SAP. Puedes dejarlo escrito tal cual.
+          {sinCoincidenciaTexto}
         </div>
       )}
     </div>

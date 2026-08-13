@@ -10,8 +10,9 @@ export interface CondicionesAmbientales {
   presion: string;
   humedad: string;
   clima: string;
-  /** Supervisor de Ceneris (el mismo del pie de ficha "Supervisor responsable"),
-   *  no el supervisor del área del colaborador en Cerro Verde. */
+  /** Supervisor de Ceneris — catálogo propio (`cv_condiciones_ambientales_supervisor_ceneris`),
+   *  no el "Supervisor responsable" del pie de ficha ni el supervisor del área
+   *  del colaborador: son roles distintos aunque antes compartían catálogo. */
   supervisorCeneris: string;
 }
 
@@ -135,7 +136,7 @@ export function CondicionesAmbientalesModal({
             <span className={labelCls}>Supervisor de Ceneris</span>
             <select className={campoCls} value={supervisorCeneris} onChange={(e) => setSupervisorCeneris(e.target.value)}>
               <option value="">Seleccione...</option>
-              {(catalogos['dosimetria_supervisor_responsable'] ?? []).map((o) => (
+              {(catalogos['cv_condiciones_ambientales_supervisor_ceneris'] ?? []).map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
