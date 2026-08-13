@@ -1,4 +1,4 @@
-import { IsEmail, IsString, Length } from 'class-validator';
+import { IsEmail, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
 
 export class UpdateUsuarioDto {
   @IsString()
@@ -12,4 +12,13 @@ export class UpdateUsuarioDto {
   @IsEmail()
   @Length(1, 150)
   email!: string;
+
+  /**
+   * Ficha de planilla enlazada. Omitir la clave deja el enlace como está;
+   * enviarla en null lo quita (no permitido si el usuario es monitorista).
+   */
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null)
+  @IsUUID('4', { message: 'personalId debe ser un UUID válido' })
+  personalId?: string | null;
 }

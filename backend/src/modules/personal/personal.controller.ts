@@ -16,6 +16,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
+import { CrearPersonalDto } from './dto/crear-personal.dto';
 import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
 import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
 import { PersonalSapService } from './personal-sap.service';
@@ -51,6 +52,27 @@ export class PersonalController {
   @Get(['personal', 'trabajadores'])
   findAll(@Query() query: QueryPersonalDto) {
     return this.personalService.findAll(query);
+  }
+
+  /**
+   * POST /personal
+   * Alta individual de un trabajador de planilla (San Martín), como alternativa
+   * a la importación masiva por Excel.
+   */
+  @Post('personal')
+  @HttpCode(HttpStatus.CREATED)
+  crearPersonal(@Body() dto: CrearPersonalDto) {
+    return this.personalService.crearIndividual(dto);
+  }
+
+  /**
+   * GET /personal/usuarios-panel
+   * Apartado "Monitoristas" de Ver personal: cuentas creadas en el panel del
+   * espacio, con su proyecto asignado y su fecha de alta.
+   */
+  @Get('personal/usuarios-panel')
+  listarUsuariosPanel() {
+    return this.personalService.listarUsuariosPanel();
   }
 
   /** GET /personal/resumen */

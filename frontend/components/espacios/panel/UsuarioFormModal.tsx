@@ -6,6 +6,7 @@ import type { CrearUsuarioEspacioInput } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
+import { PersonalVinculableSelect } from './PersonalVinculableSelect';
 
 interface UsuarioFormModalProps {
   open: boolean;
@@ -29,7 +30,14 @@ const ESTADO_INICIAL = {
   email: '',
   contrasena: '',
   rol: '' as CrearUsuarioEspacioInput['rol'] | '',
+  personalId: null as string | null,
+  personalNombre: null as string | null,
 };
+
+/** Roles que obligan a enlazar una ficha de planilla. El monitorista firma
+ *  fichas de campo y debe poder asignarse al equipo de un proyecto, y eso
+ *  sale de `personal`, no de `usuarios`. */
+const ROLES_REQUIEREN_PERSONAL: ReadonlyArray<CrearUsuarioEspacioInput['rol']> = ['monitorista'];
 
 function RolSelect({
   value,
@@ -145,13 +153,25 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
     onClose();
   }
 
+  const requierePersonal = !!form.rol && ROLES_REQUIEREN_PERSONAL.includes(form.rol);
+  const faltaPersonal = requierePersonal && !form.personalId;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.apellidos.trim() || !form.nombres.trim() || !form.email.trim() || !form.rol) return;
+    if (faltaPersonal) return;
     setSaving(true);
     setError(null);
     try {
-      await onCreate(form as CrearUsuarioEspacioInput);
+      // `personalNombre` es solo para mostrar en el selector; no viaja al backend.
+      await onCreate({
+        apellidos: form.apellidos,
+        nombres: form.nombres,
+        email: form.email,
+        contrasena: form.contrasena,
+        rol: form.rol as CrearUsuarioEspacioInput['rol'],
+        personalId: form.personalId,
+      });
       handleClose();
     } catch (e) {
       // Se queda en el modal (con lo ya tipeado) para que se pueda corregir
@@ -224,8 +244,25 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
             onChange={(rol) => setForm((p) => ({ ...p, rol }))}
           />
         </GlassField>
+        {requierePersonal && (
+          <GlassField label="Trabajador de planilla">
+            <PersonalVinculableSelect
+              value={form.personalId}
+              valueLabel={form.personalNombre}
+              disabled={saving}
+              onChange={(personalId, personalNombre) =>
+                setForm((p) => ({ ...p, personalId, personalNombre }))
+              }
+            />
+            <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+              Obligatorio para monitoristas: es lo que permite asignarlo al equipo de un proyecto
+              desde Cronograma. Si no aparece, regístrelo antes en Personal → Ver personal →
+              Importar Excel.
+            </p>
+          </GlassField>
+        )}
         <div className="pt-2">
-          <GlassButton type="submit" className="w-full" disabled={saving || !form.rol}>
+          <GlassButton type="submit" className="w-full" disabled={saving || !form.rol || faltaPersonal}>
             {saving ? 'Guardando…' : 'Añadir usuario'}
           </GlassButton>
         </div>

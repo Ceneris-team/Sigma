@@ -1,9 +1,15 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
-import { personal } from '../../db/schema/auth';
+import { personal, roles, usuarios } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
@@ -14,6 +20,7 @@ import type { CreateJornadaCampoDto } from './dto/create-jornada-campo.dto';
 import type { CreateAjusteDescansoDto } from './dto/create-ajuste-descanso.dto';
 import type { QueryDisponibilidadPeriodoDto } from './dto/query-disponibilidad-periodo.dto';
 import type { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
+import type { CrearPersonalDto } from './dto/crear-personal.dto';
 import {
   calcularPeriodoDescansoProyectado,
   etiquetaTipoAusencia,
@@ -22,6 +29,7 @@ import {
 import { parsearExcelPersonal, parseNombresCompletos, parseFechaIngresoDb } from './personal-excel.parser';
 import type { FilaPersonalExcel } from './personal-excel.parser';
 import { normalizarAreaPersonal } from './personal-areas.constants';
+import { rolDbAFrontend } from '../usuarios/usuarios.constants';
 
 export type CategoriaDisponibilidadPeriodo = 'disponible' | 'advertencia' | 'no_disponible';
 
@@ -110,6 +118,10 @@ export class PersonalService {
   /**
    * Retorna el listado de personal activo con filtros opcionales.
    * SM-81 / SM-83: solo devuelve personal con activo = true.
+   *
+   * Cada fila trae también la cuenta del panel enlazada (`usuarios.personal_id`),
+   * si la hay: es lo que permite separar en la UI a los monitoristas —dados de
+   * alta como usuarios— del resto de la planilla, que entra por Excel.
    */
   async findAll(query: QueryPersonalDto) {
     const soloInactivos = query.soloInactivos === 'true';
@@ -159,6 +171,11 @@ export class PersonalService {
         proyectoCodigo: proyectos.codigo,
         proyectoFechaInicio: proyectos.fechaInicio,
         proyectoFechaFin: proyectos.fechaFin,
+        // Cuenta del panel enlazada (0 o 1: `usuarios.personal_id` es único).
+        usuarioId: usuarios.id,
+        usuarioEmail: usuarios.email,
+        usuarioRolDb: roles.nombre,
+        usuarioCreadoEn: usuarios.createdAt,
       })
       .from(personal)
       .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
@@ -170,6 +187,8 @@ export class PersonalService {
         ),
       )
       .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .leftJoin(usuarios, eq(usuarios.personalId, personal.id))
+      .leftJoin(roles, eq(usuarios.rolId, roles.id))
       .where(and(...conditions))
       .orderBy(personal.apellidos, personal.nombres);
 
@@ -191,7 +210,11 @@ export class PersonalService {
         vistos.set(row.id, row);
       }
     }
-    return Array.from(vistos.values());
+    return Array.from(vistos.values(), ({ usuarioRolDb, ...row }) => ({
+      ...row,
+      // El nombre en BD ('lider_proyecto') no es el que usa el frontend ('lider').
+      usuarioRol: usuarioRolDb ? rolDbAFrontend(usuarioRolDb) : null,
+    }));
   }
 
   /** Perfil de trabajador por DNI (cargo, área, sede asignada al personal). */
@@ -239,6 +262,69 @@ export class PersonalService {
     }
 
     return row;
+  }
+
+  /**
+   * Usuarios dados de alta en el panel del espacio, para el apartado
+   * "Monitoristas" de Ver personal.
+   *
+   * La fuente es `usuarios`, no `personal`: el enlace `usuarios.personal_id` es
+   * reciente y las cuentas anteriores lo tienen en null, así que partir la
+   * planilla por "tiene cuenta" dejaría fuera justamente a los monitoristas que
+   * ya trabajan. Se enlaza la ficha cuando existe para poder mostrar DNI,
+   * estado y proyecto; sin ficha, esos campos van en null y la UI lo señala,
+   * que es la misma carencia que impide asignarlos a un proyecto.
+   */
+  async listarUsuariosPanel() {
+    const filas = await this.db
+      .select({
+        usuarioId: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        email: usuarios.email,
+        rolDb: roles.nombre,
+        creadoEn: usuarios.createdAt,
+        activo: usuarios.activo,
+        personalId: usuarios.personalId,
+        dni: personal.dni,
+        cargo: personal.cargo,
+        disponibilidad: personal.disponibilidad,
+        personalActivo: personal.activo,
+        sedeId: personal.sedeId,
+        sedeNombre: sedesMineras.nombre,
+        proyectoNombre: proyectos.nombre,
+        proyectoCodigo: proyectos.codigo,
+        proyectoFechaInicio: proyectos.fechaInicio,
+        proyectoFechaFin: proyectos.fechaFin,
+      })
+      .from(usuarios)
+      .innerJoin(roles, eq(usuarios.rolId, roles.id))
+      .leftJoin(personal, eq(usuarios.personalId, personal.id))
+      .leftJoin(sedesMineras, eq(personal.sedeId, sedesMineras.id))
+      .leftJoin(
+        proyectoPersonal,
+        and(
+          eq(proyectoPersonal.personalId, personal.id),
+          isNull(proyectoPersonal.fechaDesasignacion),
+        ),
+      )
+      .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .orderBy(desc(usuarios.createdAt));
+
+    // Varias asignaciones activas del mismo trabajador duplican la fila; se
+    // conserva la primera, igual que en findAll.
+    const vistos = new Map<string, (typeof filas)[number]>();
+    for (const fila of filas) if (!vistos.has(fila.usuarioId)) vistos.set(fila.usuarioId, fila);
+
+    return Array.from(vistos.values(), ({ rolDb, ...fila }) => ({
+      ...fila,
+      // 'lider_proyecto' en BD es 'lider' para el frontend.
+      rol: rolDbAFrontend(rolDb),
+      nombre: [fila.apellidos, fila.nombres]
+        .map((s) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim())
+        .filter(Boolean)
+        .join(', '),
+    }));
   }
 
   /** Retorna un resumen con conteo por estado de disponibilidad e inactivos */
@@ -1259,6 +1345,81 @@ export class PersonalService {
     }
 
     return { total: filas.length, creados, actualizados, omitidos };
+  }
+
+  /**
+   * Alta individual de un trabajador (San Martín). Complementa la importación
+   * por Excel para el caso de una persona suelta.
+   *
+   * Un DNI ya registrado y activo se rechaza en vez de sobrescribirse: la
+   * importación es la fuente de verdad de los datos de RR. HH. y un alta manual
+   * no debería pisarlos en silencio. Si el DNI existe pero está dado de baja, se
+   * reactiva con los datos nuevos, que es lo que se espera de una recontratación.
+   */
+  async crearIndividual(dto: CrearPersonalDto) {
+    const dni = dto.dni.trim();
+
+    const [existente] = await this.db
+      .select({
+        id: personal.id,
+        activo: personal.activo,
+        nombres: personal.nombres,
+        apellidos: personal.apellidos,
+      })
+      .from(personal)
+      .where(eq(personal.dni, dni))
+      .limit(1);
+
+    if (existente?.activo) {
+      throw new ConflictException(
+        `Ya existe un trabajador activo con DNI ${dni}: ${existente.apellidos}, ${existente.nombres}.`,
+      );
+    }
+
+    if (dto.sedeId) {
+      const [sede] = await this.db
+        .select({ id: sedesMineras.id })
+        .from(sedesMineras)
+        .where(eq(sedesMineras.id, dto.sedeId))
+        .limit(1);
+      if (!sede) throw new NotFoundException('La sede seleccionada no existe.');
+    }
+
+    const datos = {
+      nombres: dto.nombres.trim().slice(0, 100),
+      apellidos: dto.apellidos.trim().slice(0, 100),
+      nombresCompletos: `${dto.apellidos.trim()}, ${dto.nombres.trim()}`.slice(0, 200),
+      cargo: dto.cargo?.trim() || null,
+      areaNombre: normalizarAreaPersonal(dto.areaNombre ?? '')?.slice(0, 150) || null,
+      subAreaNombre: dto.subAreaNombre?.trim().slice(0, 150) || null,
+      codSap: dto.codSap?.trim().slice(0, 50) || null,
+      fechaIngreso: dto.fechaIngreso || null,
+      sedeId: dto.sedeId || null,
+    };
+
+    const [fila] = existente
+      ? await this.db
+          .update(personal)
+          .set({
+            ...datos,
+            activo: true,
+            disponibilidad: 'disponible',
+            updatedAt: sql`now()`,
+          })
+          .where(eq(personal.id, existente.id))
+          .returning({ id: personal.id })
+      : await this.db
+          .insert(personal)
+          .values({ dni, ...datos, activo: true, disponibilidad: 'disponible' })
+          .returning({ id: personal.id });
+
+    return {
+      id: fila.id,
+      dni,
+      nombres: datos.nombres,
+      apellidos: datos.apellidos,
+      reactivado: !!existente,
+    };
   }
 
   private _datosRrhhDesdeFila(fila: FilaPersonalExcel) {

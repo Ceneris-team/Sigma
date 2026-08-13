@@ -2,11 +2,19 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { fetchPersonalList, fetchSedes, fetchResumen, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
+import { fetchPersonalList, fetchSedes, fetchResumen, fetchUsuariosPanel, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
 import { nombrePersonalDisplay, inicialesPersonal } from '@/modules/personal/format';
 import { useDebounce } from '@/lib/use-debounce';
-import type { DisponibilidadPersonal, PersonalItem, PersonalResumen, SedeMinera } from '@/modules/personal/types';
+import type {
+  DisponibilidadPersonal,
+  PersonalItem,
+  PersonalResumen,
+  RolUsuarioPersonal,
+  SedeMinera,
+  UsuarioPanelItem,
+} from '@/modules/personal/types';
 import PersonalDetailDrawer from '@/components/personal/PersonalDetailDrawer';
+import NuevoPersonalModal from '@/components/personal/NuevoPersonalModal';
 import {
   IconCircleCheckFilled, IconHelmet, IconDesk, IconMoon,
   IconBeach, IconSearch, IconX, IconMapPin, IconCalendar,
@@ -16,6 +24,9 @@ import {
   IconClipboardList,
   IconDownload,
   IconUpload,
+  IconUserPlus,
+  IconUserCheck,
+  IconMail,
 } from '@tabler/icons-react';
 
 function fmtFechaProyecto(d: string | null | undefined) {
@@ -25,6 +36,23 @@ function fmtFechaProyecto(d: string | null | undefined) {
   if (!y || !m || !day) return '—';
   return `${day}/${m}/${y}`;
 }
+
+/** Alta de la cuenta: viene como timestamp ISO con zona, no como fecha suelta. */
+function fmtFechaAlta(d: string | null | undefined) {
+  if (!d) return '—';
+  const fecha = new Date(d);
+  if (Number.isNaN(fecha.getTime())) return '—';
+  return fecha.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+const ROL_LABEL: Record<RolUsuarioPersonal, string> = {
+  monitorista: 'Monitorista',
+  gabinete: 'Gabinete',
+  administrador: 'Administrador',
+  lider: 'Líder de proyecto',
+  owner: 'Owner',
+  administrador_contrato: 'Adm. de contrato',
+};
 
 function ResumenProyecto({ w }: { w: PersonalItem }) {
   if (!w.proyectoNombre) return null;
@@ -110,6 +138,13 @@ const STAT_CARDS: Array<{ key: StateKey | 'inactivo_bd'; label: string; pill: st
 
 const ITEMS_PER_PAGE = 20;
 
+/**
+ * El módulo separa dos poblaciones que se dan de alta por vías distintas: las
+ * cuentas creadas en el panel del espacio (Usuarios) y el resto de la planilla,
+ * que entra por la importación de Excel.
+ */
+type TabPersonal = 'monitoristas' | 'trabajadores';
+
 function getInitials(w: PersonalItem) {
   return inicialesPersonal(w);
 }
@@ -138,6 +173,7 @@ export default function PersonalContent() {
   const [personal, setPersonal]   = useState<PersonalItem[]>([]);
   const [sedes, setSedes]         = useState<SedeMinera[]>([]);
   const [resumen, setResumen]     = useState<PersonalResumen | null>(null);
+  const [usuariosPanel, setUsuariosPanel] = useState<UsuarioPanelItem[]>([]);
 
   const [filtroDisp, setFiltroDisp] = useState('');
   const [filtroSede, setFiltroSede] = useState('');
@@ -149,6 +185,7 @@ export default function PersonalContent() {
   const [viewMode, setViewMode]   = useState<'grid' | 'table'>('grid');
   const [page, setPage]           = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab]             = useState<TabPersonal>('trabajadores');
 
   // Restaurar modo de vista guardado
   useEffect(() => {
@@ -164,6 +201,8 @@ export default function PersonalContent() {
   const [modalEmosLoading, setModalEmosLoading] = useState(false);
   const [exportando, setExportando]             = useState(false);
   const [importando, setImportando]             = useState(false);
+  const [modalNuevoOpen, setModalNuevoOpen]     = useState(false);
+  const [avisoAlta, setAvisoAlta]               = useState('');
 
   // Auth: cookie HttpOnly — AuthGuard ya verificó la sesión en el layout.
 
@@ -182,6 +221,14 @@ export default function PersonalContent() {
         });
     }, 0);
     return () => window.clearTimeout(t);
+  }, []);
+
+  // Cuentas del panel: se piden una sola vez y no dependen de los filtros de
+  // planilla, que se aplican en cliente sobre la ficha enlazada.
+  useEffect(() => {
+    fetchUsuariosPanel()
+      .then(setUsuariosPanel)
+      .catch((err) => console.error('No se pudieron cargar las cuentas del panel', err));
   }, []);
 
   // Cargar personal cuando cambian filtros de disponibilidad/sede
@@ -214,19 +261,47 @@ export default function PersonalContent() {
   // Filtro local por búsqueda de texto (con debounce para no recalcular en cada tecla)
   const busquedaDebounced = useDebounce(busqueda, 250);
 
-  const displayed = useMemo(() => {
-    if (!busquedaDebounced.trim()) return personal;
-    const q = busquedaDebounced.toLowerCase();
+  // Planilla: se excluye a quien ya tiene cuenta en el panel, porque aparece en
+  // la otra pestaña; sin esto saldría duplicado en ambas.
+  const trabajadores = useMemo(() => {
+    const q = busquedaDebounced.trim().toLowerCase();
     return personal.filter(w =>
-      nombrePersonalDisplay(w).toLowerCase().includes(q) ||
-      w.cargo?.toLowerCase().includes(q) ||
-      w.dni?.toLowerCase().includes(q),
+      !w.usuarioId && (
+        !q ||
+        nombrePersonalDisplay(w).toLowerCase().includes(q) ||
+        w.cargo?.toLowerCase().includes(q) ||
+        w.dni?.toLowerCase().includes(q)
+      ),
     );
   }, [personal, busquedaDebounced]);
 
+  // Cuentas del panel. Los filtros de planilla se aplican aquí en cliente: una
+  // cuenta sin ficha enlazada no tiene estado ni sede, así que cualquier filtro
+  // de esos la deja fuera — es la lectura correcta, no está en ese estado.
+  const monitoristas = useMemo(() => {
+    const q = busquedaDebounced.trim().toLowerCase();
+    return usuariosPanel.filter(u => {
+      if (q && !(
+        u.nombre.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.cargo?.toLowerCase().includes(q) ||
+        u.dni?.toLowerCase().includes(q)
+      )) return false;
+      if (filtroDisp === 'inactivo_bd') return u.personalActivo === false;
+      if (filtroDisp && u.disponibilidad !== filtroDisp) return false;
+      if (filtroSede && u.sedeId !== filtroSede) return false;
+      return true;
+    });
+  }, [usuariosPanel, busquedaDebounced, filtroDisp, filtroSede]);
 
-  const totalPages  = Math.max(1, Math.ceil(displayed.length / ITEMS_PER_PAGE));
-  const paginated   = displayed.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const totalItems  = tab === 'monitoristas' ? monitoristas.length : trabajadores.length;
+  const totalPages  = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  const desdeItem   = (page - 1) * ITEMS_PER_PAGE;
+  const paginaMonitoristas = monitoristas.slice(desdeItem, desdeItem + ITEMS_PER_PAGE);
+  const paginaTrabajadores = trabajadores.slice(desdeItem, desdeItem + ITEMS_PER_PAGE);
+  const enPagina    = tab === 'monitoristas' ? paginaMonitoristas.length : paginaTrabajadores.length;
+
+  const cambiarTab = (siguiente: TabPersonal) => { setTab(siguiente); setPage(1); };
 
   const limpiarFiltros = () => { setFiltroDisp(''); setFiltroSede(''); setBusqueda(''); setPage(1); };
   const hayFiltros     = !!(filtroDisp || filtroSede || busqueda);
@@ -346,6 +421,14 @@ export default function PersonalContent() {
           />
           <button
             type="button"
+            onClick={() => setModalNuevoOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600/10 transition-colors"
+          >
+            <IconUserPlus size={14} />
+            Registrar trabajador
+          </button>
+          <button
+            type="button"
             onClick={() => inputImportRef.current?.click()}
             disabled={importando}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/10 disabled:opacity-60 transition-colors"
@@ -404,6 +487,40 @@ export default function PersonalContent() {
         })}
       </div>
 
+      {/* Pestañas: cuentas del panel vs. planilla importada */}
+      <div className="flex items-center gap-1 mb-4 border-b border-black/[0.07] dark:border-white/[0.07]">
+        {([
+          { key: 'monitoristas' as const, label: 'Monitoristas', icon: IconUserCheck, count: monitoristas.length },
+          { key: 'trabajadores' as const, label: 'Trabajadores',  icon: IconUsers,     count: trabajadores.length },
+        ]).map(({ key, label, icon: Icon, count }) => {
+          const activa = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => cambiarTab(key)}
+              className={`flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
+                activa
+                  ? 'border-[#185FA5] dark:border-[#5ba3d9] text-[#185FA5] dark:text-[#5ba3d9]'
+                  : 'border-transparent text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#7a9ab5]'
+              }`}
+            >
+              <Icon size={15} />
+              {label}
+              <span
+                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
+                  activa
+                    ? 'bg-[#185FA5]/10 dark:bg-[#5ba3d9]/15'
+                    : 'bg-gray-100 dark:bg-white/[0.06]'
+                }`}
+              >
+                {loading ? '—' : count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Barra de filtros + toggle de vista */}
       <div className="flex items-center gap-3 mb-4">
         <div className="relative flex-1">
@@ -455,8 +572,9 @@ export default function PersonalContent() {
           </button>
         )}
 
-        {/* Toggle de vista */}
-        <div className="flex items-center rounded-lg border border-black/[0.07] dark:border-white/[0.07] overflow-hidden shrink-0">
+        {/* Toggle de vista — la pestaña de monitoristas es siempre tabla:
+            proyecto, cuenta y fecha de alta no caben legibles en tarjeta. */}
+        <div className={`flex items-center rounded-lg border border-black/[0.07] dark:border-white/[0.07] overflow-hidden shrink-0 ${tab === 'monitoristas' ? 'hidden' : ''}`}>
           <button
             onClick={() => handleViewMode('grid')}
             title="Vista tarjetas"
@@ -486,7 +604,9 @@ export default function PersonalContent() {
       <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mb-3">
         {loading
           ? 'Cargando...'
-          : `Mostrando ${paginated.length} trabajador${paginated.length !== 1 ? 'es' : ''} de ${displayed.length} en total`
+          : tab === 'monitoristas'
+            ? `Mostrando ${enPagina} monitorista${enPagina !== 1 ? 's' : ''} de ${totalItems} en total`
+            : `Mostrando ${enPagina} trabajador${enPagina !== 1 ? 'es' : ''} de ${totalItems} en total`
         }
       </p>
 
@@ -494,6 +614,20 @@ export default function PersonalContent() {
       {error && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[12px] text-red-600 dark:text-red-400 mb-4">
           {error}
+        </div>
+      )}
+
+      {avisoAlta && (
+        <div className="flex items-start justify-between gap-3 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[12px] text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>{avisoAlta}</span>
+          <button
+            type="button"
+            onClick={() => setAvisoAlta('')}
+            className="shrink-0 opacity-70 hover:opacity-100"
+            aria-label="Cerrar aviso"
+          >
+            <IconClose size={14} />
+          </button>
         </div>
       )}
 
@@ -505,19 +639,150 @@ export default function PersonalContent() {
       )}
 
       {/* Empty state */}
-      {!loading && !error && displayed.length === 0 && (
-        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
-          <IconUsers size={36} className="opacity-30" />
+      {!loading && !error && totalItems === 0 && (
+        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72] text-center">
+          {tab === 'monitoristas' ? <IconUserCheck size={36} className="opacity-30" /> : <IconUsers size={36} className="opacity-30" />}
           <p className="text-[13px]">
-            {hayFiltros ? 'No se encontraron trabajadores con esos filtros.' : 'No hay trabajadores registrados.'}
+            {hayFiltros
+              ? `No se encontraron ${tab === 'monitoristas' ? 'monitoristas' : 'trabajadores'} con esos filtros.`
+              : tab === 'monitoristas'
+                ? 'Todavía no hay monitoristas con cuenta en el panel.'
+                : 'No hay trabajadores registrados.'}
           </p>
+          {tab === 'monitoristas' && !hayFiltros && (
+            <p className="text-[11px] max-w-sm">
+              Se dan de alta desde el panel del espacio, en Usuarios, enlazando la cuenta
+              con su ficha de planilla.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Vista monitoristas: cuentas creadas en el panel del espacio */}
+      {!loading && !error && totalItems > 0 && tab === 'monitoristas' && (
+        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-black/[0.07] dark:border-white/[0.07]">
+                {['Monitorista', 'Cuenta', 'Proyecto asignado', 'Fecha de alta', 'Estado', 'Acciones'].map(h => (
+                  <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {paginaMonitoristas.map(u => {
+                // Sin ficha de planilla no hay estado de disponibilidad que mostrar:
+                // ese dato vive en `personal`, no en la cuenta.
+                const cfg = u.personalId
+                  ? (u.personalActivo === false
+                      ? STATE_CONFIG.inactivo
+                      : STATE_CONFIG[u.disponibilidad as StateKey] ?? STATE_CONFIG.inactivo)
+                  : null;
+                const Icon = cfg?.icon;
+                return (
+                  <tr
+                    key={u.usuarioId}
+                    onClick={() => { if (u.personalId) setSelectedId(u.personalId); }}
+                    className={`border-b border-black/4 dark:border-white/4 last:border-0 hover:bg-gray-50 dark:hover:bg-white/2 transition-colors ${u.personalId ? 'cursor-pointer' : ''}`}
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold shrink-0 ${cfg?.avatar ?? 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'}`}>
+                          {inicialesPersonal(u)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
+                            {u.nombre}
+                          </p>
+                          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">
+                            {u.dni ? `DNI ${u.dni}` : 'Sin ficha de planilla'}{u.cargo ? ` · ${u.cargo}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 max-w-[220px]">
+                      <div className="flex items-center gap-1 text-[12px] text-gray-600 dark:text-[#5a7a95] min-w-0">
+                        <IconMail size={12} className="shrink-0 opacity-60" />
+                        <span className="truncate">{u.email}</span>
+                      </div>
+                      <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400">
+                        {ROL_LABEL[u.rol]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 max-w-[220px]">
+                      {u.proyectoNombre ? (
+                        <div className="text-[11px]">
+                          <p className="font-medium text-amber-800 dark:text-amber-300 truncate">
+                            {u.proyectoCodigo ? `[${u.proyectoCodigo}] ` : ''}{u.proyectoNombre}
+                          </p>
+                          <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-0.5">
+                            {fmtFechaProyecto(u.proyectoFechaInicio)} — {fmtFechaProyecto(u.proyectoFechaFin)}
+                          </p>
+                        </div>
+                      ) : u.personalId ? (
+                        <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">Sin proyecto</span>
+                      ) : (
+                        // La asignación a proyecto pasa por `personal`: sin ficha
+                        // enlazada no se le puede asignar ninguno desde Cronograma.
+                        <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                          Requiere ficha de planilla
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] whitespace-nowrap">
+                        <IconCalendar size={12} className="opacity-60" />
+                        {fmtFechaAlta(u.creadoEn)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {cfg && Icon ? (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>
+                          <Icon size={10} /> {cfg.label}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+                          <IconUserOff size={10} /> Sin ficha
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {u.personalId ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); abrirModalEmos(u.personalId!); }}
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors"
+                            title="Ver historial de EMOs"
+                          >
+                            <IconHeartRateMonitor size={10} /> EMOs
+                          </button>
+                          <Link
+                            href={`/personal/${u.personalId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-[#185FA5] dark:bg-blue-950 dark:text-[#5ba3d9] hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+                            title="Ver jornadas y descanso"
+                          >
+                            <IconExternalLink size={10} /> Perfil
+                          </Link>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
       {/* Vista tarjetas */}
-      {!loading && !error && displayed.length > 0 && viewMode === 'grid' && (
+      {!loading && !error && totalItems > 0 && tab === 'trabajadores' && viewMode === 'grid' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {paginated.map(w => {
+          {paginaTrabajadores.map(w => {
             const cfg  = !w.activo ? STATE_CONFIG.inactivo : (STATE_CONFIG[w.disponibilidad as StateKey] ?? STATE_CONFIG.inactivo);
             const Icon = cfg.icon;
             return (
@@ -595,7 +860,7 @@ export default function PersonalContent() {
       )}
 
       {/* Vista tabla */}
-      {!loading && !error && displayed.length > 0 && viewMode === 'table' && (
+      {!loading && !error && totalItems > 0 && tab === 'trabajadores' && viewMode === 'table' && (
         <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
           <table className="w-full">
             <thead>
@@ -608,7 +873,7 @@ export default function PersonalContent() {
               </tr>
             </thead>
             <tbody>
-              {paginated.map(w => {
+              {paginaTrabajadores.map(w => {
                 const cfg  = !w.activo ? STATE_CONFIG.inactivo : (STATE_CONFIG[w.disponibilidad as StateKey] ?? STATE_CONFIG.inactivo);
                 const Icon = cfg.icon;
                 return (
@@ -847,6 +1112,16 @@ export default function PersonalContent() {
       <PersonalDetailDrawer
         personalId={selectedId}
         onClose={() => setSelectedId(null)}
+      />
+      <NuevoPersonalModal
+        open={modalNuevoOpen}
+        sedes={sedes}
+        onClose={() => setModalNuevoOpen(false)}
+        onCreado={async (mensaje) => {
+          setAvisoAlta(mensaje);
+          // El alta cambia listado y contadores del resumen: se recargan ambos.
+          await recargarPersonal();
+        }}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, Length } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { ROL_FRONTEND_VALUES } from '../usuarios.constants';
 import type { RolFrontend } from '../usuarios.constants';
 
@@ -27,4 +27,13 @@ export class CreateUsuarioDto {
   @IsString()
   @Length(1, 20)
   programa?: string;
+
+  /**
+   * Ficha de planilla (`personal.id`) a la que se enlaza la cuenta.
+   * Obligatorio para el rol monitorista: sin ella no se le puede asignar a un
+   * proyecto, porque el equipo (`proyecto_personal`) referencia a `personal`.
+   */
+  @IsOptional()
+  @IsUUID('4', { message: 'personalId debe ser un UUID válido' })
+  personalId?: string;
 }

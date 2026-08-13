@@ -1,7 +1,13 @@
 // frontend/modules/espacios/usuarios-api.ts
 // Usuarios reales (tabla `usuarios` + `roles`) para los espacios que ya tienen
 // backend real (ver `ESPACIO_A_PROGRAMA_CODIGO` en programa-api.ts).
-import type { CrearUsuarioEspacioInput, EditarUsuarioEspacioInput, RolUsuarioEspacio, UsuarioEspacio } from './types';
+import type {
+  CrearUsuarioEspacioInput,
+  EditarUsuarioEspacioInput,
+  PersonalVinculable,
+  RolUsuarioEspacio,
+  UsuarioEspacio,
+} from './types';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -39,6 +45,20 @@ export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEsp
   }));
 }
 
+/**
+ * Trabajadores de planilla para enlazar a una cuenta. Va con `credentials`
+ * porque el endpoint sí exige sesión (devuelve DNI), a diferencia del resto
+ * del panel de usuarios.
+ */
+export async function fetchPersonalVinculable(q?: string): Promise<PersonalVinculable[]> {
+  const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+  const res = await fetch(`${API}/usuarios/personal-vinculable${query}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo cargar el personal de planilla'));
+  return (await res.json()) as PersonalVinculable[];
+}
+
 export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa?: string): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios`, {
     method: 'POST',
@@ -50,6 +70,7 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
       contrasena: input.contrasena,
       rol: input.rol,
       programa,
+      ...(input.personalId ? { personalId: input.personalId } : {}),
     }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo crear el usuario'));
@@ -68,6 +89,8 @@ export async function editarUsuarioReal(
       apellidos: input.apellidos,
       nombres: input.nombres,
       email: input.email,
+      // Solo se manda si el formulario lo tocó: omitirlo deja el enlace intacto.
+      ...(input.personalId !== undefined ? { personalId: input.personalId } : {}),
     }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo editar el usuario'));

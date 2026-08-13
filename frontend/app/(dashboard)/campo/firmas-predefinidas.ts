@@ -57,41 +57,26 @@ function guardarEnCache(archivo: string, base64: string): void {
 /** Descarga (si hace falta) y cachea localmente las firmas predefinidas de monitoristas,
  *  para que sigan disponibles aunque luego se pierda la conexión en campo. */
 export async function precachearFirmasMonitoristas(): Promise<void> {
-  const cache = leerCache();
   for (const m of MONITORISTAS_PREDEFINIDOS) {
-    if (cache[m.archivo]) continue;
-    try {
-      const resp = await fetch(`${API_URL}/uploads/firmas_monitoristas/${encodeURIComponent(m.archivo)}`);
-      if (!resp.ok) continue;
-      const blob = await resp.blob();
-      const base64 = await new Promise<string | null>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = () => resolve(null);
-        reader.readAsDataURL(blob);
-      });
-      if (base64) guardarEnCache(m.archivo, base64);
-    } catch {
-      /* sin conexión todavía: se reintentará la próxima vez que se llame a esta función */
-    }
+    // Sin conexión todavía: devuelve null y se reintentará la próxima llamada.
+    await cargarFirmaMonitoristaPredefinido(m.archivo);
   }
 }
 
-/** Carga la firma predefinida de un monitorista. Usa la caché local primero (funciona offline);
- *  si no está cacheada, intenta descargarla (requiere conexión) y la cachea para la próxima vez. */
-export async function cargarFirmaMonitoristaPredefinido(archivo: string): Promise<string | null> {
+/** Descarga una imagen de firma como data URL y la cachea bajo `clave`. Usa la
+ *  caché local primero, así la firma sigue disponible sin conexión en campo. */
+async function descargarFirmaComoDataUrl(url: string, clave: string): Promise<string | null> {
   const cache = leerCache();
-  if (cache[archivo]) return cache[archivo];
+  if (cache[clave]) return cache[clave];
   try {
-    const url = `${API_URL}/uploads/firmas_monitoristas/${encodeURIComponent(archivo)}`;
-    const resp = await fetch(url);
+    const resp = await fetch(url, { credentials: 'include' });
     if (!resp.ok) return null;
     const blob = await resp.blob();
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => {
         const result = reader.result as string;
-        guardarEnCache(archivo, result);
+        guardarEnCache(clave, result);
         resolve(result);
       };
       reader.onerror = () => resolve(null);
@@ -99,5 +84,35 @@ export async function cargarFirmaMonitoristaPredefinido(archivo: string): Promis
     });
   } catch {
     return null;
+  }
+}
+
+/** Carga la firma predefinida de un monitorista (imagen versionada en el servidor). */
+export async function cargarFirmaMonitoristaPredefinido(archivo: string): Promise<string | null> {
+  return descargarFirmaComoDataUrl(
+    `${API_URL}/uploads/firmas_monitoristas/${encodeURIComponent(archivo)}`,
+    archivo,
+  );
+}
+
+/**
+ * Carga la firma propia que el usuario registró desde el panel de firmas
+ * (`/auth/me/firma` → `usuarios.firma_imagen_url`). Recibe la ruta relativa que
+ * devuelve el backend, p. ej. `/uploads/firmas-usuarios/<usuarioId>.jpg`.
+ */
+export async function cargarFirmaPropiaUsuario(ruta: string): Promise<string | null> {
+  const url = ruta.startsWith('http') ? ruta : `${API_URL}${ruta}`;
+  return descargarFirmaComoDataUrl(url, ruta);
+}
+
+/** Invalida la copia cacheada de una firma propia tras reemplazarla. */
+export function olvidarFirmaCacheada(clave: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const cache = leerCache();
+    delete cache[clave];
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    /* localStorage no disponible: la próxima carga simplemente vuelve a bajarla */
   }
 }

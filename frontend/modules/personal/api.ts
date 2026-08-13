@@ -13,6 +13,8 @@ import type {
   AdvertenciaAsignacion,
   CreateJornadaCampoPayload,
   CreateAjusteDescansoPayload,
+  CrearPersonalPayload,
+  UsuarioPanelItem,
 } from './types';
 
 export async function fetchPersonalList(
@@ -40,6 +42,30 @@ export async function fetchPersonalList(
 
 export async function fetchResumen(): Promise<PersonalResumen> {
   return apiFetch<PersonalResumen>('/personal/resumen');
+}
+
+/**
+ * Cuentas creadas en el panel del espacio, para el apartado "Monitoristas".
+ * Se pide aparte del listado de planilla porque la fuente es `usuarios`: una
+ * cuenta sin ficha enlazada no existe en `personal` y aun así debe aparecer.
+ */
+export async function fetchUsuariosPanel(): Promise<UsuarioPanelItem[]> {
+  return apiFetch<UsuarioPanelItem[]>('/personal/usuarios-panel');
+}
+
+/**
+ * Alta individual de un trabajador, alternativa a la importación por Excel.
+ * `reactivado` indica que el DNI ya existía dado de baja y se reactivó, en vez
+ * de haberse creado uno nuevo.
+ */
+export async function crearPersonal(payload: CrearPersonalPayload): Promise<{
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  reactivado: boolean;
+}> {
+  return apiFetch('/personal', { method: 'POST', body: payload });
 }
 
 export async function fetchSedes(): Promise<SedeMinera[]> {

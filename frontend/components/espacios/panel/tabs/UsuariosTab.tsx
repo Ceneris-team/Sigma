@@ -41,20 +41,28 @@ export function UsuariosTab() {
   const [editando, setEditando] = useState<UsuarioEspacio | null>(null);
   const [resetando, setResetando] = useState<UsuarioEspacio | null>(null);
   const [eliminando, setEliminando] = useState<UsuarioEspacio | null>(null);
+  const [errorRol, setErrorRol] = useState<string | null>(null);
 
   const esOwner = usuarioActual?.rol?.nombre?.toLowerCase() === ROL_OWNER;
 
   // Orden del ciclo del botón "Cambiar rol", de menor a mayor alcance.
   const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'lider', 'administrador'];
 
-  function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
+  async function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
     // 'administrador_contrato' queda fuera del ciclo a propósito (pensado
     // para un único usuario) — sin este corte, indexOf devuelve -1 y el
     // cálculo de "siguiente" lo degradaría en silencio a 'monitorista'.
     if (rolActual === 'owner' || rolActual === 'administrador_contrato') return;
     const idx = ORDEN_ROLES.indexOf(rolActual);
     const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
-    cambiarRol(usuarioId, siguiente);
+    setErrorRol(null);
+    try {
+      await cambiarRol(usuarioId, siguiente);
+    } catch (e) {
+      // Pasar a monitorista exige ficha de planilla: sin esto el botón no hacía
+      // nada visible y el rechazo del backend se perdía como promesa sin capturar.
+      setErrorRol(e instanceof Error ? e.message : 'No se pudo cambiar el rol');
+    }
   }
 
   async function handleCrear(input: CrearUsuarioEspacioInput) {
@@ -88,6 +96,12 @@ export function UsuariosTab() {
         </GlassButton>
       </header>
 
+      {errorRol && (
+        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          {errorRol}
+        </div>
+      )}
+
       <GlassCard className="!p-0 overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -109,10 +123,26 @@ export function UsuariosTab() {
             {usuarios.map((usuario) => (
               <tr key={usuario.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                 <td className="px-6 py-4 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[var(--lg-surface-bright)] flex items-center justify-center text-[var(--lg-primary)] font-bold text-xs">
+                  <div className="w-8 h-8 rounded-full bg-[var(--lg-surface-bright)] flex items-center justify-center text-[var(--lg-primary)] font-bold text-xs shrink-0">
                     {usuario.nombre.slice(0, 2).toUpperCase()}
                   </div>
-                  <span className="text-[var(--lg-on-surface)]">{usuario.nombre}</span>
+                  <div className="min-w-0">
+                    <span className="block text-[var(--lg-on-surface)] truncate">{usuario.nombre}</span>
+                    {/* Sin ficha de planilla el monitorista no puede asignarse al
+                        equipo de ningún proyecto: se avisa aquí para que no se
+                        descubra recién al intentar asignarlo en Cronograma. */}
+                    {usuario.rol === 'monitorista' &&
+                      (usuario.personalId ? (
+                        <span className="block text-[11px] text-[var(--lg-on-surface-variant)] truncate">
+                          Planilla: {usuario.personalNombre}
+                          {usuario.personalDni ? ` · DNI ${usuario.personalDni}` : ''}
+                        </span>
+                      ) : (
+                        <span className="block text-[11px] text-amber-400 truncate">
+                          Sin ficha de planilla — no se puede asignar a proyectos
+                        </span>
+                      ))}
+                  </div>
                 </td>
                 <td className="px-6 py-4 text-[var(--lg-on-surface-variant)]">{usuario.email}</td>
                 <td className="px-6 py-4">
@@ -123,7 +153,7 @@ export function UsuariosTab() {
                     </span>
                   ) : (
                     <button
-                      onClick={() => siguienteRol(usuario.id, usuario.rol)}
+                      onClick={() => void siguienteRol(usuario.id, usuario.rol)}
                       className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
                         COLOR_ROL[usuario.rol] ?? COLOR_ROL.monitorista
                       }`}

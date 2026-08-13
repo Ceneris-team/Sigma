@@ -2811,7 +2811,93 @@ export class MonitoreoService {
     };
   }
 
-  async obtenerContextoFirmas(fichaId: string) {
+  /** Palabras normalizadas de un nombre (sin tildes, comas ni mayúsculas).
+   *  Espejo de `tokenizarNombrePersona` en el frontend: comparar por palabras
+   *  completas reconoce a la misma persona aunque el roster del proyecto tenga
+   *  un apellido de más ("Puma" vs "Puma Sandoval") o los campos vengan en
+   *  distinto orden. */
+  private _tokensNombre(s: string): string[] {
+    return s
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/,/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  private _mismaPersona(a: string, b: string): boolean {
+    const ta = this._tokensNombre(a);
+    const tb = new Set(this._tokensNombre(b));
+    return ta.length > 0 && ta.every((t) => tb.has(t));
+  }
+
+  /**
+   * Identidad del monitorista que está capturando la ficha: siempre es el
+   * usuario logueado, nunca una elección libre. Se intenta enlazar con su
+   * registro de `personal` (por `usuarios.personal_id` y, si está vacío, por
+   * nombre contra el roster del proyecto) para conservar el `personalId` en la
+   * ficha; si no calza con nadie, `personalId` queda en null y la firma se
+   * guarda igual con el nombre del usuario. Un monitorista que no aparece en
+   * `proyecto_personal` no puede quedarse sin poder firmar lo que él mismo
+   * llenó en campo.
+   */
+  private async _resolverMonitoristaLogueado(
+    usuarioActual: { sub: string; rolNombre: string } | null | undefined,
+    rosterProyecto: Array<{ personalId: string; dni: string | null; nombreCompleto: string }>,
+  ) {
+    if (!usuarioActual || usuarioActual.rolNombre !== 'monitorista') return null;
+
+    const [row] = await this.db
+      .select({
+        id: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        personalId: usuarios.personalId,
+        firmaImagenUrl: usuarios.firmaImagenUrl,
+        planillaNombres: personal.nombres,
+        planillaApellidos: personal.apellidos,
+        planillaDni: personal.dni,
+      })
+      .from(usuarios)
+      .leftJoin(personal, eq(usuarios.personalId, personal.id))
+      .where(eq(usuarios.id, usuarioActual.sub))
+      .limit(1);
+    if (!row) return null;
+
+    const limpiar = (s: string | null) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+    const nombreUsuario = [limpiar(row.apellidos), limpiar(row.nombres)]
+      .filter(Boolean)
+      .join(', ');
+    const nombrePlanilla = row.personalId
+      ? [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)].filter(Boolean).join(', ')
+      : '';
+
+    // El enlace `usuarios.personal_id` es la vía fiable; el emparejamiento por
+    // nombre queda solo para cuentas antiguas que aún no lo tienen.
+    const enRoster =
+      (row.personalId ? rosterProyecto.find((m) => m.personalId === row.personalId) : undefined) ??
+      (row.personalId
+        ? undefined
+        : rosterProyecto.find((m) => this._mismaPersona(nombreUsuario, m.nombreCompleto)));
+
+    return {
+      usuarioId: row.id,
+      // Los apellidos completos de planilla son los que deben imprimirse en la
+      // cadena de custodia; el nombre de la cuenta es el último recurso.
+      nombreCompleto: enRoster?.nombreCompleto || nombrePlanilla || nombreUsuario,
+      personalId: enRoster?.personalId ?? null,
+      dni: enRoster?.dni ?? row.planillaDni ?? null,
+      enRosterDelProyecto: !!enRoster,
+      /** Firma propia ya registrada (`/auth/me/firma`); null = debe subir una. */
+      firmaImagenUrl: row.firmaImagenUrl ?? null,
+    };
+  }
+
+  async obtenerContextoFirmas(
+    fichaId: string,
+    usuarioActual?: { sub: string; rolNombre: string } | null,
+  ) {
     const rows = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -2865,6 +2951,19 @@ export class MonitoreoService {
         ? datos['monitoristaPersonalId']
         : null;
 
+    const listaMonitoristas = monitoristasProyecto.map((m) => ({
+      personalId: m.personalId,
+      nombres: m.nombres,
+      apellidos: m.apellidos,
+      dni: m.dni,
+      nombreCompleto: `${m.apellidos}, ${m.nombres}`.trim(),
+    }));
+
+    const monitoristaLogueado = await this._resolverMonitoristaLogueado(
+      usuarioActual,
+      listaMonitoristas,
+    );
+
     return {
       ficha: {
         id: ficha.id,
@@ -2894,13 +2993,8 @@ export class MonitoreoService {
               : 'general'
             : null,
       },
-      monitoristasProyecto: monitoristasProyecto.map((m) => ({
-        personalId: m.personalId,
-        nombres: m.nombres,
-        apellidos: m.apellidos,
-        dni: m.dni,
-        nombreCompleto: `${m.apellidos}, ${m.nombres}`.trim(),
-      })),
+      monitoristasProyecto: listaMonitoristas,
+      monitoristaLogueado,
       firmas,
     };
   }
@@ -3677,6 +3771,20 @@ export class MonitoreoService {
       if (monEvaluado) {
         datosAgente['monitoristaPersonalId'] = monEvaluado.personalId;
         monitoristaDefault = `${monEvaluado.apellidos}, ${monEvaluado.nombres}`.trim();
+        datosAgente['monitorista'] = monitoristaDefault;
+      }
+    }
+
+    // Monitorista sin registro en `proyecto_personal` (usuario con rol
+    // monitorista que no figura en el roster del proyecto): no hay `personalId`
+    // que enlazar, pero la ficha igual tiene que registrar quién firmó, así que
+    // se toma el nombre que viaja en la propia firma.
+    if (!datosAgente['monitoristaPersonalId']) {
+      const nombreFirmaMonitorista = dto.firmas
+        .find((f) => f.rolFirmante === 'monitorista')
+        ?.nombreFirmante?.trim();
+      if (nombreFirmaMonitorista) {
+        monitoristaDefault = nombreFirmaMonitorista;
         datosAgente['monitorista'] = monitoristaDefault;
       }
     }

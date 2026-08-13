@@ -88,6 +88,8 @@ import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { SyncFichasDto } from './dto/sync-fichas.dto';
 import { ObservarFichaDto, AnularFichaDto } from './dto/revisar-ficha.dto';
 import { Public, RequiereAuth } from '../auth/decorators/public.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
@@ -1593,9 +1595,13 @@ export class MonitoreoController {
     return this.monitoreoService.actualizarArchivoEquipo(fichaId, archivoId, dto);
   }
 
+  /** Requiere sesión: el panel de firmas necesita saber QUIÉN está firmando
+   *  para preseleccionar al monitorista logueado y precargar su firma propia. */
   @Get('fichas/:id/firmas/contexto')
-  contextoFirmas(@Param('id', ParseUUIDPipe) id: string) {
-    return this.monitoreoService.obtenerContextoFirmas(id);
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  contextoFirmas(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
+    return this.monitoreoService.obtenerContextoFirmas(id, user);
   }
 
   @Get('fichas/:id/firmas')

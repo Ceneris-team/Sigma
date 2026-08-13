@@ -8,6 +8,7 @@ import {
   MONITORISTAS_PREDEFINIDOS,
   buscarMonitoristaPredefinido,
   cargarFirmaMonitoristaPredefinido,
+  cargarFirmaPropiaUsuario,
 } from '../firmas-predefinidas';
 import type { FirmaOfflineCapturada } from '../campo-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -44,24 +45,46 @@ export function CapturaFirmasOfflinePanel({
 
   const { usuario: usuarioAuth } = useAuth();
   const esMonitoristaLogueado = usuarioAuth?.rol?.nombre?.toLowerCase() === ROL_MONITORISTA;
-  const predefinidoUsuario = esMonitoristaLogueado && usuarioAuth
-    ? buscarMonitoristaPredefinido(`${usuarioAuth.nombres ?? ''} ${usuarioAuth.apellidos ?? ''}`)
+  const limpiar = (s: string | undefined) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+  const nombreLogueado = usuarioAuth
+    ? [limpiar(usuarioAuth.apellidos), limpiar(usuarioAuth.nombres)].filter(Boolean).join(', ')
+    : '';
+  const predefinidoUsuario = esMonitoristaLogueado && nombreLogueado
+    ? buscarMonitoristaPredefinido(nombreLogueado)
     : undefined;
-  const monitoristasVisibles = predefinidoUsuario ? [predefinidoUsuario] : [...MONITORISTAS_PREDEFINIDOS];
+  const firmaPropiaUrl = esMonitoristaLogueado ? (usuarioAuth?.firmaImagenUrl ?? null) : null;
+  // Con sesión de monitorista el selector no es una elección: muestra su propio
+  // nombre. Solo se cae a la lista de firmas predefinidas cuando quien captura
+  // la ficha offline tiene otro rol.
+  const monitoristasVisibles = esMonitoristaLogueado
+    ? []
+    : [...MONITORISTAS_PREDEFINIDOS];
 
+  // Precarga la firma del monitorista logueado: primero la que registró desde el
+  // panel de firmas (`/auth/me/firma`, cacheada para uso offline) y si no tiene,
+  // la imagen predefinida de su nombre. Sin ninguna de las dos, el recuadro
+  // queda vacío para que suba una foto (.png, .jpg, .jpeg).
   useEffect(() => {
-    if (!predefinidoUsuario || monitoristaSeleccionado) return;
+    if (!esMonitoristaLogueado || monitoristaSeleccionado || !nombreLogueado) return;
     void (async () => {
       setCargandoPredefinida(true);
-      const base64 = await cargarFirmaMonitoristaPredefinido(predefinidoUsuario.archivo);
+      const base64 =
+        (firmaPropiaUrl ? await cargarFirmaPropiaUsuario(firmaPropiaUrl) : null) ??
+        (predefinidoUsuario
+          ? await cargarFirmaMonitoristaPredefinido(predefinidoUsuario.archivo)
+          : null);
       setCargandoPredefinida(false);
-      if (base64) {
-        setFirmaMonitorista(base64);
-        setNombreMonitorista(predefinidoUsuario.nombre);
-        setMonitoristaSeleccionado(predefinidoUsuario.nombre);
-      }
+      setNombreMonitorista(nombreLogueado);
+      setMonitoristaSeleccionado(nombreLogueado);
+      if (base64) setFirmaMonitorista(base64);
     })();
-  }, [predefinidoUsuario, monitoristaSeleccionado]);
+  }, [
+    esMonitoristaLogueado,
+    monitoristaSeleccionado,
+    nombreLogueado,
+    firmaPropiaUrl,
+    predefinidoUsuario,
+  ]);
 
   const seleccionarMonitoristaPredefinido = async (m: (typeof MONITORISTAS_PREDEFINIDOS)[number]) => {
     setCargandoPredefinida(true);
@@ -152,6 +175,7 @@ export function CapturaFirmasOfflinePanel({
           <select
             value={monitoristaSeleccionado ?? ''}
             disabled={cargandoPredefinida || esMonitoristaLogueado}
+            aria-label="Monitorista que firma"
             onChange={(e) => {
               const nombre = e.target.value;
               if (!nombre) return;
@@ -160,7 +184,11 @@ export function CapturaFirmasOfflinePanel({
             }}
             className="w-full text-[11px] font-semibold py-1.5 px-2 mb-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            <option value="">Seleccione monitorista…</option>
+            {esMonitoristaLogueado && nombreLogueado ? (
+              <option value={nombreLogueado}>{nombreLogueado}</option>
+            ) : (
+              <option value="">Seleccione monitorista…</option>
+            )}
             {monitoristasVisibles.map((m) => (
               <option key={m.nombre} value={m.nombre}>
                 {m.nombre}
@@ -173,8 +201,15 @@ export function CapturaFirmasOfflinePanel({
               value={firmaMonitorista}
               onChange={(v) => {
                 setFirmaMonitorista(v);
-                if (!v) setMonitoristaSeleccionado(null);
+                // Con sesión de monitorista la identidad no depende de la firma:
+                // quitar la imagen no debe borrar su nombre del selector.
+                if (!v && !esMonitoristaLogueado) setMonitoristaSeleccionado(null);
               }}
+              placeholder={
+                esMonitoristaLogueado
+                  ? 'No tiene firma registrada: suba una foto o escaneo (.png, .jpg, .jpeg)'
+                  : undefined
+              }
               disabled={cargandoPredefinida}
             />
           </div>
@@ -185,7 +220,8 @@ export function CapturaFirmasOfflinePanel({
               value={nombreMonitorista}
               onChange={(e) => setNombreMonitorista(e.target.value)}
               placeholder="Nombre del monitorista"
-              className={inputNombreCls}
+              readOnly={esMonitoristaLogueado}
+              className={esMonitoristaLogueado ? inputNombreReadonlyCls : inputNombreCls}
             />
           </label>
         </div>
