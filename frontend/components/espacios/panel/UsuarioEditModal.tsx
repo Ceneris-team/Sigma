@@ -5,7 +5,8 @@ import type { EditarUsuarioEspacioInput, UsuarioEspacio } from '@/modules/espaci
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
-import { PersonalVinculableSelect } from './PersonalVinculableSelect';
+
+const DNI_VALIDO = /^\d{7,15}$/;
 
 interface UsuarioEditModalProps {
   open: boolean;
@@ -19,8 +20,7 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
     apellidos: '',
     nombres: '',
     email: '',
-    personalId: null as string | null,
-    personalNombre: null as string | null,
+    dni: '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,16 +34,16 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
         apellidos: usuario.apellidos ?? '',
         nombres: usuario.nombres ?? '',
         email: usuario.email,
-        personalId: usuario.personalId ?? null,
-        personalNombre: usuario.personalNombre ?? null,
+        dni: usuario.personalDni ?? '',
       });
     }
   }
 
-  // El monitorista es quien firma fichas de campo: sin ficha de planilla no se
-  // le puede asignar al equipo de un proyecto, así que aquí también es obligatoria.
+  // El monitorista es quien firma fichas de campo: sin ficha de personal no se
+  // le puede asignar al equipo de un proyecto, así que aquí el DNI también es
+  // obligatorio.
   const requierePersonal = usuario?.rol === 'monitorista';
-  const faltaPersonal = requierePersonal && !form.personalId;
+  const faltaPersonal = requierePersonal && !DNI_VALIDO.test(form.dni.trim());
 
   function handleClose() {
     setError(null);
@@ -61,7 +61,7 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
         apellidos: form.apellidos,
         nombres: form.nombres,
         email: form.email,
-        personalId: form.personalId,
+        dni: form.dni.trim() || null,
       });
       handleClose();
     } catch (e) {
@@ -105,19 +105,20 @@ export function UsuarioEditModal({ open, usuario, onClose, onEdit }: UsuarioEdit
           />
         </GlassField>
         {requierePersonal && (
-          <GlassField label="Trabajador de planilla">
-            <PersonalVinculableSelect
-              value={form.personalId}
-              valueLabel={form.personalNombre}
-              disabled={saving}
-              onChange={(personalId, personalNombre) =>
-                setForm((p) => ({ ...p, personalId, personalNombre }))
+          <GlassField label="DNI">
+            <GlassInput
+              value={form.dni}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '').slice(0, 15) }))
               }
+              placeholder="Ej. 45678912"
+              inputMode="numeric"
+              disabled={saving}
+              required
             />
             <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-              Obligatorio para monitoristas: es lo que permite asignarlo al equipo de un proyecto
-              desde Cronograma. Si no aparece, regístrelo antes en Personal → Ver personal →
-              Importar Excel.
+              Obligatorio para monitoristas: con el DNI se registra a la persona y se le puede
+              asignar un proyecto desde Ver personal → Monitoristas.
             </p>
           </GlassField>
         )}

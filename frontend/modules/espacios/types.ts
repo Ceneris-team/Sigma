@@ -46,21 +46,12 @@ export interface UsuarioEspacio {
   email: string;
   fotoUrl: string | null;
   rol: RolUsuarioEspacio;
-  /** Ficha de planilla enlazada. Sin ella el usuario no puede asignarse al
-   *  equipo de un proyecto: Cronograma referencia `personal`, no `usuarios`. */
+  /** Ficha de personal enlazada. Sin ella el usuario no puede asignarse al
+   *  equipo de un proyecto: Cronograma referencia `personal`, no `usuarios`.
+   *  En los monitoristas la crea el backend a partir del DNI. */
   personalId?: string | null;
   personalNombre?: string | null;
   personalDni?: string | null;
-}
-
-/** Trabajador de planilla ofrecido en el selector del alta de usuario. */
-export interface PersonalVinculable {
-  id: string;
-  dni: string;
-  nombre: string;
-  cargo: string | null;
-  /** Nombre de la cuenta que ya lo tiene enlazado, o null si está libre. */
-  usuarioVinculado: string | null;
 }
 
 export interface NotificacionEspacio {
@@ -101,14 +92,15 @@ export interface CrearUsuarioEspacioInput {
   contrasena: string;
   rol: RolUsuarioEspacio;
   fotoUrl?: string | null;
-  /** `personal.id` a enlazar. Obligatorio cuando el rol es monitorista. */
-  personalId?: string | null;
+  /** DNI de la persona. Obligatorio cuando el rol es monitorista: con él el
+   *  backend resuelve o crea su ficha en `personal`. */
+  dni?: string | null;
 }
 
 export interface EditarUsuarioEspacioInput {
   apellidos: string;
   nombres: string;
   email: string;
-  /** Omitir deja el enlace de planilla como está; null lo quita. */
-  personalId?: string | null;
+  /** Omitir deja la ficha enlazada como está; vacío o null la desenlaza. */
+  dni?: string | null;
 }

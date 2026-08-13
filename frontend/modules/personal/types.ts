@@ -54,9 +54,10 @@ export type RolUsuarioPersonal =
   | 'administrador_contrato';
 
 /**
- * Cuenta creada en el panel del espacio (apartado "Monitoristas" de Ver
- * personal). Viene de `usuarios`, no de la planilla: los campos de ficha van en
- * null mientras la cuenta no esté enlazada a un registro de `personal`.
+ * Cuenta con rol monitorista creada en el panel del espacio (apartado
+ * "Monitoristas" de Ver personal). Viene de `usuarios`, no de la planilla: los
+ * campos de ficha van en null mientras la cuenta no esté enlazada a un registro
+ * de `personal`.
  */
 export type UsuarioPanelItem = {
   usuarioId: string;
@@ -69,7 +70,7 @@ export type UsuarioPanelItem = {
   /** Alta de la cuenta (ISO con zona). */
   creadoEn: string;
   activo: boolean;
-  /** Ficha de planilla enlazada; null = aún no se le asignó una. */
+  /** Ficha de personal enlazada; null = la cuenta se creó sin DNI. */
   personalId: string | null;
   dni: string | null;
   cargo: string | null;
@@ -77,10 +78,21 @@ export type UsuarioPanelItem = {
   personalActivo: boolean | null;
   sedeId: string | null;
   sedeNombre: string | null;
+  /** Proyecto vigente (`proyecto_personal` sin fecha de desasignación). */
+  proyectoId: string | null;
   proyectoNombre: string | null;
   proyectoCodigo: string | null;
   proyectoFechaInicio: string | null;
   proyectoFechaFin: string | null;
+};
+
+/** Proyecto abierto, ofrecido en el selector de Monitoristas. */
+export type ProyectoAsignable = {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+  fechaInicio: string | null;
+  fechaFin: string | null;
 };
 
 export type PersonalItemConProyecto = PersonalItem & {

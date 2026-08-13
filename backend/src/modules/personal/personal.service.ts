@@ -29,7 +29,7 @@ import {
 import { parsearExcelPersonal, parseNombresCompletos, parseFechaIngresoDb } from './personal-excel.parser';
 import type { FilaPersonalExcel } from './personal-excel.parser';
 import { normalizarAreaPersonal } from './personal-areas.constants';
-import { rolDbAFrontend } from '../usuarios/usuarios.constants';
+import { ROL_FRONTEND_A_DB, rolDbAFrontend } from '../usuarios/usuarios.constants';
 
 export type CategoriaDisponibilidadPeriodo = 'disponible' | 'advertencia' | 'no_disponible';
 
@@ -265,8 +265,14 @@ export class PersonalService {
   }
 
   /**
-   * Usuarios dados de alta en el panel del espacio, para el apartado
-   * "Monitoristas" de Ver personal.
+   * Monitoristas dados de alta en el panel del espacio, para el apartado
+   * "Monitoristas" de Ver personal. Se filtra por rol: gabinete, líderes y
+   * administradores tienen cuenta pero no son personal de campo, así que no
+   * pintan en este listado.
+   *
+   * `programaCodigo` (SM, CV…) acota al espacio que pregunta, igual que hace el
+   * panel de Usuarios permitidos. Sin él salían mezcladas cuentas de otros
+   * programas, que aquí se veían pero en su panel de origen no.
    *
    * La fuente es `usuarios`, no `personal`: el enlace `usuarios.personal_id` es
    * reciente y las cuentas anteriores lo tienen en null, así que partir la
@@ -275,7 +281,20 @@ export class PersonalService {
    * estado y proyecto; sin ficha, esos campos van en null y la UI lo señala,
    * que es la misma carencia que impide asignarlos a un proyecto.
    */
-  async listarUsuariosPanel() {
+  async listarUsuariosPanel(programaCodigo?: string) {
+    let programaId: string | undefined;
+    if (programaCodigo?.trim()) {
+      const [programa] = await this.db
+        .select({ id: programas.id })
+        .from(programas)
+        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .limit(1);
+      // Un código inexistente devuelve lista vacía en vez de todos los usuarios:
+      // mostrar de más es justo el fallo que este filtro viene a cerrar.
+      if (!programa) return [];
+      programaId = programa.id;
+    }
+
     const filas = await this.db
       .select({
         usuarioId: usuarios.id,
@@ -292,6 +311,7 @@ export class PersonalService {
         personalActivo: personal.activo,
         sedeId: personal.sedeId,
         sedeNombre: sedesMineras.nombre,
+        proyectoId: proyectos.id,
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         proyectoFechaInicio: proyectos.fechaInicio,
@@ -309,6 +329,12 @@ export class PersonalService {
         ),
       )
       .leftJoin(proyectos, eq(proyectoPersonal.proyectoId, proyectos.id))
+      .where(
+        and(
+          eq(roles.nombre, ROL_FRONTEND_A_DB.monitorista),
+          programaId ? eq(usuarios.programaId, programaId) : undefined,
+        ),
+      )
       .orderBy(desc(usuarios.createdAt));
 
     // Varias asignaciones activas del mismo trabajador duplican la fila; se
@@ -325,6 +351,112 @@ export class PersonalService {
         .filter(Boolean)
         .join(', '),
     }));
+  }
+
+  /** Proyectos ofrecidos en el selector de "Proyecto asignado" del apartado
+   *  Monitoristas. Se excluyen los cerrados: asignar a uno terminado no tiene
+   *  sentido y solo ensucia la lista. */
+  async listarProyectosAsignables() {
+    return this.db
+      .select({
+        id: proyectos.id,
+        codigo: proyectos.codigo,
+        nombre: proyectos.nombre,
+        fechaInicio: proyectos.fechaInicio,
+        fechaFin: proyectos.fechaFin,
+      })
+      .from(proyectos)
+      .where(inArray(proyectos.estado, ['activo', 'en_planificacion', 'reprogramado']))
+      .orderBy(desc(proyectos.fechaInicio));
+  }
+
+  /**
+   * Asigna (o quita) el proyecto de un monitorista desde Ver personal. Un
+   * monitorista está en un proyecto a la vez, así que se cierran las
+   * asignaciones vigentes antes de abrir la nueva: dos activas dejarían la
+   * columna mostrando una cualquiera de las dos.
+   *
+   * Escribe en `proyecto_personal`, que referencia `personal`: por eso la
+   * cuenta necesita su ficha (el DNI del alta) para poder asignarse.
+   */
+  async asignarProyectoAMonitorista(
+    usuarioId: string,
+    proyectoId: string | null,
+    asignadoPor: string | null,
+  ) {
+    const [cuenta] = await this.db
+      .select({ personalId: usuarios.personalId })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!cuenta) throw new NotFoundException('La cuenta indicada no existe.');
+    if (!cuenta.personalId) {
+      throw new BadRequestException(
+        'Esta cuenta no tiene DNI registrado, así que no se le puede asignar un proyecto. ' +
+          'Edítela en el panel del espacio y complete el DNI.',
+      );
+    }
+    const personalId = cuenta.personalId;
+
+    if (proyectoId) {
+      const [proyecto] = await this.db
+        .select({ id: proyectos.id })
+        .from(proyectos)
+        .where(eq(proyectos.id, proyectoId))
+        .limit(1);
+      if (!proyecto) throw new NotFoundException('El proyecto indicado no existe.');
+    }
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    await this.db
+      .update(proyectoPersonal)
+      .set({ fechaDesasignacion: hoy })
+      .where(
+        and(
+          eq(proyectoPersonal.personalId, personalId),
+          isNull(proyectoPersonal.fechaDesasignacion),
+          proyectoId ? ne(proyectoPersonal.proyectoId, proyectoId) : undefined,
+        ),
+      );
+
+    if (proyectoId) {
+      const [yaAsignado] = await this.db
+        .select({ id: proyectoPersonal.id })
+        .from(proyectoPersonal)
+        .where(
+          and(
+            eq(proyectoPersonal.proyectoId, proyectoId),
+            eq(proyectoPersonal.personalId, personalId),
+            isNull(proyectoPersonal.fechaDesasignacion),
+          ),
+        )
+        .limit(1);
+
+      if (!yaAsignado) {
+        await this.db.insert(proyectoPersonal).values({
+          proyectoId,
+          personalId,
+          rolEnProyecto: 'Monitorista',
+          fechaAsignacion: hoy,
+          asignadoPor,
+        });
+      }
+    }
+
+    // La disponibilidad la lee el resto del sistema (Cronograma, planificación),
+    // así que tiene que seguir a la asignación. Un trabajador de baja o en
+    // descanso no se "libera" por quitarle el proyecto.
+    await this.db
+      .update(personal)
+      .set({ disponibilidad: proyectoId ? 'asignado' : 'disponible', updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(personal.id, personalId),
+          proyectoId ? undefined : eq(personal.disponibilidad, 'asignado'),
+        ),
+      );
+
+    return { ok: true, personalId, proyectoId };
   }
 
   /** Retorna un resumen con conteo por estado de disponibilidad e inactivos */

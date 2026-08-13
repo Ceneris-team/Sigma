@@ -2,13 +2,15 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { fetchPersonalList, fetchSedes, fetchResumen, fetchUsuariosPanel, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
+import { fetchPersonalList, fetchSedes, fetchResumen, fetchUsuariosPanel, fetchProyectosAsignables, asignarProyectoMonitorista, descargarPersonalActivosExcel, importarPersonalDesdeExcel } from '@/modules/personal/api';
 import { nombrePersonalDisplay, inicialesPersonal } from '@/modules/personal/format';
+import { getErrorMessage } from '@/lib/api';
 import { useDebounce } from '@/lib/use-debounce';
 import type {
   DisponibilidadPersonal,
   PersonalItem,
   PersonalResumen,
+  ProyectoAsignable,
   RolUsuarioPersonal,
   SedeMinera,
   UsuarioPanelItem,
@@ -19,7 +21,7 @@ import {
   IconCircleCheckFilled, IconHelmet, IconDesk, IconMoon,
   IconBeach, IconSearch, IconX, IconMapPin, IconCalendar,
   IconChevronDown, IconChevronLeft, IconChevronRight,
-  IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList,
+  IconLoader2, IconUserOff, IconUsers, IconLayoutGrid, IconList, IconBriefcaseOff,
   IconHeartRateMonitor, IconX as IconClose, IconExternalLink,
   IconClipboardList,
   IconDownload,
@@ -44,6 +46,11 @@ function fmtFechaAlta(d: string | null | undefined) {
   if (Number.isNaN(fecha.getTime())) return '—';
   return fecha.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
+/** Este dashboard es el del espacio San Martín; Cerro Verde tiene el suyo en
+ *  `(cerro-verde)`. Sin acotar por programa, aquí salían cuentas de CV que su
+ *  propio panel de Usuarios permitidos no muestra. */
+const PROGRAMA_ESPACIO = 'SM';
 
 const ROL_LABEL: Record<RolUsuarioPersonal, string> = {
   monitorista: 'Monitorista',
@@ -174,6 +181,8 @@ export default function PersonalContent() {
   const [sedes, setSedes]         = useState<SedeMinera[]>([]);
   const [resumen, setResumen]     = useState<PersonalResumen | null>(null);
   const [usuariosPanel, setUsuariosPanel] = useState<UsuarioPanelItem[]>([]);
+  const [proyectosAsignables, setProyectosAsignables] = useState<ProyectoAsignable[]>([]);
+  const [guardandoProyecto, setGuardandoProyecto] = useState<string | null>(null);
 
   const [filtroDisp, setFiltroDisp] = useState('');
   const [filtroSede, setFiltroSede] = useState('');
@@ -226,10 +235,29 @@ export default function PersonalContent() {
   // Cuentas del panel: se piden una sola vez y no dependen de los filtros de
   // planilla, que se aplican en cliente sobre la ficha enlazada.
   useEffect(() => {
-    fetchUsuariosPanel()
+    fetchUsuariosPanel(PROGRAMA_ESPACIO)
       .then(setUsuariosPanel)
       .catch((err) => console.error('No se pudieron cargar las cuentas del panel', err));
+    fetchProyectosAsignables()
+      .then(setProyectosAsignables)
+      .catch((err) => console.error('No se pudieron cargar los proyectos', err));
   }, []);
+
+  // Cambio de proyecto de un monitorista. Se refresca el listado en vez de
+  // parchear el estado: el backend además recalcula su disponibilidad, y esa
+  // columna se vería desfasada si solo tocáramos el proyecto en cliente.
+  const cambiarProyecto = async (usuarioId: string, proyectoId: string | null) => {
+    setGuardandoProyecto(usuarioId);
+    setError('');
+    try {
+      await asignarProyectoMonitorista(usuarioId, proyectoId);
+      setUsuariosPanel(await fetchUsuariosPanel(PROGRAMA_ESPACIO));
+    } catch (err) {
+      setError(getErrorMessage(err, 'No se pudo cambiar el proyecto del monitorista'));
+    } finally {
+      setGuardandoProyecto(null);
+    }
+  };
 
   // Cargar personal cuando cambian filtros de disponibilidad/sede
   useEffect(() => {
@@ -261,12 +289,14 @@ export default function PersonalContent() {
   // Filtro local por búsqueda de texto (con debounce para no recalcular en cada tecla)
   const busquedaDebounced = useDebounce(busqueda, 250);
 
-  // Planilla: se excluye a quien ya tiene cuenta en el panel, porque aparece en
-  // la otra pestaña; sin esto saldría duplicado en ambas.
+  // Planilla: se excluye solo a los monitoristas, que son los que lista la otra
+  // pestaña; sin esto saldrían duplicados en ambas. Gabinete, líderes y
+  // administradores con ficha enlazada siguen aquí: no están en ningún otro
+  // sitio de esta pantalla.
   const trabajadores = useMemo(() => {
     const q = busquedaDebounced.trim().toLowerCase();
     return personal.filter(w =>
-      !w.usuarioId && (
+      w.usuarioRol !== 'monitorista' && (
         !q ||
         nombrePersonalDisplay(w).toLowerCase().includes(q) ||
         w.cargo?.toLowerCase().includes(q) ||
@@ -651,8 +681,7 @@ export default function PersonalContent() {
           </p>
           {tab === 'monitoristas' && !hayFiltros && (
             <p className="text-[11px] max-w-sm">
-              Se dan de alta desde el panel del espacio, en Usuarios, enlazando la cuenta
-              con su ficha de planilla.
+              Se dan de alta desde el panel del espacio, en Usuarios, con su DNI.
             </p>
           )}
         </div>
@@ -673,8 +702,8 @@ export default function PersonalContent() {
             </thead>
             <tbody>
               {paginaMonitoristas.map(u => {
-                // Sin ficha de planilla no hay estado de disponibilidad que mostrar:
-                // ese dato vive en `personal`, no en la cuenta.
+                // Sin ficha de personal no hay estado de disponibilidad que
+                // mostrar: ese dato vive en `personal`, no en la cuenta.
                 const cfg = u.personalId
                   ? (u.personalActivo === false
                       ? STATE_CONFIG.inactivo
@@ -697,7 +726,7 @@ export default function PersonalContent() {
                             {u.nombre}
                           </p>
                           <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">
-                            {u.dni ? `DNI ${u.dni}` : 'Sin ficha de planilla'}{u.cargo ? ` · ${u.cargo}` : ''}
+                            {u.dni ? `DNI ${u.dni}` : 'Sin DNI'}{u.cargo ? ` · ${u.cargo}` : ''}
                           </p>
                         </div>
                       </div>
@@ -711,23 +740,41 @@ export default function PersonalContent() {
                         {ROL_LABEL[u.rol]}
                       </span>
                     </td>
-                    <td className="px-4 py-3 max-w-[220px]">
-                      {u.proyectoNombre ? (
-                        <div className="text-[11px]">
-                          <p className="font-medium text-amber-800 dark:text-amber-300 truncate">
-                            {u.proyectoCodigo ? `[${u.proyectoCodigo}] ` : ''}{u.proyectoNombre}
-                          </p>
-                          <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-0.5">
-                            {fmtFechaProyecto(u.proyectoFechaInicio)} — {fmtFechaProyecto(u.proyectoFechaFin)}
-                          </p>
-                        </div>
-                      ) : u.personalId ? (
-                        <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">Sin proyecto</span>
+                    <td className="px-4 py-3 max-w-[220px]" onClick={(e) => e.stopPropagation()}>
+                      {u.personalId ? (
+                        <>
+                          <select
+                            value={u.proyectoId ?? ''}
+                            disabled={guardandoProyecto === u.usuarioId}
+                            onChange={(e) => cambiarProyecto(u.usuarioId, e.target.value || null)}
+                            className="w-full px-2 py-1.5 rounded-lg text-[11px] bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5] disabled:opacity-50"
+                          >
+                            <option value="">Sin proyecto</option>
+                            {proyectosAsignables.map(p => (
+                              <option key={p.id} value={p.id}>
+                                {p.codigo ? `[${p.codigo}] ` : ''}{p.nombre}
+                              </option>
+                            ))}
+                            {/* El proyecto vigente puede estar cerrado y por tanto
+                                fuera de la lista: sin esta opción el select se
+                                mostraría vacío como si no tuviera ninguno. */}
+                            {u.proyectoId && !proyectosAsignables.some(p => p.id === u.proyectoId) && (
+                              <option value={u.proyectoId}>
+                                {u.proyectoCodigo ? `[${u.proyectoCodigo}] ` : ''}{u.proyectoNombre}
+                              </option>
+                            )}
+                          </select>
+                          {u.proyectoNombre && (
+                            <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-1">
+                              {fmtFechaProyecto(u.proyectoFechaInicio)} — {fmtFechaProyecto(u.proyectoFechaFin)}
+                            </p>
+                          )}
+                        </>
                       ) : (
-                        // La asignación a proyecto pasa por `personal`: sin ficha
-                        // enlazada no se le puede asignar ninguno desde Cronograma.
+                        // La asignación pasa por `personal`: sin DNI no hay ficha
+                        // que meter en el equipo del proyecto.
                         <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                          Requiere ficha de planilla
+                          Requiere DNI
                         </span>
                       )}
                     </td>
@@ -738,15 +785,29 @@ export default function PersonalContent() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      {cfg && Icon ? (
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>
-                          <Icon size={10} /> {cfg.label}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
-                          <IconUserOff size={10} /> Sin ficha
-                        </span>
-                      )}
+                      <div className="flex flex-col items-start gap-1">
+                        {cfg && Icon ? (
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.pill}`}>
+                            <Icon size={10} /> {cfg.label}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+                            <IconUserOff size={10} /> Sin DNI
+                          </span>
+                        )}
+                        {/* Sin proyecto sigue pudiendo llenar y firmar fichas de
+                            campo: el formulario deja elegir cualquier proyecto
+                            activo. La etiqueta solo lo distingue de los que sí
+                            están asignados. */}
+                        {u.personalId && !u.proyectoId && (
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                            title="Puede llenar fichas de campo, pero no está asignado a ningún proyecto"
+                          >
+                            <IconBriefcaseOff size={10} /> Sin proyecto
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       {u.personalId ? (

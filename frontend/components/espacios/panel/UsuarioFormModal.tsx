@@ -6,7 +6,6 @@ import type { CrearUsuarioEspacioInput } from '@/modules/espacios/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
-import { PersonalVinculableSelect } from './PersonalVinculableSelect';
 
 interface UsuarioFormModalProps {
   open: boolean;
@@ -30,14 +29,15 @@ const ESTADO_INICIAL = {
   email: '',
   contrasena: '',
   rol: '' as CrearUsuarioEspacioInput['rol'] | '',
-  personalId: null as string | null,
-  personalNombre: null as string | null,
+  dni: '',
 };
 
-/** Roles que obligan a enlazar una ficha de planilla. El monitorista firma
- *  fichas de campo y debe poder asignarse al equipo de un proyecto, y eso
- *  sale de `personal`, no de `usuarios`. */
+/** Roles que obligan a informar el DNI. El monitorista firma fichas de campo y
+ *  debe poder asignarse al equipo de un proyecto, y eso sale de `personal`, no
+ *  de `usuarios`: con el DNI el backend le crea la ficha. */
 const ROLES_REQUIEREN_PERSONAL: ReadonlyArray<CrearUsuarioEspacioInput['rol']> = ['monitorista'];
+
+const DNI_VALIDO = /^\d{7,15}$/;
 
 function RolSelect({
   value,
@@ -154,7 +154,7 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
   }
 
   const requierePersonal = !!form.rol && ROLES_REQUIEREN_PERSONAL.includes(form.rol);
-  const faltaPersonal = requierePersonal && !form.personalId;
+  const faltaPersonal = requierePersonal && !DNI_VALIDO.test(form.dni.trim());
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -163,14 +163,13 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
     setSaving(true);
     setError(null);
     try {
-      // `personalNombre` es solo para mostrar en el selector; no viaja al backend.
       await onCreate({
         apellidos: form.apellidos,
         nombres: form.nombres,
         email: form.email,
         contrasena: form.contrasena,
         rol: form.rol as CrearUsuarioEspacioInput['rol'],
-        personalId: form.personalId,
+        dni: form.dni.trim() || null,
       });
       handleClose();
     } catch (e) {
@@ -245,19 +244,20 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
           />
         </GlassField>
         {requierePersonal && (
-          <GlassField label="Trabajador de planilla">
-            <PersonalVinculableSelect
-              value={form.personalId}
-              valueLabel={form.personalNombre}
-              disabled={saving}
-              onChange={(personalId, personalNombre) =>
-                setForm((p) => ({ ...p, personalId, personalNombre }))
+          <GlassField label="DNI">
+            <GlassInput
+              value={form.dni}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '').slice(0, 15) }))
               }
+              placeholder="Ej. 45678912"
+              inputMode="numeric"
+              disabled={saving}
+              required
             />
             <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-              Obligatorio para monitoristas: es lo que permite asignarlo al equipo de un proyecto
-              desde Cronograma. Si no aparece, regístrelo antes en Personal → Ver personal →
-              Importar Excel.
+              Obligatorio para monitoristas: con el DNI se registra a la persona y se le puede
+              asignar un proyecto desde Ver personal → Monitoristas.
             </p>
           </GlassField>
         )}

@@ -4,7 +4,6 @@
 import type {
   CrearUsuarioEspacioInput,
   EditarUsuarioEspacioInput,
-  PersonalVinculable,
   RolUsuarioEspacio,
   UsuarioEspacio,
 } from './types';
@@ -45,20 +44,6 @@ export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEsp
   }));
 }
 
-/**
- * Trabajadores de planilla para enlazar a una cuenta. Va con `credentials`
- * porque el endpoint sí exige sesión (devuelve DNI), a diferencia del resto
- * del panel de usuarios.
- */
-export async function fetchPersonalVinculable(q?: string): Promise<PersonalVinculable[]> {
-  const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
-  const res = await fetch(`${API}/usuarios/personal-vinculable${query}`, {
-    credentials: 'include',
-  });
-  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo cargar el personal de planilla'));
-  return (await res.json()) as PersonalVinculable[];
-}
-
 export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa?: string): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios`, {
     method: 'POST',
@@ -70,7 +55,7 @@ export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa
       contrasena: input.contrasena,
       rol: input.rol,
       programa,
-      ...(input.personalId ? { personalId: input.personalId } : {}),
+      ...(input.dni ? { dni: input.dni } : {}),
     }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo crear el usuario'));
@@ -89,8 +74,8 @@ export async function editarUsuarioReal(
       apellidos: input.apellidos,
       nombres: input.nombres,
       email: input.email,
-      // Solo se manda si el formulario lo tocó: omitirlo deja el enlace intacto.
-      ...(input.personalId !== undefined ? { personalId: input.personalId } : {}),
+      // Solo se manda si el formulario lo tocó: omitirlo deja la ficha intacta.
+      ...(input.dni !== undefined ? { dni: input.dni } : {}),
     }),
   });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo editar el usuario'));

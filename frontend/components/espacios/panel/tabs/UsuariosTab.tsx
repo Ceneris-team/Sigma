@@ -59,7 +59,7 @@ export function UsuariosTab() {
     try {
       await cambiarRol(usuarioId, siguiente);
     } catch (e) {
-      // Pasar a monitorista exige ficha de planilla: sin esto el botón no hacía
+      // Pasar a monitorista exige DNI registrado: sin esto el botón no hacía
       // nada visible y el rechazo del backend se perdía como promesa sin capturar.
       setErrorRol(e instanceof Error ? e.message : 'No se pudo cambiar el rol');
     }

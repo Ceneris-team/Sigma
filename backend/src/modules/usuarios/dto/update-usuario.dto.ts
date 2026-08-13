@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 
 export class UpdateUsuarioDto {
   @IsString()
@@ -14,11 +14,13 @@ export class UpdateUsuarioDto {
   email!: string;
 
   /**
-   * Ficha de planilla enlazada. Omitir la clave deja el enlace como está;
-   * enviarla en null lo quita (no permitido si el usuario es monitorista).
+   * DNI de la persona, con el que se resuelve su ficha en `personal`. Omitir la
+   * clave deja el enlace como está; enviarla vacía o en null lo quita (no
+   * permitido si el usuario es monitorista).
    */
   @IsOptional()
-  @ValidateIf((_o, value) => value !== null)
-  @IsUUID('4', { message: 'personalId debe ser un UUID válido' })
-  personalId?: string | null;
+  @ValidateIf((_o, value) => value !== null && value !== '')
+  @IsString()
+  @Matches(/^\d{7,15}$/, { message: 'El DNI debe ser numérico y tener entre 7 y 15 dígitos' })
+  dni?: string | null;
 }

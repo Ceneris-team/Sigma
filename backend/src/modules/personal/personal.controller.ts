@@ -17,6 +17,7 @@ import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
 import { CrearPersonalDto } from './dto/crear-personal.dto';
+import { AsignarProyectoMonitoristaDto } from './dto/asignar-proyecto-monitorista.dto';
 import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
 import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
 import { PersonalSapService } from './personal-sap.service';
@@ -66,13 +67,42 @@ export class PersonalController {
   }
 
   /**
-   * GET /personal/usuarios-panel
+   * GET /personal/usuarios-panel?programa=SM
    * Apartado "Monitoristas" de Ver personal: cuentas creadas en el panel del
-   * espacio, con su proyecto asignado y su fecha de alta.
+   * espacio, con su proyecto asignado y su fecha de alta. `programa` acota al
+   * espacio que pregunta; sin él devuelve los de todos los programas.
    */
   @Get('personal/usuarios-panel')
-  listarUsuariosPanel() {
-    return this.personalService.listarUsuariosPanel();
+  listarUsuariosPanel(@Query('programa') programa?: string) {
+    return this.personalService.listarUsuariosPanel(programa);
+  }
+
+  /**
+   * GET /personal/proyectos-asignables
+   * Proyectos abiertos, para el selector de proyecto del apartado Monitoristas.
+   */
+  @Get('personal/proyectos-asignables')
+  listarProyectosAsignables() {
+    return this.personalService.listarProyectosAsignables();
+  }
+
+  /**
+   * PUT /personal/usuarios-panel/:usuarioId/proyecto
+   * Asigna el proyecto de un monitorista (o lo deja sin proyecto con null).
+   */
+  @Put('personal/usuarios-panel/:usuarioId/proyecto')
+  @HttpCode(HttpStatus.OK)
+  asignarProyectoAMonitorista(
+    @Param('usuarioId', ParseUUIDPipe) usuarioId: string,
+    @Body() dto: AsignarProyectoMonitoristaDto,
+    @Request() req: any,
+  ) {
+    const asignadoPor = req?.user?.sub ?? null;
+    return this.personalService.asignarProyectoAMonitorista(
+      usuarioId,
+      dto.proyectoId ?? null,
+      asignadoPor,
+    );
   }
 
   /** GET /personal/resumen */

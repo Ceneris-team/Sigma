@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
-import { eq, ne, and, or, ilike, isNotNull, sql } from 'drizzle-orm';
+import { eq, ne, and, isNotNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
@@ -26,34 +26,31 @@ export interface UsuarioResponse {
   apellidos: string;
   email: string;
   rol: ReturnType<typeof rolDbAFrontend>;
-  /** Ficha de planilla enlazada (`usuarios.personal_id`). Es lo que permite que
+  /** Ficha de personal enlazada (`usuarios.personal_id`). Es lo que permite que
    *  el usuario aparezca en el equipo de un proyecto: `proyecto_personal`
-   *  referencia a `personal`, no a `usuarios`. */
+   *  referencia a `personal`, no a `usuarios`. En los monitoristas la crea el
+   *  propio alta a partir del DNI. */
   personalId: string | null;
   personalNombre: string | null;
   personalDni: string | null;
 }
 
-/** Trabajador de planilla ofrecido en el selector del alta de usuario. */
-export interface PersonalVinculable {
-  id: string;
-  dni: string;
-  nombre: string;
-  cargo: string | null;
-  /** Ya enlazado a OTRA cuenta: se muestra deshabilitado en vez de ocultarlo,
-   *  para que se entienda por qué no está disponible. */
-  usuarioVinculado: string | null;
-}
-
 const BCRYPT_ROUNDS = 12;
 
-/** Rol que obliga a tener ficha de planilla: es quien firma fichas en campo y
+/** Rol que obliga a tener ficha de personal: es quien firma fichas en campo y
  *  debe poder asignarse al equipo de un proyecto desde Cronograma. */
 const ROL_REQUIERE_PERSONAL = 'monitorista';
 
 const MENSAJE_SIN_PERSONAL =
-  'Un monitorista debe estar enlazado a un trabajador de planilla para poder asignarlo ' +
-  'a un proyecto. Si no aparece en la lista, regístrelo primero en Personal → Ver personal → Importar Excel.';
+  'Un monitorista necesita DNI: con él se crea su ficha de personal, que es lo que permite ' +
+  'asignarlo a un proyecto, que firme en campo y que tenga EMOs y descansos.';
+
+const DNI_REGEX = /^\d{7,15}$/;
+
+/** Cargo con el que nace la ficha de un monitorista dado de alta desde el panel.
+ *  Los monitoristas no vienen en el Excel de RR. HH., así que su ficha la crea
+ *  el alta de la cuenta en vez de la importación. */
+const CARGO_MONITORISTA = 'MONITORISTA';
 
 function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -92,50 +89,6 @@ export class UsuariosService {
     return filas.map(this._mapear);
   }
 
-  /**
-   * Trabajadores de planilla que se pueden enlazar a una cuenta. Se devuelven
-   * también los ya enlazados a otra cuenta (marcados con `usuarioVinculado`)
-   * para que quede claro por qué no están disponibles, en vez de que
-   * "desaparezcan" del buscador sin explicación.
-   */
-  async listarPersonalVinculable(q?: string): Promise<PersonalVinculable[]> {
-    const termino = q?.trim();
-    const filtroTexto = termino
-      ? or(
-          ilike(personal.dni, `%${termino}%`),
-          ilike(personal.nombres, `%${termino}%`),
-          ilike(personal.apellidos, `%${termino}%`),
-          ilike(sql`${personal.apellidos} || ' ' || ${personal.nombres}`, `%${termino}%`),
-        )
-      : undefined;
-
-    const filas = await this.db
-      .select({
-        id: personal.id,
-        dni: personal.dni,
-        nombres: personal.nombres,
-        apellidos: personal.apellidos,
-        cargo: personal.cargo,
-        usuarioNombres: usuarios.nombres,
-        usuarioApellidos: usuarios.apellidos,
-      })
-      .from(personal)
-      .leftJoin(usuarios, eq(usuarios.personalId, personal.id))
-      .where(filtroTexto ? and(eq(personal.activo, true), filtroTexto) : eq(personal.activo, true))
-      .orderBy(personal.apellidos, personal.nombres)
-      .limit(50);
-
-    return filas.map((f) => ({
-      id: f.id,
-      dni: f.dni,
-      nombre: nombrePersonal(f),
-      cargo: f.cargo,
-      usuarioVinculado: f.usuarioNombres
-        ? nombrePersonal({ apellidos: f.usuarioApellidos, nombres: f.usuarioNombres })
-        : null,
-    }));
-  }
-
   async crear(dto: CreateUsuarioDto): Promise<UsuarioResponse> {
     const email = normalizarEmail(dto.email);
     await this._verificarEmailDisponible(email);
@@ -146,10 +99,13 @@ export class UsuariosService {
 
     // Antes del hash: bcrypt con 12 rondas es caro y no vale la pena pagarlo
     // para una petición que va a ser rechazada.
-    if (rolDb === ROL_REQUIERE_PERSONAL && !dto.personalId) {
+    const dni = dto.dni?.trim();
+    if (rolDb === ROL_REQUIERE_PERSONAL && !dni) {
       throw new BadRequestException(MENSAJE_SIN_PERSONAL);
     }
-    if (dto.personalId) await this._verificarPersonalVinculable(dto.personalId);
+    const personalId = dni
+      ? await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos)
+      : null;
 
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
 
@@ -163,7 +119,7 @@ export class UsuariosService {
         passwordHash,
         activo: true,
         programaId: programa.id,
-        personalId: dto.personalId ?? null,
+        personalId,
       })
       .returning({ id: usuarios.id });
 
@@ -175,11 +131,13 @@ export class UsuariosService {
     const email = normalizarEmail(dto.email);
     await this._verificarEmailDisponible(email, id);
 
-    // `personalId` ausente = no se toca el enlace; null explícito = se desenlaza.
-    const cambiaPersonal = dto.personalId !== undefined;
+    // `dni` ausente = no se toca el enlace; vacío o null = se desenlaza.
+    const cambiaPersonal = dto.dni !== undefined;
+    let personalId: string | null = null;
     if (cambiaPersonal) {
-      if (dto.personalId) {
-        await this._verificarPersonalVinculable(dto.personalId, id);
+      const dni = dto.dni?.trim();
+      if (dni) {
+        personalId = await this._resolverFichaPorDni(dni, dto.nombres, dto.apellidos, id);
       } else if (await this._tieneRol(id, ROL_REQUIERE_PERSONAL)) {
         throw new BadRequestException(MENSAJE_SIN_PERSONAL);
       }
@@ -191,7 +149,7 @@ export class UsuariosService {
         nombres: dto.nombres.trim(),
         apellidos: dto.apellidos.trim(),
         email,
-        ...(cambiaPersonal ? { personalId: dto.personalId ?? null } : {}),
+        ...(cambiaPersonal ? { personalId } : {}),
         updatedAt: new Date().toISOString(),
       })
       .where(eq(usuarios.id, id));
@@ -221,9 +179,10 @@ export class UsuariosService {
     const rolDb = ROL_FRONTEND_A_DB[dto.rol];
     const rolId = await this._resolverRolId(rolDb);
 
-    // Promover a monitorista sin ficha de planilla reabriría el mismo hueco que
+    // Promover a monitorista sin ficha de personal reabriría el mismo hueco que
     // el alta ya cierra: cuenta que entra al sistema pero no puede asignarse a
-    // ningún proyecto ni figurar en el equipo.
+    // ningún proyecto ni figurar en el equipo. Se resuelve editando el usuario
+    // y poniéndole DNI.
     if (rolDb === ROL_REQUIERE_PERSONAL) {
       const [fila] = await this.db
         .select({ personalId: usuarios.personalId })
@@ -278,25 +237,55 @@ export class UsuariosService {
     return fila?.rolNombre === rolNombre;
   }
 
-  /** La ficha debe existir, estar activa y no pertenecer ya a otra cuenta:
-   *  dos usuarios apuntando al mismo trabajador harían ambiguo quién firma. */
-  private async _verificarPersonalVinculable(
-    personalId: string,
+  /**
+   * Devuelve el `personal.id` que le corresponde a ese DNI, creando la ficha si
+   * no existe. Los monitoristas no vienen en el Excel de RR. HH., así que
+   * pedirles que se busquen en la planilla era pedir algo imposible: aquí la
+   * ficha nace del alta de la cuenta, con el DNI y el nombre ya tipeados.
+   *
+   * Si el DNI ya está en `personal` se reutiliza esa ficha (el DNI es único) en
+   * vez de duplicarla, salvo que pertenezca a otra cuenta: dos usuarios sobre el
+   * mismo trabajador harían ambiguo quién firma.
+   */
+  private async _resolverFichaPorDni(
+    dni: string,
+    nombres: string,
+    apellidos: string,
     excluirUsuarioId?: string,
-  ): Promise<void> {
+  ): Promise<string> {
+    const dniNorm = dni.trim();
+    if (!DNI_REGEX.test(dniNorm)) {
+      throw new BadRequestException('El DNI debe ser numérico y tener entre 7 y 15 dígitos.');
+    }
+
+    const nombresNorm = nombres.trim().slice(0, 100);
+    const apellidosNorm = apellidos.trim().slice(0, 100);
+
     const [ficha] = await this.db
-      .select({ id: personal.id, activo: personal.activo })
+      .select({ id: personal.id, activo: personal.activo, cargo: personal.cargo })
       .from(personal)
-      .where(eq(personal.id, personalId))
+      .where(eq(personal.dni, dniNorm))
       .limit(1);
-    if (!ficha) throw new NotFoundException('El trabajador de planilla seleccionado no existe.');
-    if (!ficha.activo) {
-      throw new BadRequestException('El trabajador de planilla seleccionado está inactivo.');
+
+    if (!ficha) {
+      const [creada] = await this.db
+        .insert(personal)
+        .values({
+          dni: dniNorm,
+          nombres: nombresNorm,
+          apellidos: apellidosNorm,
+          nombresCompletos: `${apellidosNorm}, ${nombresNorm}`.slice(0, 200),
+          cargo: CARGO_MONITORISTA,
+          activo: true,
+          disponibilidad: 'disponible',
+        })
+        .returning({ id: personal.id });
+      return creada.id;
     }
 
     const condicion = excluirUsuarioId
-      ? and(eq(usuarios.personalId, personalId), ne(usuarios.id, excluirUsuarioId))
-      : eq(usuarios.personalId, personalId);
+      ? and(eq(usuarios.personalId, ficha.id), ne(usuarios.id, excluirUsuarioId))
+      : eq(usuarios.personalId, ficha.id);
     const [ocupado] = await this.db
       .select({ nombres: usuarios.nombres, apellidos: usuarios.apellidos })
       .from(usuarios)
@@ -304,9 +293,30 @@ export class UsuariosService {
       .limit(1);
     if (ocupado) {
       throw new ConflictException(
-        `Ese trabajador ya está enlazado a la cuenta de ${nombrePersonal(ocupado)}.`,
+        `El DNI ${dniNorm} ya está enlazado a la cuenta de ${nombrePersonal(ocupado)}.`,
       );
     }
+
+    // Una ficha dada de baja se reactiva: si se le está creando cuenta, la
+    // persona vuelve a estar operativa. El nombre solo se pisa en las fichas que
+    // nacieron de este mismo flujo; las de RR. HH. mandan sobre lo que se tipee.
+    const esFichaDePanel = ficha.cargo === CARGO_MONITORISTA;
+    await this.db
+      .update(personal)
+      .set({
+        ...(ficha.activo ? {} : { activo: true, disponibilidad: 'disponible' as const }),
+        ...(esFichaDePanel
+          ? {
+              nombres: nombresNorm,
+              apellidos: apellidosNorm,
+              nombresCompletos: `${apellidosNorm}, ${nombresNorm}`.slice(0, 200),
+            }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(personal.id, ficha.id));
+
+    return ficha.id;
   }
 
   private async _verificarExiste(id: string): Promise<void> {

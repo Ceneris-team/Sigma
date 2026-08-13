@@ -15,6 +15,7 @@ import type {
   CreateAjusteDescansoPayload,
   CrearPersonalPayload,
   UsuarioPanelItem,
+  ProyectoAsignable,
 } from './types';
 
 export async function fetchPersonalList(
@@ -45,12 +46,33 @@ export async function fetchResumen(): Promise<PersonalResumen> {
 }
 
 /**
- * Cuentas creadas en el panel del espacio, para el apartado "Monitoristas".
- * Se pide aparte del listado de planilla porque la fuente es `usuarios`: una
- * cuenta sin ficha enlazada no existe en `personal` y aun así debe aparecer.
+ * Cuentas con rol monitorista creadas en el panel del espacio, para el apartado
+ * "Monitoristas". Se pide aparte del listado de planilla porque la fuente es
+ * `usuarios`: una cuenta sin ficha enlazada no existe en `personal` y aun así
+ * debe aparecer. El filtro por rol lo aplica el backend.
+ *
+ * `programa` (SM, CV…) acota al espacio, igual que el panel de Usuarios
+ * permitidos: sin él se colaban aquí cuentas de otros programas.
  */
-export async function fetchUsuariosPanel(): Promise<UsuarioPanelItem[]> {
-  return apiFetch<UsuarioPanelItem[]>('/personal/usuarios-panel');
+export async function fetchUsuariosPanel(programa?: string): Promise<UsuarioPanelItem[]> {
+  const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
+  return apiFetch<UsuarioPanelItem[]>(`/personal/usuarios-panel${query}`);
+}
+
+/** Proyectos abiertos para el selector de "Proyecto asignado" en Monitoristas. */
+export async function fetchProyectosAsignables(): Promise<ProyectoAsignable[]> {
+  return apiFetch<ProyectoAsignable[]>('/personal/proyectos-asignables');
+}
+
+/** `proyectoId` en null deja al monitorista sin proyecto. */
+export async function asignarProyectoMonitorista(
+  usuarioId: string,
+  proyectoId: string | null,
+): Promise<void> {
+  await apiFetch(`/personal/usuarios-panel/${usuarioId}/proyecto`, {
+    method: 'PUT',
+    body: { proyectoId },
+  });
 }
 
 /**
