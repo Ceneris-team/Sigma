@@ -15,6 +15,25 @@ const OFFLINE_SESSION_KEY = 'sigma_offline_session';
 
 type LoginResponseBody = Omit<LoginResponse, 'accessToken'>;
 
+/**
+ * Las credenciales eran correctas (/auth/login devolvió 200) pero la petición
+ * siguiente salió sin cookie. Es un problema de transporte de la sesión, no de
+ * contraseña, y merece su propio error: tratarlo como un 401 más manda a quien
+ * diagnostica a revisar usuarios y hashes cuando la causa está en la cookie
+ * (flag Secure sobre http://, cookies bloqueadas, API en otro origen).
+ */
+export class SesionNoPersistidaError extends ApiError {
+  constructor() {
+    super(
+      401,
+      'Tu usuario y contraseña son correctos, pero el navegador no conservó la sesión. ' +
+        'Suele pasar al entrar por una dirección insegura (http://) o con las cookies bloqueadas. ' +
+        'Prueba con la dirección https:// del sistema y, si sigue igual, avisa a soporte.',
+    );
+    this.name = 'SesionNoPersistidaError';
+  }
+}
+
 type MeResponse = {
   usuario: UsuarioAuth;
   permisos: PermisosMap;
@@ -103,8 +122,18 @@ export const authService = {
       localStorage.setItem(USER_KEY, JSON.stringify(usuario));
       localStorage.removeItem(OFFLINE_SESSION_KEY);
 
-      // Cargar permisos (también vía cookie, ya autenticado)
-      const permisos = await apiFetch<PermisosMap>('/auth/permisos');
+      // Cargar permisos (también vía cookie, ya autenticado). Un 401 aquí no
+      // puede ser la contraseña — el login de arriba ya pasó: significa que la
+      // cookie recién emitida no volvió. Ver SesionNoPersistidaError.
+      let permisos: PermisosMap;
+      try {
+        permisos = await apiFetch<PermisosMap>('/auth/permisos');
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          throw new SesionNoPersistidaError();
+        }
+        throw err;
+      }
       localStorage.setItem(PERMISOS_KEY, JSON.stringify(permisos));
 
       // Login online real: guardar hash local (nunca la contraseña) para
