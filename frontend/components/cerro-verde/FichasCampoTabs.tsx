@@ -16,10 +16,7 @@ import {
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import {
-  EVENTO_CADENAS_CV_SINCRONIZADAS,
-  contarCadenasPendientesCv,
-} from '@/modules/monitoreo/cerro-verde-offline';
+import { EVENTO_PENDIENTES_CV, contarPendientesCv } from '@/modules/cerro-verde/cv-offline';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -222,13 +219,13 @@ export function FichasCampoTabsNav({
   // El badge de sincronización cuenta lo guardado en ESTE dispositivo, no en la
   // API: es exactamente lo que al usuario le falta subir.
   useEffect(() => {
-    const recontar = () => setPorSincronizar(contarCadenasPendientesCv());
+    const recontar = () => setPorSincronizar(contarPendientesCv());
     const timer = window.setTimeout(recontar, 0);
-    window.addEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, recontar);
+    window.addEventListener(EVENTO_PENDIENTES_CV, recontar);
     window.addEventListener('storage', recontar);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, recontar);
+      window.removeEventListener(EVENTO_PENDIENTES_CV, recontar);
       window.removeEventListener('storage', recontar);
     };
   }, []);

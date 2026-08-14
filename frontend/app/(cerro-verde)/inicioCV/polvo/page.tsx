@@ -23,7 +23,11 @@ import {
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
-import { cvFetchCache, guardarPendienteCv } from '@/modules/cerro-verde/cv-offline';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
@@ -546,34 +550,43 @@ function PolvoCerroVerdeContent() {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
+  // Inventario único de las fotos del formulario. Lo consumen los dos caminos
+  // de guardado —la subida directa y la cola offline— para que una ficha
+  // sincronizada después traiga exactamente las mismas etiquetas que una
+  // guardada con red.
+  //
+  // `fotoNombre` identifica de qué campo salió cada foto: sin esa etiqueta no
+  // hay forma de saber cuál es cuál al reabrir el borrador ni de exportarlas a
+  // su ancla correcta.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+    { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => setFotoRegistro1(null) },
+    { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => setFotoRegistro2(null) },
+    { file: fotoPrecalibracion, nombre: 'Foto de precalibración', limpiar: () => setFotoPrecalibracion(null) },
+    { file: fotoPostcalibracion, nombre: 'Foto de postcalibración', limpiar: () => setFotoPostcalibracion(null) },
+    ...photoFields.map((f, idx) => ({
+      file: f.file,
+      nombre: f.descripcion.trim() || `Registro fotográfico ${idx + 1}`,
+      limpiar: () => setPhotoFieldFile(f.id, null),
+    })),
+  ];
+
   const subirFotos = async (fichaId: string) => {
-    // `fotoNombre` identifica de qué campo salió cada foto: sin esta etiqueta
-    // no hay forma de saber cuál es cuál al reabrir el borrador ni de
-    // exportarlas a su ancla correcta (mismo bug ya corregido en Dosimetría y
-    // Vibración — aquí nunca se había enviado).
-    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    // Se limpia cada campo justo después de subirlo para que un segundo
-    // "Guardar" no vuelva a subir la misma foto como una duplicada.
-    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
-    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
-    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => setFotoPrecalibracion(null));
-    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => setFotoPostcalibracion(null));
-    for (const [idx, f] of photoFields.entries()) {
-      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
-      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
-    // Modo offline: fuerza guardar como borrador aunque se haya pulsado "PASAR A REVISIÃ“N"
-    // o "GENERAR REPORTE" â€” sin internet la Ãºnica acciÃ³n segura es dejarla en Borradores.
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
     if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
@@ -673,21 +686,28 @@ function PolvoCerroVerdeContent() {
         datosAgente,
       };
 
-      // Sin conexiÃ³n: la ficha queda como borrador en este dispositivo y sube
-      // sola al volver la red (ver modules/cerro-verde/cv-offline.ts). Las fotos
-      // no viajan en la cola â€” hay que readjuntarlas al reabrirla ya con red.
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
       if (!hayInternet) {
-        const idLocal = guardarPendienteCv({
-          idLocal: fichaId,
+        const guardado = await guardarOfflineCv({
+          fichaId,
           rutaAgente: 'polvo',
-          agenteNombre: agente.nombre,
-          proyectoId: proyecto.id,
-          proyectoNombre: proyecto.nombre,
+          agente,
+          proyecto,
           endpoint: '/monitoreo/fichas/polvo',
-          dto: dto as unknown as Record<string, unknown>,
+          dto,
+          fotos: fotosDelFormulario(),
         });
-        setFichaId(idLocal);
-        router.push(urlBorradoresCv(proyectoIdParam, idLocal));
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
         return;
       }
 

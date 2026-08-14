@@ -11,7 +11,11 @@ import { useCargarBorradorCv, hhmm } from '@/modules/cerro-verde/useCargarBorrad
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
-import { cvFetchCache, guardarPendienteCv } from '@/modules/cerro-verde/cv-offline';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 
@@ -349,28 +353,46 @@ function IluminacionCerroVerdeContent() {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
+  // Inventario único de las fotos del formulario. Lo consumen los dos caminos
+  // de guardado —la subida directa y la cola offline— para que una ficha
+  // sincronizada después traiga exactamente las mismas etiquetas que una
+  // guardada con red.
+  //
+  // `fotoNombre` identifica de qué fila/slot salió cada foto (`Resultado N -
+  // Foto 1|2`): la lista de fotos de la ficha es plana, así que sin esa
+  // etiqueta no se puede recolocar cada foto en su celda al reabrir el
+  // borrador ni exportarla a su ancla.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] =>
+    resultados.flatMap((r, idx) => [
+      {
+        file: r.foto1,
+        nombre: nombreFotoResultado(idx, 1),
+        limpiar: () => setResultadoCampo(r.id, 'foto1', null),
+      },
+      {
+        file: r.foto2,
+        nombre: nombreFotoResultado(idx, 2),
+        limpiar: () => setResultadoCampo(r.id, 'foto2', null),
+      },
+    ]);
+
   const subirFotos = async (idFicha: string) => {
-    // `fotoNombre` identifica de qué fila/slot salió cada foto (`Resultado N -
-    // Foto 1|2`): la lista de fotos de la ficha es plana, así que sin esa
-    // etiqueta no se puede recolocar cada foto en su celda al reabrir el
-    // borrador ni exportarla a su ancla.
-    const subir = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${idFicha}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    for (const [idx, r] of resultados.entries()) {
-      await subir(r.foto1, nombreFotoResultado(idx, 1), () => setResultadoCampo(r.id, 'foto1', null));
-      await subir(r.foto2, nombreFotoResultado(idx, 2), () => setResultadoCampo(r.id, 'foto2', null));
     }
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
-    // Modo offline: fuerza guardar como borrador aunque se haya pulsado "PASAR A REVISIÃ“N"
-    // o "GENERAR REPORTE" â€” sin internet la Ãºnica acciÃ³n segura es dejarla en Borradores.
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
     if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
@@ -454,21 +476,28 @@ function IluminacionCerroVerdeContent() {
         datosAgente,
       };
 
-      // Sin conexiÃ³n: la ficha queda como borrador en este dispositivo y sube
-      // sola al volver la red (ver modules/cerro-verde/cv-offline.ts). Las fotos
-      // no viajan en la cola â€” hay que readjuntarlas al reabrirla ya con red.
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
       if (!hayInternet) {
-        const idLocal = guardarPendienteCv({
-          idLocal: fichaId,
+        const guardado = await guardarOfflineCv({
+          fichaId,
           rutaAgente: 'iluminacion',
-          agenteNombre: agente.nombre,
-          proyectoId: proyecto.id,
-          proyectoNombre: proyecto.nombre,
+          agente,
+          proyecto,
           endpoint: '/monitoreo/fichas/polvo',
-          dto: dto as unknown as Record<string, unknown>,
+          dto,
+          fotos: fotosDelFormulario(),
         });
-        setFichaId(idLocal);
-        router.push(urlBorradoresCv(proyectoIdParam, idLocal));
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
         return;
       }
 
