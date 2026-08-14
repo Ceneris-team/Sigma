@@ -6,6 +6,13 @@ import { IconCircleCheck, IconEdit, IconFileText, IconLoader2, IconTrash } from 
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { PARAM_BORRADOR_NUEVO } from './FichasCampoTabs';
+import { useEstadoConexion } from './EstadoConexionBadge';
+import {
+  eliminarPendienteCv,
+  listarPendientesCv,
+  sincronizarPendientesCv,
+  type FichaPendienteCv,
+} from '@/modules/cerro-verde/cv-offline';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -28,6 +35,30 @@ interface BorradorFicha {
   ultimaObservacion: string | null;
   codigoCadena: string | null;
   nombreMonitorista: string | null;
+  /** Solo en las fichas que aún viven en el dispositivo (modo offline). */
+  esLocal?: boolean;
+  /** Slug de la pantalla del agente, ya conocido en las fichas locales. */
+  rutaAgente?: string;
+}
+
+/** Ficha de la cola local con la forma que espera la tabla. */
+function pendienteComoBorrador(p: FichaPendienteCv): BorradorFicha {
+  return {
+    id: p.idLocal,
+    proyectoId: p.proyectoId,
+    estado: 'borrador',
+    fechaCampo: p.fechaCampo,
+    dniEvaluado: p.dniEvaluado,
+    nombreEvaluado: p.nombreEvaluado,
+    proyectoCodigo: null,
+    proyectoNombre: p.proyectoNombre,
+    agenteNombre: p.agenteNombre,
+    ultimaObservacion: null,
+    codigoCadena: null,
+    nombreMonitorista: p.nombreMonitorista,
+    esLocal: true,
+    rutaAgente: p.rutaAgente,
+  };
 }
 
 // Nombre del agente en la BD -> slug de ruta de Cerro Verde. La Vibración se
@@ -72,25 +103,36 @@ export function BorradoresTabContent() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const { online } = useEstadoConexion();
+  const [sincronizando, setSincronizando] = useState(false);
 
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
   const cargar = () => {
+    const locales = listarPendientesCv().map(pendienteComoBorrador);
     Promise.all([
       apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
       apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores'),
     ])
       .then(([proyectosCV, borradores]) => {
         const nombresCV = new Set(proyectosCV.map((p) => p.nombre));
-        setItems(
-          borradores.filter(
-            (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
-          ),
+        const delServidor = borradores.filter(
+          (b) => nombresCV.has(b.proyectoNombre) && b.agenteNombre in AGENTE_NOMBRE_A_RUTA_CV,
         );
+        // Las locales van primero: son las que el monitorista acaba de llenar
+        // y las únicas sobre las que todavía tiene que hacer algo.
+        setItems([...locales, ...delServidor]);
         setError(null);
       })
       .catch((e) => {
-        setError(getErrorMessage(e, 'No se pudo cargar el listado de borradores.'));
+        // Sin API seguimos mostrando lo que hay en el dispositivo: es
+        // justamente el caso para el que existe el modo offline.
+        setItems(locales);
+        setError(
+          locales.length > 0
+            ? null
+            : getErrorMessage(e, 'No se pudo cargar el listado de borradores.'),
+        );
       })
       .finally(() => setCargando(false));
   };
@@ -99,8 +141,27 @@ export function BorradoresTabContent() {
     cargar();
   }, []);
 
+  // Al recuperar la conexión, sube solo lo que quedó en la cola y refresca.
+  useEffect(() => {
+    if (!online || listarPendientesCv().length === 0) return;
+    let activo = true;
+    const subir = async () => {
+      setSincronizando(true);
+      try {
+        await sincronizarPendientesCv();
+        if (activo) cargar();
+      } finally {
+        if (activo) setSincronizando(false);
+      }
+    };
+    void subir();
+    return () => {
+      activo = false;
+    };
+  }, [online]);
+
   const editar = (b: BorradorFicha) => {
-    const slug = AGENTE_NOMBRE_A_RUTA_CV[b.agenteNombre];
+    const slug = b.rutaAgente ?? AGENTE_NOMBRE_A_RUTA_CV[b.agenteNombre];
     if (!slug) return;
     const params = new URLSearchParams();
     params.set('proyectoId', b.proyectoId);
@@ -110,6 +171,11 @@ export function BorradoresTabContent() {
 
   const eliminar = async (b: BorradorFicha) => {
     if (!window.confirm('¿Eliminar este borrador? Esta acción no se puede deshacer.')) return;
+    if (b.esLocal) {
+      eliminarPendienteCv(b.id);
+      setItems((prev) => prev.filter((x) => x.id !== b.id));
+      return;
+    }
     setEliminandoId(b.id);
     setError(null);
     try {
@@ -148,6 +214,20 @@ export function BorradoresTabContent() {
 
       {error && (
         <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</div>
+      )}
+
+      {!online && (
+        <div className="rounded-xl border border-orange-400/40 bg-orange-400/10 px-4 py-3 text-sm text-orange-300">
+          Sin conexión. Se muestran las fichas guardadas en este dispositivo; se subirán solas
+          en cuanto vuelva la red.
+        </div>
+      )}
+
+      {sincronizando && (
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
+          <IconLoader2 size={16} className="animate-spin" />
+          Subiendo las fichas que se llenaron sin conexión…
+        </div>
       )}
 
       {/* Confirmación del guardado. Solo se muestra si la ficha realmente está
@@ -234,12 +314,21 @@ export function BorradoresTabContent() {
                       {b.nombreMonitorista || '—'}
                     </td>
                     <td className="py-3 pr-3">
+                      {b.esLocal ? (
+                        <span
+                          className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] border border-orange-400/40 bg-orange-400/10 text-orange-400"
+                          title="Se llenó sin conexión y todavía no llega al servidor. Subirá sola al recuperar internet."
+                        >
+                          Sin sincronizar
+                        </span>
+                      ) : (
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(b.estado).className}`}
                         title={b.estado === 'observado' ? (b.ultimaObservacion ?? undefined) : undefined}
                       >
                         {getEstadoFichaBadge(b.estado).label}
                       </span>
+                      )}
                       {b.estado === 'observado' && b.ultimaObservacion && (
                         <p className="text-amber-500 dark:text-amber-400 text-[11px] mt-1 max-w-xs">
                           ✎ {b.ultimaObservacion}

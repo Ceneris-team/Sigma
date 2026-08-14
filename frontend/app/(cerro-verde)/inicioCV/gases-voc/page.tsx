@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +9,7 @@ import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
-import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
@@ -22,6 +22,8 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import { cvFetchCache, guardarPendienteCv } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 
@@ -246,6 +248,7 @@ function CondicionesAmbientalesModal({
 function GasesVocCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
@@ -499,9 +502,9 @@ function GasesVocCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
-          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -517,7 +520,7 @@ function GasesVocCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const bool = (v: unknown): boolean => v === true;
@@ -627,6 +630,9 @@ function GasesVocCerroVerdeContent() {
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado "PASAR A REVISIÃ“N"
+    // o "GENERAR REPORTE" â€” sin internet la Ãºnica acciÃ³n segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     // En `agentes_monitoreo` el nombre canónico es "COV" (ver
     // agentes-catalogo.constants.ts); "COVs" es el legado previo a la fusión.
@@ -671,6 +677,24 @@ function GasesVocCerroVerdeContent() {
       // `GuardarFichaPolvoDto` es genérico (equipo como texto libre en `datosAgente`,
       // sin FK), y es el mismo endpoint que ya usan arsénico, plomo, metales pesados
       // y neblina ácida. No se crea uno dedicado idéntico solo para VOC.
+      // Sin conexiÃ³n: la ficha queda como borrador en este dispositivo y sube
+      // sola al volver la red (ver modules/cerro-verde/cv-offline.ts). Las fotos
+      // no viajan en la cola â€” hay que readjuntarlas al reabrirla ya con red.
+      if (!hayInternet) {
+        const idLocal = guardarPendienteCv({
+          idLocal: fichaId,
+          rutaAgente: 'gases-voc',
+          agenteNombre: agente.nombre,
+          proyectoId: proyecto.id,
+          proyectoNombre: proyecto.nombre,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto: dto as unknown as Record<string, unknown>,
+        });
+        setFichaId(idLocal);
+        router.push(urlBorradoresCv(proyectoIdParam, idLocal));
+        return;
+      }
+
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
@@ -750,6 +774,7 @@ function GasesVocCerroVerdeContent() {
       <div className="mx-auto w-full max-w-7xl">
         <div className="bg-white rounded border border-[#ccc] p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-gray-700">No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.</p>
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-4 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -779,6 +804,7 @@ function GasesVocCerroVerdeContent() {
         <div className="flex items-center gap-3">
           {/* Regresar vive arriba a la izquierda: esta pantalla se muestra sin
             * barra lateral, así que es la única salida de la ficha. */}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>

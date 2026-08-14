@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,9 +7,11 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
-import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv, hhmm } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import { cvFetchCache, guardarPendienteCv } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 
@@ -249,6 +251,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function SonometriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
@@ -417,8 +420,8 @@ function SonometriaCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -435,7 +438,7 @@ function SonometriaCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -522,6 +525,8 @@ function SonometriaCerroVerdeContent() {
   };
 
   const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado "GENERAR REPORTE".
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -620,6 +625,24 @@ function SonometriaCerroVerdeContent() {
         notasCampo: comentarios || undefined,
         datosAgente,
       };
+
+      // Sin conexiÃ³n: la ficha queda como borrador en este dispositivo y sube
+      // sola al volver la red (ver modules/cerro-verde/cv-offline.ts). Las fotos
+      // no viajan en la cola â€” hay que readjuntarlas al reabrirla ya con red.
+      if (!hayInternet) {
+        const idLocal = guardarPendienteCv({
+          idLocal: fichaId,
+          rutaAgente: 'sonometria',
+          agenteNombre: agente.nombre,
+          proyectoId: proyecto.id,
+          proyectoNombre: proyecto.nombre,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto: dto as unknown as Record<string, unknown>,
+        });
+        setFichaId(idLocal);
+        router.push(urlBorradoresCv(proyectoIdParam, idLocal));
+        return;
+      }
 
       const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
@@ -749,6 +772,7 @@ function SonometriaCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
