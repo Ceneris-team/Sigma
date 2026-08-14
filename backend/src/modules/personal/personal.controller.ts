@@ -51,8 +51,13 @@ export class PersonalController {
    * SM-83: Solo retorna personal activo (activo = true).
    */
   @Get(['personal', 'trabajadores'])
-  findAll(@Query() query: QueryPersonalDto) {
-    return this.personalService.findAll(query);
+  findAll(@Query() query: QueryPersonalDto, @Request() req: any) {
+    // Muro por programa: el espacio del usuario acota qué personal ve. El owner
+    // (programaId null = sin restricción) los ve todos.
+    const actor = req?.user
+      ? { programaId: req.user.programaId ?? null, programaCodigo: req.user.programaCodigo ?? null }
+      : null;
+    return this.personalService.findAll(query, actor);
   }
 
   /**

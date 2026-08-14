@@ -123,12 +123,27 @@ export class PersonalService {
    * si la hay: es lo que permite separar en la UI a los monitoristas —dados de
    * alta como usuarios— del resto de la planilla, que entra por Excel.
    */
-  async findAll(query: QueryPersonalDto) {
+  async findAll(
+    query: QueryPersonalDto,
+    actor?: { programaId: string | null; programaCodigo: string | null } | null,
+  ) {
     const soloInactivos = query.soloInactivos === 'true';
     const conditions = [eq(personal.activo, !soloInactivos)];
 
     if (!soloInactivos && query.disponibilidad) {
       conditions.push(eq(personal.disponibilidad, query.disponibilidad));
+    }
+
+    // Muro por programa: cada espacio ve solo su personal. El personal histórico
+    // de San Martín tiene `programa_origen_id` en null, así que ese null cuenta
+    // como San Martín. El owner (programaId null) no entra aquí y los ve todos.
+    if (actor?.programaId) {
+      const smId = await this._obtenerProgramaIdPorCodigo('SM');
+      conditions.push(
+        smId
+          ? sql`coalesce(${personal.programaOrigenId}, ${smId}) = ${actor.programaId}`
+          : eq(personal.programaOrigenId, actor.programaId),
+      );
     }
 
     if (query.sedeId) {
@@ -1588,6 +1603,16 @@ export class PersonalService {
       throw new NotFoundException('El programa Cerro Verde no está registrado.');
     }
     return programa;
+  }
+
+  /** Id de un programa por su código (SM, CV…), o null si no está registrado. */
+  private async _obtenerProgramaIdPorCodigo(codigo: string): Promise<string | null> {
+    const [programa] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .limit(1);
+    return programa?.id ?? null;
   }
 
   private async _asignarPersonalAProyectoCV(personalId: string, proyectoId: string) {
