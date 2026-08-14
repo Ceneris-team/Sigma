@@ -12,6 +12,7 @@ import {
   IconCloudUpload,
   IconInbox,
   IconCircleCheck,
+  IconReportAnalytics,
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -35,12 +36,15 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
  *  - **Seguimiento** — todo lo que es "mis cadenas" (una cadena pertenece a una
  *    sola persona): Borradores, Por completar, Revisadas y Sincronización.
  *  - **Revisión** — la bandeja de gabinete: Pendientes y Aprobadas.
+ *  - **Informes** — cadenas ya autorizadas por gabinete, listas para exportar
+ *    en el formato oficial. Antes era un módulo aparte del sidebar; se reunió
+ *    aquí porque su audiencia (gabinete) ya vive en esta pantalla.
  *
  * "Firmas" desapareció: era un listado de solo lectura heredado de San Martín
  * (captura de firmas físicas de colaborador/supervisor) que CV no usa. El flujo
  * real de firma vive en el sidebar: "Mi firma" + "Cadenas por firmar".
  */
-export type FichasCampoTab = 'fichas' | 'seguimiento' | 'revision';
+export type FichasCampoTab = 'fichas' | 'seguimiento' | 'revision' | 'informes';
 
 export type VistaSeguimiento = 'borradores' | 'por-completar' | 'revisadas' | 'sincronizacion';
 export type VistaRevision = 'pendientes' | 'aprobadas';
@@ -56,6 +60,7 @@ const TABS: TabDef[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
   { id: 'seguimiento', label: 'Seguimiento', icon: <IconRadar2 size={16} /> },
   { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
+  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={16} /> },
 ];
 
 export interface VistaDef {
@@ -108,7 +113,7 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
 export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
   if (rol === 'monitorista') return ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return ['fichas', 'revision'];
+  if (rol === 'gabinete') return ['fichas', 'revision', 'informes'];
   return TABS.map((t) => t.id);
 }
 
@@ -145,6 +150,8 @@ export function fichasCampoTabFromSearchParams(value: string | null): FichasCamp
     case 'revision':
     case 'aprobadas':
       return 'revision';
+    case 'informes':
+      return 'informes';
     default:
       return 'fichas';
   }
@@ -156,7 +163,8 @@ export function vistaCadenasFromSearchParams(
   tabParam: string | null,
   vistaParam: string | null,
 ): VistaCadenas | null {
-  if (tab === 'fichas') return null;
+  // Fichas e Informes son pantallas planas: no tienen sub-navegación.
+  if (tab === 'fichas' || tab === 'informes') return null;
 
   const permitidas: VistaCadenas[] =
     tab === 'revision'

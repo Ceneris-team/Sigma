@@ -8,7 +8,6 @@ import {
   IconLink,
   IconUsers,
   IconListDetails,
-  IconReportAnalytics,
   IconSignature,
   IconRubberStamp,
   IconDatabase,
@@ -38,8 +37,9 @@ const NAV_ITEMS: NavItem[] = [
     icon: <IconListDetails size={18} />,
     roles: ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'],
   },
-  // Informes vive del endpoint `fichas/aprobadas-por-mi`, que exige `campo:fichas_revisar`.
-  { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} />, roles: ['gabinete'] },
+  // Informes ya no es un módulo del sidebar: se reunió dentro de "Cadenas" como
+  // la pestaña a la derecha de "Revisión" (ver `FichasCampoTabs`), porque su
+  // audiencia (gabinete) ya trabaja en esa pantalla.
   // Bandeja del Administrador de Contrato: cadenas ya aprobadas por gabinete, listas para su firma final.
   {
     label: 'Cadenas por firmar',

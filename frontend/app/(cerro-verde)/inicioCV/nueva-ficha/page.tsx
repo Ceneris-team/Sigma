@@ -25,6 +25,7 @@ import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProceso
 import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
 import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
 import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
+import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -492,7 +493,8 @@ function NuevaFichaCerroVerdeContent() {
           <VistaCadenasContent vista={vista} />
         </div>
       )}
-      {tabPermitido && !vista && <FichasTabContent />}
+      {tabPermitido && !vista && tab === 'informes' && <InformesTabContent />}
+      {tabPermitido && !vista && tab === 'fichas' && <FichasTabContent />}
     </div>
   );
 }
