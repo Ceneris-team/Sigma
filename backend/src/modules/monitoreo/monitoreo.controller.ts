@@ -1188,10 +1188,11 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  listarFichasPendientesRevision(@Request() req: any) {
+  listarFichasPendientesRevision(@Request() req: any, @Query('programa') programa?: string) {
     return this.monitoreoService.listarFichasPendientesRevision(
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
+      programa,
     );
   }
 

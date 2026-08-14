@@ -69,8 +69,11 @@ export function CerroVerdeSidebar() {
   const router = useRouter();
   const { usuario, logout } = useAuth();
 
+  // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
+  // aunque un módulo declare `roles` acotados (Base de Datos, Informes, etc.).
+  const esOwner = usuario?.rol?.nombre === ROL_OWNER;
   const navItems = NAV_ITEMS.filter(
-    (item) => !item.roles || item.roles.includes(usuario?.rol?.nombre ?? ''),
+    (item) => esOwner || !item.roles || item.roles.includes(usuario?.rol?.nombre ?? ''),
   );
 
   const isActive = (href: string) =>

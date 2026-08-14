@@ -24,6 +24,26 @@ import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firm
 export class AuthService {
   constructor(private readonly jwtService: JwtService) {}
 
+  /**
+   * Permisos efectivos de un rol como pares `{modulo, accion}`.
+   *
+   * `owner` es el dueño de la plataforma: superusuario que debe ver todos los
+   * módulos de todos los programas (San Martín, Cerro Verde…). Está fuera del
+   * catálogo RBAC —no tiene filas en `roles_permisos`—, así que se le concede
+   * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
+   * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
+   */
+  private async cargarPermisosDeRol(rolId: string, rolNombre: string) {
+    if (rolNombre === 'owner') {
+      return db.select({ modulo: permisos.modulo, accion: permisos.accion }).from(permisos);
+    }
+    return db
+      .select({ modulo: permisos.modulo, accion: permisos.accion })
+      .from(rolesPermisos)
+      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+      .where(eq(rolesPermisos.rolId, rolId));
+  }
+
   // ── Login ──────────────────────────────────────────────────────────────────
   async login(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
     // 1. Buscar usuario con su rol
@@ -89,14 +109,7 @@ export class AuthService {
       .where(eq(usuarios.id, usuario.id));
 
     // 7. Generar JWT
-    const permisosDelRol = await db
-      .select({
-        modulo: permisos.modulo,
-        accion: permisos.accion,
-      })
-      .from(rolesPermisos)
-      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
-      .where(eq(rolesPermisos.rolId, usuario.rolId));
+    const permisosDelRol = await this.cargarPermisosDeRol(usuario.rolId, usuario.rolNombre);
 
     const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
 
@@ -216,15 +229,8 @@ export class AuthService {
   }
 
   // ── Permisos del rol ───────────────────────────────────────────────────────
-  async getPermisosDelRol(rolId: string) {
-    const resultado = await db
-      .select({
-        modulo: permisos.modulo,
-        accion: permisos.accion,
-      })
-      .from(rolesPermisos)
-      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
-      .where(eq(rolesPermisos.rolId, rolId));
+  async getPermisosDelRol(rolId: string, rolNombre = '') {
+    const resultado = await this.cargarPermisosDeRol(rolId, rolNombre);
 
     // Agrupar por módulo: { cronograma: ['ver', 'registrar_dias'], ... }
     const agrupado: Record<string, string[]> = {};

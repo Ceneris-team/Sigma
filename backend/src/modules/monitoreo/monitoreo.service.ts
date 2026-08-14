@@ -3358,10 +3358,21 @@ export class MonitoreoService {
     }));
   }
 
-  async listarFichasPendientesRevision(rolNombre: string, usuarioProgramaId: string | null) {
+  async listarFichasPendientesRevision(
+    rolNombre: string,
+    usuarioProgramaId: string | null,
+    programaCodigo?: string,
+  ) {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
     ];
+    // Barrera por programa de la RUTA (`?programa=CV`): la bandeja de gabinete de
+    // Cerro Verde nunca debe mostrar cadenas de San Martín. El scope por programa
+    // del usuario no basta —un `administrador` (o cuenta sin programa) lo omite y
+    // termina viendo el otro programa en esta pantalla.
+    if (programaCodigo?.trim()) {
+      condiciones.push(eq(programas.codigo, programaCodigo.trim().toUpperCase()));
+    }
     if (rolNombre !== 'administrador' && usuarioProgramaId) {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }

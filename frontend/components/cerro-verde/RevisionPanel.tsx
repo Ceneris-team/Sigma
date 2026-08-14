@@ -81,7 +81,7 @@ const COPY: Record<
   { endpoint: string; icon: React.ReactNode; titulo: string; descripcion: string; rotulo: string; vacio: string; sinPermiso: string }
 > = {
   pendientes: {
-    endpoint: '/monitoreo/fichas/pendientes-revision',
+    endpoint: '/monitoreo/fichas/pendientes-revision?programa=CV',
     icon: <IconClipboardCheck size={26} />,
     titulo: 'Revisión',
     descripcion: 'Cadenas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.',
