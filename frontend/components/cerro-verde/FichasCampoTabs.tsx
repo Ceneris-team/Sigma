@@ -44,10 +44,10 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
  * (captura de firmas físicas de colaborador/supervisor) que CV no usa. El flujo
  * real de firma vive en el sidebar: "Mi firma" + "Cadenas por firmar".
  */
-export type FichasCampoTab = 'fichas' | 'seguimiento' | 'revision' | 'informes';
+export type FichasCampoTab = 'fichas' | 'seguimiento' | 'revision';
 
 export type VistaSeguimiento = 'borradores' | 'por-completar' | 'revisadas' | 'sincronizacion';
-export type VistaRevision = 'pendientes' | 'aprobadas';
+export type VistaRevision = 'pendientes' | 'aprobadas' | 'informes';
 export type VistaCadenas = VistaSeguimiento | VistaRevision;
 
 interface TabDef {
@@ -60,7 +60,6 @@ const TABS: TabDef[] = [
   { id: 'fichas', label: 'Fichas', icon: <IconClipboardList size={16} /> },
   { id: 'seguimiento', label: 'Seguimiento', icon: <IconRadar2 size={16} /> },
   { id: 'revision', label: 'Revisión', icon: <IconClipboardCheck size={16} /> },
-  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={16} /> },
 ];
 
 export interface VistaDef {
@@ -79,6 +78,7 @@ export const VISTAS_SEGUIMIENTO: VistaDef[] = [
 export const VISTAS_REVISION: VistaDef[] = [
   { id: 'pendientes', label: 'Pendientes', icon: <IconInbox size={15} /> },
   { id: 'aprobadas', label: 'Aprobadas', icon: <IconCircleCheck size={15} /> },
+  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={15} /> },
 ];
 
 /**
@@ -113,7 +113,7 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
 export function tabsVisiblesParaRol(rolNombre: string | undefined): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
   if (rol === 'monitorista') return ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return ['fichas', 'revision', 'informes'];
+  if (rol === 'gabinete') return ['fichas', 'revision'];
   return TABS.map((t) => t.id);
 }
 
@@ -149,9 +149,11 @@ export function fichasCampoTabFromSearchParams(value: string | null): FichasCamp
       return 'seguimiento';
     case 'revision':
     case 'aprobadas':
-      return 'revision';
+    // "Informes" dejó de ser pestaña propia y ahora vive como sub-vista de
+    // Revisión (pedido del cliente 2026-08-14: reunirlo con las bandejas de
+    // gabinete). Los enlaces antiguos `?tab=informes` siguen aterrizando ahí.
     case 'informes':
-      return 'informes';
+      return 'revision';
     default:
       return 'fichas';
   }
@@ -163,8 +165,8 @@ export function vistaCadenasFromSearchParams(
   tabParam: string | null,
   vistaParam: string | null,
 ): VistaCadenas | null {
-  // Fichas e Informes son pantallas planas: no tienen sub-navegación.
-  if (tab === 'fichas' || tab === 'informes') return null;
+  // Fichas es la única pantalla plana sin sub-navegación.
+  if (tab === 'fichas') return null;
 
   const permitidas: VistaCadenas[] =
     tab === 'revision'
