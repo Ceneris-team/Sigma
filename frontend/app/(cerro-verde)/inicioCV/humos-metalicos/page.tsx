@@ -330,9 +330,13 @@ function HumosMetalicosCerroVerdeContent() {
     // input editable: si el colaborador apoyó otra área ese día, el monitorista
     // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
     if (p.codSap) {
-      void buscarPersonalSap(p.codSap).then((datos) => {
-        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
-      });
+      void buscarPersonalSap(p.codSap)
+        .then((datos) => {
+          if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+        })
+        // Prellenar es un extra: si el listado SAP no responde, el monitorista
+        // escribe la superintendencia a mano y la ficha sigue funcionando.
+        .catch(() => {});
     }
   }, []);
 
