@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api';
+import { cvFetchCache } from '@/modules/cerro-verde/cv-offline';
 
 export interface OpcionCatalogo {
   id: string;
@@ -11,12 +12,24 @@ export interface OpcionCatalogo {
   updatedAt: string;
 }
 
+/**
+ * Las dos lecturas van por `cvFetchCache` (no por `apiFetch` pelado) porque de
+ * aquí salen desplegables que el monitorista necesita EN CAMPO, sin señal:
+ * Jornada laboral y Régimen de Dosimetría, "Responsable de la revisión",
+ * "Supervisor responsable". Sin caché la petición fallaba, los cargadores se
+ * tragaban el error y el `<select>` quedaba solo con "Seleccione...", así que
+ * no había forma de llenar esos campos offline.
+ *
+ * Solo las consumen las pantallas de Cerro Verde, así que no cambia nada para
+ * el resto del dashboard. Con conexión el comportamiento es idéntico: se pide
+ * al API y de paso se cachea.
+ */
 export function listarCatalogo(campo: string) {
-  return apiFetch<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}`);
+  return cvFetchCache<OpcionCatalogo[]>(`/catalogos/${encodeURIComponent(campo)}`);
 }
 
 export function listarTodosCatalogos() {
-  return apiFetch<OpcionCatalogo[]>('/catalogos');
+  return cvFetchCache<OpcionCatalogo[]>('/catalogos');
 }
 
 export function crearOpcionCatalogo(campo: string, valor: string) {

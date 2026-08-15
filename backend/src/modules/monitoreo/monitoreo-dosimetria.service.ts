@@ -29,6 +29,7 @@ import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trab
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { resolverSuperintendencia } from './superintendencia-sap.util';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -402,14 +403,22 @@ export class MonitoreoDosimetriaService {
       codigoCadenaExistente = fila.codigoCadena;
       datosAgenteCampoExistente = fila.datosAgenteCampo;
     }
+    // Red de seguridad para lo capturado sin conexión: si el navegador salió a
+    // campo con una copia del roster anterior al autocompletado, la
+    // superintendencia llega vacía y aquí se deduce desde el colaborador. Se
+    // resuelve ANTES del código de cadena porque ese código la lleva dentro
+    // como tercer segmento.
+    const superintendenciaSap = await resolverSuperintendencia(
+      this.db,
+      dto.personalId,
+      dto.datosAgente?.['superintendencia'],
+    );
+
     const codigoCadena =
       codigoCadenaExistente?.trim() ||
       (
         await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
-          superintendencia:
-            typeof dto.datosAgente?.['superintendencia'] === 'string'
-              ? (dto.datosAgente['superintendencia'] as string)
-              : null,
+          superintendencia: superintendenciaSap,
           // El 4º segmento del código es el SEG de la sección A, no el puesto
           // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
           // queda de respaldo para fichas viejas sin `seg` en datosAgente.
@@ -437,6 +446,9 @@ export class MonitoreoDosimetriaService {
 
     const datosAgente = {
       ...dto.datosAgente,
+      // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
+      // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
+      ...(superintendenciaSap ? { superintendencia: superintendenciaSap } : {}),
       codigoCadena,
       calibradorEquipoId: dto.calibradorEquipoId ?? null,
     };

@@ -36,15 +36,33 @@ export function SuperintendenciaSap({
   const [datos, setDatos] = useState<PersonalSap | null>(null);
   const [cargando, setCargando] = useState(false);
   const [noEncontrado, setNoEncontrado] = useState(false);
+  /**
+   * Fallo de red, distinto de "no encontrado". `buscarPersonalSap` devuelve
+   * null cuando el código no está importado y solo RECHAZA cuando la petición
+   * no llegó (sin señal, backend caído). Antes ambos casos caían en el mismo
+   * `.catch` y en campo se leía "no está en el listado importado" — mentira que
+   * empujaba al monitorista a reimportar el Excel de RRHH sin necesidad.
+   */
+  const [sinConexion, setSinConexion] = useState(false);
+
+  // El reinicio al cambiar de colaborador se hace durante el render (patrón
+  // "adjusting state during rendering" de React, ya usado en las fichas) y no
+  // dentro del efecto, que dispararía `react-hooks/set-state-in-effect`.
+  const cod = codSap.trim();
+  const [codConsultado, setCodConsultado] = useState('');
+  if (cod !== codConsultado) {
+    setCodConsultado(cod);
+    setDatos(null);
+    setNoEncontrado(false);
+    setSinConexion(false);
+    setCargando(Boolean(cod));
+  }
 
   useEffect(() => {
     let activo = true;
     const cod = codSap.trim();
-    setDatos(null);
-    setNoEncontrado(false);
     if (!cod) return;
 
-    setCargando(true);
     buscarPersonalSap(cod)
       .then((d) => {
         if (!activo) return;
@@ -52,7 +70,7 @@ export function SuperintendenciaSap({
         setNoEncontrado(!d);
       })
       .catch(() => {
-        if (activo) setNoEncontrado(true);
+        if (activo) setSinConexion(true);
       })
       .finally(() => {
         if (activo) setCargando(false);
@@ -62,9 +80,16 @@ export function SuperintendenciaSap({
     };
   }, [codSap]);
 
-  if (!codSap.trim()) return null;
+  if (!cod) return null;
   if (cargando) {
     return <p className="text-[11px] text-gray-500 mt-1.5">Buscando en el listado SAP…</p>;
+  }
+  if (sinConexion) {
+    return (
+      <p className="text-[11px] text-gray-500 mt-1.5">
+        Sin conexión: la superintendencia se completará desde SAP al sincronizar la ficha.
+      </p>
+    );
   }
   if (noEncontrado || !datos) {
     return (

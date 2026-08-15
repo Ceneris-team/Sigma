@@ -26,6 +26,7 @@ import {
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal, roles, usuarios } from '../../db/schema/auth';
+import { personalSap } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
@@ -468,6 +469,11 @@ export class MonitoreoService {
       cargo: personal.cargo,
       area: personal.areaNombre,
       codSap: personal.codSap,
+      // Viaja con el roster —y no en una consulta aparte por código SAP— para
+      // que la ficha de campo pueda autocompletarla sin red: el roster es de
+      // los pocos GET que el modo offline cachea. Ojo que `area` no sirve para
+      // esto: se llena con la gerencia, no con la superintendencia.
+      superintendencia: personalSap.superintendencia,
     };
 
     const [proyecto] = await this.db
@@ -494,6 +500,7 @@ export class MonitoreoService {
         ? await this.db
             .select(columnas)
             .from(personal)
+            .leftJoin(personalSap, eq(personalSap.codSap, personal.codSap))
             .where(
               and(
                 eq(personal.activo, true),
@@ -505,6 +512,7 @@ export class MonitoreoService {
         : await this.db
             .select(columnas)
             .from(personal)
+            .leftJoin(personalSap, eq(personalSap.codSap, personal.codSap))
             .innerJoin(
               proyectoPersonal,
               and(

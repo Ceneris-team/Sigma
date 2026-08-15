@@ -12,7 +12,6 @@ import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPO
 import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
-import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import {
   ColaboradorBuscador,
   ComboSap,
@@ -330,18 +329,9 @@ function GasesVocCerroVerdeContent() {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
     setCodSapEvaluado(p.codSap ?? '');
-    // Precarga la superintendencia desde el listado SAP importado. Queda en un
-    // input editable: si el colaborador apoyó otra área ese día, el monitorista
-    // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
-    if (p.codSap) {
-      void buscarPersonalSap(p.codSap)
-        .then((datos) => {
-          if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
-        })
-        // Prellenar es un extra: si el listado SAP no responde, el monitorista
-        // escribe la superintendencia a mano y la ficha sigue funcionando.
-        .catch(() => {});
-    }
+    // Superintendencia del listado SAP: viaja con el roster, sin llamada de
+    // red, para que se autocomplete igual con o sin internet.
+    setSuperintendencia(p.superintendencia ?? '');
   }, []);
 
   /**
@@ -997,7 +987,7 @@ function GasesVocCerroVerdeContent() {
                 </Field>
                 <Field label="Superintendencia">
                   <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
-                    placeholder="Se completa al elegir al colaborador"
+                    placeholder={codSapEvaluado ? 'Se completará desde SAP al sincronizar' : 'Se completa al elegir al colaborador'}
                     onChange={setSuperintendencia} />
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
                 </Field>

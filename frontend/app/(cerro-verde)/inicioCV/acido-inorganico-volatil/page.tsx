@@ -20,7 +20,6 @@ import {
   useRosterDelPuesto,
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
-import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
@@ -293,11 +292,9 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
     setCodSapEvaluado(p.codSap ?? '');
-    if (p.codSap) {
-      void buscarPersonalSap(p.codSap).then((datos) => {
-        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
-      });
-    }
+    // Superintendencia del listado SAP: viaja con el roster, sin llamada de
+    // red, para que se autocomplete igual con o sin internet.
+    setSuperintendencia(p.superintendencia ?? '');
   }, []);
 
   const [fotoRegistro1, setFotoRegistro1] = useState<File | null>(null);
@@ -833,7 +830,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                 </Field>
                 <Field label="Superintendencia">
                   <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
-                    placeholder="Se completa al elegir al colaborador"
+                    placeholder={codSapEvaluado ? 'Se completará desde SAP al sincronizar' : 'Se completa al elegir al colaborador'}
                     onChange={setSuperintendencia} />
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
                 </Field>

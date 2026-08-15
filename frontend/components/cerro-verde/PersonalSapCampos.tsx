@@ -32,6 +32,14 @@ export interface RosterPersonalCV {
   cargo: string | null;
   area: string | null;
   codSap: string | null;
+  /**
+   * Superintendencia del listado SAP, servida junto al roster. Antes se pedía
+   * aparte con `buscarPersonalSap(codSap)` al elegir al colaborador, pero esa
+   * llamada no está cacheada y sin internet dejaba el campo vacío. El roster sí
+   * se cachea (`cvFetchCache`), así que viniendo aquí el autocompletado
+   * funciona igual online y offline.
+   */
+  superintendencia: string | null;
 }
 
 /** Compara sin tildes ni mayúsculas: el listado SAP mezcla "Lixiviacion" y "Lixiviación". */
