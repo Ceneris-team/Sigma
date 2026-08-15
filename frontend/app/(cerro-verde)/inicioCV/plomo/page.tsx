@@ -292,10 +292,10 @@ function PlomoCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
-  // ambientales" es la MISMA persona que este campo (supervisor del área del
-  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
-  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  // Supervisor del área del colaborador: independiente del "Supervisor de
+  // Ceneris"/"Supervisor Responsable" (mismo catálogo, ver más abajo) — este
+  // campo queda vacío para que el monitorista lo escriba a mano.
+  const [supervisor, setSupervisor] = useState('');
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
@@ -481,7 +481,10 @@ function PlomoCerroVerdeContent() {
     setUsuarioSeedId(usuario.id);
     setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
   }
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Prellenado con el "Supervisor de Ceneris" elegido en el paso previo
+  // "Condiciones ambientales": son el mismo rol, comparten catálogo
+  // (CAMPO_SUPERVISOR_RESPONSABLE).
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   // Administrador de Contrato que autoriza la cadena. Su celda ya existe en la
   // plantilla ("Responsable de la revisión") pero el formulario no tenía el
   // campo, así que salía siempre en blanco en el Excel y el PDF.

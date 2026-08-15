@@ -260,7 +260,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  // Supervisor del área del colaborador: independiente del "Supervisor de
+  // Ceneris"/"Supervisor Responsable" (mismo catálogo, ver más abajo) — este
+  // campo queda vacío para que el monitorista lo escriba a mano.
+  const [supervisor, setSupervisor] = useState('');
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -419,7 +422,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     setUsuarioSeedId(usuario.id);
     setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
   }
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Prellenado con el "Supervisor de Ceneris" elegido en el paso previo
+  // "Condiciones ambientales": son el mismo rol, comparten catálogo
+  // (CAMPO_SUPERVISOR_RESPONSABLE).
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
   const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);

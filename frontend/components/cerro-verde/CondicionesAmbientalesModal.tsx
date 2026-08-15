@@ -10,10 +10,32 @@ export interface CondicionesAmbientales {
   presion: string;
   humedad: string;
   clima: string;
-  /** Supervisor de Ceneris — catálogo propio (`cv_condiciones_ambientales_supervisor_ceneris`),
-   *  no el "Supervisor responsable" del pie de ficha ni el supervisor del área
-   *  del colaborador: son roles distintos aunque antes compartían catálogo. */
+  /** Supervisor de Ceneris — es la misma persona que el "Supervisor responsable"
+   *  del pie de ficha: comparten catálogo (`dosimetria_supervisor_responsable`)
+   *  y el valor elegido acá viaja como `caSupervisorCeneris` para prellenar ese
+   *  campo. No es el "Supervisor" (área del colaborador) de la sección "Datos
+   *  del puesto", que queda en blanco para escribirse a mano en cada ficha. */
   supervisorCeneris: string;
+}
+
+/** Recuerda el último "Supervisor responsable" elegido para no obligar al
+ *  monitorista a volver a seleccionarlo en cada cadena/agente nuevo. */
+const CLAVE_ULTIMO_SUPERVISOR = 'cv_ultimo_supervisor_responsable';
+
+function leerUltimoSupervisor(): string {
+  try {
+    return window.localStorage.getItem(CLAVE_ULTIMO_SUPERVISOR) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function guardarUltimoSupervisor(valor: string): void {
+  try {
+    if (valor) window.localStorage.setItem(CLAVE_ULTIMO_SUPERVISOR, valor);
+  } catch {
+    // localStorage no disponible (privado/bloqueado): sin memoria entre fichas, no rompe nada.
+  }
 }
 
 function fechaHoyLocal(): string {
@@ -52,7 +74,7 @@ export function CondicionesAmbientalesModal({
   const [presion, setPresion] = useState('');
   const [humedad, setHumedad] = useState('');
   const [clima, setClima] = useState('');
-  const [supervisorCeneris, setSupervisorCeneris] = useState('');
+  const [supervisorCeneris, setSupervisorCeneris] = useState(leerUltimoSupervisor);
   const [catalogos, setCatalogos] = useState<Record<string, string[]>>({});
 
   // Reinicia el formulario cada vez que se abre, para no arrastrar los valores
@@ -69,7 +91,7 @@ export function CondicionesAmbientalesModal({
       setPresion('');
       setHumedad('');
       setClima('');
-      setSupervisorCeneris('');
+      setSupervisorCeneris(leerUltimoSupervisor());
     }
   }
 
@@ -136,7 +158,7 @@ export function CondicionesAmbientalesModal({
             <span className={labelCls}>Supervisor de Ceneris</span>
             <select className={campoCls} value={supervisorCeneris} onChange={(e) => setSupervisorCeneris(e.target.value)}>
               <option value="">Seleccione...</option>
-              {(catalogos['cv_condiciones_ambientales_supervisor_ceneris'] ?? []).map((o) => (
+              {(catalogos['dosimetria_supervisor_responsable'] ?? []).map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -153,7 +175,10 @@ export function CondicionesAmbientalesModal({
           </button>
           <button
             type="button"
-            onClick={() => onConfirmar({ fecha, temperatura, presion, humedad, clima, supervisorCeneris })}
+            onClick={() => {
+              guardarUltimoSupervisor(supervisorCeneris);
+              onConfirmar({ fecha, temperatura, presion, humedad, clima, supervisorCeneris });
+            }}
             className="rounded-xl px-5 h-10 text-sm font-semibold text-black transition-colors"
             style={{ background: 'rgb(255, 225, 108)' }}
           >
