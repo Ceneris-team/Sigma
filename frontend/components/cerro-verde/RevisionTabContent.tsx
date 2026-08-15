@@ -83,7 +83,7 @@ export function RevisionTabContent() {
   // No reinicia `cargando`/`error` al entrar: el estado inicial ya es "cargando",
   // y ponerlos aquí obligaría a un setState síncrono dentro del efecto.
   const cargar = () => {
-    apiFetch<FichaPendienteRevision[]>('/monitoreo/fichas/pendientes-revision')
+    apiFetch<FichaPendienteRevision[]>('/monitoreo/fichas/pendientes-revision?programa=CV')
       .then((data) => {
         setItems(data);
         setError(null);

@@ -35,6 +35,64 @@ export type PersonalItem = {
   proyectoCodigo: string | null;
   proyectoFechaInicio: string | null;
   proyectoFechaFin: string | null;
+  /** Cuenta del panel enlazada a esta ficha (`usuarios.personal_id`), si existe.
+   *  Es lo que distingue a quien se dio de alta como usuario del panel del resto
+   *  de la planilla, que entra por la importación de Excel. */
+  usuarioId: string | null;
+  usuarioEmail: string | null;
+  usuarioRol: RolUsuarioPersonal | null;
+  /** Alta de la cuenta en el panel (ISO). Null si no tiene cuenta. */
+  usuarioCreadoEn: string | null;
+};
+
+export type RolUsuarioPersonal =
+  | 'monitorista'
+  | 'gabinete'
+  | 'administrador'
+  | 'lider'
+  | 'owner'
+  | 'administrador_contrato';
+
+/**
+ * Cuenta con rol monitorista creada en el panel del espacio (apartado
+ * "Monitoristas" de Ver personal). Viene de `usuarios`, no de la planilla: los
+ * campos de ficha van en null mientras la cuenta no esté enlazada a un registro
+ * de `personal`.
+ */
+export type UsuarioPanelItem = {
+  usuarioId: string;
+  nombres: string;
+  apellidos: string;
+  /** "Apellidos, Nombres" ya armado por el backend. */
+  nombre: string;
+  email: string;
+  rol: RolUsuarioPersonal;
+  /** Alta de la cuenta (ISO con zona). */
+  creadoEn: string;
+  activo: boolean;
+  /** Ficha de personal enlazada; null = la cuenta se creó sin DNI. */
+  personalId: string | null;
+  dni: string | null;
+  cargo: string | null;
+  disponibilidad: DisponibilidadPersonal | null;
+  personalActivo: boolean | null;
+  sedeId: string | null;
+  sedeNombre: string | null;
+  /** Proyecto vigente (`proyecto_personal` sin fecha de desasignación). */
+  proyectoId: string | null;
+  proyectoNombre: string | null;
+  proyectoCodigo: string | null;
+  proyectoFechaInicio: string | null;
+  proyectoFechaFin: string | null;
+};
+
+/** Proyecto abierto, ofrecido en el selector de Monitoristas. */
+export type ProyectoAsignable = {
+  id: string;
+  codigo: string | null;
+  nombre: string;
+  fechaInicio: string | null;
+  fechaFin: string | null;
 };
 
 export type PersonalItemConProyecto = PersonalItem & {
@@ -47,6 +105,20 @@ export type PersonalResumen = {
   total: number;
   porEstado: Record<string, number>;
   inactivo: number;
+};
+
+/** Alta individual de un trabajador de planilla (POST /personal). */
+export type CrearPersonalPayload = {
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  cargo?: string;
+  areaNombre?: string;
+  subAreaNombre?: string;
+  codSap?: string;
+  /** YYYY-MM-DD */
+  fechaIngreso?: string;
+  sedeId?: string;
 };
 
 export type SedeMinera = {

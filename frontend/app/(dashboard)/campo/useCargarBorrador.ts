@@ -30,6 +30,10 @@ export interface FichaGuardada {
   valorPico: string | null;
   valorTwa: string | null;
   datosAgente: Record<string, unknown> | null;
+  /** Snapshots congelados (Cerro Verde, ver `fichas_monitoreo.datos_agente_campo`/
+   *  `datos_agente_oficina`), usados por `?version=campo|oficina` más abajo. */
+  datosAgenteCampo?: Record<string, unknown> | null;
+  datosAgenteOficina?: Record<string, unknown> | null;
   [key: string]: unknown;
 }
 
@@ -55,6 +59,11 @@ export function hhmm(hora: string | null | undefined): string {
 export function useCargarBorrador(onCargar: (ficha: FichaGuardada) => void): void {
   const searchParams = useSearchParams();
   const fichaIdParam = searchParams.get('ficha_id');
+  // `?version=campo|oficina` (ver RevisionPanel → "Visualizar" → Versiones):
+  // el formulario debe rehidratarse con el snapshot congelado de esa etapa,
+  // no con `datosAgente` (la versión actual/en vivo). No hace falta swap para
+  // `gabinete`: esa versión SÍ es `datosAgente` tal cual.
+  const version = searchParams.get('version');
   const cargadoRef = useRef(false);
   const onCargarRef = useRef(onCargar);
   // Mantiene el callback más reciente sin que el efecto de carga dependa de él.
@@ -71,7 +80,15 @@ export function useCargarBorrador(onCargar: (ficha: FichaGuardada) => void): voi
     // rehidrataría. `onCargar` solo invoca setters idempotentes, así que es
     // seguro ejecutarlo cuando la respuesta llegue.
     apiFetch<FichaGuardada>(`/monitoreo/fichas/${fichaIdParam}`)
-      .then((ficha) => onCargarRef.current(ficha))
+      .then((ficha) => {
+        const snapshot =
+          version === 'campo'
+            ? ficha.datosAgenteCampo
+            : version === 'oficina'
+              ? ficha.datosAgenteOficina
+              : null;
+        onCargarRef.current(snapshot ? { ...ficha, datosAgente: snapshot } : ficha);
+      })
       .catch(() => {
         // Permite reintentar en un re-render si la primera carga falló.
         cargadoRef.current = false;

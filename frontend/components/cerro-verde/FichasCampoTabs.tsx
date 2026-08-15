@@ -12,13 +12,11 @@ import {
   IconCloudUpload,
   IconInbox,
   IconCircleCheck,
+  IconReportAnalytics,
 } from '@tabler/icons-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import {
-  EVENTO_CADENAS_CV_SINCRONIZADAS,
-  contarCadenasPendientesCv,
-} from '@/modules/monitoreo/cerro-verde-offline';
+import { EVENTO_PENDIENTES_CV, contarPendientesCv } from '@/modules/cerro-verde/cv-offline';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -35,6 +33,9 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
  *  - **Seguimiento** — todo lo que es "mis cadenas" (una cadena pertenece a una
  *    sola persona): Borradores, Por completar, Revisadas y Sincronización.
  *  - **Revisión** — la bandeja de gabinete: Pendientes y Aprobadas.
+ *  - **Informes** — cadenas ya autorizadas por gabinete, listas para exportar
+ *    en el formato oficial. Antes era un módulo aparte del sidebar; se reunió
+ *    aquí porque su audiencia (gabinete) ya vive en esta pantalla.
  *
  * "Firmas" desapareció: era un listado de solo lectura heredado de San Martín
  * (captura de firmas físicas de colaborador/supervisor) que CV no usa. El flujo
@@ -43,7 +44,7 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
 export type FichasCampoTab = 'fichas' | 'seguimiento' | 'revision';
 
 export type VistaSeguimiento = 'borradores' | 'por-completar' | 'revisadas' | 'sincronizacion';
-export type VistaRevision = 'pendientes' | 'aprobadas';
+export type VistaRevision = 'pendientes' | 'aprobadas' | 'informes';
 export type VistaCadenas = VistaSeguimiento | VistaRevision;
 
 interface TabDef {
@@ -74,6 +75,7 @@ export const VISTAS_SEGUIMIENTO: VistaDef[] = [
 export const VISTAS_REVISION: VistaDef[] = [
   { id: 'pendientes', label: 'Pendientes', icon: <IconInbox size={15} /> },
   { id: 'aprobadas', label: 'Aprobadas', icon: <IconCircleCheck size={15} /> },
+  { id: 'informes', label: 'Informes', icon: <IconReportAnalytics size={15} /> },
 ];
 
 /**
@@ -152,6 +154,10 @@ export function fichasCampoTabFromSearchParams(value: string | null): FichasCamp
       return 'seguimiento';
     case 'revision':
     case 'aprobadas':
+    // "Informes" dejó de ser pestaña propia y ahora vive como sub-vista de
+    // Revisión (pedido del cliente 2026-08-14: reunirlo con las bandejas de
+    // gabinete). Los enlaces antiguos `?tab=informes` siguen aterrizando ahí.
+    case 'informes':
       return 'revision';
     default:
       return 'fichas';
@@ -164,6 +170,7 @@ export function vistaCadenasFromSearchParams(
   tabParam: string | null,
   vistaParam: string | null,
 ): VistaCadenas | null {
+  // Fichas es la única pantalla plana sin sub-navegación.
   if (tab === 'fichas') return null;
 
   const permitidas: VistaCadenas[] =
@@ -220,13 +227,13 @@ export function FichasCampoTabsNav({
   // El badge de sincronización cuenta lo guardado en ESTE dispositivo, no en la
   // API: es exactamente lo que al usuario le falta subir.
   useEffect(() => {
-    const recontar = () => setPorSincronizar(contarCadenasPendientesCv());
+    const recontar = () => setPorSincronizar(contarPendientesCv());
     const timer = window.setTimeout(recontar, 0);
-    window.addEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, recontar);
+    window.addEventListener(EVENTO_PENDIENTES_CV, recontar);
     window.addEventListener('storage', recontar);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, recontar);
+      window.removeEventListener(EVENTO_PENDIENTES_CV, recontar);
       window.removeEventListener('storage', recontar);
     };
   }, []);

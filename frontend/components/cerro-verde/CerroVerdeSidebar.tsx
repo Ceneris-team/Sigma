@@ -8,7 +8,6 @@ import {
   IconLink,
   IconUsers,
   IconListDetails,
-  IconReportAnalytics,
   IconSignature,
   IconRubberStamp,
   IconDatabase,
@@ -50,8 +49,9 @@ const NAV_ITEMS: NavItem[] = [
     icon: <IconListDetails size={18} />,
     roles: ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'],
   },
-  // Informes vive del endpoint `fichas/aprobadas-por-mi`, que exige `campo:fichas_revisar`.
-  { label: 'Informes', href: '/inicioCV/informes', icon: <IconReportAnalytics size={18} />, roles: ['gabinete'] },
+  // Informes ya no es un módulo del sidebar: se reunió dentro de "Cadenas" como
+  // la pestaña a la derecha de "Revisión" (ver `FichasCampoTabs`), porque su
+  // audiencia (gabinete) ya trabaja en esa pantalla.
   // Bandeja del Administrador de Contrato: cadenas ya aprobadas por gabinete, listas para su firma final.
   {
     label: 'Cadenas por firmar',
@@ -81,12 +81,15 @@ export function CerroVerdeSidebar() {
   const router = useRouter();
   const { usuario, logout } = useAuth();
 
+  // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
+  // aunque un módulo declare `roles` acotados (Base de Datos, Informes, etc.).
+  const esOwner = usuario?.rol?.nombre === ROL_OWNER;
   // Un híbrido ve también los módulos del rol complementario ("Informes",
   // "Base de Datos"…): es justamente lo que significa trabajar en los dos
   // frentes. Ver `modules/roles/hibrido.ts`.
   const rolesUsuario = rolesEfectivosDeUsuario(usuario);
   const navItems = NAV_ITEMS.filter(
-    (item) => !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol)),
+    (item) => esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol)),
   );
 
   const isActive = (href: string) =>

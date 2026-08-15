@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { authService } from '../services/auth.service';
+import { authService, SesionNoPersistidaError } from '../services/auth.service';
 import { ApiError } from '@/lib/api';
 import type { LoginDto, UsuarioAuth } from '@/types/auth.types';
 import {
@@ -94,7 +94,10 @@ export function useAuth() {
       return usuarioLogueado;
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.status === 401) setError('Correo o contraseña incorrectos');
+        // Antes que el 401 genérico: también es 401, pero las credenciales
+        // estaban bien y el mensaje de "contraseña incorrecta" despista.
+        if (err instanceof SesionNoPersistidaError) setError(err.message);
+        else if (err.status === 401) setError('Correo o contraseña incorrectos');
         else if (err.status === 403) setError(err.message);
         // status 0: sin conexión con el backend. authService.login ya intentó
         // el login offline con caché local; si llegamos aquí es porque no

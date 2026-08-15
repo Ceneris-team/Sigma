@@ -233,6 +233,12 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   const caSupervisorCeneris = searchParams.get('caSupervisorCeneris') ?? '';
 
   const modoRevision = searchParams.get('modo') === 'revision';
+  // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
+  // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
+  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  const versionHistorica = searchParams.get('version');
+  const versionAutor = searchParams.get('versionAutor');
+  const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
@@ -251,7 +257,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  // Supervisor del área del colaborador: independiente del "Supervisor de
+  // Ceneris"/"Supervisor Responsable" (mismo catálogo, ver más abajo) — este
+  // campo queda vacío para que el monitorista lo escriba a mano.
+  const [supervisor, setSupervisor] = useState('');
   const controlesImplementados = useControlesImplementados();
   const [seg, setSeg] = useState('');
   const [nombreColaborador, setNombreColaborador] = useState('');
@@ -277,7 +286,9 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     }
   }, [roster, personalId]);
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
+  // Puesto y superintendencia son espejo de solo lectura del colaborador: se
+  // sueltan con él para no dejar el puesto de una persona junto al nombre de otra.
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); setPuestoEvaluado(''); setSuperintendencia(''); }, []);
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
     setDniColaborador(p.dni); setPuestoEvaluado(p.cargo ?? ''); setPersonalId(p.id);
@@ -401,12 +412,17 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
 
   const [responsableEvaluacion, setResponsableEvaluacion] = useState('');
   const esFichaNueva = !searchParams.get('ficha_id');
+  // Sembrado durante el render (patrón "adjusting state during rendering" de
+  // React) para evitar `react-hooks/set-state-in-effect`.
   const [usuarioSeedId, setUsuarioSeedId] = useState<string | null>(null);
   if (esFichaNueva && usuario && usuarioSeedId !== usuario.id) {
     setUsuarioSeedId(usuario.id);
     setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
   }
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Prellenado con el "Supervisor de Ceneris" elegido en el paso previo
+  // "Condiciones ambientales": son el mismo rol, comparten catálogo
+  // (CAMPO_SUPERVISOR_RESPONSABLE).
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
   const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
@@ -541,6 +557,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
+      return;
+    }
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === 'Ácido Inorgánico Volátil');
     if (!agente) { setError('No se encontró el agente "Ácido Inorgánico Volátil". Vuelva a intentarlo.'); return; }
@@ -620,6 +640,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
 
   const aprobarCadena = async () => {
     if (!fichaId) return;
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para aprobar.');
+      return;
+    }
     setGuardando('aprobar');
     setError(null);
     try {
@@ -766,6 +790,12 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
         disabled={soloLectura}
         className="flex-1 p-4 flex flex-col gap-4 max-w-[1600px] mx-auto w-full min-w-0 m-0 border-0 animate-[fadeIn_300ms_ease-out]"
       >
+        {versionHistorica && (
+          <div className="rounded border border-purple-300 bg-purple-50 px-3 py-2 text-xs text-purple-800">
+            Versión histórica de solo lectura{versionAutor ? ` — ${versionAutor}` : ''}
+            {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
+          </div>
+        )}
         {modoRevision && !editando && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
@@ -800,12 +830,12 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                   <input className={`${inputCls} bg-gray-100`} value={codSapEvaluado} disabled placeholder="Se completa al elegir al colaborador" />
                 </Field>
                 <Field label="Puesto de Trabajo (Posición SAP)">
-                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} inputCls={inputCls}
+                  <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
                     placeholder="Escriba o elija la posición SAP"
                     onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
                 </Field>
                 <Field label="Superintendencia">
-                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} inputCls={inputCls}
+                  <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
                     placeholder="Se completa al elegir al colaborador"
                     onChange={setSuperintendencia} />
                   <SuperintendenciaSap codSap={codSapEvaluado} superintendencia={superintendencia} />
@@ -1276,16 +1306,12 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor Responsable" required>
-              <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {supervisoresResponsables.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             <Field label="Responsable de la revisión">
-              <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
-                <option value="">Seleccione...</option>
-                {responsablesRevision.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>
         </div>

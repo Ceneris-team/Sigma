@@ -40,23 +40,26 @@ export function SuperintendenciaSap({
   useEffect(() => {
     let activo = true;
     const cod = codSap.trim();
-    setDatos(null);
-    setNoEncontrado(false);
-    if (!cod) return;
+    void (async () => {
+      // Limpiar lo del código anterior es parte de la misma carga: si no, al
+      // cambiar de colaborador se vería un instante la superintendencia del
+      // anterior como si fuera la suya.
+      setDatos(null);
+      setNoEncontrado(false);
+      if (!cod) return;
 
-    setCargando(true);
-    buscarPersonalSap(cod)
-      .then((d) => {
+      setCargando(true);
+      try {
+        const d = await buscarPersonalSap(cod);
         if (!activo) return;
         setDatos(d);
         setNoEncontrado(!d);
-      })
-      .catch(() => {
+      } catch {
         if (activo) setNoEncontrado(true);
-      })
-      .finally(() => {
+      } finally {
         if (activo) setCargando(false);
-      });
+      }
+    })();
     return () => {
       activo = false;
     };

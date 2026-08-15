@@ -25,6 +25,8 @@ import { CadenasEnProcesoPanel } from '@/components/cerro-verde/CadenasEnProceso
 import { CadenasRevisadasPanel } from '@/components/cerro-verde/CadenasRevisadasPanel';
 import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPanel';
 import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
+import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
+import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -307,10 +309,13 @@ function FichasTabContent() {
             >
               <IconClipboardPlus size={26} />
             </div>
-            <div className="animate-title-in">
-              <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
-                Nueva ficha de campo
-              </h1>
+            <div className="animate-title-in flex-1 min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-2xl md:text-3xl font-semibold text-[var(--lg-on-surface)] leading-tight">
+                  Nueva ficha de campo
+                </h1>
+                <EstadoConexionBadge />
+              </div>
               <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
                 Seleccione el agente de higiene a monitorear — Cerro Verde
               </p>
@@ -446,6 +451,8 @@ function VistaCadenasContent({ vista }: { vista: VistaCadenas }) {
       return <RevisionPanel vista="pendientes" />;
     case 'aprobadas':
       return <RevisionPanel vista="aprobadas" />;
+    case 'informes':
+      return <InformesTabContent />;
   }
 }
 
@@ -492,7 +499,7 @@ function NuevaFichaCerroVerdeContent() {
           <VistaCadenasContent vista={vista} />
         </div>
       )}
-      {tabPermitido && !vista && <FichasTabContent />}
+      {tabPermitido && !vista && tab === 'fichas' && <FichasTabContent />}
     </div>
   );
 }

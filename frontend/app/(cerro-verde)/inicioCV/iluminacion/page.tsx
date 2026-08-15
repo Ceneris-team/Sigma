@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,11 +7,18 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
-import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv, hhmm } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
+import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -158,6 +165,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function IluminacionCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
@@ -177,6 +185,12 @@ function IluminacionCerroVerdeContent() {
   // Modo revisión de gabinete: la misma pantalla del monitorista, en solo
   // lectura hasta que el revisor pulse EDITAR.
   const modoRevision = searchParams.get('modo') === 'revision';
+  // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
+  // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
+  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  const versionHistorica = searchParams.get('version');
+  const versionAutor = searchParams.get('versionAutor');
+  const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
 
@@ -269,8 +283,8 @@ function IluminacionCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -287,7 +301,7 @@ function IluminacionCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -346,26 +360,51 @@ function IluminacionCerroVerdeContent() {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
+  // Inventario único de las fotos del formulario. Lo consumen los dos caminos
+  // de guardado —la subida directa y la cola offline— para que una ficha
+  // sincronizada después traiga exactamente las mismas etiquetas que una
+  // guardada con red.
+  //
+  // `fotoNombre` identifica de qué fila/slot salió cada foto (`Resultado N -
+  // Foto 1|2`): la lista de fotos de la ficha es plana, así que sin esa
+  // etiqueta no se puede recolocar cada foto en su celda al reabrir el
+  // borrador ni exportarla a su ancla.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] =>
+    resultados.flatMap((r, idx) => [
+      {
+        file: r.foto1,
+        nombre: nombreFotoResultado(idx, 1),
+        limpiar: () => setResultadoCampo(r.id, 'foto1', null),
+      },
+      {
+        file: r.foto2,
+        nombre: nombreFotoResultado(idx, 2),
+        limpiar: () => setResultadoCampo(r.id, 'foto2', null),
+      },
+    ]);
+
   const subirFotos = async (idFicha: string) => {
-    // `fotoNombre` identifica de qué fila/slot salió cada foto (`Resultado N -
-    // Foto 1|2`): la lista de fotos de la ficha es plana, así que sin esa
-    // etiqueta no se puede recolocar cada foto en su celda al reabrir el
-    // borrador ni exportarla a su ancla.
-    const subir = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${idFicha}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    for (const [idx, r] of resultados.entries()) {
-      await subir(r.foto1, nombreFotoResultado(idx, 1), () => setResultadoCampo(r.id, 'foto1', null));
-      await subir(r.foto2, nombreFotoResultado(idx, 2), () => setResultadoCampo(r.id, 'foto2', null));
     }
   };
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
+      return;
+    }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -448,6 +487,31 @@ function IluminacionCerroVerdeContent() {
         datosAgente,
       };
 
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'iluminacion',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
+
       const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
         body: dto,
@@ -490,6 +554,10 @@ function IluminacionCerroVerdeContent() {
    *  EDITAR/GUARDAR CAMBIOS — aprobar es un paso más del mismo flujo. */
   const aprobarCadena = async () => {
     if (!fichaId) return;
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para aprobar.');
+      return;
+    }
     setGuardando('aprobar');
     setError(null);
     try {
@@ -608,6 +676,7 @@ function IluminacionCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -622,6 +691,12 @@ function IluminacionCerroVerdeContent() {
         disabled={soloLectura}
         className="flex-1 p-4 flex flex-col gap-4 w-full min-w-0 m-0 border-0"
       >
+        {versionHistorica && (
+          <div className="rounded border border-purple-300 bg-purple-50 px-3 py-2 text-xs text-purple-800">
+            Versión histórica de solo lectura{versionAutor ? ` — ${versionAutor}` : ''}
+            {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
+          </div>
+        )}
         {modoRevision && !editando && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
@@ -643,20 +718,12 @@ function IluminacionCerroVerdeContent() {
             <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
           </Field>
           <Field label="Supervisor Responsable">
-            <select className={selectCls} value={supervisorResponsable} onChange={(e) => setSupervisorResponsable(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {supervisoresResponsables.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+            <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+              placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
           </Field>
           <Field label="Responsable de la Revisión">
-            <select className={selectCls} value={responsableRevision} onChange={(e) => setResponsableRevision(e.target.value)}>
-              <option value="">Seleccione...</option>
-              {responsablesRevision.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
+            <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+              placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
           </Field>
           <Field label="Código">
             {/* Se genera solo al guardar; nunca es editable en pantalla. */}

@@ -85,6 +85,8 @@ const MIGRATION_FILES = [
   '0067_usuarios_hibrido_asignacion.sql', // quién activó el modo híbrido y cuándo (lista de híbridos de "Equipo de trabajo")
   '0067_agente_acido_inorganico_volatil.sql', // agente real 'Ácido Inorgánico Volátil' (CV): ficha propia, muestreo con bomba y cassette de cuarzo
   '0068_usuarios_hibrido_vigencia.sql', // duración elegida (X días/semanas/meses/años) y fecha de vencimiento del híbrido
+  '0068_catalogo_supervisor_ceneris.sql', // catálogo propio 'cv_condiciones_ambientales_supervisor_ceneris', separado de 'dosimetria_supervisor_responsable'
+  '0069_merge_catalogo_supervisor_ceneris.sql', // revierte 0068: vuelven a compartir catálogo 'dosimetria_supervisor_responsable' (pedido del cliente)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

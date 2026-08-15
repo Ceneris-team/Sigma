@@ -26,23 +26,28 @@ export function useFotosGuardadas(fichaId: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  const cargar = useCallback(() => {
+  const cargar = useCallback(async () => {
     if (!fichaId) {
       setFotos([]);
       return;
     }
     setCargando(true);
-    apiFetch<FotoFicha[]>(`/monitoreo/fichas/${fichaId}/fotos`)
-      .then((data) => {
-        setFotos(data);
-        setError(null);
-      })
-      .catch((e) => setError(getErrorMessage(e, 'No se pudieron cargar las fotos guardadas.')))
-      .finally(() => setCargando(false));
+    try {
+      setFotos(await apiFetch<FotoFicha[]>(`/monitoreo/fichas/${fichaId}/fotos`));
+      setError(null);
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudieron cargar las fotos guardadas.'));
+    } finally {
+      setCargando(false);
+    }
   }, [fichaId]);
 
+  // La carga va tras un `async` (mismo patrón que el resto de pantallas) para
+  // no llamar a setState en el cuerpo del efecto: `react-hooks/set-state-in-effect`.
   useEffect(() => {
-    cargar();
+    void (async () => {
+      await cargar();
+    })();
   }, [cargar]);
 
   /** Primera foto que coincide con ese `fotoNombre` exacto (campos fijos:

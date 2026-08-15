@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconCheck, IconEdit, IconListDetails, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { getErrorMessage } from '@/lib/api';
 import {
   actualizarOpcionCatalogo,
@@ -13,7 +14,7 @@ import {
 } from '@/modules/catalogos/api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
-const ROLES_PERMITIDOS = ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
+const ROLES_PERMITIDOS = [ROL_OWNER, 'administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
 
 const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   { campo: 'dosimetria_jornada_laboral', etiqueta: 'Jornada laboral' },
@@ -33,7 +34,10 @@ const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   // Paso previo "Condiciones ambientales" (ver CondicionesAmbientalesModal.tsx), también sin prefijo de agente.
   { campo: 'cv_condiciones_ambientales_clima', etiqueta: 'Clima (condiciones ambientales)' },
   { campo: 'dosimetria_supervisor', etiqueta: 'Supervisor (área del colaborador)' },
-  { campo: 'dosimetria_supervisor_responsable', etiqueta: 'Supervisor responsable' },
+  // Un solo catálogo para "Supervisor de Ceneris" (paso "Condiciones
+  // ambientales") y "Supervisor responsable" (pie de ficha): son el mismo rol,
+  // así que comparten lista — administrar uno actualiza el otro.
+  { campo: 'dosimetria_supervisor_responsable', etiqueta: 'Supervisor de Ceneris / Supervisor responsable' },
   { campo: 'dosimetria_responsable_revision', etiqueta: 'Responsable de la revisión' },
 ];
 

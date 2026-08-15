@@ -5,57 +5,57 @@ import {
   IconCloudCheck,
   IconCloudUpload,
   IconLoader2,
+  IconPhoto,
   IconRefresh,
   IconTrash,
   IconWifi,
   IconWifiOff,
 } from '@tabler/icons-react';
 import {
-  EVENTO_CADENAS_CV_SINCRONIZADAS,
-  eliminarCadenaPendienteCv,
-  listarCadenasPendientesCv,
-  sincronizarCadenaPendienteCv,
-  sincronizarCadenasPendientesCv,
-  suscribirConexionCv,
-  type CadenaPendienteCv,
-} from '@/modules/monitoreo/cerro-verde-offline';
+  EVENTO_PENDIENTES_CV,
+  eliminarPendienteCv,
+  listarPendientesCv,
+  resumenPendienteCv,
+  sincronizarPendienteCv,
+  sincronizarPendientesCv,
+  type FichaPendienteCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { fmtFechaHoraCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
+import { useEstadoConexion } from './EstadoConexionBadge';
 import { CV_ACCENT, CvError, CvPanelHero, CvSeccion, CvVacio } from './CvPanelUi';
 
 /**
- * Sincronización de cadenas de Cerro Verde: qué se llenó sin señal en este
+ * Sincronización de fichas de Cerro Verde: qué se llenó sin señal en este
  * dispositivo y qué falta subir al servidor.
  *
- * La cola es propia de CV (`modules/monitoreo/cerro-verde-offline.ts`), no la
- * de San Martín — ver el comentario de ese archivo. Las cadenas pertenecen a
- * una sola persona, así que esta vista es siempre "lo mío en este equipo": no
- * hay grid por monitorista como en el seguimiento de gabinete.
+ * Lee la misma cola que llenan los formularios de agente y que muestra
+ * "Borradores" (`modules/cerro-verde/cv-offline.ts`), no la de San Martín. Las
+ * fichas pertenecen a una sola persona, así que esta vista es siempre "lo mío
+ * en este equipo": no hay grid por monitorista como en gabinete.
  */
 export function SincronizacionPanel() {
-  const [pendientes, setPendientes] = useState<CadenaPendienteCv[]>([]);
-  const [sincronizadas, setSincronizadas] = useState<CadenaPendienteCv[]>([]);
-  const [online, setOnline] = useState(true);
+  const [pendientes, setPendientes] = useState<FichaPendienteCv[]>([]);
+  const [sincronizadas, setSincronizadas] = useState<FichaPendienteCv[]>([]);
+  const { online } = useEstadoConexion();
   const [sincronizando, setSincronizando] = useState(false);
   const [subiendoId, setSubiendoId] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refrescar = useCallback(() => setPendientes(listarCadenasPendientesCv()), []);
+  const refrescar = useCallback(() => setPendientes(listarPendientesCv()), []);
 
   useEffect(() => {
     // El primer conteo se difiere un tick: `localStorage` no existe en el
     // render del servidor y leerlo en el cuerpo provocaría hydration mismatch.
     const timer = window.setTimeout(refrescar, 0);
-    window.addEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, refrescar);
+    window.addEventListener(EVENTO_PENDIENTES_CV, refrescar);
     window.addEventListener('storage', refrescar);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(EVENTO_CADENAS_CV_SINCRONIZADAS, refrescar);
+      window.removeEventListener(EVENTO_PENDIENTES_CV, refrescar);
       window.removeEventListener('storage', refrescar);
     };
   }, [refrescar]);
-
-  useEffect(() => suscribirConexionCv(setOnline), []);
 
   const subirTodas = async () => {
     if (pendientes.length === 0) return;
@@ -64,19 +64,21 @@ export function SincronizacionPanel() {
     setMensaje(null);
     const antes = pendientes;
     try {
-      const { sincronizadas: ok, fallidas } = await sincronizarCadenasPendientesCv();
-      const restantes = listarCadenasPendientesCv();
-      const idsRestantes = new Set(restantes.map((c) => c.id));
-      setSincronizadas((prev) => [...antes.filter((c) => !idsRestantes.has(c.id)), ...prev]);
+      const { subidas, fallidas } = await sincronizarPendientesCv();
+      const restantes = listarPendientesCv();
+      const idsRestantes = new Set(restantes.map((f) => f.idLocal));
+      setSincronizadas((prev) => [...antes.filter((f) => !idsRestantes.has(f.idLocal)), ...prev]);
       setPendientes(restantes);
-      if (ok > 0) {
+      if (subidas > 0) {
         setMensaje(
-          `${ok} cadena${ok === 1 ? '' : 's'} sincronizada${ok === 1 ? '' : 's'}. ` +
+          `${subidas} ficha${subidas === 1 ? '' : 's'} sincronizada${subidas === 1 ? '' : 's'}. ` +
             'Revísala(s) en Borradores y pásala(s) a revisión cuando estés conforme.',
         );
       }
       if (fallidas > 0) {
-        setError(`${fallidas} cadena${fallidas === 1 ? ' no se pudo' : 's no se pudieron'} sincronizar. Revisa el detalle e inténtalo de nuevo.`);
+        setError(
+          `${fallidas} ficha${fallidas === 1 ? ' no se pudo' : 's no se pudieron'} sincronizar. Revisa el detalle e inténtalo de nuevo.`,
+        );
       }
     } catch {
       setError('No se pudo sincronizar. Verifica tu conexión e inténtalo de nuevo.');
@@ -85,14 +87,14 @@ export function SincronizacionPanel() {
     }
   };
 
-  const subirUna = async (item: CadenaPendienteCv) => {
-    setSubiendoId(item.id);
+  const subirUna = async (item: FichaPendienteCv) => {
+    setSubiendoId(item.idLocal);
     setError(null);
     setMensaje(null);
-    const res = await sincronizarCadenaPendienteCv(item.id);
+    const res = await sincronizarPendienteCv(item.idLocal);
     if (res.ok) {
       setSincronizadas((prev) => [item, ...prev]);
-      setMensaje('Cadena sincronizada. La encontrarás en Borradores para revisarla.');
+      setMensaje('Ficha sincronizada. La encontrarás en Borradores para revisarla.');
     } else {
       setError(res.error);
     }
@@ -100,15 +102,15 @@ export function SincronizacionPanel() {
     setSubiendoId(null);
   };
 
-  const descartar = (item: CadenaPendienteCv) => {
+  const descartar = (item: FichaPendienteCv) => {
     if (
       !window.confirm(
-        '¿Eliminar esta cadena guardada en este dispositivo? No está en el servidor todavía: se perderá.',
+        '¿Eliminar esta ficha guardada en este dispositivo? No está en el servidor todavía: se perderá.',
       )
     ) {
       return;
     }
-    eliminarCadenaPendienteCv(item.id);
+    eliminarPendienteCv(item.idLocal);
     refrescar();
   };
 
@@ -117,7 +119,7 @@ export function SincronizacionPanel() {
       <CvPanelHero
         icon={<IconCloudUpload size={26} />}
         titulo="Sincronización"
-        descripcion="Cadenas que llenaste sin conexión y viven en este dispositivo. Súbelas cuando vuelva el internet."
+        descripcion="Fichas que llenaste sin conexión y viven en este dispositivo. Súbelas cuando vuelva el internet."
         acciones={
           <>
             <button
@@ -166,24 +168,29 @@ export function SincronizacionPanel() {
       <CvSeccion titulo="Pendientes de subir">
         {pendientes.length === 0 ? (
           <CvVacio>
-            No hay cadenas pendientes de sincronizar. Aquí aparecerán las que guardes sin conexión desde
+            No hay fichas pendientes de sincronizar. Aquí aparecerán las que guardes sin conexión desde
             el formulario de cualquier agente.
           </CvVacio>
         ) : (
           <div className="flex flex-col gap-2">
             {pendientes.map((item) => (
               <div
-                key={item.id}
+                key={item.idLocal}
                 className="relative overflow-hidden rounded-xl border px-4 py-3 pl-5 flex flex-wrap items-center justify-between gap-3"
                 style={{ borderColor: 'rgba(234,179,8,0.30)', background: 'rgba(234,179,8,0.06)' }}
               >
                 <span className="absolute inset-y-0 left-0 w-1" style={{ background: CV_ACCENT }} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--lg-on-surface)]">{item.agenteNombre}</p>
-                  <p className="text-[12px] text-[var(--lg-on-surface-variant)]">{item.resumen}</p>
+                  <p className="text-[12px] text-[var(--lg-on-surface-variant)]">{resumenPendienteCv(item)}</p>
                   <p className="text-[10.5px] text-[var(--lg-on-surface-variant)] mt-0.5">
-                    Guardada en este equipo: {fmtFechaHoraCv(item.guardadoEn)}
+                    Guardada en este equipo: {fmtFechaHoraCv(item.actualizadoEn)}
                   </p>
+                  {item.fotos.length > 0 && (
+                    <p className="inline-flex items-center gap-1 text-[10.5px] text-[var(--lg-on-surface-variant)] mt-0.5">
+                      <IconPhoto size={12} /> {item.fotos.length} foto{item.fotos.length === 1 ? '' : 's'} por subir
+                    </p>
+                  )}
                   {item.ultimoError && (
                     <p className="text-[11px] text-red-400 mt-1">Último intento: {item.ultimoError}</p>
                   )}
@@ -192,10 +199,10 @@ export function SincronizacionPanel() {
                   <button
                     type="button"
                     onClick={() => void subirUna(item)}
-                    disabled={!online || subiendoId === item.id}
+                    disabled={!online || subiendoId === item.idLocal}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.5)] hover:bg-[rgba(255,225,108,0.08)] transition-colors disabled:opacity-50"
                   >
-                    {subiendoId === item.id ? (
+                    {subiendoId === item.idLocal ? (
                       <IconLoader2 size={14} className="animate-spin" />
                     ) : (
                       <IconCloudUpload size={14} />
@@ -223,12 +230,12 @@ export function SincronizacionPanel() {
           <div className="flex flex-col gap-2">
             {sincronizadas.map((item) => (
               <div
-                key={item.id}
+                key={item.idLocal}
                 className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--lg-on-surface)]">{item.agenteNombre}</p>
-                  <p className="text-[12px] text-[var(--lg-on-surface-variant)]">{item.resumen}</p>
+                  <p className="text-[12px] text-[var(--lg-on-surface-variant)]">{resumenPendienteCv(item)}</p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-emerald-400">
                   <IconCloudCheck size={14} /> Sincronizada

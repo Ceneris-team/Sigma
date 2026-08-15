@@ -35,6 +35,12 @@ export class PermisosGuard implements CanActivate {
       throw new ForbiddenException('No autenticado');
     }
 
+    // `owner` es el dueño de la plataforma: superusuario con acceso a todos los
+    // módulos de todos los programas. Está fuera del catálogo RBAC, así que se
+    // le concede sin depender de la lista de permisos del JWT (que en sesiones
+    // previas a este cambio podría venir vacía).
+    if (usuario.rolNombre === 'owner') return true;
+
     // Los permisos vienen en el JWT payload: usuario.permisos = ['proyectos:crear', ...]
     const permisos: string[] = usuario.permisos ?? [];
     const claveRequerida = `${permiso.modulo}:${permiso.accion}`;

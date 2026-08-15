@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCircleCheck, IconClipboardCheck } from '@tabler/icons-react';
 import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
@@ -15,22 +15,28 @@ import { CvRevisionFichaModal } from './CvRevisionFichaModal';
  * primer nivel con el mismo esqueleto:
  *
  *  - **Pendientes** (`fichas/pendientes-revision`): cadenas reportadas que
- *    esperan que gabinete las apruebe o las observe.
- *  - **Aprobadas** (`fichas/aprobadas-por-mi`): lo que este gabinetista ya
- *    aprobó, con export en el formato oficial.
+ *    esperan que gabinete las apruebe o las observe. El único botón,
+ *    "Revisar", lleva a la pantalla completa del agente en `?modo=revision`
+ *    (EDITAR/APROBAR CADENA) — ahí vive de verdad la aprobación, con todos
+ *    los campos propios del agente. No abre el modal genérico: ese solo
+ *    editaba 9 campos comunes, un subconjunto de lo que la pantalla real
+ *    permite corregir.
+ *  - **Aprobadas** (`fichas/aprobadas`): TODAS las cadenas ya aprobadas, de
+ *    cualquier gabinetista (no solo las del usuario logueado — para eso está
+ *    `fichas/aprobadas-por-mi`, que usa el módulo de Informes), filtrables
+ *    por agente, por quién la aprobó y por fecha.
  *
  * Las dos exigen el permiso `campo:fichas_revisar`; un 403 se muestra como
  * mensaje explicativo, no como error rojo.
  */
 export type VistaRevisionPanel = 'pendientes' | 'aprobadas';
 
-interface FichaRevision {
+interface FichaPendiente {
   fichaId: string;
   estado: string;
   fechaCampo: string;
   dniEvaluado: string | null;
   nombreEvaluado: string | null;
-  codigoCadena?: string | null;
   proyectoId: string;
   proyectoCodigo: string | null;
   proyectoNombre: string;
@@ -42,13 +48,29 @@ interface FichaRevision {
   completadoPorNombre: string | null;
 }
 
+interface FichaAprobada {
+  fichaId: string;
+  fechaCampo: string;
+  dniEvaluado: string | null;
+  nombreEvaluado: string | null;
+  proyectoId: string;
+  proyectoCodigo: string | null;
+  proyectoNombre: string;
+  agenteNombre: string;
+  codigoCadena: string | null;
+  /** `updatedAt` de la ficha en el momento de aprobar. */
+  updatedAt: string;
+  /** Quién la aprobó (cualquier gabinetista, no solo el usuario logueado). */
+  aprobadaPorNombre: string | null;
+}
+
 /**
  * Quiénes tocaron la cadena. Una sola persona (lo habitual) se muestra como
  * nombre suelto; cuando campo y oficina son distintos se etiquetan ambos, que
  * es la información que le falta a gabinete para saber a quién preguntarle por
  * qué parte de la cadena.
  */
-function Monitoristas({ ficha }: { ficha: FichaRevision }) {
+function Monitoristas({ ficha }: { ficha: FichaPendiente }) {
   const { creadoPorNombre, completadoPorNombre } = ficha;
   if (!creadoPorNombre && !completadoPorNombre) {
     return <span className="text-[var(--lg-on-surface-variant)]">—</span>;
@@ -76,170 +98,331 @@ function Monitoristas({ ficha }: { ficha: FichaRevision }) {
   );
 }
 
-const COPY: Record<
-  VistaRevisionPanel,
-  { endpoint: string; icon: React.ReactNode; titulo: string; descripcion: string; rotulo: string; vacio: string; sinPermiso: string }
-> = {
-  pendientes: {
-    endpoint: '/monitoreo/fichas/pendientes-revision',
-    icon: <IconClipboardCheck size={26} />,
-    titulo: 'Revisión',
-    descripcion: 'Cadenas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.',
-    rotulo: 'Pendientes de aprobar u observar',
-    vacio: 'No hay cadenas pendientes de revisión por ahora.',
-    sinPermiso:
-      'No tienes permiso para revisar cadenas. Solo el rol Analista de Gabinete (u otro revisor asignado) puede acceder a esta bandeja.',
-  },
-  aprobadas: {
-    endpoint: '/monitoreo/fichas/aprobadas-por-mi',
-    icon: <IconCircleCheck size={26} />,
-    titulo: 'Aprobadas',
-    descripcion: 'Cadenas que aprobaste y confirmaste como correctas.',
-    rotulo: 'Aprobadas por mí',
-    vacio: 'Aún no has aprobado ninguna cadena.',
-    sinPermiso:
-      'No tienes permiso para ver cadenas aprobadas. Solo el rol Analista de Gabinete (u otro revisor asignado) puede acceder a esta sección.',
-  },
-};
+const selectCls =
+  'text-xs rounded-full px-3 py-1.5 bg-[var(--lg-overlay-soft)] border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface)]';
 
-export function RevisionPanel({ vista }: { vista: VistaRevisionPanel }) {
-  const copy = COPY[vista];
-  const [items, setItems] = useState<FichaRevision[]>([]);
+function PendientesTabla() {
+  const [items, setItems] = useState<FichaPendiente[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    apiFetch<FichaPendiente[]>('/monitoreo/fichas/pendientes-revision?programa=CV')
+      .then((data) => {
+        if (vivo) setItems(data);
+      })
+      .catch((e) => {
+        if (!vivo) return;
+        if (e instanceof ApiError && e.status === 403) setSinPermiso(true);
+        else setError(getErrorMessage(e, 'No se pudo cargar la bandeja.'));
+      })
+      .finally(() => {
+        if (vivo) setCargando(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  if (sinPermiso) {
+    return (
+      <CvVacio>
+        No tienes permiso para revisar cadenas. Solo el rol Analista de Gabinete (u otro revisor
+        asignado) puede acceder a esta bandeja.
+      </CvVacio>
+    );
+  }
+
+  return (
+    <CvSeccion titulo="Pendientes de aprobar u observar">
+      {error && (
+        <div className="mb-4">
+          <CvError>{error}</CvError>
+        </div>
+      )}
+      {cargando ? (
+        <CvEsqueleto />
+      ) : items.length === 0 ? (
+        <CvVacio>No hay cadenas pendientes de revisión por ahora.</CvVacio>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
+                <th className="pb-3 pr-3">Agente</th>
+                <th className="pb-3 pr-3">Ficha</th>
+                <th className="pb-3 pr-3">Estado</th>
+                <th className="pb-3 pr-3">Monitoristas</th>
+                <th className="pb-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((f) => {
+                const ruta = rutaFichaCv(f, 'revision');
+                return (
+                  <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
+                    <td className="py-3 pr-3 text-[var(--lg-on-surface)]">{f.agenteNombre}</td>
+                    <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                      {fmtFechaCv(f.fechaCampo)} — {f.nombreEvaluado || 'Sin colaborador asignado'}
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(f.estado).className}`}
+                      >
+                        {getEstadoFichaBadge(f.estado).label}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-[12px] leading-snug">
+                      <Monitoristas ficha={f} />
+                    </td>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      {ruta ? (
+                        <Link
+                          href={ruta}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                          style={{
+                            color: CV_ACCENT,
+                            background: 'rgba(255, 225, 108, 0.10)',
+                            border: '1px solid rgba(255, 225, 108, 0.30)',
+                          }}
+                        >
+                          Revisar
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-[var(--lg-on-surface-variant)]">
+                          Sin pantalla de revisión
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </CvSeccion>
+  );
+}
+
+function AprobadasTabla() {
+  const [items, setItems] = useState<FichaAprobada[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [fichaAbierta, setFichaAbierta] = useState<string | null>(null);
 
+  // Filtros: sobre la lista ya cargada, no viajan al backend — el volumen de
+  // cadenas aprobadas de Cerro Verde no lo amerita todavía.
+  const [filtroAgente, setFiltroAgente] = useState('');
+  const [filtroAprobador, setFiltroAprobador] = useState('');
+  const [filtroFecha, setFiltroFecha] = useState('');
+
   const traer = useCallback(
     () =>
-      apiFetch<FichaRevision[]>(copy.endpoint)
+      apiFetch<FichaAprobada[]>('/monitoreo/fichas/aprobadas')
         .then((data) => {
           setItems(data);
           setError(null);
         })
         .catch((e) => {
           if (e instanceof ApiError && e.status === 403) setSinPermiso(true);
-          else setError(getErrorMessage(e, 'No se pudo cargar la bandeja.'));
+          else setError(getErrorMessage(e, 'No se pudo cargar las cadenas aprobadas.'));
         })
         .finally(() => setCargando(false)),
-    [copy.endpoint],
+    [],
   );
 
-  // Carga inicial: `cargando` ya arranca en true, así que el efecto no necesita
-  // ningún setState síncrono (que dispararía renders en cascada).
   useEffect(() => {
     void traer();
   }, [traer]);
 
-  /** Refresco tras aprobar/observar desde la modal: vuelve a mostrar el esqueleto. */
+  /** Refresco tras revisar desde la modal: vuelve a mostrar el esqueleto. */
   const recargar = () => {
     setCargando(true);
     void traer();
   };
 
+  const agentesDisponibles = useMemo(
+    () => [...new Set(items.map((f) => f.agenteNombre))].sort((a, b) => a.localeCompare(b)),
+    [items],
+  );
+  const aprobadoresDisponibles = useMemo(
+    () =>
+      [...new Set(items.map((f) => f.aprobadaPorNombre).filter((n): n is string => !!n))].sort(
+        (a, b) => a.localeCompare(b),
+      ),
+    [items],
+  );
+  const itemsFiltrados = useMemo(
+    () =>
+      items.filter(
+        (f) =>
+          (!filtroAgente || f.agenteNombre === filtroAgente) &&
+          (!filtroAprobador || f.aprobadaPorNombre === filtroAprobador) &&
+          (!filtroFecha || f.updatedAt.slice(0, 10) === filtroFecha),
+      ),
+    [items, filtroAgente, filtroAprobador, filtroFecha],
+  );
+  const hayFiltrosActivos = !!(filtroAgente || filtroAprobador || filtroFecha);
+
+  if (sinPermiso) {
+    return (
+      <CvVacio>
+        No tienes permiso para ver cadenas aprobadas. Solo el rol Analista de Gabinete (u otro
+        revisor asignado) puede acceder a esta sección.
+      </CvVacio>
+    );
+  }
+
+  return (
+    <>
+      <CvSeccion
+        titulo="Todas las aprobadas"
+        extra={
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <select
+              value={filtroAgente}
+              onChange={(e) => setFiltroAgente(e.target.value)}
+              className={selectCls}
+            >
+              <option value="">Todos los agentes</option>
+              {agentesDisponibles.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filtroAprobador}
+              onChange={(e) => setFiltroAprobador(e.target.value)}
+              className={selectCls}
+            >
+              <option value="">Todos los gabinetistas</option>
+              {aprobadoresDisponibles.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              value={filtroFecha}
+              onChange={(e) => setFiltroFecha(e.target.value)}
+              className={selectCls}
+            />
+            {hayFiltrosActivos && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFiltroAgente('');
+                  setFiltroAprobador('');
+                  setFiltroFecha('');
+                }}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+        }
+      >
+        {error && (
+          <div className="mb-4">
+            <CvError>{error}</CvError>
+          </div>
+        )}
+        {cargando ? (
+          <CvEsqueleto />
+        ) : items.length === 0 ? (
+          <CvVacio>Todavía no hay cadenas aprobadas.</CvVacio>
+        ) : itemsFiltrados.length === 0 ? (
+          <CvVacio>Ninguna cadena aprobada coincide con estos filtros.</CvVacio>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
+                  <th className="pb-3 pr-3">Agente</th>
+                  <th className="pb-3 pr-3">Ficha</th>
+                  <th className="pb-3 pr-3">Código de cadena</th>
+                  <th className="pb-3 pr-3">Aprobó</th>
+                  <th className="pb-3 pr-3">Fecha aprobación</th>
+                  <th className="pb-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {itemsFiltrados.map((f) => {
+                  const ruta = rutaFichaCv(f, 'revision');
+                  return (
+                    <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface)]">{f.agenteNombre}</td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {fmtFechaCv(f.fechaCampo)} — {f.nombreEvaluado || 'Sin colaborador asignado'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)] font-mono text-[12px]">
+                        {f.codigoCadena || '—'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.aprobadaPorNombre || '—'}
+                      </td>
+                      <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
+                        {f.updatedAt.slice(0, 10)}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {ruta && (
+                            <Link
+                              href={ruta}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
+                            >
+                              Ver ficha
+                            </Link>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFichaAbierta(f.fichaId)}
+                            className="text-xs font-semibold px-3 py-1.5 rounded-full"
+                            style={{
+                              color: CV_ACCENT,
+                              background: 'rgba(255, 225, 108, 0.10)',
+                              border: '1px solid rgba(255, 225, 108, 0.30)',
+                            }}
+                          >
+                            Visualizar
+                          </button>
+                          <CvBotonesExport fichaId={f.fichaId} agenteNombre={f.agenteNombre} onError={setError} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CvSeccion>
+
+      <CvRevisionFichaModal fichaId={fichaAbierta} onClose={() => setFichaAbierta(null)} onActualizado={recargar} />
+    </>
+  );
+}
+
+export function RevisionPanel({ vista }: { vista: VistaRevisionPanel }) {
   return (
     <div className="flex flex-col gap-6">
-      <CvPanelHero icon={copy.icon} titulo={copy.titulo} descripcion={copy.descripcion} />
-
-      {sinPermiso ? (
-        <CvVacio>{copy.sinPermiso}</CvVacio>
-      ) : (
-        <CvSeccion titulo={copy.rotulo}>
-          {error && (
-            <div className="mb-4">
-              <CvError>{error}</CvError>
-            </div>
-          )}
-
-          {cargando ? (
-            <CvEsqueleto />
-          ) : items.length === 0 ? (
-            <CvVacio>{copy.vacio}</CvVacio>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
-                    <th className="pb-3 pr-3">Agente</th>
-                    <th className="pb-3 pr-3">Ficha</th>
-                    <th className="pb-3 pr-3">
-                      {vista === 'aprobadas' ? 'Código de cadena' : 'Estado'}
-                    </th>
-                    <th className="pb-3 pr-3">Monitoristas</th>
-                    <th className="pb-3" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((f) => {
-                    const ruta = rutaFichaCv(f, 'revision');
-                    return (
-                      <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
-                        <td className="py-3 pr-3 text-[var(--lg-on-surface)]">{f.agenteNombre}</td>
-                        <td className="py-3 pr-3 text-[var(--lg-on-surface-variant)]">
-                          {fmtFechaCv(f.fechaCampo)} — {f.nombreEvaluado || 'Sin colaborador asignado'}
-                        </td>
-                        <td className="py-3 pr-3">
-                          {vista === 'aprobadas' ? (
-                            <span className="text-[var(--lg-on-surface-variant)] font-mono text-[12px]">
-                              {f.codigoCadena || '—'}
-                            </span>
-                          ) : (
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${getEstadoFichaBadge(f.estado).className}`}
-                            >
-                              {getEstadoFichaBadge(f.estado).label}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 pr-3 text-[12px] leading-snug">
-                          <Monitoristas ficha={f} />
-                        </td>
-                        <td className="py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            {ruta && (
-                              <Link
-                                href={ruta}
-                                className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
-                              >
-                                Ver ficha
-                              </Link>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setFichaAbierta(f.fichaId)}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                              style={{
-                                color: CV_ACCENT,
-                                background: 'rgba(255, 225, 108, 0.10)',
-                                border: '1px solid rgba(255, 225, 108, 0.30)',
-                              }}
-                            >
-                              {vista === 'aprobadas' ? 'Visualizar' : 'Revisar'}
-                            </button>
-                            {vista === 'aprobadas' && (
-                              <CvBotonesExport
-                                fichaId={f.fichaId}
-                                agenteNombre={f.agenteNombre}
-                                onError={setError}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CvSeccion>
-      )}
-
-      <CvRevisionFichaModal
-        fichaId={fichaAbierta}
-        onClose={() => setFichaAbierta(null)}
-        onActualizado={recargar}
+      <CvPanelHero
+        icon={vista === 'aprobadas' ? <IconCircleCheck size={26} /> : <IconClipboardCheck size={26} />}
+        titulo={vista === 'aprobadas' ? 'Aprobadas' : 'Revisión'}
+        descripcion={
+          vista === 'aprobadas'
+            ? 'Todas las cadenas de Cerro Verde ya aprobadas, de cualquier gabinetista.'
+            : 'Cadenas de Cerro Verde enviadas a revisión: apruébalas u obsérvalas con un motivo.'
+        }
       />
+      {vista === 'aprobadas' ? <AprobadasTabla /> : <PendientesTabla />}
     </div>
   );
 }

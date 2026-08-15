@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
+import { guardarMiFirma } from '@/modules/auth/firma.api';
 import { FirmaImagenUpload } from './FirmaImagenUpload';
 import { SignaturePad } from './SignaturePad';
 import { SelectorMetodoFirma, EspaciadorMetodoFirma } from './SelectorMetodoFirma';
@@ -11,25 +10,9 @@ import {
   MONITORISTAS_PREDEFINIDOS,
   buscarMonitoristaPredefinido,
   cargarFirmaMonitoristaPredefinido,
+  cargarFirmaPropiaUsuario,
+  olvidarFirmaCacheada,
 } from '../firmas-predefinidas';
-
-/** Tokenización espejo de `tokenizarNombrePersona` en firmas-predefinidas.ts:
- *  compara nombres por palabras completas ignorando tildes, comas y orden. */
-function tokenizarNombre(s: string): string[] {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/,/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-}
-
-function mismaPersona(a: string, b: string): boolean {
-  const ta = tokenizarNombre(a);
-  const tb = new Set(tokenizarNombre(b));
-  return ta.length > 0 && ta.every((t) => tb.has(t));
-}
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -70,6 +53,22 @@ export interface ContextoFirmas {
     dni: string | null;
     nombreCompleto: string;
   }>;
+  /**
+   * Identidad del monitorista logueado, resuelta por el backend a partir de la
+   * sesión. Solo viene cuando el rol del usuario es "monitorista": es quien
+   * llenó la ficha en campo y el único que puede firmar como tal.
+   * `personalId` es null cuando no figura en el roster del proyecto — la ficha
+   * se firma igual, a su nombre. `firmaImagenUrl` es su firma ya registrada
+   * (`/auth/me/firma`); null significa que todavía debe subir una imagen.
+   */
+  monitoristaLogueado?: {
+    usuarioId: string;
+    nombreCompleto: string;
+    personalId: string | null;
+    dni: string | null;
+    enRosterDelProyecto: boolean;
+    firmaImagenUrl: string | null;
+  } | null;
   firmas: FirmaRolContexto[];
 }
 
@@ -99,13 +98,12 @@ interface CapturaFirmasPanelProps {
   onGuardado?: (destino: DestinoTrasFirmas) => void;
 }
 
-export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelProps) {
-  const { usuario: usuarioAuth } = useAuth();
-  const esMonitoristaLogueado = usuarioAuth?.rol?.nombre?.toLowerCase() === ROL_MONITORISTA;
-  const nombreCompletoLogueado = usuarioAuth
-    ? `${usuarioAuth.nombres ?? ''} ${usuarioAuth.apellidos ?? ''}`.trim()
-    : '';
+/** De dónde salió la imagen que hay ahora en el recuadro del monitorista.
+ *  Solo `manual` (la subió en este momento) se puede ofrecer para registrarla
+ *  como su firma propia. */
+type OrigenFirmaMonitorista = 'registrada' | 'predefinida' | 'manual' | null;
 
+export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelProps) {
   const [contexto, setContexto] = useState<ContextoFirmas | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +115,8 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const [nombreCliente, setNombreCliente] = useState('');
   const [monitoristaPersonalId, setMonitoristaPersonalId] = useState('');
   const [cargandoFirmaPredefinida, setCargandoFirmaPredefinida] = useState(false);
-  const [monitoristaPredefinidoSeleccionado, setMonitoristaPredefinidoSeleccionado] = useState<string | null>(null);
+  const [origenFirmaMonitorista, setOrigenFirmaMonitorista] = useState<OrigenFirmaMonitorista>(null);
+  const [guardarComoFirmaPropia, setGuardarComoFirmaPropia] = useState(true);
   const [metodoTrabajador, setMetodoTrabajador] = useState<'imagen' | 'digital'>('imagen');
   const [metodoCliente, setMetodoCliente] = useState<'imagen' | 'digital'>('imagen');
   const [resultadoGuardado, setResultadoGuardado] = useState<ResultadoGuardarFirmas | null>(null);
@@ -138,45 +137,53 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
       setNombreCliente(clienteOk ? (clienteFirma?.nombreFirmante ?? '') : '');
 
       // Solo pre-poblar monitorista si ya está asignado en la ficha (no auto-seleccionar).
-      // Excepción: si el usuario logueado es Monitorista, se autoselecciona su
-      // propio registro dentro de `monitoristasProyecto` (por nombre) y se
-      // precarga su firma predefinida. Un monitorista solo puede firmar por sí.
+      // Excepción: si quien está logueado es Monitorista, el backend ya resolvió
+      // su identidad desde la sesión (`monitoristaLogueado`) y esa manda: firma
+      // por sí mismo, aparezca o no en el roster del proyecto.
       const listaMon = data.monitoristasProyecto ?? [];
-      let pid = data.ficha.monitoristaPersonalId ?? '';
-      if (esMonitoristaLogueado && nombreCompletoLogueado) {
-        const propio = listaMon.find((m) => mismaPersona(nombreCompletoLogueado, m.nombreCompleto));
-        if (propio) pid = propio.personalId;
-      }
+      const yo = data.monitoristaLogueado ?? null;
+      const pid = yo ? (yo.personalId ?? '') : (data.ficha.monitoristaPersonalId ?? '');
       const seleccionado = listaMon.find((m) => m.personalId === pid);
       setMonitoristaPersonalId(pid);
       setNombreMonitorista(
         monOk
           ? (mon?.nombreFirmante ?? '')
-          : (seleccionado?.nombreCompleto ?? ''),
+          : (yo?.nombreCompleto ?? seleccionado?.nombreCompleto ?? ''),
       );
 
       setFirmaTrabajador(null);
       setFirmaMonitorista(null);
       setFirmaCliente(null);
+      setOrigenFirmaMonitorista(null);
 
-      // Precargar la firma predefinida del monitorista logueado (si aún no está capturada).
-      if (esMonitoristaLogueado && seleccionado && !monOk) {
-        const predefinido = buscarMonitoristaPredefinido(seleccionado.nombreCompleto);
-        if (predefinido) {
-          setMonitoristaPredefinidoSeleccionado(predefinido.nombre);
-          const base64 = await cargarFirmaMonitoristaPredefinido(predefinido.archivo);
-          if (base64) {
-            setFirmaMonitorista(base64);
-            setNombreMonitorista(predefinido.nombre);
+      // Precargar la firma del monitorista logueado (si aún no está capturada):
+      // primero la que él mismo registró desde este panel, y si no tiene, la
+      // imagen predefinida que ya existía en el servidor para su nombre. Si no
+      // hay ninguna de las dos, el recuadro queda vacío para que suba una foto.
+      if (yo && !monOk) {
+        setCargandoFirmaPredefinida(true);
+        const propia = yo.firmaImagenUrl ? await cargarFirmaPropiaUsuario(yo.firmaImagenUrl) : null;
+        if (propia) {
+          setFirmaMonitorista(propia);
+          setOrigenFirmaMonitorista('registrada');
+        } else {
+          const predefinido = buscarMonitoristaPredefinido(yo.nombreCompleto);
+          if (predefinido) {
+            const base64 = await cargarFirmaMonitoristaPredefinido(predefinido.archivo);
+            if (base64) {
+              setFirmaMonitorista(base64);
+              setOrigenFirmaMonitorista('predefinida');
+            }
           }
         }
+        setCargandoFirmaPredefinida(false);
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'No se pudo cargar la ficha');
     } finally {
       setCargando(false);
     }
-  }, [fichaId, esMonitoristaLogueado, nombreCompletoLogueado]);
+  }, [fichaId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -212,14 +219,26 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const necesitaCliente = !clienteCapturada;
 
   const hayListaMonitoristas = (contexto?.monitoristasProyecto?.length ?? 0) > 0;
+  /** Monitorista logueado (identidad de la sesión) o null si quien mira la
+   *  ficha tiene otro rol y debe elegir a mano del roster del proyecto. */
+  const monLogueado = contexto?.monitoristaLogueado ?? null;
 
-  // El monitorista es quien llena la ficha en campo: seleccionarlo y capturar su
+  // El monitorista es quien llena la ficha en campo: identificarlo y capturar su
   // firma es lo único obligatorio. Las firmas del colaborador y del jefe SSOMAC
   // son opcionales — se guardan si están llenas y se ignoran si no.
+  // Con sesión de monitorista la identidad ya viene dada, así que basta la
+  // imagen: exigir además un `personalId` dejaba sin poder firmar a quien no
+  // figura en `proyecto_personal`.
   const monitoristaListo =
-    monitoristaCapturada || (!!firmaMonitorista && (!hayListaMonitoristas || !!monitoristaPersonalId));
+    monitoristaCapturada ||
+    (!!firmaMonitorista && (!!monLogueado || !hayListaMonitoristas || !!monitoristaPersonalId));
 
   const puedeGuardar = monitoristaListo;
+
+  /** Subió una imagen a mano y todavía no la tiene registrada como firma propia:
+   *  se le ofrece guardarla para que las próximas fichas la precarguen solas. */
+  const ofrecerRegistrarFirmaPropia =
+    !!monLogueado && !monitoristaCapturada && !!firmaMonitorista && origenFirmaMonitorista === 'manual';
 
   const manejarSeleccionMonitoristaProyecto = (id: string) => {
     setMonitoristaPersonalId(id);
@@ -232,25 +251,45 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
         void seleccionarMonitoristaPredefinido(predefinido);
       } else {
         setFirmaMonitorista(null);
-        setMonitoristaPredefinidoSeleccionado(null);
+        setOrigenFirmaMonitorista(null);
       }
     } else {
       setFirmaMonitorista(null);
-      setMonitoristaPredefinidoSeleccionado(null);
+      setOrigenFirmaMonitorista(null);
     }
   };
 
   const seleccionarMonitoristaPredefinido = async (m: typeof MONITORISTAS_PREDEFINIDOS[number]) => {
     setCargandoFirmaPredefinida(true);
-    setMonitoristaPredefinidoSeleccionado(m.nombre);
     const base64 = await cargarFirmaMonitoristaPredefinido(m.archivo);
     setCargandoFirmaPredefinida(false);
     if (base64) {
       setFirmaMonitorista(base64);
+      setOrigenFirmaMonitorista('predefinida');
       setNombreMonitorista(m.nombre);
     } else {
       setError(`No se pudo cargar la firma de ${m.nombre}. Verifique que la imagen existe en el servidor.`);
-      setMonitoristaPredefinidoSeleccionado(null);
+      setOrigenFirmaMonitorista(null);
+    }
+  };
+
+  /**
+   * Deja registrada la imagen recién subida como la firma propia del monitorista
+   * (`/auth/me/firma`), para que la próxima ficha la precargue sola y no tenga
+   * que volver a fotografiarla. Es una comodidad: si falla, la firma de ESTA
+   * ficha ya quedó guardada igual, así que no se interrumpe el flujo.
+   */
+  const registrarFirmaPropiaSiCorresponde = async () => {
+    if (!ofrecerRegistrarFirmaPropia || !guardarComoFirmaPropia || !firmaMonitorista) return;
+    try {
+      // El archivo de la firma propia lleva nombre fijo por usuario: subir una
+      // nueva reusa la misma URL, así que hay que invalidar la copia cacheada.
+      if (monLogueado?.firmaImagenUrl) olvidarFirmaCacheada(monLogueado.firmaImagenUrl);
+      const { firmaImagenUrl } = await guardarMiFirma(firmaMonitorista);
+      olvidarFirmaCacheada(firmaImagenUrl);
+      setOrigenFirmaMonitorista('registrada');
+    } catch {
+      /* la firma de la ficha ya se guardó; registrarla como propia es opcional */
     }
   };
 
@@ -302,7 +341,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     if (!contexto) return;
     if (!monitoristaListo) {
       setError(
-        hayListaMonitoristas && !monitoristaPersonalId
+        !monLogueado && hayListaMonitoristas && !monitoristaPersonalId
           ? 'Seleccione el monitorista del proyecto: es la única firma obligatoria.'
           : `La firma del ${labelRolMonitorista.toLowerCase()} es obligatoria para guardar.`,
       );
@@ -312,6 +351,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     setError(null);
     try {
       const resultado = await enviarFirmas(firmasParaEnviar());
+      await registrarFirmaPropiaSiCorresponde();
       setGuardando(false);
       setResultadoGuardado(resultado);
     } catch (e) {
@@ -328,6 +368,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
       const firmas = firmasParaEnviar();
       if (firmas.length > 0 || monitoristaPersonalId) {
         const resultado = await enviarFirmas(firmas);
+        await registrarFirmaPropiaSiCorresponde();
         setGuardando(false);
         setResultadoGuardado(resultado);
       } else {
@@ -591,29 +632,40 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
             <>
               {/* El selector vive dentro de esta columna, justo encima de la
                   firma del monitorista: es la única firma obligatoria y al
-                  elegirlo se autocompletan nombre y firma predefinida. */}
-              {hayListaMonitoristas ? (
+                  elegirlo se autocompletan nombre y firma predefinida.
+                  Con sesión de monitorista no hay nada que elegir: el selector
+                  muestra su propio nombre, venga o no del roster del proyecto. */}
+              {monLogueado ? (
                 <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
-                  {labelRolMonitorista} del proyecto{esMonitoristaLogueado ? ' (usuario logueado)' : ' (obligatorio)'}
+                  {labelRolMonitorista} del proyecto (usuario logueado)
+                  <select
+                    value="yo"
+                    disabled
+                    aria-label={`${labelRolMonitorista} que firma`}
+                    className="mt-1 w-full text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
+                    <option value="yo">
+                      {monLogueado.nombreCompleto}
+                      {monLogueado.dni ? ` · DNI ${monLogueado.dni}` : ''}
+                    </option>
+                  </select>
+                </label>
+              ) : hayListaMonitoristas ? (
+                <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+                  {labelRolMonitorista} del proyecto (obligatorio)
                   <select
                     value={monitoristaPersonalId}
                     onChange={(e) => manejarSeleccionMonitoristaProyecto(e.target.value)}
-                    disabled={guardando || esMonitoristaLogueado}
+                    disabled={guardando}
                     className="mt-1 w-full text-[11px] font-semibold py-1.5 px-2 rounded-lg border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     <option value="">Seleccione monitorista…</option>
-                    {contexto.monitoristasProyecto!
-                      .filter((m) =>
-                        esMonitoristaLogueado
-                          ? mismaPersona(nombreCompletoLogueado, m.nombreCompleto)
-                          : true,
-                      )
-                      .map((m) => (
-                        <option key={m.personalId} value={m.personalId}>
-                          {m.nombreCompleto}
-                          {m.dni ? ` · DNI ${m.dni}` : ''}
-                        </option>
-                      ))}
+                    {contexto.monitoristasProyecto!.map((m) => (
+                      <option key={m.personalId} value={m.personalId}>
+                        {m.nombreCompleto}
+                        {m.dni ? ` · DNI ${m.dni}` : ''}
+                      </option>
+                    ))}
                   </select>
                 </label>
               ) : (
@@ -625,8 +677,15 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                   value={firmaMonitorista}
                   onChange={(v) => {
                     setFirmaMonitorista(v);
-                    if (!v) setMonitoristaPredefinidoSeleccionado(null);
+                    // Solo el usuario dispara este onChange: las precargas
+                    // (firma propia / predefinida) fijan el origen aparte.
+                    setOrigenFirmaMonitorista(v ? 'manual' : null);
                   }}
+                  placeholder={
+                    monLogueado
+                      ? 'No tiene firma registrada: suba una foto o escaneo (.png, .jpg, .jpeg)'
+                      : undefined
+                  }
                   disabled={guardando || cargandoFirmaPredefinida}
                 />
               </div>
@@ -637,14 +696,33 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                   value={nombreMonitorista}
                   onChange={(e) => setNombreMonitorista(e.target.value)}
                   placeholder="Seleccionar responsable..."
-                  readOnly={(contexto.monitoristasProyecto?.length ?? 0) > 0}
+                  readOnly={!!monLogueado || hayListaMonitoristas}
                   className={
-                    (contexto.monitoristasProyecto?.length ?? 0) > 0
-                      ? inputNombreReadonlyCls
-                      : inputNombreCls
+                    !!monLogueado || hayListaMonitoristas ? inputNombreReadonlyCls : inputNombreCls
                   }
                 />
               </label>
+              {monLogueado && !monLogueado.enRosterDelProyecto && (
+                <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-400">
+                  No figura en el equipo asignado a este proyecto. La ficha se firma igual a su
+                  nombre; pida a su líder que lo asigne para que quede enlazado al roster.
+                </p>
+              )}
+              {ofrecerRegistrarFirmaPropia && (
+                <label className="mt-2 flex items-start gap-2 text-[10px] text-gray-600 dark:text-gray-400 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={guardarComoFirmaPropia}
+                    onChange={(e) => setGuardarComoFirmaPropia(e.target.checked)}
+                    disabled={guardando}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Guardar esta imagen como mi firma: en las próximas fichas se cargará sola y no
+                    tendrá que volver a subirla.
+                  </span>
+                </label>
+              )}
             </>
           )}
         </div>

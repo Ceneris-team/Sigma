@@ -1,8 +1,38 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import path from "path";
 
 const backendInternal =
   process.env.BACKEND_INTERNAL_URL ?? "http://127.0.0.1:3001";
+
+/**
+ * NEXT_PUBLIC_* se incrusta en el bundle al compilar, no se lee en runtime. Una
+ * URL absoluta aquí ata el frontend al origen que tuviera la máquina que hizo el
+ * build: si después se entra por otro dominio, las llamadas salen cross-site (la
+ * cookie de sesión es SameSite=Lax y no viaja) o las bloquea el navegador por
+ * mixed content si la página es https y la URL http. En ambos casos el login
+ * responde 200 y aun así el usuario ve "Correo o contraseña incorrectos".
+ *
+ * Dejarla vacía es lo correcto: getApiUrl() cae en "/api", que siempre apunta al
+ * mismo origen desde el que se sirvió la página. Si algún día el frontend y el
+ * API viven en dominios distintos de verdad, definir ALLOW_ABSOLUTE_API_URL=true
+ * y configurar CORS con credenciales + cookie SameSite=None en el backend.
+ *
+ * Solo se comprueba al compilar: en `next start` el valor ya viajó dentro del
+ * bundle y la variable de entorno no dice nada sobre lo que se sirve.
+ */
+function verificarApiUrlRelativa() {
+  const publicApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!publicApiUrl || !/^https?:\/\//i.test(publicApiUrl)) return;
+  if (process.env.ALLOW_ABSOLUTE_API_URL === "true") return;
+
+  throw new Error(
+    `NEXT_PUBLIC_API_URL="${publicApiUrl}" es una URL absoluta y quedaría incrustada en el build.\n` +
+      `Usa "/api" (o deja la variable sin definir) para que el frontend hable siempre con su propio origen.\n` +
+      `Revisa .env.local — tiene prioridad sobre .env.production.\n` +
+      `Si el despliegue cross-origin es intencional: ALLOW_ABSOLUTE_API_URL=true`,
+  );
+}
 
 const nextConfig: NextConfig = {
   async rewrites() {
@@ -27,4 +57,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default (phase: string): NextConfig => {
+  if (phase === PHASE_PRODUCTION_BUILD) verificarApiUrlRelativa();
+  return nextConfig;
+};

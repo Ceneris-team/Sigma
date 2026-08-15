@@ -130,6 +130,8 @@ const avisoCls =
  */
 export function ComboSap({
   valor, opciones, placeholder, inputCls, onChange, onElegir,
+  sinCoincidenciaTexto = 'No está en la lista. Puedes dejarlo escrito tal cual.',
+  soloAutocompletado = false,
 }: {
   valor: string;
   opciones: string[];
@@ -138,6 +140,24 @@ export function ComboSap({
   onChange: (v: string) => void;
   /** Solo al elegir una opción del catálogo (no al teclear): dispara el autocompletado. */
   onElegir?: (v: string) => void;
+  /** Este combo se reutiliza para catálogos que no son del listado SAP (531
+   *  puestos / 111 superintendencias importados de RRHH) — el aviso por
+   *  defecto es genérico; los campos que sí leen ese listado (Puesto de
+   *  trabajo, Superintendencia) pasan el texto específico de SAP. */
+  sinCoincidenciaTexto?: string;
+  /**
+   * Modo espejo: el campo NO se teclea ni abre el desplegable, solo refleja lo
+   * que llegó al elegir al colaborador. Puesto de trabajo y Superintendencia lo
+   * usan porque su único origen válido es la ficha SAP del colaborador. Cuando
+   * ya tiene valor se resalta en verde para que el monitorista vea de un
+   * vistazo qué campos se autocompletaron.
+   *
+   * Ojo con el nombre: las fichas ya tienen una variable local `soloLectura`
+   * (`modoRevision && !editando`) que bloquea el formulario entero. Esto es
+   * otra cosa —el campo está bloqueado siempre, no solo en revisión— y por eso
+   * no se llama igual.
+   */
+  soloAutocompletado?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useCerrarAlClicFuera(() => setAbierto(false));
@@ -147,6 +167,26 @@ export function ComboSap({
   // el monitorista ve de una que hay un catálogo detrás, no un input suelto.
   const sugerencias = (q ? opciones.filter((o) => coincidePorPrefijo(o, q)) : opciones).slice(0, 50);
   const coincidenciaExacta = sugerencias.length === 1 && normalizarBusqueda(sugerencias[0]) === q;
+
+  if (soloAutocompletado) {
+    // Mismo verde que marca los campos que rellena el PDF del dosímetro
+    // (`estiloAuto` en la ficha de dosimetría), para que "esto lo llenó el
+    // sistema, no yo" se lea igual en toda la plataforma.
+    const estiloAuto = valor.trim()
+      ? { background: '#e8f5e9', borderColor: '#34a853' }
+      : undefined;
+    return (
+      <input
+        className={`${inputCls} cursor-default`}
+        style={estiloAuto}
+        placeholder={placeholder}
+        value={valor}
+        readOnly
+        tabIndex={-1}
+        aria-readonly="true"
+      />
+    );
+  }
 
   return (
     <div ref={ref} className="relative">
@@ -171,7 +211,7 @@ export function ComboSap({
       )}
       {abierto && q && sugerencias.length === 0 && (
         <div className={avisoCls}>
-          No está en el listado SAP. Puedes dejarlo escrito tal cual.
+          {sinCoincidenciaTexto}
         </div>
       )}
     </div>
