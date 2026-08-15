@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconCheck, IconEdit, IconListDetails, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { getErrorMessage } from '@/lib/api';
 import {
   actualizarOpcionCatalogo,
@@ -13,7 +14,7 @@ import {
 } from '@/modules/catalogos/api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
-const ROLES_PERMITIDOS = ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
+const ROLES_PERMITIDOS = [ROL_OWNER, 'administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
 
 const CATEGORIAS_DOSIMETRIA: { campo: string; etiqueta: string }[] = [
   { campo: 'dosimetria_jornada_laboral', etiqueta: 'Jornada laboral' },

@@ -7,7 +7,7 @@ import { CatalogosService } from './catalogos.service';
 import { CrearOpcionCatalogoDto } from './dto/crear-opcion-catalogo.dto';
 import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dto';
 
-const ROLES_GESTION_CATALOGOS = ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
+const ROLES_GESTION_CATALOGOS = ['owner', 'administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
 
 @Controller('catalogos')
 export class CatalogosController {

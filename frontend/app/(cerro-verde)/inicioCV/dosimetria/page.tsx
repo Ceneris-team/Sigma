@@ -335,7 +335,9 @@ function DosimetriaCerroVerdeContent() {
     }
   }, [roster, personalId]);
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniEvaluado(''); setCodSapEvaluado(''); }, []);
+  // Puesto y superintendencia son espejo de solo lectura del colaborador: se
+  // sueltan con él para no dejar el puesto de una persona junto al nombre de otra.
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniEvaluado(''); setCodSapEvaluado(''); setPuestoEvaluado(''); setSuperintendencia(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreEvaluado(`${p.apellidos} ${p.nombres}`.trim());
@@ -1158,7 +1160,7 @@ function DosimetriaCerroVerdeContent() {
         <div className="flex flex-col gap-5">
           <h2 className="w-full py-2 px-4 text-center text-white text-xs font-bold uppercase tracking-wider rounded" style={{ background: '#37474F' }}>Datos del puesto y personal evaluado</h2>
           <Field label="Superintendencia">
-            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
 
               placeholder="Se completa al elegir al colaborador"
 
@@ -1172,7 +1174,7 @@ function DosimetriaCerroVerdeContent() {
               placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
 
               placeholder="Escriba o elija la posición SAP"
 

@@ -275,7 +275,9 @@ function VibracionCerroVerdeContent() {
     }
   }, [roster, personalId]);
 
-  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); }, []);
+  // Puesto y superintendencia son espejo de solo lectura del colaborador: se
+  // sueltan con él para no dejar el puesto de una persona junto al nombre de otra.
+  const limpiarColaborador = useCallback(() => { setPersonalId(''); setDniColaborador(''); setCodSapEvaluado(''); setPuestoEvaluado(''); setSuperintendencia(''); }, []);
 
   const seleccionarColaborador = useCallback((p: RosterPersonalCV) => {
     setNombreColaborador(`${p.apellidos} ${p.nombres}`.trim());
@@ -981,14 +983,14 @@ function VibracionCerroVerdeContent() {
             />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
-            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
+            <ComboSap valor={puestoEvaluado} opciones={catalogosSap.puestos} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
 
               placeholder="Escriba o elija la posición SAP"
 
               onChange={setPuestoEvaluado} onElegir={elegirPuesto} />
           </Field>
           <Field label="Superintendencia">
-            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls}
+            <ComboSap valor={superintendencia} opciones={catalogosSap.superintendencias} sinCoincidenciaTexto="No está en el listado SAP. Puedes dejarlo escrito tal cual." inputCls={inputCls} soloAutocompletado
 
               placeholder="Se completa al elegir al colaborador"
 
