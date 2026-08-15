@@ -34,7 +34,7 @@ async function mensajeError(res: Response, fallback: string): Promise<string> {
 /** `programa` (SM, CV…) limita el listado a los usuarios de ese programa/espacio. */
 export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEspacio[]> {
   const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
-  const res = await fetch(`${API}/usuarios${query}`);
+  const res = await fetch(`${API}/usuarios${query}`, { credentials: 'include' });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudieron cargar los usuarios'));
   const usuarios = (await res.json()) as UsuarioEspacio[];
   return usuarios.map((u) => ({
@@ -47,6 +47,7 @@ export async function fetchUsuariosReales(programa?: string): Promise<UsuarioEsp
 export async function crearUsuarioReal(input: CrearUsuarioEspacioInput, programa?: string): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       apellidos: input.apellidos,
@@ -69,6 +70,7 @@ export async function editarUsuarioReal(
 ): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       apellidos: input.apellidos,
@@ -86,6 +88,7 @@ export async function editarUsuarioReal(
 export async function resetearContrasenaUsuarioReal(usuarioId: string, contrasena: string): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}/contrasena`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contrasena }),
   });
@@ -95,13 +98,17 @@ export async function resetearContrasenaUsuarioReal(usuarioId: string, contrasen
 }
 
 export async function eliminarUsuarioReal(usuarioId: string): Promise<void> {
-  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, { method: 'DELETE' });
+  const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
   if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo eliminar el usuario'));
 }
 
 export async function cambiarRolUsuarioReal(usuarioId: string, rol: RolUsuarioEspacio): Promise<UsuarioEspacio> {
   const res = await fetch(`${API}/usuarios/${encodeURIComponent(usuarioId)}/rol`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ rol }),
   });

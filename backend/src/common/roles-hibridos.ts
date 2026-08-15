@@ -12,7 +12,7 @@
  * en el login y ya no cambia): se resuelven contra la base cuando el permiso
  * pedido no está en la lista del token. Ver `PermisosGuard`.
  */
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { db } from '../db/client';
 import { permisos, roles, rolesPermisos, usuarios } from '../db/schema';
@@ -42,6 +42,12 @@ export function rolesEfectivos(rolNombre: string, hibrido: boolean): string[] {
  * ¿El usuario tiene `modulo.accion` gracias a su modo híbrido? Solo se consulta
  * cuando el permiso no estaba en el JWT, así que el costo extra recae en el
  * caso raro (híbrido) y no en cada request.
+ *
+ * Revisa `hibridoExpiraEn` acá mismo, en vez de confiar solo en el cron de
+ * `EquipoTrabajoExpiracionCron`: el cron corre cada 15 minutos y es el que
+ * limpia el flag para que la UI deje de mostrar las pestañas extra, pero si
+ * llegara a fallar un tick (reinicio, hiccup de BD), este chequeo es la
+ * última línea de defensa para que el permiso elevado no sobreviva al plazo.
  */
 export async function tienePermisoPorHibrido(
   usuarioId: string,
@@ -49,13 +55,14 @@ export async function tienePermisoPorHibrido(
   accion: string,
 ): Promise<boolean> {
   const [fila] = await db
-    .select({ hibrido: usuarios.hibrido, rolNombre: roles.nombre })
+    .select({ hibrido: usuarios.hibrido, hibridoExpiraEn: usuarios.hibridoExpiraEn, rolNombre: roles.nombre })
     .from(usuarios)
     .innerJoin(roles, eq(usuarios.rolId, roles.id))
     .where(eq(usuarios.id, usuarioId))
     .limit(1);
 
   if (!fila?.hibrido) return false;
+  if (fila.hibridoExpiraEn && new Date(fila.hibridoExpiraEn) <= new Date()) return false;
 
   const complemento = rolComplementario(fila.rolNombre);
   if (!complemento) return false;
@@ -67,7 +74,7 @@ export async function tienePermisoPorHibrido(
     .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
     .where(
       and(
-        inArray(roles.nombre, [complemento]),
+        eq(roles.nombre, complemento),
         eq(permisos.modulo, modulo),
         eq(permisos.accion, accion),
       ),

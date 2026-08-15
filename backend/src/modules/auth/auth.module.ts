@@ -7,7 +7,6 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
-import { PermisosGuard } from './guards/permisos.guard';
 import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
 
 @Module({
@@ -30,14 +29,12 @@ import { MonitoristaScopeGuard } from './guards/monitorista-scope.guard';
     JwtStrategy,
     JwtAuthGuard,
     RolesGuard,
-    PermisosGuard,
     MonitoristaScopeGuard,
   ],
   exports: [
     AuthService,
     JwtAuthGuard,
     RolesGuard,
-    PermisosGuard,
     MonitoristaScopeGuard,
     JwtModule,
   ],
