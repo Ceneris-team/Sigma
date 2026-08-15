@@ -15,6 +15,7 @@ import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trab
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
+import { resolverSuperintendencia } from './superintendencia-sap.util';
 
 /** Ficha de Vibración de Cerro Verde: reutiliza la tabla genérica
  * fichasMonitoreo (igual que Dosimetría Cerro Verde), sin exigir un equipo
@@ -142,14 +143,22 @@ export class MonitoreoVibracionCvService {
       codigoCadenaExistente = fila.codigoCadena;
       datosAgenteCampoExistente = fila.datosAgenteCampo;
     }
+    // Red de seguridad para lo capturado sin conexión: si el navegador salió a
+    // campo con una copia del roster anterior al autocompletado, la
+    // superintendencia llega vacía y aquí se deduce desde el colaborador. Se
+    // resuelve ANTES del código de cadena porque ese código la lleva dentro
+    // como tercer segmento.
+    const superintendenciaSap = await resolverSuperintendencia(
+      this.db,
+      dto.personalId,
+      dto.datosAgente?.['superintendencia'],
+    );
+
     const codigoCadena =
       codigoCadenaExistente?.trim() ||
       (
         await this.generarCodigoCadena(dto.proyectoId, dto.agenteId, {
-          superintendencia:
-            typeof dto.datosAgente?.['superintendencia'] === 'string'
-              ? (dto.datosAgente['superintendencia'] as string)
-              : null,
+          superintendencia: superintendenciaSap,
           // El 4º segmento del código es el SEG de la sección A, no el puesto
           // SAP (ver la tabla de evidencia en CodigosFichaService). El puesto
           // queda de respaldo para fichas viejas sin `seg` en datosAgente.
@@ -175,7 +184,12 @@ export class MonitoreoVibracionCvService {
       .limit(1);
     const esCerroVerde = proyectoPrograma?.programaCodigo === 'CV';
 
-    const datosAgente = { ...dto.datosAgente };
+    // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
+    // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
+    const datosAgente = {
+      ...dto.datosAgente,
+      ...(superintendenciaSap ? { superintendencia: superintendenciaSap } : {}),
+    };
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['nivelAccion'];
     const limiteNum =

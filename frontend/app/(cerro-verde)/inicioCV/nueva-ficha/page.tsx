@@ -27,8 +27,8 @@ import { SincronizacionPanel } from '@/components/cerro-verde/SincronizacionPane
 import { RevisionPanel } from '@/components/cerro-verde/RevisionPanel';
 import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
 import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { cvFetchCache } from '@/modules/cerro-verde/cv-offline';
+import { apiFetch } from '@/lib/api';
 
 interface ProyectoCV {
   id: string;
@@ -44,6 +44,11 @@ function fechaHoyLocal(): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
+const RUTA_PROYECTOS_CV = '/monitoreo/proyectos?programa=CV';
+
+const SIN_PROYECTO_OFFLINE =
+  'Sin conexión y sin el proyecto de Cerro Verde guardado en este dispositivo. Abra esta pantalla una vez con internet y después podrá crear fichas sin conexión.';
+
 /**
  * Cerro Verde ya no pide elegir/crear un proyecto para armar una cadena
  * (decisión del cliente, confirmada por la ingeniera Jenny: "que vaya
@@ -52,30 +57,44 @@ function fechaHoyLocal(): string {
  * solo, en silencio: se reutiliza el primer proyecto activo del programa CV
  * si existe, o se crea uno con datos por defecto la primera vez que no hay
  * ninguno (p. ej. una base recién sembrada).
+ *
+ * La lectura va por `cvFetchCache` —igual que en las 12 pantallas de agente—
+ * porque en la mina esta pantalla es el paso previo a llenar una ficha offline:
+ * con `fetch` pelado, sin red la lista fallaba, se caía al POST de creación
+ * (que también falla) y el monitorista veía "No se pudo preparar el proyecto"
+ * con el botón Continuar deshabilitado. Cerro Verde tiene un único proyecto, y
+ * ya cacheado alcanza para seguir trabajando sin conexión.
  */
 async function resolverProyectoCvPorDefecto(): Promise<string> {
-  const res = await fetch(`${API}/monitoreo/proyectos?programa=CV`);
-  if (res.ok) {
-    const data = (await res.json()) as ProyectoCV[];
-    if (data.length > 0) return data[0].id;
+  let proyectos: ProyectoCV[];
+  try {
+    proyectos = await cvFetchCache<ProyectoCV[]>(RUTA_PROYECTOS_CV);
+  } catch {
+    // Ni API ni copia local: es la primera vez que se abre esta pantalla y
+    // encima sin red. No hay nada que inventar (crear el proyecto exige API).
+    throw new Error(SIN_PROYECTO_OFFLINE);
   }
+
+  if (proyectos.length > 0) return proyectos[0].id;
 
   const hoy = fechaHoyLocal();
   const fechaFin = `${Number(hoy.slice(0, 4)) + 5}${hoy.slice(4)}`;
-  const creado = await fetch(`${API}/proyectos/programa/CV`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({
-      nombre: 'Monitoreo',
-      sedeNombre: 'Cerro Verde',
-      fechaInicio: hoy,
-      fechaFin,
-    }),
-  });
-  if (!creado.ok) throw new Error('No se pudo preparar el proyecto de Cerro Verde.');
-  const proyecto = (await creado.json()) as { id: string };
-  return proyecto.id;
+  try {
+    const creado = await apiFetch<{ id: string }>('/proyectos/programa/CV', {
+      method: 'POST',
+      body: {
+        nombre: 'Monitoreo',
+        sedeNombre: 'Cerro Verde',
+        fechaInicio: hoy,
+        fechaFin,
+      },
+    });
+    return creado.id;
+  } catch {
+    // Sin proyecto en la base: sin red no se puede sembrar el primero.
+    const sinRed = typeof navigator !== 'undefined' && !navigator.onLine;
+    throw new Error(sinRed ? SIN_PROYECTO_OFFLINE : 'No se pudo preparar el proyecto de Cerro Verde.');
+  }
 }
 
 interface RippleData {
