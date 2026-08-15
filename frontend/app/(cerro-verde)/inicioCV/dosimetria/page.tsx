@@ -300,11 +300,10 @@ function DosimetriaCerroVerdeContent() {
   const [puestoEvaluado, setPuestoEvaluado] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  // El "Supervisor de Ceneris" que se elige en el paso previo "Condiciones
-  // ambientales" es la MISMA persona que este campo (supervisor del área del
-  // colaborador) — no el "Supervisor Responsable" del pie de la ficha, que es
-  // un rol distinto y no se prellena desde ahí.
-  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  // Supervisor del área del colaborador: independiente del "Supervisor de
+  // Ceneris"/"Supervisor Responsable" (mismo catálogo, ver más abajo) — este
+  // campo queda vacío para que el monitorista lo escriba a mano.
+  const [supervisor, setSupervisor] = useState('');
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // Derivado, no un estado propio: "opera equipo" = el número de equipo tiene
   // contenido. Confirmado por el cliente ("si el monitorista llena el número de
@@ -573,7 +572,10 @@ function DosimetriaCerroVerdeContent() {
     setUsuarioSeedId(usuario.id);
     setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
   }
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Prellenado con el "Supervisor de Ceneris" elegido en el paso previo
+  // "Condiciones ambientales": son el mismo rol, comparten catálogo
+  // (`dosimetria_supervisor_responsable`).
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
   const aplicarPdf = useCallback(async (archivo: File) => {

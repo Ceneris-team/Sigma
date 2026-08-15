@@ -312,10 +312,10 @@ function GasesVocBlacklineCerroVerdeContent() {
   const [personalId, setPersonalId] = useState('');
   const [superintendencia, setSuperintendencia] = useState('');
   const [codSapEvaluado, setCodSapEvaluado] = useState('');
-  // El "Supervisor de Ceneris" elegido en el paso previo "Condiciones
-  // ambientales" es la MISMA persona que este campo (supervisor del área del
-  // colaborador) — no el "Supervisor Responsable" del pie, que es otro rol.
-  const [supervisor, setSupervisor] = useState(() => caSupervisorCeneris);
+  // Supervisor del área del colaborador: independiente del "Supervisor de
+  // Ceneris"/"Supervisor Responsable" (mismo catálogo, ver más abajo) — este
+  // campo queda vacío para que el monitorista lo escriba a mano.
+  const [supervisor, setSupervisor] = useState('');
   // El formato real de Blackline no tiene "Número de Equipo" en la sección A:
   // a diferencia de Gases VOC (con bomba), no hay toggle a "Estado del
   // Equipo" — siempre muestra "Verificación de Controles Implementados".
@@ -491,7 +491,10 @@ function GasesVocBlacklineCerroVerdeContent() {
     setUsuarioSeedId(usuario.id);
     setResponsableEvaluacion(`${usuario.nombres} ${usuario.apellidos}`.trim());
   }
-  const [supervisorResponsable, setSupervisorResponsable] = useState('');
+  // Prellenado con el "Supervisor de Ceneris" elegido en el paso previo
+  // "Condiciones ambientales": son el mismo rol, comparten catálogo
+  // (CAMPO_SUPERVISOR_RESPONSABLE).
+  const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   // Administrador de Contrato: es donde se estampa su firma en el PDF, así que
   // sin este campo la cadena sale con la etiqueta y el valor en blanco.
   const [responsableRevision, setResponsableRevision] = useState('');
