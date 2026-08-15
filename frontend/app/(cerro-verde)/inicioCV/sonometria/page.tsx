@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,9 +7,15 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
-import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv, hhmm } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
@@ -250,6 +256,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function SonometriaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
 
@@ -424,8 +431,8 @@ function SonometriaCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -442,7 +449,7 @@ function SonometriaCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -510,21 +517,38 @@ function SonometriaCerroVerdeContent() {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
+  // Inventario único de los archivos del formulario. Lo consumen los dos
+  // caminos de guardado —la subida directa y la cola offline— para que una
+  // ficha sincronizada después traiga exactamente las mismas etiquetas que una
+  // guardada con red.
+  //
+  // `fotoNombre` identifica de qué fila/tipo salió cada archivo ("Resultado N
+  // - PDF|Foto"): la lista de archivos de la ficha es plana, así que sin esa
+  // etiqueta no se puede recolocar cada uno en su celda al reabrir el borrador.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] =>
+    resultados.flatMap((r, idx) => [
+      {
+        file: r.pdf,
+        nombre: nombreArchivoResultado(idx, 'PDF'),
+        limpiar: () => setResultadoCampo(r.id, 'pdf', null),
+      },
+      {
+        file: r.foto,
+        nombre: nombreArchivoResultado(idx, 'Foto'),
+        limpiar: () => setResultadoCampo(r.id, 'foto', null),
+      },
+    ]);
+
   const subirArchivos = async (idFicha: string) => {
-    // `fotoNombre` identifica de qué fila/tipo salió cada archivo ("Resultado N
-    // - PDF|Foto"): la lista de archivos de la ficha es plana, así que sin esa
-    // etiqueta no se puede recolocar cada uno en su celda al reabrir el borrador.
-    const subir = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir el mismo archivo como uno duplicado.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${idFicha}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    for (const [idx, r] of resultados.entries()) {
-      await subir(r.pdf, nombreArchivoResultado(idx, 'PDF'), () => setResultadoCampo(r.id, 'pdf', null));
-      await subir(r.foto, nombreArchivoResultado(idx, 'Foto'), () => setResultadoCampo(r.id, 'foto', null));
     }
   };
 
@@ -533,6 +557,8 @@ function SonometriaCerroVerdeContent() {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
     }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado "GENERAR REPORTE".
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -631,6 +657,31 @@ function SonometriaCerroVerdeContent() {
         notasCampo: comentarios || undefined,
         datosAgente,
       };
+
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'sonometria',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
 
       const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
@@ -760,6 +811,7 @@ function SonometriaCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>

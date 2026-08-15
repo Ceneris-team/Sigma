@@ -40,7 +40,17 @@ export async function importarPersonalSapExcel(archivo: File): Promise<Resultado
 export async function buscarPersonalSap(codSap: string): Promise<PersonalSap | null> {
   const cod = codSap.trim();
   if (!cod) return null;
-  return apiFetch<PersonalSap | null>(`/personal/sap/${encodeURIComponent(cod)}`);
+  try {
+    return await apiFetch<PersonalSap | null>(`/personal/sap/${encodeURIComponent(cod)}`);
+  } catch (e) {
+    // Cuando el código no está importado el backend responde `null`, que Nest
+    // serializa como un 200 con cuerpo VACÍO. `apiFetch` intenta parsearlo como
+    // JSON y revienta con un SyntaxError — que no es un fallo real: es
+    // justamente el "no encontrado" que esta función promete devolver como
+    // null. Cualquier otro error (red, 500, sesión vencida) sí se propaga.
+    if (e instanceof SyntaxError) return null;
+    throw e;
+  }
 }
 
 /**

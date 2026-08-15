@@ -46,6 +46,12 @@ export interface UsuarioEspacio {
   email: string;
   fotoUrl: string | null;
   rol: RolUsuarioEspacio;
+  /** Ficha de personal enlazada. Sin ella el usuario no puede asignarse al
+   *  equipo de un proyecto: Cronograma referencia `personal`, no `usuarios`.
+   *  En los monitoristas la crea el backend a partir del DNI. */
+  personalId?: string | null;
+  personalNombre?: string | null;
+  personalDni?: string | null;
 }
 
 export interface NotificacionEspacio {
@@ -86,10 +92,15 @@ export interface CrearUsuarioEspacioInput {
   contrasena: string;
   rol: RolUsuarioEspacio;
   fotoUrl?: string | null;
+  /** DNI de la persona. Obligatorio cuando el rol es monitorista: con él el
+   *  backend resuelve o crea su ficha en `personal`. */
+  dni?: string | null;
 }
 
 export interface EditarUsuarioEspacioInput {
   apellidos: string;
   nombres: string;
   email: string;
+  /** Omitir deja la ficha enlazada como está; vacío o null la desenlaza. */
+  dni?: string | null;
 }

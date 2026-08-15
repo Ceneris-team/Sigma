@@ -109,7 +109,7 @@ function PendientesTabla() {
 
   useEffect(() => {
     let vivo = true;
-    apiFetch<FichaPendiente[]>('/monitoreo/fichas/pendientes-revision')
+    apiFetch<FichaPendiente[]>('/monitoreo/fichas/pendientes-revision?programa=CV')
       .then((data) => {
         if (vivo) setItems(data);
       })

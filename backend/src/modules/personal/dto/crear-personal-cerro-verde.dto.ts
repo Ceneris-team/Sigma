@@ -2,17 +2,19 @@ import { IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'cl
 
 export class CrearPersonalCerroVerdeDto {
   @IsString()
-  @Matches(/^\d{1,15}$/, { message: 'El DNI debe ser numérico' })
+  @Matches(/^\d{7,15}$/, { message: 'El DNI debe ser numérico y tener entre 7 y 15 dígitos' })
   dni: string;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @Matches(/\p{L}/u, { message: 'Los nombres deben contener al menos una letra' })
   nombres: string;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
+  @Matches(/\p{L}/u, { message: 'Los apellidos deben contener al menos una letra' })
   apellidos: string;
 
   /** Puesto */

@@ -16,6 +16,8 @@ import { Public } from '../auth/decorators/public.decorator';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
 import { PdfFilePipe } from '../equipos/pipes/pdf-file.pipe';
 import { USUARIO_PLACEHOLDER_ID } from '../../common/usuario-sistema';
+import { CrearPersonalDto } from './dto/crear-personal.dto';
+import { AsignarProyectoMonitoristaDto } from './dto/asignar-proyecto-monitorista.dto';
 import { CrearPersonalCerroVerdeDto } from './dto/crear-personal-cerro-verde.dto';
 import { AsignarPersonalCerroVerdeDto } from './dto/asignar-personal-cerro-verde.dto';
 import { PersonalSapService } from './personal-sap.service';
@@ -49,8 +51,63 @@ export class PersonalController {
    * SM-83: Solo retorna personal activo (activo = true).
    */
   @Get(['personal', 'trabajadores'])
-  findAll(@Query() query: QueryPersonalDto) {
-    return this.personalService.findAll(query);
+  findAll(@Query() query: QueryPersonalDto, @Request() req: any) {
+    // Muro por programa: el espacio del usuario acota qué personal ve. El owner
+    // (programaId null = sin restricción) los ve todos.
+    const actor = req?.user
+      ? { programaId: req.user.programaId ?? null, programaCodigo: req.user.programaCodigo ?? null }
+      : null;
+    return this.personalService.findAll(query, actor);
+  }
+
+  /**
+   * POST /personal
+   * Alta individual de un trabajador de planilla (San Martín), como alternativa
+   * a la importación masiva por Excel.
+   */
+  @Post('personal')
+  @HttpCode(HttpStatus.CREATED)
+  crearPersonal(@Body() dto: CrearPersonalDto) {
+    return this.personalService.crearIndividual(dto);
+  }
+
+  /**
+   * GET /personal/usuarios-panel?programa=SM
+   * Apartado "Monitoristas" de Ver personal: cuentas creadas en el panel del
+   * espacio, con su proyecto asignado y su fecha de alta. `programa` acota al
+   * espacio que pregunta; sin él devuelve los de todos los programas.
+   */
+  @Get('personal/usuarios-panel')
+  listarUsuariosPanel(@Query('programa') programa?: string) {
+    return this.personalService.listarUsuariosPanel(programa);
+  }
+
+  /**
+   * GET /personal/proyectos-asignables
+   * Proyectos abiertos, para el selector de proyecto del apartado Monitoristas.
+   */
+  @Get('personal/proyectos-asignables')
+  listarProyectosAsignables() {
+    return this.personalService.listarProyectosAsignables();
+  }
+
+  /**
+   * PUT /personal/usuarios-panel/:usuarioId/proyecto
+   * Asigna el proyecto de un monitorista (o lo deja sin proyecto con null).
+   */
+  @Put('personal/usuarios-panel/:usuarioId/proyecto')
+  @HttpCode(HttpStatus.OK)
+  asignarProyectoAMonitorista(
+    @Param('usuarioId', ParseUUIDPipe) usuarioId: string,
+    @Body() dto: AsignarProyectoMonitoristaDto,
+    @Request() req: any,
+  ) {
+    const asignadoPor = req?.user?.sub ?? null;
+    return this.personalService.asignarProyectoAMonitorista(
+      usuarioId,
+      dto.proyectoId ?? null,
+      asignadoPor,
+    );
   }
 
   /** GET /personal/resumen */

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +9,7 @@ import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
-import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import {
@@ -23,6 +23,12 @@ import {
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { AGENTES_CERRO_VERDE } from '../cerro-verde-agentes';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
@@ -244,6 +250,7 @@ function CondicionesAmbientalesModal({
 function NeblinaAcidaCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // Condiciones ambientales tomadas en el paso previo a esta ficha (ver
@@ -340,9 +347,13 @@ function NeblinaAcidaCerroVerdeContent() {
     // input editable: si el colaborador apoyó otra área ese día, el monitorista
     // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
     if (p.codSap) {
-      void buscarPersonalSap(p.codSap).then((datos) => {
-        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
-      });
+      void buscarPersonalSap(p.codSap)
+        .then((datos) => {
+          if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+        })
+        // Prellenar es un extra: si el listado SAP no responde, el monitorista
+        // escribe la superintendencia a mano y la ficha sigue funcionando.
+        .catch(() => {});
     }
   }, []);
 
@@ -514,9 +525,9 @@ function NeblinaAcidaCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
-          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -532,7 +543,7 @@ function NeblinaAcidaCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const bool = (v: unknown): boolean => v === true;
@@ -623,28 +634,36 @@ function NeblinaAcidaCerroVerdeContent() {
 
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
 
+  // Inventario único de las fotos del formulario. Lo consumen los dos
+  // caminos de guardado —la subida directa y la cola offline— para que una
+  // ficha sincronizada después traiga exactamente las mismas etiquetas que
+  // una guardada con red.
+  //
+  // `fotoNombre` identifica de qué campo salió cada foto: sin esa etiqueta
+  // no hay forma de saber cuál es cuál al reabrir el borrador ni de
+  // exportarlas a su ancla correcta.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+    { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => handleFotoRegistro(1, null) },
+    { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => handleFotoRegistro(2, null) },
+    { file: fotoPrecalibracion, nombre: 'Foto de precalibración', limpiar: () => handleFotoPrecalibracion(null) },
+    { file: fotoPostcalibracion, nombre: 'Foto de postcalibración', limpiar: () => handleFotoPostcalibracion(null) },
+    ...photoFields.map((f, idx) => ({
+      file: f.file,
+      nombre: f.descripcion.trim() || `Registro fotográfico ${idx + 1}`,
+      limpiar: () => setPhotoFieldFile(f.id, null),
+    })),
+  ];
+
   const subirFotos = async (fichaId: string) => {
-    // `fotoNombre` identifica de qué campo salió cada foto: sin esta etiqueta
-    // no hay forma de saber cuál es cuál al reabrir el borrador ni de
-    // exportarlas a su ancla correcta (mismo bug ya corregido en Dosimetría y
-    // Vibración — aquí nunca se había enviado).
-    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir la misma foto como una duplicada.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    // Se limpia cada campo justo después de subirlo para que un segundo
-    // "Guardar" no vuelva a subir la misma foto como una duplicada.
-    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => handleFotoRegistro(1, null));
-    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => handleFotoRegistro(2, null));
-    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => handleFotoPrecalibracion(null));
-    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => handleFotoPostcalibracion(null));
-    for (const [idx, f] of photoFields.entries()) {
-      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
-      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
@@ -653,6 +672,10 @@ function NeblinaAcidaCerroVerdeContent() {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
     }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === 'Ácido Sulfúrico (Neblinas Ácidas)');
     if (!agente) { setError('No se encontró el agente "Ácido Sulfúrico (Neblinas Ácidas)". Vuelva a intentarlo.'); return; }
@@ -711,6 +734,31 @@ function NeblinaAcidaCerroVerdeContent() {
       // backend (pendiente de handoffs anteriores). El DTO de GuardarFichaPolvoDto es
       // genérico (mismo patrón que ya usan arsénico, plomo y metales pesados), así que
       // se reusa el endpoint `fichas/polvo` en vez de crear uno idéntico solo para esto.
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'neblina-acida',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
+
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
@@ -797,6 +845,7 @@ function NeblinaAcidaCerroVerdeContent() {
       <div className="mx-auto w-full max-w-7xl">
         <div className="bg-white rounded border border-[#ccc] p-6 flex flex-col items-start gap-3">
           <p className="text-sm text-gray-700">No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.</p>
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-4 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
@@ -891,6 +940,7 @@ function NeblinaAcidaCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>

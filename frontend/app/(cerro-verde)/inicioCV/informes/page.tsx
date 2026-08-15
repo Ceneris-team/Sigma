@@ -1,15 +1,10 @@
-'use client';
-
-import { InformesTabContent } from '@/components/cerro-verde/InformesTabContent';
+import { redirect } from 'next/navigation';
 
 /**
- * Módulo Informes: cadenas autorizadas por el gabinetista, listas para exportar.
- * Antes esta ruta redirigía a `/inicioCV/nueva-ficha?tab=informes`; ahora Informes es
- * un módulo propio del sidebar y ya no existe esa pestaña.
- *
- * El acceso real lo gatea el backend (`campo:fichas_revisar` en `aprobadas-por-mi`);
- * el sidebar solo oculta el enlace para los demás roles.
+ * Informes dejó de ser un módulo propio: se reunió dentro de "Cadenas" como la
+ * pestaña a la derecha de "Revisión" (ver `FichasCampoTabs`). Esta ruta queda
+ * solo como redirección para no romper enlaces ya compartidos.
  */
 export default function InformesCerroVerdePage() {
-  return <InformesTabContent />;
+  redirect('/inicioCV/nueva-ficha?tab=informes');
 }

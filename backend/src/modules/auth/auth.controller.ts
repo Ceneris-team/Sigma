@@ -23,11 +23,26 @@ import type { JwtPayload } from './jwt-payload.interface';
 export const TOKEN_COOKIE = 'sigma_token';
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
 
+/**
+ * `Secure` obliga a HTTPS: el navegador descarta la cookie si la página se
+ * sirvió por http:// (p. ej. entrando por la IP del servidor). COOKIE_SECURE
+ * permite forzarlo en cualquier sentido; si no está definida, se mantiene el
+ * comportamiento de siempre (activo solo en producción).
+ *
+ * Ojo: COOKIE_SECURE=false deja el JWT de sesión viajando en texto plano.
+ * Usarlo solo mientras el acceso por HTTP sea necesario.
+ */
+function cookieSecure(): boolean {
+  const flag = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  if (flag === 'true')  return true;
+  if (flag === 'false') return false;
+  return process.env.NODE_ENV === 'production';
+}
+
 function cookieOptions() {
-  const prod = process.env.NODE_ENV === 'production';
   return {
     httpOnly: true,                    // JS no puede leerla → XSS-safe
-    secure:   prod,                    // solo HTTPS en prod
+    secure:   cookieSecure(),          // HTTPS obligatorio salvo override
     sameSite: 'lax' as const,          // protege contra CSRF en navegación normal
     maxAge:   EIGHT_HOURS_MS,
     path:     '/',
@@ -91,7 +106,7 @@ export class AuthController {
   async getMe(@CurrentUser() user: JwtPayload) {
     const [perfil, permisos] = await Promise.all([
       this.authService.getPerfil(user.sub),
-      this.authService.getPermisosDelRol(user.rolId),
+      this.authService.getPermisosDelRol(user.rolId, user.rolNombre),
     ]);
     return { usuario: perfil, permisos };
   }
@@ -111,7 +126,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('permisos')
   async getPermisos(@CurrentUser() user: JwtPayload) {
-    return this.authService.getPermisosDelRol(user.rolId);
+    return this.authService.getPermisosDelRol(user.rolId, user.rolNombre);
   }
 
   /**

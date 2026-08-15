@@ -13,6 +13,9 @@ import type {
   AdvertenciaAsignacion,
   CreateJornadaCampoPayload,
   CreateAjusteDescansoPayload,
+  CrearPersonalPayload,
+  UsuarioPanelItem,
+  ProyectoAsignable,
 } from './types';
 
 export async function fetchPersonalList(
@@ -40,6 +43,51 @@ export async function fetchPersonalList(
 
 export async function fetchResumen(): Promise<PersonalResumen> {
   return apiFetch<PersonalResumen>('/personal/resumen');
+}
+
+/**
+ * Cuentas con rol monitorista creadas en el panel del espacio, para el apartado
+ * "Monitoristas". Se pide aparte del listado de planilla porque la fuente es
+ * `usuarios`: una cuenta sin ficha enlazada no existe en `personal` y aun así
+ * debe aparecer. El filtro por rol lo aplica el backend.
+ *
+ * `programa` (SM, CV…) acota al espacio, igual que el panel de Usuarios
+ * permitidos: sin él se colaban aquí cuentas de otros programas.
+ */
+export async function fetchUsuariosPanel(programa?: string): Promise<UsuarioPanelItem[]> {
+  const query = programa ? `?programa=${encodeURIComponent(programa)}` : '';
+  return apiFetch<UsuarioPanelItem[]>(`/personal/usuarios-panel${query}`);
+}
+
+/** Proyectos abiertos para el selector de "Proyecto asignado" en Monitoristas. */
+export async function fetchProyectosAsignables(): Promise<ProyectoAsignable[]> {
+  return apiFetch<ProyectoAsignable[]>('/personal/proyectos-asignables');
+}
+
+/** `proyectoId` en null deja al monitorista sin proyecto. */
+export async function asignarProyectoMonitorista(
+  usuarioId: string,
+  proyectoId: string | null,
+): Promise<void> {
+  await apiFetch(`/personal/usuarios-panel/${usuarioId}/proyecto`, {
+    method: 'PUT',
+    body: { proyectoId },
+  });
+}
+
+/**
+ * Alta individual de un trabajador, alternativa a la importación por Excel.
+ * `reactivado` indica que el DNI ya existía dado de baja y se reactivó, en vez
+ * de haberse creado uno nuevo.
+ */
+export async function crearPersonal(payload: CrearPersonalPayload): Promise<{
+  id: string;
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  reactivado: boolean;
+}> {
+  return apiFetch('/personal', { method: 'POST', body: payload });
 }
 
 export async function fetchSedes(): Promise<SedeMinera[]> {

@@ -29,7 +29,15 @@ const ESTADO_INICIAL = {
   email: '',
   contrasena: '',
   rol: '' as CrearUsuarioEspacioInput['rol'] | '',
+  dni: '',
 };
+
+/** Roles que obligan a informar el DNI. El monitorista firma fichas de campo y
+ *  debe poder asignarse al equipo de un proyecto, y eso sale de `personal`, no
+ *  de `usuarios`: con el DNI el backend le crea la ficha. */
+const ROLES_REQUIEREN_PERSONAL: ReadonlyArray<CrearUsuarioEspacioInput['rol']> = ['monitorista'];
+
+const DNI_VALIDO = /^\d{7,15}$/;
 
 function RolSelect({
   value,
@@ -145,13 +153,24 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
     onClose();
   }
 
+  const requierePersonal = !!form.rol && ROLES_REQUIEREN_PERSONAL.includes(form.rol);
+  const faltaPersonal = requierePersonal && !DNI_VALIDO.test(form.dni.trim());
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.apellidos.trim() || !form.nombres.trim() || !form.email.trim() || !form.rol) return;
+    if (faltaPersonal) return;
     setSaving(true);
     setError(null);
     try {
-      await onCreate(form as CrearUsuarioEspacioInput);
+      await onCreate({
+        apellidos: form.apellidos,
+        nombres: form.nombres,
+        email: form.email,
+        contrasena: form.contrasena,
+        rol: form.rol as CrearUsuarioEspacioInput['rol'],
+        dni: form.dni.trim() || null,
+      });
       handleClose();
     } catch (e) {
       // Se queda en el modal (con lo ya tipeado) para que se pueda corregir
@@ -224,8 +243,26 @@ export function UsuarioFormModal({ open, onClose, onCreate }: UsuarioFormModalPr
             onChange={(rol) => setForm((p) => ({ ...p, rol }))}
           />
         </GlassField>
+        {requierePersonal && (
+          <GlassField label="DNI">
+            <GlassInput
+              value={form.dni}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '').slice(0, 15) }))
+              }
+              placeholder="Ej. 45678912"
+              inputMode="numeric"
+              disabled={saving}
+              required
+            />
+            <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+              Obligatorio para monitoristas: con el DNI se registra a la persona y se le puede
+              asignar un proyecto desde Ver personal → Monitoristas.
+            </p>
+          </GlassField>
+        )}
         <div className="pt-2">
-          <GlassButton type="submit" className="w-full" disabled={saving || !form.rol}>
+          <GlassButton type="submit" className="w-full" disabled={saving || !form.rol || faltaPersonal}>
             {saving ? 'Guardando…' : 'Añadir usuario'}
           </GlassButton>
         </div>

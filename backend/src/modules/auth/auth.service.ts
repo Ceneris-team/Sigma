@@ -24,6 +24,26 @@ import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firm
 export class AuthService {
   constructor(private readonly jwtService: JwtService) {}
 
+  /**
+   * Permisos efectivos de un rol como pares `{modulo, accion}`.
+   *
+   * `owner` es el dueño de la plataforma: superusuario que debe ver todos los
+   * módulos de todos los programas (San Martín, Cerro Verde…). Está fuera del
+   * catálogo RBAC —no tiene filas en `roles_permisos`—, así que se le concede
+   * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
+   * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
+   */
+  private async cargarPermisosDeRol(rolId: string, rolNombre: string) {
+    if (rolNombre === 'owner') {
+      return db.select({ modulo: permisos.modulo, accion: permisos.accion }).from(permisos);
+    }
+    return db
+      .select({ modulo: permisos.modulo, accion: permisos.accion })
+      .from(rolesPermisos)
+      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+      .where(eq(rolesPermisos.rolId, rolId));
+  }
+
   // ── Login ──────────────────────────────────────────────────────────────────
   async login(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
     // 1. Buscar usuario con su rol
@@ -89,14 +109,7 @@ export class AuthService {
       .where(eq(usuarios.id, usuario.id));
 
     // 7. Generar JWT
-    const permisosDelRol = await db
-      .select({
-        modulo: permisos.modulo,
-        accion: permisos.accion,
-      })
-      .from(rolesPermisos)
-      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
-      .where(eq(rolesPermisos.rolId, usuario.rolId));
+    const permisosDelRol = await this.cargarPermisosDeRol(usuario.rolId, usuario.rolNombre);
 
     const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
 
@@ -182,11 +195,15 @@ export class AuthService {
     };
   }
 
-  // ── Firma propia (solo administrador de contrato) ───────────────────────────
-  /** Roles habilitados para registrar una firma que se estampa en el PDF de
-   *  Cerro Verde exportado. Los gabinetistas ya no firman — solo el
-   *  administrador de contrato (un único usuario, Christofer Begazo). */
-  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato'];
+  // ── Firma propia ────────────────────────────────────────────────────────────
+  /** Roles habilitados para registrar una firma propia:
+   *  - `administrador_contrato`: se estampa en el PDF de Cerro Verde exportado.
+   *    Los gabinetistas ya no firman (un único usuario, Christofer Begazo).
+   *  - `monitorista`: su firma se precarga sola al cerrar una ficha de campo.
+   *    Los monitoristas con firma predefinida en `uploads/firmas_monitoristas`
+   *    ya la tenían; este registro cubre a los demás, que suben una foto o
+   *    escaneo (.png/.jpg/.jpeg) desde el propio panel de firmas. */
+  static readonly ROLES_CON_FIRMA_PROPIA = ['administrador_contrato', 'monitorista'];
 
   async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
     const url = guardarFirmaUsuario(imagenBase64, usuarioId);
@@ -212,15 +229,8 @@ export class AuthService {
   }
 
   // ── Permisos del rol ───────────────────────────────────────────────────────
-  async getPermisosDelRol(rolId: string) {
-    const resultado = await db
-      .select({
-        modulo: permisos.modulo,
-        accion: permisos.accion,
-      })
-      .from(rolesPermisos)
-      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
-      .where(eq(rolesPermisos.rolId, rolId));
+  async getPermisosDelRol(rolId: string, rolNombre = '') {
+    const resultado = await this.cargarPermisosDeRol(rolId, rolNombre);
 
     // Agrupar por módulo: { cronograma: ['ver', 'registrar_dias'], ... }
     const agrupado: Record<string, string[]> = {};

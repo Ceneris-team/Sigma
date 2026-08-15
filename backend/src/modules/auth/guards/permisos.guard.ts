@@ -27,6 +27,12 @@ export class PermisosGuard implements CanActivate {
       .switchToHttp()
       .getRequest<{ user: JwtPayload }>();
 
+    // `owner` es el dueño de la plataforma: superusuario que ve todos los
+    // módulos de todos los programas (San Martín, Cerro Verde…). Está fuera del
+    // catálogo RBAC (no tiene filas en `roles_permisos`), así que la comprobación
+    // por tabla siempre fallaría; se le concede acceso aquí.
+    if (user.rolNombre === 'owner') return true;
+
     const resultado = await db
       .select({ id: permisos.id })
       .from(rolesPermisos)

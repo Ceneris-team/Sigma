@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
@@ -8,7 +8,7 @@ import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { nuevoId } from '@/lib/uuid';
-import { useCargarBorrador, hhmm } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv, hhmm } from '@/modules/cerro-verde/useCargarBorradorCv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import {
@@ -21,6 +21,12 @@ import {
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { buscarPersonalSap } from '@/modules/personal/personal-sap.api';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 
@@ -180,6 +186,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function VibracionCerroVerdeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { online: hayInternet } = useEstadoConexion();
   const { usuario } = useAuth();
   const proyectoIdParam = searchParams.get('proyectoId') ?? '';
   // `?modo=revision`: el revisor (gabinete/líder) abre la MISMA pantalla del
@@ -280,9 +287,13 @@ function VibracionCerroVerdeContent() {
     // input editable: si el colaborador apoyó otra área ese día, el monitorista
     // la corrige a mano — SuperintendenciaSap sigue alertando si diverge.
     if (p.codSap) {
-      void buscarPersonalSap(p.codSap).then((datos) => {
-        if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
-      });
+      void buscarPersonalSap(p.codSap)
+        .then((datos) => {
+          if (datos?.superintendencia) setSuperintendencia(datos.superintendencia);
+        })
+        // Prellenar es un extra: si el listado SAP no responde, el monitorista
+        // escribe la superintendencia a mano y la ficha sigue funcionando.
+        .catch(() => {});
     }
   }, []);
 
@@ -471,9 +482,9 @@ function VibracionCerroVerdeContent() {
     void (async () => {
       try {
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
-          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -491,7 +502,7 @@ function VibracionCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const bool = (v: unknown): boolean => v === true;
@@ -584,31 +595,40 @@ function VibracionCerroVerdeContent() {
     router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
   };
 
+  // Inventario único de las fotos del formulario. Lo consumen los dos caminos
+  // de guardado —la subida directa y la cola offline— para que una ficha
+  // sincronizada después traiga exactamente las mismas etiquetas que una
+  // guardada con red.
+  //
+  // `fotoNombre` identifica de qué campo salió cada foto: `ficha_fotos` es una
+  // lista plana sin columna de slot, así que sin esta etiqueta el export a
+  // Excel no puede saber cuál foto va en cada ancla (mismo bug que hubo en
+  // Dosimetría, ver HANDOFF §9.2).
+  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+    { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => setFotoRegistro1(null) },
+    { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => setFotoRegistro2(null) },
+    {
+      file: fotoGraficoHistorico,
+      nombre: 'Gráfico Histórico de Vibración en Minutos',
+      limpiar: () => setFotoGraficoHistorico(null),
+    },
+    ...photoFields.map((f, idx) => ({
+      file: f.file,
+      nombre: f.descripcion.trim() || `Registro fotográfico ${idx + 1}`,
+      limpiar: () => setPhotoFieldFile(f.id, null),
+    })),
+  ];
+
   const subirFotos = async (fichaId: string) => {
-    // `fotoNombre` identifica de qué campo salió cada foto: `ficha_fotos` es una
-    // lista plana sin columna de slot, así que sin esta etiqueta el export a
-    // Excel no puede saber cuál foto va en cada ancla (mismo bug que hubo en
-    // Dosimetría, ver HANDOFF §9.2).
-    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
+    // Se limpia cada campo justo después de subirlo para que un segundo
+    // "Guardar" no vuelva a subir las mismas fotos como duplicadas.
+    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
+      if (!file) continue;
       const form = new FormData();
       form.append('foto', file);
       form.append('fotoNombre', nombre);
       await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
       limpiar();
-    };
-    // Se limpia cada campo justo después de subirlo para que un segundo
-    // "Guardar" no vuelva a subir las mismas fotos como duplicadas.
-    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => setFotoRegistro1(null));
-    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => setFotoRegistro2(null));
-    await subirYLimpiar(
-      fotoGraficoHistorico,
-      'Gráfico Histórico de Vibración en Minutos',
-      () => setFotoGraficoHistorico(null),
-    );
-    for (const [idx, f] of photoFields.entries()) {
-      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
-      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
     }
   };
 
@@ -617,6 +637,10 @@ function VibracionCerroVerdeContent() {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
     }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) {
       setError('Falta el proyecto. Vuelva a seleccionarlo.');
       return;
@@ -712,6 +736,31 @@ function VibracionCerroVerdeContent() {
           nivelAccion: numOrUndef(nivelAccion),
         },
       };
+
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'vibracion',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/vibracion-cv',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
 
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/vibracion-cv', {
         method: 'POST',
@@ -881,6 +930,7 @@ function VibracionCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
             style={{ background: BTN_PRIMARY_BG }}>
