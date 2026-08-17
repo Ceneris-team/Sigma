@@ -852,7 +852,7 @@ function MetalesPesadosCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -869,7 +869,7 @@ function MetalesPesadosCerroVerdeContent() {
           Registro de Monitoreo - Metales Pesados
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -943,7 +943,7 @@ function MetalesPesadosCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>

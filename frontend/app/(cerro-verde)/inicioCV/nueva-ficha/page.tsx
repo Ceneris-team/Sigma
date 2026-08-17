@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconClipboardPlus, IconSearch, IconX } from '@tabler/icons-react';
+import { IconClipboardPlus, IconPencil, IconSearch, IconX } from '@tabler/icons-react';
 import {
   AGENTES_CERRO_VERDE,
   AGENTES_CV_HABILITADOS,
@@ -42,6 +42,47 @@ function fechaHoyLocal(): string {
   const d = new Date();
   const offsetMs = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+/**
+ * Condiciones ambientales del día: se piden una sola vez (al elegir el primer
+ * agente) y se reutilizan para el resto de cadenas que se armen ese mismo día
+ * — pedido del cliente, para no repetir el mismo formulario en cada agente.
+ * Se guardan en localStorage junto con la fecha real en que se guardaron
+ * (`guardadoEn`, no la "fecha de registro" editable del formulario) para que
+ * al día siguiente, con la pestaña ya abierta, se vuelvan a pedir.
+ *
+ * La clave incluye el `usuarioId`: es personal, no del dispositivo — dos
+ * monitoristas que comparten equipo (o abren sesión de prueba en el mismo
+ * navegador) no deben heredar las condiciones que registró el otro.
+ */
+const CLAVE_CONDICIONES_DIA_PREFIJO = 'cv_condiciones_ambientales_dia';
+
+function claveCondicionesDia(usuarioId: string): string {
+  return `${CLAVE_CONDICIONES_DIA_PREFIJO}_${usuarioId}`;
+}
+
+function leerCondicionesHoy(usuarioId: string): CondicionesAmbientales | null {
+  try {
+    const raw = window.localStorage.getItem(claveCondicionesDia(usuarioId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { guardadoEn?: string; datos?: CondicionesAmbientales };
+    if (parsed.guardadoEn !== fechaHoyLocal() || !parsed.datos) return null;
+    return parsed.datos;
+  } catch {
+    return null;
+  }
+}
+
+function guardarCondicionesHoy(usuarioId: string, datos: CondicionesAmbientales): void {
+  try {
+    window.localStorage.setItem(
+      claveCondicionesDia(usuarioId),
+      JSON.stringify({ guardadoEn: fechaHoyLocal(), datos }),
+    );
+  } catch {
+    // localStorage no disponible (privado/bloqueado): se volverá a pedir por agente, no rompe nada.
+  }
 }
 
 const RUTA_PROYECTOS_CV = '/monitoreo/proyectos?programa=CV';
@@ -210,6 +251,7 @@ function AgenteCard({
 function FichasTabContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { usuario } = useAuth();
   // El proyecto ya no lo elige el monitorista (ver resolverProyectoCvPorDefecto):
   // se resuelve solo, en silencio, para poder armar la URL del formulario.
   // Si el proyectoId ya viene en la URL no hay nada que resolver, así que el
@@ -221,8 +263,23 @@ function FichasTabContent() {
   const [agenteId, setAgenteId] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [mostrarCondiciones, setMostrarCondiciones] = useState(false);
+  // Condiciones ambientales ya confirmadas hoy (ver leerCondicionesHoy):
+  // null hasta la primera vez que se elige un agente en el día.
+  const [condicionesHoy, setCondicionesHoy] = useState<CondicionesAmbientales | null>(null);
+  // Agente que disparó el modal (para saber a dónde navegar al confirmar). Si
+  // el modal se abrió desde el botón "Editar" en vez de un agente, queda null
+  // y confirmar solo actualiza las condiciones guardadas, sin navegar.
+  const [agentePendiente, setAgentePendiente] = useState<AgenteCerroVerde | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const usuarioId = usuario?.id;
+  useEffect(() => {
+    // Sin usuario todavía (useAuth resuelve la sesión de forma asíncrona) no
+    // hay a nombre de quién leer — se queda en null hasta que llegue.
+    if (!usuarioId) return;
+    setCondicionesHoy(leerCondicionesHoy(usuarioId));
+  }, [usuarioId]);
 
   const mostrarToast = (mensaje: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -273,12 +330,6 @@ function FichasTabContent() {
     [q],
   );
 
-  const seleccionarAgente = (agente: AgenteCerroVerde) => {
-    const activo = agente.id === agenteId;
-    setAgenteId(activo ? '' : agente.id);
-    if (!activo) mostrarToast(`Agente seleccionado: ${agente.nombre}`);
-  };
-
   const irAFormulario = (agente: AgenteCerroVerde, condiciones?: CondicionesAmbientales) => {
     const params = new URLSearchParams({ proyectoId });
     if (condiciones) {
@@ -292,13 +343,38 @@ function FichasTabContent() {
     router.push(`/inicioCV/${agente.id}?${params.toString()}`);
   };
 
+  // Los agentes disponibles van directo a la ficha con un solo clic. La
+  // primera vez del día piden condiciones ambientales (modal); de ahí en
+  // adelante reutilizan las ya guardadas (condicionesHoy) y no vuelven a
+  // preguntar. Los que aún están en construcción solo se marcan como
+  // seleccionados, para mostrar el aviso de "Pronto" — no hay a dónde navegar.
+  const seleccionarAgente = (agente: AgenteCerroVerde) => {
+    if (AGENTES_CV_HABILITADOS.has(agente.id)) {
+      setAgenteId(agente.id);
+      if (cargandoProyecto || !proyectoId) {
+        mostrarToast(errorProyecto ?? 'Preparando el proyecto, intenta de nuevo en un momento…');
+        return;
+      }
+      if (condicionesHoy) {
+        irAFormulario(agente, condicionesHoy);
+      } else {
+        setAgentePendiente(agente);
+        setMostrarCondiciones(true);
+      }
+      return;
+    }
+    const activo = agente.id === agenteId;
+    setAgenteId(activo ? '' : agente.id);
+    if (!activo) mostrarToast(`Agente seleccionado: ${agente.nombre}`);
+  };
+
   // Las condiciones ambientales son el paso previo de TODA ficha de campo, sin
-  // excepciones (pedido del cliente): se toman una vez, al entrar, y viajan por
+  // excepciones (pedido del cliente): se toman una vez al día y viajan por
   // query string hacia el formulario del agente, que prellena con ellas sus
   // propios campos (temperatura/presión/humedad/clima, fecha de monitoreo y
   // supervisor responsable). Ningún agente habilitado las descarta.
-  const continuar = () => {
-    if (!agenteSeleccionado) return;
+  const abrirEditarCondiciones = () => {
+    setAgentePendiente(null);
     setMostrarCondiciones(true);
   };
 
@@ -346,6 +422,44 @@ function FichasTabContent() {
               {errorProyecto}
             </div>
           )}
+
+          {/* Condiciones ambientales del día — se piden una sola vez, al
+              elegir el primer agente, y de ahí en adelante solo se actualizan
+              desde aquí en vez de volver a preguntarse por cada cadena. El
+              botón está siempre visible: también sirve para fijarlas de una
+              vez sin tener que elegir un agente primero. */}
+          <section className="glass-card rounded-2xl p-5 flex items-center justify-between gap-4 flex-wrap animate-fade-in-up">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
+                Condiciones ambientales
+              </p>
+              {condicionesHoy ? (
+                <p className="text-sm text-[var(--lg-on-surface)] mt-1">
+                  {condicionesHoy.temperatura ? `${condicionesHoy.temperatura}°C` : '—'}
+                  {' · '}
+                  {condicionesHoy.presion ? `${condicionesHoy.presion} hPa` : '—'}
+                  {' · '}
+                  {condicionesHoy.humedad ? `${condicionesHoy.humedad}%` : '—'}
+                  {' · '}
+                  {condicionesHoy.clima || '—'}
+                  {' · '}
+                  {condicionesHoy.supervisorCeneris || 'Sin supervisor'}
+                </p>
+              ) : (
+                <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
+                  Se piden al elegir el primer agente de hoy y se reutilizan en el resto de cadenas del día.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={abrirEditarCondiciones}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border-strong)] px-4 h-10 text-sm font-semibold text-[var(--lg-on-surface)] transition-colors hover:bg-[var(--lg-overlay-soft)]"
+            >
+              <IconPencil size={16} />
+              Actualizar condiciones ambientales
+            </button>
+          </section>
 
           {/* Agentes de higiene */}
           <section className="glass-card rounded-2xl p-6 animate-fade-in-up">
@@ -403,52 +517,46 @@ function FichasTabContent() {
             )}
           </section>
 
-          {/* Estado de selección — el formulario por agente llega luego */}
-          {agenteSeleccionado && (
-            <section key={agenteSeleccionado.id} className="glass-card rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap animate-slide-up-fade">
-              <div className="flex items-start gap-4">
-                <span
-                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                  style={{
-                    backgroundColor: `${agenteSeleccionado.color}22`,
-                    color: agenteSeleccionado.color,
-                    border: `1px solid ${agenteSeleccionado.color}55`,
-                  }}
-                >
-                  <span className="material-symbols-outlined">{agenteSeleccionado.icono}</span>
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-[var(--lg-on-surface)]">
-                    Ficha de {agenteSeleccionado.nombre}
-                  </p>
-                  <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
-                    {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id)
-                      ? 'Continúe para abrir el formulario de campo.'
-                      : 'El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.'}
-                  </p>
-                </div>
+          {/* Agentes disponibles van directo a condiciones ambientales al hacer
+              clic (ver seleccionarAgente) — esta sección solo avisa cuando el
+              agente elegido todavía está en construcción. */}
+          {agenteSeleccionado && !AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
+            <section key={agenteSeleccionado.id} className="glass-card rounded-2xl p-6 flex items-start gap-4 animate-slide-up-fade">
+              <span
+                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{
+                  backgroundColor: `${agenteSeleccionado.color}22`,
+                  color: agenteSeleccionado.color,
+                  border: `1px solid ${agenteSeleccionado.color}55`,
+                }}
+              >
+                <span className="material-symbols-outlined">{agenteSeleccionado.icono}</span>
+              </span>
+              <div>
+                <p className="text-sm font-medium text-[var(--lg-on-surface)]">
+                  Ficha de {agenteSeleccionado.nombre}
+                </p>
+                <p className="text-[13px] text-[var(--lg-on-surface-variant)] mt-1">
+                  El formulario de campo de este agente está en construcción. Se habilitará próximamente, iterando agente por agente.
+                </p>
               </div>
-              {AGENTES_CV_HABILITADOS.has(agenteSeleccionado.id) && (
-                <button
-                  type="button"
-                  disabled={!proyectoId || cargandoProyecto}
-                  onClick={continuar}
-                  className="rounded-xl px-5 h-11 text-sm font-semibold text-black transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(255,225,108,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
-                  style={{ background: CV_ACCENT }}
-                >
-                  Continuar
-                </button>
-              )}
             </section>
           )}
 
           <CondicionesAmbientalesModal
             abierto={mostrarCondiciones}
-            agenteNombre={agenteSeleccionado?.nombre ?? ''}
-            onCancelar={() => setMostrarCondiciones(false)}
+            agenteNombre={agentePendiente?.nombre ?? 'Condiciones ambientales del día'}
+            valoresIniciales={agentePendiente ? null : condicionesHoy}
+            onCancelar={() => {
+              setMostrarCondiciones(false);
+              setAgentePendiente(null);
+            }}
             onConfirmar={(datos) => {
               setMostrarCondiciones(false);
-              if (agenteSeleccionado) irAFormulario(agenteSeleccionado, datos);
+              setCondicionesHoy(datos);
+              if (usuarioId) guardarCondicionesHoy(usuarioId, datos);
+              if (agentePendiente) irAFormulario(agentePendiente, datos);
+              setAgentePendiente(null);
             }}
           />
     </div>

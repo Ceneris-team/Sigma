@@ -51,21 +51,28 @@ const labelCls = 'text-[13px] font-semibold text-gray-700 dark:text-gray-200';
 /**
  * Paso previo a abrir la ficha de un agente: réplica del formulario
  * "CONDICIONES AMBIENTALES" del sistema anterior del cliente (Windows Forms).
- * Se dispara desde `nueva-ficha/page.tsx` al pulsar "Continuar", para
- * CUALQUIER agente de higiene. Los valores que confirma el monitorista viajan
- * por query string (`caFecha`, `caTemperatura`, `caPresion`, `caHumedad`,
- * `caClima`, `caSupervisorCeneris`) hacia el formulario del agente, que
- * prellena con ellos los campos equivalentes de su propia ficha (ver
- * `dosimetria/page.tsx` y `vibracion/page.tsx` para el patrón de consumo).
+ * Se dispara desde `nueva-ficha/page.tsx` al elegir el primer agente del día
+ * (se reutiliza para el resto sin volver a preguntar — ver
+ * `leerCondicionesHoy`/`guardarCondicionesHoy` ahí) y también desde el botón
+ * "Editar" de esa misma pantalla para corregirlas. Los valores que confirma
+ * el monitorista viajan por query string (`caFecha`, `caTemperatura`,
+ * `caPresion`, `caHumedad`, `caClima`, `caSupervisorCeneris`) hacia el
+ * formulario del agente, que prellena con ellos los campos equivalentes de su
+ * propia ficha (ver `dosimetria/page.tsx` y `vibracion/page.tsx` para el
+ * patrón de consumo).
  */
 export function CondicionesAmbientalesModal({
   abierto,
   agenteNombre,
+  valoresIniciales,
   onCancelar,
   onConfirmar,
 }: {
   abierto: boolean;
   agenteNombre: string;
+  /** Si viene, precarga el formulario con estos valores (editar lo ya guardado
+   *  del día) en vez de arrancar en blanco (primera vez del día). */
+  valoresIniciales?: CondicionesAmbientales | null;
   onCancelar: () => void;
   onConfirmar: (datos: CondicionesAmbientales) => void;
 }) {
@@ -86,12 +93,21 @@ export function CondicionesAmbientalesModal({
   if (abierto !== abiertoPrevio) {
     setAbiertoPrevio(abierto);
     if (abierto) {
-      setFecha(fechaHoyLocal());
-      setTemperatura('');
-      setPresion('');
-      setHumedad('');
-      setClima('');
-      setSupervisorCeneris(leerUltimoSupervisor());
+      if (valoresIniciales) {
+        setFecha(valoresIniciales.fecha || fechaHoyLocal());
+        setTemperatura(valoresIniciales.temperatura);
+        setPresion(valoresIniciales.presion);
+        setHumedad(valoresIniciales.humedad);
+        setClima(valoresIniciales.clima);
+        setSupervisorCeneris(valoresIniciales.supervisorCeneris || leerUltimoSupervisor());
+      } else {
+        setFecha(fechaHoyLocal());
+        setTemperatura('');
+        setPresion('');
+        setHumedad('');
+        setClima('');
+        setSupervisorCeneris(leerUltimoSupervisor());
+      }
     }
   }
 

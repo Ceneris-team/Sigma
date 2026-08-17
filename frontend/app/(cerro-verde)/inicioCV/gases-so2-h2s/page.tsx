@@ -603,7 +603,7 @@ function GasesSo2H2sCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-3">
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
@@ -625,7 +625,7 @@ function GasesSo2H2sCerroVerdeContent() {
           Registro de Monitoreo - Gases SO2 y H2S
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -689,7 +689,7 @@ function GasesSo2H2sCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
