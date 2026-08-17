@@ -16,6 +16,7 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { extraerPdfSonometria, precargarExtractorPdf } from '@/modules/cerro-verde/sonometria-pdf';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
@@ -146,10 +147,6 @@ const CAMPOS_AUTO_RESULTADO: CampoAutoResultado[] = [
   'lpico',
   'leq',
 ];
-
-/** Respuesta de `POST /monitoreo/sonometria/extraer-pdf`. Cada campo que el
- *  reporte no traiga viene en `null` y se deja la celda como estaba. */
-type ExtraccionPdfSonometria = Record<CampoAutoResultado, string | null>;
 
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */
 function fechaHoyLocal(): string {
@@ -346,6 +343,13 @@ function SonometriaCerroVerdeContent() {
   const [pdfCargandoId, setPdfCargandoId] = useState<string | null>(null);
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
+  // El extractor local (pdf.js) se baja apenas se abre la pantalla, que es
+  // cuando todavía suele haber señal: si se pide recién al subir el PDF, en la
+  // mina ya no hay de dónde bajarlo.
+  useEffect(() => {
+    precargarExtractorPdf();
+  }, []);
+
   const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) => {
     setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
     // Corregir a mano un campo deja de ser "autocompletado": pierde el verde.
@@ -371,13 +375,8 @@ function SonometriaCerroVerdeContent() {
     setPdfCargandoId(id);
     setErrorPdf(null);
     try {
-      const form = new FormData();
-      form.append('pdf', file);
-      const d = await apiFetch<ExtraccionPdfSonometria>('/monitoreo/sonometria/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
+      // Con red lo resuelve el backend; sin red, pdf.js en el navegador.
+      const d = await extraerPdfSonometria(file, hayInternet);
 
       const valores: Partial<Record<CampoAutoResultado, string>> = {};
       const marcados: Partial<Record<CampoAutoResultado, boolean>> = {};
