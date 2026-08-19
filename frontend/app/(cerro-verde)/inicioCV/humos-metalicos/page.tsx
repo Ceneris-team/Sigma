@@ -27,7 +27,7 @@ import {
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -288,6 +288,7 @@ function HumosMetalicosCerroVerdeContent() {
   // campo queda vacío para que el monitorista lo escriba a mano.
   const [supervisor, setSupervisor] = useState('');
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -456,6 +457,10 @@ function HumosMetalicosCerroVerdeContent() {
   // "Condiciones ambientales": son el mismo rol, comparten catálogo
   // (CAMPO_SUPERVISOR_RESPONSABLE).
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  // Administrador de Contrato que autoriza la cadena. Su celda ya existía en
+  // las dos plantillas ("Responsable de la revisión") pero el formulario nunca
+  // tuvo el campo, así que salía siempre en blanco en el Excel y el PDF.
+  const [responsableRevision, setResponsableRevision] = useState('');
 
   useEffect(() => {
     let activo = true;
@@ -560,6 +565,7 @@ function HumosMetalicosCerroVerdeContent() {
 
     setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
   });
 
   const volver = () => {
@@ -688,6 +694,7 @@ function HumosMetalicosCerroVerdeContent() {
         },
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         cantidadImagenesRegistro: cantidadImagenes,
       };
 
@@ -1458,7 +1465,7 @@ function HumosMetalicosCerroVerdeContent() {
 
         <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Field label="Responsable de la evaluación (monitorista)" required>
               {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
@@ -1466,6 +1473,13 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Supervisor responsable" required>
               <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
                 placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>
         </div>

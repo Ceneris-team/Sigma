@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -21,6 +21,7 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 
 const HEADER_BG = '#37474F';
@@ -708,13 +709,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
       />
       {/* HEADER FIJO */}
       <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={volver}
-            className="flex items-center gap-1 px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            <IconArrowLeft size={14} />
-            REGRESAR
-          </button>
+        <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -780,6 +775,12 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
+          <button type="button" onClick={volver}
+            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            REGRESAR
+          </button>
         </div>
       </header>
 

@@ -25,11 +25,20 @@ import { resolverSuperintendencia } from './superintendencia-sap.util';
  * NOMBRE DEL COLABORADOR, N° REGISTRO y RÉGIMEN dicen "No aplica" y la columna
  * de resultados se titula "Descripción del área".
  *
- * Este DTO/servicio lo comparten seis agentes: la excepción se limita a los de
- * este set para no aflojar la validación de Polvo/Arsénico/Plomo/H. Metálicos/
- * Neblina Ácida, que sí son siempre de exposición personal.
+ * Iluminación y Sonometría son igual de área/punto (no piden colaborador en
+ * pantalla) y sus formatos oficiales tampoco tienen celda de DNI/nombre —
+ * verificado contra Excel real emitido de cada uno (`14.05_IL-01_...xlsx` y
+ * `28.01_SON-01_...xlsx`): ambos solo traen ÁREA/UBICACIÓN y "Responsable de
+ * la Evaluación (Monitorista)" al pie, nunca un colaborador evaluado. Sin
+ * Sonometría en este set, "Generar reporte" fallaba siempre con "DNI y
+ * nombre del colaborador son obligatorios" (reportado por el cliente
+ * 2026-08-19) — la pantalla de Sonometría nunca tuvo ese campo para empezar.
+ *
+ * Este DTO/servicio lo comparten siete agentes: la excepción se limita a los
+ * de este set para no aflojar la validación de Polvo/Arsénico/Plomo/
+ * H. Metálicos/Neblina Ácida, que sí son siempre de exposición personal.
  */
-const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación']);
+const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación', 'Sonometría']);
 
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),

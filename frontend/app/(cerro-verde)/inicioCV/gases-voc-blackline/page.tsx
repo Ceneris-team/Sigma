@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -831,16 +831,7 @@ function GasesVocBlacklineCerroVerdeContent() {
       />
       {/* HEADER FIJO */}
       <header className={`sticky z-50 flex items-center justify-between px-5 py-4 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
-        <div className="flex items-center gap-3">
-          {/* Regresar vive arriba a la izquierda: esta pantalla se muestra sin
-            * barra lateral, así que es la única salida de la ficha. */}
-          <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="flex items-center gap-1 px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            <IconArrowLeft size={16} />
-            REGRESAR
-          </button>
+        <div className="flex items-center gap-2">
           <span className="text-xl font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -908,6 +899,12 @@ function GasesVocBlacklineCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
+          <button type="button" onClick={volver}
+            className="px-4 h-9 rounded text-xs font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+            style={{ background: BTN_PRIMARY_BG }}>
+            REGRESAR
+          </button>
         </div>
       </header>
 

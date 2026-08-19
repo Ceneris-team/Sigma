@@ -2,24 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconAlertTriangle, IconChecklist, IconCircleCheck } from '@tabler/icons-react';
+import { IconChecklist, IconCircleCheck } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
-import { fmtFechaCv, fmtFechaHoraCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
-import { CV_ACCENT, CvError, CvEsqueleto, CvPanelHero, CvSeccion, CvVacio } from './CvPanelUi';
+import { fmtFechaCv, rutaFichaCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
+import { CvError, CvEsqueleto, CvPanelHero, CvSeccion, CvVacio } from './CvPanelUi';
 import { CvBotonesExport } from './CvBotonesExport';
 
 /**
- * "Revisadas": lo que gabinete ya resolvió sobre **mis** cadenas. Dos bloques,
- * y el que exige acción va primero:
+ * "Revisadas": las cadenas propias que gabinete ya aprobó. Antes esta vista
+ * también tenía un bloque "Devueltas para corregir" (`estado = 'observado'`),
+ * pero nada en el flujo de gabinete emite esa acción todavía (`RevisionPanel`
+ * solo ofrece aprobar, no observar) — el bloque quedaba siempre vacío y
+ * confundía al monitorista, así que se quitó (pedido del cliente 2026-08-19).
+ * Si algún día se agrega "Observar" del lado de gabinete, este bloque debe
+ * volver.
  *
- *  - **Devueltas para corregir** (`estado = 'observado'`): gabinete las observó
- *    con un motivo; hay que corregirlas y volverlas a pasar a revisión.
- *  - **Autorizadas** (`estado = 'aprobada'`): quedaron aprobadas y ya se pueden
- *    exportar en el formato oficial.
- *
- * Antes esta vista estaba oculta para el rol `monitorista` —justo el rol que la
- * necesita—, así que las cadenas devueltas no las veía nadie; ahora vive dentro
- * de "Seguimiento", que sí es suya.
+ * El enlace "Ver" abre la ficha en modo de solo lectura (`?version=oficina`,
+ * mismo mecanismo que oculta EDITAR/APROBAR CADENA en la pantalla del agente
+ * — ver `versionHistorica`): una cadena ya aprobada no debe poder editarse
+ * desde aquí, solo verse y exportarse a Excel/PDF.
  */
 interface FichaRevisada {
   fichaId: string;
@@ -58,7 +59,6 @@ export function CadenasRevisadasPanel() {
     };
   }, []);
 
-  const porCorregir = items.filter((f) => f.estado === 'observado');
   const autorizadas = items.filter((f) => f.estado === 'aprobada');
 
   return (
@@ -66,7 +66,7 @@ export function CadenasRevisadasPanel() {
       <CvPanelHero
         icon={<IconChecklist size={26} />}
         titulo="Revisadas"
-        descripcion="Tus cadenas ya revisadas por gabinete: las autorizadas y las que te devolvieron para corregir."
+        descripcion="Tus cadenas ya autorizadas por gabinete."
       />
 
       {error && <CvError>{error}</CvError>}
@@ -74,75 +74,7 @@ export function CadenasRevisadasPanel() {
       {cargando ? (
         <CvEsqueleto filas={2} alto="h-24" />
       ) : (
-        <>
-          <CvSeccion
-            titulo="Devueltas para corregir"
-            icon={<IconAlertTriangle size={14} className="text-red-400" />}
-            extra={
-              porCorregir.length > 0 ? (
-                <span
-                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
-                  style={{ background: '#e5484d' }}
-                >
-                  {porCorregir.length}
-                </span>
-              ) : undefined
-            }
-          >
-            {porCorregir.length === 0 ? (
-              <CvVacio>No tienes cadenas pendientes de corregir.</CvVacio>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {porCorregir.map((f) => {
-                  const ruta = rutaFichaCv(f);
-                  return (
-                    <div
-                      key={f.fichaId}
-                      className="rounded-xl border border-red-400/30 bg-red-400/5 px-4 py-3 flex flex-col gap-2"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm text-[var(--lg-on-surface)]">
-                            {f.agenteNombre} — {fmtFechaCv(f.fechaCampo)} — {f.nombreEvaluado || 'Sin colaborador'}
-                          </p>
-                          <p className="text-[11.5px] text-[var(--lg-on-surface-variant)] mt-0.5 font-mono break-all">
-                            {f.codigoCadena || '—'}
-                          </p>
-                        </div>
-                        {ruta && (
-                          <Link
-                            href={ruta}
-                            className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full"
-                            style={{
-                              color: CV_ACCENT,
-                              background: 'rgba(255, 225, 108, 0.10)',
-                              border: '1px solid rgba(255, 225, 108, 0.30)',
-                            }}
-                          >
-                            Corregir
-                          </Link>
-                        )}
-                      </div>
-                      <div className="rounded-lg bg-[var(--lg-overlay-soft)] px-3 py-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)] mb-1">
-                          Motivo de la observación
-                        </p>
-                        <p className="text-[13px] text-[var(--lg-on-surface)]">
-                          {f.motivoObservacion || 'Sin comentario registrado.'}
-                        </p>
-                        <p className="text-[11px] text-[var(--lg-on-surface-variant)] mt-1.5">
-                          {f.revisadaPor ? `Revisó: ${f.revisadaPor}` : 'Revisor no registrado'} ·{' '}
-                          {fmtFechaHoraCv(f.revisadaEn)}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CvSeccion>
-
-          <CvSeccion titulo="Autorizadas" icon={<IconCircleCheck size={14} className="text-green-400" />}>
+        <CvSeccion titulo="Autorizadas" icon={<IconCircleCheck size={14} className="text-green-400" />}>
             {autorizadas.length === 0 ? (
               <CvVacio>Aún no tienes cadenas autorizadas.</CvVacio>
             ) : (
@@ -159,7 +91,7 @@ export function CadenasRevisadasPanel() {
                   </thead>
                   <tbody>
                     {autorizadas.map((f) => {
-                      const ruta = rutaFichaCv(f, 'revision');
+                      const ruta = rutaFichaCv(f, 'revision', 'oficina');
                       return (
                         <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
                           <td className="py-3 pr-3 text-[var(--lg-on-surface)]">{f.agenteNombre}</td>
@@ -195,7 +127,6 @@ export function CadenasRevisadasPanel() {
               </div>
             )}
           </CvSeccion>
-        </>
       )}
     </div>
   );

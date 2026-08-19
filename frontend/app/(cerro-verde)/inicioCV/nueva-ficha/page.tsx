@@ -602,11 +602,15 @@ function NuevaFichaCerroVerdeContent() {
       : (vistasPermitidas[0]?.id ?? null);
 
   // Si el rol no tiene esta pestaña habilitada (p. ej. un monitorista llegó
-  // por URL directa a ?tab=revision), lo mandamos de vuelta a "Fichas" en
-  // vez de dejar que se renderice el contenido restringido.
+  // por URL directa a ?tab=revision, o un gabinetista a ?tab=fichas), lo
+  // mandamos a la primera pestaña que sí tiene — nunca a la URL sin `tab`,
+  // que por defecto resuelve a "fichas" (`fichasCampoTabFromSearchParams`) y
+  // volvería a rebotar en bucle para un rol que no incluye esa pestaña.
   useEffect(() => {
-    if (!tabPermitido) router.replace('/inicioCV/nueva-ficha');
-  }, [tabPermitido, router]);
+    if (tabPermitido) return;
+    const primeraPermitida = tabsVisiblesParaRol(usuario?.rol?.nombre, usuario?.hibrido)[0];
+    router.replace(primeraPermitida ? `/inicioCV/nueva-ficha?tab=${primeraPermitida}` : '/inicioCV/nueva-ficha');
+  }, [tabPermitido, router, usuario]);
 
   /** Cambiar de sub-vista no ensucia el historial: es navegación lateral. */
   const irAVista = (v: VistaCadenas) => {

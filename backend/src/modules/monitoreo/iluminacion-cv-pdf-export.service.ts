@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { IluminacionCvExportService } from './iluminacion-cv-export.service';
-import { A3_VERTICAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
+import { A3_HORIZONTAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
@@ -8,14 +8,16 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  * que produce `IluminacionCvExportService.construirWorkbook()` — mismo motor
  * y misma razón que el resto de agentes CV: no duplicar el mapeo de datos.
  *
- * ⚠ El cliente no envió un PDF emitido de Iluminación, así que el tamaño de
- * página no está calibrado contra un real. Se eligió A3 vertical porque el
- * formato puede llegar a tener hasta 40 filas de resultado (a diferencia de
- * Arsénico/Dosimetría, que son de una sola fila) — el motor escala a la hoja
- * de todos modos, así que no rompe nada si hace falta ajustarlo, pero
- * conviene revisar contra un PDF real de Iluminación en cuanto llegue uno.
+ * A3 horizontal, no vertical: medido contra un Excel real emitido del cliente
+ * (`14.05_IL-01_..._Laboratorio Metalúrgico C1.xlsx`, 10 filas de resultado),
+ * la hoja mide ~1795×1619pt (relación ancho:alto ≈ 1.11, casi cuadrada pero
+ * más ancha que alta). Con A3 vertical el motor de `HojaExcelPdfService`
+ * (que ajusta por el lado más restrictivo, ver `renderizar()`) solo llenaba
+ * el 62% del alto de la página — quedaban franjas en blanco arriba y abajo,
+ * peor que el ~79% de Dosimetría. Con A3 horizontal sube a ~77% de ancho
+ * usado (100% de alto), en línea con esa referencia.
  */
-const PAGINA = A3_VERTICAL;
+const PAGINA = A3_HORIZONTAL;
 
 /** Ancla de la firma del administrador de contrato sobre "Responsable de la
  *  Revisión" (`M53:O54` en la plantilla, 0-indexado col 12..14). Mismo

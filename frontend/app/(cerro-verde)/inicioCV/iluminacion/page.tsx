@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -202,7 +202,6 @@ function IluminacionCerroVerdeContent() {
   const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [estadoActual, setEstadoActual] = useState<string | null>(null);
-  const [codigoCadena, setCodigoCadena] = useState('');
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
 
   // Encabezado
@@ -265,6 +264,10 @@ function IluminacionCerroVerdeContent() {
     setCantidadLote('');
   };
 
+  /** Atajo del botón "+": agrega un solo punto sin pasar por el generador de lotes. */
+  const agregarUno = () =>
+    setResultados((prev) => (prev.length < MAX_PUNTOS_RESULTADO ? [...prev, nuevaResultadoRow()] : prev));
+
   const fotosGuardadas = useFotosGuardadas(fichaId);
   const propsFotoGuardada = (nombre: string) => {
     const foto = fotosGuardadas.porNombre(nombre);
@@ -309,7 +312,6 @@ function IluminacionCerroVerdeContent() {
 
     setFichaId(f.id);
     setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
-    setCodigoCadena(str(f.codigoCadena));
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setHoraInicio(hhmm(f.horaInicio as string));
     setHoraFin(hhmm(f.horaFin as string));
@@ -512,13 +514,12 @@ function IluminacionCerroVerdeContent() {
         return;
       }
 
-      const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
         body: dto,
       });
 
       setFichaId(res.fichaId);
-      if (res.codigoCadena) setCodigoCadena(res.codigoCadena);
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
@@ -711,26 +712,6 @@ function IluminacionCerroVerdeContent() {
         <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
 
-        {/* Encabezado: responsables + código de cadena */}
-        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-          <Field label="Responsable de la Evaluación (Monitorista)">
-            {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
-            <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
-          </Field>
-          <Field label="Supervisor Responsable">
-            <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
-              placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
-          </Field>
-          <Field label="Responsable de la Revisión">
-            <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
-              placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
-          </Field>
-          <Field label="Código">
-            {/* Se genera solo al guardar; nunca es editable en pantalla. */}
-            <input className={`${inputCls} bg-gray-100 font-semibold`} value={codigoCadena} readOnly placeholder="Se genera al guardar" />
-          </Field>
-        </section>
-
         {/* A. Datos de la evaluación */}
         <Section title="A. Datos de la evaluación">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -783,32 +764,57 @@ function IluminacionCerroVerdeContent() {
           </p>
 
           {/* Generador de lotes: se ingresa una cantidad y ACEPTAR agrega esas
-              filas, hasta completar los 40 puntos. */}
-          <div className="flex flex-wrap items-end justify-center gap-3">
-            <Field label="Ingrese la cantidad de puntos">
-              <input
-                type="number"
-                min={1}
-                max={cuposRestantes > 0 ? cuposRestantes : undefined}
-                className={`${inputCls} w-40`}
-                value={cantidadLote}
-                onChange={(e) => setCantidadLote(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
-              />
-            </Field>
-            <button
-              type="button"
-              onClick={agregarLote}
-              disabled={cuposRestantes <= 0}
-              className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: BTN_PRIMARY_BG }}
-            >
-              ACEPTAR
-            </button>
-            <span className="text-[11px] text-gray-500 pb-2.5">
-              {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
-              {cuposRestantes <= 0 && ' · límite alcanzado'}
-            </span>
+              filas, hasta completar los 40 puntos. El botón "+" al costado es
+              el atajo para agregar de un punto a la vez, sin tener que
+              escribir "1" y pulsar ACEPTAR. */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e0e0e0] bg-[#fafafa] px-4 py-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Ingrese la cantidad de puntos">
+                <input
+                  type="number"
+                  min={1}
+                  max={cuposRestantes > 0 ? cuposRestantes : undefined}
+                  className={`${inputCls} w-40`}
+                  value={cantidadLote}
+                  onChange={(e) => setCantidadLote(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={agregarLote}
+                disabled={cuposRestantes <= 0}
+                className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: BTN_PRIMARY_BG }}
+              >
+                ACEPTAR
+              </button>
+              <button
+                type="button"
+                onClick={agregarUno}
+                disabled={cuposRestantes <= 0}
+                title="Agregar un punto"
+                aria-label="Agregar un punto"
+                className="h-10 w-10 flex items-center justify-center rounded-xl border border-[#ccc] bg-white text-gray-700 transition-all duration-150 hover:scale-[1.05] hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <IconPlus size={18} />
+              </button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-28 rounded-full bg-gray-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${(resultados.length / MAX_PUNTOS_RESULTADO) * 100}%`,
+                    background: cuposRestantes <= 0 ? '#d32f2f' : BTN_PRIMARY_BG,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] font-semibold text-gray-600 whitespace-nowrap">
+                {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
+                {cuposRestantes <= 0 && ' · límite alcanzado'}
+              </span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -911,6 +917,28 @@ function IluminacionCerroVerdeContent() {
             </table>
           </div>
         </Section>
+
+        {/* Responsables — al pie de página, igual que en el resto de agentes. */}
+        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col gap-4 w-full">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
+            </Field>
+          </div>
+        </section>
       </fieldset>
     </div>
   );
