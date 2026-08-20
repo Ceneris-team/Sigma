@@ -2,12 +2,13 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import * as schema from '../../db/schema';
-import { fichasMonitoreo } from '../../db/schema/monitoreo';
+import { fichaFotos, fichasMonitoreo } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Sonometría de Cerro Verde en el formato oficial
@@ -29,6 +30,18 @@ import { DB } from '../../db/tokens';
  * que es lo que ya calcula `sonometria/page.tsx` en el navegador
  * (`tiempoTotalHoras`) — así el valor no depende de que Excel recalcule la
  * fórmula al abrir el archivo.
+ *
+ * ── Registro fotográfico (agregado 2026-08-20) ─────────────────────────────
+ * El formulario de campo (`sonometria/page.tsx`) ya subía una foto por punto
+ * de monitoreo (columna "Registro fotográfico", `fotoNombre: "Resultado N -
+ * Foto"`), pero este servicio nunca la insertaba en ningún lado del export —
+ * se guardaba en la ficha y no aparecía ni en el Excel ni en el PDF. La hoja
+ * "Registro Fotográfico" de la plantilla ya traía la cuadrícula lista (4
+ * puntos por fila-bloque de 6 columnas, igual que Iluminación — mismo origen,
+ * mismas dimensiones de hoja verificadas), solo que a diferencia de
+ * Iluminación cada punto de Sonometría trae **una sola** foto, no dos: el
+ * merge de cada casilla (`A2:F13`, `G2:L13`...) ya cubre las 6 columnas
+ * completas para una sola imagen, no partido en mitades.
  */
 
 const PRIMERA_FILA_TECNICA = 9;
@@ -79,6 +92,32 @@ const COLS_RESULTADO = {
   observaciones: 'K',
 } as const;
 
+type Ancla = { tl: { col: number; row: number }; br: { col: number; row: number } };
+
+/** Cuadrícula de "Registro Fotográfico": 4 puntos por fila-bloque, cada uno
+ *  en una franja de 6 columnas — misma geometría que Iluminación (`14.05_IL-
+ *  01_...`), pero acá la franja entera es una sola foto, no partida en dos. */
+const FOTO_ITEMS_POR_FILA = 4;
+const FOTO_ANCHO_ITEM = 6;
+const FOTO_ALTO_BLOQUE = 13;
+
+function anclaFotoItem(indice0: number): { rotulo: Ancla; foto: Ancla } {
+  const bloqueFila = Math.floor(indice0 / FOTO_ITEMS_POR_FILA);
+  const bloqueCol = indice0 % FOTO_ITEMS_POR_FILA;
+  const filaBase = bloqueFila * FOTO_ALTO_BLOQUE;
+  const colBase = bloqueCol * FOTO_ANCHO_ITEM;
+  return {
+    rotulo: { tl: { col: colBase, row: filaBase }, br: { col: colBase + FOTO_ANCHO_ITEM, row: filaBase + 1 } },
+    foto: { tl: { col: colBase, row: filaBase + 1 }, br: { col: colBase + FOTO_ANCHO_ITEM, row: filaBase + FOTO_ALTO_BLOQUE } },
+  };
+}
+
+/** `fotoNombre` de la foto de un punto de monitoreo, igual criterio que
+ *  `nombreArchivoResultado(idx, 'Foto')` en `sonometria/page.tsx`. */
+function nombreFotoResultado(idx: number): string {
+  return `Resultado ${idx + 1} - Foto`;
+}
+
 const PLANTILLA = 'cadena-sonometria-cv.xlsx';
 
 @Injectable()
@@ -113,7 +152,18 @@ export class SonometriaCvExportService {
       .limit(1);
 
     if (!row) throw new NotFoundException('Ficha no encontrada.');
-    return row;
+
+    const fotos = await this.db
+      .select({
+        fotoUrl: fichaFotos.fotoUrl,
+        fotoNombre: fichaFotos.fotoNombre,
+        orden: fichaFotos.orden,
+      })
+      .from(fichaFotos)
+      .where(eq(fichaFotos.fichaId, fichaId))
+      .orderBy(fichaFotos.orden, fichaFotos.createdAt);
+
+    return { ...row, fotos };
   }
 
   private fmtFecha(v: unknown): string {
@@ -225,7 +275,57 @@ export class SonometriaCvExportService {
     set(CELDAS.supervisorResponsable, da.supervisorResponsable);
     set(CELDAS.responsableRevision, da.responsableRevision);
 
+    // ── Registro fotográfico ────────────────────────────────────────────────
+    const wsFoto = wb.worksheets[2];
+    this.insertarFotos(wb, wsFoto, resultados.length, d.fotos);
+
     const nombreBase = (f.codigoCadena || `sonometria-${fichaId}`).replace(/[\\/:*?"<>|]/g, '_');
     return { wb, nombreBase };
+  }
+
+  private insertarFotos(
+    wb: ExcelJS.Workbook,
+    wsFoto: ExcelJS.Worksheet,
+    cantidadPuntos: number,
+    fotos: { fotoUrl: string; fotoNombre: string | null; orden: number | null }[],
+  ) {
+    const agregar = (ruta: string, ancla: Ancla) => {
+      const abs = join(process.cwd(), ruta.replace(/^[/\\]/, ''));
+      if (!existsSync(abs)) {
+        this.logger.warn(`Foto no encontrada en disco: ${abs}`);
+        return;
+      }
+      const ext = abs.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+      const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: ext });
+      wsFoto.addImage(imageId, anclaNativa(wsFoto, ancla) as any);
+    };
+
+    let itemsConFoto = 0;
+    for (let idx = 0; idx < cantidadPuntos; idx++) {
+      const foto = fotos.find((ft) => ft.fotoNombre === nombreFotoResultado(idx));
+      if (!foto) continue;
+
+      const { rotulo, foto: anclaFoto } = anclaFotoItem(itemsConFoto);
+      const colIni = String.fromCharCode(65 + rotulo.tl.col);
+      const colFin = String.fromCharCode(65 + rotulo.br.col - 1);
+      const filaRotulo = rotulo.tl.row + 1;
+      // A diferencia de Iluminación (cuya hoja "Registro Fotográfico" no trae
+      // ningún merge de fábrica), la de Sonometría ya viene con los 8 merges
+      // del primer bloque (4 rótulos + 4 áreas de foto) puestos en la
+      // plantilla — volver a fusionar el mismo rango revienta con "Cannot
+      // merge already merged cells". Si ya está fusionado, no hace falta
+      // repetirlo.
+      try {
+        wsFoto.mergeCells(`${colIni}${filaRotulo}:${colFin}${filaRotulo}`);
+      } catch {
+        /* ya estaba fusionado desde la plantilla */
+      }
+      wsFoto.getCell(`${colIni}${filaRotulo}`).value = `Item ${String(idx + 1).padStart(2, '0')}`;
+      wsFoto.getCell(`${colIni}${filaRotulo}`).font = { bold: true };
+      wsFoto.getCell(`${colIni}${filaRotulo}`).alignment = { horizontal: 'center', vertical: 'middle' };
+
+      agregar(foto.fotoUrl, anclaFoto);
+      itemsConFoto++;
+    }
   }
 }

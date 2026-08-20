@@ -40,6 +40,15 @@ import { resolverSuperintendencia } from './superintendencia-sap.util';
  */
 const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación', 'Sonometría']);
 
+/**
+ * Subconjunto de `AGENTES_CV_CADENA_DE_AREA` cuyo código de cadena repite el
+ * correlativo del día como 5º segmento (`..._{área}_{correlativo}`) — ver el
+ * comentario de `CodigosFichaService.generarCodigoCadenaCerroVerde` para la
+ * tabla comparativa contra los 3 Excel reales. Solo Metales Pesados lo hace;
+ * Iluminación y Sonometría terminan en el área (4 segmentos), sin repetir.
+ */
+const AGENTES_CV_AREA_CON_CORRELATIVO_FINAL = new Set(['Metales Pesados']);
+
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
  * sin exigir un equipo registrado por FK — la bomba/calibrador se declaran
@@ -90,6 +99,7 @@ export class MonitoreoPolvoService {
         {
           ...datosCerroVerde,
           admiteCadenaDeArea: AGENTES_CV_CADENA_DE_AREA.has(nombreAgente),
+          repetirCorrelativoFinal: AGENTES_CV_AREA_CON_CORRELATIVO_FINAL.has(nombreAgente),
         },
       );
       return { codigoCadena };

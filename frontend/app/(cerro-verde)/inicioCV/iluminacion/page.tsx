@@ -116,6 +116,24 @@ function fechaHoyLocal(): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
+/**
+ * "Desviación en Lux" y "Estado" no son datos que el monitorista escriba —
+ * en el Excel oficial del cliente (`14.05_IL-01_...xlsx`, celda `N22`) son
+ * fórmulas: `Desviación en Lux = A.V.G. − Nivel expresado en LUX` y
+ * `Estado = SI(Desviación<0; "NO CUMPLE"; "SI CUMPLE")`. Se replican aquí en
+ * vez de dejarlas como campos libres para que la cadena siempre coincida con
+ * el formato auditado, sin depender de que alguien calcule bien a mano.
+ */
+function calcularDesviacionYEstado(avg: string, nivelLux: string): { desviacionLux: string; estado: string } {
+  const avgNum = Number(avg);
+  const nivelNum = Number(nivelLux);
+  if (avg.trim() === '' || nivelLux.trim() === '' || Number.isNaN(avgNum) || Number.isNaN(nivelNum)) {
+    return { desviacionLux: '', estado: '' };
+  }
+  const desviacion = avgNum - nivelNum;
+  return { desviacionLux: String(desviacion), estado: desviacion < 0 ? 'NO CUMPLE' : 'SI CUMPLE' };
+}
+
 /** Diferencia en minutos entre dos horas HH:MM (null si no es un intervalo válido). */
 function calcularTiempoTotalMin(horaInicio: string, horaFin: string): number | null {
   if (!/^\d{2}:\d{2}$/.test(horaInicio) || !/^\d{2}:\d{2}$/.test(horaFin)) return null;
@@ -247,7 +265,16 @@ function IluminacionCerroVerdeContent() {
   const cuposRestantes = MAX_PUNTOS_RESULTADO - resultados.length;
 
   const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) =>
-    setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
+    setResultados((prev) => prev.map((r) => {
+      if (r.id !== id) return r;
+      const actualizado = { ...r, [key]: value };
+      if (key === 'avg' || key === 'nivelLux') {
+        const { desviacionLux, estado } = calcularDesviacionYEstado(actualizado.avg, actualizado.nivelLux);
+        actualizado.desviacionLux = desviacionLux;
+        actualizado.estado = estado;
+      }
+      return actualizado;
+    }));
 
   const eliminarResultado = (id: string) =>
     setResultados((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
@@ -334,20 +361,28 @@ function IluminacionCerroVerdeContent() {
       : [];
     if (resultadosArr.length) {
       setResultados(
-        resultadosArr.map((r) => ({
-          ...nuevaResultadoRow(),
-          puntoReferencial: str(r.puntoReferencial),
-          puestosActividades: str(r.puestosActividades),
-          tipoLuminaria: str(r.tipoLuminaria),
-          max: num(r.max),
-          min: num(r.min),
-          avg: num(r.avg),
-          nivelLux: num(r.nivelLux),
-          tipoNivel: str(r.tipoNivel),
-          desviacionLux: num(r.desviacionLux),
-          estado: str(r.estado),
-          descripcionAmbiente: str(r.descripcionAmbiente),
-        })),
+        resultadosArr.map((r) => {
+          const avg = num(r.avg);
+          const nivelLux = num(r.nivelLux);
+          // Recalcula en vez de confiar en lo guardado: borradores de antes de
+          // este fix pueden traer un "Estado"/"Desviación" tecleado a mano que
+          // no coincida con la fórmula oficial.
+          const { desviacionLux, estado } = calcularDesviacionYEstado(avg, nivelLux);
+          return {
+            ...nuevaResultadoRow(),
+            puntoReferencial: str(r.puntoReferencial),
+            puestosActividades: str(r.puestosActividades),
+            tipoLuminaria: str(r.tipoLuminaria),
+            max: num(r.max),
+            min: num(r.min),
+            avg,
+            nivelLux,
+            tipoNivel: str(r.tipoNivel),
+            desviacionLux,
+            estado,
+            descripcionAmbiente: str(r.descripcionAmbiente),
+          };
+        }),
       );
     }
 
@@ -876,10 +911,22 @@ function IluminacionCerroVerdeContent() {
                       <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.tipoNivel} onChange={(e) => setResultadoCampo(r.id, 'tipoNivel', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.01" className={`${inputCls} text-[12px] px-2`} value={r.desviacionLux} onChange={(e) => setResultadoCampo(r.id, 'desviacionLux', e.target.value)} />
+                      <input
+                        className={`${inputCls} bg-gray-100 text-[12px] px-2`}
+                        value={r.desviacionLux}
+                        readOnly
+                        placeholder="—"
+                        title="Calculado: A.V.G. − Nivel expresado en LUX"
+                      />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input className={`${inputCls} text-[12px] px-2`} value={r.estado} onChange={(e) => setResultadoCampo(r.id, 'estado', e.target.value)} />
+                      <input
+                        className={`${inputCls} bg-gray-100 text-[12px] px-2`}
+                        value={r.estado}
+                        readOnly
+                        placeholder="—"
+                        title="Calculado: NO CUMPLE si la desviación es negativa, SI CUMPLE en caso contrario"
+                      />
                     </td>
                     <td className="border border-[#ccc] p-1">
                       <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.descripcionAmbiente} onChange={(e) => setResultadoCampo(r.id, 'descripcionAmbiente', e.target.value)} />

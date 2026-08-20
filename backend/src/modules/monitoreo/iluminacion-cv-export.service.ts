@@ -77,7 +77,7 @@ const FOTO_ITEMS_POR_FILA = 4;
 const FOTO_ANCHO_ITEM = 6;
 const FOTO_ALTO_BLOQUE = 13;
 
-function anclaFotoItem(indice0: number): { rotulo: Ancla; foto1: Ancla; foto2: Ancla } {
+function anclaFotoItem(indice0: number): { rotulo: Ancla; foto1: Ancla; foto2: Ancla; fotoUnica: Ancla } {
   const bloqueFila = Math.floor(indice0 / FOTO_ITEMS_POR_FILA);
   const bloqueCol = indice0 % FOTO_ITEMS_POR_FILA;
   const filaBase = bloqueFila * FOTO_ALTO_BLOQUE;
@@ -86,12 +86,46 @@ function anclaFotoItem(indice0: number): { rotulo: Ancla; foto1: Ancla; foto2: A
     rotulo: { tl: { col: colBase, row: filaBase }, br: { col: colBase + FOTO_ANCHO_ITEM, row: filaBase + 1 } },
     foto1: { tl: { col: colBase, row: filaBase + 1 }, br: { col: colBase + 3, row: filaBase + FOTO_ALTO_BLOQUE } },
     foto2: { tl: { col: colBase + 3, row: filaBase + 1 }, br: { col: colBase + FOTO_ANCHO_ITEM, row: filaBase + FOTO_ALTO_BLOQUE } },
+    // Cuando el punto trae una sola foto, ocupa el ancho completo del ítem en
+    // vez de quedarse pegada a la mitad izquierda (que es lo que pasaba antes
+    // reusando siempre `foto1`) — así queda centrada en su celda, no lopsided.
+    fotoUnica: { tl: { col: colBase, row: filaBase + 1 }, br: { col: colBase + FOTO_ANCHO_ITEM, row: filaBase + FOTO_ALTO_BLOQUE } },
   };
 }
 
 /** `fotoNombre` de las fotos de un punto de monitoreo, igual criterio que `iluminacion/page.tsx`. */
 function nombreFotoResultado(idx: number, slot: 1 | 2): string {
   return `Resultado ${idx + 1} - Foto ${slot}`;
+}
+
+/**
+ * Colores de "Desviación en Lux" / "Estado" según cumple o no cumple —
+ * mismos pares fondo/texto que el Excel real del cliente traía como formato
+ * condicional (rojo `FFF9BAA9`/`FFFF0000` para NO CUMPLE, verde
+ * `FFC6EFCE`/`FF006100` para SI CUMPLE, este último el mismo verde
+ * "Good"/estándar de Excel). Se pintan por código en vez de con una regla de
+ * formato condicional para no repetir el problema real de la sesión del
+ * 2026-08-20: esas reglas venían heredadas del Excel original sin re-escalar
+ * a las 40 filas de la plantilla extendida, y una de ellas (con rango hasta
+ * la fila 1 048 576) contribuyó a que el archivo saliera corrupto en Excel.
+ * Pintar la celda ya resuelta es más simple y no depende de que Excel
+ * reevalúe nada.
+ */
+const COLOR_NO_CUMPLE = { fill: 'FFF9BAA9', fuente: 'FFFF0000' } as const;
+const COLOR_SI_CUMPLE = { fill: 'FFC6EFCE', fuente: 'FF006100' } as const;
+
+function colorearEstado(cell: ExcelJS.Cell, estado: string) {
+  const color = estado === 'NO CUMPLE' ? COLOR_NO_CUMPLE : estado === 'SI CUMPLE' ? COLOR_SI_CUMPLE : null;
+  if (!color) return;
+  // `duplicateRow` clona el `style` de cada celda por REFERENCIA entre las
+  // 40 filas de la plantilla (verificado: `ws.getCell('M13').style ===
+  // ws.getCell('M14').style` antes de tocar nada) — sin clonarlo acá,
+  // colorear una fila reescribe el color en las demás 39 también (todas
+  // apuntan al mismo objeto), y en el archivo final solo se ve el color de
+  // la última fila que se procesó.
+  cell.style = { ...cell.style };
+  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color.fill } };
+  cell.font = { ...(cell.font ?? {}), color: { argb: color.fuente } };
 }
 
 const PLANTILLA = 'cadena-iluminacion-cv.xlsx';
@@ -234,6 +268,10 @@ export class IluminacionCvExportService {
       set(`${COLS_RESULTADO.tipoNivel}${fila}`, r.tipoNivel);
       set(`${COLS_RESULTADO.desviacionLux}${fila}`, num(r.desviacionLux));
       set(`${COLS_RESULTADO.estado}${fila}`, r.estado);
+      if (typeof r.estado === 'string') {
+        colorearEstado(ws.getCell(`${COLS_RESULTADO.desviacionLux}${fila}`), r.estado);
+        colorearEstado(ws.getCell(`${COLS_RESULTADO.estado}${fila}`), r.estado);
+      }
       set(`${COLS_RESULTADO.descripcionAmbiente}${fila}`, r.descripcionAmbiente);
     });
 
@@ -273,7 +311,7 @@ export class IluminacionCvExportService {
       const foto2 = fotos.find((ft) => ft.fotoNombre === nombreFotoResultado(idx, 2));
       if (!foto1 && !foto2) continue;
 
-      const { rotulo, foto1: anclaFoto1, foto2: anclaFoto2 } = anclaFotoItem(itemsConFoto);
+      const { rotulo, foto1: anclaFoto1, foto2: anclaFoto2, fotoUnica } = anclaFotoItem(itemsConFoto);
       const colIni = String.fromCharCode(65 + rotulo.tl.col);
       const colFin = String.fromCharCode(65 + rotulo.br.col - 1);
       const filaRotulo = rotulo.tl.row + 1;
@@ -282,8 +320,14 @@ export class IluminacionCvExportService {
       wsFoto.getCell(`${colIni}${filaRotulo}`).font = { bold: true };
       wsFoto.getCell(`${colIni}${filaRotulo}`).alignment = { horizontal: 'center', vertical: 'middle' };
 
-      if (foto1) agregar(foto1.fotoUrl, anclaFoto1);
-      if (foto2) agregar(foto2.fotoUrl, anclaFoto2);
+      if (foto1 && foto2) {
+        agregar(foto1.fotoUrl, anclaFoto1);
+        agregar(foto2.fotoUrl, anclaFoto2);
+      } else if (foto1 || foto2) {
+        // Un solo punto con una sola foto: centrada en el ancho completo del
+        // ítem, no pegada a la mitad izquierda.
+        agregar((foto1 ?? foto2)!.fotoUrl, fotoUnica);
+      }
       itemsConFoto++;
     }
   }
