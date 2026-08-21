@@ -23,6 +23,7 @@ import {
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
 import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -185,6 +186,17 @@ function CondicionesAmbientalesModal({
 }
 
 function GasesSo2H2sCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsTipoProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_TIPO, TIPO_PROTECTOR_OPTS);
+  const optsMarcaProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_MARCA_MODELO, MARCA_MODELO_PROTECTOR_OPTS);
+  const optsFiltros = useOpcionesCatalogo(CAT_GENERAL.FILTROS_USADOS, FILTROS_USADOS_OPTS);
+  const optsDetalles = useOpcionesCatalogo(CAT_GENERAL.DETALLES_ADICIONALES, DETALLES_ADICIONALES_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
@@ -203,6 +215,11 @@ function GasesSo2H2sCerroVerdeContent() {
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
   // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -672,11 +689,13 @@ function GasesSo2H2sCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -747,14 +766,14 @@ function GasesSo2H2sCerroVerdeContent() {
                 <Field label="Jornada Laboral">
                   <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {JORNADA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsJornada.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <div className="flex items-end gap-2">
                   <Field label="Régimen" className="flex-1">
                     <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {REGIMEN_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsRegimen.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Field>
                   {regimen === 'Otro' && (
@@ -827,19 +846,19 @@ function GasesSo2H2sCerroVerdeContent() {
                 <Field label="Tipo">
                   <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {TIPO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsTipoProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Marca y Modelo">
                   <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {MARCA_MODELO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsMarcaProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Filtros Usados">
                   <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {FILTROS_USADOS_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsFiltros.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
               </div>
@@ -969,7 +988,7 @@ function GasesSo2H2sCerroVerdeContent() {
                           <select className={selectCls} value={controles[idx]?.detalles ?? ''}
                             onChange={(e) => setControlCampo(idx, 'detalles', e.target.value)}>
                             <option value="">Seleccione...</option>
-                            {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                            {optsDetalles.map((o) => <option key={o} value={o}>{o}</option>)}
                           </select>
                         </Field>
                       </div>

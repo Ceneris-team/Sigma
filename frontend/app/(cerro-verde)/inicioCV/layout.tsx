@@ -29,7 +29,10 @@ export default function InicioCerroVerdeLayout({ children }: { children: React.R
   // `CvRevisionFichaModal` → `VersionOverlay`) se abren dentro de un iframe en
   // otro modal: ahí no debe verse NADA del shell de la app (ni barra lateral
   // ni topbar) — dos niveles de modal con su propia navegación adentro es
-  // confuso, y la propia ficha ya trae su cabecera con REGRESAR/cerrar.
+  // confuso. Cuando la ficha viene incrustada en esa ventana (`?incrustado=1`)
+  // también oculta su propio REGRESAR: la salida es el botón CERRAR de la
+  // ventana. Abierta como página normal (p. ej. "Ver" de Revisadas), REGRESAR
+  // sigue visible porque es la única salida.
   // Todas las demás rutas (incluidas TODAS las fichas de agente) comparten un
   // solo formato con barra lateral + topbar — antes unas pocas fichas
   // (Gases VOC, Gases VOC Blackline, Iluminación) se mostraban a pantalla

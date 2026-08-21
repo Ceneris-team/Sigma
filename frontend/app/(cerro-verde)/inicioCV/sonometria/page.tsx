@@ -19,6 +19,7 @@ import {
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
+import { CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -254,6 +255,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SonometriaCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsRespuesta = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_RESPUESTA, RESPUESTA_OPTS);
+  const optsTasaCambio = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_TASA_CAMBIO, TASA_CAMBIO_OPTS);
+  const optsPonderacion = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_PONDERACION, PONDERACION_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -277,9 +286,14 @@ function SonometriaCerroVerdeContent() {
   // lectura hasta que el revisor pulse EDITAR.
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
-  // lectura, ver guard en `guardar` y el banner más abajo. `useCargarBorrador`
-  // ya intercambió `datosAgente` por el snapshot correcto.
+  // lectura, ver guard en `guardar` y el banner más abajo.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -856,11 +870,13 @@ function SonometriaCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -942,7 +958,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.respuesta} onChange={(e) => setTecnicaCampo(r.id, 'respuesta', e.target.value)}>
                         <option value="">—</option>
-                        {RESPUESTA_OPTS.map((o) => (
+                        {optsRespuesta.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>
@@ -950,7 +966,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.tasaCambio} onChange={(e) => setTecnicaCampo(r.id, 'tasaCambio', e.target.value)}>
                         <option value="">—</option>
-                        {TASA_CAMBIO_OPTS.map((o) => (
+                        {optsTasaCambio.map((o) => (
                           <option key={o} value={o}>{o} dB</option>
                         ))}
                       </select>
@@ -958,7 +974,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.ponderacion} onChange={(e) => setTecnicaCampo(r.id, 'ponderacion', e.target.value)}>
                         <option value="">—</option>
-                        {PONDERACION_OPTS.map((o) => (
+                        {optsPonderacion.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>

@@ -28,6 +28,7 @@ import {
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -241,6 +242,27 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  */
 
 function MetalesPesadosCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsClima = useOpcionesCatalogo(CAT_GENERAL.CLIMA, CLIMA_OPTS);
+  const optsTipoProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_TIPO, TIPO_PROTECTOR_OPTS);
+  const optsMarcaProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_MARCA_MODELO, MARCA_MODELO_PROTECTOR_OPTS);
+  const optsFiltros = useOpcionesCatalogo(CAT_GENERAL.FILTROS_USADOS, FILTROS_USADOS_OPTS);
+  const optsBomba = useOpcionesCatalogo(CAT_GENERAL.BOMBA, BOMBA_OPTS);
+  const optsCalibrador = useOpcionesCatalogo(CAT_GENERAL.CALIBRADOR, CALIBRADOR_OPTS);
+  const optsCiclon = useOpcionesCatalogo(CAT_GENERAL.CICLON, CICLON_OPTS);
+  const optsPeriodo = useOpcionesCatalogo(CAT_GENERAL.PERIODO_EVALUACION, PERIODO_EVALUACION_OPTS);
+  const optsEstatus = useOpcionesCatalogo(CAT_GENERAL.ESTATUS_OPERACION, ESTATUS_OPERACION_OPTS);
+  const optsEstrategia = useOpcionesCatalogo(CAT_GENERAL.ESTRATEGIA_MUESTREO, ESTRATEGIA_MUESTREO_OPTS);
+  const optsEstadoEquipo = useOpcionesCatalogo(CAT_GENERAL.ESTADO_EQUIPO, ESTADO_EQUIPO_OPTS);
+  const optsDetalles = useOpcionesCatalogo(CAT_GENERAL.DETALLES_ADICIONALES, DETALLES_ADICIONALES_OPTS);
+  const optsMetodologia = useOpcionesCatalogo(CAT_AGENTE.METALES_PESADOS_METODOLOGIA, METODOLOGIA_OPTS);
+  const optsMedioMuestreo = useOpcionesCatalogo(CAT_AGENTE.METALES_PESADOS_MEDIO_MUESTREO, MEDIO_MUESTREO_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -258,8 +280,13 @@ function MetalesPesadosCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -923,11 +950,13 @@ function MetalesPesadosCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -1028,7 +1057,7 @@ function MetalesPesadosCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {JORNADA_OPTS.map((o) => (
+              {optsJornada.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1036,7 +1065,7 @@ function MetalesPesadosCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {REGIMEN_OPTS.map((o) => (
+              {optsRegimen.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1082,7 +1111,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Clima">
               <select className={selectCls} value={clima} onChange={(e) => setClima(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {CLIMA_OPTS.map((o) => (
+                {optsClima.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1094,7 +1123,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Tipo">
               <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {TIPO_PROTECTOR_OPTS.map((o) => (
+                {optsTipoProtector.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1102,7 +1131,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Marca y modelo">
               <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {MARCA_MODELO_PROTECTOR_OPTS.map((o) => (
+                {optsMarcaProtector.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1110,7 +1139,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Filtros usados">
               <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {FILTROS_USADOS_OPTS.map((o) => (
+                {optsFiltros.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1130,7 +1159,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Bomba usada (modelo)">
               <select className={selectCls} value={bombaModelo} onChange={(e) => setBombaModelo(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {BOMBA_OPTS.map((o) => (
+                {optsBomba.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1141,7 +1170,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Modelo y número de serie del calibrador" className="sm:col-span-2">
               <select className={selectCls} value={calibrador} onChange={(e) => setCalibrador(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {CALIBRADOR_OPTS.map((o) => (
+                {optsCalibrador.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1150,7 +1179,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Metodología de muestreo" className="flex flex-col h-full">
               <select className={`${selectCls} mt-auto`} value={metodologiaMuestreo} onChange={(e) => setMetodologiaMuestreo(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {METODOLOGIA_OPTS.map((o) => (
+                {optsMetodologia.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1158,7 +1187,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Medio de muestreo" className="flex flex-col h-full">
               <select className={`${selectCls} mt-auto`} value={medioMuestreo} onChange={(e) => setMedioMuestreo(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {MEDIO_MUESTREO_OPTS.map((o) => (
+                {optsMedioMuestreo.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1166,7 +1195,7 @@ function MetalesPesadosCerroVerdeContent() {
             <Field label="Ciclón" className="flex flex-col h-full">
               <select className={`${selectCls} mt-auto`} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {CICLON_OPTS.map((o) => (
+                {optsCiclon.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1181,7 +1210,7 @@ function MetalesPesadosCerroVerdeContent() {
                 <Field label="Periodo de evaluación">
                   <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {PERIODO_EVALUACION_OPTS.map((o) => (
+                    {optsPeriodo.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1189,7 +1218,7 @@ function MetalesPesadosCerroVerdeContent() {
                 <Field label="Estatus de la operación">
                   <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {ESTATUS_OPERACION_OPTS.map((o) => (
+                    {optsEstatus.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1197,7 +1226,7 @@ function MetalesPesadosCerroVerdeContent() {
                 <Field label="Estrategia de muestreo">
                   <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
+                    {optsEstrategia.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1371,7 +1400,7 @@ function MetalesPesadosCerroVerdeContent() {
                         onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}  
                       >  
                         <option value="">Seleccione...</option>  
-                        {ESTADO_EQUIPO_OPTS.map((o) => (  
+                        {optsEstadoEquipo.map((o) => (  
                           <option key={o} value={o}>{o}</option>  
                         ))}  
                       </select>
@@ -1412,7 +1441,7 @@ function MetalesPesadosCerroVerdeContent() {
                       onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
                     >
                       <option value="">Seleccione...</option>
-                      {DETALLES_ADICIONALES_OPTS.map((o) => (
+                      {optsDetalles.map((o) => (
                         <option key={o} value={o}>{o}</option>
                       ))}
                     </select>

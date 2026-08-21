@@ -174,7 +174,7 @@ export function CondicionesAmbientalesModal({
             <span className={labelCls}>Supervisor de Ceneris</span>
             <select className={campoCls} value={supervisorCeneris} onChange={(e) => setSupervisorCeneris(e.target.value)}>
               <option value="">Seleccione...</option>
-              {(catalogos['dosimetria_supervisor_responsable'] ?? []).map((o) => (
+              {(catalogos['cv_supervisor_responsable'] ?? []).map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>

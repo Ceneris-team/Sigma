@@ -28,6 +28,7 @@ import {
 } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
+import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -183,6 +184,15 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  */
 
 function VibracionCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsSistemaAmortiguacion = useOpcionesCatalogo(CAT_AGENTE.VIBRACION_SISTEMA_AMORTIGUACION, SISTEMA_AMORTIGUACION_OPTS);
+  const optsEstadoAsiento = useOpcionesCatalogo(CAT_AGENTE.VIBRACION_ESTADO_ASIENTO, ESTADO_ASIENTO_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -194,8 +204,13 @@ function VibracionCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -933,11 +948,13 @@ function VibracionCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -1013,7 +1030,7 @@ function VibracionCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {JORNADA_OPTS.map((o) => (
+              {optsJornada.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1021,7 +1038,7 @@ function VibracionCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {REGIMEN_OPTS.map((o) => (
+              {optsRegimen.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1223,7 +1240,7 @@ function VibracionCerroVerdeContent() {
               <Field label="Sistema de amortiguación">
                 <select className={selectCls} value={sistemaAmortiguacion} onChange={(e) => setSistemaAmortiguacion(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {SISTEMA_AMORTIGUACION_OPTS.map((o) => (
+                  {optsSistemaAmortiguacion.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
@@ -1252,7 +1269,7 @@ function VibracionCerroVerdeContent() {
               <Field label="Estado del asiento (características físicas)">
                 <select className={selectCls} value={estadoAsiento} onChange={(e) => setEstadoAsiento(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {ESTADO_ASIENTO_OPTS.map((o) => (
+                  {optsEstadoAsiento.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>

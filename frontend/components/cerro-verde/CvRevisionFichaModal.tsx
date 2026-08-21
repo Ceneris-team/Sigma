@@ -14,6 +14,7 @@ import {
   IconSend2,
   IconUser,
   IconUserEdit,
+  IconX,
 } from '@tabler/icons-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { slugAgenteCv } from '@/modules/monitoreo/cerro-verde-cadenas.util';
@@ -38,8 +39,9 @@ interface FichaDetalle {
   completadoPorNombre: string | null;
   /** Solo se usan para saber si existe el snapshot (habilitar/deshabilitar el
    *  botón): el contenido en sí lo carga la pantalla real del agente dentro
-   *  del iframe (`useCargarBorrador` intercambia `datosAgente` por el
-   *  snapshot pedido en `?version=`), no este modal. */
+   *  del iframe — `useCargarBorradorCv` (12 pantallas) y `useCargarBorrador`
+   *  (las 2 que aún usan el hook de San Martín) intercambian `datosAgente`
+   *  por el snapshot pedido en `?version=`—, no este modal. */
   datosAgenteCampo: Record<string, unknown> | null;
   datosAgenteOficina: Record<string, unknown> | null;
 }
@@ -80,9 +82,10 @@ function fmtFechaHistorial(iso: string): string {
 
 /** Ruta de la pantalla real del agente, en modo revisión y de solo lectura
  *  para una etapa (`version`): la misma pantalla que llenó el monitorista,
- *  no un facsímil — `useCargarBorrador` hace el intercambio de `datosAgente`
- *  y cada página bloquea Guardar/Editar/Aprobar cuando `?version` viene en la
- *  URL (ver `versionHistorica` en cada `page.tsx` de agente). */
+ *  no un facsímil — el hook de carga hace el intercambio de `datosAgente` por
+ *  el snapshot de esa etapa y cada página bloquea Guardar/Editar/Aprobar
+ *  cuando `?version` viene en la URL (ver `versionHistorica` en cada
+ *  `page.tsx` de agente). */
 function urlVersion(
   ficha: FichaDetalle,
   version: 'campo' | 'oficina' | 'gabinete',
@@ -96,6 +99,11 @@ function urlVersion(
     ficha_id: ficha.id,
     modo: 'revision',
     version,
+    // Marca que la pantalla se abre DENTRO de la ventana superpuesta: oculta su
+    // botón REGRESAR, que ahí navegaría al panel dentro del propio iframe
+    // (la app anidada dentro de sí misma). La salida es el botón "Cerrar" de
+    // la ventana. Ver `incrustado` en cada `page.tsx` de agente.
+    incrustado: '1',
   });
   if (autor) params.set('versionAutor', autor);
   if (fecha) params.set('versionFecha', fecha);
@@ -156,20 +164,39 @@ function VersionRow({
 /** "Ventana superpuesta" (segundo nivel de modal) con la ficha real, tal como
  *  quedó en esa etapa — reutiliza la pantalla completa del agente en un
  *  iframe en vez de un facsímil, para que se vea exactamente como la llenó
- *  quien la llenó. */
+ *  quien la llenó.
+ *
+ *  Cerrar esta ventana es la ÚNICA salida: la pantalla de dentro oculta su
+ *  REGRESAR cuando viene con `?incrustado=1` (si no, navegaría al panel dentro
+ *  del iframe y dejaría la app anidada dentro de sí misma). Por eso el botón
+ *  de cerrar es explícito y visible —no una "×" gris de 24px— y además
+ *  responde a Escape. */
 function VersionOverlay({ titulo, url, onClose }: { titulo: string; url: string; onClose: () => void }) {
+  useEffect(() => {
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [onClose]);
+
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-3 sm:p-6">
       <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl w-full h-full max-w-[1400px] flex flex-col shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-100 dark:border-white/10 shrink-0">
-          <h3 className="text-sm font-bold text-[#0B2341] dark:text-white">{titulo}</h3>
+          <h3 className="text-sm font-bold text-[#0B2341] dark:text-white truncate">{titulo}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl leading-none px-2"
+            autoFocus
+            title="Cerrar esta versión (Esc)"
+            aria-label="Cerrar esta versión"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-bold text-black shadow-sm transition-transform duration-150 hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[rgba(255,225,108,0.9)]"
+            style={{ background: CV_ACCENT }}
           >
-            ×
+            <IconX size={15} stroke={2.5} />
+            CERRAR
           </button>
         </div>
         <iframe src={url} title={titulo} className="w-full flex-1 border-0" />

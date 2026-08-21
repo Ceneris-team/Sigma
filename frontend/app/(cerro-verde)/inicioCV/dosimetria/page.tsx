@@ -222,8 +222,13 @@ function DosimetriaCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -1112,11 +1117,13 @@ function DosimetriaCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -1162,7 +1169,7 @@ function DosimetriaCerroVerdeContent() {
           {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
               del "Supervisor responsable" del pie de la ficha. */}
           <Field label="Supervisor">
-            <ComboSap valor={supervisor} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+            <ComboSap valor={supervisor} opciones={opcionesCatalogo('cv_supervisor_responsable')} inputCls={inputCls}
               placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
@@ -1199,7 +1206,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_jornada_laboral').map((o) => (
+              {opcionesCatalogo('cv_jornada_laboral').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1207,7 +1214,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_regimen').map((o) => (
+              {opcionesCatalogo('cv_regimen').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1393,7 +1400,7 @@ function DosimetriaCerroVerdeContent() {
               <Field label="Periodo de evaluación" required>
                 <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {opcionesCatalogo('dosimetria_periodo_evaluacion').map((o) => (
+                  {opcionesCatalogo('cv_periodo_evaluacion').map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
@@ -1435,7 +1442,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Estatus de la operación">
             <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_estatus_operacion').map((o) => (
+              {opcionesCatalogo('cv_estatus_operacion').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1443,7 +1450,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Estrategia de muestreo" required>
             <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_estrategia_muestreo').map((o) => (
+              {opcionesCatalogo('cv_estrategia_muestreo').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1572,7 +1579,7 @@ function DosimetriaCerroVerdeContent() {
             filas={estadoEquipo}
             onCampo={setEstadoEquipoCampo}
             onBool={setEstadoEquipoBool}
-            opcionesEstadoEquipo={opcionesCatalogo('dosimetria_estado_equipo')}
+            opcionesEstadoEquipo={opcionesCatalogo('cv_estado_equipo')}
             opcionesControles={opcionesCatalogo('cv_control_implementado')}
             otros={otrosEstadoEquipo}
             onOtros={setOtrosEstadoEquipo}
@@ -1639,11 +1646,11 @@ function DosimetriaCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
-              <ComboSap valor={supervisorResponsable} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+              <ComboSap valor={supervisorResponsable} opciones={opcionesCatalogo('cv_supervisor_responsable')} inputCls={inputCls}
                 placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             <Field label="Responsable de la revisión" required>
-              <ComboSap valor={responsableRevision} opciones={opcionesCatalogo('dosimetria_responsable_revision')} inputCls={inputCls}
+              <ComboSap valor={responsableRevision} opciones={opcionesCatalogo('cv_responsable_revision')} inputCls={inputCls}
                 placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>

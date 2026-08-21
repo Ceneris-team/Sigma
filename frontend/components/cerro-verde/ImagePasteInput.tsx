@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent } from 'react';
+import { IconClipboard, IconUpload } from '@tabler/icons-react';
 
 interface ImagePasteInputProps {
   className?: string;
@@ -21,11 +22,26 @@ interface ImagePasteInputProps {
   eliminandoSaved?: boolean;
 }
 
+/** Caja del campo cuando el llamador no pasa su propio `className` (caso normal
+ *  fuera de `overlay`). Los `className` que sí pasan las 14 pantallas (`fileCls`,
+ *  `inputCls`, ...) ya son de este mismo estilo — borde + fondo blanco + padding —
+ *  así que se reusan tal cual sobre la caja nueva en vez de necesitar tocar cada
+ *  pantalla: antes ese `className` vestía el `<input type="file">` nativo, ahora
+ *  viste esta caja, que cumple el mismo rol visual de "campo".
+ */
+const CAJA_POR_DEFECTO =
+  'w-full min-w-0 rounded-lg bg-white border border-dashed border-[#999] px-3 h-11 text-[13px] text-gray-600';
+
 /**
- * Campo de carga de imagen que conserva el selector de archivo nativo ("Choose File")
- * y además acepta pegar una captura de pantalla con Ctrl+V sobre el campo. Si se
- * pasa `value`, muestra una miniatura de vista previa (útil también cuando el
- * archivo se asigna programáticamente, p. ej. autocompletado desde PDF).
+ * Campo de carga de imagen con dos formas explícitas de completarlo, una al
+ * lado de la otra: pegar una captura con Ctrl+V sobre la caja, o pulsar
+ * "Subir imagen" para elegirla del dispositivo con el selector nativo. Antes
+ * solo existía la de pegar (había que hacer clic en el campo y después
+ * Ctrl+V, sin ningún botón visible) — el selector de archivo nativo seguía
+ * disponible pero escondido detrás del propio `<input>`, sin una etiqueta que
+ * dijera qué hacía. Si se pasa `value`, muestra una miniatura de vista previa
+ * (útil también cuando el archivo se asigna programáticamente, p. ej.
+ * autocompletado desde PDF).
  */
 export default function ImagePasteInput({
   className,
@@ -65,18 +81,7 @@ export default function ImagePasteInput({
     onChange({ target: input, currentTarget: input } as ChangeEvent<HTMLInputElement>);
   };
 
-  const fileInput = (
-    <input
-      ref={inputRef}
-      type="file"
-      accept="image/*"
-      className={className}
-      onChange={(e) => {
-        setPegado(false);
-        onChange(e);
-      }}
-    />
-  );
+  const abrirSelectorArchivo = () => inputRef.current?.click();
 
   const preview = previewUrl && (
     <img
@@ -112,35 +117,89 @@ export default function ImagePasteInput({
   );
 
   if (overlay) {
+    // El input invisible sigue cubriendo todo el recuadro que dibuja la
+    // pantalla (permite seguir haciendo clic en cualquier punto de la foto
+    // para abrir el selector, como ya funcionaba). La franja de abajo pasa de
+    // un solo texto ambiguo a dos controles separados: uno para enfocar la
+    // caja y pegar, otro — un botón de verdad — para subir del dispositivo.
     return (
       <div tabIndex={-1} onPaste={handlePaste} className="absolute inset-0 outline-none">
-        {fileInput}
-        <button
-          type="button"
-          onClick={(e) => e.currentTarget.focus()}
-          className="absolute bottom-0 inset-x-0 py-0.5 text-[9px] bg-white/75 text-gray-600 outline-none focus:ring-1 focus:ring-[#F5A623]"
-        >
-          {pegado ? (
-            <span className="text-green-600 font-medium">Imagen pegada ✓</span>
-          ) : (
-            'Clic aquí y Ctrl+V para pegar captura'
-          )}
-        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className={className}
+          onChange={(e) => {
+            setPegado(false);
+            onChange(e);
+          }}
+        />
+        <div className="absolute bottom-0 inset-x-0 flex items-center justify-center gap-1.5 py-1 px-1 bg-white/85">
+          <button
+            type="button"
+            onClick={(e) => e.currentTarget.focus()}
+            className="inline-flex items-center gap-0.5 text-[9px] text-gray-600 outline-none focus:ring-1 focus:ring-[#F5A623] rounded px-0.5"
+            title="Clic aquí y pega con Ctrl+V"
+          >
+            <IconClipboard size={11} stroke={2} />
+            {pegado ? <span className="text-green-600 font-medium">Pegada ✓</span> : 'Ctrl+V'}
+          </button>
+          <span className="text-gray-300">·</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              abrirSelectorArchivo();
+            }}
+            className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-gray-700 hover:text-gray-900"
+          >
+            <IconUpload size={11} stroke={2.25} />
+            Subir imagen
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div
-      tabIndex={0}
-      onPaste={handlePaste}
-      className="flex flex-col gap-1 outline-none rounded-lg focus:ring-1 focus:ring-[#F5A623]"
-    >
-      {fileInput}
-      <span className="text-[10px] text-gray-500">
-        También puedes hacer clic en el campo y pegar una captura con Ctrl+V
-        {pegado && <span className="text-green-600 font-medium"> — imagen pegada ✓</span>}
-      </span>
+    <div className="flex flex-col gap-1.5">
+      <div
+        tabIndex={0}
+        onPaste={handlePaste}
+        className={`flex items-center justify-between gap-2 cursor-text outline-none focus:ring-1 focus:ring-[#F5A623] transition-colors ${className ?? CAJA_POR_DEFECTO}`}
+      >
+        <span className="flex items-center gap-1.5 min-w-0 flex-1 text-gray-500">
+          <IconClipboard size={15} stroke={1.75} className="shrink-0" />
+          <span className="truncate">
+            {pegado ? (
+              <span className="text-green-600 font-medium">Imagen pegada ✓</span>
+            ) : (
+              'Pega una imagen aquí (Ctrl+V)'
+            )}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            abrirSelectorArchivo();
+          }}
+          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#ccc] bg-white px-2.5 h-7 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+        >
+          <IconUpload size={13} stroke={2} />
+          Subir imagen
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            setPegado(false);
+            onChange(e);
+          }}
+        />
+      </div>
       {preview}
       {previewGuardada}
     </div>

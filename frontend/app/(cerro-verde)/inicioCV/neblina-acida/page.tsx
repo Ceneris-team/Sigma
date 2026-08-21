@@ -29,6 +29,7 @@ import {
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -247,6 +248,25 @@ function CondicionesAmbientalesModal({
 }
 
 function NeblinaAcidaCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsTipoProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_TIPO, TIPO_PROTECTOR_OPTS);
+  const optsMarcaProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_MARCA_MODELO, MARCA_MODELO_PROTECTOR_OPTS);
+  const optsFiltros = useOpcionesCatalogo(CAT_GENERAL.FILTROS_USADOS, FILTROS_USADOS_OPTS);
+  const optsBomba = useOpcionesCatalogo(CAT_GENERAL.BOMBA, BOMBA_OPTS);
+  const optsCalibrador = useOpcionesCatalogo(CAT_GENERAL.CALIBRADOR, CALIBRADOR_OPTS);
+  const optsCiclon = useOpcionesCatalogo(CAT_GENERAL.CICLON, CICLON_OPTS);
+  const optsPeriodo = useOpcionesCatalogo(CAT_GENERAL.PERIODO_EVALUACION, PERIODO_EVALUACION_OPTS);
+  const optsEstatus = useOpcionesCatalogo(CAT_GENERAL.ESTATUS_OPERACION, ESTATUS_OPERACION_OPTS);
+  const optsEstrategia = useOpcionesCatalogo(CAT_GENERAL.ESTRATEGIA_MUESTREO, ESTRATEGIA_MUESTREO_OPTS);
+  const optsEstadoEquipo = useOpcionesCatalogo(CAT_GENERAL.ESTADO_EQUIPO, ESTADO_EQUIPO_OPTS);
+  const optsDetalles = useOpcionesCatalogo(CAT_GENERAL.DETALLES_ADICIONALES, DETALLES_ADICIONALES_OPTS);
+  const optsMetodologia = useOpcionesCatalogo(CAT_AGENTE.NEBLINA_ACIDA_METODOLOGIA, METODOLOGIA_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -266,8 +286,13 @@ function NeblinaAcidaCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -936,11 +961,13 @@ function NeblinaAcidaCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -1037,14 +1064,14 @@ function NeblinaAcidaCerroVerdeContent() {
                 <Field label="Jornada Laboral">
                   <select className={selectCls} value={jornadaLaboral} onChange={(e) => cambiarJornada(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {JORNADA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsJornada.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <div className="flex items-end gap-2">
                   <Field label="Régimen" className="flex-1">
                     <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {REGIMEN_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsRegimen.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Field>
                   {regimen === 'Otro' && (
@@ -1117,19 +1144,19 @@ function NeblinaAcidaCerroVerdeContent() {
                 <Field label="Tipo">
                   <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {TIPO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsTipoProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Marca y Modelo">
                   <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {MARCA_MODELO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsMarcaProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Filtros Usados">
                   <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {FILTROS_USADOS_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsFiltros.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
               </div>
@@ -1145,7 +1172,7 @@ function NeblinaAcidaCerroVerdeContent() {
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <Field label="Bomba Usada (Modelo)">
                 <select className={selectCls} value={bombaModelo} onChange={(e) => setBombaModelo(e.target.value)}>
-                  {BOMBA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsBomba.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
               <Field label="Número de Serie">
@@ -1158,11 +1185,11 @@ function NeblinaAcidaCerroVerdeContent() {
                 <div className="flex flex-col gap-1.5">
                   <select className={selectCls} value={calibrador1} onChange={(e) => setCalibrador1(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {CALIBRADOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsCalibrador.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                   <select className={selectCls} value={calibrador2} onChange={(e) => setCalibrador2(e.target.value)}>
                     <option value="">Seleccione... (opcional)</option>
-                    {CALIBRADOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsCalibrador.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </div>
               </Field>
@@ -1202,7 +1229,7 @@ function NeblinaAcidaCerroVerdeContent() {
               <Field label="Metodología de Muestreo">
                 <select className={selectCls} value={metodologiaMuestreo} onChange={(e) => setMetodologiaMuestreo(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {METODOLOGIA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsMetodologia.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
               <Field label="Medio de Muestreo">
@@ -1211,7 +1238,7 @@ function NeblinaAcidaCerroVerdeContent() {
               <Field label="Ciclón">
                 <select className={selectCls} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {CICLON_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsCiclon.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
               <Field label="Flujo de Evaluación (L/min)">
@@ -1272,17 +1299,17 @@ function NeblinaAcidaCerroVerdeContent() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
               <Field label="Periodo de Evaluación">
                 <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
-                  {PERIODO_EVALUACION_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsPeriodo.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
               <Field label="Estatus de la Operación">
                 <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
-                  {ESTATUS_OPERACION_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsEstatus.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
               <Field label="Estrategia de Muestreo">
                 <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
-                  {ESTRATEGIA_MUESTREO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {optsEstrategia.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               </Field>
             </div>
@@ -1362,7 +1389,7 @@ function NeblinaAcidaCerroVerdeContent() {
                             <select className={selectCls} value={estadoEquipo[idx]?.campo ?? ''}  
                               onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}>  
                               <option value="">Seleccione...</option>  
-                              {ESTADO_EQUIPO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}  
+                              {optsEstadoEquipo.map((o) => <option key={o} value={o}>{o}</option>)}  
                             </select>
                           ) : (
                             /* Catálogo cv_control_implementado, pero de texto libre: si el control
@@ -1392,7 +1419,7 @@ function NeblinaAcidaCerroVerdeContent() {
                           <select className={selectCls} value={estadoEquipo[idx]?.detalles ?? ''}
                             onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}>
                             <option value="">Seleccione...</option>
-                            {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                            {optsDetalles.map((o) => <option key={o} value={o}>{o}</option>)}
                           </select>
                         </Field>
                       </div>

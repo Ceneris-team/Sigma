@@ -19,6 +19,7 @@ import {
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
+import { CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -181,6 +182,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function IluminacionCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsRangoLux = useOpcionesCatalogo(CAT_AGENTE.ILUMINACION_RANGO_LUX, RANGO_LUX_OPTS);
+  const optsTipoLuminaria = useOpcionesCatalogo(CAT_AGENTE.ILUMINACION_TIPO_LUMINARIA, TIPO_LUMINARIA_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -205,8 +213,13 @@ function IluminacionCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -713,11 +726,13 @@ function IluminacionCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -774,7 +789,7 @@ function IluminacionCerroVerdeContent() {
             <Field label="Rango lux (2000 / 20000 / 50000)">
               <select className={selectCls} value={rangoLux} onChange={(e) => setRangoLux(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {RANGO_LUX_OPTS.map((o) => (
+                {optsRangoLux.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -890,7 +905,7 @@ function IluminacionCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.tipoLuminaria} onChange={(e) => setResultadoCampo(r.id, 'tipoLuminaria', e.target.value)}>
                         <option value="">Seleccione...</option>
-                        {TIPO_LUMINARIA_OPTS.map((o) => (
+                        {optsTipoLuminaria.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>
