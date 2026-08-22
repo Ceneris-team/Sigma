@@ -23,6 +23,10 @@ import {
   descargarCadenaGasesSo2H2sPdf,
   descargarCadenaAcidoInorganicoVolatilExcel,
   descargarCadenaAcidoInorganicoVolatilPdf,
+  descargarCadenaIluminacionCvExcel,
+  descargarCadenaIluminacionCvPdf,
+  descargarCadenaSonometriaCvExcel,
+  descargarCadenaSonometriaCvPdf,
 } from './export.api';
 
 /**
@@ -100,8 +104,8 @@ const AGENTES_CADENA_CV: AgenteCadenaCv[] = [
     exportable: true,
     coincide: (n) => n.startsWith('acido inorganico volatil'),
   },
-  { slug: 'iluminacion', exportable: false, coincide: (n) => n.startsWith('iluminaci') },
-  { slug: 'sonometria', exportable: false, coincide: (n) => n.startsWith('sonometr') },
+  { slug: 'iluminacion', exportable: true, coincide: (n) => n.startsWith('iluminaci') },
+  { slug: 'sonometria', exportable: true, coincide: (n) => n.startsWith('sonometr') },
 ];
 
 function resolverAgente(agenteNombre: string): AgenteCadenaCv | undefined {
@@ -129,11 +133,18 @@ export function formatosExportablesCv(agenteNombre: string): { excel: boolean; p
 export function rutaFichaCv(
   f: { agenteNombre: string; proyectoId: string; fichaId: string },
   modo?: 'revision',
+  /** Cualquier valor no vacío basta para que la pantalla del agente entre en
+   *  modo de solo lectura (oculta EDITAR/APROBAR CADENA — ver
+   *  `versionHistorica` en cada `page.tsx` de agente): úsalo para un enlace
+   *  "Ver" que no debe dejar editar la cadena, como el de un monitorista
+   *  mirando su propia cadena ya aprobada en "Revisadas". */
+  version?: 'campo' | 'oficina' | 'gabinete',
 ): string | null {
   const slug = slugAgenteCv(f.agenteNombre);
   if (!slug) return null;
   const params = new URLSearchParams({ proyectoId: f.proyectoId, ficha_id: f.fichaId });
   if (modo) params.set('modo', modo);
+  if (version) params.set('version', version);
   return `/inicioCV/${slug}?${params.toString()}`;
 }
 
@@ -179,6 +190,10 @@ export function descargarCadenaCv(
       return esExcel
         ? descargarCadenaAcidoInorganicoVolatilExcel(fichaId)
         : descargarCadenaAcidoInorganicoVolatilPdf(fichaId);
+    case 'iluminacion':
+      return esExcel ? descargarCadenaIluminacionCvExcel(fichaId) : descargarCadenaIluminacionCvPdf(fichaId);
+    case 'sonometria':
+      return esExcel ? descargarCadenaSonometriaCvExcel(fichaId) : descargarCadenaSonometriaCvPdf(fichaId);
     default:
       // Dosimetría y cualquier agente aún sin export propio caen al formato
       // CEN.DS-01.1, que es el que el backend sirve por defecto.

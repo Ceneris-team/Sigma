@@ -47,7 +47,11 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Catálogos',
     href: '/inicioCV/catalogos',
     icon: <IconListDetails size={18} />,
-    roles: ['administrador', 'lider_proyecto', 'monitorista', 'gabinete'],
+    // Solo el supervisor (pedido del cliente 2026-08-21). `owner` entra igual
+    // por el `esOwner ||` del filtro de abajo. Debe coincidir con
+    // `ROLES_GESTION_CATALOGOS` del backend y con `ROLES_PERMITIDOS` de la
+    // propia página, o el módulo se vería sin poder guardar nada.
+    roles: ['supervisor'],
   },
   // Informes ya no es un módulo del sidebar: se reunió dentro de "Cadenas" como
   // la pestaña a la derecha de "Revisión" (ver `FichasCampoTabs`), porque su

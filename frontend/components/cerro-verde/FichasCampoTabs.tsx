@@ -96,12 +96,15 @@ export function urlBorradoresCv(proyectoId: string, fichaId?: string): string {
 
 /**
  * Monitorista: solo sus propias cadenas — no participa del flujo de revisión.
- * Gabinete NO ve "Seguimiento": esa pestaña es el avance personal de quien
- * llena cadenas en campo (Borradores, Por completar, Revisadas, Sincronización)
- * y gabinete no llena fichas de campo — solo revisa y aprueba lo que ya llegó.
- * Antes se le mostraba Borradores/Revisadas "para dar contexto", pero eran
- * bandejas ajenas: Borradores es privado de cada autor y "Revisadas" lista las
- * cadenas propias, así que para gabinete salían siempre vacías o irrelevantes.
+ * Gabinete NO ve "Seguimiento" ni "Fichas": esas pestañas son para quien llena
+ * cadenas en campo (Fichas para arrancar una, Seguimiento para su propio
+ * avance — Borradores, Por completar, Revisadas, Sincronización) y gabinete no
+ * llena fichas de campo — solo revisa y aprueba lo que ya llegó. Antes se le
+ * mostraba Borradores/Revisadas "para dar contexto", pero eran bandejas
+ * ajenas: Borradores es privado de cada autor y "Revisadas" lista las cadenas
+ * propias, así que para gabinete salían siempre vacías o irrelevantes; lo
+ * mismo con "Fichas" (pedido explícito del cliente 2026-08-19: un
+ * gabinetista no debe ver el selector de agente para crear cadenas nuevas).
  * Pedido explícito del cliente (2026-08-10 y 2026-08-11): ocultar por rol,
  * no solo bloquear el contenido. La bandeja "Aprobadas" ya cubre el historial
  * de aprobación de TODO gabinete (ver `CadenasAprobadasTabContent`), ahora
@@ -116,7 +119,7 @@ export function tabsVisiblesParaRol(
 ): FichasCampoTab[] {
   const rol = rolNombre?.toLowerCase();
   if (rol === 'monitorista') return hibrido ? TABS.map((t) => t.id) : ['fichas', 'seguimiento'];
-  if (rol === 'gabinete') return hibrido ? TABS.map((t) => t.id) : ['fichas', 'revision'];
+  if (rol === 'gabinete') return hibrido ? TABS.map((t) => t.id) : ['revision'];
   return TABS.map((t) => t.id);
 }
 

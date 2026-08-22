@@ -16,6 +16,7 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import { CodigosFichaService } from './codigos-ficha.service';
 import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
+import { construirSnapshotVersionCv } from './snapshot-version-cv.util';
 
 /** Ficha de Vibración de Cerro Verde: reutiliza la tabla genérica
  * fichasMonitoreo (igual que Dosimetría Cerro Verde), sin exigir un equipo
@@ -220,7 +221,7 @@ export class MonitoreoVibracionCvService {
     // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
     // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
     const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
-    const valores = {
+    const valoresFila = {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
@@ -250,17 +251,25 @@ export class MonitoreoVibracionCvService {
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
       ...(esEdicionRevision ? {} : { estado }),
       updatedAt: new Date().toISOString(),
+    };
+    // El snapshot de cada etapa lleva `datosAgente` MÁS las columnas de fila
+    // que el formulario también rehidrata (fecha, horas, colaborador,
+    // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
+    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+    const snapshotVersion = construirSnapshotVersionCv(datosAgente, valoresFila);
+    const valores = {
+      ...valoresFila,
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
       // por "Generar reporte".
       ...(estricto
         ? {
-            datosAgenteOficina: datosAgente,
+            datosAgenteOficina: snapshotVersion,
             completadoPor: usuarioId ?? null,
             fechaCompletado: new Date().toISOString(),
           }
         : {}),
       // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
-      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: snapshotVersion } : {}),
     };
 
     let fichaId = dto.fichaId;

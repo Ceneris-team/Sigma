@@ -73,7 +73,7 @@ export const PROGRAMA_CV = 'CV';
 /** Roles que ven el módulo. Debe coincidir con `ROLES_EQUIPO_TRABAJO` del
  *  backend (`equipo-trabajo.controller.ts`) — lo consultan el sidebar y la
  *  propia pantalla para ocultar/expulsar antes de que el backend responda 403. */
-export const ROLES_EQUIPO_TRABAJO = ['lider_proyecto', 'supervisor'];
+export const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
 
 export function fetchEquipoTrabajo(programa = PROGRAMA_CV): Promise<MiembroEquipo[]> {
   return apiFetch<MiembroEquipo[]>(`/equipo-trabajo?programa=${encodeURIComponent(programa)}`);

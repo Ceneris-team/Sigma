@@ -181,14 +181,13 @@ export class EquipoTrabajoService {
    */
   async revertirExpirados(): Promise<number> {
     const ahoraIso = new Date().toISOString();
-    const vencidos = await this.db
-      .select({ id: usuarios.id })
-      .from(usuarios)
-      .where(and(eq(usuarios.hibrido, true), lte(usuarios.hibridoExpiraEn, ahoraIso)));
-
-    if (vencidos.length === 0) return 0;
-
-    await this.db
+    // UPDATE...RETURNING con la MISMA condición de vencimiento en el WHERE,
+    // en vez de un SELECT y luego un UPDATE por id: si entre ambos pasos
+    // alguien reactiva a la persona (cambiarHibrido con una fecha nueva en el
+    // futuro), un UPDATE que solo filtrara por id la volvería a apagar sin
+    // querer, pisando la reactivación. Filtrando por la condición de
+    // vencimiento en la propia UPDATE, esa fila deja de calzar y no se toca.
+    const revertidos = await this.db
       .update(usuarios)
       .set({
         hibrido: false,
@@ -199,10 +198,13 @@ export class EquipoTrabajoService {
         hibridoDuracionUnidad: null,
         updatedAt: ahoraIso,
       })
-      .where(inArray(usuarios.id, vencidos.map((v) => v.id)));
+      .where(and(eq(usuarios.hibrido, true), lte(usuarios.hibridoExpiraEn, ahoraIso)))
+      .returning({ id: usuarios.id });
 
-    this.logger.log(`Híbrido vencido y apagado para ${vencidos.length} persona(s).`);
-    return vencidos.length;
+    if (revertidos.length === 0) return 0;
+
+    this.logger.log(`Híbrido vencido y apagado para ${revertidos.length} persona(s).`);
+    return revertidos.length;
   }
 
   private static readonly COLUMNAS = {

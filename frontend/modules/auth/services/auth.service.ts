@@ -54,6 +54,10 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   // Firma propia (administrador de contrato). Ausente en respuestas antiguas.
   const firmaImagenUrl = typeof u.firmaImagenUrl === 'string' ? u.firmaImagenUrl : null;
 
+  // Modo híbrido (Cerro Verde): ausente en respuestas antiguas / roles sin
+  // este campo. Ver backend/src/common/roles-hibridos.ts.
+  const hibrido = typeof u.hibrido === 'boolean' ? u.hibrido : undefined;
+
   if (u.rol && typeof u.rol === 'object') {
     const rol = u.rol as { nombre?: string; etiqueta?: string };
     return {
@@ -67,6 +71,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       },
       programa,
       firmaImagenUrl,
+      hibrido,
     };
   }
   if (u.rolNombre) {
@@ -81,6 +86,7 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
       },
       programa,
       firmaImagenUrl,
+      hibrido,
     };
   }
   return null;

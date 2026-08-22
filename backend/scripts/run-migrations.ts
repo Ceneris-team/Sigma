@@ -87,6 +87,7 @@ const MIGRATION_FILES = [
   '0068_usuarios_hibrido_vigencia.sql', // duración elegida (X días/semanas/meses/años) y fecha de vencimiento del híbrido
   '0068_catalogo_supervisor_ceneris.sql', // catálogo propio 'cv_condiciones_ambientales_supervisor_ceneris', separado de 'dosimetria_supervisor_responsable'
   '0069_merge_catalogo_supervisor_ceneris.sql', // revierte 0068: vuelven a compartir catálogo 'dosimetria_supervisor_responsable' (pedido del cliente)
+  '0070_catalogos_por_cadena.sql', // catálogos de las 14 cadenas: renombra a 'cv_*' los compartidos y siembra los que estaban hardcodeados en cada page.tsx
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

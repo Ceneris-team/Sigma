@@ -95,20 +95,27 @@ export class CodigosFichaService {
    *
    * ## Cadenas de área (sin colaborador)
    *
-   * Metales Pesados admite cadenas **de punto/área**, sin trabajador evaluado
-   * (`admiteCadenaDeArea`). Ahí no hay código SAP que poner al final, y el
-   * cliente arma el código distinto — verificado contra
-   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`, cuya
-   * celda CÓDIGO dice literalmente
-   * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`:
+   * Metales Pesados, Iluminación y Sonometría admiten cadenas **de punto/área**,
+   * sin trabajador evaluado (`admiteCadenaDeArea`). Ahí no hay código SAP que
+   * poner al final, así que el 4º segmento pasa a ser el **PUESTO DE
+   * TRABAJO** (el área) en vez del SEG. Pero el **5º segmento no es igual
+   * para los tres** — verificado contra los tres Excel reales emitidos:
    *
-   * | Segmento | Cadena personal        | Cadena de área                        |
-   * |----------|------------------------|---------------------------------------|
-   * | 4º       | SEG                    | **PUESTO DE TRABAJO** (el área)       |
-   * | 5º       | código SAP             | **el mismo correlativo del día**      |
+   * | Agente          | Excel real                                                              | ¿Repite correlativo al final? |
+   * |-----------------|--------------------------------------------------------------------------|--------------------------------|
+   * | Metales Pesados | `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01`             | **Sí** — 5 segmentos           |
+   * | Iluminación     | `14.05_IL-01_C1 Produccion Segura_Laboratorio Metalúrgico C1`            | No — 4 segmentos               |
+   * | Sonometría      | `28.01_SON-01_C2 Produccion Segura Area Seca_Chancado Secundario - Nivel Superior Túnel CV023` | No — 4 segmentos |
    *
-   * La bandera solo cambia el resultado cuando además **no hay código SAP**: un
-   * Metales Pesados con colaborador elegido sale igual que los demás agentes.
+   * Por eso `repetirCorrelativoFinal` es una bandera aparte de
+   * `admiteCadenaDeArea`, no implícita en ella — antes del 2026-08-20 los
+   * tres agentes salían con 5 segmentos, y el cliente confirmó (mostrando
+   * las cadenas reales de Iluminación y Sonometría) que solo Metales Pesados
+   * lleva el correlativo repetido.
+   *
+   * Ambas banderas solo cambian el resultado cuando además **no hay código
+   * SAP**: una cadena de estos tres agentes con colaborador elegido sale
+   * igual que los demás agentes.
    */
   async generarCodigoCadenaCerroVerde(
     proyectoId: string,
@@ -121,6 +128,7 @@ export class CodigosFichaService {
       personalId?: string | null;
       fechaCampo?: string | null;
       admiteCadenaDeArea?: boolean;
+      repetirCorrelativoFinal?: boolean;
     },
   ): Promise<string> {
     const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
@@ -154,7 +162,8 @@ export class CodigosFichaService {
     if (datos?.admiteCadenaDeArea && codigoSap === 'SINSAP') {
       const area =
         datos?.puestoTrabajo?.trim() || datos?.seg?.trim() || 'SIN-AREA';
-      return `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${area}_${correlativo}`;
+      const base = `${fechaCodigo}_${prefijo}-${correlativo}_${superintendencia}_${area}`;
+      return datos?.repetirCorrelativoFinal ? `${base}_${correlativo}` : base;
     }
 
     const seg =

@@ -355,7 +355,6 @@ function AprobadasTabla() {
               </thead>
               <tbody>
                 {itemsFiltrados.map((f) => {
-                  const ruta = rutaFichaCv(f, 'revision');
                   return (
                     <tr key={f.fichaId} className="border-t border-[var(--lg-overlay-border)]">
                       <td className="py-3 pr-3 text-[var(--lg-on-surface)]">{f.agenteNombre}</td>
@@ -373,14 +372,6 @@ function AprobadasTabla() {
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          {ruta && (
-                            <Link
-                              href={ruta}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--lg-overlay-border-strong)] text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors"
-                            >
-                              Ver ficha
-                            </Link>
-                          )}
                           <button
                             type="button"
                             onClick={() => setFichaAbierta(f.fichaId)}

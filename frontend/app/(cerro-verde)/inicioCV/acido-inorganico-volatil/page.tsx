@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -21,7 +21,9 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
+import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -224,6 +226,24 @@ function CondicionesAmbientalesModal({
 }
 
 function AcidoInorganicoVolatilCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsTipoProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_TIPO, TIPO_PROTECTOR_OPTS);
+  const optsMarcaProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_MARCA_MODELO, MARCA_MODELO_PROTECTOR_OPTS);
+  const optsFiltros = useOpcionesCatalogo(CAT_GENERAL.FILTROS_USADOS, FILTROS_USADOS_OPTS);
+  const optsBomba = useOpcionesCatalogo(CAT_GENERAL.BOMBA, BOMBA_OPTS);
+  const optsCalibrador = useOpcionesCatalogo(CAT_GENERAL.CALIBRADOR, CALIBRADOR_OPTS);
+  const optsCiclon = useOpcionesCatalogo(CAT_GENERAL.CICLON, CICLON_OPTS);
+  const optsPeriodo = useOpcionesCatalogo(CAT_GENERAL.PERIODO_EVALUACION, PERIODO_EVALUACION_OPTS);
+  const optsEstatus = useOpcionesCatalogo(CAT_GENERAL.ESTATUS_OPERACION, ESTATUS_OPERACION_OPTS);
+  const optsEstrategia = useOpcionesCatalogo(CAT_GENERAL.ESTRATEGIA_MUESTREO, ESTRATEGIA_MUESTREO_OPTS);
+  const optsDetalles = useOpcionesCatalogo(CAT_GENERAL.DETALLES_ADICIONALES, DETALLES_ADICIONALES_OPTS);
+  const optsMetodologia = useOpcionesCatalogo(CAT_AGENTE.ACIDO_INORGANICO_VOLATIL_METODOLOGIA, METODOLOGIA_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { usuario } = useAuth();
@@ -236,6 +256,11 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
   // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -707,14 +732,8 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={volver}
-            className="flex items-center gap-1 px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            <IconArrowLeft size={14} />
-            REGRESAR
-          </button>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
+        <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -729,7 +748,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
           Registro de Monitoreo - Ácido Inorgánico Volátil
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -780,6 +799,14 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
               </button>
             </>
           )}
+          <EstadoConexionBadge />
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -793,7 +820,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
@@ -850,14 +877,14 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                 <Field label="Jornada Laboral">
                   <select className={selectCls} value={jornadaLaboral} onChange={(e) => cambiarJornada(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {JORNADA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsJornada.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <div className="flex items-end gap-2">
                   <Field label="Régimen" className="flex-1">
                     <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {REGIMEN_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsRegimen.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Field>
                   {regimen === 'Otro' && (
@@ -930,19 +957,19 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                 <Field label="Tipo">
                   <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {TIPO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsTipoProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Marca y Modelo">
                   <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {MARCA_MODELO_PROTECTOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsMarcaProtector.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
                 <Field label="Filtros Usados">
                   <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {FILTROS_USADOS_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {optsFiltros.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </Field>
               </div>
@@ -960,7 +987,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.6fr]">
                   <Celda label="Bomba Usada (Modelo)">
                     <select className={selectCls} value={bombaModelo} onChange={(e) => setBombaModelo(e.target.value)}>
-                      {BOMBA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsBomba.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Celda>
                   <Celda label="Número de Serie">
@@ -969,7 +996,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                   <Celda label="Modelo y Número de Serie del Calibrador">
                     <select className={selectCls} value={calibrador} onChange={(e) => setCalibrador(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {CALIBRADOR_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsCalibrador.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Celda>
                 </div>
@@ -978,7 +1005,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                   <Celda label="Metodología de Muestreo">
                     <select className={`${selectCls} text-center`} value={metodologiaMuestreo} onChange={(e) => setMetodologiaMuestreo(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {METODOLOGIA_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsMetodologia.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Celda>
                   <Celda label="Medio de Muestreo">
@@ -988,7 +1015,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                   <Celda label="Ciclón">
                     <select className={`${selectCls} text-center`} value={ciclon} onChange={(e) => setCiclon(e.target.value)}>
                       <option value="">Seleccione...</option>
-                      {CICLON_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {optsCiclon.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   </Celda>
                   <Celda label={<>Flujo de Evaluación<br />(L/min)</>}>
@@ -1004,17 +1031,17 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-3">
                     <Celda label="Periodo de Evaluación">
                       <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
-                        {PERIODO_EVALUACION_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                        {optsPeriodo.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
                     </Celda>
                     <Celda label="Estatus de la Operación">
                       <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
-                        {ESTATUS_OPERACION_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                        {optsEstatus.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
                     </Celda>
                     <Celda label="Estrategia de Muestreo">
                       <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
-                        {ESTRATEGIA_MUESTREO_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                        {optsEstrategia.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
                     </Celda>
                   </div>
@@ -1201,7 +1228,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                           <select className={selectCls} value={controles[idx]?.detalles ?? ''}
                             onChange={(e) => setControlCampo(idx, 'detalles', e.target.value)}>
                             <option value="">Seleccione...</option>
-                            {DETALLES_ADICIONALES_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
+                            {optsDetalles.map((o) => <option key={o} value={o}>{o}</option>)}
                           </select>
                         </Field>
                       </div>

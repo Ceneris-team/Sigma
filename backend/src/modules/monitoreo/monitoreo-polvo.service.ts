@@ -16,6 +16,7 @@ import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.ser
 import { CodigosFichaService } from './codigos-ficha.service';
 import { prefijoCadenaCerroVerde } from './prefijo-cadena-cv.util';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
+import { construirSnapshotVersionCv } from './snapshot-version-cv.util';
 
 /**
  * Agentes de Cerro Verde cuya cadena puede emitirse **sin colaborador**, como
@@ -25,11 +26,29 @@ import { resolverSuperintendencia } from './superintendencia-sap.util';
  * NOMBRE DEL COLABORADOR, N° REGISTRO y RÉGIMEN dicen "No aplica" y la columna
  * de resultados se titula "Descripción del área".
  *
- * Este DTO/servicio lo comparten seis agentes: la excepción se limita a los de
- * este set para no aflojar la validación de Polvo/Arsénico/Plomo/H. Metálicos/
- * Neblina Ácida, que sí son siempre de exposición personal.
+ * Iluminación y Sonometría son igual de área/punto (no piden colaborador en
+ * pantalla) y sus formatos oficiales tampoco tienen celda de DNI/nombre —
+ * verificado contra Excel real emitido de cada uno (`14.05_IL-01_...xlsx` y
+ * `28.01_SON-01_...xlsx`): ambos solo traen ÁREA/UBICACIÓN y "Responsable de
+ * la Evaluación (Monitorista)" al pie, nunca un colaborador evaluado. Sin
+ * Sonometría en este set, "Generar reporte" fallaba siempre con "DNI y
+ * nombre del colaborador son obligatorios" (reportado por el cliente
+ * 2026-08-19) — la pantalla de Sonometría nunca tuvo ese campo para empezar.
+ *
+ * Este DTO/servicio lo comparten siete agentes: la excepción se limita a los
+ * de este set para no aflojar la validación de Polvo/Arsénico/Plomo/
+ * H. Metálicos/Neblina Ácida, que sí son siempre de exposición personal.
  */
-const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación']);
+const AGENTES_CV_CADENA_DE_AREA = new Set(['Metales Pesados', 'Iluminación', 'Sonometría']);
+
+/**
+ * Subconjunto de `AGENTES_CV_CADENA_DE_AREA` cuyo código de cadena repite el
+ * correlativo del día como 5º segmento (`..._{área}_{correlativo}`) — ver el
+ * comentario de `CodigosFichaService.generarCodigoCadenaCerroVerde` para la
+ * tabla comparativa contra los 3 Excel reales. Solo Metales Pesados lo hace;
+ * Iluminación y Sonometría terminan en el área (4 segmentos), sin repetir.
+ */
+const AGENTES_CV_AREA_CON_CORRELATIVO_FINAL = new Set(['Metales Pesados']);
 
 /** Ficha de Polvo Respirable y Sílice de Cerro Verde: reutiliza la tabla
  * genérica fichasMonitoreo (igual que Dosimetría y Vibración Cerro Verde),
@@ -81,6 +100,7 @@ export class MonitoreoPolvoService {
         {
           ...datosCerroVerde,
           admiteCadenaDeArea: AGENTES_CV_CADENA_DE_AREA.has(nombreAgente),
+          repetirCorrelativoFinal: AGENTES_CV_AREA_CON_CORRELATIVO_FINAL.has(nombreAgente),
         },
       );
       return { codigoCadena };
@@ -274,7 +294,7 @@ export class MonitoreoPolvoService {
     // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
     // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
     const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
-    const valores = {
+    const valoresFila = {
       // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
       ...(esEdicionRevision ? {} : { estado }),
@@ -303,18 +323,26 @@ export class MonitoreoPolvoService {
       notasCampo: dto.notasCampo ?? null,
       codigoCadena,
       updatedAt: new Date().toISOString(),
+    };
+    // El snapshot de cada etapa lleva `datosAgente` MÁS las columnas de fila
+    // que el formulario también rehidrata (fecha, horas, colaborador,
+    // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
+    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+    const snapshotVersion = construirSnapshotVersionCv(datosAgente, valoresFila);
+    const valores = {
+      ...valoresFila,
       // Snapshot de "versión oficina": se congela cada vez que la cadena pasa
-      // por "Generar reporte", sin importar si edicionesRevisión posteriores
-      // del gabinete cambian datosAgente después.
+      // por "Generar reporte", sin importar si ediciones de revisión
+      // posteriores del gabinete cambian datosAgente después.
       ...(estricto
         ? {
-            datosAgenteOficina: datosAgente,
+            datosAgenteOficina: snapshotVersion,
             completadoPor: usuarioId ?? null,
             fechaCompletado: new Date().toISOString(),
           }
         : {}),
       // Snapshot de "versión campo" (ver primeraSalidaDeBorrador arriba).
-      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: datosAgente } : {}),
+      ...(primeraSalidaDeBorrador ? { datosAgenteCampo: snapshotVersion } : {}),
     };
 
     let fichaId = dto.fichaId;

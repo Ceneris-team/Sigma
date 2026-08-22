@@ -9,14 +9,7 @@ import {
   type CrearPersonalCerroVerdeInput,
   type PersonalCerroVerde,
 } from '@/modules/proyectos/personal-cerro-verde.api';
-import {
-  actualizarPersonalSap,
-  eliminarPersonalSap,
-  importarPersonalSapExcel,
-  listarPersonalSap,
-  type ActualizarPersonalSapInput,
-  type PersonalSap,
-} from '@/modules/personal/personal-sap.api';
+import { importarPersonalSapExcel } from '@/modules/personal/personal-sap.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -57,56 +50,13 @@ export default function PersonalCerroVerdePage() {
   );
 
   // Importación del listado SAP (solo para validar la superintendencia en la
-  // cadena, nunca para autocompletarla — ver SuperintendenciaSap.tsx).
+  // cadena, nunca para autocompletarla — ver SuperintendenciaSap.tsx). El
+  // detalle importado ya no se lista aquí para no duplicar "Personal
+  // registrado" (mismo dual-write, misma gente) — solo el roster CV se ve.
   const inputSapRef = useRef<HTMLInputElement>(null);
   const [importandoSap, setImportandoSap] = useState(false);
   const [resultadoSap, setResultadoSap] = useState<string | null>(null);
   const [errorSap, setErrorSap] = useState<string | null>(null);
-
-  // Tabla del listado SAP ya importado (buscar/paginar/editar/eliminar).
-  const SAP_PAGE_SIZE = 20;
-  const [sapItems, setSapItems] = useState<PersonalSap[]>([]);
-  const [sapTotal, setSapTotal] = useState(0);
-  const [sapPage, setSapPage] = useState(1);
-  const [sapBuscar, setSapBuscar] = useState('');
-  const [sapCargando, setSapCargando] = useState(false);
-  const [sapErrorLista, setSapErrorLista] = useState<string | null>(null);
-  const [sapEditando, setSapEditando] = useState<PersonalSap | null>(null);
-  const [sapEliminandoCod, setSapEliminandoCod] = useState<string | null>(null);
-
-  const cargarListaSap = async (buscar: string, page: number) => {
-    setSapCargando(true);
-    setSapErrorLista(null);
-    try {
-      const r = await listarPersonalSap({ buscar, page, pageSize: SAP_PAGE_SIZE });
-      setSapItems(r.items);
-      setSapTotal(r.total);
-    } catch (e) {
-      setSapErrorLista(e instanceof Error ? e.message : 'No se pudo cargar el listado SAP.');
-    } finally {
-      setSapCargando(false);
-    }
-  };
-
-  // Recarga al cambiar de página o, con un pequeño debounce, al escribir en el buscador.
-  useEffect(() => {
-    const t = setTimeout(() => void cargarListaSap(sapBuscar, sapPage), sapBuscar ? 350 : 0);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sapBuscar, sapPage]);
-
-  const eliminarSap = async (p: PersonalSap) => {
-    if (!window.confirm(`¿Eliminar el registro SAP ${p.codSap} (${p.nombreCompletoSap})?`)) return;
-    setSapEliminandoCod(p.codSap);
-    try {
-      await eliminarPersonalSap(p.codSap);
-      await cargarListaSap(sapBuscar, sapPage);
-    } catch (e) {
-      setSapErrorLista(e instanceof Error ? e.message : 'No se pudo eliminar el registro.');
-    } finally {
-      setSapEliminandoCod(null);
-    }
-  };
 
   const cargarDatos = async () => {
     setCargando(true);
@@ -150,8 +100,7 @@ export default function PersonalCerroVerdePage() {
         `Listado SAP actualizado: ${r.total} filas (${r.creados} nuevas, ${r.actualizados} actualizadas). ` +
           `Ya disponibles en las cadenas por código SAP: ${r.personalCreados} colaboradores nuevos, ${r.personalActualizados} actualizados.`,
       );
-      setSapPage(1);
-      await cargarListaSap(sapBuscar, 1);
+      await cargarDatos();
     } catch (e) {
       setErrorSap(e instanceof Error ? e.message : 'No se pudo importar el listado SAP.');
     } finally {
@@ -256,108 +205,6 @@ export default function PersonalCerroVerdePage() {
             {errorSap}
           </div>
         )}
-
-        <div className="mt-6 pt-5 border-t border-[var(--lg-overlay-border)]">
-          <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-            <input
-              type="text"
-              value={sapBuscar}
-              onChange={(e) => {
-                setSapPage(1);
-                setSapBuscar(e.target.value);
-              }}
-              placeholder="Buscar por código SAP, nombre, puesto o superintendencia…"
-              className="flex-1 min-w-[240px] rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-10 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-            />
-            <span className="text-[12px] text-[var(--lg-on-surface-variant)] shrink-0">
-              {sapTotal.toLocaleString('es-PE')} registros
-            </span>
-          </div>
-
-          {sapErrorLista && (
-            <div className="mb-3 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
-              {sapErrorLista}
-            </div>
-          )}
-
-          {sapCargando ? (
-            <div className="flex flex-col gap-2">
-              <div className="h-10 rounded-lg animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
-              <div className="h-10 rounded-lg animate-pulse" style={{ background: 'var(--lg-skeleton)' }} />
-            </div>
-          ) : sapItems.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-sm text-[var(--lg-on-surface-variant)]">
-              {sapBuscar ? 'Sin resultados para esa búsqueda.' : 'Aún no se ha importado ningún listado SAP.'}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--lg-on-surface-variant)]">
-                    <th className="pb-2 pr-3">Código SAP</th>
-                    <th className="pb-2 pr-3">Nombre (SAP)</th>
-                    <th className="pb-2 pr-3">Puesto</th>
-                    <th className="pb-2 pr-3">Superintendencia</th>
-                    <th className="pb-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {sapItems.map((p) => (
-                    <tr key={p.codSap} className="border-t border-[var(--lg-overlay-border)]">
-                      <td className="py-2.5 pr-3 text-[var(--lg-on-surface)]">{p.codSap}</td>
-                      <td className="py-2.5 pr-3 text-[var(--lg-on-surface)]">{p.nombreCompletoSap}</td>
-                      <td className="py-2.5 pr-3 text-[var(--lg-on-surface-variant)]">{p.puesto || '—'}</td>
-                      <td className="py-2.5 pr-3 text-[var(--lg-on-surface-variant)]">{p.superintendencia || '—'}</td>
-                      <td className="py-2.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setSapEditando(p)}
-                          className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors mr-3"
-                          aria-label="Editar registro SAP"
-                          title="Editar"
-                        >
-                          <IconPencil size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void eliminarSap(p)}
-                          disabled={sapEliminandoCod === p.codSap}
-                          className="shrink-0 text-[var(--lg-on-surface-variant)] hover:text-red-400 transition-colors disabled:opacity-50"
-                          aria-label="Eliminar registro SAP"
-                          title="Eliminar"
-                        >
-                          <IconTrash size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="flex items-center justify-between mt-4 text-[12.5px] text-[var(--lg-on-surface-variant)]">
-                <button
-                  type="button"
-                  onClick={() => setSapPage((p) => Math.max(1, p - 1))}
-                  disabled={sapPage <= 1}
-                  className="rounded-lg border border-[var(--lg-overlay-border)] px-3 h-8 disabled:opacity-40 hover:bg-[var(--lg-overlay-soft)] transition-colors"
-                >
-                  Anterior
-                </button>
-                <span>
-                  Página {sapPage} de {Math.max(1, Math.ceil(sapTotal / SAP_PAGE_SIZE))}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSapPage((p) => (p * SAP_PAGE_SIZE < sapTotal ? p + 1 : p))}
-                  disabled={sapPage * SAP_PAGE_SIZE >= sapTotal}
-                  className="rounded-lg border border-[var(--lg-overlay-border)] px-3 h-8 disabled:opacity-40 hover:bg-[var(--lg-overlay-soft)] transition-colors"
-                >
-                  Siguiente
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </section>
 
       {/* Listado */}
@@ -498,17 +345,6 @@ export default function PersonalCerroVerdePage() {
           onGuardado={async () => {
             setPersonalEditando(null);
             await cargarDatos();
-          }}
-        />
-      )}
-
-      {sapEditando && (
-        <PersonalSapEditModal
-          registro={sapEditando}
-          onCerrar={() => setSapEditando(null)}
-          onGuardado={async () => {
-            setSapEditando(null);
-            await cargarListaSap(sapBuscar, sapPage);
           }}
         />
       )}
@@ -699,112 +535,6 @@ function PersonalFormModal({
             style={{ background: CV_ACCENT }}
           >
             {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear personal'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Corrige una fila ya importada del listado SAP. El código SAP es la clave: no se edita aquí. */
-function PersonalSapEditModal({
-  registro,
-  onCerrar,
-  onGuardado,
-}: {
-  registro: PersonalSap;
-  onCerrar: () => void;
-  onGuardado: () => void | Promise<void>;
-}) {
-  const [form, setForm] = useState<ActualizarPersonalSapInput>({
-    nombreCompletoSap: registro.nombreCompletoSap,
-    puesto: registro.puesto ?? '',
-    gerenciaGeneral: registro.gerenciaGeneral ?? '',
-    gerencia: registro.gerencia ?? '',
-    superintendencia: registro.superintendencia ?? '',
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
-
-  const guardar = async () => {
-    if (!form.nombreCompletoSap?.trim()) {
-      setError('El nombre completo SAP no puede quedar vacío.');
-      return;
-    }
-    setGuardando(true);
-    setError(null);
-    try {
-      await actualizarPersonalSap(registro.codSap, form);
-      await onGuardado();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar el registro.');
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const campo = (label: string, valor: string | null | undefined, onChange: (v: string) => void) => (
-    <div>
-      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)] mb-1.5">
-        {label}
-      </label>
-      <input
-        type="text"
-        value={valor ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
-      />
-    </div>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div
-        className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--lg-overlay-border)] p-6"
-        style={{
-          background: 'var(--lg-surface-container, #1c2426)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.65)',
-        }}
-      >
-        <h2 className="text-lg font-semibold text-[var(--lg-on-surface)]">Editar registro SAP</h2>
-        <p className="text-[12.5px] text-[var(--lg-on-surface-variant)] mt-1 mb-5">
-          Código SAP <span className="font-semibold text-[var(--lg-on-surface)]">{registro.codSap}</span> — no se
-          puede cambiar aquí (es la clave del registro).
-        </p>
-
-        <div className="flex flex-col gap-4">
-          {campo('Nombre completo (SAP)', form.nombreCompletoSap, (v) => setForm((f) => ({ ...f, nombreCompletoSap: v })))}
-          {campo('Puesto', form.puesto, (v) => setForm((f) => ({ ...f, puesto: v })))}
-          <div className="grid grid-cols-2 gap-3">
-            {campo('Gerencia general', form.gerenciaGeneral, (v) => setForm((f) => ({ ...f, gerenciaGeneral: v })))}
-            {campo('Gerencia', form.gerencia, (v) => setForm((f) => ({ ...f, gerencia: v })))}
-          </div>
-          {campo('Superintendencia', form.superintendencia, (v) => setForm((f) => ({ ...f, superintendencia: v })))}
-
-          {error && (
-            <p className="text-[12.5px] text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 mt-6">
-          <button
-            type="button"
-            onClick={onCerrar}
-            disabled={guardando}
-            className="rounded-xl px-4 h-10 text-sm font-medium text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] transition-colors disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={() => void guardar()}
-            disabled={guardando}
-            className="rounded-xl px-4 h-10 text-sm font-semibold text-black transition-opacity disabled:opacity-60"
-            style={{ background: CV_ACCENT }}
-          >
-            {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
         </div>
       </div>

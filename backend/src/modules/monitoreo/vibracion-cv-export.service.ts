@@ -234,8 +234,7 @@ export class VibracionCvExportService {
     // ── D. Responsables ──────────────────────────────────────────────────────
     set('E53', da.responsableEvaluacion);
     set('U53', da.supervisorResponsable);
-    // No existe "responsableRevision" en el formulario de Vibración todavía
-    // (a diferencia de Dosimetría): AR53 queda en blanco a propósito.
+    set('AR53', da.responsableRevision);
 
     // ── Imágenes ─────────────────────────────────────────────────────────────
     this.insertarImagenes(wb, ws, d.fotos);

@@ -10,13 +10,14 @@ import { EquipoTrabajoService } from './equipo-trabajo.service';
 /**
  * Módulo "Equipo de trabajo" (Cerro Verde).
  *
- * A diferencia de `UsuariosController` —que está marcado `@Public()` entero—,
- * este controller sí exige sesión (el `JwtAuthGuard` global se aplica porque no
- * hay `@Public()`) y además restringe por rol: solo el líder de proyecto y el
- * supervisor ven la composición de la cuadrilla y activan el modo híbrido.
- * Monitoristas y gabinetistas no entran ni por URL directa.
+ * Exige sesión (el `JwtAuthGuard` global se aplica porque no hay `@Public()`)
+ * y además restringe por rol: solo owner, líder de proyecto y supervisor ven
+ * la composición de la cuadrilla y activan el modo híbrido. Monitoristas y
+ * gabinetistas no entran ni por URL directa. `owner` está listado explícito
+ * (RolesGuard no tiene bypass propio para superusuario, a diferencia de
+ * PermisosGuard) — mismo criterio que ROLES_GESTION_CATALOGOS.
  */
-const ROLES_EQUIPO_TRABAJO = ['lider_proyecto', 'supervisor'];
+const ROLES_EQUIPO_TRABAJO = ['owner', 'lider_proyecto', 'supervisor'];
 
 @Controller('equipo-trabajo')
 @Roles(...ROLES_EQUIPO_TRABAJO)

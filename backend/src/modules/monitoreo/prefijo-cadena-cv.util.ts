@@ -31,11 +31,17 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
   'metales pesados': 'MT.A',
   plomo: 'PB',
   'acido sulfurico (neblinas acidas)': 'NAC',
-  // ⚠ PROVISIONAL (2026-08-10): 'ILU' es convención razonable, NO verificada
-  // contra un Excel emitido real de Iluminación (a diferencia de DOS/VIBCC/
-  // PRYSI/AS/HM/PB/NAC/MT.A). Corregir en cuanto haya una cadena real del
-  // cliente para este agente. Confirmado con el usuario como valor temporal.
-  iluminacion: 'ILU',
+  // 'IL' confirmado 2026-08-20 contra el Excel real emitido por el cliente
+  // (`14.05_IL-01_C1 Produccion Segura_Laboratorio Metalúrgico C1.xlsx`,
+  // celda CÓDIGO: `14.05_IL-01_...`). Reemplaza al `ILU` provisional del
+  // 2026-08-10, que nunca se había contrastado contra una cadena real.
+  iluminacion: 'IL',
+  // 'SON' confirmado 2026-08-20 contra el Excel real emitido por el cliente
+  // (`28.01_SON-01_C2 Produccion Segura Area Seca_Chancado Secundario -
+  // Nivel Superior Túnel CV023.xlsx`). Sin esta entrada caía en el
+  // generador de siglas por defecto, que para una sola palabra sin espacios
+  // ("sonometria") solo toma su primera letra ("S") — habría salido mal.
+  sonometria: 'SON',
   // 'VOC' confirmado contra el Excel real emitido por el cliente
   // (`06.08_VOC-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Aguas
   // C2_71129.xlsx`, compartido 2026-08-11). El nombre del agente en

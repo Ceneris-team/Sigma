@@ -144,6 +144,22 @@ export function descargarCadenaIluminacionCvPdf(fichaId: string): Promise<void> 
   );
 }
 
+/** Cadena de Sonometría en el formato oficial CEN.SN-01 (Excel). */
+export function descargarCadenaSonometriaCvExcel(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/sonometria-cv-excel`,
+    `cadena-${fichaId}.xlsx`,
+  );
+}
+
+/** La misma cadena CEN.SN-01 de Sonometría en PDF. */
+export function descargarCadenaSonometriaCvPdf(fichaId: string): Promise<void> {
+  return descargar(
+    `/monitoreo/fichas/${fichaId}/export/sonometria-cv-pdf`,
+    `cadena-${fichaId}.pdf`,
+  );
+}
+
 /** Cadena de Gases VOC en el formato oficial CEN.DS-01.1 (Excel). */
 export function descargarCadenaGasesVocExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/gases-voc-excel`, `cadena-${fichaId}.xlsx`);
