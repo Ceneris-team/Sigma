@@ -604,7 +604,7 @@ function CampoPageContent() {
     setErrorCatalogo(null);
     try {
       const [a, p, tipos] = await Promise.all([
-        apiFetch<Agente[]>('/monitoreo/agentes'),
+        apiFetch<Agente[]>('/monitoreo/agentes?catalogo=SM'),
         apiFetch<Proyecto[]>('/monitoreo/proyectos'),
         apiFetch<TipoEquipo[]>('/equipos/tipos'),
       ]);

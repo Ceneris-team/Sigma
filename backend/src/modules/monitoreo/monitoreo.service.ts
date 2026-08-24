@@ -24,6 +24,7 @@ import {
   informeVersiones,
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { agenteDeSanMartin } from '../../common/agentes-catalogo';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
@@ -141,7 +142,14 @@ export class MonitoreoService {
     return extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls';
   }
 
-  async listarAgentes() {
+  /**
+   * Catálogo compartido: sin `catalogo` devuelve todos los agentes activos,
+   * porque las pantallas de Cerro Verde buscan el suyo por nombre exacto acá.
+   * Con `catalogo = 'SM'` se limita al catálogo de San Martín.
+   */
+  async listarAgentes(catalogo?: string) {
+    const soloSanMartin = catalogo?.trim().toUpperCase() === 'SM';
+
     return this.db
       .select({
         id: agentesMonitoreo.id,
@@ -151,7 +159,7 @@ export class MonitoreoService {
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.activo, true))
+      .where(soloSanMartin ? agenteDeSanMartin() : eq(agentesMonitoreo.activo, true))
       .orderBy(agentesMonitoreo.nombre);
   }
 

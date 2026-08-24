@@ -96,32 +96,38 @@ async function main() {
     console.log('Actualizando catálogo…');
     for (const agente of CATALOGO_AGENTES_HIGIENE) {
       await sql`
-        INSERT INTO agentes_monitoreo (nombre, descripcion, meta_puntos_por_dia, tipo_referencia, activo)
+        INSERT INTO agentes_monitoreo (nombre, descripcion, meta_puntos_por_dia, tipo_referencia, activo, catalogo_san_martin)
         VALUES (
           ${agente.nombre},
           ${agente.descripcion ?? null},
           ${agente.metaPuntosPorDia},
           ${agente.tipoReferencia},
+          TRUE,
           TRUE
         )
         ON CONFLICT (nombre) DO UPDATE SET
           descripcion = EXCLUDED.descripcion,
           meta_puntos_por_dia = EXCLUDED.meta_puntos_por_dia,
           tipo_referencia = EXCLUDED.tipo_referencia,
-          activo = TRUE
+          activo = TRUE,
+          catalogo_san_martin = TRUE
       `;
     }
 
+    // La baja solo alcanza al catálogo de San Martín: los agentes propios de
+    // Cerro Verde comparten esta tabla y no están en `NOMBRES_CATALOGO_AGENTES`,
+    // así que sin el `catalogo_san_martin` este UPDATE los desactivaría a todos.
     await sql`
       UPDATE agentes_monitoreo
       SET activo = FALSE
-      WHERE nombre NOT IN ${sql(NOMBRES_CATALOGO_AGENTES)}
+      WHERE catalogo_san_martin = TRUE
+        AND nombre NOT IN ${sql(NOMBRES_CATALOGO_AGENTES)}
     `;
 
     const activos = await sql<{ nombre: string; tipo_referencia: string }[]>`
       SELECT nombre, tipo_referencia::text
       FROM agentes_monitoreo
-      WHERE activo = TRUE
+      WHERE activo = TRUE AND catalogo_san_martin = TRUE
       ORDER BY nombre
     `;
 

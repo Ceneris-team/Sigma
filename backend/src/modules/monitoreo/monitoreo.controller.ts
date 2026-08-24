@@ -186,9 +186,16 @@ export class MonitoreoController {
     return { ...resultado, estadoFicha };
   }
 
+  /**
+   * Catálogo de agentes de higiene. Sin parámetros devuelve la tabla completa
+   * — la comparten San Martín y Cerro Verde, y las pantallas de CV resuelven su
+   * agente por nombre exacto contra esta lista. Con `?catalogo=SM` devuelve solo
+   * el catálogo de San Martín (`catalogo_san_martin`, migración 0071), que es lo
+   * que necesita el selector de /campo.
+   */
   @Get('agentes')
-  listarAgentes() {
-    return this.monitoreoService.listarAgentes();
+  listarAgentes(@Query('catalogo') catalogo?: string) {
+    return this.monitoreoService.listarAgentes(catalogo);
   }
 
   @Get('equipos')
