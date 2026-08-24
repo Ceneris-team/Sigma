@@ -785,6 +785,15 @@ export class CadenasCustodiaService {
       fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
     );
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Dosimetría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
@@ -868,7 +877,7 @@ export class CadenasCustodiaService {
       informacionAdicional: String(
         datos['informacionAdicional'] ?? datos['actividadesMedicion'] ?? ficha.notasCampo ?? '—',
       ),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
           rol: f.rolFirmante,
@@ -881,7 +890,7 @@ export class CadenasCustodiaService {
           nombre: f.nombreFirmante,
           firmaImagenUrl: f.firmaImagenUrl,
         })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
@@ -964,6 +973,21 @@ export class CadenasCustodiaService {
       .join(', ');
     const cuenta = [limpiar(row.apellidos), limpiar(row.nombres)].filter(Boolean).join(', ');
     return planilla || cuenta || null;
+  }
+
+  /** Nombre que debe salir en el bloque MONITORISTA del PDF de ficha de campo,
+   *  esté en borrador o ya enviada a informes: firma capturada → nombre guardado
+   *  en la ficha → usuario que la llenó en campo. */
+  private async _nombreMonitoristaFicha(
+    firmasRows: Array<{ rolFirmante: string; nombreFirmante: string | null }>,
+    datos: Record<string, unknown>,
+    creadoPor: string | null,
+  ): Promise<string | null> {
+    return (
+      firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+      (datos['monitorista'] as string | undefined) ??
+      (await this._nombreMonitoristaDeCreador(creadoPor))
+    );
   }
 
   /** Si la firma de monitorista no fue capturada aún en la ficha, usa la firma
@@ -1564,6 +1588,15 @@ export class CadenasCustodiaService {
       cassettes.push({ codigo: '—', horaInicio: horaIni, horaFin });
     }
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente(agente?.nombre ?? 'Sílice', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -1628,10 +1661,7 @@ export class CadenasCustodiaService {
       medidasControl: String(
         datos['medidasControl'] ?? datos['observaciones'] ?? ficha.notasCampo ?? '—',
       ),
-      monitorista:
-        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
-        (datos['monitorista'] as string | undefined) ??
-        null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -1644,7 +1674,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -1813,6 +1843,15 @@ export class CadenasCustodiaService {
     const colaboradorNoAplica = Boolean(datos['colaboradorNoAplica']);
     const vacio = (s: string) => !s.trim() || s.trim() === '—' || s.trim() === '---';
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     const base = {
       codigoDocumento: codigoInformePorAgente('Biológicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -1832,8 +1871,7 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
-      monitorista:
-        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -1846,7 +1884,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -2037,6 +2075,15 @@ export class CadenasCustodiaService {
       });
     }
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Estrés Térmico por Calor', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -2087,7 +2134,7 @@ export class CadenasCustodiaService {
       zonaDescanso: String(obs['zonaDescanso'] ?? datos['zonaDescanso'] ?? '—'),
       medicionesLabor: this._parseZonaMediciones(datos['medicionesLabor']),
       medicionesDescanso: this._parseZonaMediciones(datos['medicionesDescanso']),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2100,7 +2147,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -2205,6 +2252,15 @@ export class CadenasCustodiaService {
       });
     }
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Estrés Térmico por Frío', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -2240,7 +2296,7 @@ export class CadenasCustodiaService {
       actividadesRealizadas: String(datos['actividadesRealizadas'] ?? '—'),
       mediciones: mediciones.slice(0, 6),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2253,7 +2309,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -2373,6 +2429,15 @@ export class CadenasCustodiaService {
       });
     }
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -2394,7 +2459,7 @@ export class CadenasCustodiaService {
       tareasRepetitivas,
       manipulacionCarga,
       mobiliarioHerramientas: mobiliarioHerramientas.slice(0, 4),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2407,7 +2472,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -2564,6 +2629,15 @@ export class CadenasCustodiaService {
       return { categoria: cat.categoria, items };
     });
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('F. Disergonómicos', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -2582,7 +2656,7 @@ export class CadenasCustodiaService {
       condicionesMobiliario: String(datos['condicionesMobiliario'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2595,7 +2669,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -2692,6 +2766,15 @@ export class CadenasCustodiaService {
         })
       : [];
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Uso de Pantallas', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -2710,7 +2793,7 @@ export class CadenasCustodiaService {
       condicionesMobiliario: String(datos['condicionesMobiliario'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2723,7 +2806,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -2799,13 +2882,11 @@ export class CadenasCustodiaService {
       fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
     );
 
-    // El monitorista sale, en orden: de la firma capturada, del campo guardado
-    // en la ficha y, si la ficha todavía es borrador sin firmas, del usuario que
-    // la llenó en campo.
-    const nombreMonitorista =
-      firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
-      (datos['monitorista'] as string | undefined) ??
-      (await this._nombreMonitoristaDeCreador(ficha.creadoPor));
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
 
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
@@ -2982,6 +3063,15 @@ export class CadenasCustodiaService {
 
     const ambRaw = (datos['descripcionAmbiente'] ?? {}) as Record<string, unknown>;
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Iluminación', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -3007,10 +3097,7 @@ export class CadenasCustodiaService {
       },
       graficoReferencialUrl:
         typeof datos['graficoReferencialUrl'] === 'string' ? datos['graficoReferencialUrl'] : null,
-      monitorista:
-        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
-        (datos['monitorista'] as string | undefined) ??
-        null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3023,7 +3110,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),
@@ -3084,6 +3171,15 @@ export class CadenasCustodiaService {
       String(datos['horarioTrabajo'] ?? '').trim() ||
       (ficha.horaInicio && ficha.horaFin ? `${ficha.horaInicio} - ${ficha.horaFin}` : '—');
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Radiación UV', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -3131,10 +3227,7 @@ export class CadenasCustodiaService {
         { grupo: 'cabeza', titulo: 'Protección para cabeza' },
         { grupo: 'ojosYCara', titulo: 'Protección para ojos y cara' },
       ]),
-      monitorista:
-        firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
-        (datos['monitorista'] as string | undefined) ??
-        null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3147,7 +3240,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       generadoEn: new Date().toISOString(),
       generadoPor: generadoPor?.trim() || undefined,
@@ -3229,6 +3322,15 @@ export class CadenasCustodiaService {
         })
       : [];
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente(agenteGas?.nombre ?? 'Gases', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '01',
@@ -3277,7 +3379,7 @@ export class CadenasCustodiaService {
       },
       fuenteExposicion: String(datos['fuenteExposicion'] ?? ficha.puntoMonitoreo ?? '—'),
       medidasControl: String(datos['medidasControl'] ?? ficha.notasCampo ?? '—'),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3290,7 +3392,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
@@ -3517,6 +3619,15 @@ export class CadenasCustodiaService {
         })
       : [];
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Sonometría', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
@@ -3550,7 +3661,7 @@ export class CadenasCustodiaService {
       descripcionFuente4: String(datos['descripcionFuente4'] ?? '—'),
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3563,7 +3674,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
@@ -3694,6 +3805,15 @@ export class CadenasCustodiaService {
     const coef = (datos['coefFrecuencia'] ?? {}) as Record<string, unknown>;
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Vibración Mano Brazo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
@@ -3729,7 +3849,7 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       epp: this._eppCatalogoDesdeDatos(datos, [{ grupo: 'manos', titulo: 'Protección para manos' }]),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3742,7 +3862,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
@@ -3869,6 +3989,15 @@ export class CadenasCustodiaService {
     const coef = (datos['coefFrecuencia'] ?? {}) as Record<string, unknown>;
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
 
+    // El bloque MONITORISTA del PDF debe salir con nombre tanto en borrador como
+    // en ficha enviada a informes: firma capturada → dato guardado en la ficha →
+    // usuario que la llenó en campo.
+    const nombreMonitorista = await this._nombreMonitoristaFicha(
+      firmasRows,
+      datos,
+      ficha.creadoPor,
+    );
+
     return {
       codigoDocumento: codigoInformePorAgente('Vibración Cuerpo Completo', numeroProyectoDeCodigo(codigoEvaluacion)),
       versionDocumento: '02',
@@ -3909,7 +4038,7 @@ export class CadenasCustodiaService {
         { grupo: 'manos', titulo: 'Protección para manos' },
         { grupo: 'pies', titulo: 'Protección para pies' },
       ]),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -3922,7 +4051,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       fotos: await this._obtenerEvidenciaVisual(fichaId),
       graficaCsvUrl: await this._obtenerGraficaCsv(fichaId),
