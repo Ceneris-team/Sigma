@@ -19,6 +19,7 @@ import {
 } from '../../db/schema/monitoreo';
 import { clientes, proyectos, agentesMonitoreo, sedesMineras, programas } from '../../db/schema/proyectos';
 import { equipos } from '../../db/schema/equipos';
+import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import {
   CadenasCustodiaPdfService,
@@ -933,6 +934,36 @@ export class CadenasCustodiaService {
     const filePath = join(process.cwd(), 'uploads', 'firmas_monitoristas', match.archivo);
     if (!existsSync(filePath)) return null;
     return `/uploads/firmas_monitoristas/${match.archivo}`;
+  }
+
+  /** Nombre del monitorista que llenó la ficha, resuelto desde el usuario que la
+   *  creó (`fichas_monitoreo.creado_por`). Se usa como último recurso cuando la
+   *  ficha todavía no pasó por el panel de firmas y por eso no hay ni fila en
+   *  `ficha_firmas` ni `datosAgente.monitorista`: quien llenó la ficha en campo
+   *  es el monitorista, así que su nombre debe salir igual en el PDF. */
+  private async _nombreMonitoristaDeCreador(creadoPor: string | null): Promise<string | null> {
+    if (!creadoPor) return null;
+    const [row] = await this.db
+      .select({
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        planillaNombres: personal.nombres,
+        planillaApellidos: personal.apellidos,
+      })
+      .from(usuarios)
+      .leftJoin(personal, eq(usuarios.personalId, personal.id))
+      .where(eq(usuarios.id, creadoPor))
+      .limit(1);
+    if (!row) return null;
+
+    const limpiar = (s: string | null) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+    // Los apellidos de planilla son los que deben imprimirse; el nombre de la
+    // cuenta queda como respaldo para usuarios sin registro en `personal`.
+    const planilla = [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)]
+      .filter(Boolean)
+      .join(', ');
+    const cuenta = [limpiar(row.apellidos), limpiar(row.nombres)].filter(Boolean).join(', ');
+    return planilla || cuenta || null;
   }
 
   /** Si la firma de monitorista no fue capturada aún en la ficha, usa la firma
@@ -2768,6 +2799,14 @@ export class CadenasCustodiaService {
       fichaId, ficha.codigoCadena, ficha.proyectoId, ficha.agenteId,
     );
 
+    // El monitorista sale, en orden: de la firma capturada, del campo guardado
+    // en la ficha y, si la ficha todavía es borrador sin firmas, del usuario que
+    // la llenó en campo.
+    const nombreMonitorista =
+      firmasRows.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante ??
+      (datos['monitorista'] as string | undefined) ??
+      (await this._nombreMonitoristaDeCreador(ficha.creadoPor));
+
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
       ? rawTareas.map((t, i) => {
@@ -2805,7 +2844,7 @@ export class CadenasCustodiaService {
       apartado6: this._mapRespuestasFrecuencia(APARTADO_6, datos['apartado6']),
       cambiosPuesto: String(datos['cambiosPuesto'] ?? ''),
       observacionesCuestionario: String(datos['observacionesCuestionario'] ?? ''),
-      monitorista: (datos['monitorista'] as string | undefined) ?? null,
+      monitorista: nombreMonitorista,
       firmas: this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
@@ -2818,7 +2857,7 @@ export class CadenasCustodiaService {
         nombre: f.nombreFirmante,
         firmaImagenUrl: f.firmaImagenUrl,
       })),
-        (datos['monitorista'] as string | undefined) ?? null,
+        nombreMonitorista,
       ),
       valoresDesdeArchivo: !!archivoOk,
       generadoEn: new Date().toISOString(),

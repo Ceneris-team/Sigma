@@ -14,7 +14,7 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { personal } from '../../db/schema/auth';
+import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaPsicosocialDto } from './dto/guardar-ficha-psicosocial.dto';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
@@ -165,6 +165,33 @@ export class MonitoreoPsicosocialService {
     };
   }
 
+  /** "Apellidos, Nombres" del usuario indicado, preferiendo los datos de
+   *  planilla (`personal`) sobre los de la cuenta. Null si no se puede resolver. */
+  private async nombreMonitoristaUsuario(
+    usuarioId?: string | null,
+  ): Promise<string | null> {
+    if (!usuarioId) return null;
+    const [row] = await this.db
+      .select({
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        planillaNombres: personal.nombres,
+        planillaApellidos: personal.apellidos,
+      })
+      .from(usuarios)
+      .leftJoin(personal, eq(usuarios.personalId, personal.id))
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!row) return null;
+
+    const limpiar = (s: string | null) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+    const planilla = [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)]
+      .filter(Boolean)
+      .join(', ');
+    const cuenta = [limpiar(row.apellidos), limpiar(row.nombres)].filter(Boolean).join(', ');
+    return planilla || cuenta || null;
+  }
+
   private validarHoras(horaInicio: string, horaFin: string) {
     if (horaFin <= horaInicio) {
       throw new BadRequestException(
@@ -210,7 +237,7 @@ export class MonitoreoPsicosocialService {
       ).codigoCadena;
     }
 
-    const datosAgente = {
+    const datosAgente: Record<string, unknown> = {
       ...dto.datosAgente,
       empresa: EMPRESA_DEFAULT,
       equipoNoAplica: true,
@@ -247,20 +274,48 @@ export class MonitoreoPsicosocialService {
     let fichaId = dto.fichaId;
     if (fichaId) {
       const [existente] = await this.db
-        .select({ id: fichasMonitoreo.id })
+        .select({
+          id: fichasMonitoreo.id,
+          datosAgente: fichasMonitoreo.datosAgente,
+          creadoPor: fichasMonitoreo.creadoPor,
+        })
         .from(fichasMonitoreo)
         .where(eq(fichasMonitoreo.id, fichaId))
         .limit(1);
       if (!existente) throw new NotFoundException('Ficha no encontrada');
+
+      // `dto.datosAgente` trae solo el cuestionario, así que al reemplazar el
+      // JSON se perdía el monitorista ya estampado (y su enlace a planilla) si
+      // la ficha había pasado antes por el panel de firmas.
+      const previos = (existente.datosAgente ?? {}) as Record<string, unknown>;
+      if (previos['monitorista']) datosAgente['monitorista'] = previos['monitorista'];
+      if (previos['monitoristaPersonalId'])
+        datosAgente['monitoristaPersonalId'] = previos['monitoristaPersonalId'];
+      // Si nunca se estampó, se toma de quien creó la ficha en campo (no de quien
+      // la edita ahora, que puede ser el supervisor revisando el borrador).
+      if (!datosAgente['monitorista']) {
+        const nombre = await this.nombreMonitoristaUsuario(existente.creadoPor ?? usuarioId);
+        if (nombre) datosAgente['monitorista'] = nombre;
+      }
+
       await this.db
         .update(fichasMonitoreo)
-        .set(valores)
+        .set({ ...valores, datosAgente })
         .where(eq(fichasMonitoreo.id, fichaId));
     } else {
+      // Quien llena la ficha en campo es el monitorista: su nombre queda
+      // registrado desde el primer guardado, sin esperar al panel de firmas,
+      // para que el PDF nunca salga con el bloque MONITORISTA en blanco.
+      if (!datosAgente['monitorista']) {
+        const nombre = await this.nombreMonitoristaUsuario(usuarioId);
+        if (nombre) datosAgente['monitorista'] = nombre;
+      }
+
       const [nueva] = await this.db
         .insert(fichasMonitoreo)
         .values({
           ...valores,
+          datosAgente,
           creadoPor: usuarioId ?? null,
           pendienteOffline: false,
         })
