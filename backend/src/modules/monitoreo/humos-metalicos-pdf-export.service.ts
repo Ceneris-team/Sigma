@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { HumosMetalicosExportService } from './humos-metalicos-export.service';
-import { A3_VERTICAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
+import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
@@ -8,21 +8,15 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  * que produce `HumosMetalicosExportService.construirWorkbook()` — mismo motor y
  * misma razón que Dosimetría/Vibración/Polvo/Arsénico: no duplicar el mapeo de
  * datos ni el layout. El Excel nunca lleva firma; solo el PDF.
+ *
+ * La hoja mide 1509.0×1626.6 pt (relación 0.928, casi cuadrada). Un tamaño de
+ * papel fijo (`A3_VERTICAL`, 0.707) no tiene esa proporción: al ajustar por el
+ * lado más restrictivo (el ancho) sobraba mucho alto, dejando bandas en blanco
+ * grandes arriba y abajo — reportado por el cliente comparándolo contra
+ * Dosimetría. Mismo defecto de raíz que tenían Iluminación/Sonometría (antes
+ * del 2026-08-20) y Vibración (antes de hoy), mismo fix: medir la página del
+ * contenido real en vez de forzar un tamaño de papel.
  */
-/**
- * A3 vertical (841.89×1190.55 pt). El cliente no envió un PDF emitido de Humos
- * Metálicos, así que el tamaño se dedujo de la geometría de su propia hoja,
- * medida con la fórmula del motor (`(floor(width*7)+5)*0.75`, la real de Excel)
- * y con las columnas ocultas ya descontadas: **1509.0 × 1626.6 pt, relación
- * 0.928** — es una hoja **vertical**, al revés que Polvo (1.035) y Arsénico
- * (1.040), que sí son apaisadas y por eso salen en carta horizontal. En A3
- * vertical entra completa a escala 0.521 (fuentes de 11 pt → 5.7 pt, algo más
- * legible que Dosimetría); en carta apaisado quedaría en 0.342 → 3.8 pt,
- * ilegible. Confirmado con el usuario antes de fijarlo; si más adelante llega un
- * PDF real de HM, medirlo con `pdf-lib` (`page.getSize()`) y ajustar solo esta
- * constante.
- */
-const PAGINA = A3_VERTICAL;
 
 /**
  * Ancla de la firma del administrador de contrato sobre "Responsable de la
@@ -53,7 +47,8 @@ export class HumosMetalicosPdfExportService {
 
     await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION, 'AI61');
 
-    const buffer = await this.hojaPdf.renderizar(wb, PAGINA);
+    const pagina = this.hojaPdf.medirTamanoAjustado(wb);
+    const buffer = await this.hojaPdf.renderizar(wb, pagina);
     return { buffer, nombreArchivo: `${nombreBase}.pdf` };
   }
 }

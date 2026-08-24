@@ -104,13 +104,21 @@ const CELDAS = {
 
 const IMAGENES = {
   /**
-   * "REGISTRO FOTOGRÁFICO" de la sección A: un único merge `S9:Z25`
-   * (0-indexado col 18..25, `br` exclusivo 26). Con una sola foto ocupa el
-   * recuadro entero — así sale el Excel real del cliente.
+   * "REGISTRO FOTOGRÁFICO" de la sección A. El merge S9:Z25 (col 18..25) es
+   * el que trae el Excel real del cliente para la celda de la foto, pero esa
+   * celda es mucho más angosta que su propio encabezado — "REGISTRO
+   * FOTOGRÁFICO" (fila 6) ocupa `N6:AF6`, col 13..31, y la siguiente sección
+   * ("CONDICIONES AMBIENTALES") recién empieza en la 32 — así que con el
+   * merge original las fotos quedaban centradas en el tercio medio del
+   * encabezado, con franjas en blanco a los dos lados (reportado por el
+   * cliente comparándolo con Dosimetría, donde la foto sí llena su
+   * encabezado). Se verificó que las columnas 13..17 y 26..31 no tienen
+   * ningún otro contenido — están libres — así que el ancla se agrandó para
+   * cubrir el mismo ancho que el propio título de la sección, `col 13..32`.
    *
-   * Con dos se parte **por ancho visible**, no por número de columnas: U y X
-   * están ocultas (0 pt) y la Y mide 161.25 pt ella sola, así que el corte
-   * parejo de los 283.5 pt de la caja cae dentro de Y, en `24.395`.
+   * Con dos se parte **por ancho visible**, no por número de columnas: varias
+   * columnas de este tramo están ocultas (0 pt), así que el corte parejo de
+   * los 653.25 pt de la caja (ya ampliada) cae en `24.263`.
    *
    * ⚠ Las anclas fraccionarias solo caen donde dicen si se escriben con
    * `anclaNativa()` (ver `ancla-imagen.util.ts`): pasarlas crudas a
@@ -120,16 +128,12 @@ const IMAGENES = {
    * ⚠ Los puntos son los del motor de render: `(floor(width*7)+5)*0.75`, la
    * fórmula real de Excel. Calcularlo con `width*7+5` da píxeles, un 33% más
    * grande, y desplaza el corte.
-   *
-   * ⚠ El reparto en dos es geometría derivada: el único Excel real de Humos
-   * Metálicos disponible trae una sola foto ocupando toda la caja. Se mantiene
-   * dentro del merge verificado para no invadir celdas vecinas.
    */
   registroFotografico: {
-    una: { tl: { col: 18, row: 8 }, br: { col: 26, row: 25 } } as Ancla,
+    una: { tl: { col: 13, row: 8 }, br: { col: 32, row: 25 } } as Ancla,
     dos: [
-      { tl: { col: 18, row: 8 }, br: { col: 24.395, row: 25 } },
-      { tl: { col: 24.395, row: 8 }, br: { col: 26, row: 25 } },
+      { tl: { col: 13, row: 8 }, br: { col: 24.263, row: 25 } },
+      { tl: { col: 24.263, row: 8 }, br: { col: 32, row: 25 } },
     ] as [Ancla, Ancla],
   },
   /** Merges `W33:AA38` y `AD33:AJ38`, los dos recuadros bajo TASA DE FLUJO. */
