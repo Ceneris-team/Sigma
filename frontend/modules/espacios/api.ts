@@ -126,12 +126,27 @@ function programaUsuariosDe(espacioId: string): string | null {
   return ESPACIO_A_PROGRAMA_CODIGO[espacioId] ?? null;
 }
 
+/**
+ * Rellena la portada desde el seed cuando el store guardado no trae ninguna.
+ * Los stores creados antes de que las imágenes vivieran en `public/espacios/`
+ * tienen `imagenUrl: null`, y como `readStore` da prioridad al localStorage
+ * nunca llegarían a ver la portada nueva. No pisa una imagen que el usuario
+ * haya subido a mano desde Configuración.
+ */
+function conPortadaDelSeed(espacios: Espacio[]): Espacio[] {
+  return espacios.map((e) => {
+    if (e.imagenUrl) return e;
+    const seed = ESPACIOS_SEED.find((s) => s.id === e.id);
+    return seed?.imagenUrl ? { ...e, imagenUrl: seed.imagenUrl } : e;
+  });
+}
+
 function readStore(): Espacio[] {
   if (typeof window === 'undefined') return ESPACIOS_SEED;
   const raw = window.localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
-      return JSON.parse(raw) as Espacio[];
+      return conPortadaDelSeed(JSON.parse(raw) as Espacio[]);
     } catch {
       return ESPACIOS_SEED;
     }
@@ -144,8 +159,10 @@ function readStore(): Espacio[] {
   if (legacyRaw) {
     try {
       const legacy = JSON.parse(legacyRaw) as Espacio[];
-      const migrado = legacy.map((e) =>
-        e.id === 'cerro-verde' ? { ...e, usuarios: [], notificaciones: [] } : e,
+      const migrado = conPortadaDelSeed(
+        legacy.map((e) =>
+          e.id === 'cerro-verde' ? { ...e, usuarios: [], notificaciones: [] } : e,
+        ),
       );
       writeStore(migrado);
       return migrado;

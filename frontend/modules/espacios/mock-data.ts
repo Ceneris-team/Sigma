@@ -8,7 +8,11 @@ export const ESPACIOS_SEED: Espacio[] = [
     codigo: 'PRJ-SM-2024-X1',
     icono: 'location_city',
     colorRgb: '232, 179, 255',
-    imagenUrl: null,
+    // Portada servida desde `frontend/public/espacios/`. Antes era null y cada
+    // quien subía la suya desde Configuración, que la guarda como data URI en
+    // el localStorage del navegador — así solo la veía quien la subió y nunca
+    // llegaba a producción. Con el archivo en el repo viaja con el deploy.
+    imagenUrl: '/espacios/san-martin.jpg',
     ubicacion: 'Región Norte, Sector B',
     responsable: 'Elena Rostova',
     estado: 'activo',
@@ -40,7 +44,7 @@ export const ESPACIOS_SEED: Espacio[] = [
     codigo: 'PRJ-CV-2024-X2',
     icono: 'park',
     colorRgb: '255, 225, 108',
-    imagenUrl: null,
+    imagenUrl: '/espacios/cerro-verde.jpg',
     ubicacion: 'Arequipa, Sector Tajo',
     responsable: 'Jorge Salazar',
     estado: 'activo',
