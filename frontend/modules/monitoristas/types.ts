@@ -19,6 +19,18 @@ export interface MonitoristaAdmin {
   firmaPredefinidaUrl: string | null;
 }
 
+/** Alta desde el panel. El rol lo fija el backend (siempre `monitorista`), y con
+ *  él el cargo de la ficha de personal (MONITORISTA): por eso no se piden. */
+export interface CrearMonitoristaInput {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  /** Contraseña inicial (mínimo 8 caracteres). */
+  contrasena: string;
+  /** Obligatorio: con él nace su ficha de personal. */
+  dni: string;
+}
+
 export interface ActualizarMonitoristaInput {
   nombres: string;
   apellidos: string;

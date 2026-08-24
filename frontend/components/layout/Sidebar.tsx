@@ -27,7 +27,7 @@ import SigmaLogo from '@/components/SigmaLogo';
 
 /** Roles (nombre en BD) que pueden administrar monitoristas. Espejo de
  *  ROLES_ADMIN_MONITORISTAS en el backend. */
-const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto', 'supervisor'];
+const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto'];
 
 
 interface SubItem {

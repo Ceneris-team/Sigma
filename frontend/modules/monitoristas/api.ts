@@ -1,12 +1,27 @@
 import { apiFetch } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
-import type { ActualizarMonitoristaInput, MonitoristaAdmin } from './types';
+import type {
+  ActualizarMonitoristaInput,
+  CrearMonitoristaInput,
+  MonitoristaAdmin,
+} from './types';
 
 const BASE = '/usuarios/monitoristas';
 
 /** Monitoristas del programa (SM por defecto en el backend). */
 export function listarMonitoristas(programa = 'SM'): Promise<MonitoristaAdmin[]> {
   return apiFetch<MonitoristaAdmin[]>(`${BASE}?programa=${encodeURIComponent(programa)}`);
+}
+
+/** Alta de un monitorista del programa (SM por defecto en el backend). */
+export function crearMonitorista(input: CrearMonitoristaInput): Promise<MonitoristaAdmin> {
+  return apiFetch<MonitoristaAdmin>(BASE, { method: 'POST', body: input });
+}
+
+/** Baja de la cuenta. La ficha de personal se conserva: la comparten el roster
+ *  de los proyectos, los EMOs y los descansos. */
+export function eliminarMonitorista(id: string): Promise<{ id: string }> {
+  return apiFetch<{ id: string }>(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function actualizarMonitorista(

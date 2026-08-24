@@ -17,6 +17,7 @@ import {
   eliminarFirmaUsuarioArchivo,
   guardarFirmaUsuario,
 } from '../auth/usuario-firma.util';
+import { CreateMonitoristaDto } from './dto/create-monitorista.dto';
 import { UpdateMonitoristaDto } from './dto/update-monitorista.dto';
 import { UsuariosService } from './usuarios.service';
 
@@ -122,6 +123,28 @@ export class MonitoristasService {
     return filas.map((f) => this._mapear(f));
   }
 
+  /**
+   * Alta de un monitorista de campo. El rol lo fija el panel (`monitorista`),
+   * así que este endpoint no sirve para crear cuentas con más privilegios que
+   * quien lo llama; el cargo de la ficha lo pone `UsuariosService` (MONITORISTA)
+   * y no se pide en el formulario. El DNI es obligatorio: sin ficha de
+   * `personal` la cuenta entraría al sistema pero no podría asignarse al equipo
+   * de un proyecto.
+   */
+  async crear(dto: CreateMonitoristaDto): Promise<MonitoristaAdminItem> {
+    const { id } = await this.usuariosService.crear({
+      apellidos: dto.apellidos,
+      nombres: dto.nombres,
+      email: dto.email,
+      contrasena: dto.contrasena,
+      rol: ROL_MONITORISTA,
+      dni: dto.dni,
+      programa: dto.programa ?? PROGRAMA_POR_DEFECTO,
+    });
+
+    return this._obtenerPorId(id);
+  }
+
   async actualizar(
     id: string,
     dto: UpdateMonitoristaDto,
@@ -164,6 +187,25 @@ export class MonitoristasService {
     }
 
     return this._obtenerPorId(id);
+  }
+
+  /**
+   * Baja de la cuenta de un monitorista. Su ficha de `personal` NO se borra: la
+   * comparten el roster de los proyectos, los EMOs y los descansos, y las fichas
+   * que ya firmó conservan su nombre (las FK a `usuarios` son ON DELETE SET
+   * NULL / CASCADE). Para quitarle el acceso sin perder la cuenta está el
+   * interruptor "Cuenta activa" de la edición.
+   */
+  async eliminar(id: string): Promise<{ id: string }> {
+    await this._verificarEsMonitorista(id);
+    const [fila] = await this.db
+      .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
+      .from(usuarios)
+      .where(eq(usuarios.id, id))
+      .limit(1);
+    eliminarFirmaUsuarioArchivo(fila?.firmaImagenUrl ?? null);
+    await this.usuariosService.eliminar(id);
+    return { id };
   }
 
   async guardarFirma(

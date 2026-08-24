@@ -5,22 +5,32 @@ import {
   IconAlertTriangle,
   IconLoader2,
   IconPencil,
+  IconPlus,
   IconSearch,
   IconSignature,
   IconTrash,
   IconUpload,
+  IconUserPlus,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
 import { getErrorMessage } from '@/lib/api';
 import {
   actualizarMonitorista,
+  crearMonitorista,
   eliminarFirmaMonitorista,
+  eliminarMonitorista,
   guardarFirmaMonitorista,
   listarMonitoristas,
   urlFirmaMonitorista,
 } from '@/modules/monitoristas/api';
 import type { MonitoristaAdmin } from '@/modules/monitoristas/types';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+
+/** Espejo de ROLES_ADMIN_MONITORISTAS en monitoristas.controller.ts. El backend
+ *  ya responde 403 al resto; esto evita además que alguien que entre por URL vea
+ *  el panel vacío sin entender por qué. */
+const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto'];
 
 const FORMATOS_FIRMA = ['image/png', 'image/jpeg'];
 const MAX_FIRMA_BYTES = 4 * 1024 * 1024;
@@ -43,11 +53,14 @@ function archivoADataUrl(archivo: File): Promise<string> {
 }
 
 export default function AdminMonitoristasPage() {
+  const { usuario } = useAuth();
   const [items, setItems] = useState<MonitoristaAdmin[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [editando, setEditando] = useState<MonitoristaAdmin | null>(null);
+  const [creando, setCreando] = useState(false);
+  const [eliminando, setEliminando] = useState<MonitoristaAdmin | null>(null);
   // Reemplazar una firma reescribe el mismo archivo (<usuarioId>.png), así que la
   // URL no cambia y el navegador seguiría mostrando la imagen anterior desde su
   // caché. Este sello por monitorista se agrega a la URL para forzar la recarga.
@@ -90,16 +103,53 @@ export default function AdminMonitoristasPage() {
     if (firmaCambio) setSelloFirma((prev) => ({ ...prev, [actualizado.id]: Date.now() }));
   };
 
+  /** Inserta el alta manteniendo el orden por apellidos que devuelve el backend. */
+  const agregar = (nuevo: MonitoristaAdmin) => {
+    setItems((prev) =>
+      [...prev, nuevo].sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto, 'es')),
+    );
+  };
+
+  const quitar = (id: string) => {
+    setItems((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  // `usuario` llega null en el primer render (la sesión se resuelve aparte): se
+  // deja pasar para no parpadear un "sin permiso" que no corresponde.
+  const rolNombre = usuario?.rol?.nombre?.toLowerCase();
+  if (rolNombre && !ROLES_ADMIN_MONITORISTAS.includes(rolNombre)) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-2">
+        <IconAlertTriangle size={22} className="mx-auto text-amber-500" />
+        <p className="text-[13px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+          No tienes permiso para administrar monitoristas
+        </p>
+        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+          Este panel es de la líder de campo y de los administradores del sistema.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-      <header className="space-y-1">
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-          Administrar monitoristas
-        </h1>
-        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
-          Monitoristas de campo de San Martín: revisa y corrige sus datos y la imagen de firma con la
-          que cierran las fichas de campo.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            Administrar monitoristas
+          </h1>
+          <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+            Monitoristas de campo de San Martín: da de alta y de baja al equipo, corrige sus datos y
+            la imagen de firma con la que cierran las fichas de campo.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCreando(true)}
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] shrink-0"
+        >
+          <IconPlus size={14} /> Nuevo monitorista
+        </button>
       </header>
 
       <div className="relative">
@@ -177,7 +227,7 @@ export default function AdminMonitoristasPage() {
                   <td className="px-3 py-2">
                     <FirmaMiniatura monitorista={m} sello={selloFirma[m.id]} />
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
                       onClick={() => setEditando(m)}
                       className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-500 hover:text-[#185FA5]"
@@ -185,12 +235,40 @@ export default function AdminMonitoristasPage() {
                     >
                       <IconPencil size={13} />
                     </button>
+                    <button
+                      onClick={() => setEliminando(m)}
+                      className="p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-gray-500 hover:text-red-600"
+                      title="Eliminar monitorista"
+                    >
+                      <IconTrash size={13} />
+                    </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {creando && (
+        <MonitoristaCrearModal
+          onClose={() => setCreando(false)}
+          onCreado={(m) => {
+            agregar(m);
+            setCreando(false);
+          }}
+        />
+      )}
+
+      {eliminando && (
+        <MonitoristaEliminarModal
+          monitorista={eliminando}
+          onClose={() => setEliminando(null)}
+          onEliminado={(id) => {
+            quitar(id);
+            setEliminando(null);
+          }}
+        />
       )}
 
       {editando && (
@@ -201,6 +279,265 @@ export default function AdminMonitoristasPage() {
           onActualizado={reemplazar}
         />
       )}
+    </div>
+  );
+}
+
+/** Alta de un monitorista. El rol lo fija el backend: este panel nunca crea
+ *  cuentas con más privilegios que quien lo usa. */
+function MonitoristaCrearModal({
+  onClose,
+  onCreado,
+}: {
+  onClose: () => void;
+  onCreado: (m: MonitoristaAdmin) => void;
+}) {
+  const [nombres, setNombres] = useState('');
+  const [apellidos, setApellidos] = useState('');
+  const [email, setEmail] = useState('');
+  const [dni, setDni] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nombres.trim() || !apellidos.trim()) {
+      setError('Nombres y apellidos son obligatorios.');
+      return;
+    }
+    if (!/^\d{7,15}$/.test(dni.trim())) {
+      setError('El DNI debe ser numérico y tener entre 7 y 15 dígitos.');
+      return;
+    }
+    if (contrasena.length < 8) {
+      setError('La contraseña inicial debe tener al menos 8 caracteres.');
+      return;
+    }
+    setGuardando(true);
+    setError('');
+    try {
+      onCreado(
+        await crearMonitorista({
+          nombres: nombres.trim(),
+          apellidos: apellidos.trim(),
+          email: email.trim(),
+          dni: dni.trim(),
+          contrasena,
+        }),
+      );
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo crear el monitorista.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
+      >
+        <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-center gap-2">
+            <IconUserPlus size={16} className="text-[#185FA5]" />
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Nuevo monitorista
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-400"
+            aria-label="Cerrar"
+          >
+            <IconX size={15} />
+          </button>
+        </div>
+
+        <div className="p-4 space-y-4">
+          {error && (
+            <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11.5px] text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Nombres</label>
+              <input className={inputCls} value={nombres} onChange={(e) => setNombres(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>Apellidos</label>
+              <input
+                className={inputCls}
+                value={apellidos}
+                onChange={(e) => setApellidos(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelCls}>Correo</label>
+            <input
+              type="email"
+              className={inputCls}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className={labelCls}>DNI</label>
+            <input
+              className={inputCls}
+              value={dni}
+              onChange={(e) => setDni(e.target.value)}
+              inputMode="numeric"
+              placeholder="8 dígitos"
+            />
+            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+              Obligatorio: con él nace su ficha de personal, que es lo que permite asignarlo a un
+              proyecto y que firme en campo.
+            </p>
+          </div>
+
+          <div>
+            <label className={labelCls}>Contraseña inicial</label>
+            <input
+              type="password"
+              className={inputCls}
+              value={contrasena}
+              onChange={(e) => setContrasena(e.target.value)}
+              autoComplete="new-password"
+              placeholder="Mínimo 8 caracteres"
+            />
+            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+              Entrégasela al monitorista para su primer inicio de sesión. Desde este panel no se
+              pueden resetear contraseñas después.
+            </p>
+          </div>
+
+          <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+            La cuenta se crea siempre con rol <strong>Monitorista de campo</strong> en San Martín, y
+            su ficha de personal nace con el cargo <strong>MONITORISTA</strong>. Podrá cargar su
+            firma desde <strong>Campo → Mi firma</strong>, o se la puedes adjuntar tú desde la
+            edición.
+          </p>
+        </div>
+
+        <div className="flex justify-end gap-2 p-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={guardando}
+            className="px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] disabled:opacity-60"
+          >
+            {guardando ? 'Creando...' : 'Crear monitorista'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** Confirmación de baja. Se escribe aparte del `window.confirm` del resto del
+ *  panel porque conviene explicar qué se borra y qué se conserva. */
+function MonitoristaEliminarModal({
+  monitorista,
+  onClose,
+  onEliminado,
+}: {
+  monitorista: MonitoristaAdmin;
+  onClose: () => void;
+  onEliminado: (id: string) => void;
+}) {
+  const [eliminando, setEliminando] = useState(false);
+  const [error, setError] = useState('');
+
+  const confirmar = async () => {
+    setEliminando(true);
+    setError('');
+    try {
+      await eliminarMonitorista(monitorista.id);
+      onEliminado(monitorista.id);
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo eliminar el monitorista.'));
+      setEliminando(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07]"
+      >
+        <div className="p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <IconAlertTriangle size={17} className="text-red-500" />
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Eliminar monitorista
+            </h3>
+          </div>
+
+          {error && (
+            <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11.5px] text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+
+          <p className="text-[12.5px] text-gray-600 dark:text-[#7a9ab5]">
+            Se eliminará la cuenta de <strong>{monitorista.nombreCompleto}</strong> y su firma
+            adjunta. No podrá volver a iniciar sesión.
+          </p>
+          <ul className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] list-disc pl-4 space-y-1">
+            <li>
+              Su ficha de personal se conserva: la comparten el equipo de los proyectos, los EMOs y
+              los descansos.
+            </li>
+            <li>Las fichas de campo que ya firmó mantienen su nombre y su firma.</li>
+            <li>
+              Si solo quieres quitarle el acceso, cierra esto y desmarca{' '}
+              <strong>Cuenta activa</strong> en la edición.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex justify-end gap-2 p-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={eliminando}
+            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05] disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => void confirmar()}
+            disabled={eliminando}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 text-white text-[12px] font-medium hover:bg-red-700 disabled:opacity-60"
+          >
+            <IconTrash size={13} />
+            {eliminando ? 'Eliminando...' : 'Eliminar cuenta'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
