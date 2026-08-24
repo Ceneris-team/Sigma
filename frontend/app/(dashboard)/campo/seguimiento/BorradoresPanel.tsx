@@ -34,6 +34,12 @@ import { ResumenBorradorModal } from './ResumenBorradorModal';
 // fichas de Cerro Verde.
 const PROGRAMA = 'SM';
 
+// Tarjeta sintética que el backend devuelve para agrupar las fichas que no se
+// pueden atribuir a ningún monitorista (ver `SIN_MONITORISTA_ID` en
+// monitoreo.service.ts). No es una persona: se pinta distinto y no cuenta en
+// el KPI de monitoristas.
+const SIN_MONITORISTA_ID = 'sin-monitorista';
+
 interface BorradorFicha {
   id: string;
   proyectoId: string;
@@ -157,9 +163,10 @@ function iniciales(nombre: string): string {
    Tarjeta de monitorista (vista líder)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type EstadoMonitorista = 'verde' | 'ambar' | 'azul';
+type EstadoMonitorista = 'verde' | 'ambar' | 'azul' | 'huerfana';
 
 function estadoMonitorista(mon: MonitoristaConBorradores): EstadoMonitorista {
+  if (mon.usuarioId === SIN_MONITORISTA_ID) return 'huerfana';
   const total = mon.totalBorradores + mon.totalObservados;
   if (total === 0) return 'verde';
   if (mon.totalObservados > 0) return 'ambar';
@@ -175,7 +182,6 @@ const ESTILOS_ESTADO: Record<
     glow: string;
     badge: string;
     badgeText: string;
-    texto: string;
   }
 > = {
   azul: {
@@ -185,7 +191,6 @@ const ESTILOS_ESTADO: Record<
     glow: 'rgba(24,95,165,0.35)',
     badge: 'bg-[#185FA5]',
     badgeText: 'text-[#185FA5] dark:text-[#5a9fd4]',
-    texto: 'Con borradores',
   },
   ambar: {
     color: '#F59E0B',
@@ -194,7 +199,6 @@ const ESTILOS_ESTADO: Record<
     glow: 'rgba(245,158,11,0.35)',
     badge: 'bg-[#F59E0B]',
     badgeText: 'text-[#b45309] dark:text-[#fbbf24]',
-    texto: 'Observadas por reenviar',
   },
   verde: {
     color: '#22C55E',
@@ -203,7 +207,14 @@ const ESTILOS_ESTADO: Record<
     glow: 'rgba(34,197,94,0.30)',
     badge: 'bg-[#22C55E]',
     badgeText: 'text-[#15803d] dark:text-[#4ade80]',
-    texto: 'Sin borradores',
+  },
+  huerfana: {
+    color: '#64748B',
+    colorDark: '#94a3b8',
+    ring: 'ring-[#64748B]/25 dark:ring-[#94a3b8]/30',
+    glow: 'rgba(100,116,139,0.30)',
+    badge: 'bg-[#64748B]',
+    badgeText: 'text-[#475569] dark:text-[#94a3b8]',
   },
 };
 
@@ -218,7 +229,8 @@ function MonitoristaCard({
 }) {
   const estado = estadoMonitorista(mon);
   const s = ESTILOS_ESTADO[estado];
-  const total = mon.totalBorradores + mon.totalObservados;
+  // La bolsa de huérfanas no representa a una persona: bandeja, no avatar.
+  const Icono = estado === 'huerfana' ? IconInbox : IconUser;
   return (
     <button
       type="button"
@@ -238,12 +250,12 @@ function MonitoristaCard({
         className={`relative flex h-[46%] w-[46%] shrink-0 items-center justify-center rounded-full ring-[6px] transition-transform duration-300 group-hover:scale-105 ${s.ring}`}
         style={{ backgroundColor: `${s.color}1a` }}
       >
-        <IconUser
+        <Icono
           className="h-[56%] w-[56%] dark:hidden"
           style={{ color: s.color }}
           stroke={1.75}
         />
-        <IconUser
+        <Icono
           className="hidden h-[56%] w-[56%] dark:block"
           style={{ color: s.colorDark }}
           stroke={1.75}
@@ -267,12 +279,24 @@ function MonitoristaCard({
         <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2 transition-colors group-hover:text-[#185FA5] dark:group-hover:text-[#5a9fd4]">
           {mon.nombreCompleto || 'Monitorista'}
         </p>
+        {/* Cuenta SOLO borradores: así la suma de las tarjetas cuadra con el
+            KPI "Borradores" de la cabecera. Las observadas son otro estado y
+            van en su propia píldora — antes iban sumadas aquí y el total de
+            arriba parecía no coincidir con lo que se veía en el grid. */}
         <span
           className={`inline-flex items-center gap-1.5 rounded-full bg-slate-50 dark:bg-black/25 px-2.5 py-1 text-[10.5px] font-bold ${s.badgeText}`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${s.badge}`} />
-          {total === 0 ? s.texto : `${total} · ${s.texto}`}
+          {mon.totalBorradores === 0
+            ? 'Sin borradores'
+            : `${mon.totalBorradores} · Con borradores`}
         </span>
+        {mon.totalObservados > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-900/25 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+            <IconPencil size={10} />
+            {mon.totalObservados} observada{mon.totalObservados === 1 ? '' : 's'}
+          </span>
+        )}
         {mon.totalEnviadas === 0 ? (
           <span className="inline-flex items-center gap-1 text-[10px] font-medium text-gray-400 dark:text-[#5b7a94]">
             <IconSend size={10} />
@@ -802,7 +826,11 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                   <IconChevronLeft size={17} />
                 </button>
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2f7fca] to-[#0B2341] text-white text-[14px] font-bold shadow-md ring-4 ring-[#185FA5]/15">
-                  {iniciales(monitoristaSel.nombreCompleto)}
+                  {monitoristaSel.usuarioId === SIN_MONITORISTA_ID ? (
+                    <IconInbox size={22} stroke={1.75} />
+                  ) : (
+                    iniciales(monitoristaSel.nombreCompleto)
+                  )}
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-[16px] font-bold text-[#0B2341] dark:text-white truncate">

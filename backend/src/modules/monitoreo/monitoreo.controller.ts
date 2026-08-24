@@ -1215,7 +1215,14 @@ export class MonitoreoController {
     return pdfDoc.save();
   }
 
+  // Requiere auth real: el controller es @Public() a nivel de clase, así que
+  // sin esto `req.user` queda undefined y la ficha se guarda con `creadoPor`
+  // null. Una ficha sin dueño no cae en ninguna tarjeta del grid de
+  // Borradores, pero sí suma al KPI — de ahí el "3 borradores" con todos los
+  // monitoristas en "Sin borradores".
   @Post('fichas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   crearFicha(@Body() dto: CrearFichaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -1804,7 +1811,13 @@ export class MonitoreoController {
     return this.monitoreoService.eliminarFirmaCapturada(id, rol);
   }
 
+  // Misma razón que `crearFicha`: sin auth, toda ficha que entra por el sync
+  // offline pierde a su monitorista. El frontend manda la cookie HttpOnly
+  // (`credentials: 'include'` en campo-offline.ts), igual que los endpoints
+  // especializados que ya exigen auth, así que el flujo offline no se rompe.
   @Post('fichas/sync')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;

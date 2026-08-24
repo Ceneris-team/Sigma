@@ -92,6 +92,14 @@ function condicionProgramaDeRuta(programaCodigo?: string) {
   return codigo ? eq(programas.codigo, codigo) : null;
 }
 
+/**
+ * Id sintético de la tarjeta que agrupa las fichas sin monitorista atribuible
+ * en el grid de Borradores. No es un usuario: nunca debe usarse para consultar
+ * la tabla `usuarios`. El frontend lo reconoce para pintar la tarjeta distinto
+ * (ver `BorradoresPanel.tsx`).
+ */
+export const SIN_MONITORISTA_ID = 'sin-monitorista';
+
 @Injectable()
 export class MonitoreoService {
   constructor(
@@ -1671,6 +1679,31 @@ export class MonitoreoService {
       armarFila(uid, null, null, null, null, fallback);
     }
 
+    // Bolsa "Sin monitorista asignado": toda ficha del programa que no quedó en
+    // ninguna tarjeta — `creadoPor` null (fichas guardadas por endpoints que no
+    // exigían auth) o creador descartado por rol/programa. Sin esto la ficha
+    // sumaba al KPI sin aparecer en el grid: el líder veía "3 borradores" con
+    // todos los monitoristas en "Sin borradores" y no podía abrirlas ni
+    // borrarlas. Agrupándolas aquí el KPI cuadra por construcción.
+    const sinDuenio = (f: { creadoPor: string | null }) => !f.creadoPor || !enGrid.has(f.creadoPor);
+    const fichasSinDuenio = fichas.filter(sinDuenio);
+    const enviadasSinDuenio = fichasEnviadas.filter(sinDuenio);
+    if (fichasSinDuenio.length > 0 || enviadasSinDuenio.length > 0) {
+      monitoristas.push({
+        usuarioId: SIN_MONITORISTA_ID,
+        personalId: null,
+        nombreCompleto: 'Sin monitorista asignado',
+        nombres: null,
+        apellidos: null,
+        dni: null,
+        totalBorradores: fichasSinDuenio.filter((f) => f.estado === 'borrador').length,
+        totalObservados: fichasSinDuenio.filter((f) => f.estado === 'observado').length,
+        totalEnviadas: enviadasSinDuenio.length,
+        fichas: fichasSinDuenio,
+        fichasEnviadas: enviadasSinDuenio,
+      });
+    }
+
     monitoristas.sort((a, b) => {
       const totalA = a.totalBorradores + a.totalObservados;
       const totalB = b.totalBorradores + b.totalObservados;
@@ -1682,7 +1715,9 @@ export class MonitoreoService {
     });
 
     return {
-      totalMonitoristas: monitoristas.length,
+      // La bolsa de huérfanas es una tarjeta más en el grid, pero no es una
+      // persona: no debe inflar el conteo de monitoristas del equipo.
+      totalMonitoristas: monitoristas.filter((m) => m.usuarioId !== SIN_MONITORISTA_ID).length,
       totalBorradores: fichas.filter((f) => f.estado === 'borrador').length,
       totalObservados: fichas.filter((f) => f.estado === 'observado').length,
       totalEnviadas: fichasEnviadas.length,
