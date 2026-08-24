@@ -1272,12 +1272,14 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   listarMonitoristasConObservadas(
     @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('programa') programa: string | undefined,
     @Request() req: any,
   ) {
     return this.monitoreoService.listarMonitoristasConObservadas(
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
       proyectoId,
+      programa,
     );
   }
 
@@ -1287,12 +1289,14 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   listarMonitoristasConBorradores(
     @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('programa') programa: string | undefined,
     @Request() req: any,
   ) {
     return this.monitoreoService.listarMonitoristasConBorradores(
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
       proyectoId,
+      programa,
     );
   }
 
