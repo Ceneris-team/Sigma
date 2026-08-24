@@ -1,0 +1,537 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  IconAlertTriangle,
+  IconLoader2,
+  IconPencil,
+  IconSearch,
+  IconSignature,
+  IconTrash,
+  IconUpload,
+  IconUsers,
+  IconX,
+} from '@tabler/icons-react';
+import { getErrorMessage } from '@/lib/api';
+import {
+  actualizarMonitorista,
+  eliminarFirmaMonitorista,
+  guardarFirmaMonitorista,
+  listarMonitoristas,
+  urlFirmaMonitorista,
+} from '@/modules/monitoristas/api';
+import type { MonitoristaAdmin } from '@/modules/monitoristas/types';
+
+const FORMATOS_FIRMA = ['image/png', 'image/jpeg'];
+const MAX_FIRMA_BYTES = 4 * 1024 * 1024;
+
+const inputCls =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]';
+const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1';
+
+function iniciales(m: MonitoristaAdmin): string {
+  return `${m.apellidos[0] ?? ''}${m.nombres[0] ?? ''}`.toUpperCase() || '?';
+}
+
+function archivoADataUrl(archivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => resolve(lector.result as string);
+    lector.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+    lector.readAsDataURL(archivo);
+  });
+}
+
+export default function AdminMonitoristasPage() {
+  const [items, setItems] = useState<MonitoristaAdmin[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [editando, setEditando] = useState<MonitoristaAdmin | null>(null);
+  // Reemplazar una firma reescribe el mismo archivo (<usuarioId>.png), así que la
+  // URL no cambia y el navegador seguiría mostrando la imagen anterior desde su
+  // caché. Este sello por monitorista se agrega a la URL para forzar la recarga.
+  const [selloFirma, setSelloFirma] = useState<Record<string, number>>({});
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    setError('');
+    try {
+      setItems(await listarMonitoristas('SM'));
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudieron cargar los monitoristas.'));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Diferido un tick: el `setCargando` de `cargar` dentro del cuerpo del
+    // efecto encadenaría un render extra (mismo patrón que el resto del panel).
+    const t = window.setTimeout(() => void cargar(), 0);
+    return () => window.clearTimeout(t);
+  }, [cargar]);
+
+  const filtrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((m) =>
+      [m.nombreCompleto, m.email, m.dni ?? '', m.cargo ?? '', m.areaNombre ?? '']
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [items, busqueda]);
+
+  /** Reemplaza en la lista la fila que devuelve el backend, sin recargar todo. */
+  const reemplazar = (actualizado: MonitoristaAdmin, firmaCambio = false) => {
+    setItems((prev) => prev.map((m) => (m.id === actualizado.id ? actualizado : m)));
+    setEditando((prev) => (prev && prev.id === actualizado.id ? actualizado : prev));
+    if (firmaCambio) setSelloFirma((prev) => ({ ...prev, [actualizado.id]: Date.now() }));
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+      <header className="space-y-1">
+        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          Administrar monitoristas
+        </h1>
+        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+          Monitoristas de campo de San Martín: revisa y corrige sus datos y la imagen de firma con la
+          que cierran las fichas de campo.
+        </p>
+      </header>
+
+      <div className="relative">
+        <IconSearch size={14} className="absolute left-3 top-2.5 text-gray-400 dark:text-gray-500" />
+        <input
+          type="text"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por nombre, correo, DNI, cargo o área..."
+          className="w-full pl-9 pr-3 py-2 rounded-lg text-[12.5px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+        />
+      </div>
+
+      {error && (
+        <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11.5px] text-red-600 dark:text-red-400">
+          {error}
+        </div>
+      )}
+
+      {cargando ? (
+        <div className="flex items-center justify-center py-10 text-gray-400 text-[12px]">
+          <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando...
+        </div>
+      ) : filtrados.length === 0 ? (
+        <div className="py-12 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          {items.length === 0
+            ? 'Todavía no hay monitoristas registrados en San Martín.'
+            : 'Ningún monitorista coincide con la búsqueda.'}
+        </div>
+      ) : (
+        <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-x-auto">
+          <table className="w-full text-[12px]">
+            <thead className="bg-gray-50 dark:bg-[#0a1828]">
+              <tr>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Monitorista</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">DNI</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Cargo / Área</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Estado</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Firma</th>
+                <th className="text-right px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.map((m) => (
+                <tr key={m.id} className="border-t border-black/[0.05] dark:border-white/[0.05]">
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-semibold bg-[#deeef9] text-[#185FA5] dark:bg-[#1a3a5c] dark:text-[#5ba3d9]">
+                        {iniciales(m)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-gray-800 dark:text-[#8ab4cc] font-medium truncate">
+                          {m.nombreCompleto}
+                        </div>
+                        <div className="text-[11px] text-gray-500 dark:text-[#5a7a95] truncate">{m.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-gray-600 dark:text-[#5a7a95] font-mono">{m.dni ?? '—'}</td>
+                  <td className="px-3 py-2 text-gray-600 dark:text-[#5a7a95]">
+                    <div>{m.cargo ?? '—'}</div>
+                    {m.areaNombre && <div className="text-[11px] text-gray-400">{m.areaNombre}</div>}
+                  </td>
+                  <td className="px-3 py-2">
+                    {m.activo ? (
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-950/60 dark:text-green-400">
+                        Activo
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-white/[0.05]">
+                        Inactivo
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">
+                    <FirmaMiniatura monitorista={m} sello={selloFirma[m.id]} />
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <button
+                      onClick={() => setEditando(m)}
+                      className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-500 hover:text-[#185FA5]"
+                      title="Editar monitorista"
+                    >
+                      <IconPencil size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editando && (
+        <MonitoristaEditModal
+          monitorista={editando}
+          sello={selloFirma[editando.id]}
+          onClose={() => setEditando(null)}
+          onActualizado={reemplazar}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Miniatura de la firma en la tabla. La imagen del archivo lleva el nombre de
+ *  la persona, así que se distingue si es la suya propia o la versionada. */
+function FirmaMiniatura({ monitorista, sello }: { monitorista: MonitoristaAdmin; sello?: number }) {
+  const url = urlFirmaMonitorista(monitorista, sello);
+  if (!url) {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
+        <IconAlertTriangle size={12} /> Sin firma
+      </span>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt={`Firma de ${monitorista.nombreCompleto}`}
+        className="h-9 w-24 object-contain rounded bg-white border border-black/[0.07] dark:border-white/[0.07]"
+      />
+      {!monitorista.firmaImagenUrl && (
+        <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">predefinida</span>
+      )}
+    </div>
+  );
+}
+
+function MonitoristaEditModal({
+  monitorista,
+  sello,
+  onClose,
+  onActualizado,
+}: {
+  monitorista: MonitoristaAdmin;
+  sello?: number;
+  onClose: () => void;
+  onActualizado: (m: MonitoristaAdmin, firmaCambio?: boolean) => void;
+}) {
+  const [nombres, setNombres] = useState(monitorista.nombres);
+  const [apellidos, setApellidos] = useState(monitorista.apellidos);
+  const [email, setEmail] = useState(monitorista.email);
+  const [dni, setDni] = useState(monitorista.dni ?? '');
+  const [cargo, setCargo] = useState(monitorista.cargo ?? '');
+  const [activo, setActivo] = useState(monitorista.activo);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [exito, setExito] = useState('');
+
+  const inputFirmaRef = useRef<HTMLInputElement>(null);
+  const [firmaPrevia, setFirmaPrevia] = useState<string | null>(null);
+  const [firmaOcupada, setFirmaOcupada] = useState(false);
+
+  const firmaActual = urlFirmaMonitorista(monitorista, sello);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nombres.trim() || !apellidos.trim()) {
+      setError('Nombres y apellidos son obligatorios.');
+      return;
+    }
+    setGuardando(true);
+    setError('');
+    setExito('');
+    try {
+      const actualizado = await actualizarMonitorista(monitorista.id, {
+        nombres: nombres.trim(),
+        apellidos: apellidos.trim(),
+        email: email.trim(),
+        // El DNI solo se manda si cambió: enviarlo igual relinkea la ficha de
+        // personal sin necesidad.
+        ...(dni.trim() !== (monitorista.dni ?? '') ? { dni: dni.trim() } : {}),
+        cargo: cargo.trim(),
+        activo,
+      });
+      onActualizado(actualizado);
+      setExito('Datos guardados.');
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudieron guardar los cambios.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const onArchivoSeleccionado = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo) return;
+    setError('');
+    setExito('');
+    if (!FORMATOS_FIRMA.includes(archivo.type)) {
+      setError('Formato no permitido. Sube una imagen JPG o PNG de la firma.');
+      return;
+    }
+    if (archivo.size > MAX_FIRMA_BYTES) {
+      setError('La imagen pesa más de 4 MB. Usa una foto o escaneo más liviano.');
+      return;
+    }
+    setFirmaPrevia(await archivoADataUrl(archivo));
+  };
+
+  const subirFirma = async () => {
+    if (!firmaPrevia) return;
+    setFirmaOcupada(true);
+    setError('');
+    setExito('');
+    try {
+      onActualizado(await guardarFirmaMonitorista(monitorista.id, firmaPrevia), true);
+      setFirmaPrevia(null);
+      setExito('Firma actualizada.');
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo guardar la firma.'));
+    } finally {
+      setFirmaOcupada(false);
+    }
+  };
+
+  const quitarFirma = async () => {
+    if (!window.confirm(`¿Quitar la firma registrada de ${monitorista.nombreCompleto}?`)) return;
+    setFirmaOcupada(true);
+    setError('');
+    setExito('');
+    try {
+      onActualizado(await eliminarFirmaMonitorista(monitorista.id), true);
+      setExito('Firma eliminada.');
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo eliminar la firma.'));
+    } finally {
+      setFirmaOcupada(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
+      >
+        <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-center gap-2">
+            <IconUsers size={16} className="text-[#185FA5]" />
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              Editar monitorista
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-400"
+            aria-label="Cerrar"
+          >
+            <IconX size={15} />
+          </button>
+        </div>
+
+        <div className="p-4 space-y-4">
+          {error && (
+            <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11.5px] text-red-600 dark:text-red-400">
+              {error}
+            </div>
+          )}
+          {exito && (
+            <div className="px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-[11.5px] text-green-700 dark:text-green-400">
+              {exito}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Nombres</label>
+              <input className={inputCls} value={nombres} onChange={(e) => setNombres(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>Apellidos</label>
+              <input className={inputCls} value={apellidos} onChange={(e) => setApellidos(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelCls}>Correo</label>
+            <input type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>DNI</label>
+              <input
+                className={inputCls}
+                value={dni}
+                onChange={(e) => setDni(e.target.value)}
+                inputMode="numeric"
+                placeholder="8 dígitos"
+              />
+              <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                Con el DNI se enlaza su ficha de personal: es lo que permite asignarlo a un proyecto y
+                que firme en campo.
+              </p>
+            </div>
+            <div>
+              <label className={labelCls}>Cargo</label>
+              <input className={inputCls} value={cargo} onChange={(e) => setCargo(e.target.value)} />
+            </div>
+          </div>
+
+
+          <label className="flex items-center gap-2 text-[12px] text-gray-600 dark:text-gray-400">
+            <input
+              type="checkbox"
+              checked={activo}
+              onChange={(e) => setActivo(e.target.checked)}
+              className="rounded"
+            />
+            Cuenta activa (puede iniciar sesión)
+          </label>
+
+          {/* ── Firma ───────────────────────────────────────────────────── */}
+          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+            <div className="flex items-center gap-2">
+              <IconSignature size={15} className="text-[#185FA5]" />
+              <span className="text-[12.5px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+                Firma adjunta
+              </span>
+            </div>
+
+            {firmaActual ? (
+              <div className="flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={firmaActual}
+                  alt={`Firma de ${monitorista.nombreCompleto}`}
+                  className="h-20 w-44 object-contain rounded-lg bg-white border border-black/[0.07] dark:border-white/[0.07]"
+                />
+                <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                  {monitorista.firmaImagenUrl
+                    ? 'Firma registrada para esta cuenta.'
+                    : 'Firma predefinida: imagen versionada en el servidor cuyo archivo lleva su nombre. Al subir una nueva queda asociada a la cuenta.'}
+                </p>
+              </div>
+            ) : (
+              <p className="text-[11.5px] text-amber-600 dark:text-amber-400">
+                Este monitorista todavía no tiene firma adjunta.
+              </p>
+            )}
+
+            {firmaPrevia && (
+              <div className="flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={firmaPrevia}
+                  alt="Firma por subir"
+                  className="h-20 w-44 object-contain rounded-lg bg-white border border-dashed border-[#185FA5]"
+                />
+                <div className="flex flex-col gap-2">
+                  <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">Nueva firma sin guardar</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={firmaOcupada}
+                      onClick={() => void subirFirma()}
+                      className="px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-60"
+                    >
+                      {firmaOcupada ? 'Guardando...' : 'Guardar firma'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFirmaPrevia(null)}
+                      className="px-3 py-1.5 rounded-lg text-[11.5px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+                    >
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <input
+              ref={inputFirmaRef}
+              type="file"
+              accept="image/png,image/jpeg"
+              className="hidden"
+              onChange={(e) => void onArchivoSeleccionado(e)}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => inputFirmaRef.current?.click()}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium border border-black/[0.1] dark:border-white/[0.08] text-gray-700 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.05]"
+              >
+                <IconUpload size={13} /> {firmaActual ? 'Reemplazar firma' : 'Adjuntar firma'}
+              </button>
+              {monitorista.firmaImagenUrl && (
+                <button
+                  type="button"
+                  disabled={firmaOcupada}
+                  onClick={() => void quitarFirma()}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-60"
+                >
+                  <IconTrash size={13} /> Quitar
+                </button>
+              )}
+            </div>
+            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+              JPG o PNG, máximo 4 MB. Esta imagen es la que se estampa cuando el monitorista cierra una
+              ficha de campo.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 p-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+          >
+            Cerrar
+          </button>
+          <button
+            type="submit"
+            disabled={guardando}
+            className="px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] disabled:opacity-60"
+          >
+            {guardando ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
