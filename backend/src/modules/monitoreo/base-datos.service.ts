@@ -9,6 +9,77 @@ import { personalSap } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { AGENTES_POLVO_RESPIRABLE, COLUMNAS_BASE_DATOS, mapearFichaABaseDatos } from './base-datos.util';
 
+/**
+ * Colores de encabezado (filas 1 y 2) del Excel auditado del cliente, uno por
+ * bloque de columnas — verificado celda por celda contra las dos filas de
+ * encabezado del archivo real (`v3. Base de datos de monitoreos realizados
+ * CENERIS - Julio 29.07.2026.xlsx`), resolviendo los colores de tema con el
+ * mismo algoritmo de tint que ya usa `HojaExcelPdfService` para los PDF de
+ * cadena. Cada bloque tiene su propio color — no es solo un azul genérico:
+ * "DATOS DE RUIDO" sale gris, "DATOS DE VIBRACION" amarillo pálido, "DATOS DE
+ * POLVO DE ÁREA" azul medio, "DATOS DE ILUMINACIÓN" (+ el bloque del ANEXO
+ * Nº 37 que sigue, mismo color aunque tiene su propio texto de grupo) sale
+ * naranja, "DATOS DE GASES CO Y CO2" verde, y el desglose CASSETTE 1-3 más
+ * "N° ORDEN" al final llevan morado/dorado — pero **solo en la fila 2**, no
+ * tienen banda de grupo en la fila 1 (el archivo real tampoco la tiene ahí).
+ *
+ * `desde` marca dónde empieza cada banda (se extiende hasta la siguiente),
+ * igual que `grupo` en `COLUMNAS_BASE_DATOS` — pero las fronteras no
+ * coinciden siempre: el bloque de color de Iluminación cubre dos `grupo`
+ * distintos (el título de sección y el título del ANEXO Nº 37), así que esto
+ * vive separado, no reaprovecha `grupo`.
+ */
+const BANDAS_COLOR: { desde: string; fila1: string | null; fila2: string }[] = [
+  { desde: 'fecha', fila1: '8FAADC', fila2: 'B4C7E7' },
+  { desde: 'lmax', fila1: 'D9D9D9', fila2: 'D9D9D9' },
+  { desde: 'ejeX', fila1: 'FFF2CC', fila2: 'FFF2CC' },
+  { desde: 'polvoAreaAvg', fila1: '5B9BD5', fila2: '5B9BD5' },
+  { desde: 'iluminacionMax', fila1: 'ED7D31', fila2: 'ED7D31' },
+  { desde: 'gasesNivelBaseSinGente', fila1: '70AD47', fila2: '70AD47' },
+  { desde: 'cassette1HoraInicio', fila1: null, fila2: '7030A0' },
+  { desde: 'numeroOrden', fila1: null, fila2: 'FFD966' },
+];
+
+/** Único caso donde una celda individual rompe el color de su banda: "TIPO"
+ *  (columna común, banda azul) sale con relleno dorado sólido en la fila 2,
+ *  sin ningún motivo aparente en el archivo real más que resaltarla — se
+ *  replica tal cual, no se "corrige". La fila 1 en esa columna sigue azul. */
+const EXCEPCION_COLOR_FILA2: Record<string, string> = { tipo: 'FFC000' };
+
+/** Color de fondo (fila1/fila2) para cada columna, según en qué banda cae. */
+function coloresDeColumna(codigo: string, indice: number): { fila1: string | null; fila2: string } {
+  let banda = BANDAS_COLOR[0];
+  for (const b of BANDAS_COLOR) {
+    if (COLUMNAS_BASE_DATOS.findIndex((c) => c.codigo === b.desde) <= indice) banda = b;
+  }
+  return { fila1: banda.fila1, fila2: EXCEPCION_COLOR_FILA2[codigo] ?? banda.fila2 };
+}
+
+/**
+ * Semáforo de "% Medicion" — verificado contra la única regla de formato
+ * condicional real que cubre esa columna en el archivo del cliente:
+ * `cellIs greaterThan 0.7` → verde (`#C6EFCE` fondo / `#006100` texto),
+ * `cellIs lessThan 0.7` → rojo (`#FFC7CE` fondo / `#9C0006` texto) — los
+ * mismos colores "Good"/"Bad" que Excel trae de fábrica.
+ *
+ * Las filas de Vibración traen el texto literal "N.A." en esta columna (ver
+ * `base-datos.util.ts`) y en el archivo real salen en VERDE — no porque haya
+ * una regla para "N.A." específicamente, sino porque Excel compara texto
+ * como "siempre mayor" que cualquier número, así que `"N.A." > 0.7` da
+ * verdadero. Se replica el resultado visual (verde) sin replicar esa rareza
+ * de comparación de tipos.
+ */
+function colorPorcentajeMedicion(valor: string): { fondo: string; texto: string } | null {
+  const VERDE = { fondo: 'C6EFCE', texto: '006100' };
+  const ROJO = { fondo: 'FFC7CE', texto: '9C0006' };
+  if (valor === 'N.A.') return VERDE;
+  const numero = Number.parseFloat(valor.replace('%', ''));
+  if (Number.isNaN(numero)) return null;
+  if (numero > 70) return VERDE;
+  if (numero < 70) return ROJO;
+  return null;
+}
+
 export interface FilaBaseDatos {
   /** Identificador único de la FILA (para listas/keys) — normalmente igual a
    *  `fichaId`, salvo Polvo Respirable y Sílice, que sale como dos filas por
@@ -119,36 +190,68 @@ export class BaseDatosService {
   }
 
   /** Excel con el mismo layout de 2 filas de encabezado (grupo + columna) que
-   *  el archivo auditado del cliente — orden y nombres exactos. */
+   *  el archivo auditado del cliente — orden y nombres exactos.
+   *
+   *  La columna A sale siempre en blanco, igual que en el archivo real: los
+   *  datos empiezan en la B (`DESPLAZAMIENTO_COLUMNA = 1`). No se modeló como
+   *  una columna más de `COLUMNAS_BASE_DATOS` porque no tiene dato ni
+   *  `codigo` — es puro espaciado del archivo del cliente. */
   async exportarExcel(): Promise<Buffer> {
     const filas = await this.obtenerFilas();
+    const DESPLAZAMIENTO_COLUMNA = 1;
 
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Base de Datos');
 
     // Fila 1: títulos de grupo (solo en la primera columna del grupo, como el
-    // archivo del cliente). Fila 2: encabezado de columna.
+    // archivo del cliente). Fila 2: encabezado de columna. Los colores de
+    // fondo van por banda (ver `BANDAS_COLOR`), no columna por columna.
+    const relleno = (hex: string): ExcelJS.Fill => ({
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: `FF${hex}` },
+    });
     COLUMNAS_BASE_DATOS.forEach((col, i) => {
-      const colNum = i + 1;
+      const colNum = DESPLAZAMIENTO_COLUMNA + i + 1;
+      const { fila1, fila2 } = coloresDeColumna(col.codigo, i);
+
       const encCell = ws.getRow(2).getCell(colNum);
       encCell.value = col.encabezado;
       encCell.font = { bold: true };
-      if (col.grupo) {
-        const grupoCell = ws.getRow(1).getCell(colNum);
-        grupoCell.value = col.grupo;
-        grupoCell.font = { bold: true };
-      }
+      encCell.fill = relleno(fila2);
+
+      const grupoCell = ws.getRow(1).getCell(colNum);
+      if (col.grupo) grupoCell.value = col.grupo;
+      grupoCell.font = { bold: true };
+      if (fila1) grupoCell.fill = relleno(fila1);
     });
 
+    // Celdas de dato: en blanco se sombrean de gris, igual que el archivo
+    // real — es la forma en que el cliente distingue "no aplica para este
+    // agente" de "se le olvidó llenarlo a alguien". "% Medicion" además lleva
+    // el mismo semáforo verde/rojo de formato condicional que trae el Excel
+    // real sobre esa columna (`cellIs > 0.7` / `< 0.7`, ver `colorPorcentajeMedicion`).
     filas.forEach((fila, filaIdx) => {
       const rowNum = 3 + filaIdx;
       COLUMNAS_BASE_DATOS.forEach((col, colIdx) => {
-        ws.getRow(rowNum).getCell(colIdx + 1).value = fila.columnas[col.codigo] ?? '';
+        const cell = ws.getRow(rowNum).getCell(DESPLAZAMIENTO_COLUMNA + colIdx + 1);
+        const valor = fila.columnas[col.codigo] ?? '';
+        cell.value = valor;
+        if (!valor) {
+          cell.fill = relleno('E7E6E6');
+        } else if (col.codigo === 'porcentajeMedicion') {
+          const semaforo = colorPorcentajeMedicion(valor);
+          if (semaforo) {
+            cell.fill = relleno(semaforo.fondo);
+            cell.font = { color: { argb: `FF${semaforo.texto}` } };
+          }
+        }
       });
     });
 
+    ws.getColumn(1).width = 3;
     COLUMNAS_BASE_DATOS.forEach((_, i) => {
-      ws.getColumn(i + 1).width = 16;
+      ws.getColumn(DESPLAZAMIENTO_COLUMNA + i + 1).width = 16;
     });
 
     const buffer = await wb.xlsx.writeBuffer();
