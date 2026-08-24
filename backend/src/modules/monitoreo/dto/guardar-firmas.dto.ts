@@ -41,6 +41,15 @@ export class GuardarFirmasDto {
   @IsOptional()
   @IsUUID()
   monitoristaPersonalId?: string;
+
+  /** Nombre del monitorista que llenó la ficha, cuando no hay `personalId` que
+   *  enlazar (no figura en el roster del proyecto). Antes esta identidad viajaba
+   *  dentro de su firma, pero la imagen dejó de ser obligatoria: sin este campo
+   *  la ficha quedaba sin monitorista y nunca podía pasar a Informes. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  nombreMonitorista?: string;
 }
 
 export class FirmasPendienteDto {

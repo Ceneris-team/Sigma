@@ -135,6 +135,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Campo',
         subItems: [
           { label: 'Fichas de campo', href: '/campo' },
+          { label: 'Mi firma', href: '/mi-firma' },
         ],
       },
       { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },

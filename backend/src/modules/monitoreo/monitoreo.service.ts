@@ -2530,19 +2530,12 @@ export class MonitoreoService {
     return 'pendiente' as const;
   }
 
-  /**
-   * El monitorista es quien llena la ficha en terreno, así que su firma es la
-   * **única obligatoria** en todo el flujo. Las firmas del colaborador y del
-   * jefe SSOMAC / representante son opcionales: se guardan si se capturan, pero
-   * no condicionan la completitud de la ficha.
-   */
-  private firmasCompletasParaAgente(capturadas: { rol: string }[]): boolean {
-    return new Set(capturadas.map((f) => f.rol)).has('monitorista');
-  }
-
-  /** Firmas que muestra el resumen del borrador con su estado de captura. Solo
-   *  la del monitorista es `obligatoria` (misma regla que
-   *  `firmasCompletasParaAgente`); las demás son informativas. */
+  /** Firmas que muestra el resumen del borrador con su estado de captura.
+   *  Ninguna es `obligatoria`: no todo el equipo tiene una imagen de firma
+   *  cargada (las predefinidas cubren solo a parte de los monitoristas) y
+   *  exigirla dejaba al resto sin poder enviar la ficha a Informes. Lo que sí
+   *  sigue siendo obligatorio es identificar al monitorista, y eso se valida
+   *  como el campo `monitorista` de la ficha (ver `evaluarCamposFicha`). */
   private resumenFirmasFicha(
     firmasPorRol: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
     sinColaborador: boolean,
@@ -2571,9 +2564,9 @@ export class MonitoreoService {
       obligatoria,
     });
 
-    // El monitorista firma siempre (es quien llena la ficha); colaborador y
-    // jefe SSOMAC se listan solo como referencia y pueden quedar sin firmar.
-    const firmas = [firmaMonitorista(true), firmaJefe(false)];
+    // Las tres se listan solo como referencia: la ficha se cierra con el nombre
+    // del monitorista que la llenó, tenga o no una imagen de firma cargada.
+    const firmas = [firmaMonitorista(false), firmaJefe(false)];
     if (!sinColaborador) firmas.push(firmaTrabajador(false));
     return firmas;
   }
@@ -2687,8 +2680,8 @@ export class MonitoreoService {
    *
    * Reglas:
    *  - Aprobadas / observadas / anuladas: nunca se tocan.
-   *  - Borrador con TODOS los campos + firma del monitorista listos:
-   *    sube automáticamente a `pendiente` (Informes).
+   *  - Borrador con TODOS los campos listos: sube automáticamente a
+   *    `pendiente` (Informes).
    *  - Ficha en `pendiente/completa/sincronizada/con_incidencia` que quedó
    *    incompleta al editarla: regresa a Borrador.
    */
@@ -2729,8 +2722,7 @@ export class MonitoreoService {
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
-    // Borrador → Pendiente (solo cuando la ficha está completa: campos + firma
-    // obligatoria del monitorista).
+    // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
       if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
       await this.db
@@ -2755,7 +2747,7 @@ export class MonitoreoService {
   /**
    * Envío manual del borrador a Informes: el monitorista revisa la ficha, la
    * corrige si hace falta y recién entonces la sincroniza. Solo se permite
-   * cuando no falta ningún campo obligatorio ni la firma del monitorista.
+   * cuando no falta ningún campo obligatorio; la imagen de firma es opcional.
    */
   async enviarFichaAInformes(fichaId: string) {
     const resumen = await this.evaluarCompletitudFicha(fichaId);
@@ -3880,11 +3872,12 @@ export class MonitoreoService {
     // Monitorista sin registro en `proyecto_personal` (usuario con rol
     // monitorista que no figura en el roster del proyecto): no hay `personalId`
     // que enlazar, pero la ficha igual tiene que registrar quién firmó, así que
-    // se toma el nombre que viaja en la propia firma.
+    // se toma el nombre que viaja en la propia firma o, si no subió imagen (ya
+    // no es obligatoria), el que el panel manda aparte en `nombreMonitorista`.
     if (!datosAgente['monitoristaPersonalId']) {
-      const nombreFirmaMonitorista = dto.firmas
-        .find((f) => f.rolFirmante === 'monitorista')
-        ?.nombreFirmante?.trim();
+      const nombreFirmaMonitorista =
+        dto.firmas.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante?.trim() ||
+        dto.nombreMonitorista?.trim();
       if (nombreFirmaMonitorista) {
         monitoristaDefault = nombreFirmaMonitorista;
         datosAgente['monitorista'] = monitoristaDefault;
@@ -3938,24 +3931,22 @@ export class MonitoreoService {
       .set({ datosAgente, updatedAt: ahora })
       .where(eq(fichasMonitoreo.id, fichaId));
 
-    const capturadas = await this.db
-      .select({ rol: fichaFirmas.rolFirmante })
-      .from(fichaFirmas)
-      .where(
-        and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
-      );
-
-    const firmasCompletas = this.firmasCompletasParaAgente(capturadas);
-    // Recalcula el estado: si la ficha ya quedó completa (campos + firma del
-    // monitorista) sube automáticamente a Pendiente (Informes); si estaba en
-    // Informes y quedó incompleta al editar, vuelve a Borrador.
+    // Ninguna firma es obligatoria (ver `resumenFirmasFicha`): la ficha está
+    // completa cuando no le falta ningún campo, incluido el nombre del
+    // monitorista. Se consulta la completitud real para no generar la cadena de
+    // custodia ni el informe técnico de una ficha a medio llenar.
+    const firmasCompletas = (await this.evaluarCompletitudFicha(fichaId))
+      .listaParaPendiente;
+    // Recalcula el estado: si la ficha ya quedó completa sube automáticamente a
+    // Pendiente (Informes); si estaba en Informes y quedó incompleta al
+    // editarla, vuelve a Borrador.
     // No se auto-promueve Borrador → Pendiente aquí: si la ficha queda completa,
     // el monitorista decide explícitamente (modal en el frontend) si la manda a
     // Informes o la deja en Borradores para revisarla. El regreso a Borrador por
     // campos incompletos sí ocurre siempre.
     const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
 
-    // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
+    // Si la ficha se completa y todavía no tiene
     // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
     // se genera automáticamente para que el PDF quede disponible en Informes.
     try {
