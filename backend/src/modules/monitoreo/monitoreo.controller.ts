@@ -1708,7 +1708,7 @@ export class MonitoreoController {
   }
 
   /** Elimina una ficha. El monitorista solo puede borrar sus propias fichas
-   *  en borrador/observado; administrador y lÃ­der de proyecto no tienen esa
+   *  en borrador/observado; administrador, lÃ­der de proyecto y owner no tienen esa
    *  restricciÃ³n (ver MonitoreoService.eliminarFicha). */
   @Delete('fichas/:id')
   @RequiereAuth()

@@ -4426,7 +4426,7 @@ export class MonitoreoService {
 
   /** El monitorista solo puede borrar sus propias fichas mientras sigan en
    *  borrador/observado (evita perder trabajo ajeno o una ficha ya aprobada).
-   *  administrador y lider_proyecto no tienen esa restricción. */
+   *  administrador, lider_proyecto y owner no tienen esa restricción. */
   async eliminarFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
     const [ficha] = await this.db
       .select({
@@ -4439,7 +4439,7 @@ export class MonitoreoService {
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    const esSupervisor = ['administrador', 'lider_proyecto'].includes(rolNombre);
+    const esSupervisor = ['administrador', 'lider_proyecto', 'owner'].includes(rolNombre);
     if (!esSupervisor) {
       if (ficha.creadoPor !== usuarioId) {
         throw new ForbiddenException('Solo puedes eliminar fichas que hayas creado tú.');
