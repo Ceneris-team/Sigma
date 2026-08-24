@@ -211,6 +211,22 @@ export const SLUG_A_NOMBRE: Record<string, string> = Object.fromEntries(
   Object.entries(POR_NOMBRE).map(([nombre, cfg]) => [cfg.slug, nombre]),
 );
 
+/**
+ * `agentes_monitoreo` es una tabla COMPARTIDA por San Martín y Cerro Verde, y
+ * `GET /monitoreo/agentes` la devuelve entera (los formularios de ambos
+ * clientes buscan ahí su agente por nombre exacto, así que el endpoint no se
+ * puede filtrar en el backend). El selector de /campo, en cambio, es solo de
+ * San Martín: un agente sin entrada en `POR_NOMBRE` no tiene ficha ni ruta
+ * acá, así que este catálogo es la lista blanca.
+ *
+ * Antes esto era una lista NEGRA con los agentes de Cerro Verde conocidos, y
+ * se quedaba corta con cada agente nuevo del otro cliente (Plomo, Gases VOC
+ * Blackline, Gases SO2 y H2S, Ácido Inorgánico Volátil aparecían mezclados).
+ */
+export function esAgenteSanMartin(nombre: string): boolean {
+  return nombre in POR_NOMBRE;
+}
+
 export function configFichaPorAgente(
   nombre: string | undefined,
   tipoReferencia?: TipoReferenciaAgente,

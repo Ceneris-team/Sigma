@@ -9,7 +9,7 @@ import {
   horaFinEsPosteriorAInicio,
   MSJ_HORAS_CAMPO_INVALIDAS,
 } from './campo.constants';
-import { configFichaPorAgente, SLUG_A_NOMBRE } from './ficha-campo.config';
+import { configFichaPorAgente, esAgenteSanMartin, SLUG_A_NOMBRE } from './ficha-campo.config';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CustomSelect } from '@/components/campo/CustomSelect';
@@ -90,16 +90,10 @@ interface EquipoPorSerie {
 const DNI_MAX_DIGITOS = 8;
 const DNI_REGEX = /^\d{1,8}$/;
 
-// Agentes exclusivos de Cerro Verde: no deben aparecer en el selector de San Martín.
-const AGENTES_OCULTOS_SAN_MARTIN = new Set<string>([
-  'Ácido Sulfúrico (Neblinas Ácidas)',
-  'Arsénico',
-  'Metales Pesados',
-  'Polvo Respirable y Sílice',
-]);
-
+// El catálogo de agentes es compartido con Cerro Verde: acá solo se muestran
+// los que tienen ficha de San Martín (ver `esAgenteSanMartin`).
 function filtrarAgentesSanMartin(lista: Agente[]): Agente[] {
-  return lista.filter((a) => !AGENTES_OCULTOS_SAN_MARTIN.has(a.nombre));
+  return lista.filter((a) => esAgenteSanMartin(a.nombre));
 }
 
 function normalizarDniInput(value: string): string {
