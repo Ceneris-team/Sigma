@@ -42,6 +42,7 @@ import { emos } from '../../db/schema/emos';
 import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
+import { agenteDeSanMartin } from '../../common/agentes-catalogo';
 import { CronogramaService } from '../cronograma/cronograma.service';
 
 // ── Tipos de respuesta HU-14 ──────────────────────────────────────────────────
@@ -1059,7 +1060,7 @@ export class ProyectosService {
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.activo, true))
+      .where(agenteDeSanMartin())
       .orderBy(agentesMonitoreo.nombre);
 
     return filas.map((a) => ({
@@ -2352,10 +2353,12 @@ export class ProyectosService {
       return { subproyectos: cvRow?.count ?? 0, agentesHigiene: 12 };
     }
 
+    // Solo el catálogo de San Martín: los agentes propios de Cerro Verde viven
+    // en la misma tabla y antes inflaban este contador (ver `agenteDeSanMartin`).
     const [agentesRow] = await this.db
       .select({ count: sql<number>`count(*)::int` })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.activo, true));
+      .where(agenteDeSanMartin());
     const agentesHigiene = agentesRow?.count ?? 0;
 
     const esPlataformaSanMartin = nombreNormalizado === 'san martin';

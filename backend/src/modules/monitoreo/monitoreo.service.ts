@@ -24,6 +24,7 @@ import {
   informeVersiones,
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
+import { agenteDeSanMartin } from '../../common/agentes-catalogo';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
@@ -32,7 +33,11 @@ import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
-import { guardarImagenFirmaPng } from './firma-image.util';
+import {
+  guardarImagenFirmaPng,
+  huellaArchivoFirma,
+  leerFirmaComoDataUrl,
+} from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
@@ -87,6 +92,14 @@ function condicionProgramaDeRuta(programaCodigo?: string) {
   return codigo ? eq(programas.codigo, codigo) : null;
 }
 
+/**
+ * Id sintético de la tarjeta que agrupa las fichas sin monitorista atribuible
+ * en el grid de Borradores. No es un usuario: nunca debe usarse para consultar
+ * la tabla `usuarios`. El frontend lo reconoce para pintar la tarjeta distinto
+ * (ver `BorradoresPanel.tsx`).
+ */
+export const SIN_MONITORISTA_ID = 'sin-monitorista';
+
 @Injectable()
 export class MonitoreoService {
   constructor(
@@ -137,7 +150,14 @@ export class MonitoreoService {
     return extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls';
   }
 
-  async listarAgentes() {
+  /**
+   * Catálogo compartido: sin `catalogo` devuelve todos los agentes activos,
+   * porque las pantallas de Cerro Verde buscan el suyo por nombre exacto acá.
+   * Con `catalogo = 'SM'` se limita al catálogo de San Martín.
+   */
+  async listarAgentes(catalogo?: string) {
+    const soloSanMartin = catalogo?.trim().toUpperCase() === 'SM';
+
     return this.db
       .select({
         id: agentesMonitoreo.id,
@@ -147,7 +167,7 @@ export class MonitoreoService {
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
-      .where(eq(agentesMonitoreo.activo, true))
+      .where(soloSanMartin ? agenteDeSanMartin() : eq(agentesMonitoreo.activo, true))
       .orderBy(agentesMonitoreo.nombre);
   }
 
@@ -1659,6 +1679,31 @@ export class MonitoreoService {
       armarFila(uid, null, null, null, null, fallback);
     }
 
+    // Bolsa "Sin monitorista asignado": toda ficha del programa que no quedó en
+    // ninguna tarjeta — `creadoPor` null (fichas guardadas por endpoints que no
+    // exigían auth) o creador descartado por rol/programa. Sin esto la ficha
+    // sumaba al KPI sin aparecer en el grid: el líder veía "3 borradores" con
+    // todos los monitoristas en "Sin borradores" y no podía abrirlas ni
+    // borrarlas. Agrupándolas aquí el KPI cuadra por construcción.
+    const sinDuenio = (f: { creadoPor: string | null }) => !f.creadoPor || !enGrid.has(f.creadoPor);
+    const fichasSinDuenio = fichas.filter(sinDuenio);
+    const enviadasSinDuenio = fichasEnviadas.filter(sinDuenio);
+    if (fichasSinDuenio.length > 0 || enviadasSinDuenio.length > 0) {
+      monitoristas.push({
+        usuarioId: SIN_MONITORISTA_ID,
+        personalId: null,
+        nombreCompleto: 'Sin monitorista asignado',
+        nombres: null,
+        apellidos: null,
+        dni: null,
+        totalBorradores: fichasSinDuenio.filter((f) => f.estado === 'borrador').length,
+        totalObservados: fichasSinDuenio.filter((f) => f.estado === 'observado').length,
+        totalEnviadas: enviadasSinDuenio.length,
+        fichas: fichasSinDuenio,
+        fichasEnviadas: enviadasSinDuenio,
+      });
+    }
+
     monitoristas.sort((a, b) => {
       const totalA = a.totalBorradores + a.totalObservados;
       const totalB = b.totalBorradores + b.totalObservados;
@@ -1670,7 +1715,9 @@ export class MonitoreoService {
     });
 
     return {
-      totalMonitoristas: monitoristas.length,
+      // La bolsa de huérfanas es una tarjeta más en el grid, pero no es una
+      // persona: no debe inflar el conteo de monitoristas del equipo.
+      totalMonitoristas: monitoristas.filter((m) => m.usuarioId !== SIN_MONITORISTA_ID).length,
       totalBorradores: fichas.filter((f) => f.estado === 'borrador').length,
       totalObservados: fichas.filter((f) => f.estado === 'observado').length,
       totalEnviadas: fichasEnviadas.length,
@@ -2530,19 +2577,12 @@ export class MonitoreoService {
     return 'pendiente' as const;
   }
 
-  /**
-   * El monitorista es quien llena la ficha en terreno, así que su firma es la
-   * **única obligatoria** en todo el flujo. Las firmas del colaborador y del
-   * jefe SSOMAC / representante son opcionales: se guardan si se capturan, pero
-   * no condicionan la completitud de la ficha.
-   */
-  private firmasCompletasParaAgente(capturadas: { rol: string }[]): boolean {
-    return new Set(capturadas.map((f) => f.rol)).has('monitorista');
-  }
-
-  /** Firmas que muestra el resumen del borrador con su estado de captura. Solo
-   *  la del monitorista es `obligatoria` (misma regla que
-   *  `firmasCompletasParaAgente`); las demás son informativas. */
+  /** Firmas que muestra el resumen del borrador con su estado de captura.
+   *  Ninguna es `obligatoria`: no todo el equipo tiene una imagen de firma
+   *  cargada (las predefinidas cubren solo a parte de los monitoristas) y
+   *  exigirla dejaba al resto sin poder enviar la ficha a Informes. Lo que sí
+   *  sigue siendo obligatorio es identificar al monitorista, y eso se valida
+   *  como el campo `monitorista` de la ficha (ver `evaluarCamposFicha`). */
   private resumenFirmasFicha(
     firmasPorRol: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
     sinColaborador: boolean,
@@ -2571,9 +2611,9 @@ export class MonitoreoService {
       obligatoria,
     });
 
-    // El monitorista firma siempre (es quien llena la ficha); colaborador y
-    // jefe SSOMAC se listan solo como referencia y pueden quedar sin firmar.
-    const firmas = [firmaMonitorista(true), firmaJefe(false)];
+    // Las tres se listan solo como referencia: la ficha se cierra con el nombre
+    // del monitorista que la llenó, tenga o no una imagen de firma cargada.
+    const firmas = [firmaMonitorista(false), firmaJefe(false)];
     if (!sinColaborador) firmas.push(firmaTrabajador(false));
     return firmas;
   }
@@ -2687,8 +2727,8 @@ export class MonitoreoService {
    *
    * Reglas:
    *  - Aprobadas / observadas / anuladas: nunca se tocan.
-   *  - Borrador con TODOS los campos + firma del monitorista listos:
-   *    sube automáticamente a `pendiente` (Informes).
+   *  - Borrador con TODOS los campos listos: sube automáticamente a
+   *    `pendiente` (Informes).
    *  - Ficha en `pendiente/completa/sincronizada/con_incidencia` que quedó
    *    incompleta al editarla: regresa a Borrador.
    */
@@ -2729,8 +2769,7 @@ export class MonitoreoService {
     if (!esEstadoRecalculable(resumen.estado)) return resumen.estado;
     if (resumen.estado === 'observado') return resumen.estado;
 
-    // Borrador → Pendiente (solo cuando la ficha está completa: campos + firma
-    // obligatoria del monitorista).
+    // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
       if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
       await this.db
@@ -2755,7 +2794,7 @@ export class MonitoreoService {
   /**
    * Envío manual del borrador a Informes: el monitorista revisa la ficha, la
    * corrige si hace falta y recién entonces la sincroniza. Solo se permite
-   * cuando no falta ningún campo obligatorio ni la firma del monitorista.
+   * cuando no falta ningún campo obligatorio; la imagen de firma es opcional.
    */
   async enviarFichaAInformes(fichaId: string) {
     const resumen = await this.evaluarCompletitudFicha(fichaId);
@@ -3055,6 +3094,16 @@ export class MonitoreoService {
       listaMonitoristas,
     );
 
+    // ¿La firma estampada en la ficha quedó vieja? El monitorista puede cambiar
+    // su firma registrada ("Mi firma") DESPUÉS de haber cerrado esta ficha; la
+    // copia que quedó aquí no se entera. Se comparan los contenidos (los
+    // archivos siempre tienen nombres distintos) para ofrecerle actualizarla.
+    const firmaMonitoristaDesactualizada = this._firmaMonitoristaDesactualizada(
+      firmas,
+      monitoristaLogueado,
+      monitoristaPersonalId,
+    );
+
     return {
       ficha: {
         id: ficha.id,
@@ -3086,8 +3135,95 @@ export class MonitoreoService {
       },
       monitoristasProyecto: listaMonitoristas,
       monitoristaLogueado,
+      firmaMonitoristaDesactualizada,
       firmas,
     };
+  }
+
+  /** true cuando la ficha ya tiene capturada la firma DEL monitorista logueado
+   *  y su firma propia vigente es una imagen distinta de la estampada. */
+  private _firmaMonitoristaDesactualizada(
+    firmas: Array<{
+      rolFirmante: string;
+      estadoFirma: string;
+      firmaImagenUrl: string | null;
+      nombreFirmante: string | null;
+    }>,
+    monitoristaLogueado: {
+      personalId: string | null;
+      nombreCompleto: string;
+      firmaImagenUrl: string | null;
+    } | null,
+    monitoristaPersonalIdFicha: string | null,
+  ): boolean {
+    if (!monitoristaLogueado?.firmaImagenUrl) return false;
+    const firma = firmas.find((f) => f.rolFirmante === 'monitorista');
+    if (!firma || firma.estadoFirma !== 'capturada' || !firma.firmaImagenUrl) return false;
+
+    // Solo se le ofrece actualizar SU propia firma: si la ficha la firmó otro
+    // monitorista, la imagen estampada no le corresponde tocarla.
+    const esSuya = monitoristaLogueado.personalId
+      ? monitoristaPersonalIdFicha === monitoristaLogueado.personalId
+      : !!firma.nombreFirmante &&
+        this._mismaPersona(monitoristaLogueado.nombreCompleto, firma.nombreFirmante);
+    if (!esSuya) return false;
+
+    const huellaFicha = huellaArchivoFirma(firma.firmaImagenUrl);
+    const huellaPropia = huellaArchivoFirma(monitoristaLogueado.firmaImagenUrl);
+    // Si alguno de los archivos ya no está en disco no se puede afirmar nada:
+    // mejor no molestar con un aviso que quizá sea falso.
+    if (!huellaFicha || !huellaPropia) return false;
+    return huellaFicha !== huellaPropia;
+  }
+
+  /**
+   * Vuelve a estampar en la ficha la firma propia vigente del monitorista
+   * logueado. Se usa desde el aviso "su firma cambió" del panel de firmas: la
+   * imagen sale del servidor (usuarios.firma_imagen_url), así que no depende de
+   * la copia cacheada en el navegador. Reusa guardarFirmas para que se regenere
+   * el PDF de la cadena y se sincronice el informe igual que en una captura
+   * normal.
+   */
+  async actualizarFirmaMonitoristaDesdeFirmaPropia(
+    fichaId: string,
+    usuarioActual?: { sub: string; rolNombre: string } | null,
+  ) {
+    const contexto = await this.obtenerContextoFirmas(fichaId, usuarioActual);
+    const yo = contexto.monitoristaLogueado;
+    if (!yo?.firmaImagenUrl) {
+      throw new BadRequestException(
+        'No tiene una firma registrada en "Mi firma" con la cual actualizar la ficha.',
+      );
+    }
+    const firmaActual = contexto.firmas.find((f) => f.rolFirmante === 'monitorista');
+    const esSuya = yo.personalId
+      ? contexto.ficha.monitoristaPersonalId === yo.personalId
+      : !!firmaActual?.nombreFirmante &&
+        this._mismaPersona(yo.nombreCompleto, firmaActual.nombreFirmante);
+    if (!esSuya) {
+      throw new BadRequestException('La firma del monitorista de esta ficha no le corresponde.');
+    }
+
+    const imagenBase64 = leerFirmaComoDataUrl(yo.firmaImagenUrl);
+    if (!imagenBase64) {
+      throw new BadRequestException(
+        'No se pudo leer su firma registrada. Vuelva a subirla en "Mi firma".',
+      );
+    }
+
+    return this.guardarFirmas(
+      fichaId,
+      {
+        firmas: [
+          {
+            rolFirmante: 'monitorista',
+            imagenBase64,
+            nombreFirmante: firmaActual?.nombreFirmante ?? yo.nombreCompleto,
+          },
+        ],
+      } as GuardarFirmasDto,
+      usuarioActual?.sub ?? null,
+    );
   }
 
   /** Detalle completo de una ficha (todos los campos genéricos + datos_agente
@@ -3880,11 +4016,12 @@ export class MonitoreoService {
     // Monitorista sin registro en `proyecto_personal` (usuario con rol
     // monitorista que no figura en el roster del proyecto): no hay `personalId`
     // que enlazar, pero la ficha igual tiene que registrar quién firmó, así que
-    // se toma el nombre que viaja en la propia firma.
+    // se toma el nombre que viaja en la propia firma o, si no subió imagen (ya
+    // no es obligatoria), el que el panel manda aparte en `nombreMonitorista`.
     if (!datosAgente['monitoristaPersonalId']) {
-      const nombreFirmaMonitorista = dto.firmas
-        .find((f) => f.rolFirmante === 'monitorista')
-        ?.nombreFirmante?.trim();
+      const nombreFirmaMonitorista =
+        dto.firmas.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante?.trim() ||
+        dto.nombreMonitorista?.trim();
       if (nombreFirmaMonitorista) {
         monitoristaDefault = nombreFirmaMonitorista;
         datosAgente['monitorista'] = monitoristaDefault;
@@ -3938,24 +4075,22 @@ export class MonitoreoService {
       .set({ datosAgente, updatedAt: ahora })
       .where(eq(fichasMonitoreo.id, fichaId));
 
-    const capturadas = await this.db
-      .select({ rol: fichaFirmas.rolFirmante })
-      .from(fichaFirmas)
-      .where(
-        and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.estadoFirma, 'capturada')),
-      );
-
-    const firmasCompletas = this.firmasCompletasParaAgente(capturadas);
-    // Recalcula el estado: si la ficha ya quedó completa (campos + firma del
-    // monitorista) sube automáticamente a Pendiente (Informes); si estaba en
-    // Informes y quedó incompleta al editar, vuelve a Borrador.
+    // Ninguna firma es obligatoria (ver `resumenFirmasFicha`): la ficha está
+    // completa cuando no le falta ningún campo, incluido el nombre del
+    // monitorista. Se consulta la completitud real para no generar la cadena de
+    // custodia ni el informe técnico de una ficha a medio llenar.
+    const firmasCompletas = (await this.evaluarCompletitudFicha(fichaId))
+      .listaParaPendiente;
+    // Recalcula el estado: si la ficha ya quedó completa sube automáticamente a
+    // Pendiente (Informes); si estaba en Informes y quedó incompleta al
+    // editarla, vuelve a Borrador.
     // No se auto-promueve Borrador → Pendiente aquí: si la ficha queda completa,
     // el monitorista decide explícitamente (modal en el frontend) si la manda a
     // Informes o la deja en Borradores para revisarla. El regreso a Borrador por
     // campos incompletos sí ocurre siempre.
     const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
 
-    // Si la ficha se completa (basta la firma del monitorista) y todavía no tiene
+    // Si la ficha se completa y todavía no tiene
     // cadena de custodia (p. ej. nunca se dio clic en "Generar" desde el formulario),
     // se genera automáticamente para que el PDF quede disponible en Informes.
     try {
@@ -4326,7 +4461,7 @@ export class MonitoreoService {
 
   /** El monitorista solo puede borrar sus propias fichas mientras sigan en
    *  borrador/observado (evita perder trabajo ajeno o una ficha ya aprobada).
-   *  administrador y lider_proyecto no tienen esa restricción. */
+   *  administrador, lider_proyecto y owner no tienen esa restricción. */
   async eliminarFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
     const [ficha] = await this.db
       .select({
@@ -4339,7 +4474,7 @@ export class MonitoreoService {
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    const esSupervisor = ['administrador', 'lider_proyecto'].includes(rolNombre);
+    const esSupervisor = ['administrador', 'lider_proyecto', 'owner'].includes(rolNombre);
     if (!esSupervisor) {
       if (ficha.creadoPor !== usuarioId) {
         throw new ForbiddenException('Solo puedes eliminar fichas que hayas creado tú.');

@@ -17,12 +17,17 @@ import {
   IconAlertTriangle,
   IconClock,
   IconBriefcase,
+  IconUserCog,
 } from '@tabler/icons-react';
 import type { MenuType } from '@/app/(dashboard)/layout';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useContadorSolicitudes } from '@/modules/ausencias/hooks/useContadorSolicitudes';
 import { ROL_MONITORISTA, ROL_OWNER, esRutaPermitidaParaMonitorista } from '@/modules/auth/monitorista-access';
 import SigmaLogo from '@/components/SigmaLogo';
+
+/** Roles (nombre en BD) que pueden administrar monitoristas. Espejo de
+ *  ROLES_ADMIN_MONITORISTAS en el backend. */
+const ROLES_ADMIN_MONITORISTAS = ['owner', 'administrador', 'lider_proyecto'];
 
 
 interface SubItem {
@@ -38,6 +43,9 @@ interface NavItem {
   badge?: number;
   href?: string;
   subItems?: SubItem[];
+  /** Roles (nombre en BD) que ven el ítem. Ausente = lo ven todos los roles que
+   *  ya pasan el filtro de mínimo privilegio de monitorista. */
+  roles?: string[];
 }
 
 interface NavSection {
@@ -127,9 +135,18 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'Campo',
         subItems: [
           { label: 'Fichas de campo', href: '/campo' },
+          { label: 'Mi firma', href: '/mi-firma' },
         ],
       },
       { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
+      {
+        icon: <IconUserCog size={17} />,
+        label: 'Administrar monitoristas',
+        href: '/admin/monitoristas',
+        // Panel de la líder de campo: mismos roles que acepta el backend en
+        // /usuarios/monitoristas (MonitoristasController).
+        roles: ROLES_ADMIN_MONITORISTAS,
+      },
     ],
   },
 ];
@@ -155,9 +172,17 @@ function flattenNavItems(sections: NavSection[]): NavItem[] {
  * el menú completo (sin cambios respecto al comportamiento existente).
  */
 function filtrarSeccionesPorRol(rolNombre: string | undefined): NavSection[] {
-  if (rolNombre !== ROL_MONITORISTA) return NAV_SECTIONS;
+  // Ítems reservados a ciertos roles (p. ej. "Administrar monitoristas"): se
+  // ocultan siempre, no solo al monitorista, para no ofrecer un módulo que el
+  // backend rechazaría con 403.
+  const secciones = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.roles || (!!rolNombre && item.roles.includes(rolNombre))),
+  })).filter((section) => section.items.length > 0);
 
-  return NAV_SECTIONS.map((section) => ({
+  if (rolNombre !== ROL_MONITORISTA) return secciones;
+
+  return secciones.map((section) => ({
     ...section,
     items: section.items
       .map((item) => {

@@ -197,7 +197,7 @@ export function CapturaFirmasOfflinePanel({
           </select>
           <div className="flex-1">
             <FirmaImagenUpload
-              label="Firma: Monitorista"
+              label="Firma: Monitorista (opcional)"
               value={firmaMonitorista}
               onChange={(v) => {
                 setFirmaMonitorista(v);
@@ -207,7 +207,7 @@ export function CapturaFirmasOfflinePanel({
               }}
               placeholder={
                 esMonitoristaLogueado
-                  ? 'No tiene firma registrada: suba una foto o escaneo (.png, .jpg, .jpeg)'
+                  ? 'Opcional: suba una foto o escaneo (.png, .jpg, .jpeg), o cárguela una sola vez en "Mi firma"'
                   : undefined
               }
               disabled={cargandoPredefinida}

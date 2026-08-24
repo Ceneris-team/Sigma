@@ -58,6 +58,19 @@ interface DesgloseEstado {
   completadas: number;
 }
 
+/** Una persona del equipo, ya unificada: `personalIds`/`dnis` traen todas las
+ *  filas de `personal` que resultaron ser la misma persona (ver
+ *  `_agruparPersonasRepetidas`). */
+interface MonitoristaAsignado {
+  personalId: string;
+  personalIds: string[];
+  dnis: string[];
+  nombres: string;
+  apellidos: string;
+  dni: string | null;
+  rolEnProyecto: string | null;
+}
+
 @Injectable()
 export class ReportesCampoService {
   constructor(
@@ -108,7 +121,7 @@ export class ReportesCampoService {
       throw new NotFoundException('Proyecto no encontrado.');
     }
 
-    const monitoristas = await this.db
+    const asignados = await this.db
       .select({
         personalId: personal.id,
         nombres: personal.nombres,
@@ -126,6 +139,8 @@ export class ReportesCampoService {
         ),
       )
       .orderBy(personal.apellidos, personal.nombres);
+
+    const monitoristas = this._agruparPersonasRepetidas(asignados);
 
     const avanceEsperadoProyecto = this._calcularAvanceEsperado(
       proyecto.fechaInicio,
@@ -214,19 +229,69 @@ export class ReportesCampoService {
     };
   }
 
-  private async _contarFichasPorEstadoYMonitorista(
-    proyectoId: string,
-    monitoristas: Array<{
+  /**
+   * Unifica las filas que son la misma persona registrada dos veces en
+   * `personal` (se la volvió a dar de alta con otro DNI, o con los nombres y
+   * apellidos invertidos) y que quedó asignada dos veces al proyecto: el
+   * desglose la mostraba como dos monitoristas con el mismo nombre y las fichas
+   * repartidas entre ambos, y además inflaba el divisor de lo planificado.
+   *
+   * Se agrupa por el conjunto de palabras del nombre completo, así que
+   * "Curipuri / Israel" e "Israel / Curipuri," caen en el mismo grupo. Se
+   * conserva como canónica la primera fila del orden alfabético; las demás
+   * viajan en `personalIds`/`dnis` para que sus fichas se sumen a la misma
+   * persona.
+   */
+  private _agruparPersonasRepetidas(
+    filas: Array<{
       personalId: string;
       nombres: string;
       apellidos: string;
       dni: string | null;
+      rolEnProyecto: string | null;
     }>,
+  ): MonitoristaAsignado[] {
+    const grupos = new Map<string, MonitoristaAsignado>();
+
+    for (const fila of filas) {
+      const tokens = this._tokensNombre(`${fila.apellidos} ${fila.nombres}`);
+      // Sin tokens utilizables (nombre vacío o de una sola letra) no hay forma
+      // segura de decidir que es la misma persona: se deja como grupo propio.
+      const clave = tokens.length ? [...tokens].sort().join(' ') : `id:${fila.personalId}`;
+
+      const grupo = grupos.get(clave);
+      if (!grupo) {
+        grupos.set(clave, {
+          personalId: fila.personalId,
+          personalIds: [fila.personalId],
+          dnis: fila.dni ? [fila.dni] : [],
+          nombres: fila.nombres,
+          apellidos: fila.apellidos,
+          dni: fila.dni,
+          rolEnProyecto: fila.rolEnProyecto,
+        });
+        continue;
+      }
+
+      grupo.personalIds.push(fila.personalId);
+      if (fila.dni) grupo.dnis.push(fila.dni);
+      grupo.rolEnProyecto ??= fila.rolEnProyecto;
+    }
+
+    return [...grupos.values()];
+  }
+
+  private async _contarFichasPorEstadoYMonitorista(
+    proyectoId: string,
+    monitoristas: MonitoristaAsignado[],
   ): Promise<Map<string, DesgloseEstado>> {
     const desglose = new Map<string, DesgloseEstado>(
       monitoristas.map((m) => [m.personalId, { borradores: 0, observadas: 0, completadas: 0 }]),
     );
-    const idsMonitoristas = new Set(monitoristas.map((m) => m.personalId));
+    // Cualquiera de los `personal` duplicados de una persona suma en su fila.
+    const idsMonitoristas = new Map<string, string>(
+      monitoristas.flatMap((m) => m.personalIds.map((id) => [id, m.personalId] as const)),
+    );
 
     const fichas = await this.db
       .select({
@@ -280,12 +345,12 @@ export class ReportesCampoService {
         typeof monitoristaPersonalId === 'string' &&
         idsMonitoristas.has(monitoristaPersonalId)
       ) {
-        personalId = monitoristaPersonalId;
+        personalId = idsMonitoristas.get(monitoristaPersonalId)!;
       } else if (
         ficha.creadorPersonalId &&
         idsMonitoristas.has(ficha.creadorPersonalId)
       ) {
-        personalId = ficha.creadorPersonalId;
+        personalId = idsMonitoristas.get(ficha.creadorPersonalId)!;
       } else {
         const candidatos: string[] = [];
         const monitoristaJson = datos?.['monitorista'];
@@ -306,8 +371,8 @@ export class ReportesCampoService {
         }
 
         if (!personalId && ficha.dniEvaluado) {
-          const evaluadoEsMonitorista = monitoristas.find(
-            (m) => m.dni && m.dni === ficha.dniEvaluado,
+          const evaluadoEsMonitorista = monitoristas.find((m) =>
+            m.dnis.includes(ficha.dniEvaluado!),
           );
           if (evaluadoEsMonitorista) {
             const firmaEsOtroDelEquipo = candidatos.some((nombre) =>

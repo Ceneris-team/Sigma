@@ -35,7 +35,9 @@
     "db:seed:hu10-reemplazos": "node scripts/apply-hu10-reemplazos-parcial.mjs",
     "db:migrate:ubicacion": "ts-node scripts/migrate-ubicacion-equipo.ts",
     "db:migrate:alertas": "ts-node scripts/migrate-alertas-vencimiento.ts",
-    "db:cargar:tarma": "ts-node scripts/cargar-data-real-tarma.ts"
+    "db:cargar:tarma": "ts-node scripts/cargar-data-real-tarma.ts",
+    "db:personal:duplicados": "ts-node scripts/reporte-personal-duplicado.ts",
+    "db:personal:unificar": "ts-node scripts/unificar-personal-duplicado.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

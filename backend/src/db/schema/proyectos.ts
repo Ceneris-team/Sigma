@@ -64,6 +64,14 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	metaPuntosPorDia: numeric("meta_puntos_por_dia", { precision: 5, scale: 2 }).default('5').notNull(),
 	tipoReferencia: tipoReferenciaAgente("tipo_referencia").default('puesto').notNull(),
 	activo: boolean().default(true).notNull(),
+	/**
+	 * Pertenece al catálogo de San Martín. La tabla es única para toda la
+	 * plataforma y `nombre` es UNIQUE, así que los agentes compartidos con Cerro
+	 * Verde (Dosimetría, Sonometría, Iluminación, ...) son la misma fila: la
+	 * separación se marca por catálogo, no por cliente. Cerro Verde no usa esta
+	 * columna — resuelve sus agentes por nombre contra `GET /monitoreo/agentes`.
+	 */
+	catalogoSanMartin: boolean("catalogo_san_martin").default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	unique("agentes_monitoreo_nombre_key").on(table.nombre),

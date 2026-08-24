@@ -1,5 +1,6 @@
 import { apiFetch, ApiError } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
+import { esAgenteSanMartin } from '@/app/(dashboard)/campo/ficha-campo.config';
 import type {
   AgentesResponse,
   GenerarInformeResponse,
@@ -11,6 +12,18 @@ import type {
   ProgramadosResponse,
   UsoProyecto,
 } from './informes.types';
+
+/**
+ * `agentes_monitoreo` es una tabla COMPARTIDA por San Martín y Cerro Verde.
+ * Desde la migración 0071 el backend ya filtra estos endpoints por
+ * `catalogo_san_martin`, así que este filtro es la segunda barrera: cubre el
+ * rato en que el frontend va desplegado y el backend todavía no, y mantiene la
+ * misma regla que el selector de /campo, que sí depende de ella porque
+ * `GET /monitoreo/agentes` se deja sin filtrar para Cerro Verde.
+ */
+function soloAgentesSanMartin<T>(lista: T[], nombreDe: (item: T) => string): T[] {
+  return lista.filter((item) => esAgenteSanMartin(nombreDe(item)));
+}
 
 function toError(err: unknown): Error {
   if (err instanceof ApiError) return new Error(err.message);
@@ -42,7 +55,8 @@ export const informesService = {
   /* ── Listar agentes con fichas por proyecto ───────────────────────── */
   listarAgentesConFichas: async (proyectoId: string): Promise<AgentesResponse> => {
     try {
-      return await apiFetch(`/informes/proyecto/${proyectoId}/agentes`);
+      const res: AgentesResponse = await apiFetch(`/informes/proyecto/${proyectoId}/agentes`);
+      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agente.nombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -175,7 +189,8 @@ export const informesService = {
   /* ── Programación de evaluaciones (Programado) ────────────────────── */
   listarProgramados: async (proyectoId: string): Promise<ProgramadosResponse> => {
     try {
-      return await apiFetch(`/informes/proyecto/${proyectoId}/programados`);
+      const res: ProgramadosResponse = await apiFetch(`/informes/proyecto/${proyectoId}/programados`);
+      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -186,10 +201,11 @@ export const informesService = {
     items: { agenteId: string; cantidadProgramada: number }[],
   ): Promise<ProgramadosResponse> => {
     try {
-      return await apiFetch(`/informes/proyecto/${proyectoId}/programados`, {
+      const res: ProgramadosResponse = await apiFetch(`/informes/proyecto/${proyectoId}/programados`, {
         method: 'PATCH',
         body: { items },
       });
+      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }
@@ -207,7 +223,8 @@ export const informesService = {
   /* ── Dashboard de avance de evaluaciones ocupacionales ────────────── */
   obtenerAvance: async (proyectoId: string): Promise<AvanceResponse> => {
     try {
-      return await apiFetch(`/informes/proyecto/${proyectoId}/avance`);
+      const res: AvanceResponse = await apiFetch(`/informes/proyecto/${proyectoId}/avance`);
+      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agenteNombre) };
     } catch (e) {
       throw toError(e);
     }

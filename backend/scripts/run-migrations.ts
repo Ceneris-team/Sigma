@@ -88,6 +88,7 @@ const MIGRATION_FILES = [
   '0068_catalogo_supervisor_ceneris.sql', // catálogo propio 'cv_condiciones_ambientales_supervisor_ceneris', separado de 'dosimetria_supervisor_responsable'
   '0069_merge_catalogo_supervisor_ceneris.sql', // revierte 0068: vuelven a compartir catálogo 'dosimetria_supervisor_responsable' (pedido del cliente)
   '0070_catalogos_por_cadena.sql', // catálogos de las 14 cadenas: renombra a 'cv_*' los compartidos y siembra los que estaban hardcodeados en cada page.tsx
+  '0071_catalogo_agentes_san_martin.sql', // agentes_monitoreo.catalogo_san_martin: marca las filas del catálogo de SM (las de CV dejan de aparecer en /campo, /informes y /metas-monitoreo)
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

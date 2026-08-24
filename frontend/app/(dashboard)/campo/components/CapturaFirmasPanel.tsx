@@ -69,6 +69,9 @@ export interface ContextoFirmas {
     enRosterDelProyecto: boolean;
     firmaImagenUrl: string | null;
   } | null;
+  /** La firma del monitorista ya capturada en la ficha no coincide con la que
+   *  él tiene registrada ahora en "Mi firma": la cambió después de firmarla. */
+  firmaMonitoristaDesactualizada?: boolean;
   firmas: FirmaRolContexto[];
 }
 
@@ -122,6 +125,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const [resultadoGuardado, setResultadoGuardado] = useState<ResultadoGuardarFirmas | null>(null);
   const [enviandoAInformes, setEnviandoAInformes] = useState(false);
   const [corrigiendoRol, setCorrigiendoRol] = useState<string | null>(null);
+  const [actualizandoFirmaPropia, setActualizandoFirmaPropia] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -223,15 +227,16 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
    *  ficha tiene otro rol y debe elegir a mano del roster del proyecto. */
   const monLogueado = contexto?.monitoristaLogueado ?? null;
 
-  // El monitorista es quien llena la ficha en campo: identificarlo y capturar su
-  // firma es lo único obligatorio. Las firmas del colaborador y del jefe SSOMAC
-  // son opcionales — se guardan si están llenas y se ignoran si no.
-  // Con sesión de monitorista la identidad ya viene dada, así que basta la
-  // imagen: exigir además un `personalId` dejaba sin poder firmar a quien no
-  // figura en `proyecto_personal`.
+  // El monitorista es quien llena la ficha en campo: lo único obligatorio es
+  // **identificarlo**. La imagen de firma es opcional — solo parte del equipo
+  // tiene una cargada, y exigirla dejaba al resto sin poder cerrar la ficha.
+  // Con sesión de monitorista la identidad ya viene dada por el backend; con
+  // otro rol basta con elegirlo del roster (o escribir su nombre si el proyecto
+  // no tiene roster cargado).
   const monitoristaListo =
     monitoristaCapturada ||
-    (!!firmaMonitorista && (!!monLogueado || !hayListaMonitoristas || !!monitoristaPersonalId));
+    !!monLogueado ||
+    (hayListaMonitoristas ? !!monitoristaPersonalId : !!nombreMonitorista.trim());
 
   const puedeGuardar = monitoristaListo;
 
@@ -333,6 +338,10 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
       body: {
         firmas,
         monitoristaPersonalId: monitoristaPersonalId || undefined,
+        // La imagen de firma es opcional, así que la identidad ya no puede
+        // viajar solo dentro de ella: se manda aparte para que la ficha sepa
+        // quién la llenó aunque no haya subido nada.
+        nombreMonitorista: nombreMonitorista.trim() || undefined,
       },
     });
   };
@@ -341,9 +350,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     if (!contexto) return;
     if (!monitoristaListo) {
       setError(
-        !monLogueado && hayListaMonitoristas && !monitoristaPersonalId
-          ? 'Seleccione el monitorista del proyecto: es la única firma obligatoria.'
-          : `La firma del ${labelRolMonitorista.toLowerCase()} es obligatoria para guardar.`,
+        hayListaMonitoristas
+          ? `Seleccione el ${labelRolMonitorista.toLowerCase()} del proyecto: es lo único obligatorio.`
+          : `Indique el nombre del ${labelRolMonitorista.toLowerCase()} que llenó la ficha.`,
       );
       return;
     }
@@ -450,6 +459,25 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     }
   };
 
+  /** Vuelve a estampar en la ficha la firma que el monitorista tiene registrada
+   *  hoy. La imagen la resuelve el backend desde su usuario, así que no depende
+   *  de la copia cacheada en este navegador. */
+  const actualizarFirmaMonitorista = async () => {
+    setActualizandoFirmaPropia(true);
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/monitorista/actualizar`, {
+        method: 'POST',
+      });
+      if (monLogueado?.firmaImagenUrl) olvidarFirmaCacheada(monLogueado.firmaImagenUrl);
+      await cargar();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo actualizar la firma en la ficha');
+    } finally {
+      setActualizandoFirmaPropia(false);
+    }
+  };
+
   const faltantesResultado = resultadoGuardado
     ? [...resultadoGuardado.camposFaltantes, ...resultadoGuardado.firmasFaltantes]
     : [];
@@ -471,9 +499,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                   Ficha completa
                 </h2>
                 <p className="text-[13px] text-gray-600 dark:text-gray-300">
-                  Todos los campos y la firma del {labelRolMonitorista.toLowerCase()} quedaron
-                  registrados. ¿Desea guardarla en Borradores para revisarla antes, o enviarla
-                  directamente a Informes?
+                  Todos los campos quedaron registrados a nombre del{' '}
+                  {labelRolMonitorista.toLowerCase()} que la llenó. ¿Desea guardarla en Borradores
+                  para revisarla antes, o enviarla directamente a Informes?
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
                   <button
@@ -627,6 +655,22 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
                 Apellidos y nombres: {monitorista.nombreFirmante || '—'}
               </p>
+              {contexto.firmaMonitoristaDesactualizada && (
+                <div className="mt-2 rounded-lg border border-amber-300 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/15 px-3 py-2 text-[10px] text-amber-800 dark:text-amber-300 space-y-2">
+                  <p>
+                    La firma estampada aquí no coincide con la que tiene registrada ahora en
+                    <span className="font-semibold"> Mi firma</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void actualizarFirmaMonitorista()}
+                    disabled={actualizandoFirmaPropia || guardando}
+                    className="w-full px-3 py-1.5 rounded-lg border border-amber-400 text-amber-700 dark:text-amber-400 text-[11px] font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {actualizandoFirmaPropia ? 'Actualizando…' : 'Actualizar firma'}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -673,7 +717,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
               )}
               <div className="flex-1">
                 <FirmaImagenUpload
-                  label={`Firma: ${labelRolMonitorista}`}
+                  label={`Firma: ${labelRolMonitorista} (opcional)`}
                   value={firmaMonitorista}
                   onChange={(v) => {
                     setFirmaMonitorista(v);
@@ -683,7 +727,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                   }}
                   placeholder={
                     monLogueado
-                      ? 'No tiene firma registrada: suba una foto o escaneo (.png, .jpg, .jpeg)'
+                      ? 'Opcional: suba una foto o escaneo (.png, .jpg, .jpeg), o cárguela una sola vez en "Mi firma"'
                       : undefined
                   }
                   disabled={guardando || cargandoFirmaPredefinida}
@@ -801,9 +845,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
           onClick={() => void guardarFirmas()}
           disabled={guardando || !puedeGuardar}
           title={
-            puedeGuardar
-              ? undefined
-              : `Seleccione el ${labelRolMonitorista.toLowerCase()} y capture su firma`
+            puedeGuardar ? undefined : `Indique el ${labelRolMonitorista.toLowerCase()} de la ficha`
           }
           className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-blue-700"
         >
@@ -818,8 +860,9 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
           Guardar borrador
         </button>
         <p className="text-[11px] text-gray-500 dark:text-gray-400 text-center">
-          Solo la firma del {labelRolMonitorista.toLowerCase()} es obligatoria. Las firmas del
-          colaborador y del {labelRolCliente.toLowerCase()} son opcionales.
+          Todas las firmas son opcionales: la ficha se cierra a nombre del{' '}
+          {labelRolMonitorista.toLowerCase()} que la llenó. Si tiene una imagen de firma cargada en{' '}
+          <span className="font-semibold">Mi firma</span> se estampa sola.
         </p>
         {monitoristaCapturada && (
           <p className="text-sm text-green-600 dark:text-green-400 font-medium text-center py-1">

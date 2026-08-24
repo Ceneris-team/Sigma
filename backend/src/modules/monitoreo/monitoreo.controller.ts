@@ -186,9 +186,16 @@ export class MonitoreoController {
     return { ...resultado, estadoFicha };
   }
 
+  /**
+   * Catálogo de agentes de higiene. Sin parámetros devuelve la tabla completa
+   * — la comparten San Martín y Cerro Verde, y las pantallas de CV resuelven su
+   * agente por nombre exacto contra esta lista. Con `?catalogo=SM` devuelve solo
+   * el catálogo de San Martín (`catalogo_san_martin`, migración 0071), que es lo
+   * que necesita el selector de /campo.
+   */
   @Get('agentes')
-  listarAgentes() {
-    return this.monitoreoService.listarAgentes();
+  listarAgentes(@Query('catalogo') catalogo?: string) {
+    return this.monitoreoService.listarAgentes(catalogo);
   }
 
   @Get('equipos')
@@ -1208,7 +1215,14 @@ export class MonitoreoController {
     return pdfDoc.save();
   }
 
+  // Requiere auth real: el controller es @Public() a nivel de clase, así que
+  // sin esto `req.user` queda undefined y la ficha se guarda con `creadoPor`
+  // null. Una ficha sin dueño no cae en ninguna tarjeta del grid de
+  // Borradores, pero sí suma al KPI — de ahí el "3 borradores" con todos los
+  // monitoristas en "Sin borradores".
   @Post('fichas')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   crearFicha(@Body() dto: CrearFichaDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
@@ -1348,7 +1362,8 @@ export class MonitoreoController {
   }
 
   /** Envío manual del borrador a Informes, una vez que el monitorista revisó
-   *  la ficha. Rechaza la ficha si le falta algún campo o la firma del monitorista. */
+   *  la ficha. Rechaza la ficha si le falta algún campo obligatorio (incluido el
+   *  monitorista que la llenó); la imagen de firma es opcional. */
   @Post('fichas/:id/enviar-a-informes')
   @HttpCode(HttpStatus.OK)
   enviarFichaAInformes(@Param('id', ParseUUIDPipe) id: string) {
@@ -1700,7 +1715,7 @@ export class MonitoreoController {
   }
 
   /** Elimina una ficha. El monitorista solo puede borrar sus propias fichas
-   *  en borrador/observado; administrador y lÃ­der de proyecto no tienen esa
+   *  en borrador/observado; administrador, lÃ­der de proyecto y owner no tienen esa
    *  restricciÃ³n (ver MonitoreoService.eliminarFicha). */
   @Delete('fichas/:id')
   @RequiereAuth()
@@ -1764,6 +1779,20 @@ export class MonitoreoController {
     return this.monitoreoService.guardarFirmas(id, dto, req.user?.sub ?? null);
   }
 
+  /** Re-estampa en la ficha la firma propia vigente del monitorista logueado,
+   *  cuando cambió su imagen en "Mi firma" después de haber firmado la ficha.
+   *  Requiere sesión: la firma se toma del usuario, no del cuerpo del request. */
+  @Post('fichas/:id/firmas/monitorista/actualizar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  actualizarFirmaMonitorista(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.monitoreoService.actualizarFirmaMonitoristaDesdeFirmaPropia(id, user);
+  }
+
   @Post('fichas/:id/firmas/pendiente')
   @HttpCode(HttpStatus.OK)
   marcarFirmasPendiente(
@@ -1782,7 +1811,13 @@ export class MonitoreoController {
     return this.monitoreoService.eliminarFirmaCapturada(id, rol);
   }
 
+  // Misma razón que `crearFicha`: sin auth, toda ficha que entra por el sync
+  // offline pierde a su monitorista. El frontend manda la cookie HttpOnly
+  // (`credentials: 'include'` en campo-offline.ts), igual que los endpoints
+  // especializados que ya exigen auth, así que el flujo offline no se rompe.
   @Post('fichas/sync')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
