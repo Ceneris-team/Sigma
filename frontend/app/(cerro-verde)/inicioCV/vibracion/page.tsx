@@ -26,6 +26,10 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import {
+  extraerPdfVibracionCv,
+  precargarExtractorPdf,
+} from '@/modules/cerro-verde/vibracion-cv-pdf';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
@@ -113,26 +117,6 @@ type CampoAutocompletableVib =
   | 'coefEjeX'
   | 'coefEjeY'
   | 'coefEjeZ';
-
-/** Respuesta de `POST /monitoreo/vibracion-cv/extraer-pdf` (reporte HVM200). */
-interface ExtraccionPdfVibracionCv {
-  numeroSerie: string | null;
-  vibrometroModelo: string | null;
-  horaInicio: string | null;
-  horaFin: string | null;
-  aeqEjeX: string | null;
-  aeqEjeY: string | null;
-  aeqEjeZ: string | null;
-  nivelAccion: string | null;
-  aeq8EjeX: string | null;
-  aeq8EjeY: string | null;
-  aeq8EjeZ: string | null;
-  lmp: string | null;
-  coefEjeX: string | null;
-  coefEjeY: string | null;
-  coefEjeZ: string | null;
-  graficoBase64: string | null;
-}
 
 /** Convierte el data URL (base64) del gráfico extraído del PDF en un File utilizable por los inputs de foto. */
 async function dataUrlAFile(dataUrl: string, nombre: string): Promise<File> {
@@ -358,6 +342,13 @@ function VibracionCerroVerdeContent() {
   const [cargandoPdf, setCargandoPdf] = useState(false);
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
+  // El extractor local (pdf.js) se baja apenas se abre la pantalla, que es
+  // cuando todavía suele haber señal: si se pide recién al subir el PDF, en la
+  // mina ya no hay de dónde bajarlo.
+  useEffect(() => {
+    precargarExtractorPdf();
+  }, []);
+
   // Campos que puede llenar el PDF de vibración, para sombrear en verde los que
   // se autocompletaron (igual que en Dosimetría) y saber cuáles editó el
   // monitorista a mano.
@@ -387,13 +378,8 @@ function VibracionCerroVerdeContent() {
     setCargandoPdf(true);
     setErrorPdf(null);
     try {
-      const form = new FormData();
-      form.append('pdf', archivo);
-      const d = await apiFetch<ExtraccionPdfVibracionCv>('/monitoreo/vibracion-cv/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
+      // Con red lo resuelve el backend; sin red, pdf.js en el navegador.
+      const d = await extraerPdfVibracionCv(archivo, hayInternet);
 
       const marcados: Partial<Record<CampoAutocompletableVib, boolean>> = {};
       if (d.vibrometroModelo) { setVibrometroModelo(d.vibrometroModelo); marcados.vibrometroModelo = true; }
@@ -424,7 +410,7 @@ function VibracionCerroVerdeContent() {
     } finally {
       setCargandoPdf(false);
     }
-  }, []);
+  }, [hayInternet]);
 
   // Registro fotográfico dinámico — Ambiente de trabajo
   const [photoFields, setPhotoFields] = useState<FotoDinamica[]>(() => [

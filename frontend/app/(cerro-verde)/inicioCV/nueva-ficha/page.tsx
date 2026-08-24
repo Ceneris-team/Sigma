@@ -274,12 +274,16 @@ function FichasTabContent() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const usuarioId = usuario?.id;
-  useEffect(() => {
-    // Sin usuario todavía (useAuth resuelve la sesión de forma asíncrona) no
-    // hay a nombre de quién leer — se queda en null hasta que llegue.
-    if (!usuarioId) return;
+  // Usuario cuyas condiciones ya se leyeron de localStorage. Sin usuario
+  // todavía (useAuth resuelve la sesión de forma asíncrona) no hay a nombre de
+  // quién leer, así que `condicionesHoy` se queda en null hasta que llegue.
+  // Es un ajuste durante el render y no un useEffect a propósito: el efecto
+  // provocaba un render en cascada (react-hooks/set-state-in-effect).
+  const [usuarioCondicionesLeidas, setUsuarioCondicionesLeidas] = useState<string | null>(null);
+  if (usuarioId && usuarioId !== usuarioCondicionesLeidas) {
+    setUsuarioCondicionesLeidas(usuarioId);
     setCondicionesHoy(leerCondicionesHoy(usuarioId));
-  }, [usuarioId]);
+  }
 
   const mostrarToast = (mensaje: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);

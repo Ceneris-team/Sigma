@@ -49,6 +49,27 @@ interface CampoEnVista extends CampoCatalogo {
   esGeneral: boolean;
 }
 
+/** Campos que se muestran para un grupo (la pestaña "General" o una cadena). */
+function camposDeGrupo(grupoId: string): CampoEnVista[] {
+  if (grupoId === GRUPO_GENERAL_ID) {
+    return CAMPOS_GENERALES.map((c) => ({ ...c, esGeneral: true }));
+  }
+  const cadena = CADENAS_CATALOGO.find((c) => c.id === grupoId);
+  if (!cadena) return [];
+  const generales = cadena.generales
+    .map((campo) => CAMPOS_GENERALES.find((c) => c.campo === campo))
+    .filter((c): c is CampoCatalogo => !!c)
+    .map((c) => ({ ...c, esGeneral: true }));
+  // Primero lo propio de la cadena, que es lo que el supervisor viene a
+  // buscar cuando entra por una cadena concreta; los compartidos después.
+  return [...cadena.propios.map((c) => ({ ...c, esGeneral: false })), ...generales];
+}
+
+/** Campo que queda abierto al entrar a un grupo, para que el panel nunca arranque vacío. */
+function primerCampoDe(grupoId: string): string | null {
+  return camposDeGrupo(grupoId)[0]?.campo ?? null;
+}
+
 export default function CatalogosCerroVerdePage() {
   const { usuario } = useAuth();
   const rolesUsuario = rolesEfectivosDeUsuario(usuario);
@@ -60,7 +81,9 @@ export default function CatalogosCerroVerdePage() {
   const [error, setError] = useState<string | null>(null);
 
   const [grupoActivo, setGrupoActivo] = useState<string>(GRUPO_GENERAL_ID);
-  const [campoAbierto, setCampoAbierto] = useState<string | null>(null);
+  const [campoAbierto, setCampoAbierto] = useState<string | null>(() =>
+    primerCampoDe(GRUPO_GENERAL_ID),
+  );
 
   const [nuevoValor, setNuevoValor] = useState('');
   const [guardandoNuevo, setGuardandoNuevo] = useState(false);
@@ -96,28 +119,18 @@ export default function CatalogosCerroVerdePage() {
   }, [usuario?.id, puedeGestionar]);
 
   /** Campos que se muestran para el grupo elegido. */
-  const camposDelGrupo = useMemo<CampoEnVista[]>(() => {
-    if (grupoActivo === GRUPO_GENERAL_ID) {
-      return CAMPOS_GENERALES.map((c) => ({ ...c, esGeneral: true }));
-    }
-    const cadena = CADENAS_CATALOGO.find((c) => c.id === grupoActivo);
-    if (!cadena) return [];
-    const generales = cadena.generales
-      .map((campo) => CAMPOS_GENERALES.find((c) => c.campo === campo))
-      .filter((c): c is CampoCatalogo => !!c)
-      .map((c) => ({ ...c, esGeneral: true }));
-    // Primero lo propio de la cadena, que es lo que el supervisor viene a
-    // buscar cuando entra por una cadena concreta; los compartidos después.
-    return [...cadena.propios.map((c) => ({ ...c, esGeneral: false })), ...generales];
-  }, [grupoActivo]);
+  const camposDelGrupo = useMemo<CampoEnVista[]>(() => camposDeGrupo(grupoActivo), [grupoActivo]);
 
-  // Al cambiar de cadena se abre su primer campo, para que el panel nunca
-  // arranque vacío.
-  useEffect(() => {
-    setCampoAbierto(camposDelGrupo[0]?.campo ?? null);
+  // Al cambiar de cadena se abre su primer campo y se descarta cualquier
+  // edición a medias. Va en el handler y no en un efecto: derivarlo del grupo
+  // con setState dentro de useEffect encadena un render extra por cada cambio
+  // de pestaña (react-hooks/set-state-in-effect).
+  const cambiarGrupo = (grupoId: string) => {
+    setGrupoActivo(grupoId);
+    setCampoAbierto(primerCampoDe(grupoId));
     setEditandoId(null);
     setNuevoValor('');
-  }, [camposDelGrupo]);
+  };
 
   const opcionesDe = (campo: string) =>
     opciones
@@ -223,7 +236,7 @@ export default function CatalogosCerroVerdePage() {
         <section className="glass-card rounded-2xl p-3 flex flex-col gap-1 h-fit">
           <BotonGrupo
             activo={grupoActivo === GRUPO_GENERAL_ID}
-            onClick={() => setGrupoActivo(GRUPO_GENERAL_ID)}
+            onClick={() => cambiarGrupo(GRUPO_GENERAL_ID)}
             etiqueta="General (todas las cadenas)"
             cantidad={CAMPOS_GENERALES.length}
           />
@@ -235,7 +248,7 @@ export default function CatalogosCerroVerdePage() {
             <BotonGrupo
               key={c.id}
               activo={grupoActivo === c.id}
-              onClick={() => setGrupoActivo(c.id)}
+              onClick={() => cambiarGrupo(c.id)}
               etiqueta={c.nombre}
               cantidad={c.propios.length + c.generales.length}
             />

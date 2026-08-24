@@ -26,6 +26,7 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { extraerPdfDosimetria, precargarExtractorPdf } from '@/modules/cerro-verde/dosimetria-pdf';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
@@ -123,24 +124,6 @@ function fechaHoyLocal(): string {
   const d = new Date();
   const offsetMs = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
-}
-
-interface ExtraccionPdfDosimetria {
-  modeloDosimetro: string | null;
-  numeroSerieDosimetro: string | null;
-  tasaCambio: string | null;
-  horaInicio: string | null;
-  horaFin: string | null;
-  precalibracionDb: string | null;
-  postcalibracionDb: string | null;
-  lmpCandidatos: { doce: string | null; ocho: string | null };
-  lMaxCandidatos: { lento: string | null; rapido: string | null };
-  lPico: string | null;
-  lpAeqT: string | null;
-  dosisCandidatos: { doce: string | null; ocho: string | null };
-  twaCandidatos: { doce: string | null; ocho: string | null };
-  twa12: string | null;
-  graficoBase64: string | null;
 }
 
 /** Convierte el data URL (base64) del gráfico extraído del PDF en un File utilizable por los inputs de foto. */
@@ -583,17 +566,19 @@ function DosimetriaCerroVerdeContent() {
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
+  // Autocompletado desde el PDF del dosímetro. El extractor local (pdf.js) se
+  // baja apenas se abre la pantalla, que es cuando todavía suele haber señal:
+  // si se pide recién al subir el PDF, en la mina ya no hay de dónde bajarlo.
+  useEffect(() => {
+    precargarExtractorPdf();
+  }, []);
+
   const aplicarPdf = useCallback(async (archivo: File) => {
     setCargandoPdf(true);
     setErrorPdf(null);
     try {
-      const form = new FormData();
-      form.append('pdf', archivo);
-      const d = await apiFetch<ExtraccionPdfDosimetria>('/monitoreo/dosimetria/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
+      // Con red lo resuelve el backend; sin red, pdf.js en el navegador.
+      const d = await extraerPdfDosimetria(archivo, hayInternet);
 
       const marcados: Partial<Record<CamposAutocompletables, boolean>> = {};
       if (d.modeloDosimetro) {
@@ -662,7 +647,7 @@ function DosimetriaCerroVerdeContent() {
     } finally {
       setCargandoPdf(false);
     }
-  }, []);
+  }, [hayInternet]);
 
   useEffect(() => {
     let activo = true;

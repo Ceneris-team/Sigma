@@ -75,6 +75,18 @@ import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.u
 import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
 import { PushNotificationService } from '../push-notifications/push-notifications.service';
 
+/**
+ * Muro por programa tomado de la RUTA (`?programa=SM` / `?programa=CV`), no del
+ * usuario que consulta. Es a propósito: quien abre las pantallas de seguimiento
+ * es líder, administrador u owner, y esos roles no tienen programa propio (o lo
+ * omiten), así que un muro basado solo en el programa del actor los deja ver el
+ * otro programa. Mismo criterio que `listarFichasPendientesRevision`.
+ */
+function condicionProgramaDeRuta(programaCodigo?: string) {
+  const codigo = programaCodigo?.trim().toUpperCase();
+  return codigo ? eq(programas.codigo, codigo) : null;
+}
+
 @Injectable()
 export class MonitoreoService {
   constructor(
@@ -1181,8 +1193,11 @@ export class MonitoreoService {
     agenteId?: string,
     usuarioId?: string | null,
     rolNombre?: string,
+    programaCodigo?: string,
   ) {
     const condiciones = [inArray(fichasMonitoreo.estado, ['borrador', 'observado'])];
+    const muroPrograma = condicionProgramaDeRuta(programaCodigo);
+    if (muroPrograma) condiciones.push(muroPrograma);
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
@@ -1220,6 +1235,7 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -1302,8 +1318,11 @@ export class MonitoreoService {
     agenteId?: string,
     usuarioId?: string | null,
     rolNombre?: string,
+    programaCodigo?: string,
   ) {
     const condiciones = [ne(fichasMonitoreo.estado, ESTADO_FICHA_BORRADOR)];
+    const muroPrograma = condicionProgramaDeRuta(programaCodigo);
+    if (muroPrograma) condiciones.push(muroPrograma);
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
@@ -1335,6 +1354,7 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -1352,8 +1372,11 @@ export class MonitoreoService {
     usuarioId?: string | null,
     rolNombre?: string,
     proyectoId?: string,
+    programaCodigo?: string,
   ) {
     const condiciones = [eq(fichasMonitoreo.estado, 'observado')];
+    const muroPrograma = condicionProgramaDeRuta(programaCodigo);
+    if (muroPrograma) condiciones.push(muroPrograma);
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
@@ -1384,6 +1407,7 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
+      .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -1439,6 +1463,19 @@ export class MonitoreoService {
     });
   }
 
+  /** Id del programa por código (SM, CV…). `null` si no llega código o no existe,
+   *  y en ese caso el muro por programa simplemente no se aplica. */
+  private async _idProgramaPorCodigo(codigo?: string): Promise<string | null> {
+    const buscado = codigo?.trim().toUpperCase();
+    if (!buscado) return null;
+    const [fila] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, buscado))
+      .limit(1);
+    return fila?.id ?? null;
+  }
+
   /** Grid de "Borradores" del líder: por cada monitorista de su ámbito devuelve
    *  el conteo de borradores/observados sin reenviar y las fichas mismas. Se
    *  listan todos los monitoristas con asignación activa aunque no tengan
@@ -1448,6 +1485,7 @@ export class MonitoreoService {
     usuarioId?: string | null,
     rolNombre?: string,
     proyectoId?: string,
+    programaCodigo?: string,
   ) {
     if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       throw new ForbiddenException(
@@ -1456,6 +1494,10 @@ export class MonitoreoService {
     }
 
     const scopeProyectoIds = proyectoId ? [proyectoId] : null;
+    // Muro por programa: el grid de San Martín no lista monitoristas de Cerro
+    // Verde ni al revés. Se resuelve el id una sola vez y se aplica a las tres
+    // fuentes de monitoristas (asignados, por rol y huérfanos).
+    const programaIdMuro = await this._idProgramaPorCodigo(programaCodigo);
     const monitoristasRows = await this.db
       .selectDistinct({
         personalId: personal.id,
@@ -1472,6 +1514,7 @@ export class MonitoreoService {
           isNull(proyectoPersonal.fechaDesasignacion),
           ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
           scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+          programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
         ),
       )
       .orderBy(personal.apellidos, personal.nombres);
@@ -1484,16 +1527,28 @@ export class MonitoreoService {
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(roles.nombre, 'monitorista'));
+      .where(
+        and(
+          eq(roles.nombre, 'monitorista'),
+          programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+        ),
+      );
 
     // Traer todos los borradores (sin filtro de usuario) invocando el listado
     // como líder para que no se acote a `creadoPor`.
-    const fichas = await this.listarBorradores(proyectoId, undefined, usuarioId, 'lider_proyecto');
+    const fichas = await this.listarBorradores(
+      proyectoId,
+      undefined,
+      usuarioId,
+      'lider_proyecto',
+      programaCodigo,
+    );
     const fichasEnviadas = await this.listarFichasEnviadasAInformes(
       proyectoId,
       undefined,
       usuarioId,
       'lider_proyecto',
+      programaCodigo,
     );
 
     const fichasPorUsuario = new Map<string, typeof fichas>();
@@ -1585,7 +1640,13 @@ export class MonitoreoService {
         .select({ usuarioId: usuarios.id })
         .from(usuarios)
         .innerJoin(roles, eq(usuarios.rolId, roles.id))
-        .where(and(eq(roles.nombre, 'monitorista'), inArray(usuarios.id, [...huerfanos.keys()])));
+        .where(
+          and(
+            eq(roles.nombre, 'monitorista'),
+            inArray(usuarios.id, [...huerfanos.keys()]),
+            programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+          ),
+        );
       const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
       for (const uid of [...huerfanos.keys()]) {
         if (!idsMonitoristas.has(uid)) huerfanos.delete(uid);
@@ -1626,6 +1687,7 @@ export class MonitoreoService {
     usuarioId?: string | null,
     rolNombre?: string,
     proyectoId?: string,
+    programaCodigo?: string,
   ) {
     if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       throw new ForbiddenException(
@@ -1635,6 +1697,10 @@ export class MonitoreoService {
 
     // 1a. Monitoristas asignados (activos) a proyectos del ámbito via proyecto_personal.
     const scopeProyectoIds = proyectoId ? [proyectoId] : null;
+    // Muro por programa: el grid de San Martín no lista monitoristas de Cerro
+    // Verde ni al revés. Se resuelve el id una sola vez y se aplica a las tres
+    // fuentes de monitoristas (asignados, por rol y huérfanos).
+    const programaIdMuro = await this._idProgramaPorCodigo(programaCodigo);
     const monitoristasRows = await this.db
       .selectDistinct({
         personalId: personal.id,
@@ -1651,6 +1717,7 @@ export class MonitoreoService {
           isNull(proyectoPersonal.fechaDesasignacion),
           ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
           scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+          programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
         ),
       )
       .orderBy(personal.apellidos, personal.nombres);
@@ -1665,10 +1732,20 @@ export class MonitoreoService {
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
-      .where(eq(roles.nombre, 'monitorista'));
+      .where(
+        and(
+          eq(roles.nombre, 'monitorista'),
+          programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+        ),
+      );
 
     // 2. Fichas observadas de esos monitoristas (ámbito filtrado).
-    const fichas = await this.listarFichasObservadas(usuarioId, rolNombre, proyectoId);
+    const fichas = await this.listarFichasObservadas(
+      usuarioId,
+      rolNombre,
+      proyectoId,
+      programaCodigo,
+    );
 
     const fichasPorUsuario = new Map<string, typeof fichas>();
     for (const f of fichas) {
@@ -1743,7 +1820,13 @@ export class MonitoreoService {
         .select({ usuarioId: usuarios.id })
         .from(usuarios)
         .innerJoin(roles, eq(usuarios.rolId, roles.id))
-        .where(and(eq(roles.nombre, 'monitorista'), inArray(usuarios.id, [...huerfanos.keys()])));
+        .where(
+          and(
+            eq(roles.nombre, 'monitorista'),
+            inArray(usuarios.id, [...huerfanos.keys()]),
+            programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+          ),
+        );
       const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
       for (const uid of [...huerfanos.keys()]) {
         if (!idsMonitoristas.has(uid)) huerfanos.delete(uid);
