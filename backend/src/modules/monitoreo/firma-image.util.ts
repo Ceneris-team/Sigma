@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
-import { mkdirSync, writeFileSync } from 'fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 
 const FIRMAS_DIR = join(process.cwd(), 'uploads', 'firmas');
 const CAMPO_GRAFICOS_DIR = join(process.cwd(), 'uploads', 'campo-graficos');
@@ -90,4 +90,36 @@ export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: stri
   const filename = `${fichaId}_grafico_iluminacion_${Date.now()}_${unique}.png`;
   guardarPngBase64(imagenBase64, CAMPO_GRAFICOS_DIR, filename, 'El gráfico referencial');
   return `/uploads/campo-graficos/${filename}`;
+}
+
+/**
+ * Huella del contenido de una imagen de firma ya guardada, a partir de su URL
+ * pública (`/uploads/...`). Sirve para comparar la copia estampada en una ficha
+ * con la firma propia vigente del usuario: los archivos son distintos (la de la
+ * ficha es una copia con nombre único), así que solo el contenido dice si el
+ * monitorista cambió su firma. Devuelve null si el archivo ya no existe.
+ */
+export function huellaArchivoFirma(url: string | null | undefined): string | null {
+  if (!url || url.startsWith('http')) return null;
+  try {
+    const buffer = readFileSync(join(process.cwd(), url.replace(/^\//, '')));
+    return createHash('sha256').update(buffer).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/** Lee una imagen de firma guardada y la devuelve como data URL, para poder
+ *  re-estamparla en una ficha sin que el navegador tenga que volver a subirla. */
+export function leerFirmaComoDataUrl(url: string | null | undefined): string | null {
+  if (!url || url.startsWith('http')) return null;
+  const ext = (url.split('.').pop() ?? '').toLowerCase();
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'png' ? 'image/png' : null;
+  if (!mime) return null;
+  try {
+    const buffer = readFileSync(join(process.cwd(), url.replace(/^\//, '')));
+    return `data:${mime};base64,${buffer.toString('base64')}`;
+  } catch {
+    return null;
+  }
 }

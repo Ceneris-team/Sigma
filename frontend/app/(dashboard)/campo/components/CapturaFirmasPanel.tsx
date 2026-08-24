@@ -69,6 +69,9 @@ export interface ContextoFirmas {
     enRosterDelProyecto: boolean;
     firmaImagenUrl: string | null;
   } | null;
+  /** La firma del monitorista ya capturada en la ficha no coincide con la que
+   *  él tiene registrada ahora en "Mi firma": la cambió después de firmarla. */
+  firmaMonitoristaDesactualizada?: boolean;
   firmas: FirmaRolContexto[];
 }
 
@@ -122,6 +125,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
   const [resultadoGuardado, setResultadoGuardado] = useState<ResultadoGuardarFirmas | null>(null);
   const [enviandoAInformes, setEnviandoAInformes] = useState(false);
   const [corrigiendoRol, setCorrigiendoRol] = useState<string | null>(null);
+  const [actualizandoFirmaPropia, setActualizandoFirmaPropia] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -455,6 +459,25 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
     }
   };
 
+  /** Vuelve a estampar en la ficha la firma que el monitorista tiene registrada
+   *  hoy. La imagen la resuelve el backend desde su usuario, así que no depende
+   *  de la copia cacheada en este navegador. */
+  const actualizarFirmaMonitorista = async () => {
+    setActualizandoFirmaPropia(true);
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/firmas/monitorista/actualizar`, {
+        method: 'POST',
+      });
+      if (monLogueado?.firmaImagenUrl) olvidarFirmaCacheada(monLogueado.firmaImagenUrl);
+      await cargar();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo actualizar la firma en la ficha');
+    } finally {
+      setActualizandoFirmaPropia(false);
+    }
+  };
+
   const faltantesResultado = resultadoGuardado
     ? [...resultadoGuardado.camposFaltantes, ...resultadoGuardado.firmasFaltantes]
     : [];
@@ -632,6 +655,22 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
               <p className={`text-[10px] text-gray-500 ${pieFirmaCls}`}>
                 Apellidos y nombres: {monitorista.nombreFirmante || '—'}
               </p>
+              {contexto.firmaMonitoristaDesactualizada && (
+                <div className="mt-2 rounded-lg border border-amber-300 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/15 px-3 py-2 text-[10px] text-amber-800 dark:text-amber-300 space-y-2">
+                  <p>
+                    La firma estampada aquí no coincide con la que tiene registrada ahora en
+                    <span className="font-semibold"> Mi firma</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void actualizarFirmaMonitorista()}
+                    disabled={actualizandoFirmaPropia || guardando}
+                    className="w-full px-3 py-1.5 rounded-lg border border-amber-400 text-amber-700 dark:text-amber-400 text-[11px] font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {actualizandoFirmaPropia ? 'Actualizando…' : 'Actualizar firma'}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>

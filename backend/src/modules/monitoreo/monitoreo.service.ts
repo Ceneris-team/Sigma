@@ -32,7 +32,11 @@ import { CrearFichaDto } from './dto/crear-ficha.dto';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { FirmasPendienteDto, GuardarFirmasDto } from './dto/guardar-firmas.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
-import { guardarImagenFirmaPng } from './firma-image.util';
+import {
+  guardarImagenFirmaPng,
+  huellaArchivoFirma,
+  leerFirmaComoDataUrl,
+} from './firma-image.util';
 import { parsearArchivoEquipo } from './equipo-data.parser';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import { InformesService } from '../informes/informes.service';
@@ -3047,6 +3051,16 @@ export class MonitoreoService {
       listaMonitoristas,
     );
 
+    // ¿La firma estampada en la ficha quedó vieja? El monitorista puede cambiar
+    // su firma registrada ("Mi firma") DESPUÉS de haber cerrado esta ficha; la
+    // copia que quedó aquí no se entera. Se comparan los contenidos (los
+    // archivos siempre tienen nombres distintos) para ofrecerle actualizarla.
+    const firmaMonitoristaDesactualizada = this._firmaMonitoristaDesactualizada(
+      firmas,
+      monitoristaLogueado,
+      monitoristaPersonalId,
+    );
+
     return {
       ficha: {
         id: ficha.id,
@@ -3078,8 +3092,95 @@ export class MonitoreoService {
       },
       monitoristasProyecto: listaMonitoristas,
       monitoristaLogueado,
+      firmaMonitoristaDesactualizada,
       firmas,
     };
+  }
+
+  /** true cuando la ficha ya tiene capturada la firma DEL monitorista logueado
+   *  y su firma propia vigente es una imagen distinta de la estampada. */
+  private _firmaMonitoristaDesactualizada(
+    firmas: Array<{
+      rolFirmante: string;
+      estadoFirma: string;
+      firmaImagenUrl: string | null;
+      nombreFirmante: string | null;
+    }>,
+    monitoristaLogueado: {
+      personalId: string | null;
+      nombreCompleto: string;
+      firmaImagenUrl: string | null;
+    } | null,
+    monitoristaPersonalIdFicha: string | null,
+  ): boolean {
+    if (!monitoristaLogueado?.firmaImagenUrl) return false;
+    const firma = firmas.find((f) => f.rolFirmante === 'monitorista');
+    if (!firma || firma.estadoFirma !== 'capturada' || !firma.firmaImagenUrl) return false;
+
+    // Solo se le ofrece actualizar SU propia firma: si la ficha la firmó otro
+    // monitorista, la imagen estampada no le corresponde tocarla.
+    const esSuya = monitoristaLogueado.personalId
+      ? monitoristaPersonalIdFicha === monitoristaLogueado.personalId
+      : !!firma.nombreFirmante &&
+        this._mismaPersona(monitoristaLogueado.nombreCompleto, firma.nombreFirmante);
+    if (!esSuya) return false;
+
+    const huellaFicha = huellaArchivoFirma(firma.firmaImagenUrl);
+    const huellaPropia = huellaArchivoFirma(monitoristaLogueado.firmaImagenUrl);
+    // Si alguno de los archivos ya no está en disco no se puede afirmar nada:
+    // mejor no molestar con un aviso que quizá sea falso.
+    if (!huellaFicha || !huellaPropia) return false;
+    return huellaFicha !== huellaPropia;
+  }
+
+  /**
+   * Vuelve a estampar en la ficha la firma propia vigente del monitorista
+   * logueado. Se usa desde el aviso "su firma cambió" del panel de firmas: la
+   * imagen sale del servidor (usuarios.firma_imagen_url), así que no depende de
+   * la copia cacheada en el navegador. Reusa guardarFirmas para que se regenere
+   * el PDF de la cadena y se sincronice el informe igual que en una captura
+   * normal.
+   */
+  async actualizarFirmaMonitoristaDesdeFirmaPropia(
+    fichaId: string,
+    usuarioActual?: { sub: string; rolNombre: string } | null,
+  ) {
+    const contexto = await this.obtenerContextoFirmas(fichaId, usuarioActual);
+    const yo = contexto.monitoristaLogueado;
+    if (!yo?.firmaImagenUrl) {
+      throw new BadRequestException(
+        'No tiene una firma registrada en "Mi firma" con la cual actualizar la ficha.',
+      );
+    }
+    const firmaActual = contexto.firmas.find((f) => f.rolFirmante === 'monitorista');
+    const esSuya = yo.personalId
+      ? contexto.ficha.monitoristaPersonalId === yo.personalId
+      : !!firmaActual?.nombreFirmante &&
+        this._mismaPersona(yo.nombreCompleto, firmaActual.nombreFirmante);
+    if (!esSuya) {
+      throw new BadRequestException('La firma del monitorista de esta ficha no le corresponde.');
+    }
+
+    const imagenBase64 = leerFirmaComoDataUrl(yo.firmaImagenUrl);
+    if (!imagenBase64) {
+      throw new BadRequestException(
+        'No se pudo leer su firma registrada. Vuelva a subirla en "Mi firma".',
+      );
+    }
+
+    return this.guardarFirmas(
+      fichaId,
+      {
+        firmas: [
+          {
+            rolFirmante: 'monitorista',
+            imagenBase64,
+            nombreFirmante: firmaActual?.nombreFirmante ?? yo.nombreCompleto,
+          },
+        ],
+      } as GuardarFirmasDto,
+      usuarioActual?.sub ?? null,
+    );
   }
 
   /** Detalle completo de una ficha (todos los campos genéricos + datos_agente

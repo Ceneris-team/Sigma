@@ -1765,6 +1765,20 @@ export class MonitoreoController {
     return this.monitoreoService.guardarFirmas(id, dto, req.user?.sub ?? null);
   }
 
+  /** Re-estampa en la ficha la firma propia vigente del monitorista logueado,
+   *  cuando cambió su imagen en "Mi firma" después de haber firmado la ficha.
+   *  Requiere sesión: la firma se toma del usuario, no del cuerpo del request. */
+  @Post('fichas/:id/firmas/monitorista/actualizar')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  actualizarFirmaMonitorista(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.monitoreoService.actualizarFirmaMonitoristaDesdeFirmaPropia(id, user);
+  }
+
   @Post('fichas/:id/firmas/pendiente')
   @HttpCode(HttpStatus.OK)
   marcarFirmasPendiente(

@@ -474,7 +474,18 @@ export class MonitoreoDosimetriaService {
       superaLimite = true;
     }
 
-    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = estricto
+    // Dosimetría es el único agente de San Martín que comparte este servicio con
+    // Cerro Verde, y el estado `completa` significa cosas distintas en cada uno:
+    // en CV es "reporte generado", pero en SM es **Pendiente en Informes**, y a
+    // Informes solo manda el monitorista desde el panel de firmas ("Guardar en
+    // Borradores" / "Enviar a Informes"). Promoverla acá, al pulsar "Guardar y
+    // firmas", la sacaba de sus Borradores antes de que llegara a elegir.
+    // Hasta 2026-08-24 el error quedaba tapado: la firma del monitorista era
+    // obligatoria, así que `recalcularEstadoFicha` encontraba la ficha
+    // incompleta y la devolvía a Borrador. Al volverse opcional la firma, la
+    // ficha se quedaba en `completa` y desaparecía de Borradores.
+    const promuevePorGenerar = estricto && esCerroVerde;
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = promuevePorGenerar
       ? 'completa'
       : pasandoARevision
         ? 'pendiente_oficina'
@@ -556,7 +567,7 @@ export class MonitoreoDosimetriaService {
       // promoverla. Sin esto, reabrir una ficha ya generada para agregar/corregir
       // algo y guardarla sin querer como borrador la volvía invisible para gabinete.
       const conservarEstadoActual =
-        esEdicionRevision || (!estricto && existente.estado !== 'borrador');
+        esEdicionRevision || (!promuevePorGenerar && existente.estado !== 'borrador');
       if (conservarEstadoActual) estadoFinal = existente.estado;
       const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
       await this.db
