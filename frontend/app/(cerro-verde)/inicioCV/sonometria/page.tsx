@@ -16,9 +16,11 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { extraerPdfSonometria, precargarExtractorPdf } from '@/modules/cerro-verde/sonometria-pdf';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
+import { CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -147,10 +149,6 @@ const CAMPOS_AUTO_RESULTADO: CampoAutoResultado[] = [
   'leq',
 ];
 
-/** Respuesta de `POST /monitoreo/sonometria/extraer-pdf`. Cada campo que el
- *  reporte no traiga viene en `null` y se deja la celda como estaba. */
-type ExtraccionPdfSonometria = Record<CampoAutoResultado, string | null>;
-
 /** Fecha local de hoy en formato YYYY-MM-DD (para precargar "Fecha de monitoreo"). */
 function fechaHoyLocal(): string {
   const d = new Date();
@@ -254,6 +252,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SonometriaCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsRespuesta = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_RESPUESTA, RESPUESTA_OPTS);
+  const optsTasaCambio = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_TASA_CAMBIO, TASA_CAMBIO_OPTS);
+  const optsPonderacion = useOpcionesCatalogo(CAT_AGENTE.SONOMETRIA_PONDERACION, PONDERACION_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -277,9 +283,14 @@ function SonometriaCerroVerdeContent() {
   // lectura hasta que el revisor pulse EDITAR.
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
-  // lectura, ver guard en `guardar` y el banner más abajo. `useCargarBorrador`
-  // ya intercambió `datosAgente` por el snapshot correcto.
+  // lectura, ver guard en `guardar` y el banner más abajo.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -290,10 +301,9 @@ function SonometriaCerroVerdeContent() {
   const [cargando, setCargando] = useState(() => !!proyectoIdParam);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<'borrador' | 'generar' | 'editar_revision' | null>(null);
+  const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [estadoActual, setEstadoActual] = useState<string | null>(null);
-  const [codigoCadena, setCodigoCadena] = useState('');
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
 
   // Encabezado
@@ -312,6 +322,10 @@ function SonometriaCerroVerdeContent() {
   }
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
+  // Administrador de Contrato que autoriza la cadena — mismo catálogo
+  // compartido que el resto de agentes (ver CAMPO_RESPONSABLE_REVISION).
+  const [responsableRevision, setResponsableRevision] = useState('');
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
 
   // A. Datos de la evaluación
   const [areaUbicacion, setAreaUbicacion] = useState('');
@@ -346,6 +360,13 @@ function SonometriaCerroVerdeContent() {
   const [pdfCargandoId, setPdfCargandoId] = useState<string | null>(null);
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
+  // El extractor local (pdf.js) se baja apenas se abre la pantalla, que es
+  // cuando todavía suele haber señal: si se pide recién al subir el PDF, en la
+  // mina ya no hay de dónde bajarlo.
+  useEffect(() => {
+    precargarExtractorPdf();
+  }, []);
+
   const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) => {
     setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
     // Corregir a mano un campo deja de ser "autocompletado": pierde el verde.
@@ -371,13 +392,8 @@ function SonometriaCerroVerdeContent() {
     setPdfCargandoId(id);
     setErrorPdf(null);
     try {
-      const form = new FormData();
-      form.append('pdf', file);
-      const d = await apiFetch<ExtraccionPdfSonometria>('/monitoreo/sonometria/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
+      // Con red lo resuelve el backend; sin red, pdf.js en el navegador.
+      const d = await extraerPdfSonometria(file, hayInternet);
 
       const valores: Partial<Record<CampoAutoResultado, string>> = {};
       const marcados: Partial<Record<CampoAutoResultado, boolean>> = {};
@@ -412,6 +428,10 @@ function SonometriaCerroVerdeContent() {
     });
     setCantidadLote('');
   };
+
+  /** Atajo del botón "+": agrega un solo punto sin pasar por el generador de lotes. */
+  const agregarUno = () =>
+    setResultados((prev) => (prev.length < MAX_PUNTOS_RESULTADO ? [...prev, nuevaResultadoRow()] : prev));
 
   const fotosGuardadas = useFotosGuardadas(fichaId);
   const propsArchivoGuardado = (nombre: string) => {
@@ -457,7 +477,6 @@ function SonometriaCerroVerdeContent() {
 
     setFichaId(f.id);
     setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
-    setCodigoCadena(str(f.codigoCadena));
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
 
     // Área evaluada: se guarda como puestoEvaluado (cadena de área) y también en
@@ -466,6 +485,7 @@ function SonometriaCerroVerdeContent() {
     setComentarios(str(f.notasCampo) || str(d.comentarios));
     setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
 
     const filas = Array.isArray(d.informacionTecnica)
       ? (d.informacionTecnica as Record<string, unknown>[])
@@ -552,7 +572,7 @@ function SonometriaCerroVerdeContent() {
     }
   };
 
-  const guardar = async (accion: 'borrador' | 'generar' | 'editar_revision') => {
+  const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (versionHistorica) {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
@@ -633,6 +653,7 @@ function SonometriaCerroVerdeContent() {
           })),
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         // Capturadas en el paso previo "Condiciones ambientales" — sin campo
         // visible en este formato, viajan igual para no perderse (ver
         // useCargarBorrador, donde se rehidratan).
@@ -683,19 +704,23 @@ function SonometriaCerroVerdeContent() {
         return;
       }
 
-      const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
         body: dto,
       });
 
       setFichaId(res.fichaId);
-      if (res.codigoCadena) setCodigoCadena(res.codigoCadena);
       await subirArchivos(res.fichaId);
       fotosGuardadas.recargar();
 
       if (accion === 'editar_revision') {
         setEditando(false);
         setExito('Correcciones guardadas. Quedaron registradas en el historial de la ficha.');
+      } else if (accion === 'pasar_revision') {
+        setModalResultado({
+          titulo: 'Cadena pasada a revisión',
+          mensaje: 'Quedó disponible en "Por completar" para que un monitorista de oficina la termine y genere el reporte.',
+        });
       } else if (accion === 'generar') {
         setModalResultado({
           titulo: 'Reporte generado',
@@ -709,6 +734,29 @@ function SonometriaCerroVerdeContent() {
       }
     } catch (e) {
       setError(getErrorMessage(e, 'No se pudo guardar la ficha.'));
+    } finally {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setGuardando(null);
+    }
+  };
+
+  /** Aprobar cadena desde la propia ficha en modo revisión (reemplaza al viejo
+   *  modal aparte "Revisar"): el gabinetista ya está viendo todos los campos y,
+   *  si hizo falta, ya los corrigió con EDITAR/GUARDAR CAMBIOS — aprobar es un
+   *  paso más del mismo flujo, no una pantalla distinta. */
+  const aprobarCadena = async () => {
+    if (!fichaId) return;
+    if (versionHistorica) {
+      setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para aprobar.');
+      return;
+    }
+    setGuardando('aprobar');
+    setError(null);
+    try {
+      await apiFetch(`/monitoreo/fichas/${fichaId}/aprobar`, { method: 'PATCH' });
+      setModalResultado({ titulo: 'Cadena aprobada', mensaje: 'La cadena quedó aprobada.' });
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudo aprobar la ficha.'));
     } finally {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setGuardando(null);
@@ -750,7 +798,7 @@ function SonometriaCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -767,14 +815,23 @@ function SonometriaCerroVerdeContent() {
           Registro de Monitoreo - Sonometría de Ruido
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
-                <button type="button" onClick={() => { setEditando(true); setExito(null); }}
-                  className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                  style={{ background: BTN_PRIMARY_BG }}>
-                  EDITAR
-                </button>
+                <>
+                  <button type="button" onClick={() => { setEditando(true); setExito(null); }}
+                    className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+                    style={{ background: BTN_PRIMARY_BG }}>
+                    EDITAR
+                  </button>
+                  {estadoActual !== 'aprobada' && (
+                    <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
+                      className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
+                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
@@ -795,7 +852,7 @@ function SonometriaCerroVerdeContent() {
             <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
               style={{ background: BTN_PRIMARY_BG }}>
-              {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+              {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
             </button>
           ) : (
             <>
@@ -804,19 +861,21 @@ function SonometriaCerroVerdeContent() {
                 style={{ background: BTN_PRIMARY_BG }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
-              <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
+              <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
                 style={{ background: BTN_PRIMARY_BG }}>
-                {guardando === 'generar' ? 'GENERANDO...' : 'GUARDAR Y GENERAR REPORTE'}
+                {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            CANCELAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -832,7 +891,7 @@ function SonometriaCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
@@ -845,22 +904,6 @@ function SonometriaCerroVerdeContent() {
         {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
         <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-
-        {/* Encabezado: responsables + código de cadena */}
-        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-          <Field label="Responsable de la Evaluación (Monitorista)">
-            {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
-            <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
-          </Field>
-          <Field label="Supervisor Responsable">
-            <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
-              placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
-          </Field>
-          <Field label="Código">
-            {/* Se genera solo al guardar; nunca es editable en pantalla. */}
-            <input className={`${inputCls} bg-gray-100 font-semibold`} value={codigoCadena} readOnly placeholder="Se genera al guardar" />
-          </Field>
-        </section>
 
         {/* A. Datos de la evaluación */}
         <Section title="A. Datos de la evaluación">
@@ -914,7 +957,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.respuesta} onChange={(e) => setTecnicaCampo(r.id, 'respuesta', e.target.value)}>
                         <option value="">—</option>
-                        {RESPUESTA_OPTS.map((o) => (
+                        {optsRespuesta.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>
@@ -922,7 +965,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.tasaCambio} onChange={(e) => setTecnicaCampo(r.id, 'tasaCambio', e.target.value)}>
                         <option value="">—</option>
-                        {TASA_CAMBIO_OPTS.map((o) => (
+                        {optsTasaCambio.map((o) => (
                           <option key={o} value={o}>{o} dB</option>
                         ))}
                       </select>
@@ -930,7 +973,7 @@ function SonometriaCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.ponderacion} onChange={(e) => setTecnicaCampo(r.id, 'ponderacion', e.target.value)}>
                         <option value="">—</option>
-                        {PONDERACION_OPTS.map((o) => (
+                        {optsPonderacion.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>
@@ -991,32 +1034,57 @@ function SonometriaCerroVerdeContent() {
           )}
 
           {/* Generador de lotes: se ingresa una cantidad y ACEPTAR agrega esas
-              filas, hasta completar los 40 puntos. */}
-          <div className="flex flex-wrap items-end justify-center gap-3">
-            <Field label="Ingrese la cantidad de puntos">
-              <input
-                type="number"
-                min={1}
-                max={cuposRestantes > 0 ? cuposRestantes : undefined}
-                className={`${inputCls} w-40`}
-                value={cantidadLote}
-                onChange={(e) => setCantidadLote(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
-              />
-            </Field>
-            <button
-              type="button"
-              onClick={agregarLote}
-              disabled={cuposRestantes <= 0}
-              className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: BTN_PRIMARY_BG }}
-            >
-              ACEPTAR
-            </button>
-            <span className="text-[11px] text-gray-500 pb-2.5">
-              {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
-              {cuposRestantes <= 0 && ' · límite alcanzado'}
-            </span>
+              filas, hasta completar los 40 puntos. El botón "+" al costado es
+              el atajo para agregar de un punto a la vez, sin tener que
+              escribir "1" y pulsar ACEPTAR. */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e0e0e0] bg-[#fafafa] px-4 py-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Ingrese la cantidad de puntos">
+                <input
+                  type="number"
+                  min={1}
+                  max={cuposRestantes > 0 ? cuposRestantes : undefined}
+                  className={`${inputCls} w-40`}
+                  value={cantidadLote}
+                  onChange={(e) => setCantidadLote(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={agregarLote}
+                disabled={cuposRestantes <= 0}
+                className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: BTN_PRIMARY_BG }}
+              >
+                ACEPTAR
+              </button>
+              <button
+                type="button"
+                onClick={agregarUno}
+                disabled={cuposRestantes <= 0}
+                title="Agregar un punto"
+                aria-label="Agregar un punto"
+                className="h-10 w-10 flex items-center justify-center rounded-xl border border-[#ccc] bg-white text-gray-700 transition-all duration-150 hover:scale-[1.05] hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <IconPlus size={18} />
+              </button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-28 rounded-full bg-gray-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${(resultados.length / MAX_PUNTOS_RESULTADO) * 100}%`,
+                    background: cuposRestantes <= 0 ? '#d32f2f' : BTN_PRIMARY_BG,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] font-semibold text-gray-600 whitespace-nowrap">
+                {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
+                {cuposRestantes <= 0 && ' · límite alcanzado'}
+              </span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -1103,6 +1171,28 @@ function SonometriaCerroVerdeContent() {
             </table>
           </div>
         </Section>
+
+        {/* Responsables — al pie de página, igual que en el resto de agentes. */}
+        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col gap-4 w-full">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
+            </Field>
+          </div>
+        </section>
       </fieldset>
     </div>
   );

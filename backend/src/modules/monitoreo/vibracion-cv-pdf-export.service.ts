@@ -21,9 +21,8 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
 const PAGINA = A3_HORIZONTAL;
 
 /** Firma del administrador de contrato sobre "Responsable de la Revisión"
- *  (`AR53:AZ53`, misma fila). La plantilla trae la etiqueta pero el frontend
- *  todavía no escribe texto en el valor — el ancla igual funciona, se
- *  superpone a una celda vacía. */
+ *  (`AR53:AZ53`, misma fila). Si hay firma estampada, se superpone al nombre
+ *  y `celdaNombre` (más abajo) borra el texto para que no se encimen. */
 const ANCLA_FIRMA_REVISION = {
   tl: { col: 43, row: 52 },
   br: { col: 52, row: 52.45 },
@@ -39,7 +38,7 @@ export class VibracionCvPdfExportService {
 
   async generarPdf(fichaId: string): Promise<{ buffer: Buffer; nombreArchivo: string }> {
     const { wb, nombreBase } = await this.exportService.construirWorkbook(fichaId);
-    await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION);
+    await this.firmaAprobador.estamparFirmaRevision(wb, fichaId, ANCLA_FIRMA_REVISION, 'AR53');
     const buffer = await this.hojaPdf.renderizar(wb, PAGINA);
     return { buffer, nombreArchivo: `${nombreBase}.pdf` };
   }

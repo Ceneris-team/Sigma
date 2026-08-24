@@ -7,7 +7,22 @@ import { CatalogosService } from './catalogos.service';
 import { CrearOpcionCatalogoDto } from './dto/crear-opcion-catalogo.dto';
 import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dto';
 
-const ROLES_GESTION_CATALOGOS = ['owner', 'administrador', 'lider_proyecto', 'monitorista', 'gabinete'];
+/**
+ * Quién puede **modificar** los catálogos: solo el rol `supervisor` (pedido
+ * explícito del cliente 2026-08-21 — antes podían monitorista, gabinete,
+ * líder de proyecto y administrador, y cualquiera de ellos podía cambiar las
+ * listas que ve todo el equipo).
+ *
+ * `owner` se mantiene porque es el superusuario del sistema, que ya salta
+ * cualquier restricción de módulo en el resto de la plataforma (ver el
+ * `esOwner ||` del sidebar de Cerro Verde); dejarlo fuera lo bloquearía de un
+ * módulo que sí puede ver, sin ganar nada en seguridad.
+ *
+ * ⚠ La LECTURA (`GET`) sigue abierta a cualquier usuario autenticado: los 14
+ * formularios de agente necesitan estas listas para poblar sus desplegables,
+ * y quien los llena es el monitorista, no el supervisor.
+ */
+const ROLES_GESTION_CATALOGOS = ['owner', 'supervisor'];
 
 @Controller('catalogos')
 export class CatalogosController {

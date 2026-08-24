@@ -58,12 +58,38 @@ interface Rango {
 export class HojaExcelPdfService {
   private readonly logger = new Logger(HojaExcelPdfService.name);
 
+  /**
+   * Tamaño de página que hace que el contenido llene la hoja entera (más el
+   * margen fijo), sin franjas de espacio en blanco a ningún lado.
+   *
+   * Los agentes de "monitoreo por punto" (Iluminación, Sonometría: de 1 a 40
+   * filas de resultado según cuántos puntos tenga la cadena) no tienen un
+   * tamaño de papel fijo que les quede bien siempre — un A3 calibrado contra
+   * una cadena de referencia deja franjas laterales grandes en cualquier
+   * cadena con más o menos puntos que esa referencia, porque el alto de la
+   * hoja cambia mucho pero el ancho (número de columnas) no. Usar este método
+   * en vez de una constante de `TamanoPagina` fija elimina el problema de
+   * raíz: la página siempre tiene exactamente la proporción del contenido.
+   */
+  medirTamanoAjustado(wb: ExcelJS.Workbook): TamanoPagina {
+    const ws = wb.worksheets[0];
+    const { maxCol, maxFila } = this.dimensionesHoja(ws);
+    const { xs, ys } = this.construirEjes(ws, maxCol, maxFila);
+    return { ancho: xs[maxCol] + 2 * MARGEN, alto: ys[maxFila] + 2 * MARGEN };
+  }
+
+  private dimensionesHoja(ws: ExcelJS.Worksheet): { maxCol: number; maxFila: number } {
+    const dim = ws.dimensions as unknown as { model: { right: number; bottom: number } };
+    return {
+      maxCol: dim?.model?.right ?? ws.columnCount,
+      maxFila: dim?.model?.bottom ?? ws.rowCount,
+    };
+  }
+
   /** Dibuja la primera hoja del workbook en un PDF de una página del tamaño dado. */
   async renderizar(wb: ExcelJS.Workbook, pagina: TamanoPagina): Promise<Buffer> {
     const ws = wb.worksheets[0];
-    const dim = ws.dimensions as unknown as { model: { right: number; bottom: number } };
-    const maxCol = dim?.model?.right ?? ws.columnCount;
-    const maxFila = dim?.model?.bottom ?? ws.rowCount;
+    const { maxCol, maxFila } = this.dimensionesHoja(ws);
 
     const { xs, ys } = this.construirEjes(ws, maxCol, maxFila);
     const anchoHoja = xs[maxCol];
@@ -96,11 +122,13 @@ export class HojaExcelPdfService {
       h: ysP[Math.min(r2, maxFila)] - ysP[r1 - 1],
     });
 
+    const temaColores = this.extraerColoresTema(wb);
+
     // Se dibuja en cuatro pasadas para que los rellenos no tapen bordes ni texto.
-    this.dibujarRellenos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect);
-    this.dibujarBordes(doc, ws, maxCol, maxFila, maestros, cubiertas, rect);
+    this.dibujarRellenos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect, temaColores);
+    this.dibujarBordes(doc, ws, maxCol, maxFila, maestros, cubiertas, rect, temaColores);
     this.dibujarImagenes(doc, wb, ws, xsP, ysP, escala);
-    this.dibujarTextos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect, escala);
+    this.dibujarTextos(doc, ws, maxCol, maxFila, maestros, cubiertas, rect, escala, temaColores);
 
     doc.end();
     return listo;
@@ -189,19 +217,122 @@ export class HojaExcelPdfService {
     return /^[0-9a-fA-F]{6}$/.test(hex) ? `#${hex}` : null;
   }
 
-  private colorRelleno(cell: ExcelJS.Cell): string | null {
+  /**
+   * Colores de tema del workbook (`xl/theme/theme1.xml`), en el orden en que
+   * los estilos de celda los referencian por índice (`color.theme`, 0-11):
+   * `lt1, dk1, lt2, dk2, accent1..accent6, hlink, folHlink` — un orden
+   * distinto al de `<a:clrScheme>` en el propio XML (que trae `dk1` antes
+   * que `lt1`), es una trampa conocida de OOXML si se copia sin verificar.
+   *
+   * ⚠ Sin esto, cualquier celda coloreada con "Tema" en vez de un color RGB
+   * fijo (el caso normal en Excel: la paleta de colores del editor ofrece
+   * temas primero) salía sin color en el PDF — `argbAHex` solo entiende
+   * `color.argb`, y `{theme, tint}` no tiene esa propiedad. Encontrado en el
+   * título de Iluminación (`REGISTRO DE MONITOREO - ILUMINACIÓN`, banda gris
+   * `theme:0` con `tint:-0.35`): salía sin sombreado en el PDF aunque el
+   * Excel exportado sí lo mostrara.
+   */
+  private extraerColoresTema(wb: ExcelJS.Workbook): string[] {
+    const porDefecto = [
+      '#FFFFFF', '#000000', '#EEECE1', '#1F497D', '#4F81BD', '#C0504D',
+      '#9BBB59', '#8064A2', '#4BACC6', '#F79646', '#0000FF', '#800080',
+    ];
+    const temas = (wb.model as unknown as { themes?: Record<string, string> }).themes;
+    const xml = temas ? Object.values(temas)[0] : undefined;
+    if (!xml) return porDefecto;
+
+    const colorDe = (tag: string): string | null => {
+      const bloque = new RegExp(`<a:${tag}>([\\s\\S]*?)</a:${tag}>`).exec(xml);
+      if (!bloque) return null;
+      const srgb = /<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(bloque[1]);
+      if (srgb) return `#${srgb[1]}`;
+      const sys = /<a:sysClr[^>]*lastClr="([0-9A-Fa-f]{6})"/.exec(bloque[1]);
+      return sys ? `#${sys[1]}` : null;
+    };
+
+    const orden = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
+    return orden.map((tag, i) => colorDe(tag) ?? porDefecto[i]);
+  }
+
+  /**
+   * Algoritmo de "tint" de Excel: oscurece (`tint<0`) o aclara (`tint>0`) un
+   * color modificando la luminosidad en espacio HSL — el mismo que usa Excel
+   * para las variantes "más claro/más oscuro" de un color de tema.
+   */
+  private aplicarTint(hex: string, tint: number): string {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    let h = 0;
+    let s = 0;
+    const l0 = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l0 > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    const l = tint < 0 ? l0 * (1 + tint) : l0 * (1 - tint) + tint;
+
+    const hue2rgb = (p: number, q: number, t: number): number => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    let r2: number;
+    let g2: number;
+    let b2: number;
+    if (s === 0) {
+      r2 = g2 = b2 = l;
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r2 = hue2rgb(p, q, h + 1 / 3);
+      g2 = hue2rgb(p, q, h);
+      b2 = hue2rgb(p, q, h - 1 / 3);
+    }
+    const aHex = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0');
+    return `#${aHex(r2)}${aHex(g2)}${aHex(b2)}`;
+  }
+
+  /** Resuelve un color de celda (relleno, fuente o borde): RGB directo si lo
+   *  trae, o color de tema + tint si no. `null` si no hay nada utilizable. */
+  private resolverColor(
+    color: { argb?: string; theme?: number; tint?: number } | undefined,
+    temaColores: string[],
+  ): string | null {
+    if (!color) return null;
+    const porArgb = this.argbAHex(color.argb);
+    if (porArgb) return porArgb;
+    if (typeof color.theme === 'number') {
+      const base = temaColores[color.theme];
+      if (!base) return null;
+      return color.tint ? this.aplicarTint(base, color.tint) : base;
+    }
+    return null;
+  }
+
+  private colorRelleno(cell: ExcelJS.Cell, temaColores: string[]): string | null {
     const fill = cell.fill as ExcelJS.FillPattern | undefined;
     if (!fill || fill.type !== 'pattern' || fill.pattern !== 'solid') return null;
-    return this.argbAHex(fill.fgColor?.argb);
+    return this.resolverColor(fill.fgColor, temaColores);
   }
 
   /** PDFKit no tiene Calibri; Helvetica es la sustituta métrica más cercana disponible. */
-  private fuente(cell: ExcelJS.Cell): { nombre: string; tamano: number; color: string } {
+  private fuente(cell: ExcelJS.Cell, temaColores: string[]): { nombre: string; tamano: number; color: string } {
     const f = cell.font ?? {};
     return {
       nombre: f.bold ? 'Helvetica-Bold' : 'Helvetica',
       tamano: f.size ?? 11,
-      color: this.argbAHex(f.color?.argb) ?? '#000000',
+      color: this.resolverColor(f.color, temaColores) ?? '#000000',
     };
   }
 
@@ -281,12 +412,13 @@ export class HojaExcelPdfService {
     maestros: Map<string, Rango>,
     cubiertas: Set<string>,
     rect: (c1: number, r1: number, c2: number, r2: number) => { x: number; y: number; w: number; h: number },
+    temaColores: string[],
   ) {
     for (let f = 1; f <= maxFila; f++) {
       for (let c = 1; c <= maxCol; c++) {
         if (cubiertas.has(`${c}:${f}`)) continue;
         const cell = ws.getRow(f).getCell(c);
-        const color = this.colorRelleno(cell);
+        const color = this.colorRelleno(cell, temaColores);
         if (!color) continue;
         const m = maestros.get(`${c}:${f}`);
         const { x, y, w, h } = m ? rect(m.c1, m.r1, m.c2, m.r2) : rect(c, f, c, f);
@@ -309,6 +441,7 @@ export class HojaExcelPdfService {
     maestros: Map<string, Rango>,
     cubiertas: Set<string>,
     rect: (c1: number, r1: number, c2: number, r2: number) => { x: number; y: number; w: number; h: number },
+    temaColores: string[],
   ) {
     // Ancho absoluto (no escalado): a escala ~0.4 una línea proporcional sería casi
     // invisible, y en las plantillas todos los bordes son `thin`.
@@ -317,7 +450,7 @@ export class HojaExcelPdfService {
     const linea = (x1: number, y1: number, x2: number, y2: number, lado?: Partial<ExcelJS.Border>) => {
       if (!lado?.style) return;
       doc
-        .strokeColor(this.argbAHex(lado.color?.argb) ?? '#000000')
+        .strokeColor(this.resolverColor(lado.color, temaColores) ?? '#000000')
         .moveTo(x1, y1)
         .lineTo(x2, y2)
         .stroke();
@@ -376,6 +509,7 @@ export class HojaExcelPdfService {
     cubiertas: Set<string>,
     rect: (c1: number, r1: number, c2: number, r2: number) => { x: number; y: number; w: number; h: number },
     escala: number,
+    temaColores: string[],
   ) {
     const PAD = 1.5;
     for (let f = 1; f <= maxFila; f++) {
@@ -389,7 +523,7 @@ export class HojaExcelPdfService {
         const { x, y, w, h } = m ? rect(m.c1, m.r1, m.c2, m.r2) : rect(c, f, c, f);
         if (w <= 2 * PAD || h <= 0) continue;
 
-        const font = this.fuente(cell);
+        const font = this.fuente(cell, temaColores);
         const al = cell.alignment ?? {};
         const align = (al.horizontal === 'center' || al.horizontal === 'right' ? al.horizontal : 'left') as
           | 'left'
@@ -436,16 +570,35 @@ export class HojaExcelPdfService {
     for (const img of ws.getImages()) {
       const buffer = media[Number(img.imageId)]?.buffer;
       if (!buffer) continue;
-      const { tl, br } = img.range as unknown as {
+      const { tl, br, ext } = img.range as unknown as {
         tl?: PuntoNativoLeido;
         br?: PuntoNativoLeido;
+        ext?: { width: number; height: number };
       };
-      if (!tl || !br) continue;
+      if (!tl) continue;
 
       const x = this.posicionX(xs, tl, escala);
       const y = this.posicionY(ys, tl, escala);
-      const w = this.posicionX(xs, br, escala) - x;
-      const h = this.posicionY(ys, br, escala) - y;
+      let w: number;
+      let h: number;
+      if (br) {
+        // twoCellAnchor: el ancla trae ambas esquinas (celda:celda) — el caso
+        // de siempre, las fotos de campo de todos los agentes CV.
+        w = this.posicionX(xs, br, escala) - x;
+        h = this.posicionY(ys, br, escala) - y;
+      } else if (ext) {
+        // oneCellAnchor: solo la esquina superior izquierda + un tamaño fijo
+        // en píxeles a 96 DPI (`xdr:ext`, ver `ExtXform` de ExcelJS — nunca
+        // en puntos, hay que convertir: 1px = 0.75pt a 96 DPI). El logo de
+        // Iluminación usa este tipo de ancla; sin este caso, `dibujarImagenes`
+        // la saltaba en silencio (`if (!tl || !br) continue`) y el PDF salía
+        // sin logo aunque el Excel exportado sí lo mostrara — porque Excel
+        // interpreta oneCellAnchor nativamente, este renderizador no lo hacía.
+        w = ext.width * 0.75 * escala;
+        h = ext.height * 0.75 * escala;
+      } else {
+        continue;
+      }
       if (w <= 0 || h <= 0) continue;
 
       try {

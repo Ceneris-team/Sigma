@@ -27,7 +27,8 @@ import {
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
-import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
+import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
+import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -233,6 +234,22 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
  */
 
 function HumosMetalicosCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsJornada = useOpcionesCatalogo(CAT_GENERAL.JORNADA_LABORAL, JORNADA_OPTS);
+  const optsRegimen = useOpcionesCatalogo(CAT_GENERAL.REGIMEN, REGIMEN_OPTS);
+  const optsTipoProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_TIPO, TIPO_PROTECTOR_OPTS);
+  const optsMarcaProtector = useOpcionesCatalogo(CAT_GENERAL.PROTECTOR_MARCA_MODELO, MARCA_MODELO_PROTECTOR_OPTS);
+  const optsFiltros = useOpcionesCatalogo(CAT_GENERAL.FILTROS_USADOS, FILTROS_USADOS_OPTS);
+  const optsCalibrador = useOpcionesCatalogo(CAT_GENERAL.CALIBRADOR, CALIBRADOR_OPTS);
+  const optsPeriodo = useOpcionesCatalogo(CAT_GENERAL.PERIODO_EVALUACION, PERIODO_EVALUACION_OPTS);
+  const optsEstatus = useOpcionesCatalogo(CAT_GENERAL.ESTATUS_OPERACION, ESTATUS_OPERACION_OPTS);
+  const optsEstrategia = useOpcionesCatalogo(CAT_GENERAL.ESTRATEGIA_MUESTREO, ESTRATEGIA_MUESTREO_OPTS);
+  const optsEstadoEquipo = useOpcionesCatalogo(CAT_GENERAL.ESTADO_EQUIPO, ESTADO_EQUIPO_OPTS);
+  const optsDetalles = useOpcionesCatalogo(CAT_GENERAL.DETALLES_ADICIONALES, DETALLES_ADICIONALES_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -250,8 +267,13 @@ function HumosMetalicosCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -288,6 +310,7 @@ function HumosMetalicosCerroVerdeContent() {
   // campo queda vacío para que el monitorista lo escriba a mano.
   const [supervisor, setSupervisor] = useState('');
   const supervisoresResponsables = useOpcionesCatalogo(CAMPO_SUPERVISOR_RESPONSABLE);
+  const responsablesRevision = useOpcionesCatalogo(CAMPO_RESPONSABLE_REVISION);
   const [numeroEquipo, setNumeroEquipo] = useState('');
   // "Opera equipo" es un valor derivado, no un estado propio: si el monitorista
   // llena el número de equipo, el bloque de la derecha pasa a "Estado del equipo
@@ -456,6 +479,10 @@ function HumosMetalicosCerroVerdeContent() {
   // "Condiciones ambientales": son el mismo rol, comparten catálogo
   // (CAMPO_SUPERVISOR_RESPONSABLE).
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
+  // Administrador de Contrato que autoriza la cadena. Su celda ya existía en
+  // las dos plantillas ("Responsable de la revisión") pero el formulario nunca
+  // tuvo el campo, así que salía siempre en blanco en el Excel y el PDF.
+  const [responsableRevision, setResponsableRevision] = useState('');
 
   useEffect(() => {
     let activo = true;
@@ -560,6 +587,7 @@ function HumosMetalicosCerroVerdeContent() {
 
     setResponsableEvaluacion(str(f.creadoPorNombre) || str(d.responsableEvaluacion));
     setSupervisorResponsable(str(d.supervisorResponsable));
+    setResponsableRevision(str(d.responsableRevision));
   });
 
   const volver = () => {
@@ -688,6 +716,7 @@ function HumosMetalicosCerroVerdeContent() {
         },
         responsableEvaluacion,
         supervisorResponsable,
+        responsableRevision,
         cantidadImagenesRegistro: cantidadImagenes,
       };
 
@@ -837,7 +866,7 @@ function HumosMetalicosCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -854,7 +883,7 @@ function HumosMetalicosCerroVerdeContent() {
           Registro de Monitoreo - H. Metálicos
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -908,11 +937,13 @@ function HumosMetalicosCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -928,7 +959,7 @@ function HumosMetalicosCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
@@ -1006,7 +1037,7 @@ function HumosMetalicosCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {JORNADA_OPTS.map((o) => (
+              {optsJornada.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1014,7 +1045,7 @@ function HumosMetalicosCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {REGIMEN_OPTS.map((o) => (
+              {optsRegimen.map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1065,7 +1096,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Tipo">
               <select className={selectCls} value={tipoProtector} onChange={(e) => setTipoProtector(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {TIPO_PROTECTOR_OPTS.map((o) => (
+                {optsTipoProtector.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1073,7 +1104,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Marca y modelo">
               <select className={selectCls} value={marcaModeloProtector} onChange={(e) => setMarcaModeloProtector(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {MARCA_MODELO_PROTECTOR_OPTS.map((o) => (
+                {optsMarcaProtector.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1081,7 +1112,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Filtros usados">
               <select className={selectCls} value={filtrosUsados} onChange={(e) => setFiltrosUsados(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {FILTROS_USADOS_OPTS.map((o) => (
+                {optsFiltros.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1107,7 +1138,7 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Modelo y número de serie del calibrador" className="sm:col-span-2">
               <select className={selectCls} value={calibrador} onChange={(e) => setCalibrador(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {CALIBRADOR_OPTS.map((o) => (
+                {optsCalibrador.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -1142,7 +1173,7 @@ function HumosMetalicosCerroVerdeContent() {
                 <Field label="Periodo de evaluación">
                   <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {PERIODO_EVALUACION_OPTS.map((o) => (
+                    {optsPeriodo.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1150,7 +1181,7 @@ function HumosMetalicosCerroVerdeContent() {
                 <Field label="Estatus de la operación">
                   <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {ESTATUS_OPERACION_OPTS.map((o) => (
+                    {optsEstatus.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1158,7 +1189,7 @@ function HumosMetalicosCerroVerdeContent() {
                 <Field label="Estrategia de muestreo">
                   <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
                     <option value="">Seleccione...</option>
-                    {ESTRATEGIA_MUESTREO_OPTS.map((o) => (
+                    {optsEstrategia.map((o) => (
                       <option key={o} value={o}>{o}</option>
                     ))}
                   </select>
@@ -1332,7 +1363,7 @@ function HumosMetalicosCerroVerdeContent() {
                         onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}  
                       >  
                         <option value="">Seleccione...</option>  
-                        {ESTADO_EQUIPO_OPTS.map((o) => (  
+                        {optsEstadoEquipo.map((o) => (  
                           <option key={o} value={o}>{o}</option>  
                         ))}  
                       </select>
@@ -1373,7 +1404,7 @@ function HumosMetalicosCerroVerdeContent() {
                       onChange={(e) => setEstadoEquipoCampo(idx, 'detalles', e.target.value)}
                     >
                       <option value="">Seleccione...</option>
-                      {DETALLES_ADICIONALES_OPTS.map((o) => (
+                      {optsDetalles.map((o) => (
                         <option key={o} value={o}>{o}</option>
                       ))}
                     </select>
@@ -1458,7 +1489,7 @@ function HumosMetalicosCerroVerdeContent() {
 
         <div className="flex flex-col gap-4 pt-4 border-t border-[#ccc]">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Field label="Responsable de la evaluación (monitorista)" required>
               {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
@@ -1466,6 +1497,13 @@ function HumosMetalicosCerroVerdeContent() {
             <Field label="Supervisor responsable" required>
               <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
                 placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>
         </div>

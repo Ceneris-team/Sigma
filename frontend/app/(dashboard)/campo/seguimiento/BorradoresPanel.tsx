@@ -28,6 +28,12 @@ import { urlFichaCampoPdf } from '@/lib/ficha-campo-pdf';
 import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { ResumenBorradorModal } from './ResumenBorradorModal';
 
+// Este panel vive bajo (dashboard), que es el espacio de San Martín: el backend
+// necesita el código explícito porque quien lo abre (líder, administrador,
+// owner) no tiene programa propio y sin esto el grid mezcla monitoristas y
+// fichas de Cerro Verde.
+const PROGRAMA = 'SM';
+
 interface BorradorFicha {
   id: string;
   proyectoId: string;
@@ -539,7 +545,9 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
 
     setError('');
     const carga = esLider
-      ? apiFetch<MonitoristasBorradoresResponse>('/monitoreo/monitoristas-con-borradores').then((d) => {
+      ? apiFetch<MonitoristasBorradoresResponse>(
+          `/monitoreo/monitoristas-con-borradores?programa=${PROGRAMA}`,
+        ).then((d) => {
           if (!cancelled) setEquipo(d);
         })
       : apiFetch<BorradorFicha[]>('/monitoreo/fichas/borradores').then((d) => {

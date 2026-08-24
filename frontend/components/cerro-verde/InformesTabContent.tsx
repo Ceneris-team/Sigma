@@ -36,6 +36,8 @@ import {
   descargarCadenaAcidoInorganicoVolatilPdf,
   descargarCadenaGasesVocBlacklineExcel,
   descargarCadenaGasesVocBlacklinePdf,
+  descargarCadenaSonometriaCvExcel,
+  descargarCadenaSonometriaCvPdf,
 } from '@/modules/monitoreo/export.api';
 import { AGENTES_CERRO_VERDE, type AgenteCerroVerde } from '@/app/(cerro-verde)/inicioCV/cerro-verde-agentes';
 
@@ -142,6 +144,10 @@ function esIluminacion(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('iluminaci');
 }
 
+function esSonometria(agenteNombre: string): boolean {
+  return agenteNombre.toLowerCase().startsWith('sonometr');
+}
+
 function esGasesSo2H2s(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('gases so2');
 }
@@ -166,6 +172,7 @@ function formatosExportables(agenteNombre: string): { excel: boolean; pdf: boole
     esNeblinaAcida(agenteNombre) ||
     esMetalesPesados(agenteNombre) ||
     esIluminacion(agenteNombre) ||
+    esSonometria(agenteNombre) ||
     esGasesVoc(agenteNombre) ||
     esGasesVocBlackline(agenteNombre) ||
     esGasesSo2H2s(agenteNombre) ||
@@ -201,7 +208,9 @@ function rutaFichaCompleta(f: FichaAprobada): string | null {
                         ? 'acido-inorganico-volatil'
                         : esIluminacion(f.agenteNombre)
                           ? 'iluminacion'
-                          : null;
+                          : esSonometria(f.agenteNombre)
+                            ? 'sonometria'
+                            : null;
   if (!slug) return null;
   return `/inicioCV/${slug}?proyectoId=${f.proyectoId}&ficha_id=${f.fichaId}&modo=revision`;
 }
@@ -262,6 +271,9 @@ export function InformesTabContent() {
       } else if (esIluminacion(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaIluminacionCvExcel(f.fichaId);
         else await descargarCadenaIluminacionCvPdf(f.fichaId);
+      } else if (esSonometria(f.agenteNombre)) {
+        if (formato === 'excel') await descargarCadenaSonometriaCvExcel(f.fichaId);
+        else await descargarCadenaSonometriaCvPdf(f.fichaId);
       } else if (esGasesVoc(f.agenteNombre)) {
         if (formato === 'excel') await descargarCadenaGasesVocExcel(f.fichaId);
         else await descargarCadenaGasesVocPdf(f.fichaId);

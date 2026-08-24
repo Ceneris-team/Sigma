@@ -54,6 +54,8 @@ import { AcidoInorganicoVolatilExportService } from './acido-inorganico-volatil-
 import { AcidoInorganicoVolatilPdfExportService } from './acido-inorganico-volatil-pdf-export.service';
 import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.service';
 import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
+import { SonometriaCvExportService } from './sonometria-cv-export.service';
+import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
 
 @Module({
   imports: [
@@ -114,6 +116,8 @@ import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-exp
     AcidoInorganicoVolatilPdfExportService,
     GasesVocBlacklineExportService,
     GasesVocBlacklinePdfExportService,
+    SonometriaCvExportService,
+    SonometriaCvPdfExportService,
   ],
   exports: [
     MonitoreoService,

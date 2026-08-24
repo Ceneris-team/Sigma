@@ -26,6 +26,7 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { extraerPdfDosimetria, precargarExtractorPdf } from '@/modules/cerro-verde/dosimetria-pdf';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { listarTodosCatalogos } from '@/modules/catalogos/api';
 import {
@@ -125,24 +126,6 @@ function fechaHoyLocal(): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
-interface ExtraccionPdfDosimetria {
-  modeloDosimetro: string | null;
-  numeroSerieDosimetro: string | null;
-  tasaCambio: string | null;
-  horaInicio: string | null;
-  horaFin: string | null;
-  precalibracionDb: string | null;
-  postcalibracionDb: string | null;
-  lmpCandidatos: { doce: string | null; ocho: string | null };
-  lMaxCandidatos: { lento: string | null; rapido: string | null };
-  lPico: string | null;
-  lpAeqT: string | null;
-  dosisCandidatos: { doce: string | null; ocho: string | null };
-  twaCandidatos: { doce: string | null; ocho: string | null };
-  twa12: string | null;
-  graficoBase64: string | null;
-}
-
 /** Convierte el data URL (base64) del gráfico extraído del PDF en un File utilizable por los inputs de foto. */
 async function dataUrlAFile(dataUrl: string, nombre: string): Promise<File> {
   const res = await fetch(dataUrl);
@@ -222,8 +205,13 @@ function DosimetriaCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -578,17 +566,19 @@ function DosimetriaCerroVerdeContent() {
   const [supervisorResponsable, setSupervisorResponsable] = useState(() => caSupervisorCeneris);
   const [responsableRevision, setResponsableRevision] = useState('');
 
+  // Autocompletado desde el PDF del dosímetro. El extractor local (pdf.js) se
+  // baja apenas se abre la pantalla, que es cuando todavía suele haber señal:
+  // si se pide recién al subir el PDF, en la mina ya no hay de dónde bajarlo.
+  useEffect(() => {
+    precargarExtractorPdf();
+  }, []);
+
   const aplicarPdf = useCallback(async (archivo: File) => {
     setCargandoPdf(true);
     setErrorPdf(null);
     try {
-      const form = new FormData();
-      form.append('pdf', archivo);
-      const d = await apiFetch<ExtraccionPdfDosimetria>('/monitoreo/dosimetria/extraer-pdf', {
-        method: 'POST',
-        body: form,
-        isFormData: true,
-      });
+      // Con red lo resuelve el backend; sin red, pdf.js en el navegador.
+      const d = await extraerPdfDosimetria(archivo, hayInternet);
 
       const marcados: Partial<Record<CamposAutocompletables, boolean>> = {};
       if (d.modeloDosimetro) {
@@ -657,7 +647,7 @@ function DosimetriaCerroVerdeContent() {
     } finally {
       setCargandoPdf(false);
     }
-  }, []);
+  }, [hayInternet]);
 
   useEffect(() => {
     let activo = true;
@@ -1041,7 +1031,7 @@ function DosimetriaCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -1058,7 +1048,7 @@ function DosimetriaCerroVerdeContent() {
           Registro de Monitoreo - Dosimetría
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -1112,11 +1102,13 @@ function DosimetriaCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -1132,7 +1124,7 @@ function DosimetriaCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
@@ -1162,7 +1154,7 @@ function DosimetriaCerroVerdeContent() {
           {/* Supervisor del área del colaborador (celda J6 del CEN.DS-01.1). Es distinto
               del "Supervisor responsable" del pie de la ficha. */}
           <Field label="Supervisor">
-            <ComboSap valor={supervisor} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+            <ComboSap valor={supervisor} opciones={opcionesCatalogo('cv_supervisor_responsable')} inputCls={inputCls}
               placeholder="Escriba o elija el supervisor" onChange={setSupervisor} />
           </Field>
           <Field label="Puesto de trabajo (Posición SAP)">
@@ -1199,7 +1191,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Jornada laboral">
             <select className={selectCls} value={jornadaLaboral} onChange={(e) => setJornadaLaboral(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_jornada_laboral').map((o) => (
+              {opcionesCatalogo('cv_jornada_laboral').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1207,7 +1199,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Régimen">
             <select className={selectCls} value={regimen} onChange={(e) => setRegimen(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_regimen').map((o) => (
+              {opcionesCatalogo('cv_regimen').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1393,7 +1385,7 @@ function DosimetriaCerroVerdeContent() {
               <Field label="Periodo de evaluación" required>
                 <select className={selectCls} value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}>
                   <option value="">Seleccione...</option>
-                  {opcionesCatalogo('dosimetria_periodo_evaluacion').map((o) => (
+                  {opcionesCatalogo('cv_periodo_evaluacion').map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
@@ -1435,7 +1427,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Estatus de la operación">
             <select className={selectCls} value={estatusOperacion} onChange={(e) => setEstatusOperacion(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_estatus_operacion').map((o) => (
+              {opcionesCatalogo('cv_estatus_operacion').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1443,7 +1435,7 @@ function DosimetriaCerroVerdeContent() {
           <Field label="Estrategia de muestreo" required>
             <select className={selectCls} value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}>
               <option value="">Seleccione...</option>
-              {opcionesCatalogo('dosimetria_estrategia_muestreo').map((o) => (
+              {opcionesCatalogo('cv_estrategia_muestreo').map((o) => (
                 <option key={o} value={o}>{o}</option>
               ))}
             </select>
@@ -1572,7 +1564,7 @@ function DosimetriaCerroVerdeContent() {
             filas={estadoEquipo}
             onCampo={setEstadoEquipoCampo}
             onBool={setEstadoEquipoBool}
-            opcionesEstadoEquipo={opcionesCatalogo('dosimetria_estado_equipo')}
+            opcionesEstadoEquipo={opcionesCatalogo('cv_estado_equipo')}
             opcionesControles={opcionesCatalogo('cv_control_implementado')}
             otros={otrosEstadoEquipo}
             onOtros={setOtrosEstadoEquipo}
@@ -1639,11 +1631,11 @@ function DosimetriaCerroVerdeContent() {
               <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
             </Field>
             <Field label="Supervisor responsable" required>
-              <ComboSap valor={supervisorResponsable} opciones={opcionesCatalogo('dosimetria_supervisor_responsable')} inputCls={inputCls}
+              <ComboSap valor={supervisorResponsable} opciones={opcionesCatalogo('cv_supervisor_responsable')} inputCls={inputCls}
                 placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
             </Field>
             <Field label="Responsable de la revisión" required>
-              <ComboSap valor={responsableRevision} opciones={opcionesCatalogo('dosimetria_responsable_revision')} inputCls={inputCls}
+              <ComboSap valor={responsableRevision} opciones={opcionesCatalogo('cv_responsable_revision')} inputCls={inputCls}
                 placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
             </Field>
           </div>

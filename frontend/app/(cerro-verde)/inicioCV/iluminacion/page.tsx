@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowLeft, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { ErroresFichaModal } from '@/components/cerro-verde/ErroresFichaModal';
 import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
@@ -19,6 +19,7 @@ import {
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_REVISION } from '@/modules/catalogos/useOpcionesCatalogo';
 import { ComboSap } from '@/components/cerro-verde/PersonalSapCampos';
+import { CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
 const BTN_PRIMARY_BG = '#d4541e';
@@ -116,6 +117,24 @@ function fechaHoyLocal(): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
+/**
+ * "Desviación en Lux" y "Estado" no son datos que el monitorista escriba —
+ * en el Excel oficial del cliente (`14.05_IL-01_...xlsx`, celda `N22`) son
+ * fórmulas: `Desviación en Lux = A.V.G. − Nivel expresado en LUX` y
+ * `Estado = SI(Desviación<0; "NO CUMPLE"; "SI CUMPLE")`. Se replican aquí en
+ * vez de dejarlas como campos libres para que la cadena siempre coincida con
+ * el formato auditado, sin depender de que alguien calcule bien a mano.
+ */
+function calcularDesviacionYEstado(avg: string, nivelLux: string): { desviacionLux: string; estado: string } {
+  const avgNum = Number(avg);
+  const nivelNum = Number(nivelLux);
+  if (avg.trim() === '' || nivelLux.trim() === '' || Number.isNaN(avgNum) || Number.isNaN(nivelNum)) {
+    return { desviacionLux: '', estado: '' };
+  }
+  const desviacion = avgNum - nivelNum;
+  return { desviacionLux: String(desviacion), estado: desviacion < 0 ? 'NO CUMPLE' : 'SI CUMPLE' };
+}
+
 /** Diferencia en minutos entre dos horas HH:MM (null si no es un intervalo válido). */
 function calcularTiempoTotalMin(horaInicio: string, horaFin: string): number | null {
   if (!/^\d{2}:\d{2}$/.test(horaInicio) || !/^\d{2}:\d{2}$/.test(horaFin)) return null;
@@ -163,6 +182,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function IluminacionCerroVerdeContent() {
+  // Opciones administrables desde /inicioCV/catalogos. El segundo argumento
+  // es la lista que esta pantalla traía fija: se sigue usando mientras el
+  // catálogo esté vacío o la petición falle (offline), así el desplegable
+  // nunca se queda sin opciones.
+  const optsRangoLux = useOpcionesCatalogo(CAT_AGENTE.ILUMINACION_RANGO_LUX, RANGO_LUX_OPTS);
+  const optsTipoLuminaria = useOpcionesCatalogo(CAT_AGENTE.ILUMINACION_TIPO_LUMINARIA, TIPO_LUMINARIA_OPTS);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { online: hayInternet } = useEstadoConexion();
@@ -187,8 +213,13 @@ function IluminacionCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
+  // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
+  // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
+  // la app anidada dentro de sí misma—, así que se oculta: la salida es el
+  // botón "Cerrar" de la propia ventana.
+  const incrustado = searchParams.get('incrustado') === '1';
   const versionAutor = searchParams.get('versionAutor');
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
@@ -202,7 +233,6 @@ function IluminacionCerroVerdeContent() {
   const [guardando, setGuardando] = useState<'borrador' | 'pasar_revision' | 'generar' | 'editar_revision' | 'aprobar' | null>(null);
   const [fichaId, setFichaId] = useState<string | undefined>();
   const [estadoActual, setEstadoActual] = useState<string | null>(null);
-  const [codigoCadena, setCodigoCadena] = useState('');
   const [modalResultado, setModalResultado] = useState<{ titulo: string; mensaje: string } | null>(null);
 
   // Encabezado
@@ -248,7 +278,16 @@ function IluminacionCerroVerdeContent() {
   const cuposRestantes = MAX_PUNTOS_RESULTADO - resultados.length;
 
   const setResultadoCampo = (id: string, key: keyof ResultadoRow, value: string | File | null) =>
-    setResultados((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
+    setResultados((prev) => prev.map((r) => {
+      if (r.id !== id) return r;
+      const actualizado = { ...r, [key]: value };
+      if (key === 'avg' || key === 'nivelLux') {
+        const { desviacionLux, estado } = calcularDesviacionYEstado(actualizado.avg, actualizado.nivelLux);
+        actualizado.desviacionLux = desviacionLux;
+        actualizado.estado = estado;
+      }
+      return actualizado;
+    }));
 
   const eliminarResultado = (id: string) =>
     setResultados((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
@@ -264,6 +303,10 @@ function IluminacionCerroVerdeContent() {
     });
     setCantidadLote('');
   };
+
+  /** Atajo del botón "+": agrega un solo punto sin pasar por el generador de lotes. */
+  const agregarUno = () =>
+    setResultados((prev) => (prev.length < MAX_PUNTOS_RESULTADO ? [...prev, nuevaResultadoRow()] : prev));
 
   const fotosGuardadas = useFotosGuardadas(fichaId);
   const propsFotoGuardada = (nombre: string) => {
@@ -309,7 +352,6 @@ function IluminacionCerroVerdeContent() {
 
     setFichaId(f.id);
     setEstadoActual(typeof f.estado === 'string' ? f.estado : null);
-    setCodigoCadena(str(f.codigoCadena));
     if (typeof f.fechaCampo === 'string' && f.fechaCampo) setFechaCampo(f.fechaCampo);
     setHoraInicio(hhmm(f.horaInicio as string));
     setHoraFin(hhmm(f.horaFin as string));
@@ -332,20 +374,28 @@ function IluminacionCerroVerdeContent() {
       : [];
     if (resultadosArr.length) {
       setResultados(
-        resultadosArr.map((r) => ({
-          ...nuevaResultadoRow(),
-          puntoReferencial: str(r.puntoReferencial),
-          puestosActividades: str(r.puestosActividades),
-          tipoLuminaria: str(r.tipoLuminaria),
-          max: num(r.max),
-          min: num(r.min),
-          avg: num(r.avg),
-          nivelLux: num(r.nivelLux),
-          tipoNivel: str(r.tipoNivel),
-          desviacionLux: num(r.desviacionLux),
-          estado: str(r.estado),
-          descripcionAmbiente: str(r.descripcionAmbiente),
-        })),
+        resultadosArr.map((r) => {
+          const avg = num(r.avg);
+          const nivelLux = num(r.nivelLux);
+          // Recalcula en vez de confiar en lo guardado: borradores de antes de
+          // este fix pueden traer un "Estado"/"Desviación" tecleado a mano que
+          // no coincida con la fórmula oficial.
+          const { desviacionLux, estado } = calcularDesviacionYEstado(avg, nivelLux);
+          return {
+            ...nuevaResultadoRow(),
+            puntoReferencial: str(r.puntoReferencial),
+            puestosActividades: str(r.puestosActividades),
+            tipoLuminaria: str(r.tipoLuminaria),
+            max: num(r.max),
+            min: num(r.min),
+            avg,
+            nivelLux,
+            tipoNivel: str(r.tipoNivel),
+            desviacionLux,
+            estado,
+            descripcionAmbiente: str(r.descripcionAmbiente),
+          };
+        }),
       );
     }
 
@@ -512,13 +562,12 @@ function IluminacionCerroVerdeContent() {
         return;
       }
 
-      const res = await apiFetch<{ fichaId: string; codigoCadena?: string }>('/monitoreo/fichas/polvo', {
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', {
         method: 'POST',
         body: dto,
       });
 
       setFichaId(res.fichaId);
-      if (res.codigoCadena) setCodigoCadena(res.codigoCadena);
       await subirFotos(res.fichaId);
       fotosGuardadas.recargar();
 
@@ -606,7 +655,7 @@ function IluminacionCerroVerdeContent() {
         }}
       />
       {/* HEADER FIJO */}
-      <header className="sticky top-[74px] z-50 flex items-center justify-between px-4 py-2 shadow-md" style={{ background: HEADER_BG }}>
+      <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
           <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
             <span className="inline-flex items-center gap-1">
@@ -623,7 +672,7 @@ function IluminacionCerroVerdeContent() {
           Registro de Monitoreo - Iluminación
         </h1>
         <div className="flex items-center gap-2">
-          {modoRevision ? (
+          {modoRevision && versionHistorica ? null : modoRevision ? (
             <>
               {!editando ? (
                 <>
@@ -677,11 +726,13 @@ function IluminacionCerroVerdeContent() {
             </>
           )}
           <EstadoConexionBadge />
-          <button type="button" onClick={volver}
-            className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
-            REGRESAR
-          </button>
+          {!incrustado && (
+            <button type="button" onClick={volver}
+              className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
+              style={{ background: BTN_PRIMARY_BG }}>
+              REGRESAR
+            </button>
+          )}
         </div>
       </header>
 
@@ -697,7 +748,7 @@ function IluminacionCerroVerdeContent() {
             {versionFecha ? `, ${versionFecha}` : ''}. Para aprobar o editar, cierra esta ventana y entra a la ficha real.
           </div>
         )}
-        {modoRevision && !editando && (
+        {modoRevision && !editando && !versionHistorica && (
           <div className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800">
             Estás viendo la cadena tal como la llenó el monitorista. Pulsa <strong>EDITAR</strong> para corregirla antes de aprobarla.
           </div>
@@ -710,26 +761,6 @@ function IluminacionCerroVerdeContent() {
         {/* Errores del guardado: ventana emergente en castellano (ErroresFichaModal). */}
         <ErroresFichaModal mensaje={error} onCerrar={() => setError(null)} />
         {exito && <div className="rounded border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">{exito}</div>}
-
-        {/* Encabezado: responsables + código de cadena */}
-        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-          <Field label="Responsable de la Evaluación (Monitorista)">
-            {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
-            <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
-          </Field>
-          <Field label="Supervisor Responsable">
-            <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
-              placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
-          </Field>
-          <Field label="Responsable de la Revisión">
-            <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
-              placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
-          </Field>
-          <Field label="Código">
-            {/* Se genera solo al guardar; nunca es editable en pantalla. */}
-            <input className={`${inputCls} bg-gray-100 font-semibold`} value={codigoCadena} readOnly placeholder="Se genera al guardar" />
-          </Field>
-        </section>
 
         {/* A. Datos de la evaluación */}
         <Section title="A. Datos de la evaluación">
@@ -758,7 +789,7 @@ function IluminacionCerroVerdeContent() {
             <Field label="Rango lux (2000 / 20000 / 50000)">
               <select className={selectCls} value={rangoLux} onChange={(e) => setRangoLux(e.target.value)}>
                 <option value="">Seleccione...</option>
-                {RANGO_LUX_OPTS.map((o) => (
+                {optsRangoLux.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
@@ -783,32 +814,57 @@ function IluminacionCerroVerdeContent() {
           </p>
 
           {/* Generador de lotes: se ingresa una cantidad y ACEPTAR agrega esas
-              filas, hasta completar los 40 puntos. */}
-          <div className="flex flex-wrap items-end justify-center gap-3">
-            <Field label="Ingrese la cantidad de puntos">
-              <input
-                type="number"
-                min={1}
-                max={cuposRestantes > 0 ? cuposRestantes : undefined}
-                className={`${inputCls} w-40`}
-                value={cantidadLote}
-                onChange={(e) => setCantidadLote(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
-              />
-            </Field>
-            <button
-              type="button"
-              onClick={agregarLote}
-              disabled={cuposRestantes <= 0}
-              className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: BTN_PRIMARY_BG }}
-            >
-              ACEPTAR
-            </button>
-            <span className="text-[11px] text-gray-500 pb-2.5">
-              {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
-              {cuposRestantes <= 0 && ' · límite alcanzado'}
-            </span>
+              filas, hasta completar los 40 puntos. El botón "+" al costado es
+              el atajo para agregar de un punto a la vez, sin tener que
+              escribir "1" y pulsar ACEPTAR. */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e0e0e0] bg-[#fafafa] px-4 py-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Ingrese la cantidad de puntos">
+                <input
+                  type="number"
+                  min={1}
+                  max={cuposRestantes > 0 ? cuposRestantes : undefined}
+                  className={`${inputCls} w-40`}
+                  value={cantidadLote}
+                  onChange={(e) => setCantidadLote(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLote(); } }}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={agregarLote}
+                disabled={cuposRestantes <= 0}
+                className="h-10 rounded-xl px-5 text-[13px] font-bold text-white transition-all duration-150 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: BTN_PRIMARY_BG }}
+              >
+                ACEPTAR
+              </button>
+              <button
+                type="button"
+                onClick={agregarUno}
+                disabled={cuposRestantes <= 0}
+                title="Agregar un punto"
+                aria-label="Agregar un punto"
+                className="h-10 w-10 flex items-center justify-center rounded-xl border border-[#ccc] bg-white text-gray-700 transition-all duration-150 hover:scale-[1.05] hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <IconPlus size={18} />
+              </button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-28 rounded-full bg-gray-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${(resultados.length / MAX_PUNTOS_RESULTADO) * 100}%`,
+                    background: cuposRestantes <= 0 ? '#d32f2f' : BTN_PRIMARY_BG,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] font-semibold text-gray-600 whitespace-nowrap">
+                {resultados.length} / {MAX_PUNTOS_RESULTADO} puntos
+                {cuposRestantes <= 0 && ' · límite alcanzado'}
+              </span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -849,7 +905,7 @@ function IluminacionCerroVerdeContent() {
                     <td className="border border-[#ccc] p-1">
                       <select className={`${selectCls} text-[12px]`} value={r.tipoLuminaria} onChange={(e) => setResultadoCampo(r.id, 'tipoLuminaria', e.target.value)}>
                         <option value="">Seleccione...</option>
-                        {TIPO_LUMINARIA_OPTS.map((o) => (
+                        {optsTipoLuminaria.map((o) => (
                           <option key={o} value={o}>{o}</option>
                         ))}
                       </select>
@@ -870,10 +926,22 @@ function IluminacionCerroVerdeContent() {
                       <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.tipoNivel} onChange={(e) => setResultadoCampo(r.id, 'tipoNivel', e.target.value)} />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input type="number" step="0.01" className={`${inputCls} text-[12px] px-2`} value={r.desviacionLux} onChange={(e) => setResultadoCampo(r.id, 'desviacionLux', e.target.value)} />
+                      <input
+                        className={`${inputCls} bg-gray-100 text-[12px] px-2`}
+                        value={r.desviacionLux}
+                        readOnly
+                        placeholder="—"
+                        title="Calculado: A.V.G. − Nivel expresado en LUX"
+                      />
                     </td>
                     <td className="border border-[#ccc] p-1">
-                      <input className={`${inputCls} text-[12px] px-2`} value={r.estado} onChange={(e) => setResultadoCampo(r.id, 'estado', e.target.value)} />
+                      <input
+                        className={`${inputCls} bg-gray-100 text-[12px] px-2`}
+                        value={r.estado}
+                        readOnly
+                        placeholder="—"
+                        title="Calculado: NO CUMPLE si la desviación es negativa, SI CUMPLE en caso contrario"
+                      />
                     </td>
                     <td className="border border-[#ccc] p-1">
                       <textarea className={`${textareaCls} min-h-[64px] text-[12px]`} value={r.descripcionAmbiente} onChange={(e) => setResultadoCampo(r.id, 'descripcionAmbiente', e.target.value)} />
@@ -911,6 +979,28 @@ function IluminacionCerroVerdeContent() {
             </table>
           </div>
         </Section>
+
+        {/* Responsables — al pie de página, igual que en el resto de agentes. */}
+        <section className="bg-white border border-[#ccc] rounded-lg shadow-sm p-6 flex flex-col gap-4 w-full">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Responsables</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Field label="Responsable de la evaluación (monitorista)" required>
+              {/* Fijo al monitorista de campo que inició la cadena — no editable. */}
+              <input className={`${inputCls} bg-gray-100`} value={responsableEvaluacion} disabled title="Se fija automáticamente al monitorista de campo que inició la cadena." />
+            </Field>
+            <Field label="Supervisor responsable" required>
+              <ComboSap valor={supervisorResponsable} opciones={supervisoresResponsables} inputCls={inputCls}
+                placeholder="Escriba o elija el supervisor responsable" onChange={setSupervisorResponsable} />
+            </Field>
+            {/* Opciones del catálogo `dosimetria_responsable_revision`, editable
+                desde /inicioCV/catalogos. Es el mismo Administrador de Contrato
+                para todos los agentes, por eso se reutiliza ese catálogo. */}
+            <Field label="Responsable de la revisión">
+              <ComboSap valor={responsableRevision} opciones={responsablesRevision} inputCls={inputCls}
+                placeholder="Escriba o elija el responsable de la revisión" onChange={setResponsableRevision} />
+            </Field>
+          </div>
+        </section>
       </fieldset>
     </div>
   );

@@ -40,6 +40,8 @@ import { ArsenicoExportService } from './arsenico-export.service';
 import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
 import { IluminacionCvExportService } from './iluminacion-cv-export.service';
 import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
+import { SonometriaCvExportService } from './sonometria-cv-export.service';
+import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
 import { PlomoExportService } from './plomo-export.service';
 import { PlomoPdfExportService } from './plomo-pdf-export.service';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
@@ -121,6 +123,8 @@ export class MonitoreoController {
     private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
     private readonly iluminacionCvExportService: IluminacionCvExportService,
     private readonly iluminacionCvPdfExportService: IluminacionCvPdfExportService,
+    private readonly sonometriaCvExportService: SonometriaCvExportService,
+    private readonly sonometriaCvPdfExportService: SonometriaCvPdfExportService,
     private readonly humosMetalicosExportService: HumosMetalicosExportService,
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
     private readonly gasesVocExportService: GasesVocExportService,
@@ -527,6 +531,37 @@ export class MonitoreoController {
     @Res() res: Response,
   ) {
     const { buffer, nombreArchivo } = await this.iluminacionCvPdfExportService.generarPdf(fichaId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** Exporta la cadena de Sonometría CV en el formato oficial CEN.SN-01 (Excel). */
+  @Get('fichas/:id/export/sonometria-cv-excel')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarSonometriaCvExcel(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.sonometriaCvExportService.generarExcel(fichaId);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.send(buffer);
+  }
+
+  /** La misma cadena CEN.SN-01 de Sonometría, renderizada a PDF. */
+  @Get('fichas/:id/export/sonometria-cv-pdf')
+  @RequiereAuth()
+  @UseGuards(JwtAuthGuard)
+  async exportarSonometriaCvPdf(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, nombreArchivo } = await this.sonometriaCvPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(buffer);
@@ -1237,12 +1272,14 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   listarMonitoristasConObservadas(
     @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('programa') programa: string | undefined,
     @Request() req: any,
   ) {
     return this.monitoreoService.listarMonitoristasConObservadas(
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
       proyectoId,
+      programa,
     );
   }
 
@@ -1252,12 +1289,14 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   listarMonitoristasConBorradores(
     @Query('proyecto_id') proyectoId: string | undefined,
+    @Query('programa') programa: string | undefined,
     @Request() req: any,
   ) {
     return this.monitoreoService.listarMonitoristasConBorradores(
       req.user?.sub ?? null,
       req.user?.rolNombre ?? '',
       proyectoId,
+      programa,
     );
   }
 
