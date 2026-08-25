@@ -38,6 +38,10 @@ const SURFACE_BG = '#f5f5f5';
 const inputCls =
   'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
 const selectCls = `${inputCls} appearance-none`;
+/* Caja del campo de imagen (misma que Dosimetría): borde punteado donde se pega
+ * con Ctrl+V, con el botón "Subir imagen" dentro. */
+const fileCls =
+  'w-full border border-dashed border-[#999] rounded px-2 py-1.5 text-[11px] text-gray-500 bg-white';
 const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
 
 /* Rejilla gris del formato oficial (celdas #c9c9c9 separadas por 2px de blanco).
@@ -69,7 +73,7 @@ const resTextareaCls =
 const resMiniBtnCls =
   'flex items-center gap-1 px-2.5 h-6 rounded border border-[#8c8c8c] bg-white text-[10px] font-bold text-gray-600 hover:bg-gray-50 disabled:opacity-40';
 
-const JORNADA_OPTS = ['8 horas', '12 horas'];
+const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x2', '4x3', 'Otro'];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona de Media Cara', 'Full Face', 'No Aplica'];
 const MARCA_MODELO_PROTECTOR_OPTS = [
@@ -480,6 +484,17 @@ function GasesVocBlacklineCerroVerdeContent() {
   const savedUrlPara = (nombre: string): string | null => {
     const foto = fotosGuardadas.porNombre(nombre);
     return foto ? urlFotoFicha(foto.fotoUrl) : null;
+  };
+  /** Props de `ImagePasteInput` para un campo fijo, a partir de su `fotoNombre`.
+   *  Mismo helper que Dosimetría: el propio campo muestra la foto ya guardada y
+   *  su botón de borrar, en vez de que la pantalla dibuje un recuadro aparte. */
+  const propsFotoGuardada = (nombre: string) => {
+    const foto = fotosGuardadas.porNombre(nombre);
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
   };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
@@ -1026,43 +1041,27 @@ function GasesVocBlacklineCerroVerdeContent() {
                 </div>
               </div>
 
-              {/* Columna centro — Registro Fotográfico */}
+              {/* Columna centro — Registro Fotográfico. Mismo campo que
+                  Dosimetría: caja punteada para pegar con Ctrl+V + botón
+                  "Subir imagen", con la miniatura debajo. */}
               <div className="flex flex-col gap-2.5">
                 <span className={labelCls}>Registro Fotográfico</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview1 || savedUrlPara('Fotografía 1') ? (
-                      <img src={fotoPreview1 ?? savedUrlPara('Fotografía 1') ?? ''} alt="Foto 1" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview1 && fotosGuardadas.porNombre('Fotografía 1') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 1')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview2 || savedUrlPara('Fotografía 2') ? (
-                      <img src={fotoPreview2 ?? savedUrlPara('Fotografía 2') ?? ''} alt="Foto 2" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview2 && fotosGuardadas.porNombre('Fotografía 2') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 2')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <Field label="Fotografía 1">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro1}
+                    onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 1')}
+                  />
+                </Field>
+                <Field label="Fotografía 2">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro2}
+                    onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 2')}
+                  />
+                </Field>
               </div>
 
               {/* Columna derecha — Condiciones Ambientales + Protector Respiratorio */}
@@ -1390,23 +1389,32 @@ function GasesVocBlacklineCerroVerdeContent() {
                         <input type="number" step="0.01" className={resInputCls} value={r.avg}
                           onChange={(e) => setResultadoVocCampo(idx, 'avg', e.target.value)} />
                       </div>
+                      {/* La gráfica conserva su visor grande (es un dato del
+                          informe, no una miniatura), y debajo lleva el mismo
+                          campo de Dosimetría para pegarla o subirla. */}
                       <div className={`${RES_BODY} p-3`}>
-                        <div className="relative w-full h-64 flex items-center justify-center overflow-hidden border border-[#8c8c8c] bg-white">
-                          {graficaSrc ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={graficaSrc} alt={`Gráfica ${r.agente || idx + 1}`} className="w-full h-full object-contain" />
-                          ) : (
-                            <span className="text-gray-400 text-[10px]">Pegue aquí la gráfica del equipo</span>
-                          )}
-                          <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                            onChange={(e) => setResultadoVocGrafica(idx, e.target.files?.[0] ?? null)} />
-                          {resultadosVoc.length > 1 && (
-                            <button type="button" onClick={() => removeResultadoVoc(idx)}
-                              className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
-                              title="Quitar este agente">
-                              <IconTrash size={12} />
-                            </button>
-                          )}
+                        <div className="flex w-full flex-col gap-1.5">
+                          <div className="relative flex h-64 w-full items-center justify-center overflow-hidden border border-[#8c8c8c] bg-white">
+                            {graficaSrc ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={graficaSrc} alt={`Gráfica ${r.agente || idx + 1}`} className="w-full h-full object-contain" />
+                            ) : (
+                              <span className="text-gray-400 text-[10px]">Sin gráfica todavía</span>
+                            )}
+                            {resultadosVoc.length > 1 && (
+                              <button type="button" onClick={() => removeResultadoVoc(idx)}
+                                className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
+                                title="Quitar este agente">
+                                <IconTrash size={12} />
+                              </button>
+                            )}
+                          </div>
+                          {/* Sin `value`/`savedUrl`: el visor de arriba ya
+                              muestra la gráfica, aquí solo van los controles. */}
+                          <ImagePasteInput
+                            className={fileCls}
+                            onChange={(e) => setResultadoVocGrafica(idx, e.target.files?.[0] ?? null)}
+                          />
                         </div>
                       </div>
                     </Fragment>
@@ -1429,31 +1437,27 @@ function GasesVocBlacklineCerroVerdeContent() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {photoFields.map((f, idx) => {
                 const guardada = fotosAmbienteGuardadas[idx];
-                const previewSrc = f.previewUrl ?? (guardada ? urlFotoFicha(guardada.fotoUrl) : null);
                 return (
                 <div key={f.id} className="flex flex-col gap-1.5">
-                  <div className="relative bg-gray-300 rounded h-44 flex items-center justify-center overflow-hidden">
-                    {previewSrc ? (
-                      <img src={previewSrc} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
-                    {!f.previewUrl && guardada && (
-                      <button type="button" onClick={() => fotosGuardadas.eliminar(guardada.id)}
-                        className="absolute top-1 left-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
-                        title="Eliminar foto guardada">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-600">
+                      Foto {idx + 1}
+                    </span>
                     {photoFields.length > 1 && (
                       <button type="button" onClick={() => removePhotoField(f.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
+                        className="inline-flex items-center gap-1 text-[10px] text-red-500 hover:text-red-700">
+                        <IconTrash size={12} /> Eliminar
                       </button>
                     )}
                   </div>
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={f.file}
+                    onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                    savedUrl={guardada ? urlFotoFicha(guardada.fotoUrl) : null}
+                    onDeleteSaved={guardada ? () => fotosGuardadas.eliminar(guardada.id) : undefined}
+                    eliminandoSaved={fotosGuardadas.eliminandoId === guardada?.id}
+                  />
                   <input className={inputCls} placeholder="Descripción de la imagen"
                     value={f.descripcion} onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)} />
                 </div>

@@ -47,7 +47,7 @@ const btnSecondary =
 
 // ── Catálogos fijos de la especificación ───────────────────────────────────
 
-const JORNADA_OPTS = ['8 horas', '12 horas'];
+const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];
 const MARCA_MODELO_PROTECTOR_OPTS = [

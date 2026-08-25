@@ -51,7 +51,7 @@ const btnSecondary =
 
 // ── Catálogos fijos ─────────────────────────────────────────────────────────
 
-const JORNADA_OPTS = ['8 horas', '12 horas'];
+const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
 /** El formato oficial deja con guiones los campos que no aplican. */
 const NO_APLICA = '-';

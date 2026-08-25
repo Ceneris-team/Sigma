@@ -481,9 +481,16 @@ function NeblinaAcidaCerroVerdeContent() {
     () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
     [fotosGuardadas.fotos],
   );
-  const savedUrlPara = (nombre: string): string | null => {
+  /** Props de `ImagePasteInput` para un campo fijo, a partir de su `fotoNombre`.
+   *  Mismo helper que Dosimetría: el propio campo muestra la foto ya guardada y
+   *  su botón de borrar, en vez de que la pantalla dibuje un recuadro aparte. */
+  const propsFotoGuardada = (nombre: string) => {
     const foto = fotosGuardadas.porNombre(nombre);
-    return foto ? urlFotoFicha(foto.fotoUrl) : null;
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
   };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
@@ -1082,43 +1089,27 @@ function NeblinaAcidaCerroVerdeContent() {
                 </div>
               </div>
 
-              {/* Columna centro — Registro Fotográfico */}
+              {/* Columna centro — Registro Fotográfico. Mismo campo que
+                  Dosimetría: caja punteada para pegar con Ctrl+V + botón
+                  "Subir imagen", con la miniatura debajo. */}
               <div className="flex flex-col gap-2.5">
                 <span className={labelCls}>Registro Fotográfico</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview1 || savedUrlPara('Fotografía 1') ? (
-                      <img src={fotoPreview1 ?? savedUrlPara('Fotografía 1') ?? ''} alt="Foto 1" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview1 && fotosGuardadas.porNombre('Fotografía 1') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 1')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview2 || savedUrlPara('Fotografía 2') ? (
-                      <img src={fotoPreview2 ?? savedUrlPara('Fotografía 2') ?? ''} alt="Foto 2" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview2 && fotosGuardadas.porNombre('Fotografía 2') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 2')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <Field label="Fotografía 1">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro1}
+                    onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 1')}
+                  />
+                </Field>
+                <Field label="Fotografía 2">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro2}
+                    onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 2')}
+                  />
+                </Field>
               </div>
 
               {/* Columna derecha — Condiciones Ambientales + Protector Respiratorio */}
@@ -1207,21 +1198,14 @@ function NeblinaAcidaCerroVerdeContent() {
                 <span className="text-center text-[10px] font-bold text-gray-600 uppercase">Precalibración</span>
                 <input type="number" step="0.01" className={`${inputCls} text-center`} value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
               </div>
-              <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
-                {fotoPreviewPrecalibracion || savedUrlPara('Foto de precalibración') ? (
-                  <img src={fotoPreviewPrecalibracion ?? savedUrlPara('Foto de precalibración') ?? ''} alt="Foto precalibración" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-gray-500 text-[10px]">Foto precalibración</span>
-                )}
-                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => handleFotoPrecalibracion(e.target.files?.[0] ?? null)} />
-                {!fotoPreviewPrecalibracion && fotosGuardadas.porNombre('Foto de precalibración') && (
-                  <button type="button"
-                    onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de precalibración')!.id)}
-                    className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                    <IconTrash size={12} />
-                  </button>
-                )}
-              </div>
+              <Field label="Foto de precalibración">
+                <ImagePasteInput
+                  className={fileCls}
+                  value={fotoPrecalibracion}
+                  onChange={(e) => handleFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                  {...propsFotoGuardada('Foto de precalibración')}
+                />
+              </Field>
             </div>
 
             {/* Fila 3 */}
@@ -1252,21 +1236,14 @@ function NeblinaAcidaCerroVerdeContent() {
                 <span className="text-center text-[10px] font-bold text-gray-600 uppercase">Postcalibración</span>
                 <input type="number" step="0.01" className={`${inputCls} text-center`} value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
               </div>
-              <div className="bg-gray-300 rounded h-32 flex items-center justify-center overflow-hidden relative">
-                {fotoPreviewPostcalibracion || savedUrlPara('Foto de postcalibración') ? (
-                  <img src={fotoPreviewPostcalibracion ?? savedUrlPara('Foto de postcalibración') ?? ''} alt="Foto postcalibración" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-gray-500 text-[10px]">Foto postcalibración</span>
-                )}
-                <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => handleFotoPostcalibracion(e.target.files?.[0] ?? null)} />
-                {!fotoPreviewPostcalibracion && fotosGuardadas.porNombre('Foto de postcalibración') && (
-                  <button type="button"
-                    onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de postcalibración')!.id)}
-                    className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                    <IconTrash size={12} />
-                  </button>
-                )}
-              </div>
+              <Field label="Foto de postcalibración">
+                <ImagePasteInput
+                  className={fileCls}
+                  value={fotoPostcalibracion}
+                  onChange={(e) => handleFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                  {...propsFotoGuardada('Foto de postcalibración')}
+                />
+              </Field>
             </div>
 
             {/* Fila 5 */}
@@ -1470,31 +1447,27 @@ function NeblinaAcidaCerroVerdeContent() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {photoFields.map((f, idx) => {
                 const guardada = fotosAmbienteGuardadas[idx];
-                const previewSrc = f.previewUrl ?? (guardada ? urlFotoFicha(guardada.fotoUrl) : null);
                 return (
                 <div key={f.id} className="flex flex-col gap-1.5">
-                  <div className="relative bg-gray-300 rounded h-44 flex items-center justify-center overflow-hidden">
-                    {previewSrc ? (
-                      <img src={previewSrc} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
-                    {!f.previewUrl && guardada && (
-                      <button type="button" onClick={() => fotosGuardadas.eliminar(guardada.id)}
-                        className="absolute top-1 left-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
-                        title="Eliminar foto guardada">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-600">
+                      Foto {idx + 1}
+                    </span>
                     {photoFields.length > 1 && (
                       <button type="button" onClick={() => removePhotoField(f.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
+                        className="inline-flex items-center gap-1 text-[10px] text-red-500 hover:text-red-700">
+                        <IconTrash size={12} /> Eliminar
                       </button>
                     )}
                   </div>
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={f.file}
+                    onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                    savedUrl={guardada ? urlFotoFicha(guardada.fotoUrl) : null}
+                    onDeleteSaved={guardada ? () => fotosGuardadas.eliminar(guardada.id) : undefined}
+                    eliminandoSaved={fotosGuardadas.eliminandoId === guardada?.id}
+                  />
                   <input className={inputCls} placeholder="Descripción de la imagen"
                     value={f.descripcion} onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)} />
                 </div>

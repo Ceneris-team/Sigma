@@ -12,7 +12,8 @@ const CV_ACCENT = 'rgb(255, 225, 108)';
 
 /**
  * "Equipo de trabajo" (Cerro Verde): composición de la cuadrilla — quién
- * monitorea, quién gabinetea y quién hace las dos cosas (modo híbrido).
+ * monitorea, quién gabinetea y a qué monitoristas se les reasignó
+ * temporalmente a gabinete (modo híbrido, un solo sentido).
  *
  * Solo el líder de proyecto y el supervisor entran aquí. El sidebar ya oculta
  * la entrada para los demás roles, pero el rol se vuelve a comprobar en esta
@@ -52,7 +53,7 @@ export default function EquipoTrabajoCerroVerdePage() {
             Equipo de trabajo
           </h1>
           <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
-            Monitoristas y gabinetistas del sistema — y quién trabaja en los dos frentes.
+            Monitoristas y gabinetistas del sistema — y a quién se reasignó temporalmente a gabinete.
           </p>
         </div>
       </div>

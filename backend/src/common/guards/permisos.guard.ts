@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { tienePermisoPorHibrido } from '../roles-hibridos';
+import { ROLES_HIBRIDABLES, permisoVigentePorHibrido } from '../roles-hibridos';
 
 export const PERMISOS_KEY = 'permisos';
 
@@ -45,13 +45,15 @@ export class PermisosGuard implements CanActivate {
     const permisos: string[] = usuario.permisos ?? [];
     const claveRequerida = `${permiso.modulo}:${permiso.accion}`;
 
-    // El JWT se firma en el login y ya no cambia: si al usuario lo marcaron
-    // híbrido después de entrar, sus permisos extra no están en la lista del
-    // token y hay que resolverlos contra la base. Solo se consulta cuando el
-    // permiso falta, así que el caso normal sigue sin tocar la BD.
-    const tienePermiso =
-      permisos.includes(claveRequerida) ||
-      (await tienePermisoPorHibrido(usuario.sub, permiso.modulo, permiso.accion));
+    // El JWT se firma en el login y ya no cambia: si a un monitorista/gabinete
+    // lo pasaron al rol complementario (modo híbrido) DESPUÉS de entrar, sus
+    // permisos propios pueden haber quedado suspendidos y el token no se
+    // entera. Para esos dos roles el permiso vigente siempre se resuelve
+    // contra la base (ver `permisoVigentePorHibrido`); para el resto — la
+    // mayoría de los requests — se sigue leyendo del JWT sin tocar la BD.
+    const tienePermiso = ROLES_HIBRIDABLES.includes(usuario.rolNombre)
+      ? await permisoVigentePorHibrido(usuario.sub, usuario.rolNombre, permisos, permiso.modulo, permiso.accion)
+      : permisos.includes(claveRequerida);
 
     if (!tienePermiso) {
       throw new ForbiddenException(
