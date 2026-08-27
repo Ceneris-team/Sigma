@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconFileSpreadsheet, IconPencil, IconTrash, IconUserPlus, IconUsers } from '@tabler/icons-react';
+import { IconDownload, IconFileSpreadsheet, IconPencil, IconTrash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import {
   crearPersonalCerroVerde,
   eliminarPersonalCerroVerde,
@@ -9,7 +9,10 @@ import {
   type CrearPersonalCerroVerdeInput,
   type PersonalCerroVerde,
 } from '@/modules/proyectos/personal-cerro-verde.api';
-import { importarPersonalSapExcel } from '@/modules/personal/personal-sap.api';
+import {
+  descargarPlantillaPersonalSap,
+  importarPersonalSapExcel,
+} from '@/modules/personal/personal-sap.api';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 
@@ -55,6 +58,7 @@ export default function PersonalCerroVerdePage() {
   // registrado" (mismo dual-write, misma gente) — solo el roster CV se ve.
   const inputSapRef = useRef<HTMLInputElement>(null);
   const [importandoSap, setImportandoSap] = useState(false);
+  const [descargandoFormato, setDescargandoFormato] = useState(false);
   const [resultadoSap, setResultadoSap] = useState<string | null>(null);
   const [errorSap, setErrorSap] = useState<string | null>(null);
 
@@ -89,6 +93,18 @@ export default function PersonalCerroVerdePage() {
       activo = false;
     };
   }, []);
+
+  const descargarFormatoSap = async () => {
+    setDescargandoFormato(true);
+    setErrorSap(null);
+    try {
+      await descargarPlantillaPersonalSap();
+    } catch (e) {
+      setErrorSap(e instanceof Error ? e.message : 'No se pudo descargar el formato.');
+    } finally {
+      setDescargandoFormato(false);
+    }
+  };
 
   const importarSap = async (file: File) => {
     setImportandoSap(true);
@@ -171,8 +187,14 @@ export default function PersonalCerroVerdePage() {
               Superintendencia). En la ficha de campo se usa solo para comparar la superintendencia SAP contra
               la que escribes a mano — no la reemplaza ni aparece en el PDF/Excel final.
             </p>
+            <p className="mt-1.5 text-[12.5px] text-[var(--lg-on-surface-variant)] max-w-xl">
+              ¿No tienes el archivo a la mano? <strong className="font-semibold">Descargar formato</strong> te
+              baja el listado que ya está cargado, con las columnas en el orden correcto: corrige el área, el
+              cargo o la superintendencia de quien haya cambiado y vuelve a subirlo. Las filas que no toques se
+              quedan igual.
+            </p>
           </div>
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <input
               ref={inputSapRef}
               type="file"
@@ -183,6 +205,15 @@ export default function PersonalCerroVerdePage() {
                 if (file) void importarSap(file);
               }}
             />
+            <button
+              type="button"
+              onClick={() => void descargarFormatoSap()}
+              disabled={descargandoFormato}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lg-overlay-border-strong)] px-4 h-11 text-sm font-semibold text-[var(--lg-on-surface-variant)] transition-colors hover:bg-[var(--lg-overlay-soft)] hover:text-[var(--lg-on-surface)] disabled:opacity-50"
+            >
+              <IconDownload size={18} />
+              {descargandoFormato ? 'Preparando…' : 'Descargar formato'}
+            </button>
             <button
               type="button"
               onClick={() => inputSapRef.current?.click()}

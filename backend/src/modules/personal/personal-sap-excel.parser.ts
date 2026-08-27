@@ -18,6 +18,30 @@ export interface FilaPersonalSapExcel {
 }
 
 /**
+ * Encabezados de la plantilla que se ofrece en "Descargar formato", escritos
+ * como los entrega RRHH. Viven aquí, junto al parser, porque son las columnas
+ * que ESTE archivo busca: si mañana cambian los patrones de `indiceColumna`,
+ * la plantilla tiene que cambiar en el mismo sitio o dejaría de importarse.
+ *
+ * El ORDEN importa y no es decorativo: `idxGerencia` se busca a partir de la
+ * posición de "GERENCIA GENERAL" (si no, "gerencia general" también contiene
+ * "gerencia" y las dos columnas caerían en la misma). "GERENCIA GENERAL"
+ * SIEMPRE va antes que "GERENCIA".
+ *
+ * Los acentos y las mayúsculas son indiferentes al importar (`normalizarTexto`
+ * los quita), pero se escriben como en el archivo real para que el usuario
+ * reconozca el formato.
+ */
+export const ENCABEZADOS_PLANTILLA_SAP = [
+  'REGISTRO',
+  'APELLIDOS Y NOMBRES',
+  'POSICIÓN',
+  'GERENCIA GENERAL',
+  'GERENCIA',
+  'SUPERINTENDENCIA',
+] as const;
+
+/**
  * Código SAP ("REGISTRO"): siempre un número entero en el Excel del cliente
  * (23981, 74652...). OJO: no reusar `cellText` para esta columna — su heurística
  * de fecha-serial trata cualquier número entre 30000 y 60000 como fecha de Excel,

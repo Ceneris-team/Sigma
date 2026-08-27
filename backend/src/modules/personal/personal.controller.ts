@@ -285,6 +285,22 @@ export class PersonalController {
     return this.personalSapService.listarCatalogos();
   }
 
+  /**
+   * GET /personal/sap/plantilla-excel — el formato que espera `importar-excel`,
+   * precargado con el listado actual (ver `generarPlantillaExcel`).
+   *
+   * Igual que `catalogos`: tiene que declararse ANTES de `personal/sap/:codSap`,
+   * o Nest resuelve "plantilla-excel" como un código SAP y devuelve null.
+   */
+  @Public()
+  @Get('personal/sap/plantilla-excel')
+  async plantillaPersonalSap(@Res() res: Response) {
+    const buffer = await this.personalSapService.generarPlantillaExcel();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="formato-personal-sap.xlsx"');
+    res.send(buffer);
+  }
+
   /** GET /personal/sap/:codSap — datos SAP de referencia para un código (o null si no está importado). */
   @Public()
   @Get('personal/sap/:codSap')
