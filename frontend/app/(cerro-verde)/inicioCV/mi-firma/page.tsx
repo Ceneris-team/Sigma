@@ -6,6 +6,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { guardarMiFirma, eliminarMiFirma } from '@/modules/auth/firma.api';
 import { getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
+import { comprimirFotoCv } from '@/modules/cerro-verde/fotos-cv';
 
 const CV_ACCENT = 'rgb(255, 225, 108)';
 const FORMATOS_PERMITIDOS = ['image/png', 'image/jpeg'];
@@ -63,7 +64,13 @@ export default function MiFirmaPage() {
       setError('La imagen pesa más de 4 MB. Usa una foto o escaneo más liviano.');
       return;
     }
-    setPrevia(await archivoADataUrl(archivo));
+    // La firma viaja como base64 DENTRO del JSON, así que la petición pesa ~1.33x
+    // el archivo: un escaneo de 4 MB sale como ~5.3 MB y el proxy de producción
+    // lo rechaza con una página HTML que el cliente no puede interpretar.
+    // `conservarTransparencia` es imprescindible aquí: muchas firmas son PNG con
+    // fondo transparente y pasarlas a JPEG las dejaría con un recuadro negro.
+    const liviana = await comprimirFotoCv(archivo, { conservarTransparencia: true });
+    setPrevia(await archivoADataUrl(liviana));
   };
 
   const guardar = async () => {

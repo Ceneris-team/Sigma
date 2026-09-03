@@ -102,8 +102,6 @@ export default function LoginPage() {
               <FeatureItem icon="file" text="Generación automática de informes" />
             </div>
           </div>
-
-          <footer className="brand-footer">SAN MARTÍN CONTRATISTAS GENERALES</footer>
         </div>
 
         {/* Right: Card */}
@@ -348,16 +346,6 @@ export default function LoginPage() {
           letter-spacing: 0.02em;
         }
 
-        .brand-footer {
-          font-size: 10px;
-          color: #475569;
-          letter-spacing: 0.25em;
-          text-transform: uppercase;
-          margin-top: 60px;
-          padding-top: 20px;
-          border-top: 1px solid rgba(255,255,255,0.04);
-        }
-
         /* ═══ Card ═══ */
         .form-card {
           width: 400px; flex-shrink: 0;
@@ -487,7 +475,6 @@ export default function LoginPage() {
           .brand-features { align-items: center; }
           .brand-name { font-size: 48px; }
           .form-card { width: 100%; max-width: 400px; }
-          .brand-footer { text-align: center; }
         }
 
         @media (prefers-reduced-motion: reduce) {

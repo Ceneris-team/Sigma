@@ -9,7 +9,13 @@ import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
-import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
+import { subirFotosCv } from '@/modules/cerro-verde/fotos-cv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import {
@@ -21,7 +27,7 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
-import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
@@ -217,7 +223,7 @@ function GasesSo2H2sCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
   // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
   // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
@@ -228,6 +234,10 @@ function GasesSo2H2sCerroVerdeContent() {
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
+
+  // Sin conexión el guardado se desvía a la cola local en vez de fallar
+  // (ver `modules/cerro-verde/cv-offline.ts`).
+  const { online: hayInternet } = useEstadoConexion();
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
@@ -405,10 +415,13 @@ function GasesSo2H2sCerroVerdeContent() {
     if (!proyectoIdParam) return;
     void (async () => {
       try {
+        // `cvFetchCache` y no `apiFetch`: sin red devuelve la última copia
+        // buena de proyecto/agentes/roster, para que la ficha se pueda llenar
+        // igual en la mina.
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
-          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -424,7 +437,7 @@ function GasesSo2H2sCerroVerdeContent() {
   }, [proyectoIdParam]);
 
   // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar en vez de duplicar.
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
     const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -485,28 +498,36 @@ function GasesSo2H2sCerroVerdeContent() {
 
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
 
-  const subirFotos = async (fichaId: string) => {
-    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
-      const form = new FormData();
-      form.append('foto', file);
-      form.append('fotoNombre', nombre);
-      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
-      limpiar();
-    };
-    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => handleFotoRegistro(1, null));
-    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => handleFotoRegistro(2, null));
-    for (const [idx, f] of photoFields.entries()) {
-      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
-      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
-    }
-  };
+  // Lista única de las fotos del formulario, compartida por el guardado con red
+  // y el offline: así ambos caminos suben exactamente las mismas etiquetas.
+  //
+  // `fotoNombre` identifica de qué campo salió cada foto: sin esa etiqueta no
+  // hay forma de saber cuál es cuál al reabrir el borrador ni de exportarlas a
+  // su ancla correcta.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+    { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => handleFotoRegistro(1, null) },
+    { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => handleFotoRegistro(2, null) },
+    ...photoFields.map((f, idx) => ({
+      file: f.file,
+      nombre: f.descripcion.trim() || `Registro fotográfico ${idx + 1}`,
+      limpiar: () => setPhotoFieldFile(f.id, null),
+    })),
+  ];
+
+  // Delegado a `subirFotosCv`: comprime cada foto antes de subirla (una foto
+  // de cámara supera el tope del proxy en producción) y, si alguna falla, avisa
+  // dejando claro que la CADENA sí se guardó. Ver modules/cerro-verde/fotos-cv.ts.
+  const subirFotos = (fichaId: string) => subirFotosCv(fichaId, fotosDelFormulario());
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (versionHistorica) {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
     }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === NOMBRE_AGENTE_SO2_H2S);
     if (!agente) { setError(`No se encontró el agente "${NOMBRE_AGENTE_SO2_H2S}". Vuelva a intentarlo.`); return; }
@@ -540,6 +561,31 @@ function GasesSo2H2sCerroVerdeContent() {
       };
       // `GuardarFichaPolvoDto` es genérico (equipo como texto libre en `datosAgente`,
       // sin FK) — el mismo endpoint que ya usan Neblina Ácida, Gases VOC, etc.
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'gases-so2-h2s',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
+
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
