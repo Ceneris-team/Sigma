@@ -13,6 +13,7 @@ import {
   type MiembroEquipo,
   type UnidadDuracionHibrido,
 } from '@/modules/cerro-verde/equipo-trabajo.api';
+import { rolComplementario } from '@/modules/roles/hibrido';
 import {
   HIBRIDO_VISUAL,
   ROLES_VISUAL,
@@ -23,6 +24,12 @@ import {
 
 const ROL_MONITORISTA = 'monitorista';
 const ROL_GABINETE = 'gabinete';
+
+/** Columna en la que se muestra ahora mismo: el rol complementario mientras el
+ *  híbrido está activo (está trabajando ahí, no en el suyo), o el propio si no. */
+function rolEfectivoColumna(m: MiembroEquipo): string {
+  return m.hibrido ? (rolComplementario(m.rolDb) ?? m.rolDb) : m.rolDb;
+}
 
 /** Roles que NO son de las dos columnas: líder, supervisor, administradores. */
 const ROLES_COLUMNAS = [ROL_MONITORISTA, ROL_GABINETE];
@@ -69,8 +76,8 @@ function MiembroCard({
         <p className="truncate text-[13px] font-medium text-[var(--lg-on-surface)]">{miembro.nombre}</p>
         <p className="truncate text-[11px] text-[var(--lg-on-surface-variant)]">{miembro.email}</p>
         {/* La condición de híbrido se lee bajo el nombre, en verde pasto: la
-            persona sigue en la columna de su rol base (no se duplica en la
-            otra), y esta marca es la que dice que cubre los dos frentes. */}
+            persona se movió a ESTA columna porque está prestada — la marca
+            dice de dónde viene, para no perder de vista su rol de siempre. */}
         {miembro.hibrido && (
           <span
             className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
@@ -79,10 +86,10 @@ function MiembroCard({
               background: `${HIBRIDO_VISUAL.color}1F`,
               border: `1px solid ${HIBRIDO_VISUAL.color}59`,
             }}
-            title="Monitorea y gabinetea a la vez"
+            title={`Antes: ${visualDeRol(miembro.rolDb).etiqueta} — trabaja aquí temporalmente`}
           >
             <span className="material-symbols-outlined text-[13px]">{HIBRIDO_VISUAL.icono}</span>
-            {HIBRIDO_VISUAL.etiqueta}
+            Antes {visualDeRol(miembro.rolDb).etiqueta}
           </span>
         )}
       </div>
@@ -92,7 +99,7 @@ function MiembroCard({
           type="button"
           role="switch"
           aria-checked={miembro.hibrido}
-          aria-label={`Modo híbrido de ${miembro.nombre}`}
+          aria-label={`Reasignación temporal de ${miembro.nombre}`}
           disabled={guardando}
           onClick={() => onToggleHibrido(miembro)}
           className="relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50"
@@ -119,7 +126,8 @@ function MiembroCard({
  * que sobreviven al refresco y a cerrar sesión.
  */
 function HibridoCard({ miembro }: { miembro: MiembroEquipo }) {
-  const color = colorDeRol(miembro.rolDb);
+  const rolActual = rolEfectivoColumna(miembro);
+  const color = colorDeRol(rolActual);
   const fecha = formatearAsignacionHibrido(miembro.hibridoAsignadoEn);
   const vencimiento = formatearAsignacionHibrido(miembro.hibridoExpiraEn);
   const duracion = formatearDuracionHibrido(miembro.hibridoDuracionCantidad, miembro.hibridoDuracionUnidad);
@@ -141,8 +149,11 @@ function HibridoCard({ miembro }: { miembro: MiembroEquipo }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12px] font-medium text-[var(--lg-on-surface)]">{miembro.nombre}</p>
-          <p className="truncate text-[10px]" style={{ color }}>
-            {visualDeRol(miembro.rolDb).etiqueta}
+          <p className="flex items-center gap-1 truncate text-[10px]">
+            <span className="text-[var(--lg-on-surface-variant)] line-through decoration-1">
+              {visualDeRol(miembro.rolDb).etiqueta}
+            </span>
+            <span style={{ color }}>→ {visualDeRol(rolActual).etiqueta}</span>
           </p>
         </div>
       </div>
@@ -293,11 +304,11 @@ export function EquipoTrabajoPanel() {
     [q],
   );
 
-  // Cada persona aparece UNA sola vez, en la columna de su rol base. Un híbrido
-  // no se duplica en la otra columna: que cubre los dos frentes ya lo dice su
-  // marca "Híbrido" bajo el nombre.
+  // Cada persona aparece UNA sola vez, en la columna del rol con el que
+  // trabaja AHORA: la suya, o la del complementario si está prestada en modo
+  // híbrido — por eso alguien puede "cruzar" de columna al activarse.
   const porRol = useCallback(
-    (rol: string) => miembros.filter((m) => m.rolDb === rol && coincide(m)),
+    (rol: string) => miembros.filter((m) => rolEfectivoColumna(m) === rol && coincide(m)),
     [miembros, coincide],
   );
 
@@ -450,12 +461,12 @@ export function EquipoTrabajoPanel() {
                 className="text-[13px] font-semibold"
                 style={{ color: modoHibridos ? HIBRIDO_VISUAL.color : 'var(--lg-on-surface)' }}
               >
-                {modoHibridos ? 'Híbridos activos' : 'Habilitar híbridos'}
+                {modoHibridos ? 'Reasignaciones activas' : 'Reasignar temporalmente'}
               </span>
               <span className="text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
                 {modoHibridos
-                  ? 'Marca a quién quieres que monitoree y gabinetee a la vez.'
-                  : 'Permite que una misma persona monitoree y gabinetee.'}
+                  ? 'Enciende a qué monitoristas quieres pasar a gabinete por un tiempo.'
+                  : 'Pasa temporalmente a un monitorista a trabajar como gabinetista.'}
               </span>
               {hibridos.length > 0 && (
                 <span
@@ -484,8 +495,8 @@ export function EquipoTrabajoPanel() {
                 </h3>
                 {hibridos.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-[var(--lg-overlay-border-strong)] px-2 py-4 text-center text-[11px] leading-snug text-[var(--lg-on-surface-variant)]">
-                    Todavía nadie. Activa el interruptor de una persona en cualquiera de las dos
-                    columnas y aparecerá aquí.
+                    Todavía nadie. Activa el interruptor de un monitorista en la columna de la
+                    izquierda y aparecerá reasignado aquí.
                   </p>
                 ) : (
                   <ul className="flex flex-col gap-2">
@@ -518,9 +529,11 @@ export function EquipoTrabajoPanel() {
 
       {modoHibridos && (
         <p className="rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] px-4 py-3 text-[12px] leading-relaxed text-[var(--lg-on-surface-variant)]">
-          Quien queda en híbrido ve las fichas de los dos roles: sigue llenando las suyas en campo y
-          además entra a la bandeja de revisión de gabinete. El cambio se aplica en cuanto la persona
-          recarga su pantalla — no necesita volver a iniciar sesión.
+          Al encender a un monitorista, deja en pausa su rol de campo y pasa a trabajar solo con las
+          pestañas y bandejas de gabinete hasta que se apague — a mano o porque venció el plazo
+          elegido. Los gabinetistas no tienen este interruptor: por ahora la reasignación solo va en
+          ese sentido. El cambio se aplica en cuanto la persona recarga su pantalla — no necesita
+          volver a iniciar sesión.
         </p>
       )}
 
@@ -595,6 +608,11 @@ export function EquipoTrabajoPanel() {
       <HibridoDuracionModal
         abierto={candidatoHibrido !== null}
         nombrePersona={candidatoHibrido?.nombre ?? ''}
+        rolDestino={
+          candidatoHibrido
+            ? visualDeRol(rolComplementario(candidatoHibrido.rolDb) ?? candidatoHibrido.rolDb).etiqueta
+            : ''
+        }
         guardando={guardandoId === candidatoHibrido?.id}
         onCancelar={() => setCandidatoHibrido(null)}
         onConfirmar={(cantidad, unidad) => void confirmarActivarHibrido(cantidad, unidad)}

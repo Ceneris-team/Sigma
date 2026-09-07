@@ -37,10 +37,11 @@ export const ROLES_VISUAL: Record<string, RolVisual> = {
   solo_lectura: { color: '#64748B', etiqueta: 'Solo Lectura', icono: 'visibility' },
 };
 
-/** Marca de un usuario híbrido (monitorista + gabinetista a la vez). No es un
- *  rol de la tabla `roles`: es una condición que se pinta encima del rol base,
- *  en verde pasto — distinto del verde limón del gabinetista, con el que
- *  comparte columna vecina. */
+/** Marca de un monitorista en modo híbrido: prestado temporalmente a gabinete
+ *  (un solo sentido, nunca al revés), no ambos a la vez. No es un rol de la
+ *  tabla `roles`: es una condición que se pinta encima del rol con el que
+ *  trabaja ahora, en verde pasto — distinto del verde limón del gabinetista,
+ *  con el que comparte columna vecina. */
 export const HIBRIDO_VISUAL: RolVisual = {
   color: '#4CAF50',
   etiqueta: 'Híbrido',

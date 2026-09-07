@@ -9,7 +9,13 @@ import { urlBorradoresCv } from '@/components/cerro-verde/FichasCampoTabs';
 import ImagePasteInput from '@/components/cerro-verde/ImagePasteInput';
 import { useControlesImplementados } from '@/modules/catalogos/useControlesImplementados';
 import { useOpcionesCatalogo, CAMPO_RESPONSABLE_REVISION, CAMPO_SUPERVISOR_RESPONSABLE } from '@/modules/catalogos/useOpcionesCatalogo';
-import { useCargarBorrador } from '@/app/(dashboard)/campo/useCargarBorrador';
+import { useCargarBorradorCv } from '@/modules/cerro-verde/useCargarBorradorCv';
+import {
+  cvFetchCache,
+  guardarOfflineCv,
+  type FotoDelFormularioCv,
+} from '@/modules/cerro-verde/cv-offline';
+import { subirFotosCv } from '@/modules/cerro-verde/fotos-cv';
 import { useFotosGuardadas, urlFotoFicha } from '@/modules/monitoreo/useFotosGuardadas';
 import { SuperintendenciaSap } from '@/components/cerro-verde/SuperintendenciaSap';
 import {
@@ -21,7 +27,7 @@ import {
   type RosterPersonalCV,
 } from '@/components/cerro-verde/PersonalSapCampos';
 import { CadenaResultadoModal } from '@/components/cerro-verde/CadenaResultadoModal';
-import { EstadoConexionBadge } from '@/components/cerro-verde/EstadoConexionBadge';
+import { EstadoConexionBadge, useEstadoConexion } from '@/components/cerro-verde/EstadoConexionBadge';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { CAT_GENERAL, CAT_AGENTE } from '@/modules/catalogos/campos-catalogo';
 
@@ -35,6 +41,10 @@ const inputCls =
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
   'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
+/* Caja del campo de imagen (misma que Dosimetría): borde punteado donde se pega
+ * con Ctrl+V, con el botón "Subir imagen" dentro. */
+const fileCls =
+  'w-full border border-dashed border-[#999] rounded px-2 py-1.5 text-[11px] text-gray-500 bg-white';
 const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
 
 // Opciones tal cual el formato oficial (`28.07_ACIV-01_..._80284.xlsx`).
@@ -254,7 +264,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   const modoRevision = searchParams.get('modo') === 'revision';
   // Snapshot histórico (RevisionPanel → Visualizar → Versiones): de solo
   // lectura, ver guard en `guardar`/`aprobarCadena` y el banner más abajo.
-  // `useCargarBorrador` ya intercambió `datosAgente` por el snapshot correcto.
+  // `useCargarBorradorCv` ya intercambió `datosAgente` por el snapshot correcto.
   const versionHistorica = searchParams.get('version');
   // La ventana "Ver versión" (modal Visualizar) carga esta pantalla dentro de
   // un iframe. Ahí REGRESAR navegaría al panel DENTRO de esa ventana —dejando
@@ -265,6 +275,10 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
   const versionFecha = searchParams.get('versionFecha');
   const [editando, setEditando] = useState(false);
   const soloLectura = modoRevision && !editando;
+
+  // Sin conexión el guardado se desvía a la cola local en vez de fallar
+  // (ver `modules/cerro-verde/cv-offline.ts`).
+  const { online: hayInternet } = useEstadoConexion();
 
   const [proyecto, setProyecto] = useState<ProyectoCV | null>(null);
   const [agentes, setAgentes] = useState<AgenteApi[]>([]);
@@ -411,9 +425,16 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     () => fotosGuardadas.fotos.filter((f) => !NOMBRES_FOTO_FIJOS.has(f.fotoNombre ?? '')),
     [fotosGuardadas.fotos],
   );
-  const savedUrlPara = (nombre: string): string | null => {
+  /** Props de `ImagePasteInput` para un campo fijo, a partir de su `fotoNombre`.
+   *  Mismo helper que Dosimetría: el propio campo muestra la foto ya guardada y
+   *  su botón de borrar, en vez de que la pantalla dibuje un recuadro aparte. */
+  const propsFotoGuardada = (nombre: string) => {
     const foto = fotosGuardadas.porNombre(nombre);
-    return foto ? urlFotoFicha(foto.fotoUrl) : null;
+    return {
+      savedUrl: foto ? urlFotoFicha(foto.fotoUrl) : null,
+      onDeleteSaved: foto ? () => fotosGuardadas.eliminar(foto.id) : undefined,
+      eliminandoSaved: fotosGuardadas.eliminandoId === foto?.id,
+    };
   };
 
   const addPhotoField = () => setPhotoFields((prev) => [...prev, nuevaFotoDinamica()]);
@@ -464,10 +485,13 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     if (!proyectoIdParam) return;
     void (async () => {
       try {
+        // `cvFetchCache` y no `apiFetch`: sin red devuelve la última copia
+        // buena de proyecto/agentes/roster, para que la ficha se pueda llenar
+        // igual en la mina.
         const [proyectos, agentesData, personalProyecto] = await Promise.all([
-          apiFetch<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
-          apiFetch<AgenteApi[]>('/monitoreo/agentes'),
-          apiFetch<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
+          cvFetchCache<ProyectoCV[]>('/monitoreo/proyectos?programa=CV'),
+          cvFetchCache<AgenteApi[]>('/monitoreo/agentes'),
+          cvFetchCache<RosterPersonalCV[]>(`/monitoreo/personal-proyecto?proyecto_id=${proyectoIdParam}`),
         ]);
         if (!activo) return;
         setProyecto(proyectos.find((p) => p.id === proyectoIdParam) ?? null);
@@ -482,7 +506,7 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
     return () => { activo = false; };
   }, [proyectoIdParam]);
 
-  useCargarBorrador((f) => {
+  useCargarBorradorCv((f) => {
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const num = (v: unknown): string => (v == null || v === '' ? '' : String(v));
     const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -559,30 +583,38 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
 
   const volver = () => router.push(`/inicioCV/nueva-ficha${proyectoIdParam ? `?proyectoId=${proyectoIdParam}` : ''}`);
 
-  const subirFotos = async (fichaId: string) => {
-    const subirYLimpiar = async (file: File | null, nombre: string, limpiar: () => void) => {
-      if (!file) return;
-      const form = new FormData();
-      form.append('foto', file);
-      form.append('fotoNombre', nombre);
-      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
-      limpiar();
-    };
-    await subirYLimpiar(fotoRegistro1, 'Fotografía 1', () => handleFotoRegistro(1, null));
-    await subirYLimpiar(fotoRegistro2, 'Fotografía 2', () => handleFotoRegistro(2, null));
-    await subirYLimpiar(fotoPrecalibracion, 'Foto de precalibración', () => handleFotoPrecalibracion(null));
-    await subirYLimpiar(fotoPostcalibracion, 'Foto de postcalibración', () => handleFotoPostcalibracion(null));
-    for (const [idx, f] of photoFields.entries()) {
-      const nombre = f.descripcion.trim() || `Registro fotográfico ${idx + 1}`;
-      await subirYLimpiar(f.file, nombre, () => setPhotoFieldFile(f.id, null));
-    }
-  };
+  // Lista única de las fotos del formulario, compartida por el guardado con red
+  // y el offline: así ambos caminos suben exactamente las mismas etiquetas.
+  //
+  // `fotoNombre` identifica de qué campo salió cada foto: sin esa etiqueta no
+  // hay forma de saber cuál es cuál al reabrir el borrador ni de exportarlas a
+  // su ancla correcta.
+  const fotosDelFormulario = (): FotoDelFormularioCv[] => [
+    { file: fotoRegistro1, nombre: 'Fotografía 1', limpiar: () => handleFotoRegistro(1, null) },
+    { file: fotoRegistro2, nombre: 'Fotografía 2', limpiar: () => handleFotoRegistro(2, null) },
+    { file: fotoPrecalibracion, nombre: 'Foto de precalibración', limpiar: () => handleFotoPrecalibracion(null) },
+    { file: fotoPostcalibracion, nombre: 'Foto de postcalibración', limpiar: () => handleFotoPostcalibracion(null) },
+    ...photoFields.map((f, idx) => ({
+      file: f.file,
+      nombre: f.descripcion.trim() || `Registro fotográfico ${idx + 1}`,
+      limpiar: () => setPhotoFieldFile(f.id, null),
+    })),
+  ];
+
+  // Delegado a `subirFotosCv`: comprime cada foto antes de subirla (una foto
+  // de cámara supera el tope del proxy en producción) y, si alguna falla, avisa
+  // dejando claro que la CADENA sí se guardó. Ver modules/cerro-verde/fotos-cv.ts.
+  const subirFotos = (fichaId: string) => subirFotosCv(fichaId, fotosDelFormulario());
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (versionHistorica) {
       setError('Estás viendo una versión histórica de solo lectura. Cierra esta ventana y entra a la ficha real para guardar cambios.');
       return;
     }
+    // Modo offline: fuerza guardar como borrador aunque se haya pulsado
+    // "PASAR A REVISIÓN" o "GENERAR REPORTE" — sin internet la única acción
+    // segura es dejarla en Borradores.
+    if (!hayInternet && accion !== 'borrador' && accion !== 'editar_revision') accion = 'borrador';
     if (!proyecto) { setError('Falta el proyecto. Vuelva a seleccionarlo.'); return; }
     const agente = agentes.find((a) => a.nombre === 'Ácido Inorgánico Volátil');
     if (!agente) { setError('No se encontró el agente "Ácido Inorgánico Volátil". Vuelva a intentarlo.'); return; }
@@ -630,6 +662,31 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
       // `GuardarFichaPolvoDto` es genérico (equipo como texto libre en
       // `datosAgente`, sin FK) — el mismo endpoint que ya usan Neblina Ácida,
       // Gases VOC, Gases SO2/H2S, etc.
+      // Sin conexión: la ficha queda como borrador en este dispositivo, con sus
+      // fotos, y sube sola al volver la red (modules/cerro-verde/cv-offline.ts).
+      if (!hayInternet) {
+        const guardado = await guardarOfflineCv({
+          fichaId,
+          rutaAgente: 'acido-inorganico-volatil',
+          agente,
+          proyecto,
+          endpoint: '/monitoreo/fichas/polvo',
+          dto,
+          fotos: fotosDelFormulario(),
+        });
+        if (!guardado.ok) {
+          setError(guardado.aviso);
+          return;
+        }
+        setFichaId(guardado.idLocal);
+        if (guardado.aviso) {
+          setError(guardado.aviso);
+          return;
+        }
+        router.push(urlBorradoresCv(proyectoIdParam, guardado.idLocal));
+        return;
+      }
+
       const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/polvo', { method: 'POST', body: dto });
       setFichaId(res.fichaId);
       await subirFotos(res.fichaId);
@@ -895,43 +952,27 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                 </div>
               </div>
 
-              {/* Columna centro — Registro Fotográfico */}
+              {/* Columna centro — Registro Fotográfico. Mismo campo que
+                  Dosimetría: caja punteada para pegar con Ctrl+V + botón
+                  "Subir imagen", con la miniatura debajo. */}
               <div className="flex flex-col gap-2.5">
                 <span className={labelCls}>Registro Fotográfico</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview1 || savedUrlPara('Fotografía 1') ? (
-                      <img src={fotoPreview1 ?? savedUrlPara('Fotografía 1') ?? ''} alt="Foto 1" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview1 && fotosGuardadas.porNombre('Fotografía 1') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 1')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="bg-gray-300 rounded h-40 flex items-center justify-center overflow-hidden relative">
-                    {fotoPreview2 || savedUrlPara('Fotografía 2') ? (
-                      <img src={fotoPreview2 ?? savedUrlPara('Fotografía 2') ?? ''} alt="Foto 2" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)} />
-                    {!fotoPreview2 && fotosGuardadas.porNombre('Fotografía 2') && (
-                      <button type="button"
-                        onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Fotografía 2')!.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <Field label="Fotografía 1">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro1}
+                    onChange={(e) => handleFotoRegistro(1, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 1')}
+                  />
+                </Field>
+                <Field label="Fotografía 2">
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={fotoRegistro2}
+                    onChange={(e) => handleFotoRegistro(2, e.target.files?.[0] ?? null)}
+                    {...propsFotoGuardada('Fotografía 2')}
+                  />
+                </Field>
               </div>
 
               {/* Columna derecha — Condiciones Ambientales + Protector Respiratorio */}
@@ -1074,44 +1115,22 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
                     <CeldaTitulo label="Precalibración" />
                     <input type="number" step="0.01" className={`${inputCls} text-center`}
                       value={precalibracion} onChange={(e) => setPrecalibracion(e.target.value)} />
-                    <div className="relative flex h-40 items-center justify-center overflow-hidden bg-white">
-                      {fotoPreviewPrecalibracion || savedUrlPara('Foto de precalibración') ? (
-                        <img src={fotoPreviewPrecalibracion ?? savedUrlPara('Foto de precalibración') ?? ''}
-                          alt="Foto precalibración" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-[10px] text-gray-400">Foto precalibración</span>
-                      )}
-                      <ImagePasteInput overlay className="absolute inset-0 cursor-pointer opacity-0"
-                        onChange={(e) => handleFotoPrecalibracion(e.target.files?.[0] ?? null)} />
-                      {!fotoPreviewPrecalibracion && fotosGuardadas.porNombre('Foto de precalibración') && (
-                        <button type="button"
-                          onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de precalibración')!.id)}
-                          className="absolute right-1 top-1 rounded bg-white/80 p-0.5 text-red-500 hover:text-red-700">
-                          <IconTrash size={12} />
-                        </button>
-                      )}
-                    </div>
+                    <ImagePasteInput
+                      className={fileCls}
+                      value={fotoPrecalibracion}
+                      onChange={(e) => handleFotoPrecalibracion(e.target.files?.[0] ?? null)}
+                      {...propsFotoGuardada('Foto de precalibración')}
+                    />
 
                     <CeldaTitulo label="Postcalibración" />
                     <input type="number" step="0.01" className={`${inputCls} text-center`}
                       value={postcalibracion} onChange={(e) => setPostcalibracion(e.target.value)} />
-                    <div className="relative flex h-40 items-center justify-center overflow-hidden bg-white">
-                      {fotoPreviewPostcalibracion || savedUrlPara('Foto de postcalibración') ? (
-                        <img src={fotoPreviewPostcalibracion ?? savedUrlPara('Foto de postcalibración') ?? ''}
-                          alt="Foto postcalibración" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-[10px] text-gray-400">Foto postcalibración</span>
-                      )}
-                      <ImagePasteInput overlay className="absolute inset-0 cursor-pointer opacity-0"
-                        onChange={(e) => handleFotoPostcalibracion(e.target.files?.[0] ?? null)} />
-                      {!fotoPreviewPostcalibracion && fotosGuardadas.porNombre('Foto de postcalibración') && (
-                        <button type="button"
-                          onClick={() => fotosGuardadas.eliminar(fotosGuardadas.porNombre('Foto de postcalibración')!.id)}
-                          className="absolute right-1 top-1 rounded bg-white/80 p-0.5 text-red-500 hover:text-red-700">
-                          <IconTrash size={12} />
-                        </button>
-                      )}
-                    </div>
+                    <ImagePasteInput
+                      className={fileCls}
+                      value={fotoPostcalibracion}
+                      onChange={(e) => handleFotoPostcalibracion(e.target.files?.[0] ?? null)}
+                      {...propsFotoGuardada('Foto de postcalibración')}
+                    />
                   </div>
                 </div>
 
@@ -1279,31 +1298,27 @@ function AcidoInorganicoVolatilCerroVerdeContent() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {photoFields.map((f, idx) => {
                 const guardada = fotosAmbienteGuardadas[idx];
-                const previewSrc = f.previewUrl ?? (guardada ? urlFotoFicha(guardada.fotoUrl) : null);
                 return (
                 <div key={f.id} className="flex flex-col gap-1.5">
-                  <div className="relative bg-gray-300 rounded h-44 flex items-center justify-center overflow-hidden">
-                    {previewSrc ? (
-                      <img src={previewSrc} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-gray-500 text-[10px]">Sin imagen</span>
-                    )}
-                    <ImagePasteInput overlay className="absolute inset-0 opacity-0 cursor-pointer"
-                      onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)} />
-                    {!f.previewUrl && guardada && (
-                      <button type="button" onClick={() => fotosGuardadas.eliminar(guardada.id)}
-                        className="absolute top-1 left-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700"
-                        title="Eliminar foto guardada">
-                        <IconTrash size={12} />
-                      </button>
-                    )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-gray-600">
+                      Foto {idx + 1}
+                    </span>
                     {photoFields.length > 1 && (
                       <button type="button" onClick={() => removePhotoField(f.id)}
-                        className="absolute top-1 right-1 bg-white/80 rounded p-0.5 text-red-500 hover:text-red-700">
-                        <IconTrash size={12} />
+                        className="inline-flex items-center gap-1 text-[10px] text-red-500 hover:text-red-700">
+                        <IconTrash size={12} /> Eliminar
                       </button>
                     )}
                   </div>
+                  <ImagePasteInput
+                    className={fileCls}
+                    value={f.file}
+                    onChange={(e) => setPhotoFieldFile(f.id, e.target.files?.[0] ?? null)}
+                    savedUrl={guardada ? urlFotoFicha(guardada.fotoUrl) : null}
+                    onDeleteSaved={guardada ? () => fotosGuardadas.eliminar(guardada.id) : undefined}
+                    eliminandoSaved={fotosGuardadas.eliminandoId === guardada?.id}
+                  />
                   <input className={inputCls} placeholder="Descripción de la imagen"
                     value={f.descripcion} onChange={(e) => setPhotoFieldDescripcion(f.id, e.target.value)} />
                 </div>

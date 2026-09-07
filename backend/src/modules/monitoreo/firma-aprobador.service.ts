@@ -4,11 +4,12 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
 import { existsSync, readFileSync } from 'fs';
 import { extname, join } from 'path';
+import sharp from 'sharp';
 import * as schema from '../../db/schema';
 import { historialFicha } from '../../db/schema/monitoreo';
 import { roles, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
-import { anclaNativa } from './ancla-imagen.util';
+import { anclaNativa, anclaProporcional, cajaDeFirma } from './ancla-imagen.util';
 
 type Ancla = { tl: { col: number; row: number }; br: { col: number; row: number } };
 
@@ -83,19 +84,51 @@ export class FirmaAprobadorService {
 
       const ext = extname(abs).toLowerCase().replace('.', '');
       const extension = ext === 'jpg' || ext === 'jpeg' ? 'jpeg' : 'png';
-      const imageId = wb.addImage({ buffer: readFileSync(abs) as any, extension: extension as any });
+      const contenido = readFileSync(abs);
+      const imageId = wb.addImage({ buffer: contenido as any, extension: extension as any });
       const hoja = wb.worksheets[0];
+
+      // El ancla de cada agente define el HUECO disponible, no el tamaño final:
+      // un ancla de dos celdas estira la imagen y deforma cualquier firma cuya
+      // proporción no calce con la del recuadro (ver `anclaProporcional`). Se
+      // mide la firma real y se encoge el ancla para conservar su relación de
+      // aspecto, centrada en ese hueco.
+      const anclaFinal = await this.anclaAjustadaAFirma(hoja, ancla, contenido);
+
       // `anclaNativa` porque las anclas de firma llevan fracción de fila (se
       // ocupa el 60% superior de la celda de responsables): sin convertir a EMU,
       // ExcelJS la guarda en su unidad propia y la firma cae más arriba de lo
       // pedido. Ver el comentario largo de `ancla-imagen.util.ts`.
-      hoja.addImage(imageId, anclaNativa(hoja, ancla) as any);
+      hoja.addImage(imageId, anclaNativa(hoja, anclaFinal) as any);
       if (celdaNombre) {
         hoja.getCell(celdaNombre).value = null;
       }
     } catch (e) {
       // La firma es un plus visual del PDF, no debe romper la exportación.
       this.logger.warn(`No se pudo estampar firma (${accion}) en ficha ${fichaId}: ${e}`);
+    }
+  }
+
+  /**
+   * Ancla encogida a la proporción real de la firma. Si no se pueden leer las
+   * dimensiones (formato raro, archivo corrupto), devuelve el ancla original:
+   * una firma estirada sigue siendo mejor que un PDF sin firma.
+   */
+  private async anclaAjustadaAFirma(
+    hoja: ExcelJS.Worksheet,
+    ancla: Ancla,
+    contenido: Buffer,
+  ): Promise<Ancla> {
+    try {
+      const { width, height } = await sharp(contenido).metadata();
+      if (!width || !height) return ancla;
+      // `cajaDeFirma` amplía el hueco a la celda combinada completa; sin eso la
+      // firma sale correcta de forma pero diminuta (el alto recortado del ancla
+      // original manda sobre el tamaño final).
+      return anclaProporcional(hoja, cajaDeFirma(hoja, ancla), width, height);
+    } catch (e) {
+      this.logger.warn(`No se pudieron leer las dimensiones de la firma, se usa el ancla original: ${e}`);
+      return ancla;
     }
   }
 }

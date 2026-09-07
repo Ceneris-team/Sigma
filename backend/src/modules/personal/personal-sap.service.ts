@@ -1,12 +1,13 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as ExcelJS from 'exceljs';
 import * as schema from '../../db/schema';
 import { personal } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
 import { programas } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
-import { parsearExcelPersonalSap } from './personal-sap-excel.parser';
+import { ENCABEZADOS_PLANTILLA_SAP, parsearExcelPersonalSap } from './personal-sap-excel.parser';
 import { parseNombresCompletos } from '../../common/excel/excel-parsing.util';
 
 /** Filas por lote al insertar: 5403 filas en un solo INSERT es más de lo prudente. */
@@ -282,6 +283,77 @@ export class PersonalSapService {
       .offset((page - 1) * pageSize);
 
     return { items, total };
+  }
+
+  /**
+   * Plantilla .xlsx para "Descargar formato": el mismo archivo que el importador
+   * espera de vuelta, con los encabezados que busca el parser.
+   *
+   * Va PRECARGADA con el listado que ya está cargado, no en blanco. La ingeniera
+   * Jenny confirmó que entre una entrega y otra las personas son las mismas y lo
+   * que cambia son sus áreas / cargos / superintendencias: bajar el listado
+   * actual, corregir esas columnas y volver a subirlo es el flujo real. La
+   * importación es un upsert por código SAP (ver `importarExcel`), así que
+   * volver a subir filas sin cambios no duplica nada.
+   *
+   * Si todavía no hay nada importado, sale solo con los encabezados y una fila
+   * de ejemplo, para que se vea qué forma tiene cada columna.
+   */
+  async generarPlantillaExcel(): Promise<Buffer> {
+    const filas = await this.db
+      .select(COLUMNAS_SAP)
+      .from(personalSap)
+      .orderBy(personalSap.nombreCompletoSap);
+
+    const workbook = new ExcelJS.Workbook();
+    const hoja = workbook.addWorksheet('Personal SAP');
+
+    const encabezado = hoja.addRow([...ENCABEZADOS_PLANTILLA_SAP]);
+    encabezado.font = { bold: true };
+    encabezado.eachCell((celda) => {
+      celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+      celda.border = { bottom: { style: 'thin' } };
+    });
+
+    if (filas.length === 0) {
+      hoja.addRow([
+        23981,
+        'RODRIGUEZ ACOSTA, MARIA LOURDES',
+        'Tecnico III Mto Mecanico Procesos',
+        'Gerencia General de Operaciones',
+        'Gerencia de Mantenimiento',
+        'Pta Confiable Chancado Sec/Terc. C2',
+      ]);
+    } else {
+      for (const f of filas) {
+        hoja.addRow([
+          // El código SAP se escribe como NÚMERO: el parser lo lee con
+          // `parseCodSapCelda`, que trunca numéricos y así evita la heurística
+          // de fecha-serial que arruinaría códigos como 34541.
+          Number.isFinite(Number(f.codSap)) ? Number(f.codSap) : f.codSap,
+          f.nombreCompletoSap,
+          f.puesto ?? '',
+          f.gerenciaGeneral ?? '',
+          f.gerencia ?? '',
+          f.superintendencia ?? '',
+        ]);
+      }
+    }
+
+    // Anchos generosos: son textos largos ("Gerencia General de Operaciones")
+    // y si salen cortados el usuario no ve qué está editando.
+    hoja.columns = [
+      { width: 12 },
+      { width: 42 },
+      { width: 38 },
+      { width: 34 },
+      { width: 34 },
+      { width: 38 },
+    ].map((c, i) => ({ ...c, key: String(i) }));
+    hoja.views = [{ state: 'frozen', ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 
   /** Corrige una fila ya importada (el código SAP no se edita: es la clave). */

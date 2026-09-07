@@ -22,9 +22,11 @@ export interface MiembroEquipo {
   rolDb: string;
   activo: boolean;
   hibrido: boolean;
-  /** Roles con los que trabaja de hecho: el suyo + el complementario si es híbrido. */
+  /** Rol con el que trabaja de hecho ahora mismo: "gabinete" mientras el
+   *  híbrido está activo (solo aplica a monitoristas), o el suyo si no. */
   rolesEfectivos: string[];
-  /** Solo monitoristas y gabinetistas pueden ser híbridos. */
+  /** Solo un monitorista puede pasar a híbrido (temporalmente a gabinete);
+   *  un gabinetista no se reasigna a monitorista por esta vía. */
   puedeSerHibrido: boolean;
   /** Id de quien activó el híbrido vigente (null si no es híbrido o si esa cuenta ya no existe). */
   hibridoAsignadoPor: string | null;
@@ -51,8 +53,11 @@ const MS_POR_UNIDAD: Record<UnidadDuracionHibrido, number> = {
 
 /**
  * Composición del equipo de un programa (Cerro Verde): quién monitorea, quién
- * gabinetea y quién hace las dos cosas. Lo consume el módulo "Equipo de
- * trabajo", visible solo para líder de proyecto y supervisor.
+ * gabinetea y a qué monitoristas se les prestó temporalmente a gabinete (modo
+ * híbrido: switch, no suma — mientras dura, trabajan como gabinete y no como
+ * monitoristas). Un solo sentido: un gabinetista no se reasigna a monitorista
+ * por esta vía. Lo consume el módulo "Equipo de trabajo", visible solo para
+ * líder de proyecto y supervisor.
  */
 @Injectable()
 export class EquipoTrabajoService {
@@ -109,7 +114,8 @@ export class EquipoTrabajoService {
   }
 
   /**
-   * Activa o quita el modo híbrido de una persona.
+   * Activa o quita el modo híbrido de un monitorista (nunca de un gabinetista:
+   * un solo sentido, ver `ROLES_HIBRIDABLES`).
    *
    * @param actorId líder/supervisor que hace el cambio — queda registrado junto
    *   con la fecha para que la lista de híbridos diga quién lo puso y cuándo.
@@ -135,11 +141,11 @@ export class EquipoTrabajoService {
 
     if (hibrido && !ROLES_HIBRIDABLES.includes(fila.rolNombre)) {
       throw new BadRequestException(
-        'El modo híbrido solo aplica a monitoristas y gabinetistas: son los dos frentes que combina.',
+        'El modo híbrido solo se puede activar en monitoristas: los reasigna temporalmente a gabinete. Un gabinetista no se puede pasar a monitorista por esta vía.',
       );
     }
     if (hibrido && !duracion) {
-      throw new BadRequestException('Indica por cuánto tiempo va a ser híbrido esta persona.');
+      throw new BadRequestException('Indica por cuánto tiempo va a trabajar como gabinetista.');
     }
 
     const ahora = new Date();

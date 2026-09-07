@@ -88,9 +88,10 @@ export function CerroVerdeSidebar() {
   // `owner` es el dueño de la plataforma: ve todos los módulos de Cerro Verde,
   // aunque un módulo declare `roles` acotados (Base de Datos, Informes, etc.).
   const esOwner = usuario?.rol?.nombre === ROL_OWNER;
-  // Un híbrido ve también los módulos del rol complementario ("Informes",
-  // "Base de Datos"…): es justamente lo que significa trabajar en los dos
-  // frentes. Ver `modules/roles/hibrido.ts`.
+  // Un monitorista en modo híbrido ve los módulos de gabinete ("Informes",
+  // "Base de Datos"…) en vez de los suyos: mientras dura el préstamo trabaja
+  // como gabinete, no ve ambos a la vez. Un solo sentido — un gabinetista no
+  // se reasigna a monitorista por esta vía. Ver `modules/roles/hibrido.ts`.
   const rolesUsuario = rolesEfectivosDeUsuario(usuario);
   const navItems = NAV_ITEMS.filter(
     (item) => esOwner || !item.roles || item.roles.some((rol) => rolesUsuario.includes(rol)),

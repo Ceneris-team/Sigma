@@ -27,6 +27,7 @@ import {
   guardarOfflineCv,
   type FotoDelFormularioCv,
 } from '@/modules/cerro-verde/cv-offline';
+import { subirFotosCv } from '@/modules/cerro-verde/fotos-cv';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
@@ -47,7 +48,7 @@ const btnSecondary =
 
 // ── Catálogos fijos de la especificación ───────────────────────────────────
 
-const JORNADA_OPTS = ['8 horas', '12 horas'];
+const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['5x5', '5x2', '4x3', 'No aplica'];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];
 const MARCA_MODELO_PROTECTOR_OPTS = [
@@ -647,18 +648,10 @@ function ArsenicoCerroVerdeContent() {
     })),
   ];
 
-  const subirFotos = async (fichaId: string) => {
-    // Se limpia cada campo justo después de subirlo para que un segundo
-    // "Guardar" no vuelva a subir la misma foto como una duplicada.
-    for (const { file, nombre, limpiar } of fotosDelFormulario()) {
-      if (!file) continue;
-      const form = new FormData();
-      form.append('foto', file);
-      form.append('fotoNombre', nombre);
-      await apiFetch(`/monitoreo/fichas/${fichaId}/fotos`, { method: 'POST', body: form, isFormData: true });
-      limpiar();
-    }
-  };
+  // Delegado a `subirFotosCv`: comprime cada foto antes de subirla (una foto
+  // de cámara supera el tope del proxy en producción) y, si alguna falla, avisa
+  // dejando claro que la CADENA sí se guardó. Ver modules/cerro-verde/fotos-cv.ts.
+  const subirFotos = (fichaId: string) => subirFotosCv(fichaId, fotosDelFormulario());
 
   const guardar = async (accion: 'borrador' | 'pasar_revision' | 'generar' | 'editar_revision') => {
     if (versionHistorica) {
