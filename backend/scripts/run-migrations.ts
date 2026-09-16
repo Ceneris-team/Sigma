@@ -89,6 +89,7 @@ const MIGRATION_FILES = [
   '0069_merge_catalogo_supervisor_ceneris.sql', // revierte 0068: vuelven a compartir catálogo 'dosimetria_supervisor_responsable' (pedido del cliente)
   '0070_catalogos_por_cadena.sql', // catálogos de las 14 cadenas: renombra a 'cv_*' los compartidos y siembra los que estaban hardcodeados en cada page.tsx
   '0071_catalogo_agentes_san_martin.sql', // agentes_monitoreo.catalogo_san_martin: marca las filas del catálogo de SM (las de CV dejan de aparecer en /campo, /informes y /metas-monitoreo)
+  '0072_catalogo_jornada_sin_duplicados.sql', // 'cv_jornada_laboral': quita '8 horas'/'12 horas' (duplicados por mayúsculas de 0070) y normaliza el valor ya guardado en las fichas
   // Opcional: descomentar para datos demo variados en Ver personal → Calendario
   // 'seed_personal_jornadas_cronograma_demo.sql',
 ];

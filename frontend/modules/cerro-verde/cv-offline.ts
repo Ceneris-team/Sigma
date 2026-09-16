@@ -22,6 +22,7 @@
  */
 
 import { apiFetch } from '@/lib/api';
+import { comprimirFotoCv } from './fotos-cv';
 
 const PREFIJO_CACHE = 'cv_offline_cache_v1:';
 const CLAVE_PENDIENTES = 'cv_offline_pendientes_v1';
@@ -186,7 +187,12 @@ export async function prepararFotosOfflineCv(
   for (const { file, nombre } of items) {
     if (!file) continue;
     try {
-      fotos.push({ nombre, dataUrl: await fileADataUrl(file) });
+      // Se comprime ANTES de convertir a data URL: en base64 la foto pesa ~1.33x
+      // el archivo, y `localStorage` da unos 5 MB en total. Una sola foto de
+      // cámara sin comprimir (6-12 MB) no cabe, y la ficha terminaba guardándose
+      // sin fotos por el respaldo de cuota de `guardarPendienteCv`.
+      const comprimida = await comprimirFotoCv(file);
+      fotos.push({ nombre, dataUrl: await fileADataUrl(comprimida) });
     } catch {
       /* una foto ilegible no puede costar la ficha entera */
     }

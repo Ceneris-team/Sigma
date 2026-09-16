@@ -1,16 +1,25 @@
 /**
  * Modo híbrido (Cerro Verde).
  *
- * Un monitorista o gabinetista marcado como híbrido (`usuarios.hibrido`, ver
- * 0066) trabaja en los dos frentes: llena fichas en campo Y revisa/aprueba las
- * de gabinete. No se le cambia el rol — sigue teniendo el suyo en `usuarios.rol_id`
- * — sino que se le suman los permisos del rol complementario.
+ * Reasignación temporal EN UN SOLO SENTIDO: un monitorista marcado como
+ * híbrido (`usuarios.hibrido`, ver 0066) deja de trabajar en su rol de
+ * siempre y pasa a trabajar como gabinetista mientras el flag esté activo —
+ * no es que sume los dos frentes, es que se le presta a gabinete por un
+ * plazo. No se le cambia el rol en `usuarios.rol_id` (para que al apagarlo —
+ * a mano o porque venció el plazo — vuelva solo a lo que tenía), pero
+ * mientras dura, SUS permisos de monitorista quedan suspendidos y en su
+ * lugar aplican los de gabinete.
+ *
+ * Un gabinetista NO se puede pasar a monitorista por esta vía — el pedido del
+ * cliente es cubrir gabinete con monitoristas en días sueltos, no al revés —
+ * así que el flag `hibrido` solo tiene efecto sobre un usuario cuyo rol base
+ * es monitorista; ver `ROL_HIBRIDABLE` y `rolComplementario`.
  *
  * Lo activa el líder de proyecto o el supervisor desde el módulo "Equipo de
  * trabajo"; el efecto tiene que ser inmediato, sin pedirle al usuario que
- * cierre sesión, así que los permisos extra NO viajan en el JWT (que se firma
- * en el login y ya no cambia): se resuelven contra la base cuando el permiso
- * pedido no está en la lista del token. Ver `PermisosGuard`.
+ * cierre sesión, así que la decisión NO se apoya en el JWT (que se firma en
+ * el login y ya no cambia): para monitoristas el permiso vigente se resuelve
+ * siempre contra la base. Ver `PermisosGuard`.
  */
 import { and, eq } from 'drizzle-orm';
 
@@ -20,52 +29,70 @@ import { permisos, roles, rolesPermisos, usuarios } from '../db/schema';
 export const ROL_MONITORISTA = 'monitorista';
 export const ROL_GABINETE = 'gabinete';
 
-/** Roles que el modo híbrido puede combinar. Para cualquier otro rol el flag
- *  no significa nada (un líder ya ve las dos bandejas por su propio rol). */
-export const ROLES_HIBRIDABLES: string[] = [ROL_MONITORISTA, ROL_GABINETE];
+/** Único rol que se puede marcar como híbrido. Mantenido como arreglo (no un
+ *  solo string) para no romper a quien ya hace `.includes(rol)` sobre él. */
+export const ROLES_HIBRIDABLES: string[] = [ROL_MONITORISTA];
 
-/** El rol que el modo híbrido le suma a `rolNombre`, o `null` si no aplica. */
+/** El rol al que pasa `rolNombre` en modo híbrido, o `null` si no aplica.
+ *  Un solo sentido: solo monitorista → gabinete. Un gabinetista nunca tiene
+ *  complementario (`null`), así que aunque su flag `hibrido` quedara en `true`
+ *  por datos viejos, no tiene ningún efecto — ver `ROLES_HIBRIDABLES`. */
 export function rolComplementario(rolNombre: string): string | null {
   if (rolNombre === ROL_MONITORISTA) return ROL_GABINETE;
-  if (rolNombre === ROL_GABINETE) return ROL_MONITORISTA;
   return null;
 }
 
-/** Roles con los que trabaja de hecho un usuario: el suyo, más el complementario
- *  si es híbrido. Es la lista que la UI usa para decidir qué bandejas mostrar. */
+/** El rol con el que trabaja de hecho un usuario ahora mismo: el complementario
+ *  mientras el híbrido está activo, o el suyo si no. Es lo que la UI usa para
+ *  decidir qué bandejas mostrar — un híbrido no ve las dos, ve la del rol que
+ *  le toca en este momento. Se mantiene como arreglo (no un solo string) para
+ *  no romper a quien ya hace `.includes(rol)` sobre el resultado. */
 export function rolesEfectivos(rolNombre: string, hibrido: boolean): string[] {
-  const complemento = hibrido ? rolComplementario(rolNombre) : null;
-  return complemento ? [rolNombre, complemento] : [rolNombre];
+  const efectivo = hibrido ? (rolComplementario(rolNombre) ?? rolNombre) : rolNombre;
+  return [efectivo];
 }
 
 /**
- * ¿El usuario tiene `modulo.accion` gracias a su modo híbrido? Solo se consulta
- * cuando el permiso no estaba en el JWT, así que el costo extra recae en el
- * caso raro (híbrido) y no en cada request.
+ * ¿El usuario hibridable (monitorista) tiene `modulo.accion` en este
+ * momento? Se consulta contra la base en vez de confiar en la lista de
+ * permisos del JWT porque, a diferencia de un rol normal, el suyo puede haber
+ * quedado suspendido por un híbrido activado DESPUÉS del login — y el JWT no
+ * se actualiza sin volver a iniciar sesión.
+ *
+ * Sin híbrido activo: se resuelve contra `permisosJwt`, la lista de su propio
+ * rol tal cual la firmó el login (evita una segunda consulta cuando no hay
+ * nada especial que resolver). Con híbrido activo: sus permisos propios NO
+ * cuentan — se resuelve solo contra los del rol complementario, que es con el
+ * que está trabajando mientras dure el plazo.
  *
  * Revisa `hibridoExpiraEn` acá mismo, en vez de confiar solo en el cron de
  * `EquipoTrabajoExpiracionCron`: el cron corre cada 15 minutos y es el que
- * limpia el flag para que la UI deje de mostrar las pestañas extra, pero si
- * llegara a fallar un tick (reinicio, hiccup de BD), este chequeo es la
- * última línea de defensa para que el permiso elevado no sobreviva al plazo.
+ * limpia el flag para que la UI deje de mostrar las pestañas del rol prestado,
+ * pero si llegara a fallar un tick (reinicio, hiccup de BD), este chequeo es
+ * la última línea de defensa para que el préstamo no sobreviva al plazo.
  */
-export async function tienePermisoPorHibrido(
+export async function permisoVigentePorHibrido(
   usuarioId: string,
+  rolNombreJwt: string,
+  permisosJwt: string[],
   modulo: string,
   accion: string,
 ): Promise<boolean> {
+  const clave = `${modulo}:${accion}`;
+
   const [fila] = await db
-    .select({ hibrido: usuarios.hibrido, hibridoExpiraEn: usuarios.hibridoExpiraEn, rolNombre: roles.nombre })
+    .select({ hibrido: usuarios.hibrido, hibridoExpiraEn: usuarios.hibridoExpiraEn })
     .from(usuarios)
-    .innerJoin(roles, eq(usuarios.rolId, roles.id))
     .where(eq(usuarios.id, usuarioId))
     .limit(1);
 
-  if (!fila?.hibrido) return false;
-  if (fila.hibridoExpiraEn && new Date(fila.hibridoExpiraEn) <= new Date()) return false;
+  const hibridoVigente =
+    !!fila?.hibrido && !(fila.hibridoExpiraEn && new Date(fila.hibridoExpiraEn) <= new Date());
 
-  const complemento = rolComplementario(fila.rolNombre);
-  if (!complemento) return false;
+  if (!hibridoVigente) return permisosJwt.includes(clave);
+
+  const complemento = rolComplementario(rolNombreJwt);
+  if (!complemento) return permisosJwt.includes(clave);
 
   const [permiso] = await db
     .select({ id: permisos.id })
