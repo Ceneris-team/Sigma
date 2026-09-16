@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import type { GasesDatosExtraidos, LecturaGas, PuntoSerieTemporal } from './gases-data.parser';
+import type { GasesDatosExtraidos, LecturaGas, PuntoSerieTemporal, SerieGas } from './gases-data.parser';
 
 /** Una lectura individual del export Excel de la plataforma del detector multigas. */
 export interface LecturaGasXlsx {
@@ -271,14 +271,15 @@ export function resumirLecturasGases(
       principal = nombre;
     }
   }
-  const serieTemporal: PuntoSerieTemporal[] = principal
-    ? Array.from(porGas.get(principal)!.porMinuto.entries())
-        .sort((a, b) => a[0] - b[0])
-        .map(([minuto, niveles]) => ({
-          minuto,
-          nivel: niveles.reduce((a, b) => a + b, 0) / niveles.length,
-        }))
-    : [];
+  const serieDe = (nombre: string): PuntoSerieTemporal[] =>
+    Array.from(porGas.get(nombre)!.porMinuto.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([minuto, niveles]) => ({
+        minuto,
+        nivel: niveles.reduce((a, b) => a + b, 0) / niveles.length,
+      }));
+  const serieTemporal: PuntoSerieTemporal[] = principal ? serieDe(principal) : [];
+  const series: SerieGas[] = gases.map(({ nombre, unidad }) => ({ nombre, unidad, puntos: serieDe(nombre) }));
 
   const minutoInicio = seleccion[0].minutoDelDia;
   const minutoFin = seleccion[seleccion.length - 1].minutoDelDia;
@@ -293,5 +294,6 @@ export function resumirLecturasGases(
     tiempoExposicion: h > 0 ? `${h}h ${min}min` : `${min} min`,
     serieTemporal,
     serieTemporalNombre: principal,
+    series,
   };
 }

@@ -3,17 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { IconArrowLeft, IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { apiFetch, getErrorMessage } from '@/lib/api';
 import { notificarFichaRegistrada } from '@/modules/espacios/notificar-ficha';
@@ -36,7 +25,9 @@ import {
   type EppFichaValor,
 } from '../epp-dinamico.config';
 import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
-import { parsearCsvGases, type GasesDatosExtraidos } from '../gases-data.parser';
+import { parsearCsvGases, type GasesDatosExtraidos, type SerieGas } from '../gases-data.parser';
+import { GraficaGasCard } from './GraficaGasCard';
+import { ComparativaJornadasGases } from './ComparativaJornadasGases';
 import {
   fechasDeDispositivo,
   parsearXlsxGases,
@@ -176,6 +167,9 @@ export function GasesCampoForm() {
   const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
   const [serieTemporalUnidad, setSerieTemporalUnidad] = useState('ppm');
   const [serieTemporalNombre, setSerieTemporalNombre] = useState('TVOC');
+  // Series de todos los gases del archivo (una gráfica por gas). `serieTemporal`
+  // sigue siendo la del gas principal, que es la que se guarda para el PDF.
+  const [seriesGases, setSeriesGases] = useState<SerieGas[]>([]);
   const [incluirGraficaPdf, setIncluirGraficaPdf] = useState(false);
   const graficaRef = useRef<HTMLDivElement>(null);
 
@@ -369,6 +363,18 @@ export function GasesCampoForm() {
     if (Array.isArray(d.serieTemporal)) setSerieTemporal(d.serieTemporal as PuntoSerieTemporal[]);
     if (str(d.serieTemporalUnidad)) setSerieTemporalUnidad(str(d.serieTemporalUnidad));
     if (str(d.serieTemporalNombre)) setSerieTemporalNombre(str(d.serieTemporalNombre));
+    if (Array.isArray(d.seriesGases) && d.seriesGases.length > 0) {
+      setSeriesGases(d.seriesGases as SerieGas[]);
+    } else if (Array.isArray(d.serieTemporal) && d.serieTemporal.length > 0) {
+      // Borradores anteriores solo guardaban la serie del gas principal.
+      setSeriesGases([
+        {
+          nombre: str(d.serieTemporalNombre) || 'Gas',
+          unidad: str(d.serieTemporalUnidad) || 'ppm',
+          puntos: d.serieTemporal as PuntoSerieTemporal[],
+        },
+      ]);
+    }
     if (typeof d.incluirGraficaPdf === 'boolean') setIncluirGraficaPdf(d.incluirGraficaPdf);
   });
 
@@ -402,6 +408,9 @@ export function GasesCampoForm() {
       setSerieTemporal(datos.serieTemporal);
       setSerieTemporalUnidad('ppm');
       setSerieTemporalNombre('TVOC');
+      setSeriesGases(
+        datos.serieTemporal.length > 0 ? [{ nombre: 'TVOC', unidad: 'ppm', puntos: datos.serieTemporal }] : [],
+      );
       setArchivoCovNombre(file.name);
     } catch (e) {
       setErrorArchivoCov(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
@@ -429,6 +438,7 @@ export function GasesCampoForm() {
     setSerieTemporal(datos.serieTemporal);
     setSerieTemporalUnidad(datos.gases.find((g) => g.nombre === datos.serieTemporalNombre)?.unidad ?? 'ppm');
     setSerieTemporalNombre(datos.serieTemporalNombre ?? 'Gas');
+    setSeriesGases(datos.series.filter((s) => s.puntos.length > 0));
   };
 
   /** Resume las lecturas del Excel para un equipo/fecha y las vuelca en la ficha. */
@@ -571,6 +581,7 @@ export function GasesCampoForm() {
       serieTemporal: serieTemporal.length > 0 ? serieTemporal : undefined,
       serieTemporalUnidad,
       serieTemporalNombre,
+      seriesGases: seriesGases.length > 0 ? seriesGases : undefined,
       incluirGraficaPdf,
     },
   });
@@ -739,34 +750,12 @@ export function GasesCampoForm() {
     }
   };
 
-  const histogramaAgrupado = useMemo(() => {
-    if (serieTemporal.length === 0) return [];
-    const niveles = serieTemporal.map((p) => p.nivel);
-    const min = Math.min(...niveles);
-    const max = Math.max(...niveles);
-    if (max === min) return [{ rango: min.toFixed(1), cantidad: niveles.length }];
-    const buckets = 8;
-    const ancho = (max - min) / buckets;
-    const conteos = new Array(buckets).fill(0);
-    niveles.forEach((n) => {
-      const idx = Math.min(buckets - 1, Math.floor((n - min) / ancho));
-      conteos[idx] += 1;
-    });
-    return conteos.map((cantidad: number, i: number) => ({
-      rango: `${(min + i * ancho).toFixed(1)}–${(min + (i + 1) * ancho).toFixed(1)}`,
-      cantidad,
-    }));
-  }, [serieTemporal]);
-
-  const barrasResumen = useMemo(() => {
-    if (serieTemporal.length === 0) return [];
-    const niveles = serieTemporal.map((p) => p.nivel);
-    return [
-      { nombre: 'Mín', valor: Math.min(...niveles) },
-      { nombre: 'Máx', valor: Math.max(...niveles) },
-      { nombre: 'Promedio', valor: niveles.reduce((a, b) => a + b, 0) / niveles.length },
-    ];
-  }, [serieTemporal]);
+  // Gráficas: el gas principal (el que se guarda para el PDF) va primero.
+  const seriesOrdenadas = useMemo(() => {
+    const idx = seriesGases.findIndex((s) => s.nombre === serieTemporalNombre);
+    if (idx <= 0) return seriesGases;
+    return [seriesGases[idx], ...seriesGases.slice(0, idx), ...seriesGases.slice(idx + 1)];
+  }, [seriesGases, serieTemporalNombre]);
 
   if (loading) {
     return (
@@ -1135,82 +1124,34 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      {serieTemporal.length > 0 && (
+      {seriesOrdenadas.length > 0 && (
         <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
-            Generado a partir del archivo del equipo recién cargado ({serieTemporalNombre}). Marque
-            la casilla si desea que este gráfico se incluya también en el PDF exportado.
+            Evolución de cada gas registrado por el equipo
+            {horaMonitoreoInicio && horaMonitoreoFin ? ` entre las ${horaMonitoreoInicio} y las ${horaMonitoreoFin}` : ''}
+            , comparada con su límite de referencia (zona roja = fuera de límite). Marque la casilla
+            si desea que la gráfica de {serieTemporalNombre} se incluya también en el PDF exportado.
           </p>
 
-          <div>
-            <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
-              Evolución temporal
-            </p>
-            <div ref={graficaRef} className="relative h-56 rounded-lg overflow-hidden" style={{ backgroundColor: '#0e1c2f' }}>
-              <span className="absolute top-1.5 right-3 text-[9px] font-semibold text-[#94a3b8] z-10">
-                {serieTemporalUnidad}
-              </span>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={serieTemporal} margin={{ top: 18, right: 14, left: 0, bottom: 4 }}>
-                  <CartesianGrid stroke="#1e2d40" vertical={!esCov} />
-                  <XAxis
-                    dataKey="minuto"
-                    tick={{ fontSize: 9, fill: '#94a3b8' }}
-                    tickFormatter={(m) => `${m}min`}
-                    stroke="#1e2d40"
-                  />
-                  <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} width={36} stroke="#1e2d40" />
-                  <Tooltip
-                    formatter={(v) => `${v} ${serieTemporalUnidad}`}
-                    labelFormatter={(m) => `Minuto ${m}`}
-                    contentStyle={{ backgroundColor: '#0e1c2f', border: '1px solid #1e2d40', fontSize: 11 }}
-                    labelStyle={{ color: '#94a3b8' }}
-                    itemStyle={{ color: '#22d3ee' }}
-                  />
-                  <Line type="linear" dataKey="nivel" stroke="#22d3ee" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {barrasResumen.length > 0 && (
-            <div>
-              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
-                Resumen
-              </p>
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barrasResumen}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
-                    <YAxis tick={{ fontSize: 10 }} width={50} />
-                    <Tooltip formatter={(v) => `${v} ${serieTemporalUnidad}`} />
-                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+          {lecturasXlsx && fechasXlsx.length > 1 && (
+            <ComparativaJornadasGases
+              lecturas={lecturasXlsx.lecturas}
+              dispositivo={xlsxDispositivo}
+              fechas={fechasXlsx}
+              fechaSeleccionada={xlsxFecha}
+              onSeleccionarFecha={(fecha) => aplicarLecturasXlsx(lecturasXlsx, xlsxDispositivo, fecha)}
+            />
           )}
 
-          {histogramaAgrupado.length > 0 && (
-            <div>
-              <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
-                Distribución de valores
-              </p>
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={histogramaAgrupado}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="rango" tick={{ fontSize: 9 }} />
-                    <YAxis tick={{ fontSize: 10 }} width={40} allowDecimals={false} />
-                    <Tooltip />
-                    <Bar dataKey="cantidad" fill="#22d3ee" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
+          {seriesOrdenadas.map((s) => (
+            <GraficaGasCard
+              key={s.nombre}
+              serie={s}
+              horaInicio={horaMonitoreoInicio || null}
+              graficaRef={s.nombre === serieTemporalNombre ? graficaRef : undefined}
+            />
+          ))}
 
           <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer w-fit">
             <input

@@ -11,13 +11,51 @@ export interface PuntoSerieTemporal {
   nivel: number;
 }
 
+/** Serie temporal (promediada por minuto) de un gas del archivo del equipo. */
+export interface SerieGas {
+  nombre: string;
+  unidad: string;
+  puntos: PuntoSerieTemporal[];
+}
+
 export interface GasesDatosExtraidos {
   gases: LecturaGas[];
   horaInicio: string | null;
   horaFin: string | null;
   tiempoExposicion: string | null;
+  /** Serie del gas principal (se guarda en la ficha y alimenta la gráfica del PDF). */
   serieTemporal: PuntoSerieTemporal[];
   serieTemporalNombre: string | null;
+  /** Series de todos los gases con lecturas, en el orden de `gases`. */
+  series: SerieGas[];
+}
+
+/**
+ * Límites de referencia por gas para la gráfica: TWA del D.S. 015-2005-SA
+ * (agentes químicos en el ambiente de trabajo) y, para O2, el rango 19.5–23.5 %
+ * del D.S. 024-2016-EM. El LEL usa el umbral de alarma habitual del 10 %.
+ */
+export interface LimiteGas {
+  /** Nivel por debajo del cual hay deficiencia (solo O2). */
+  minimo?: number;
+  /** Nivel máximo permisible. */
+  maximo?: number;
+  norma: string;
+}
+
+export const LIMITES_GAS: Record<string, LimiteGas> = {
+  O2: { minimo: 19.5, maximo: 23.5, norma: 'D.S. 024-2016-EM' },
+  LEL: { maximo: 10, norma: 'Alarma 10 % LEL' },
+  CO: { maximo: 25, norma: 'TWA D.S. 015-2005-SA' },
+  H2S: { maximo: 10, norma: 'TWA D.S. 015-2005-SA' },
+  CO2: { maximo: 5000, norma: 'TWA D.S. 015-2005-SA' },
+  NO2: { maximo: 3, norma: 'TWA D.S. 015-2005-SA' },
+  NO: { maximo: 25, norma: 'TWA D.S. 015-2005-SA' },
+  SO2: { maximo: 2, norma: 'TWA D.S. 015-2005-SA' },
+};
+
+export function limiteDeGas(nombre: string): LimiteGas | null {
+  return LIMITES_GAS[nombre.trim().toUpperCase()] ?? null;
 }
 
 function limpiarCelda(raw: string): string {
@@ -150,6 +188,10 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
   const principal = COLUMNAS_GAS.find(({ indice }) => (valoresPorGas.get(indice)?.length ?? 0) > 0);
   const serieTemporal = principal ? serieTemporalPorGas.get(principal.indice) ?? [] : [];
   const serieTemporalNombre = principal?.nombre ?? null;
+  const series: SerieGas[] = gases.map(({ nombre, unidad }) => {
+    const indice = COLUMNAS_GAS.find((c) => c.nombre === nombre)!.indice;
+    return { nombre, unidad, puntos: serieTemporalPorGas.get(indice) ?? [] };
+  });
 
   const horaInicio = primeraHora ? hora24Desde12(primeraHora.hora, primeraHora.ampm) : null;
   const horaFin = ultimaHora ? hora24Desde12(ultimaHora.hora, ultimaHora.ampm) : null;
@@ -166,5 +208,5 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
     }
   }
 
-  return { gases, horaInicio, horaFin, tiempoExposicion, serieTemporal, serieTemporalNombre };
+  return { gases, horaInicio, horaFin, tiempoExposicion, serieTemporal, serieTemporalNombre, series };
 }
