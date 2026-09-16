@@ -44,6 +44,11 @@ const inputReadonly =
 const inputCls =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
 
+// Campos completados desde el archivo del equipo: en verde y bloqueados, para
+// que el dato del instrumento no se altere a mano.
+const inputImportado =
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-green-500/40 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 font-medium outline-none cursor-default';
+
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 
 interface Proyecto {
@@ -163,6 +168,22 @@ export function GasesCampoForm() {
   const [lecturasXlsx, setLecturasXlsx] = useState<GasesXlsxLecturas | null>(null);
   const [xlsxDispositivo, setXlsxDispositivo] = useState('');
   const [xlsxFecha, setXlsxFecha] = useState('');
+
+  // Nombre del archivo del equipo del que salieron los datos (CSV/Excel de
+  // gases o CSV de COV). Mientras exista, horario, tiempo de exposición y la
+  // tabla de agentes quedan en verde y bloqueados.
+  const archivoDatosNombre = esCov ? archivoCovNombre : archivoGasesNombre;
+  const datosImportados = archivoDatosNombre !== '';
+  const quitarArchivoDatos = () => {
+    if (esCov) {
+      setArchivoCovNombre('');
+    } else {
+      setArchivoGasesNombre('');
+      setLecturasXlsx(null);
+      setXlsxDispositivo('');
+      setXlsxFecha('');
+    }
+  };
 
   const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
   const [serieTemporalUnidad, setSerieTemporalUnidad] = useState('ppm');
@@ -315,6 +336,11 @@ export function GasesCampoForm() {
     setHoraMonitoreoInicio(str(d.horaMonitoreoInicio));
     setHoraMonitoreoFin(str(d.horaMonitoreoFin));
     setTiempoExposicion(str(d.tiempoExposicion));
+    // Si el borrador se llenó desde un archivo, se conserva el bloqueo en verde.
+    if (str(d.archivoDatosNombre)) {
+      if (esCov) setArchivoCovNombre(str(d.archivoDatosNombre));
+      else setArchivoGasesNombre(str(d.archivoDatosNombre));
+    }
     setMaterialCompuesto(str(d.materialCompuesto));
     setFrecuenciaTiempoUso(str(d.frecuenciaTiempoUso));
     setDescripcionActividadesPuesto(str(d.descripcionActividadesPuesto));
@@ -552,6 +578,7 @@ export function GasesCampoForm() {
       horaMonitoreoInicio: horaMonitoreoInicio || undefined,
       horaMonitoreoFin: horaMonitoreoFin || undefined,
       tiempoExposicion: tiempoExposicion || undefined,
+      archivoDatosNombre: archivoDatosNombre || undefined,
       filasAgentes: filasAgentes.map((f) => ({
         agenteEvaluado: f.agenteEvaluado.trim() || undefined,
         resultado: f.resultado.trim() || undefined,
@@ -914,7 +941,10 @@ export function GasesCampoForm() {
             {archivoCovNombre && !errorArchivoCov && (
               <p className="text-[10px] text-green-600">
                 ✓ Datos cargados desde {archivoCovNombre}. Resultado, horario y tiempo de exposición se
-                completaron automáticamente; puede ajustarlos si lo necesita.
+                completaron automáticamente y quedan bloqueados (en verde).{' '}
+                <button type="button" onClick={quitarArchivoDatos} className="underline text-gray-500 hover:text-gray-700">
+                  Quitar archivo y editar manualmente
+                </button>
               </p>
             )}
             {errorArchivoCov && <p className="text-[10px] text-red-600">{errorArchivoCov}</p>}
@@ -982,8 +1012,11 @@ export function GasesCampoForm() {
             )}
             {archivoGasesNombre && !errorArchivoGases && (
               <p className="text-[10px] text-green-600">
-                ✓ Datos cargados desde {archivoGasesNombre}. Se completó la tabla de agentes
-                evaluados, el horario y el tiempo de exposición; puede ajustarlos si lo necesita.
+                ✓ Datos cargados desde {archivoGasesNombre}. La tabla de agentes evaluados, el horario
+                y el tiempo de exposición se completaron automáticamente y quedan bloqueados (en verde).{' '}
+                <button type="button" onClick={quitarArchivoDatos} className="underline text-gray-500 hover:text-gray-700">
+                  Quitar archivo y editar manualmente
+                </button>
               </p>
             )}
             {errorArchivoGases && <p className="text-[10px] text-red-600">{errorArchivoGases}</p>}
@@ -992,15 +1025,33 @@ export function GasesCampoForm() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio monitoreo</label>
-            <input type="time" value={horaMonitoreoInicio} onChange={(e) => setHoraMonitoreoInicio(e.target.value)} className={inputCls} />
+            <input
+              type="time"
+              value={horaMonitoreoInicio}
+              onChange={(e) => setHoraMonitoreoInicio(e.target.value)}
+              readOnly={datosImportados}
+              className={datosImportados ? inputImportado : inputCls}
+            />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin monitoreo</label>
-            <input type="time" value={horaMonitoreoFin} onChange={(e) => setHoraMonitoreoFin(e.target.value)} className={inputCls} />
+            <input
+              type="time"
+              value={horaMonitoreoFin}
+              onChange={(e) => setHoraMonitoreoFin(e.target.value)}
+              readOnly={datosImportados}
+              className={datosImportados ? inputImportado : inputCls}
+            />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de exposición</label>
-            <input value={tiempoExposicion} onChange={(e) => setTiempoExposicion(e.target.value)} placeholder="Ej. 15 min" className={inputCls} />
+            <input
+              value={tiempoExposicion}
+              onChange={(e) => setTiempoExposicion(e.target.value)}
+              placeholder="Ej. 15 min"
+              readOnly={datosImportados}
+              className={datosImportados ? inputImportado : inputCls}
+            />
           </div>
         </div>
         <div className="overflow-x-auto pt-2">
@@ -1013,27 +1064,35 @@ export function GasesCampoForm() {
               </tr>
             </thead>
             <tbody>
-              {filasAgentes.map((fila, idx) => (
-                <tr key={idx}>
-                  <td className="p-2 border border-black/[0.08] text-center font-semibold">{idx + 1}</td>
-                  <td className="p-1 border border-black/[0.08]">
-                    <input
-                      value={fila.agenteEvaluado}
-                      onChange={(e) => actualizarFilaAgente(idx, 'agenteEvaluado', e.target.value)}
-                      placeholder={idx === 0 ? agenteEvaluadoDefault : ''}
-                      className={inputCls}
-                    />
-                  </td>
-                  <td className="p-1 border border-black/[0.08]">
-                    <input
-                      value={fila.resultado}
-                      onChange={(e) => actualizarFilaAgente(idx, 'resultado', e.target.value)}
-                      placeholder="Ej. NO: 0.0 ppm"
-                      className={inputCls}
-                    />
-                  </td>
-                </tr>
-              ))}
+              {filasAgentes.map((fila, idx) => {
+                // Gases: el archivo genera todas las filas. COV: solo el
+                // resultado de la primera fila (TVOC promedio).
+                const agenteImportado = datosImportados && !esCov;
+                const resultadoImportado = datosImportados && (!esCov || idx === 0);
+                return (
+                  <tr key={idx}>
+                    <td className="p-2 border border-black/[0.08] text-center font-semibold">{idx + 1}</td>
+                    <td className="p-1 border border-black/[0.08]">
+                      <input
+                        value={fila.agenteEvaluado}
+                        onChange={(e) => actualizarFilaAgente(idx, 'agenteEvaluado', e.target.value)}
+                        placeholder={idx === 0 ? agenteEvaluadoDefault : ''}
+                        readOnly={agenteImportado}
+                        className={agenteImportado ? inputImportado : inputCls}
+                      />
+                    </td>
+                    <td className="p-1 border border-black/[0.08]">
+                      <input
+                        value={fila.resultado}
+                        onChange={(e) => actualizarFilaAgente(idx, 'resultado', e.target.value)}
+                        placeholder="Ej. NO: 0.0 ppm"
+                        readOnly={resultadoImportado}
+                        className={resultadoImportado ? inputImportado : inputCls}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
