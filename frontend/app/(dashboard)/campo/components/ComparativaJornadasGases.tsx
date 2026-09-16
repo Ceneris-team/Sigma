@@ -88,14 +88,18 @@ function pasoBonito(rango: number, marcas = 5): number {
   return paso * magnitud;
 }
 
-/** Dominio y marcas del eje Y con valores redondos que cubren [lo, hi]. */
-function ejeBonito(lo: number, hi: number): { dominio: [number, number]; marcas: number[] } {
+/**
+ * Dominio y marcas del eje Y con valores redondos que cubren [lo, hi]. Las
+ * marcas se formatean todas con los mismos decimales (los que pida el paso).
+ */
+function ejeBonito(lo: number, hi: number): { dominio: [number, number]; marcas: number[]; formato: (v: number) => string } {
   const paso = pasoBonito(hi - lo || Math.abs(hi) || 1);
   const inicio = Math.floor(lo / paso) * paso;
   const fin = Math.ceil(hi / paso) * paso;
   const marcas: number[] = [];
   for (let v = inicio; v <= fin + paso / 2; v += paso) marcas.push(Number(v.toFixed(6)));
-  return { dominio: [inicio, fin], marcas };
+  const decimales = Math.max(0, -Math.floor(Math.log10(paso)));
+  return { dominio: [inicio, fin], marcas, formato: (v) => v.toFixed(decimales) };
 }
 
 /**
@@ -192,18 +196,20 @@ export function ComparativaJornadasGases({
   if (niveles.length && Math.min(...niveles) >= 0 && yLo < 0 && limite?.minimo == null) yLo = 0;
   const ejeNivel = ejeBonito(yLo, yHi);
 
-  const muchasFechas = jornadas.length > 8;
-  const ejeX = (
-    <XAxis
-      dataKey="etiqueta"
-      tick={{ fontSize: 10, fill: COLOR_TEXTO }}
-      stroke={COLOR_GRID}
-      interval={0}
-      angle={muchasFechas ? -30 : 0}
-      textAnchor={muchasFechas ? 'end' : 'middle'}
-      height={muchasFechas ? 42 : 30}
-    />
-  );
+  const ejeX = (cantidadFechas: number) => {
+    const muchasFechas = cantidadFechas > 8;
+    return (
+      <XAxis
+        dataKey="etiqueta"
+        tick={{ fontSize: 10, fill: COLOR_TEXTO }}
+        stroke={COLOR_GRID}
+        interval={0}
+        angle={muchasFechas ? -30 : 0}
+        textAnchor={muchasFechas ? 'end' : 'middle'}
+        height={muchasFechas ? 42 : 30}
+      />
+    );
+  };
   const estiloTooltip = {
     contentStyle: { backgroundColor: FONDO, border: `1px solid ${COLOR_GRID}`, fontSize: 11, borderRadius: 6 },
     labelStyle: { color: COLOR_ETIQUETA, fontWeight: 600 },
@@ -211,10 +217,16 @@ export function ComparativaJornadasGases({
     cursor: { stroke: COLOR_TEXTO, strokeDasharray: '3 3' },
   };
   // Clic en cualquier punto de la gráfica: se toma la jornada bajo el cursor.
-  const alClic = ({ activeIndex }: { activeIndex: number | string | null | undefined }) => {
-    const j = activeIndex != null ? jornadas[Number(activeIndex)] : undefined;
-    if (j) onSeleccionarFecha(j.fecha);
-  };
+  // Cada gráfica recibe su propio arreglo porque la de nivel solo lista las
+  // fechas con lecturas del gas comparado.
+  const alClicEn =
+    (filas: Jornada[]) =>
+    ({ activeIndex }: { activeIndex: number | string | null | undefined }) => {
+      const j = activeIndex != null ? filas[Number(activeIndex)] : undefined;
+      if (j) onSeleccionarFecha(j.fecha);
+    };
+  const alClic = alClicEn(jornadas);
+  const alClicNivel = alClicEn(conGas);
   const puntoActivo = (color: string) =>
     function Punto(p: { cx?: number; cy?: number; payload?: Jornada; value?: number | null }) {
       if (p.cx == null || p.cy == null || p.value == null) return <g key={p.payload?.fecha} />;
@@ -299,12 +311,12 @@ export function ComparativaJornadasGases({
                 </linearGradient>
               </defs>
               <CartesianGrid stroke={COLOR_GRID} vertical={false} />
-              {ejeX}
+              {ejeX(jornadas.length)}
               <YAxis
                 domain={ejeHoras.dominio}
                 ticks={ejeHoras.marcas}
                 tick={{ fontSize: 10, fill: COLOR_TEXTO }}
-                tickFormatter={(v: number) => `${v} h`}
+                tickFormatter={(v: number) => `${ejeHoras.formato(v)} h`}
                 width={44}
                 stroke={COLOR_GRID}
               />
@@ -353,103 +365,138 @@ export function ComparativaJornadasGases({
       <div>
         <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
           Nivel de {gasComparado} por jornada ({unidad}){limite ? ` · ${limite.norma}` : ''}
-          <span className="font-normal text-gray-400"> — mínimo, promedio y máximo de cada fecha; zona roja = fuera de límite</span>
+          <span className="font-normal text-gray-400">
+            {' '}— mínimo, promedio y máximo de cada fecha con lecturas de {gasComparado} ({conGas.length} de{' '}
+            {jornadas.length}); zona roja = fuera de límite
+          </span>
         </p>
-        <div className="relative h-80 rounded-lg" style={{ backgroundColor: FONDO }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={jornadas} margin={{ top: 22, right: 24, left: 4, bottom: 4 }} onClick={alClic}>
-              <CartesianGrid stroke={COLOR_GRID} vertical={false} />
-              {ejeX}
-              <YAxis
-                domain={ejeNivel.dominio}
-                ticks={ejeNivel.marcas}
-                tick={{ fontSize: 10, fill: COLOR_TEXTO }}
-                tickFormatter={formatearNivel}
-                width={48}
-                stroke={COLOR_GRID}
-              />
-              <Tooltip
-                {...estiloTooltip}
-                formatter={(v, nombre, item) => {
-                  const j = item.payload as Jornada;
-                  const texto = v == null ? 'sin lecturas' : `${formatearNivel(Number(v))} ${unidad}`;
-                  return nombre === 'Promedio'
-                    ? [`${texto} (${j.lecturasGas} lecturas${j.otrosGases ? ` · también: ${j.otrosGases}` : ''})`, String(nombre)]
-                    : [texto, String(nombre)];
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: 10.5, color: COLOR_TEXTO, paddingTop: 6 }} iconType="plainline" />
-              {limite?.minimo != null && (
-                <ReferenceArea y1={ejeNivel.dominio[0]} y2={limite.minimo} fill={COLOR_ALERTA} fillOpacity={0.1} />
-              )}
-              {limite?.maximo != null && (
-                <ReferenceArea y1={limite.maximo} y2={ejeNivel.dominio[1]} fill={COLOR_ALERTA} fillOpacity={0.1} />
-              )}
-              {limite?.minimo != null && (
-                <ReferenceLine
-                  y={limite.minimo}
-                  stroke={COLOR_ALERTA}
-                  strokeDasharray="6 4"
-                  label={{ value: `Mín ${limite.minimo} ${unidad}`, position: 'insideBottomLeft', fontSize: 10, fill: COLOR_ALERTA }}
+        {conGas.length < 2 ? (
+          <div className="rounded-lg border border-dashed border-black/[0.1] dark:border-white/[0.1] px-3 py-3 text-[11px] text-gray-600 dark:text-gray-300">
+            {conGas.length === 0 ? (
+              <>El equipo no registró {gasComparado} en ninguna de las fechas del archivo.</>
+            ) : (
+              <>
+                {gasComparado} solo tiene lecturas el <span className="font-semibold">{conGas[0].etiqueta}</span> (
+                {conGas[0].lecturasGas} {conGas[0].lecturasGas === 1 ? 'lectura' : 'lecturas'}):{' '}
+                <span className="font-semibold tabular-nums">
+                  {formatearNivel(conGas[0].promedio!)} {unidad}
+                </span>
+                {conGas[0].minimo !== conGas[0].maximo && (
+                  <>
+                    {' '}(mín {formatearNivel(conGas[0].minimo!)}, máx {formatearNivel(conGas[0].maximo!)})
+                  </>
+                )}
+                {limite?.maximo != null && (
+                  <>
+                    {' '}frente a un límite de {limite.maximo} {unidad} —{' '}
+                    <span className={conGas[0].fueraDeLimite ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
+                      {conGas[0].fueraDeLimite ? 'fuera de límite' : 'dentro del límite'}
+                    </span>
+                  </>
+                )}
+                . No hay otras jornadas con este gas para comparar.
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="relative h-80 rounded-lg" style={{ backgroundColor: FONDO }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={conGas} margin={{ top: 8, right: 24, left: 4, bottom: 4 }} onClick={alClicNivel}>
+                <CartesianGrid stroke={COLOR_GRID} vertical={false} />
+                {ejeX(conGas.length)}
+                <YAxis
+                  domain={ejeNivel.dominio}
+                  ticks={ejeNivel.marcas}
+                  tick={{ fontSize: 10, fill: COLOR_TEXTO }}
+                  tickFormatter={ejeNivel.formato}
+                  width={48}
+                  stroke={COLOR_GRID}
                 />
-              )}
-              {limite?.maximo != null && (
-                <ReferenceLine
-                  y={limite.maximo}
-                  stroke={COLOR_ALERTA}
-                  strokeDasharray="6 4"
-                  label={{ value: `Límite ${limite.maximo} ${unidad}`, position: 'insideTopLeft', fontSize: 10, fill: COLOR_ALERTA }}
+                <Tooltip
+                  {...estiloTooltip}
+                  formatter={(v, nombre, item) => {
+                    const j = item.payload as Jornada;
+                    const texto = `${formatearNivel(Number(v))} ${unidad}`;
+                    return nombre === 'Promedio'
+                      ? [`${texto} (${j.lecturasGas} lecturas${j.otrosGases ? ` · también: ${j.otrosGases}` : ''})`, String(nombre)]
+                      : [texto, String(nombre)];
+                  }}
                 />
-              )}
-              <Line
-                type="monotone"
-                dataKey="maximo"
-                name="Máximo"
-                stroke={COLOR_MAX}
-                strokeWidth={2}
-                dot={puntoActivo(COLOR_MAX)}
-                isAnimationActive={false}
-                connectNulls={false}
-              >
-                <LabelList
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ fontSize: 10.5, color: COLOR_TEXTO, paddingBottom: 8 }}
+                  iconType="plainline"
+                />
+                {limite?.minimo != null && (
+                  <ReferenceArea y1={ejeNivel.dominio[0]} y2={limite.minimo} fill={COLOR_ALERTA} fillOpacity={0.1} />
+                )}
+                {limite?.maximo != null && (
+                  <ReferenceArea y1={limite.maximo} y2={ejeNivel.dominio[1]} fill={COLOR_ALERTA} fillOpacity={0.1} />
+                )}
+                {limite?.minimo != null && (
+                  <ReferenceLine
+                    y={limite.minimo}
+                    stroke={COLOR_ALERTA}
+                    strokeDasharray="6 4"
+                    label={{ value: `Mín ${limite.minimo} ${unidad}`, position: 'insideBottomLeft', fontSize: 10, fill: COLOR_ALERTA }}
+                  />
+                )}
+                {limite?.maximo != null && (
+                  <ReferenceLine
+                    y={limite.maximo}
+                    stroke={COLOR_ALERTA}
+                    strokeDasharray="6 4"
+                    label={{ value: `Límite ${limite.maximo} ${unidad}`, position: 'insideTopLeft', fontSize: 10, fill: COLOR_ALERTA }}
+                  />
+                )}
+                <Line
+                  type="monotone"
                   dataKey="maximo"
-                  position="top"
-                  offset={8}
-                  formatter={(v) => (v == null ? '' : formatearNivel(Number(v)))}
-                  style={{ fontSize: 9.5, fill: COLOR_MAX }}
+                  name="Máximo"
+                  stroke={COLOR_MAX}
+                  strokeWidth={2}
+                  dot={puntoActivo(COLOR_MAX)}
+                  isAnimationActive={false}
+                >
+                  <LabelList
+                    dataKey="maximo"
+                    position="top"
+                    offset={8}
+                    formatter={(v) => formatearNivel(Number(v))}
+                    style={{ fontSize: 9.5, fill: COLOR_MAX }}
+                  />
+                </Line>
+                <Line
+                  type="monotone"
+                  dataKey="promedio"
+                  name="Promedio"
+                  stroke={COLOR_SELECCION}
+                  strokeWidth={2.5}
+                  dot={puntoActivo(COLOR_SELECCION)}
+                  isAnimationActive={false}
                 />
-              </Line>
-              <Line
-                type="monotone"
-                dataKey="promedio"
-                name="Promedio"
-                stroke={COLOR_SELECCION}
-                strokeWidth={2.5}
-                dot={puntoActivo(COLOR_SELECCION)}
-                isAnimationActive={false}
-                connectNulls={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="minimo"
-                name="Mínimo"
-                stroke={COLOR_MIN}
-                strokeWidth={2}
-                dot={puntoActivo(COLOR_MIN)}
-                isAnimationActive={false}
-                connectNulls={false}
-              >
-                <LabelList
+                <Line
+                  type="monotone"
                   dataKey="minimo"
-                  position="bottom"
-                  offset={8}
-                  formatter={(v) => (v == null ? '' : formatearNivel(Number(v)))}
-                  style={{ fontSize: 9.5, fill: COLOR_MIN }}
-                />
-              </Line>
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+                  name="Mínimo"
+                  stroke={COLOR_MIN}
+                  strokeWidth={2}
+                  dot={puntoActivo(COLOR_MIN)}
+                  isAnimationActive={false}
+                >
+                  <LabelList
+                    dataKey="minimo"
+                    position="bottom"
+                    offset={8}
+                    formatter={(v) => formatearNivel(Number(v))}
+                    style={{ fontSize: 9.5, fill: COLOR_MIN }}
+                  />
+                </Line>
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-black/[0.06] dark:border-white/[0.06]">
