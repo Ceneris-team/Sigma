@@ -36,7 +36,14 @@ import {
   type EppFichaValor,
 } from '../epp-dinamico.config';
 import { parsearCsvCov, type PuntoSerieTemporal } from '../cov-data.parser';
-import { parsearCsvGases } from '../gases-data.parser';
+import { parsearCsvGases, type GasesDatosExtraidos } from '../gases-data.parser';
+import {
+  fechasDeDispositivo,
+  parsearXlsxGases,
+  resumirLecturasGases,
+  TODOS_LOS_DISPOSITIVOS,
+  type GasesXlsxLecturas,
+} from '../gases-xlsx.parser';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { nuevoId } from '@/lib/uuid';
 
@@ -159,6 +166,12 @@ export function GasesCampoForm() {
   const [archivoGasesNombre, setArchivoGasesNombre] = useState('');
   const [cargandoArchivoGases, setCargandoArchivoGases] = useState(false);
   const [errorArchivoGases, setErrorArchivoGases] = useState('');
+  // El Excel de la plataforma del multigas trae varios equipos y días en un
+  // mismo archivo; se guardan las lecturas para que el usuario pueda cambiar
+  // el equipo/fecha sin volver a cargar el archivo.
+  const [lecturasXlsx, setLecturasXlsx] = useState<GasesXlsxLecturas | null>(null);
+  const [xlsxDispositivo, setXlsxDispositivo] = useState('');
+  const [xlsxFecha, setXlsxFecha] = useState('');
 
   const [serieTemporal, setSerieTemporal] = useState<PuntoSerieTemporal[]>([]);
   const [serieTemporalUnidad, setSerieTemporalUnidad] = useState('ppm');
@@ -397,24 +410,65 @@ export function GasesCampoForm() {
     }
   };
 
+  const aplicarDatosGases = (datos: GasesDatosExtraidos) => {
+    // Convención de la tabla: agente = "Gases" y el gas va en el resultado
+    // (mismo formato que el placeholder "Ej. NO: 0.0 ppm"). Para O2 el dato
+    // crítico es la deficiencia, así que se agrega el mínimo registrado.
+    setFilasAgentes(
+      datos.gases.map((g) => ({
+        agenteEvaluado: agenteEvaluadoDefault,
+        resultado:
+          g.nombre === 'O2'
+            ? `${g.nombre}: ${g.promedio.toFixed(2)} ${g.unidad} (mín ${g.minimo.toFixed(2)})`
+            : `${g.nombre}: ${g.promedio.toFixed(2)} ${g.unidad}`,
+      })),
+    );
+    if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
+    if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
+    if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
+    setSerieTemporal(datos.serieTemporal);
+    setSerieTemporalUnidad(datos.gases.find((g) => g.nombre === datos.serieTemporalNombre)?.unidad ?? 'ppm');
+    setSerieTemporalNombre(datos.serieTemporalNombre ?? 'Gas');
+  };
+
+  /** Resume las lecturas del Excel para un equipo/fecha y las vuelca en la ficha. */
+  const aplicarLecturasXlsx = (lecturas: GasesXlsxLecturas, dispositivo: string, fecha: string) => {
+    setErrorArchivoGases('');
+    try {
+      aplicarDatosGases(resumirLecturasGases(lecturas.lecturas, dispositivo, fecha));
+      setXlsxDispositivo(dispositivo);
+      setXlsxFecha(fecha);
+      if (!fechaCampo) setFechaCampo(fecha);
+    } catch (e) {
+      setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+    }
+  };
+
   const cargarDatosEquipoGases = async (file: File) => {
     setErrorArchivoGases('');
     setCargandoArchivoGases(true);
     try {
-      const contenido = await file.text();
-      const datos = parsearCsvGases(contenido);
-      setFilasAgentes(
-        datos.gases.map((g) => ({
-          agenteEvaluado: g.nombre,
-          resultado: `${g.promedio.toFixed(2)} ${g.unidad}`,
-        })),
-      );
-      if (datos.horaInicio) setHoraMonitoreoInicio(datos.horaInicio);
-      if (datos.horaFin) setHoraMonitoreoFin(datos.horaFin);
-      if (datos.tiempoExposicion) setTiempoExposicion(datos.tiempoExposicion);
-      setSerieTemporal(datos.serieTemporal);
-      setSerieTemporalUnidad(datos.gases.find((g) => g.nombre === datos.serieTemporalNombre)?.unidad ?? 'ppm');
-      setSerieTemporalNombre(datos.serieTemporalNombre ?? 'Gas');
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      if (ext === 'xlsx' || ext === 'xls') {
+        const lecturas = parsearXlsxGases(await file.arrayBuffer());
+        // Equipo: el que coincide con la serie del equipo elegido en la ficha; si
+        // no, todos los del archivo. Fecha: la de la ficha si tiene lecturas; si
+        // no, el día con más lecturas.
+        const dispositivo =
+          lecturas.dispositivos.find((d) => serieEquipo && d.id === serieEquipo.trim())?.id ??
+          TODOS_LOS_DISPOSITIVOS;
+        const fechas = fechasDeDispositivo(lecturas.lecturas, dispositivo);
+        const fecha =
+          fechas.find((f) => f.fecha === fechaCampo)?.fecha ??
+          fechas.reduce((mejor, f) => (f.total > mejor.total ? f : mejor)).fecha;
+        setLecturasXlsx(lecturas);
+        aplicarLecturasXlsx(lecturas, dispositivo, fecha);
+      } else {
+        setLecturasXlsx(null);
+        setXlsxDispositivo('');
+        setXlsxFecha('');
+        aplicarDatosGases(parsearCsvGases(await file.text()));
+      }
       setArchivoGasesNombre(file.name);
     } catch (e) {
       setErrorArchivoGases(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
@@ -422,6 +476,11 @@ export function GasesCampoForm() {
       setCargandoArchivoGases(false);
     }
   };
+
+  const fechasXlsx = useMemo(
+    () => (lecturasXlsx ? fechasDeDispositivo(lecturasXlsx.lecturas, xlsxDispositivo) : []),
+    [lecturasXlsx, xlsxDispositivo],
+  );
 
   const capturarGraficaBase64 = async (): Promise<string | undefined> => {
     const container = graficaRef.current;
@@ -875,11 +934,11 @@ export function GasesCampoForm() {
         {!esCov && (
           <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
             <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
-              Cargar datos de equipo (CSV del detector multigas)
+              Cargar datos de equipo (CSV o Excel del detector multigas)
             </label>
             <input
               type="file"
-              accept=".csv,.txt"
+              accept=".csv,.txt,.xlsx,.xls"
               disabled={cargandoArchivoGases}
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -889,6 +948,49 @@ export function GasesCampoForm() {
               className="block w-full text-[11px] text-gray-600 dark:text-gray-300"
             />
             {cargandoArchivoGases && <p className="text-[10px] text-gray-400">Leyendo archivo…</p>}
+            {lecturasXlsx && (lecturasXlsx.dispositivos.length > 1 || fechasXlsx.length > 1) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10.5px] text-gray-500 block mb-1">Equipo (Device ID) del archivo</label>
+                  <select
+                    value={xlsxDispositivo}
+                    onChange={(e) => {
+                      const dispositivo = e.target.value;
+                      const fechas = fechasDeDispositivo(lecturasXlsx.lecturas, dispositivo);
+                      const fecha =
+                        fechas.find((f) => f.fecha === xlsxFecha)?.fecha ??
+                        fechas.reduce((mejor, f) => (f.total > mejor.total ? f : mejor)).fecha;
+                      aplicarLecturasXlsx(lecturasXlsx, dispositivo, fecha);
+                    }}
+                    className={inputCls}
+                  >
+                    <option value={TODOS_LOS_DISPOSITIVOS}>
+                      Todos los equipos ({lecturasXlsx.lecturas.length} lecturas)
+                    </option>
+                    {lecturasXlsx.dispositivos.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.id}
+                        {d.usuario ? ` · ${d.usuario}` : ''} ({d.total} lecturas)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10.5px] text-gray-500 block mb-1">Fecha de las lecturas</label>
+                  <select
+                    value={xlsxFecha}
+                    onChange={(e) => aplicarLecturasXlsx(lecturasXlsx, xlsxDispositivo, e.target.value)}
+                    className={inputCls}
+                  >
+                    {fechasXlsx.map((f) => (
+                      <option key={f.fecha} value={f.fecha}>
+                        {f.fecha} ({f.total} lecturas)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
             {archivoGasesNombre && !errorArchivoGases && (
               <p className="text-[10px] text-green-600">
                 ✓ Datos cargados desde {archivoGasesNombre}. Se completó la tabla de agentes

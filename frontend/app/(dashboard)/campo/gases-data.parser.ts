@@ -3,6 +3,7 @@ export interface LecturaGas {
   unidad: string;
   promedio: number;
   maximo: number;
+  minimo: number;
 }
 
 export interface PuntoSerieTemporal {
@@ -138,7 +139,8 @@ export function parsearCsvGases(contenido: string): GasesDatosExtraidos {
     const valores = valoresPorGas.get(indice)!;
     const promedio = valores.reduce((a, b) => a + b, 0) / valores.length;
     const maximo = Math.max(...valores);
-    return { nombre, unidad, promedio, maximo };
+    const minimo = Math.min(...valores);
+    return { nombre, unidad, promedio, maximo, minimo };
   });
 
   if (gases.length === 0) {
