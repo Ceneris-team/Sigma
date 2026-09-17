@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as ExcelJS from 'exceljs';
@@ -128,7 +129,7 @@ export class BaseDatosService {
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .leftJoin(personal, eq(fichasMonitoreo.personalId, personal.id))
-      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, 'CV')))
+      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, codigoProgramaEfectivo('CV'))))
       .orderBy(fichasMonitoreo.fechaCampo);
 
     if (fichas.length === 0) return [];

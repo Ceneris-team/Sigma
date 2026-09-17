@@ -1,0 +1,96 @@
+// Espacio/programa activo en el navegador.
+//
+// El backend aísla los entornos DEMO por petición (ver
+// backend/src/common/programa-contexto.ts): un usuario con programa propio
+// va siempre a su isla; el owner (sin programa) indica con el header
+// `X-Programa` qué espacio tiene abierto. Aquí se guarda ese código al entrar
+// a un espacio y se añade a TODAS las peticiones al API, tanto las de
+// `apiFetch` como los `fetch()` crudos que aún quedan repartidos por el
+// código, vía un interceptor de `window.fetch`.
+import { getApiUrl } from './api-url';
+
+export const HEADER_PROGRAMA = 'X-Programa';
+const STORAGE_KEY = 'sigma:programa-activo';
+
+export interface ProgramaActivo {
+  codigo: string;
+  nombre: string;
+  esDemo: boolean;
+  /** Código del programa real que el demo replica ('SM' | 'CV'); null si no es demo. */
+  plantillaCodigo: string | null;
+}
+
+export function getProgramaActivo(): ProgramaActivo | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as ProgramaActivo) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setProgramaActivo(programa: ProgramaActivo | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (programa) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(programa));
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage no disponible */
+  }
+}
+
+/** Código con el que se comporta el espacio activo: un demo actúa como su plantilla. */
+export function codigoPlantillaActivo(): string | null {
+  const p = getProgramaActivo();
+  if (!p) return null;
+  return p.esDemo ? (p.plantillaCodigo ?? p.codigo) : p.codigo;
+}
+
+/** Cabeceras a añadir a una petición al API según el espacio activo. */
+export function headersPrograma(): Record<string, string> {
+  const p = getProgramaActivo();
+  return p ? { [HEADER_PROGRAMA]: p.codigo } : {};
+}
+
+/**
+ * Bases posibles del API: la de `getApiUrl()` (`/api` por rewrite o
+ * NEXT_PUBLIC_API_URL) y el `http://localhost:3001` que algunos módulos
+ * (espacios, personal…) siguen usando como fallback cuando la variable no está.
+ */
+function basesDelApi(): string[] {
+  const bases = new Set<string>();
+  const configurada = getApiUrl();
+  bases.add(configurada);
+  if (configurada.startsWith('/') && typeof window !== 'undefined') {
+    bases.add(`${window.location.origin}${configurada}`);
+  }
+  bases.add(process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, '') || 'http://localhost:3001');
+  return [...bases];
+}
+
+function esUrlDelApi(input: RequestInfo | URL): boolean {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  return basesDelApi().some((base) => url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`));
+}
+
+let interceptorInstalado = false;
+
+/**
+ * Envuelve `window.fetch` para que toda petición al API lleve `X-Programa`.
+ * Idempotente; se instala una vez desde el layout raíz (ProgramaActivoBoot).
+ */
+export function instalarInterceptorPrograma(): void {
+  if (typeof window === 'undefined' || interceptorInstalado) return;
+  interceptorInstalado = true;
+
+  const original = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const activo = getProgramaActivo();
+    if (!activo || !esUrlDelApi(input)) return original(input, init);
+
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (!headers.has(HEADER_PROGRAMA)) headers.set(HEADER_PROGRAMA, activo.codigo);
+    return original(input, { ...init, headers });
+  };
+}

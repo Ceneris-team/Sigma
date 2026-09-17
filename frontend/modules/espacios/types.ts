@@ -77,13 +77,30 @@ export interface Espacio {
   usuarios: UsuarioEspacio[];
   notificaciones: NotificacionEspacio[];
   createdAt: string;
+  /**
+   * Programa real en el backend (tabla `programas`: SM, CV, DEMO-…). null en
+   * espacios creados solo en el navegador. Es el valor que viaja en el header
+   * `X-Programa` al entrar al espacio (ver lib/programa-activo.ts).
+   */
+  programaCodigo?: string | null;
+  /** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo`. */
+  esDemo?: boolean;
+  /** 'SM' | 'CV': plantilla del demo; decide qué dashboard se abre (/inicio o /inicioCV). */
+  plantillaCodigo?: string | null;
 }
+
+/** Programas que un demo puede replicar. */
+export type PlantillaDemo = 'SM' | 'CV';
 
 export interface CrearEspacioInput {
   nombre: string;
   codigo: string;
   icono: IconoEspacio;
   modulos: ModuloEspacioId[];
+  /** 'demo' crea un programa de prueba en el backend (POST /programas/demo). */
+  tipo?: 'real' | 'demo';
+  /** Obligatorio cuando `tipo === 'demo'`. */
+  plantilla?: PlantillaDemo;
 }
 
 export interface CrearUsuarioEspacioInput {

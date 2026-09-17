@@ -12,7 +12,7 @@ import {
   timestamp,
   foreignKey,
   index,
-  unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { usuarios } from './auth';
@@ -35,11 +35,21 @@ export const tiposEquipo = pgTable(
     nombre: varchar({ length: 100 }).notNull(),
     descripcion: varchar({ length: 300 }),
     activo: boolean().default(true).notNull(),
+    // null = catálogo compartido (SM/CV); con valor = isla de un programa demo (0073).
+    programaId: uuid('programa_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
   },
-  (table) => [unique('tipos_equipo_nombre_key').on(table.nombre)],
+  (table) => [
+    uniqueIndex('tipos_equipo_nombre_compartido_key')
+      .on(table.nombre)
+      .where(sql`programa_id IS NULL`),
+    uniqueIndex('tipos_equipo_nombre_programa_key')
+      .on(table.programaId, table.nombre)
+      .where(sql`programa_id IS NOT NULL`),
+    index('idx_tipos_equipo_programa').on(table.programaId),
+  ],
 );
 
 // ── EQUIPOS ──────────────────────────────────────────────────────────────────
@@ -63,6 +73,8 @@ export const equipos = pgTable(
     proyectoAsignadoId: uuid('proyecto_asignado_id'),
     fechaRetornoEstimada: date('fecha_retorno_estimada'),
     activo: boolean().default(true).notNull(),
+    // null = inventario compartido (SM/CV); con valor = isla de un programa demo (0073).
+    programaId: uuid('programa_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
@@ -91,7 +103,13 @@ export const equipos = pgTable(
       foreignColumns: [proyectos.id],
       name: 'equipos_proyecto_asignado_id_fkey',
     }).onDelete('set null'),
-    unique('equipos_numero_serie_key').on(table.numeroSerie),
+    uniqueIndex('equipos_numero_serie_compartido_key')
+      .on(table.numeroSerie)
+      .where(sql`programa_id IS NULL`),
+    uniqueIndex('equipos_numero_serie_programa_key')
+      .on(table.programaId, table.numeroSerie)
+      .where(sql`programa_id IS NOT NULL`),
+    index('idx_equipos_programa').on(table.programaId),
   ],
 );
 

@@ -9,6 +9,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { db } from '../../db/client';
 import { sedesConfigMensual, sedesMineras } from '../../db/schema/proyectos';
+import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
 import { CreateSedeDto } from './dto/create-sede.dto';
 import { UpdateSedeDto } from './dto/update-sede.dto';
 import { GuardarConfigMensualDto } from './dto/config-mensual.dto';
@@ -45,6 +46,7 @@ export class SedesMinérasService {
         and(
           eq(sedesMineras.activa, true),
           inArray(sedesMineras.nombre, [...SEDES_CATALOGO_ORDEN]),
+          filtroPrograma(sedesMineras.programaId),
         ),
       );
 
@@ -133,7 +135,7 @@ export class SedesMinérasService {
     const [existente] = await db
       .select({ id: sedesMineras.id })
       .from(sedesMineras)
-      .where(sql`upper(${sedesMineras.nombre}) = ${nombre}`)
+      .where(and(sql`upper(${sedesMineras.nombre}) = ${nombre}`, filtroPrograma(sedesMineras.programaId)))
       .limit(1);
 
     if (existente) {
@@ -143,6 +145,7 @@ export class SedesMinérasService {
     const [creada] = await db
       .insert(sedesMineras)
       .values({
+        programaId: programaIdParaNuevo(),
         nombre,
         ubicacion: dto.ubicacion?.trim() || null,
         headcount: dto.headcount ?? SEDES_HEADCOUNT_BASE[nombre as keyof typeof SEDES_HEADCOUNT_BASE] ?? 0,
@@ -371,11 +374,12 @@ export class SedesMinérasService {
       const [existe] = await db
         .select()
         .from(sedesMineras)
-        .where(sql`upper(${sedesMineras.nombre}) = ${nombre}`)
+        .where(and(sql`upper(${sedesMineras.nombre}) = ${nombre}`, filtroPrograma(sedesMineras.programaId)))
         .limit(1);
 
       if (!existe) {
         await db.insert(sedesMineras).values({
+          programaId: programaIdParaNuevo(),
           nombre,
           headcount: SEDES_HEADCOUNT_BASE[nombre],
           diasTraslado: 0,

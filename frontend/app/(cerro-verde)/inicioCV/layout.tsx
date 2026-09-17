@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
+import { DemoBadge } from '@/components/layout/DemoBadge';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { IconSun, IconMoon } from '@tabler/icons-react';
 import { CerroVerdeSidebar } from '@/components/cerro-verde/CerroVerdeSidebar';
@@ -42,7 +43,10 @@ function Shell({
         {!esVersionHistorica && (
           // Topbar
           <header className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl">
-            <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>
+              <DemoBadge />
+            </div>
             <div className="flex items-center gap-4">
               <button
                 type="button"

@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { and, eq, inArray, lte } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -74,7 +75,7 @@ export class EquipoTrabajoService {
       const [programa] = await this.db
         .select({ id: programas.id })
         .from(programas)
-        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .where(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)))
         .limit(1);
       if (!programa) throw new NotFoundException(`Programa con código ${programaCodigo} no encontrado`);
       programaId = programa.id;

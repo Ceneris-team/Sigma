@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, uuid, varchar, text, boolean, date, smallint, integer, numeric, timestamp, foreignKey, index, uniqueIndex, unique, check, pgEnum, char, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { estadoProyecto, tipoCambioProyecto, tipoBloqueCronograma, tipoDiaCronograma } from "./enums"
 import { personal, usuarios } from "./auth"
@@ -11,10 +11,16 @@ export const clientes = pgTable("clientes", {
 	email: varchar({ length: 150 }),
 	telefono: varchar({ length: 30 }),
 	activo: boolean().default(true).notNull(),
+	// null = catálogo compartido (SM/CV); con valor = isla de un programa demo.
+	// Ver 0073_programas_demo_tenancy.sql y common/programa-contexto.ts.
+	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("clientes_ruc_key").on(table.ruc),
+	// UNIQUE por programa (0073): índices parciales, no un constraint simple.
+	uniqueIndex("clientes_ruc_compartido_key").on(table.ruc).where(sql`programa_id IS NULL`),
+	uniqueIndex("clientes_ruc_programa_key").on(table.programaId, table.ruc).where(sql`programa_id IS NOT NULL`),
+	index("idx_clientes_programa").on(table.programaId),
 ]);
 
 export const sedesMineras = pgTable("sedes_mineras", {
@@ -25,10 +31,14 @@ export const sedesMineras = pgTable("sedes_mineras", {
 	diasTraslado: smallint("dias_traslado").default(0).notNull(),
 	diasInduccion: smallint("dias_induccion").default(0).notNull(),
 	activa: boolean().default(true).notNull(),
+	// null = compartida (SM/CV); con valor = isla de un programa demo (0073).
+	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("sedes_mineras_nombre_key").on(table.nombre),
+	uniqueIndex("sedes_mineras_nombre_compartido_key").on(table.nombre).where(sql`programa_id IS NULL`),
+	uniqueIndex("sedes_mineras_nombre_programa_key").on(table.programaId, table.nombre).where(sql`programa_id IS NOT NULL`),
+	index("idx_sedes_mineras_programa").on(table.programaId),
 	check("sedes_mineras_headcount_check", sql`headcount >= 0`),
 ]);
 
@@ -72,9 +82,17 @@ export const agentesMonitoreo = pgTable("agentes_monitoreo", {
 	 * columna — resuelve sus agentes por nombre contra `GET /monitoreo/agentes`.
 	 */
 	catalogoSanMartin: boolean("catalogo_san_martin").default(false).notNull(),
+	/**
+	 * null = catálogo compartido (SM/CV, el histórico); con valor = copia
+	 * privada de un programa demo (0073). Un demo nace con su propia copia del
+	 * catálogo de la plantilla y lo que cree después no se ve fuera de él.
+	 */
+	programaId: uuid("programa_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	unique("agentes_monitoreo_nombre_key").on(table.nombre),
+	uniqueIndex("agentes_monitoreo_nombre_compartido_key").on(table.nombre).where(sql`programa_id IS NULL`),
+	uniqueIndex("agentes_monitoreo_nombre_programa_key").on(table.programaId, table.nombre).where(sql`programa_id IS NOT NULL`),
+	index("idx_agentes_monitoreo_programa").on(table.programaId),
 ]);
 
 export const programas = pgTable("programas", {
@@ -84,6 +102,10 @@ export const programas = pgTable("programas", {
 	responsableUsuarioId: uuid("responsable_usuario_id"),
 	ubicacion: varchar({ length: 300 }),
 	activo: boolean().default(true).notNull(),
+	/** Entorno de prueba: isla de datos que replica la estructura de `plantillaCodigo` (0073). */
+	esDemo: boolean("es_demo").default(false).notNull(),
+	/** Código del programa del que el demo copió módulos y catálogos ('SM' | 'CV'). */
+	plantillaCodigo: varchar("plantilla_codigo", { length: 20 }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

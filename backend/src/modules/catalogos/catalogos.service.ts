@@ -4,6 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../db/schema';
 import { catalogoOpciones } from '../../db/schema/catalogos';
 import { DB } from '../../db/tokens';
+import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
 import { CrearOpcionCatalogoDto } from './dto/crear-opcion-catalogo.dto';
 import { ActualizarOpcionCatalogoDto } from './dto/actualizar-opcion-catalogo.dto';
 
@@ -18,7 +19,13 @@ export class CatalogosService {
     return this.db
       .select()
       .from(catalogoOpciones)
-      .where(and(eq(catalogoOpciones.campo, campo), eq(catalogoOpciones.activo, true)))
+      .where(
+        and(
+          eq(catalogoOpciones.campo, campo),
+          eq(catalogoOpciones.activo, true),
+          filtroPrograma(catalogoOpciones.programaId),
+        ),
+      )
       .orderBy(asc(catalogoOpciones.orden), asc(catalogoOpciones.valor));
   }
 
@@ -26,6 +33,7 @@ export class CatalogosService {
     return this.db
       .select()
       .from(catalogoOpciones)
+      .where(filtroPrograma(catalogoOpciones.programaId))
       .orderBy(asc(catalogoOpciones.campo), asc(catalogoOpciones.orden), asc(catalogoOpciones.valor));
   }
 
@@ -34,14 +42,26 @@ export class CatalogosService {
     const [existente] = await this.db
       .select()
       .from(catalogoOpciones)
-      .where(and(eq(catalogoOpciones.campo, campo), eq(catalogoOpciones.valor, valor)))
+      .where(
+        and(
+          eq(catalogoOpciones.campo, campo),
+          eq(catalogoOpciones.valor, valor),
+          filtroPrograma(catalogoOpciones.programaId),
+        ),
+      )
       .limit(1);
     if (existente) {
       throw new BadRequestException('Ya existe esa opción en este catálogo.');
     }
     const [creado] = await this.db
       .insert(catalogoOpciones)
-      .values({ campo, valor, orden: dto.orden ?? 0, creadoPor: usuarioId })
+      .values({
+        campo,
+        valor,
+        orden: dto.orden ?? 0,
+        creadoPor: usuarioId,
+        programaId: programaIdParaNuevo(),
+      })
       .returning();
     return creado;
   }
@@ -53,7 +73,13 @@ export class CatalogosService {
       const [duplicado] = await this.db
         .select()
         .from(catalogoOpciones)
-        .where(and(eq(catalogoOpciones.campo, existente.campo), eq(catalogoOpciones.valor, valor)))
+        .where(
+          and(
+            eq(catalogoOpciones.campo, existente.campo),
+            eq(catalogoOpciones.valor, valor),
+            filtroPrograma(catalogoOpciones.programaId),
+          ),
+        )
         .limit(1);
       if (duplicado && duplicado.id !== id) {
         throw new BadRequestException('Ya existe esa opción en este catálogo.');

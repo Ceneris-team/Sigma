@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { existsSync } from 'fs';
+import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { join } from 'path';
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -294,7 +295,7 @@ export class MonitoristasService {
     const [programa] = await this.db
       .select({ id: programas.id })
       .from(programas)
-      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
       .limit(1);
     if (!programa)
       throw new NotFoundException(

@@ -47,8 +47,20 @@ export function normalizeUsuario(raw: unknown): UsuarioAuth | null {
   // Programa/espacio del usuario (SM, CV…). Ausente en respuestas antiguas.
   let programa: UsuarioAuth['programa'] = null;
   if (u.programa && typeof u.programa === 'object') {
-    const p = u.programa as { codigo?: string; nombre?: string };
-    if (p.codigo) programa = { codigo: String(p.codigo), nombre: String(p.nombre ?? '') };
+    const p = u.programa as {
+      codigo?: string;
+      nombre?: string;
+      esDemo?: boolean;
+      plantillaCodigo?: string | null;
+    };
+    if (p.codigo) {
+      programa = {
+        codigo: String(p.codigo),
+        nombre: String(p.nombre ?? ''),
+        esDemo: !!p.esDemo,
+        plantillaCodigo: p.plantillaCodigo ?? null,
+      };
+    }
   }
 
   // Firma propia (administrador de contrato). Ausente en respuestas antiguas.

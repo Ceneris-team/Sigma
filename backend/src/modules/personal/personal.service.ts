@@ -12,6 +12,7 @@ import * as schema from '../../db/schema';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { emos, emosStaging, emosSyncLog, alertasEmo } from '../../db/schema/emos';
 import { sedesMineras, proyectos, proyectoPersonal, clientes, programas } from '../../db/schema/proyectos';
+import { codigoProgramaEfectivo, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
 import { jornadasCampo, ajustesDescanso, ausencias } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
 import { CenerisDbService } from '../emos-sync/services/ceneris-db.service';
@@ -136,13 +137,21 @@ export class PersonalService {
 
     // Muro por programa: cada espacio ve solo su personal. El personal histórico
     // de San Martín tiene `programa_origen_id` en null, así que ese null cuenta
-    // como San Martín. El owner (programaId null) no entra aquí y los ve todos.
-    if (actor?.programaId) {
+    // como San Martín. El owner (programaId null) no entra aquí y los ve todos,
+    // salvo que tenga abierto un entorno demo (header X-Programa): ahí solo ve
+    // la isla del demo. Fuera de un demo, el personal de los demos nunca se lista.
+    const demo = programaActual();
+    const programaMuro = actor?.programaId ?? (demo?.esDemo ? demo.id : null);
+    if (programaMuro) {
       const smId = await this._obtenerProgramaIdPorCodigo('SM');
       conditions.push(
         smId
-          ? sql`coalesce(${personal.programaOrigenId}, ${smId}) = ${actor.programaId}`
-          : eq(personal.programaOrigenId, actor.programaId),
+          ? sql`coalesce(${personal.programaOrigenId}, ${smId}) = ${programaMuro}`
+          : eq(personal.programaOrigenId, programaMuro),
+      );
+    } else {
+      conditions.push(
+        sql`(${personal.programaOrigenId} IS NULL OR ${personal.programaOrigenId} NOT IN (SELECT id FROM programas WHERE es_demo = TRUE))`,
       );
     }
 
@@ -302,7 +311,7 @@ export class PersonalService {
       const [programa] = await this.db
         .select({ id: programas.id })
         .from(programas)
-        .where(eq(programas.codigo, programaCodigo.trim().toUpperCase()))
+        .where(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)))
         .limit(1);
       // Un código inexistente devuelve lista vacía en vez de todos los usuarios:
       // mostrar de más es justo el fallo que este filtro viene a cerrar.
@@ -1480,6 +1489,7 @@ export class PersonalService {
             ...datos,
             activo: true,
             disponibilidad: 'disponible',
+            programaOrigenId: programaIdParaNuevo(),
           })
           .returning({ id: personal.id });
         if (insertado) {
@@ -1557,7 +1567,13 @@ export class PersonalService {
           .returning({ id: personal.id })
       : await this.db
           .insert(personal)
-          .values({ dni, ...datos, activo: true, disponibilidad: 'disponible' })
+          .values({
+            dni,
+            ...datos,
+            activo: true,
+            disponibilidad: 'disponible',
+            programaOrigenId: programaIdParaNuevo(),
+          })
           .returning({ id: personal.id });
 
     return {
@@ -1597,7 +1613,7 @@ export class PersonalService {
     const [programa] = await this.db
       .select({ id: programas.id })
       .from(programas)
-      .where(eq(programas.codigo, 'CV'))
+      .where(eq(programas.codigo, codigoProgramaEfectivo('CV')))
       .limit(1);
     if (!programa) {
       throw new NotFoundException('El programa Cerro Verde no está registrado.');
@@ -1606,6 +1622,8 @@ export class PersonalService {
   }
 
   /** Id de un programa por su código (SM, CV…), o null si no está registrado. */
+  /** Búsqueda literal por código (sin mapear a demo): sirve para el `coalesce`
+   *  del muro de personal, donde 'SM' debe seguir siendo el SM real. */
   private async _obtenerProgramaIdPorCodigo(codigo: string): Promise<string | null> {
     const [programa] = await this.db
       .select({ id: programas.id })

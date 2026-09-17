@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { IconBell, IconHelp } from '@tabler/icons-react';
+import { DemoBadge } from './DemoBadge';
 
 interface TopbarProps {
   isDark:          boolean;
@@ -24,6 +25,7 @@ export default function Topbar({ isDark, pageTitle, alertasCount = 0 }: TopbarPr
       <span className={`text-[12px] ${textMuted}`}>SIGMA</span>
       <span className={`text-[12px] ${textMuted}`}>/</span>
       <span className={`text-[13.5px] font-medium ${textMain}`}>{pageTitle}</span>
+      <DemoBadge className="ml-3" />
 
       <div className="ml-auto flex gap-2">
 

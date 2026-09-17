@@ -3,6 +3,7 @@
 // gracias a `credentials: 'include'`. No leemos ni almacenamos el token en JS.
 
 import { getApiUrl } from './api-url';
+import { headersPrograma } from './programa-activo';
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -59,7 +60,8 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const { method = 'GET', body, token, isFormData } = options;
 
-  const headers: Record<string, string> = {};
+  // Espacio activo (owner en un demo): el backend aísla por este header.
+  const headers: Record<string, string> = { ...headersPrograma() };
   if (!isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 

@@ -10,6 +10,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../db/schema';
 import { clientes, proyectos } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
+import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
 import { CreateClienteDto } from './dto/create-cliente.dto';
 import { UpdateClienteDto } from './dto/update-cliente.dto';
 
@@ -22,7 +23,7 @@ export class ClientesService {
 
   /** Lista clientes activos (con búsqueda opcional) para dropdowns y admin. */
   async listarActivos(q?: string) {
-    const conditions: any[] = [eq(clientes.activo, true)];
+    const conditions: any[] = [eq(clientes.activo, true), filtroPrograma(clientes.programaId)];
     if (q && q.trim()) {
       const term = `%${q.trim()}%`;
       conditions.push(
@@ -48,7 +49,7 @@ export class ClientesService {
 
   /** Lista TODOS los clientes (incluyendo inactivos) para administración. */
   async listarTodos(q?: string) {
-    const conditions: any[] = [];
+    const conditions: any[] = [filtroPrograma(clientes.programaId)];
     if (q && q.trim()) {
       const term = `%${q.trim()}%`;
       conditions.push(
@@ -97,7 +98,7 @@ export class ClientesService {
       const [existe] = await this.db
         .select({ id: clientes.id })
         .from(clientes)
-        .where(eq(clientes.ruc, dto.ruc.trim()))
+        .where(and(eq(clientes.ruc, dto.ruc.trim()), filtroPrograma(clientes.programaId)))
         .limit(1);
       if (existe) {
         throw new BadRequestException(
@@ -109,6 +110,7 @@ export class ClientesService {
     const [nuevo] = await this.db
       .insert(clientes)
       .values({
+        programaId: programaIdParaNuevo(),
         razonSocial: nombreNormalizado,
         ruc: dto.ruc?.trim() || null,
         contacto: dto.contacto?.trim() || null,

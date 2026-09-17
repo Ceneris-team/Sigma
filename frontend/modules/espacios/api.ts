@@ -4,7 +4,15 @@
 // acotado a este archivo.
 import { colorParaIndice } from './constants';
 import { ESPACIOS_SEED } from './mock-data';
-import { ESPACIO_A_PROGRAMA_CODIGO, actualizarPrograma, fetchPrograma } from './programa-api';
+import {
+  ESPACIO_A_PROGRAMA_CODIGO,
+  actualizarPrograma,
+  crearProgramaDemo,
+  fetchPrograma,
+  fetchProgramas,
+  registrarProgramaDeEspacio,
+  type Programa,
+} from './programa-api';
 import type {
   CrearEspacioInput,
   CrearUsuarioEspacioInput,
@@ -39,10 +47,17 @@ export interface ResumenEspacio {
  * Vincula el espacio con su cliente real en el backend por nombre, hasta que
  * exista un campo explícito que los relacione (ver backend `obtenerResumenPorCliente`).
  */
-export async function fetchResumenEspacio(nombreEspacio: string): Promise<ResumenEspacio> {
+export async function fetchResumenEspacio(
+  nombreEspacio: string,
+  programaCodigo?: string | null,
+): Promise<ResumenEspacio> {
   const nombreCliente = nombreEspacio.replace(/^proyecto\s+/i, '').trim();
   try {
-    const res = await fetch(`${API}/proyectos/resumen-cliente?nombre=${encodeURIComponent(nombreCliente)}`);
+    // El selector no tiene espacio activo: se manda el programa de la tarjeta
+    // para que un demo muestre el resumen de su isla.
+    const res = await fetch(`${API}/proyectos/resumen-cliente?nombre=${encodeURIComponent(nombreCliente)}`, {
+      headers: programaCodigo ? { 'X-Programa': programaCodigo } : undefined,
+    });
     if (!res.ok) return { subproyectos: 0, agentesHigiene: 0 };
     return (await res.json()) as ResumenEspacio;
   } catch {
@@ -189,8 +204,92 @@ function generarId(nombre: string): string {
   return `${base}-${Date.now().toString(36)}`;
 }
 
+/** Id local (clave del store y de la URL /espacios/:id) para un programa de la BD. */
+function espacioIdParaPrograma(programa: Programa): string {
+  const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === programa.codigo);
+  if (cableado) return cableado[0];
+  const slug = programa.codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return slug.startsWith('demo-') ? slug : `demo-${slug}`;
+}
+
+/** Tarjeta local nueva para un programa que aún no estaba en el navegador (p. ej. un demo creado en otro equipo). */
+function espacioDesdePrograma(programa: Programa, existentes: Espacio[]): Espacio {
+  const plantilla =
+    existentes.find((e) => e.programaCodigo === programa.plantillaCodigo) ??
+    ESPACIOS_SEED.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === programa.plantillaCodigo);
+  return {
+    id: espacioIdParaPrograma(programa),
+    nombre: programa.nombre,
+    codigo: programa.codigo,
+    icono: plantilla?.icono ?? 'corporate_fare',
+    colorRgb: colorParaIndice(existentes.length),
+    imagenUrl: null,
+    ubicacion: programa.ubicacion,
+    responsable: programa.responsable?.email ?? null,
+    estado: programa.esDemo ? 'en_construccion' : 'activo',
+    modulos: plantilla?.modulos ?? ['cronograma', 'personal'],
+    usuarios: [],
+    notificaciones: [],
+    createdAt: new Date().toISOString(),
+    programaCodigo: programa.codigo,
+    esDemo: programa.esDemo,
+    plantillaCodigo: programa.plantillaCodigo,
+  };
+}
+
+/**
+ * Sincroniza el store local con `GET /programas`: SM/CV se enlazan por su id
+ * cableado y cada demo de la BD obtiene (o conserva) su tarjeta. Los datos
+ * generales (nombre/código/ubicación) mandan desde la BD; lo visual (icono,
+ * portada, módulos, color) se conserva del navegador.
+ */
+async function sincronizarConProgramas(espacios: Espacio[]): Promise<Espacio[]> {
+  const programas = await fetchProgramas();
+  if (programas.length === 0) return espacios;
+
+  const resultado = [...espacios];
+  let cambio = false;
+
+  for (const programa of programas) {
+    const id = espacioIdParaPrograma(programa);
+    registrarProgramaDeEspacio(id, programa.codigo);
+
+    const idx = resultado.findIndex((e) => e.id === id || e.programaCodigo === programa.codigo);
+    if (idx === -1) {
+      resultado.push(espacioDesdePrograma(programa, resultado));
+      cambio = true;
+      continue;
+    }
+    const actual = resultado[idx];
+    if (
+      actual.programaCodigo !== programa.codigo ||
+      actual.esDemo !== programa.esDemo ||
+      actual.plantillaCodigo !== programa.plantillaCodigo
+    ) {
+      resultado[idx] = {
+        ...actual,
+        programaCodigo: programa.codigo,
+        esDemo: programa.esDemo,
+        plantillaCodigo: programa.plantillaCodigo,
+      };
+      cambio = true;
+    }
+  }
+
+  // Un demo borrado en la BD desaparece del navegador.
+  const codigosVivos = new Set(programas.map((p) => p.codigo));
+  const filtrado = resultado.filter(
+    (e) => !e.esDemo || !e.programaCodigo || codigosVivos.has(e.programaCodigo),
+  );
+  if (filtrado.length !== resultado.length) cambio = true;
+
+  if (cambio) writeStore(filtrado);
+  return filtrado;
+}
+
 export async function fetchEspacios(): Promise<Espacio[]> {
-  return delay(readStore());
+  const sincronizados = await sincronizarConProgramas(readStore());
+  return delay(sincronizados);
 }
 
 async function conDatosReales(espacio: Espacio): Promise<Espacio> {
@@ -206,11 +305,18 @@ async function conDatosReales(espacio: Espacio): Promise<Espacio> {
     nombre: programa.nombre,
     ubicacion: programa.ubicacion,
     responsable: programa.responsable?.email ?? null,
+    programaCodigo: programa.codigo,
+    esDemo: programa.esDemo,
+    plantillaCodigo: programa.plantillaCodigo,
   };
 }
 
 export async function fetchEspacio(id: string): Promise<Espacio | null> {
-  const espacios = readStore();
+  // Recarga directa de /espacios/demo-…: el mapa espacio→programa se puebla
+  // al listar, así que se sincroniza antes de buscar.
+  const espacios = ESPACIO_A_PROGRAMA_CODIGO[id]
+    ? readStore()
+    : await sincronizarConProgramas(readStore());
   const espacio = espacios.find((e) => e.id === id) ?? null;
   if (!espacio) return delay(null);
   return delay(await conDatosReales(espacio));
@@ -218,6 +324,29 @@ export async function fetchEspacio(id: string): Promise<Espacio | null> {
 
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
   const espacios = readStore();
+
+  if (input.tipo === 'demo') {
+    if (!input.plantilla) throw new Error('Elige el proyecto que el demo va a replicar.');
+    // El programa nace en la BD (con su copia de catálogos) y aquí solo se
+    // guarda la tarjeta. Si el backend falla, no queda tarjeta huérfana.
+    const programa = await crearProgramaDemo({
+      nombre: input.nombre,
+      codigo: input.codigo,
+      plantilla: input.plantilla,
+    });
+    const plantilla =
+      espacios.find((e) => e.programaCodigo === input.plantilla) ??
+      espacios.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === input.plantilla);
+    const nuevo: Espacio = {
+      ...espacioDesdePrograma(programa, espacios),
+      icono: input.icono,
+      modulos: input.modulos.length ? input.modulos : (plantilla?.modulos ?? []),
+    };
+    registrarProgramaDeEspacio(nuevo.id, programa.codigo);
+    writeStore([...espacios, nuevo]);
+    return nuevo;
+  }
+
   const nuevo: Espacio = {
     id: generarId(input.nombre),
     nombre: input.nombre,
@@ -232,6 +361,9 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
     usuarios: [],
     notificaciones: [],
     createdAt: new Date().toISOString(),
+    programaCodigo: null,
+    esDemo: false,
+    plantillaCodigo: null,
   };
   const actualizado = [...espacios, nuevo];
   writeStore(actualizado);

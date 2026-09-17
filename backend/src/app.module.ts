@@ -1,4 +1,4 @@
-import { Module, ValidationPipe } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { join } from 'path';
@@ -11,6 +11,7 @@ import { PersonalModule } from './modules/personal/personal.module';
 import { SedesMinérasModule } from './modules/sedes-mineras/sedes-mineras.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { MonitoristaScopeGuard } from './modules/auth/guards/monitorista-scope.guard';
+import { ProgramaContextoMiddleware } from './modules/programas/programa-contexto.middleware';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { ProgramasModule } from './modules/programas/programas.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
@@ -79,4 +80,11 @@ import { CatalogosModule } from './modules/catalogos/catalogos.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Resuelve el espacio/programa de cada petición (req.programa +
+    // programaActual()) para que los servicios aíslen los entornos demo.
+    // Nunca bloquea; corre antes que los guards, también en rutas @Public.
+    consumer.apply(ProgramaContextoMiddleware).forRoutes('*');
+  }
+}

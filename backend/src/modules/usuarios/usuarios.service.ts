@@ -12,6 +12,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { programas } from '../../db/schema/proyectos';
+import { codigoProgramaEfectivo } from '../../common/programa-contexto';
 import { DB } from '../../db/tokens';
 import { CambiarRolDto } from './dto/cambiar-rol.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
@@ -336,7 +337,9 @@ export class UsuariosService {
     const [programa] = await this.db
       .select({ id: programas.id })
       .from(programas)
-      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      // Dentro de un demo, el código de su plantilla (p. ej. el 'SM' por
+      // defecto de los altas) resuelve al propio demo (0073).
+      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
       .limit(1);
     if (!programa) throw new NotFoundException(`Programa con código ${codigo} no encontrado`);
     return programa;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { setProgramaActivo } from '@/lib/programa-activo';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { EspacioSidebar } from '@/components/espacios/panel/EspacioSidebar';
 import { ExitEspacioModal } from '@/components/espacios/panel/ExitEspacioModal';
@@ -29,6 +30,23 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   const { espacio, loading, recargar, actualizar } = useEspacio(params.id);
   const { modoClaro } = useLuminaTheme();
   const [exitModalOpen, setExitModalOpen] = useState(false);
+
+  // Espacio activo: desde aquí toda petición al API lleva `X-Programa`, así
+  // el panel (subproyectos, usuarios, resumen) y el sitio operativo al que se
+  // entre después ven la isla de este espacio (clave para los demos).
+  useEffect(() => {
+    if (!espacio) return;
+    setProgramaActivo(
+      espacio.programaCodigo
+        ? {
+            codigo: espacio.programaCodigo,
+            nombre: espacio.nombre,
+            esDemo: espacio.esDemo ?? false,
+            plantillaCodigo: espacio.plantillaCodigo ?? null,
+          }
+        : null,
+    );
+  }, [espacio]);
 
   if (loading) {
     return (

@@ -43,6 +43,12 @@ import { ausencias, jornadasCampo } from '../../db/schema/personal';
 import { proyectoEquipos } from '../../db/schema/equipos';
 import { DB } from '../../db/tokens';
 import { agenteDeSanMartin } from '../../common/agentes-catalogo';
+import {
+  codigoProgramaEfectivo,
+  filtroPrograma,
+  programaActual,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
 import { CronogramaService } from '../cronograma/cronograma.service';
 
 // ── Tipos de respuesta HU-14 ──────────────────────────────────────────────────
@@ -126,7 +132,13 @@ export class ProyectosService {
     const [cliente] = await this.db
       .select()
       .from(clientes)
-      .where(and(eq(clientes.id, dto.clienteId), eq(clientes.activo, true)))
+      .where(
+        and(
+          eq(clientes.id, dto.clienteId),
+          eq(clientes.activo, true),
+          filtroPrograma(clientes.programaId),
+        ),
+      )
       .limit(1);
 
     if (!cliente) {
@@ -171,6 +183,9 @@ export class ProyectosService {
       .values({
         codigo,
         nombre: dto.nombre,
+        // Dentro de un demo el subproyecto nace en su isla; fuera, se mantiene
+        // el comportamiento histórico de San Martín (sin programa explícito).
+        programaId: programaIdParaNuevo(),
         clienteId: dto.clienteId,
         sedeMineraId: dto.sedeMineraId,
         tipoServicio: dto.tipoServicio ?? null,
@@ -215,7 +230,7 @@ export class ProyectosService {
     const [programa] = await this.db
       .select()
       .from(programas)
-      .where(eq(programas.codigo, codigo.trim().toUpperCase()))
+      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
       .limit(1);
 
     if (!programa) {
@@ -233,14 +248,14 @@ export class ProyectosService {
     const [existente] = await this.db
       .select()
       .from(clientes)
-      .where(eq(clientes.razonSocial, razonSocial))
+      .where(and(eq(clientes.razonSocial, razonSocial), filtroPrograma(clientes.programaId)))
       .limit(1);
 
     if (existente) return existente;
 
     const [nuevo] = await this.db
       .insert(clientes)
-      .values({ razonSocial, activo: true })
+      .values({ razonSocial, activo: true, programaId: programaIdParaNuevo() })
       .returning();
     return nuevo;
   }
@@ -815,6 +830,7 @@ export class ProyectosService {
             'reprogramado',
           ]),
           eq(proyectos.activo, true),
+          filtroPrograma(proyectos.programaId),
         ),
       )
       .orderBy(desc(proyectos.fechaInicio));
@@ -861,6 +877,7 @@ export class ProyectosService {
         and(
           inArray(proyectos.estado, ['completado', 'cerrado']),
           eq(proyectos.activo, true),
+          filtroPrograma(proyectos.programaId),
         ),
       )
       .orderBy(desc(proyectos.puntajeLiderRegistradoEn), desc(proyectos.fechaFin));
@@ -1953,7 +1970,12 @@ export class ProyectosService {
     const [existente] = await this.db
       .select()
       .from(sedesMineras)
-      .where(sql`lower(${sedesMineras.nombre}) = ${nombreLimpio.toLowerCase()}`)
+      .where(
+        and(
+          sql`lower(${sedesMineras.nombre}) = ${nombreLimpio.toLowerCase()}`,
+          filtroPrograma(sedesMineras.programaId),
+        ),
+      )
       .limit(1);
 
     if (existente) {
@@ -1970,7 +1992,7 @@ export class ProyectosService {
 
     const [nueva] = await this.db
       .insert(sedesMineras)
-      .values({ nombre: nombreLimpio.toUpperCase() })
+      .values({ nombre: nombreLimpio.toUpperCase(), programaId: programaIdParaNuevo() })
       .returning();
     return nueva;
   }
@@ -1988,7 +2010,12 @@ export class ProyectosService {
     const [existente] = await this.db
       .select()
       .from(clientes)
-      .where(sql`lower(${clientes.razonSocial}) = ${nombreLimpio.toLowerCase()}`)
+      .where(
+        and(
+          sql`lower(${clientes.razonSocial}) = ${nombreLimpio.toLowerCase()}`,
+          filtroPrograma(clientes.programaId),
+        ),
+      )
       .limit(1);
 
     if (existente) {
@@ -2005,7 +2032,7 @@ export class ProyectosService {
 
     const [nuevo] = await this.db
       .insert(clientes)
-      .values({ razonSocial: nombreLimpio, activo: true })
+      .values({ razonSocial: nombreLimpio, activo: true, programaId: programaIdParaNuevo() })
       .returning();
     return nuevo;
   }
@@ -2334,6 +2361,27 @@ export class ProyectosService {
       .replace(/[̀-ͯ]/g, '')
       .toLowerCase();
 
+    // Dentro de un entorno demo el resumen es el de su isla: sus subproyectos
+    // y su copia del catálogo de agentes, sin importar el nombre consultado.
+    const demo = programaActual();
+    if (demo?.esDemo) {
+      const [subRow] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(proyectos)
+        .where(
+          and(
+            eq(proyectos.programaId, demo.id),
+            eq(proyectos.activo, true),
+            inArray(proyectos.estado, ['activo', 'reprogramado', 'en_planificacion']),
+          ),
+        );
+      const [agRow] = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(agentesMonitoreo)
+        .where(and(eq(agentesMonitoreo.programaId, demo.id), eq(agentesMonitoreo.activo, true)));
+      return { subproyectos: subRow?.count ?? 0, agentesHigiene: agRow?.count ?? 0 };
+    }
+
     // Cerro Verde aún no tiene agentes de monitoreo propios registrados en
     // la BD: se usa un valor fijo hasta que exista el catálogo real. Sus
     // subproyectos sí son reales: los proyectos creados bajo el programa CV.
@@ -2367,7 +2415,12 @@ export class ProyectosService {
       const [todosRow] = await this.db
         .select({ count: sql<number>`count(*)::int` })
         .from(proyectos)
-        .where(inArray(proyectos.estado, ['activo', 'reprogramado']));
+        .where(
+          and(
+            inArray(proyectos.estado, ['activo', 'reprogramado']),
+            filtroPrograma(proyectos.programaId),
+          ),
+        );
       return { subproyectos: todosRow?.count ?? 0, agentesHigiene };
     }
 

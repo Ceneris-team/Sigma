@@ -18,6 +18,13 @@ interface EspacioSidebarProps {
   espacio: Espacio;
 }
 
+/** Dashboard del espacio: un demo abre el de su plantilla (CV → /inicioCV). */
+function rutaSitioOperativo(espacio: Espacio): string {
+  const plantilla = espacio.plantillaCodigo ?? espacio.programaCodigo ?? null;
+  if (plantilla === 'CV' || espacio.id === 'cerro-verde') return '/inicioCV';
+  return '/inicio';
+}
+
 export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -48,6 +55,12 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
               <p className="text-xs font-semibold tracking-wider text-[var(--lg-on-surface-variant)] truncate">
                 {espacio.codigo}
               </p>
+              {espacio.esDemo && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-yellow-400/50 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-400">
+                  <span className="material-symbols-outlined text-[12px]">science</span>
+                  Demo de {espacio.plantillaCodigo ?? '—'}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -80,7 +93,7 @@ export function EspacioSidebar({ espacio }: EspacioSidebarProps) {
         <div className="mt-6 px-4 pt-5 pb-2 border-t border-[var(--lg-outline-variant)]">
           <button
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-surface-container-highest)] transition-all text-sm"
-            onClick={() => router.push(espacio.id === 'cerro-verde' ? '/inicioCV' : '/inicio')}
+            onClick={() => router.push(rutaSitioOperativo(espacio))}
           >
             <span className="material-symbols-outlined text-base">arrow_forward</span>
             Ir al sitio operativo

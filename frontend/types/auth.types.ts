@@ -13,6 +13,10 @@ export type UsuarioRol = {
 export type UsuarioPrograma = {
   codigo: string;
   nombre: string;
+  /** Entorno de prueba aislado (ver backend programas.es_demo). */
+  esDemo?: boolean;
+  /** 'SM' | 'CV': programa cuya estructura replica el demo; decide su dashboard. */
+  plantillaCodigo?: string | null;
 };
 
 export type UsuarioAuth = {

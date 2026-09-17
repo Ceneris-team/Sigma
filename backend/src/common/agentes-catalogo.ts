@@ -21,11 +21,16 @@
 import { and, eq, type SQL } from 'drizzle-orm';
 
 import { agentesMonitoreo } from '../db/schema';
+import { filtroPrograma } from './programa-contexto';
 
-/** Agente activo y perteneciente al catálogo de San Martín. */
+/**
+ * Agente activo y perteneciente al catálogo de San Martín, dentro del programa
+ * de la petición: un demo ve solo su copia del catálogo (0073).
+ */
 export function agenteDeSanMartin(): SQL {
   return and(
     eq(agentesMonitoreo.activo, true),
     eq(agentesMonitoreo.catalogoSanMartin, true),
+    filtroPrograma(agentesMonitoreo.programaId),
   ) as SQL;
 }

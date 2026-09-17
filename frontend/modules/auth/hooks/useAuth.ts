@@ -42,7 +42,8 @@ export function rutaInicioParaRol(rolNombre: string | undefined): string {
  * decide por rol como siempre (San Martín → /inicio, monitorista → /campo…).
  */
 export function rutaInicioParaUsuario(usuario: UsuarioAuth | null | undefined): string {
-  const codigoPrograma = usuario?.programa?.codigo;
+  // Un usuario de un demo entra al dashboard de la plantilla que replica.
+  const codigoPrograma = usuario?.programa?.plantillaCodigo ?? usuario?.programa?.codigo;
   const rutaPrograma = codigoPrograma ? RUTA_INICIO_POR_PROGRAMA[codigoPrograma] : undefined;
   if (rutaPrograma) return rutaPrograma;
   return rutaInicioParaRol(usuario?.rol?.nombre);

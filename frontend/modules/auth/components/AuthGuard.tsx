@@ -42,7 +42,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         return;
       }
       setRolNombre(session.usuario?.rol?.nombre ?? null);
-      setProgramaCodigo(session.usuario?.programa?.codigo ?? null);
+      // Un demo se comporta como su plantilla (CV → puede navegar /inicioCV).
+      setProgramaCodigo(
+        session.usuario?.programa?.plantillaCodigo ?? session.usuario?.programa?.codigo ?? null,
+      );
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

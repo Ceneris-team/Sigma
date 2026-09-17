@@ -1,12 +1,32 @@
-import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { ProgramasService } from './programas.service';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
+import { CrearDemoDto } from './dto/crear-demo.dto';
 import { Public } from '../auth/decorators/public.decorator';
 
 @Public()
 @Controller('programas')
 export class ProgramasController {
   constructor(private readonly programasService: ProgramasService) {}
+
+  /**
+   * GET /programas — todos los programas activos (San Martín, Cerro Verde y
+   * los entornos demo), para el selector de espacios.
+   */
+  @Get()
+  async listar() {
+    return this.programasService.listar();
+  }
+
+  /**
+   * POST /programas/demo — crea un entorno de prueba aislado que replica la
+   * estructura (módulos, formularios, catálogos) de SM o CV sin sus datos.
+   */
+  @Post('demo')
+  @HttpCode(HttpStatus.CREATED)
+  async crearDemo(@Body() dto: CrearDemoDto) {
+    return this.programasService.crearDemo(dto);
+  }
 
   /**
    * GET /programas/:codigo — datos generales del programa (San Martín, Cerro Verde, etc.)

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { setProgramaActivo } from '@/lib/programa-activo';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
 import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
@@ -21,6 +22,12 @@ export default function SeleccionarEspacioPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
+
+  // En el selector no hay espacio activo: el owner vuelve a ver la plataforma
+  // compartida hasta que entre a otro espacio.
+  useEffect(() => {
+    setProgramaActivo(null);
+  }, []);
 
   function handleSelect(espacio: Espacio) {
     setNavegando(true);
@@ -58,7 +65,12 @@ export default function SeleccionarEspacioPage() {
         </span>
       </button>
 
-      <CreateEspacioModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={crear} />
+      <CreateEspacioModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onCreate={crear}
+        espacios={espacios}
+      />
 
       <GlassModal open={exitModalOpen} onClose={() => setExitModalOpen(false)} title="Salir del panel de proyectos">
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">

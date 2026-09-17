@@ -4,14 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, ne, and } from 'drizzle-orm';
+import { eq, ne, and, asc, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { programas } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas } from '../../db/schema/proyectos';
 import { usuarios } from '../../db/schema/auth';
+import { tiposEquipo } from '../../db/schema/equipos';
+import { catalogoOpciones } from '../../db/schema/catalogos';
 import { DB } from '../../db/tokens';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
+import { CrearDemoDto } from './dto/crear-demo.dto';
+import { ProgramaContextoService } from './programa-contexto.service';
 
 export interface ProgramaResponse {
   id: string;
@@ -23,26 +27,161 @@ export interface ProgramaResponse {
     apellidos: string;
     email: string;
   } | null;
+  /** Entorno de prueba aislado (ver 0073_programas_demo_tenancy.sql). */
+  esDemo: boolean;
+  /** Programa cuya estructura replica el demo ('SM' | 'CV'); null si no es demo. */
+  plantillaCodigo: string | null;
 }
+
+/** Resumen de lo que se copió al crear un demo. */
+export interface DemoCreadoResponse extends ProgramaResponse {
+  copiado: {
+    agentes: number;
+    tiposEquipo: number;
+    catalogoOpciones: number;
+  };
+}
+
+const SELECT_PROGRAMA = {
+  id: programas.id,
+  nombre: programas.nombre,
+  codigo: programas.codigo,
+  ubicacion: programas.ubicacion,
+  esDemo: programas.esDemo,
+  plantillaCodigo: programas.plantillaCodigo,
+  responsableNombres: usuarios.nombres,
+  responsableApellidos: usuarios.apellidos,
+  responsableEmail: usuarios.email,
+};
 
 @Injectable()
 export class ProgramasService {
   constructor(
     @Inject(DB)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly contexto: ProgramaContextoService,
   ) {}
+
+  /** Todos los programas activos (SM, CV y los demos), para el selector de espacios. */
+  async listar(): Promise<ProgramaResponse[]> {
+    const filas = await this.db
+      .select(SELECT_PROGRAMA)
+      .from(programas)
+      .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
+      .where(eq(programas.activo, true))
+      .orderBy(asc(programas.esDemo), asc(programas.createdAt));
+    return filas.map((f) => this._mapear(f));
+  }
+
+  /**
+   * Crea un entorno DEMO: un programa nuevo, marcado `es_demo`, que replica la
+   * ESTRUCTURA de la plantilla (SM o CV) sin traer sus datos operativos.
+   *
+   * Se copian solo catálogos de referencia, como filas propias del demo
+   * (`programa_id = demo`): agentes de higiene, tipos de equipo y opciones de
+   * catálogo. NO se copian subproyectos, fichas, equipos, clientes, sedes,
+   * personal ni usuarios. Los formularios de las fichas son código del
+   * frontend, así que el demo los tiene por el solo hecho de usar la misma
+   * plantilla.
+   */
+  async crearDemo(dto: CrearDemoDto): Promise<DemoCreadoResponse> {
+    const codigo = dto.codigo.toUpperCase();
+    const plantilla = dto.plantilla.toUpperCase();
+
+    const [existente] = await this.db
+      .select({ id: programas.id })
+      .from(programas)
+      .where(eq(programas.codigo, codigo))
+      .limit(1);
+    if (existente) {
+      throw new ConflictException(`Ya existe un programa con el código ${codigo}.`);
+    }
+
+    const [plantillaFila] = await this.db
+      .select({ id: programas.id, esDemo: programas.esDemo })
+      .from(programas)
+      .where(eq(programas.codigo, plantilla))
+      .limit(1);
+    if (!plantillaFila || plantillaFila.esDemo) {
+      throw new NotFoundException(`La plantilla ${plantilla} no está registrada como programa.`);
+    }
+
+    const copiado = await this.db.transaction(async (tx) => {
+      const [demo] = await tx
+        .insert(programas)
+        .values({
+          nombre: dto.nombre.trim(),
+          codigo,
+          ubicacion: dto.ubicacion?.trim() || null,
+          esDemo: true,
+          plantillaCodigo: plantilla,
+        })
+        .returning({ id: programas.id });
+
+      // Agentes de higiene: SM copia su catálogo marcado; CV resuelve sus
+      // agentes por nombre contra el catálogo compartido completo, así que
+      // copia todo lo activo y compartido.
+      const agentesOrigen = await tx
+        .select({
+          nombre: agentesMonitoreo.nombre,
+          descripcion: agentesMonitoreo.descripcion,
+          metaPuntosPorDia: agentesMonitoreo.metaPuntosPorDia,
+          tipoReferencia: agentesMonitoreo.tipoReferencia,
+          catalogoSanMartin: agentesMonitoreo.catalogoSanMartin,
+        })
+        .from(agentesMonitoreo)
+        .where(
+          and(
+            isNull(agentesMonitoreo.programaId),
+            eq(agentesMonitoreo.activo, true),
+            plantilla === 'SM' ? eq(agentesMonitoreo.catalogoSanMartin, true) : undefined,
+          ),
+        );
+      if (agentesOrigen.length) {
+        await tx
+          .insert(agentesMonitoreo)
+          .values(agentesOrigen.map((a) => ({ ...a, activo: true, programaId: demo.id })));
+      }
+
+      const tiposOrigen = await tx
+        .select({ nombre: tiposEquipo.nombre, descripcion: tiposEquipo.descripcion })
+        .from(tiposEquipo)
+        .where(and(isNull(tiposEquipo.programaId), eq(tiposEquipo.activo, true)));
+      if (tiposOrigen.length) {
+        await tx
+          .insert(tiposEquipo)
+          .values(tiposOrigen.map((t) => ({ ...t, activo: true, programaId: demo.id })));
+      }
+
+      const opcionesOrigen = await tx
+        .select({
+          campo: catalogoOpciones.campo,
+          valor: catalogoOpciones.valor,
+          orden: catalogoOpciones.orden,
+        })
+        .from(catalogoOpciones)
+        .where(and(isNull(catalogoOpciones.programaId), eq(catalogoOpciones.activo, true)));
+      if (opcionesOrigen.length) {
+        await tx
+          .insert(catalogoOpciones)
+          .values(opcionesOrigen.map((o) => ({ ...o, activo: true, programaId: demo.id })));
+      }
+
+      return {
+        agentes: agentesOrigen.length,
+        tiposEquipo: tiposOrigen.length,
+        catalogoOpciones: opcionesOrigen.length,
+      };
+    });
+
+    this.contexto.invalidar();
+    const programa = await this.obtenerPorCodigo(codigo);
+    return { ...programa, copiado };
+  }
 
   async obtenerPorCodigo(codigo: string): Promise<ProgramaResponse> {
     const [resultado] = await this.db
-      .select({
-        id: programas.id,
-        nombre: programas.nombre,
-        codigo: programas.codigo,
-        ubicacion: programas.ubicacion,
-        responsableNombres: usuarios.nombres,
-        responsableApellidos: usuarios.apellidos,
-        responsableEmail: usuarios.email,
-      })
+      .select(SELECT_PROGRAMA)
       .from(programas)
       .leftJoin(usuarios, eq(programas.responsableUsuarioId, usuarios.id))
       .where(eq(programas.codigo, codigo.toUpperCase()))
@@ -91,6 +230,7 @@ export class ProgramasService {
       })
       .where(eq(programas.id, programa.id));
 
+    this.contexto.invalidar();
     return this.obtenerPorCodigo(dto.codigo ? dto.codigo.toUpperCase() : programa.codigo);
   }
 
@@ -99,6 +239,8 @@ export class ProgramasService {
     nombre: string;
     codigo: string;
     ubicacion: string | null;
+    esDemo: boolean;
+    plantillaCodigo: string | null;
     responsableNombres: string | null;
     responsableApellidos: string | null;
     responsableEmail: string | null;
@@ -108,6 +250,8 @@ export class ProgramasService {
       nombre: row.nombre,
       codigo: row.codigo,
       ubicacion: row.ubicacion,
+      esDemo: row.esDemo,
+      plantillaCodigo: row.plantillaCodigo,
       responsable: row.responsableEmail
         ? {
             nombres: row.responsableNombres ?? '',

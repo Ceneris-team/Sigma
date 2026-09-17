@@ -1,6 +1,7 @@
 // src/modules/equipos/services/calibracion-alert.service.ts
 
 import { Injectable, Inject } from '@nestjs/common';
+import { filtroPrograma } from '../../../common/programa-contexto';
 import { and, eq, gte, inArray, lte, ne, notInArray, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
@@ -145,6 +146,7 @@ export class CalibracionAlertService {
         and(
           eq(alertasVencimiento.tipoEntidad, 'equipo_calibracion'),
           eq(alertasVencimiento.leida, false),
+          filtroPrograma(equipos.programaId),
         ),
       )
       .orderBy(alertasVencimiento.enviadaEn);

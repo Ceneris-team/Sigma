@@ -63,6 +63,8 @@ export class AuthService {
         programaId:       usuarios.programaId,
         programaCodigo:   programas.codigo,
         programaNombre:   programas.nombre,
+        programaEsDemo:   programas.esDemo,
+        programaPlantilla: programas.plantillaCodigo,
         hibrido:          usuarios.hibrido,
       })
       .from(usuarios)
@@ -140,7 +142,12 @@ export class AuthService {
           etiqueta: usuario.rolEtiqueta,
         },
         programa: usuario.programaCodigo
-          ? { codigo: usuario.programaCodigo, nombre: usuario.programaNombre ?? '' }
+          ? {
+              codigo: usuario.programaCodigo,
+              nombre: usuario.programaNombre ?? '',
+              esDemo: usuario.programaEsDemo ?? false,
+              plantillaCodigo: usuario.programaPlantilla ?? null,
+            }
           : null,
         hibrido: usuario.hibrido,
       },
@@ -169,6 +176,8 @@ export class AuthService {
         rolEtiqueta:  roles.etiqueta,
         programaCodigo: programas.codigo,
         programaNombre: programas.nombre,
+        programaEsDemo: programas.esDemo,
+        programaPlantilla: programas.plantillaCodigo,
         firmaImagenUrl: usuarios.firmaImagenUrl,
         hibrido: usuarios.hibrido,
       })
@@ -192,7 +201,12 @@ export class AuthService {
         etiqueta: row.rolEtiqueta,
       },
       programa: row.programaCodigo
-        ? { codigo: row.programaCodigo, nombre: row.programaNombre ?? '' }
+        ? {
+            codigo: row.programaCodigo,
+            nombre: row.programaNombre ?? '',
+            esDemo: row.programaEsDemo ?? false,
+            plantillaCodigo: row.programaPlantilla ?? null,
+          }
         : null,
       firmaImagenUrl: row.firmaImagenUrl,
       // Modo híbrido: se lee aquí (y no del JWT) a propósito — el líder puede

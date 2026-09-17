@@ -25,6 +25,11 @@ import {
 } from '../../db/schema/monitoreo';
 import { agentesMonitoreo, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
 import { agenteDeSanMartin } from '../../common/agentes-catalogo';
+import {
+  codigoProgramaEfectivo,
+  filtroPrograma,
+  proyectoDelPrograma,
+} from '../../common/programa-contexto';
 import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
@@ -89,7 +94,8 @@ import { PushNotificationService } from '../push-notifications/push-notification
  */
 function condicionProgramaDeRuta(programaCodigo?: string) {
   const codigo = programaCodigo?.trim().toUpperCase();
-  return codigo ? eq(programas.codigo, codigo) : null;
+  // Dentro de un demo, el código cableado de su plantilla apunta al demo (0073).
+  return codigo ? eq(programas.codigo, codigoProgramaEfectivo(codigo)) : null;
 }
 
 /**
@@ -167,7 +173,11 @@ export class MonitoreoService {
         tipoReferencia: agentesMonitoreo.tipoReferencia,
       })
       .from(agentesMonitoreo)
-      .where(soloSanMartin ? agenteDeSanMartin() : eq(agentesMonitoreo.activo, true))
+      .where(
+        soloSanMartin
+          ? agenteDeSanMartin()
+          : and(eq(agentesMonitoreo.activo, true), filtroPrograma(agentesMonitoreo.programaId)),
+      )
       .orderBy(agentesMonitoreo.nombre);
   }
 
@@ -185,6 +195,7 @@ export class MonitoreoService {
     const conditions = [
       eq(equipos.activo, true),
       eq(equipos.estadoOperatividad, 'operativo'),
+      filtroPrograma(equipos.programaId),
     ];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
@@ -456,14 +467,16 @@ export class MonitoreoService {
         .innerJoin(programas, eq(proyectos.programaId, programas.id))
         .where(
           and(
-            eq(programas.codigo, programaCodigo.trim().toUpperCase()),
+            eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)),
             eq(proyectos.activo, true),
           ),
         )
         .orderBy(proyectos.nombre);
     }
 
-    return base.where(eq(proyectos.activo, true)).orderBy(proyectos.nombre);
+    return base
+      .where(and(eq(proyectos.activo, true), filtroPrograma(proyectos.programaId)))
+      .orderBy(proyectos.nombre);
   }
 
   /**
@@ -629,7 +642,8 @@ export class MonitoreoService {
   }
 
   async exportarFichasExcel(proyectoId?: string) {
-    const conditions = proyectoId ? [eq(fichasMonitoreo.proyectoId, proyectoId)] : [];
+    const conditions = [proyectoDelPrograma(fichasMonitoreo.proyectoId)];
+    if (proyectoId) conditions.push(eq(fichasMonitoreo.proyectoId, proyectoId));
 
     const rows = await this.db
       .select({
@@ -1194,14 +1208,15 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .leftJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id));
 
+    const isla = proyectoDelPrograma(fichasMonitoreo.proyectoId);
     if (proyectoId) {
       return base
-        .where(eq(fichasMonitoreo.proyectoId, proyectoId))
+        .where(and(eq(fichasMonitoreo.proyectoId, proyectoId), isla))
         .orderBy(desc(fichasMonitoreo.createdAt))
         .limit(100);
     }
 
-    return base.orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
+    return base.where(isla).orderBy(desc(fichasMonitoreo.createdAt)).limit(100);
   }
 
   /** Incluye 'observado' además de 'borrador': una ficha devuelta por el revisor
@@ -1218,6 +1233,7 @@ export class MonitoreoService {
     const condiciones = [inArray(fichasMonitoreo.estado, ['borrador', 'observado'])];
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
+    condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
@@ -1293,7 +1309,7 @@ export class MonitoreoService {
   async listarPendientesOficina(proyectoId?: string, agenteId?: string) {
     const condiciones = [
       eq(fichasMonitoreo.estado, 'pendiente_oficina'),
-      eq(programas.codigo, 'CV'),
+      eq(programas.codigo, codigoProgramaEfectivo('CV')),
     ];
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
@@ -1343,6 +1359,7 @@ export class MonitoreoService {
     const condiciones = [ne(fichasMonitoreo.estado, ESTADO_FICHA_BORRADOR)];
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
+    condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
     if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
@@ -1397,6 +1414,7 @@ export class MonitoreoService {
     const condiciones = [eq(fichasMonitoreo.estado, 'observado')];
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
+    condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
     if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
@@ -1486,7 +1504,7 @@ export class MonitoreoService {
   /** Id del programa por código (SM, CV…). `null` si no llega código o no existe,
    *  y en ese caso el muro por programa simplemente no se aplica. */
   private async _idProgramaPorCodigo(codigo?: string): Promise<string | null> {
-    const buscado = codigo?.trim().toUpperCase();
+    const buscado = codigo?.trim() ? codigoProgramaEfectivo(codigo) : null;
     if (!buscado) return null;
     const [fila] = await this.db
       .select({ id: programas.id })
@@ -1933,6 +1951,7 @@ export class MonitoreoService {
     const condiciones = [
       isNotNull(fichasMonitoreo.equipoId),
       or(isNull(fichasMonitoreo.notasCampo), notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%')),
+      proyectoDelPrograma(fichasMonitoreo.proyectoId),
     ];
     if (proyectoId) {
       condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
@@ -2872,6 +2891,7 @@ export class MonitoreoService {
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .where(filtroPrograma(proyectos.programaId))
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
 
@@ -3598,11 +3618,12 @@ export class MonitoreoService {
     // del usuario no basta —un `administrador` (o cuenta sin programa) lo omite y
     // termina viendo el otro programa en esta pantalla.
     if (programaCodigo?.trim()) {
-      condiciones.push(eq(programas.codigo, programaCodigo.trim().toUpperCase()));
+      condiciones.push(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)));
     }
     if (rolNombre !== 'administrador' && usuarioProgramaId) {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }
+    condiciones.push(filtroPrograma(proyectos.programaId));
 
     const fichas = await this.db
       .select({
@@ -3638,7 +3659,10 @@ export class MonitoreoService {
     rolNombre: string,
     usuarioProgramaId: string | null,
   ) {
-    const condiciones = [eq(fichasMonitoreo.estado, 'aprobada')];
+    const condiciones = [
+      eq(fichasMonitoreo.estado, 'aprobada'),
+      filtroPrograma(proyectos.programaId),
+    ];
     if (rolNombre !== 'administrador' && usuarioProgramaId) {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
     }
@@ -3719,7 +3743,9 @@ export class MonitoreoService {
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
-      .where(and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, 'CV')))
+      .where(
+        and(eq(fichasMonitoreo.estado, 'aprobada'), eq(programas.codigo, codigoProgramaEfectivo('CV'))),
+      )
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
 
