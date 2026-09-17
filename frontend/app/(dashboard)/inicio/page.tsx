@@ -8,8 +8,8 @@ import {
   IconArrowRight,
   IconDeviceDesktopAnalytics,
   IconUsers,
-  IconTarget,
-  IconShieldCheck,
+  IconClipboardList,
+  IconTools,
 } from '@tabler/icons-react';
 import { useAlertasCalibracion } from '../../../modules/equipos/hooks';
 
@@ -50,18 +50,18 @@ export default function InicioPage() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <QuickAccessCard
-            href="/personal/habilitaciones"
-            icon={<IconShieldCheck size={22} />}
-            title="Habilitaciones por persona"
-            subtitle="Semáforo por sede y documento antes de movilizar personal"
-            accent="emerald"
+            href="/campo"
+            icon={<IconClipboardList size={22} />}
+            title="Fichas de campo"
+            subtitle="Registrar y dar seguimiento a las fichas de monitoreo por agente"
+            accent="blue"
           />
           <QuickAccessCard
-            href="/metas-monitoreo"
-            icon={<IconTarget size={22} />}
-            title="Metas de monitoreo"
-            subtitle="Definir puntos por agente en cada proyecto"
-            accent="blue"
+            href="/equipos"
+            icon={<IconTools size={22} />}
+            title="Equipos"
+            subtitle="Inventario de equipos y estado de calibración"
+            accent="emerald"
           />
         </div>
       </section>
