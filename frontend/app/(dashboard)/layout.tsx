@@ -7,6 +7,7 @@ import Topbar from '@/components/layout/Topbar';
 import ConfigPanel from '@/components/layout/ConfigPanel';
 import { useAlertasCalibracion } from '@/modules/equipos/hooks';
 import { AuthGuard } from '@/modules/auth/components/AuthGuard';
+import { setTemaDemo, useTemaDemo } from '@/lib/tema-demo';
 
 export type MenuType  = 'static' | 'slim' | 'horizontal';
 export type MenuColor = 'light'  | 'dark';
@@ -57,7 +58,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [menuColor,  setMenuColor]  = useState<MenuColor>('light');
   const [configOpen, setConfigOpen] = useState(false);
 
-  const isDark       = menuColor === 'dark';
+  // Modo día/noche solo en entornos demo: la preferencia vive por demo y
+  // fuera de uno (San Martín real) no interviene — sigue mandando menuColor.
+  const temaDemo = useTemaDemo();
+  const colorEfectivo: MenuColor = temaDemo ?? menuColor;
+  const cambiarColor = (c: MenuColor) => (temaDemo ? setTemaDemo(c) : setMenuColor(c));
+  const alternarTema = temaDemo ? () => setTemaDemo(temaDemo === 'dark' ? 'light' : 'dark') : undefined;
+
+  const isDark       = colorEfectivo === 'dark';
   const isHorizontal = menuType  === 'horizontal';
 
   const pageTitle = useMemo(() => getPageTitle(pathname), [pathname]);
@@ -85,7 +93,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex flex-col w-full">
           <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1">
-            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} />
+            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} onToggleTheme={alternarTema} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
@@ -95,7 +103,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <>
           <Sidebar menuType={menuType} isDark={isDark} />
           <div className="flex flex-col flex-1 min-w-0">
-            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} />
+            <Topbar isDark={isDark} pageTitle={pageTitle} alertasCount={alertasCount} onToggleTheme={alternarTema} />
             <main className="flex-1 bg-[var(--pg-bg)] p-6">
               {children}
             </main>
@@ -129,9 +137,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         open={configOpen}
         isDark={isDark}
         menuType={menuType}
-        menuColor={menuColor}
+        menuColor={colorEfectivo}
         onMenuTypeChange={setMenuType}
-        onMenuColorChange={setMenuColor}
+        onMenuColorChange={cambiarColor}
       />
     </div>
     </AuthGuard>

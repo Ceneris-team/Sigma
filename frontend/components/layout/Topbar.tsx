@@ -1,16 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { IconBell, IconHelp } from '@tabler/icons-react';
+import { IconBell, IconHelp, IconMoon, IconSun } from '@tabler/icons-react';
 import { DemoBadge } from './DemoBadge';
 
 interface TopbarProps {
   isDark:          boolean;
   pageTitle:       string;
   alertasCount?:   number;  // ← nuevo, opcional para no romper nada
+  /** Modo día/noche. Solo llega en entornos demo; sin él no se muestra el botón. */
+  onToggleTheme?:  () => void;
 }
 
-export default function Topbar({ isDark, pageTitle, alertasCount = 0 }: TopbarProps) {
+export default function Topbar({ isDark, pageTitle, alertasCount = 0, onToggleTheme }: TopbarProps) {
   const bg        = isDark ? 'bg-[#0e1c2f]'       : 'bg-white';
   const border    = isDark ? 'border-white/[0.07]' : 'border-black/[0.08]';
   const textMain  = isDark ? 'text-[#7a9ab5]'      : 'text-[#5b7a8e]';
@@ -28,6 +30,18 @@ export default function Topbar({ isDark, pageTitle, alertasCount = 0 }: TopbarPr
       <DemoBadge className="ml-3" />
 
       <div className="ml-auto flex gap-2">
+
+        {onToggleTheme && (
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className={`w-[30px] h-[30px] rounded-[7px] flex items-center justify-center border transition-colors ${textMain} ${btnBorder} ${btnHover}`}
+            aria-label={isDark ? 'Cambiar a modo día' : 'Cambiar a modo noche'}
+            title={isDark ? 'Modo día' : 'Modo noche'}
+          >
+            {isDark ? <IconSun size={15} /> : <IconMoon size={15} />}
+          </button>
+        )}
 
         {/* Campana con badge */}
         <Link
