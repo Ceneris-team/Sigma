@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   IconLoader2,
   IconAlertCircle,
@@ -18,6 +19,7 @@ import type { AvanceMonitoristasResponse } from '@/modules/reportes-campo/types'
 import DashboardAvance from './components/DashboardAvance';
 import ProgramacionEvaluaciones from './components/ProgramacionEvaluaciones';
 import { AgentesFichasPanel } from './components/AgentesFichasPanel';
+import CrearProyectoModal from '@/components/proyectos/CrearProyectoModal';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 
@@ -27,6 +29,9 @@ const CONTEO_ESTADOS_VACIO: ConteoEstadosFicha = {
   observada: 0,
   anulada: 0,
 };
+
+/** Valor del <select> de proyecto que abre el modal de "Crear nuevo proyecto". */
+const OPCION_NUEVO_PROYECTO = '__nuevo__';
 
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
@@ -54,29 +59,60 @@ export default function InformesPage() {
   const [programacionAbierto, setProgramacionAbierto] = useState(false);
   const [avanceAbierto, setAvanceAbierto] = useState(false);
 
+  // Modal "Crear nuevo proyecto" (opción del desplegable de proyecto). Se
+  // monta por portal, igual que en Cronograma.
+  const [modalCrearOpen, setModalCrearOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), []);
+
+  /** Carga el listado de proyectos del espacio y selecciona `preferido` (o el
+   *  de la URL, o el primero). Sin proyectos, muestra el catálogo de agentes.
+   *  No enciende `loadingProyectos` (arranca en true; quien recarga lo pone). */
+  const cargarProyectos = useCallback(async (preferido?: string) => {
+    try {
+      const lista = await informesService.listarProyectos();
+      setProyectos(lista);
+      const pidUrl = new URLSearchParams(window.location.search).get('proyecto_id');
+      const candidato = [preferido, pidUrl].find((id) => id && lista.some((p) => p.id === id));
+      if (candidato) {
+        setProyectoId(candidato);
+      } else if (lista.length > 0) {
+        setProyectoId(lista[0].id);
+      } else {
+        // Espacio sin proyectos (p. ej. un demo recién creado): se muestra
+        // igualmente el catálogo de agentes del espacio, con cero fichas.
+        const data = await informesService.listarAgentesCatalogo();
+        setAgentes(data.agentes);
+        setTotalesEstados(data.totalesEstados ?? CONTEO_ESTADOS_VACIO);
+      }
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setLoadingProyectos(false);
+    }
+  }, []);
+
   /* Cargar proyectos al montar */
   useEffect(() => {
-    informesService
-      .listarProyectos()
-      .then((lista) => {
-        setProyectos(lista);
-        const pidUrl = new URLSearchParams(window.location.search).get('proyecto_id');
-        if (pidUrl && lista.some((p) => p.id === pidUrl)) {
-          setProyectoId(pidUrl);
-        } else if (lista.length > 0) {
-          setProyectoId(lista[0].id);
-        } else {
-          // Espacio sin proyectos (p. ej. un demo recién creado): se muestra
-          // igualmente el catálogo de agentes del espacio, con cero fichas.
-          return informesService.listarAgentesCatalogo().then((data) => {
-            setAgentes(data.agentes);
-            setTotalesEstados(data.totalesEstados ?? CONTEO_ESTADOS_VACIO);
-          });
-        }
-      })
-      .catch((e) => setError(getErrorMessage(e)))
-      .finally(() => setLoadingProyectos(false));
-  }, []);
+    void (async () => {
+      await cargarProyectos();
+    })();
+  }, [cargarProyectos]);
+
+  const handleCambioProyecto = (valor: string) => {
+    if (valor === OPCION_NUEVO_PROYECTO) {
+      setModalCrearOpen(true);
+      return; // el <select> es controlado: se queda en el proyecto actual
+    }
+    setProyectoId(valor);
+  };
+
+  const handleProyectoCreado = (id: string) => {
+    setModalCrearOpen(false);
+    setLoadingProyectos(true);
+    void cargarProyectos(id);
+  };
 
   const cargarAgentes = useCallback(async (pid: string) => {
     if (!pid) return;
@@ -192,15 +228,28 @@ export default function InformesPage() {
               <div className="relative">
                 <select
                   value={proyectoId}
-                  onChange={(e) => setProyectoId(e.target.value)}
+                  onChange={(e) => handleCambioProyecto(e.target.value)}
                   disabled={loadingProyectos}
                   className="appearance-none w-full bg-transparent pr-6 py-0.5 text-[13px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] focus:outline-none cursor-pointer disabled:cursor-not-allowed truncate"
                 >
+                  {proyectos.length === 0 && (
+                    <option value="" disabled className="bg-white dark:bg-[#0e1c2f] text-gray-400">
+                      {loadingProyectos ? 'Cargando…' : 'Sin proyectos en este espacio'}
+                    </option>
+                  )}
                   {proyectos.map((p) => (
                     <option key={p.id} value={p.id} className="bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#8ab4cc]">
                       {p.nombre}
                     </option>
                   ))}
+                  {!esMonitorista && (
+                    <option
+                      value={OPCION_NUEVO_PROYECTO}
+                      className="bg-white dark:bg-[#0e1c2f] text-[#185FA5] dark:text-[#5a9fd4] font-semibold"
+                    >
+                      ＋ Crear nuevo proyecto…
+                    </option>
+                  )}
                 </select>
                 <IconChevronDown
                   size={14}
@@ -301,7 +350,21 @@ export default function InformesPage() {
             <IconBuildingFactory2 size={15} stroke={1.8} className="shrink-0 text-gray-400 dark:text-[#3d5a72]" />
             <span>
               Este espacio aún no tiene proyectos en ejecución. Las fichas e informes se registran por
-              proyecto: crea un subproyecto desde Cronograma para empezar a llenar estos agentes.
+              proyecto:{' '}
+              {esMonitorista ? (
+                'pide a un supervisor que cree uno para empezar a llenar estos agentes.'
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setModalCrearOpen(true)}
+                    className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] underline-offset-2 hover:underline"
+                  >
+                    crea un nuevo proyecto
+                  </button>{' '}
+                  para empezar a llenar estos agentes.
+                </>
+              )}
             </span>
           </div>
         )}
@@ -326,6 +389,23 @@ export default function InformesPage() {
           />
         )}
       </div>
+
+      {/* Portal: overlay + modal "Crear nuevo proyecto" */}
+      {mounted && modalCrearOpen && createPortal(
+        <>
+          <div
+            className="fixed inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-sm z-40"
+            onClick={() => setModalCrearOpen(false)}
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <CrearProyectoModal
+              onClose={() => setModalCrearOpen(false)}
+              onCreado={handleProyectoCreado}
+            />
+          </div>
+        </>,
+        document.body,
+      )}
     </>
   );
 }
