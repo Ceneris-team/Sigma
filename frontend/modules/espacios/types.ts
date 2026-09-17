@@ -95,10 +95,10 @@ export interface CrearEspacioInput {
   codigo: string;
   icono: IconoEspacio;
   modulos: ModuloEspacioId[];
-  /** 'demo' crea un programa de prueba en el backend (POST /programas/demo). */
-  tipo?: 'real' | 'demo';
-  /** Obligatorio cuando `tipo === 'demo'`. */
-  plantilla?: PlantillaDemo;
+  /** Todo espacio nuevo es un demo (POST /programas/demo); se conserva por compatibilidad. */
+  tipo?: 'demo';
+  /** Programa cuya estructura replica el demo. */
+  plantilla: PlantillaDemo;
 }
 
 export interface CrearUsuarioEspacioInput {

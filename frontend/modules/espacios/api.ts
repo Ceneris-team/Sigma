@@ -37,6 +37,8 @@ import {
 const STORAGE_KEY = 'sigma:espacios:v2';
 const LEGACY_STORAGE_KEY = 'sigma:espacios';
 const LATENCY_MS = 200;
+/** Espacios que nunca se eliminan ni se purgan: San Martín y Cerro Verde. */
+const ESPACIOS_PERMANENTES = new Set(['san-martin', 'cerro-verde']);
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export interface ResumenEspacio {
@@ -199,16 +201,6 @@ function writeStore(espacios: Espacio[]): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(espacios));
 }
 
-function generarId(nombre: string): string {
-  const base = nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return `${base}-${Date.now().toString(36)}`;
-}
-
 /** Id local (clave del store y de la URL /espacios/:id) para un programa de la BD. */
 function espacioIdParaPrograma(programa: Programa): string {
   const cableado = Object.entries(ESPACIO_A_PROGRAMA_CODIGO).find(([, c]) => c === programa.codigo);
@@ -281,10 +273,16 @@ async function sincronizarConProgramas(espacios: Espacio[]): Promise<Espacio[]> 
     }
   }
 
-  // Un demo borrado en la BD desaparece del navegador.
+  // Solo sobreviven los permanentes (SM/CV) y los demos que siguen en la BD:
+  // un demo borrado desaparece del navegador, y las tarjetas "reales" que
+  // versiones anteriores creaban solo en localStorage (sin programa detrás y,
+  // por tanto, sin aislamiento: al entrar mostraban los datos de San Martín)
+  // se purgan.
   const codigosVivos = new Set(programas.map((p) => p.codigo));
   const filtrado = resultado.filter(
-    (e) => !e.esDemo || !e.programaCodigo || codigosVivos.has(e.programaCodigo),
+    (e) =>
+      ESPACIOS_PERMANENTES.has(e.id) ||
+      (e.esDemo && !!e.programaCodigo && codigosVivos.has(e.programaCodigo)),
   );
   if (filtrado.length !== resultado.length) cambio = true;
 
@@ -327,84 +325,55 @@ export async function fetchEspacio(id: string): Promise<Espacio | null> {
   return delay(await conDatosReales(espacio));
 }
 
+/**
+ * Todo espacio nuevo es un DEMO con programa propio en la BD. Ya no se crean
+ * tarjetas solo en el navegador: sin programa detrás no hay aislamiento y al
+ * entrar se veía la plataforma compartida (datos de San Martín).
+ */
 export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
   const espacios = readStore();
+  if (!input.plantilla) throw new Error('Elige el proyecto que el demo va a replicar.');
 
-  if (input.tipo === 'demo') {
-    if (!input.plantilla) throw new Error('Elige el proyecto que el demo va a replicar.');
-    // El programa nace en la BD (con su copia de catálogos) y aquí solo se
-    // guarda la tarjeta. Si el backend falla, no queda tarjeta huérfana.
-    const programa = await crearProgramaDemo({
-      nombre: input.nombre,
-      codigo: input.codigo,
-      plantilla: input.plantilla,
-    });
-    const plantilla =
-      espacios.find((e) => e.programaCodigo === input.plantilla) ??
-      espacios.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === input.plantilla);
-    const nuevo: Espacio = {
-      ...espacioDesdePrograma(programa, espacios),
-      icono: input.icono,
-      modulos: input.modulos.length ? input.modulos : (plantilla?.modulos ?? []),
-    };
-    registrarProgramaDeEspacio(nuevo.id, programa.codigo);
-    writeStore([...espacios, nuevo]);
-    return nuevo;
-  }
-
-  const nuevo: Espacio = {
-    id: generarId(input.nombre),
+  // El programa nace en la BD (con su copia de catálogos) y aquí solo se
+  // guarda la tarjeta. Si el backend falla, no queda tarjeta huérfana.
+  const programa = await crearProgramaDemo({
     nombre: input.nombre,
     codigo: input.codigo,
+    plantilla: input.plantilla,
+  });
+  const plantilla =
+    espacios.find((e) => e.programaCodigo === input.plantilla) ??
+    espacios.find((e) => ESPACIO_A_PROGRAMA_CODIGO[e.id] === input.plantilla);
+  const nuevo: Espacio = {
+    ...espacioDesdePrograma(programa, espacios),
     icono: input.icono,
-    colorRgb: colorParaIndice(espacios.length),
-    imagenUrl: null,
-    ubicacion: null,
-    responsable: null,
-    estado: 'activo',
-    modulos: input.modulos,
-    usuarios: [],
-    notificaciones: [],
-    createdAt: new Date().toISOString(),
-    programaCodigo: null,
-    esDemo: false,
-    plantillaCodigo: null,
+    modulos: input.modulos.length ? input.modulos : (plantilla?.modulos ?? []),
   };
-  const actualizado = [...espacios, nuevo];
-  writeStore(actualizado);
-  return delay(nuevo);
+  registrarProgramaDeEspacio(nuevo.id, programa.codigo);
+  writeStore([...espacios, nuevo]);
+  return nuevo;
 }
 
-/**
- * San Martín y Cerro Verde son permanentes: nunca se eliminan. Todo lo demás
- * (demos de la BD y espacios de prueba creados solo en el navegador) sí.
- */
+/** San Martín y Cerro Verde son permanentes: solo los demos se eliminan. */
 export function esEspacioEliminable(espacio: Espacio): boolean {
-  if (espacio.esDemo) return true;
-  const programa = espacio.programaCodigo ?? ESPACIO_A_PROGRAMA_CODIGO[espacio.id] ?? null;
-  return programa === null;
+  return !ESPACIOS_PERMANENTES.has(espacio.id) && espacio.esDemo === true && !!espacio.programaCodigo;
 }
 
 /**
- * Elimina un espacio de prueba. Si es un demo de la BD, primero se borra allí
- * (con toda su isla de datos) y solo si el backend acepta cae la tarjeta
- * local; si es un espacio que solo existe en el navegador, basta con quitarlo
- * del store. SM y CV se rechazan aquí mismo.
+ * Elimina un demo: primero en la BD (con toda su isla de datos) y, solo si el
+ * backend acepta, la tarjeta local. SM y CV se rechazan aquí mismo.
  */
 export async function eliminarEspacio(id: string): Promise<void> {
   const espacios = readStore();
   const espacio = espacios.find((e) => e.id === id);
   if (!espacio) throw new Error('Espacio no encontrado');
-  if (!esEspacioEliminable(espacio)) {
+  if (!esEspacioEliminable(espacio) || !espacio.programaCodigo) {
     throw new Error(`${espacio.nombre} es un proyecto permanente y no puede eliminarse.`);
   }
 
-  if (espacio.esDemo && espacio.programaCodigo) {
-    await eliminarProgramaDemo(espacio.programaCodigo);
-    delete ESPACIO_A_PROGRAMA_CODIGO[id];
-  }
+  await eliminarProgramaDemo(espacio.programaCodigo);
+  delete ESPACIO_A_PROGRAMA_CODIGO[id];
   writeStore(espacios.filter((e) => e.id !== id));
-  await delay(undefined);
 }
 
 export async function actualizarEspacio(

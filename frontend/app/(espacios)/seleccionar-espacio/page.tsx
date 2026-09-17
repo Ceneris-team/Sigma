@@ -23,7 +23,7 @@ export default function SeleccionarEspacioPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
-  // Espacio de prueba pendiente de confirmar su eliminación (SM/CV nunca llegan aquí).
+  // Demo pendiente de confirmar su eliminación (SM/CV nunca llegan aquí).
   const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -94,7 +94,7 @@ export default function SeleccionarEspacioPage() {
           add
         </span>
         <span className="absolute right-20 bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] px-4 py-2 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 border border-white/10">
-          Crear nuevo proyecto
+          Crear entorno demo
         </span>
       </button>
 
@@ -123,10 +123,10 @@ export default function SeleccionarEspacioPage() {
       <GlassModal
         open={demoAEliminar !== null}
         onClose={cerrarEliminar}
-        title={demoAEliminar?.esDemo ? 'Eliminar entorno demo' : 'Eliminar espacio de prueba'}
+        title="Eliminar entorno demo"
       >
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-3">
-          Vas a eliminar{demoAEliminar?.esDemo ? ' el demo' : ''}{' '}
+          Vas a eliminar el demo{' '}
           <span className="text-[var(--lg-on-surface)] font-medium">{demoAEliminar?.nombre}</span>
           {demoAEliminar?.codigo ? (
             <>
@@ -137,10 +137,8 @@ export default function SeleccionarEspacioPage() {
           .
         </p>
         <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
-          {demoAEliminar?.esDemo
-            ? 'Se borrarán sus subproyectos, fichas, equipos, catálogos y usuarios. '
-            : 'Este espacio solo existe en este navegador y desaparecerá del selector. '}
-          Esta acción no se puede deshacer. San Martín y Cerro Verde no se ven afectados.
+          Se borrarán sus subproyectos, fichas, equipos, catálogos y usuarios. Esta acción no se
+          puede deshacer. San Martín y Cerro Verde no se ven afectados.
         </p>
         {errorEliminar && (
           <p className="text-sm text-[var(--lg-error)] mb-6" role="alert">
