@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
+import { esEspacioEliminable, fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
 import { ESTADO_COLOR, ESTADO_LABEL } from '@/modules/espacios/constants';
 import type { Espacio } from '@/modules/espacios/types';
 
@@ -8,6 +8,8 @@ interface ProjectCardProps {
   offset: number;
   isActive: boolean;
   onClick: () => void;
+  /** Solo se invoca desde tarjetas eliminables: SM y CV no tienen botón de eliminar. */
+  onDelete?: (espacio: Espacio) => void;
 }
 
 const MAX_VISIBLE_OFFSET = 4;
@@ -15,7 +17,7 @@ const STEP_X = 320;
 const STEP_ROTATE = 38;
 const STEP_Z = 130;
 
-export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardProps) {
+export function ProjectCard({ espacio, offset, isActive, onClick, onDelete }: ProjectCardProps) {
   const color = espacio.colorRgb;
   const [resumen, setResumen] = useState<ResumenEspacio>({ subproyectos: 0, agentesHigiene: 0 });
 
@@ -134,6 +136,30 @@ export function ProjectCard({ espacio, offset, isActive, onClick }: ProjectCardP
           <span>{`◈ ${resumen.subproyectos} subproyectos · ⚠ ${resumen.agentesHigiene} agentes de higiene`}</span>
         </div>
       </div>
+
+      {/* Eliminar: solo espacios de prueba. San Martín y Cerro Verde son permanentes
+          y nunca reciben este botón. Se muestra en la tarjeta activa para no
+          borrar por accidente una de las laterales. */}
+      {onDelete && isActive && esEspacioEliminable(espacio) && (
+        <button
+          type="button"
+          aria-label={`Eliminar ${espacio.nombre}`}
+          title="Eliminar este espacio de prueba"
+          className="absolute bottom-5 right-5 z-30 w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-all duration-200 hover:scale-110"
+          style={{
+            background: 'rgba(0, 0, 0, 0.45)',
+            borderColor: 'rgba(255, 255, 255, 0.15)',
+            color: 'var(--lg-error)',
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(espacio);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <span className="material-symbols-outlined text-[20px]">delete</span>
+        </button>
+      )}
 
       <div
         className="absolute inset-0 z-[15] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"

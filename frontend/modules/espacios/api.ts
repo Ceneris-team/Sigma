@@ -8,6 +8,7 @@ import {
   ESPACIO_A_PROGRAMA_CODIGO,
   actualizarPrograma,
   crearProgramaDemo,
+  eliminarProgramaDemo,
   fetchPrograma,
   fetchProgramas,
   registrarProgramaDeEspacio,
@@ -372,6 +373,38 @@ export async function crearEspacio(input: CrearEspacioInput): Promise<Espacio> {
   const actualizado = [...espacios, nuevo];
   writeStore(actualizado);
   return delay(nuevo);
+}
+
+/**
+ * San Martín y Cerro Verde son permanentes: nunca se eliminan. Todo lo demás
+ * (demos de la BD y espacios de prueba creados solo en el navegador) sí.
+ */
+export function esEspacioEliminable(espacio: Espacio): boolean {
+  if (espacio.esDemo) return true;
+  const programa = espacio.programaCodigo ?? ESPACIO_A_PROGRAMA_CODIGO[espacio.id] ?? null;
+  return programa === null;
+}
+
+/**
+ * Elimina un espacio de prueba. Si es un demo de la BD, primero se borra allí
+ * (con toda su isla de datos) y solo si el backend acepta cae la tarjeta
+ * local; si es un espacio que solo existe en el navegador, basta con quitarlo
+ * del store. SM y CV se rechazan aquí mismo.
+ */
+export async function eliminarEspacio(id: string): Promise<void> {
+  const espacios = readStore();
+  const espacio = espacios.find((e) => e.id === id);
+  if (!espacio) throw new Error('Espacio no encontrado');
+  if (!esEspacioEliminable(espacio)) {
+    throw new Error(`${espacio.nombre} es un proyecto permanente y no puede eliminarse.`);
+  }
+
+  if (espacio.esDemo && espacio.programaCodigo) {
+    await eliminarProgramaDemo(espacio.programaCodigo);
+    delete ESPACIO_A_PROGRAMA_CODIGO[id];
+  }
+  writeStore(espacios.filter((e) => e.id !== id));
+  await delay(undefined);
 }
 
 export async function actualizarEspacio(

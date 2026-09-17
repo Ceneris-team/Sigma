@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { ProgramasService } from './programas.service';
 import { UpdateProgramaDto } from './dto/update-programa.dto';
 import { CrearDemoDto } from './dto/crear-demo.dto';
@@ -45,5 +45,15 @@ export class ProgramasController {
     @Body() dto: UpdateProgramaDto,
   ) {
     return this.programasService.actualizar(codigo, dto);
+  }
+
+  /**
+   * DELETE /programas/:codigo — elimina un entorno demo con toda su isla de
+   * datos. San Martín y Cerro Verde son permanentes: responde 403.
+   */
+  @Delete(':codigo')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async eliminarDemo(@Param('codigo') codigo: string) {
+    await this.programasService.eliminarDemo(codigo);
   }
 }

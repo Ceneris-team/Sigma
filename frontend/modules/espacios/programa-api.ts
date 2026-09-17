@@ -75,6 +75,18 @@ export async function crearProgramaDemo(input: {
   return (await res.json()) as DemoCreado;
 }
 
+/**
+ * Elimina un entorno demo con toda su isla de datos. El backend rechaza con
+ * 403 cualquier programa permanente (SM, CV).
+ */
+export async function eliminarProgramaDemo(codigo: string): Promise<void> {
+  const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await mensajeError(res, 'No se pudo eliminar el entorno demo'));
+}
+
 export async function fetchPrograma(codigo: string): Promise<Programa | null> {
   try {
     const res = await fetch(`${API}/programas/${encodeURIComponent(codigo)}`);

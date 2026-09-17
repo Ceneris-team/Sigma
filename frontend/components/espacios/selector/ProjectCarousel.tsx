@@ -7,10 +7,12 @@ import { ProjectCard } from './ProjectCard';
 interface ProjectCarouselProps {
   espacios: Espacio[];
   onSelect: (espacio: Espacio) => void;
+  /** Eliminar un entorno demo (solo las tarjetas demo muestran el botón). */
+  onDelete?: (espacio: Espacio) => void;
 }
 
-export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+export function ProjectCarousel({ espacios, onSelect, onDelete }: ProjectCarouselProps) {
+  const [rawIndex, setRawIndex] = useState(0);
 
   if (espacios.length === 0) {
     return (
@@ -20,22 +22,24 @@ export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
     );
   }
 
+  // Al eliminar la última tarjeta el índice guardado puede quedar fuera de rango.
+  const activeIndex = Math.min(rawIndex, espacios.length - 1);
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === espacios.length - 1;
 
   function goPrev() {
-    setActiveIndex((i) => Math.max(0, i - 1));
+    setRawIndex(Math.max(0, activeIndex - 1));
   }
 
   function goNext() {
-    setActiveIndex((i) => Math.min(espacios.length - 1, i + 1));
+    setRawIndex(Math.min(espacios.length - 1, activeIndex + 1));
   }
 
   function handleCardClick(index: number, espacio: Espacio) {
     if (index === activeIndex) {
       onSelect(espacio);
     } else {
-      setActiveIndex(index);
+      setRawIndex(index);
     }
   }
 
@@ -68,6 +72,7 @@ export function ProjectCarousel({ espacios, onSelect }: ProjectCarouselProps) {
             offset={i - activeIndex}
             isActive={i === activeIndex}
             onClick={() => handleCardClick(i, espacio)}
+            onDelete={onDelete}
           />
         ))}
       </div>

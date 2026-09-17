@@ -1,15 +1,17 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, ne, and, asc, isNull } from 'drizzle-orm';
+import { eq, ne, and, asc, isNull, inArray } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { agentesMonitoreo, programas } from '../../db/schema/proyectos';
+import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
 import { usuarios } from '../../db/schema/auth';
+import { fichaFotos } from '../../db/schema/monitoreo';
 import { tiposEquipo } from '../../db/schema/equipos';
 import { catalogoOpciones } from '../../db/schema/catalogos';
 import { DB } from '../../db/tokens';
@@ -177,6 +179,44 @@ export class ProgramasService {
     this.contexto.invalidar();
     const programa = await this.obtenerPorCodigo(codigo);
     return { ...programa, copiado };
+  }
+
+  /**
+   * Elimina un entorno DEMO y toda su isla de datos. Los catálogos, equipos,
+   * clientes y sedes del demo caen por `ON DELETE CASCADE` (0073); proyectos
+   * y usuarios tienen `ON DELETE SET NULL`, así que se borran explícitamente
+   * para que no queden huérfanos visibles desde la plataforma compartida.
+   * SM y CV nunca se borran por esta vía.
+   */
+  async eliminarDemo(codigo: string): Promise<void> {
+    const [programa] = await this.db
+      .select({ id: programas.id, esDemo: programas.esDemo, nombre: programas.nombre })
+      .from(programas)
+      .where(eq(programas.codigo, codigo.toUpperCase()))
+      .limit(1);
+
+    if (!programa) {
+      throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
+    }
+    if (!programa.esDemo) {
+      throw new ForbiddenException(
+        `${programa.nombre} es un programa permanente y no puede eliminarse.`,
+      );
+    }
+
+    await this.db.transaction(async (tx) => {
+      const proyectosDemo = tx
+        .select({ id: proyectos.id })
+        .from(proyectos)
+        .where(eq(proyectos.programaId, programa.id));
+      // ficha_fotos referencia proyectos sin cascade: se limpia antes.
+      await tx.delete(fichaFotos).where(inArray(fichaFotos.proyectoId, proyectosDemo));
+      await tx.delete(proyectos).where(eq(proyectos.programaId, programa.id));
+      await tx.delete(usuarios).where(eq(usuarios.programaId, programa.id));
+      await tx.delete(programas).where(eq(programas.id, programa.id));
+    });
+
+    this.contexto.invalidar();
   }
 
   async obtenerPorCodigo(codigo: string): Promise<ProgramaResponse> {

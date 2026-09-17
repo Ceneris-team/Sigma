@@ -9,6 +9,7 @@ import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel'
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
 import { GlassModal } from '@/components/espacios/ui/GlassModal';
 import { GlassButton } from '@/components/espacios/ui/GlassButton';
+import { esEspacioEliminable } from '@/modules/espacios/api';
 import { useEspacios } from '@/modules/espacios/hooks';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import type { Espacio } from '@/modules/espacios/types';
@@ -17,11 +18,15 @@ const TRANSITION_MS = 600;
 
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
-  const { espacios, loading, crear } = useEspacios();
+  const { espacios, loading, crear, eliminar } = useEspacios();
   const { logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
+  // Espacio de prueba pendiente de confirmar su eliminación (SM/CV nunca llegan aquí).
+  const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
   // En el selector no hay espacio activo: el owner vuelve a ver la plataforma
   // compartida hasta que entre a otro espacio.
@@ -34,6 +39,32 @@ export default function SeleccionarEspacioPage() {
     setTimeout(() => {
       router.push(`/espacios/${espacio.id}`);
     }, TRANSITION_MS);
+  }
+
+  function pedirEliminar(espacio: Espacio) {
+    if (!esEspacioEliminable(espacio)) return;
+    setErrorEliminar(null);
+    setDemoAEliminar(espacio);
+  }
+
+  function cerrarEliminar() {
+    if (eliminando) return;
+    setDemoAEliminar(null);
+    setErrorEliminar(null);
+  }
+
+  async function confirmarEliminar() {
+    if (!demoAEliminar) return;
+    setEliminando(true);
+    setErrorEliminar(null);
+    try {
+      await eliminar(demoAEliminar.id);
+      setDemoAEliminar(null);
+    } catch (err) {
+      setErrorEliminar(err instanceof Error ? err.message : 'No se pudo eliminar el espacio.');
+    } finally {
+      setEliminando(false);
+    }
   }
 
   return (
@@ -50,7 +81,9 @@ export default function SeleccionarEspacioPage() {
           Seleccionar Proyecto
         </div>
 
-        {!loading && <ProjectCarousel espacios={espacios} onSelect={handleSelect} />}
+        {!loading && (
+          <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
+        )}
       </main>
 
       <button
@@ -82,6 +115,55 @@ export default function SeleccionarEspacioPage() {
             Salir del panel
           </GlassButton>
           <GlassButton variant="ghost" type="button" className="flex-1" onClick={() => setExitModalOpen(false)}>
+            Cancelar
+          </GlassButton>
+        </div>
+      </GlassModal>
+
+      <GlassModal
+        open={demoAEliminar !== null}
+        onClose={cerrarEliminar}
+        title={demoAEliminar?.esDemo ? 'Eliminar entorno demo' : 'Eliminar espacio de prueba'}
+      >
+        <p className="text-sm text-[var(--lg-on-surface-variant)] mb-3">
+          Vas a eliminar{demoAEliminar?.esDemo ? ' el demo' : ''}{' '}
+          <span className="text-[var(--lg-on-surface)] font-medium">{demoAEliminar?.nombre}</span>
+          {demoAEliminar?.codigo ? (
+            <>
+              {' '}
+              (<span className="font-mono">{demoAEliminar.codigo}</span>)
+            </>
+          ) : null}
+          .
+        </p>
+        <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
+          {demoAEliminar?.esDemo
+            ? 'Se borrarán sus subproyectos, fichas, equipos, catálogos y usuarios. '
+            : 'Este espacio solo existe en este navegador y desaparecerá del selector. '}
+          Esta acción no se puede deshacer. San Martín y Cerro Verde no se ven afectados.
+        </p>
+        {errorEliminar && (
+          <p className="text-sm text-[var(--lg-error)] mb-6" role="alert">
+            {errorEliminar}
+          </p>
+        )}
+        <div className="flex gap-3">
+          <GlassButton
+            variant="danger"
+            type="button"
+            className="flex-1"
+            disabled={eliminando}
+            onClick={() => void confirmarEliminar()}
+          >
+            {eliminando ? 'Eliminando…' : 'Eliminar'}
+          </GlassButton>
+          <GlassButton
+            variant="ghost"
+            type="button"
+            className="flex-1"
+            disabled={eliminando}
+            onClick={cerrarEliminar}
+          >
             Cancelar
           </GlassButton>
         </div>

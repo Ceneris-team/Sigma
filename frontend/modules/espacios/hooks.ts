@@ -34,7 +34,12 @@ export function useEspacios() {
     [],
   );
 
-  return { espacios, loading, crear, recargar };
+  const eliminar = useCallback(async (id: string) => {
+    await api.eliminarEspacio(id);
+    setEspacios((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
+  return { espacios, loading, crear, eliminar, recargar };
 }
 
 export function useEspacio(id: string) {
