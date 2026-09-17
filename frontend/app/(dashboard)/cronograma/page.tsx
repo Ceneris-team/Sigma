@@ -775,9 +775,15 @@ interface ModalProps {
   onCreado: (id: string) => void;
 }
 
+/** Valor del <select> que despliega el campo de texto para crear uno nuevo. */
+const OPCION_NUEVO = '__nuevo__';
+
 function ModalCrearProyecto({ clientes, sedes, onClose, onCreado }: ModalProps) {
+  // Cliente y sede se pueden crear desde aquí mismo (sin pasar por Admin
+  // Clientes/Sedes): el <select> ofrece "Crear nuevo…" y el nombre viaja como
+  // `clienteNombre` / `sedeNombre`; el backend lo crea o lo reutiliza si ya existe.
   const [form, setForm] = useState({
-    nombre: '', clienteId: '', sedeMineraId: '',
+    nombre: '', clienteId: '', clienteNombre: '', sedeMineraId: '', sedeNombre: '',
     fechaInicio: '', fechaFin: '', tipoServicio: '',
   });
   const [errors, setErrors]     = useState<Record<string, string>>({});
@@ -794,7 +800,11 @@ function ModalCrearProyecto({ clientes, sedes, onClose, onCreado }: ModalProps) 
     const e: Record<string, string> = {};
     if (!form.nombre.trim())    e.nombre       = 'El nombre es obligatorio.';
     if (!form.clienteId)        e.clienteId    = 'Selecciona un cliente.';
+    else if (form.clienteId === OPCION_NUEVO && form.clienteNombre.trim().length < 2)
+      e.clienteId = 'Escribe el nombre del nuevo cliente.';
     if (!form.sedeMineraId)     e.sedeMineraId = 'Selecciona una sede.';
+    else if (form.sedeMineraId === OPCION_NUEVO && form.sedeNombre.trim().length < 2)
+      e.sedeMineraId = 'Escribe el nombre de la nueva sede.';
     if (!form.fechaInicio)      e.fechaInicio  = 'La fecha de inicio es obligatoria.';
     if (!form.fechaFin)         e.fechaFin     = 'La fecha de fin es obligatoria.';
     if (form.fechaInicio && form.fechaFin && form.fechaFin < form.fechaInicio)
@@ -808,8 +818,14 @@ function ModalCrearProyecto({ clientes, sedes, onClose, onCreado }: ModalProps) 
     setSaving(true);
     try {
       const body = {
-        nombre: form.nombre.trim(), clienteId: form.clienteId,
-        sedeMineraId: form.sedeMineraId, fechaInicio: form.fechaInicio,
+        nombre: form.nombre.trim(),
+        ...(form.clienteId === OPCION_NUEVO
+          ? { clienteNombre: form.clienteNombre.trim() }
+          : { clienteId: form.clienteId }),
+        ...(form.sedeMineraId === OPCION_NUEVO
+          ? { sedeNombre: form.sedeNombre.trim() }
+          : { sedeMineraId: form.sedeMineraId }),
+        fechaInicio: form.fechaInicio,
         fechaFin: form.fechaFin,
         ...(form.tipoServicio.trim() && { tipoServicio: form.tipoServicio.trim() }),
       };
@@ -877,13 +893,29 @@ function ModalCrearProyecto({ clientes, sedes, onClose, onCreado }: ModalProps) 
             <select value={form.clienteId} onChange={e => set('clienteId', e.target.value)} className={inputCls(!!errors.clienteId)}>
               <option value="">Seleccionar...</option>
               {clientes.map(c => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
+              <option value={OPCION_NUEVO}>＋ Crear nuevo cliente…</option>
             </select>
+            {form.clienteId === OPCION_NUEVO && (
+              <input
+                type="text" placeholder="Razón social del nuevo cliente" autoFocus
+                value={form.clienteNombre} onChange={e => set('clienteNombre', e.target.value)}
+                className={`${inputCls(!!errors.clienteId)} mt-2`}
+              />
+            )}
           </Field>
           <Field label="Sede minera" required error={errors.sedeMineraId}>
             <select value={form.sedeMineraId} onChange={e => set('sedeMineraId', e.target.value)} className={inputCls(!!errors.sedeMineraId)}>
               <option value="">Seleccionar...</option>
               {sedes.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+              <option value={OPCION_NUEVO}>＋ Crear nueva sede…</option>
             </select>
+            {form.sedeMineraId === OPCION_NUEVO && (
+              <input
+                type="text" placeholder="Nombre de la nueva sede" autoFocus
+                value={form.sedeNombre} onChange={e => set('sedeNombre', e.target.value)}
+                className={`${inputCls(!!errors.sedeMineraId)} mt-2`}
+              />
+            )}
           </Field>
         </div>
 

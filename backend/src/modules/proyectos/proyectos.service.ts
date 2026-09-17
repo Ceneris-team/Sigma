@@ -128,41 +128,55 @@ export class ProyectosService {
       );
     }
 
-    // 2. Verificar que cliente existe y está activo
-    const [cliente] = await this.db
-      .select()
-      .from(clientes)
-      .where(
-        and(
-          eq(clientes.id, dto.clienteId),
-          eq(clientes.activo, true),
-          filtroPrograma(clientes.programaId),
-        ),
-      )
-      .limit(1);
-
-    if (!cliente) {
-      throw new NotFoundException(
-        `Cliente con ID ${dto.clienteId} no encontrado o inactivo.`,
-      );
+    // 2. Cliente: existente por id, o creado/resuelto por nombre desde el
+    //    propio formulario (sin pasar por Admin Clientes/Sedes).
+    let cliente: typeof clientes.$inferSelect;
+    if (dto.clienteNombre?.trim()) {
+      cliente = await this._resolverOCrearClientePorNombre(dto.clienteNombre);
+    } else {
+      if (!dto.clienteId) throw new BadRequestException('Indica el cliente del proyecto.');
+      const [encontrado] = await this.db
+        .select()
+        .from(clientes)
+        .where(
+          and(
+            eq(clientes.id, dto.clienteId),
+            eq(clientes.activo, true),
+            filtroPrograma(clientes.programaId),
+          ),
+        )
+        .limit(1);
+      if (!encontrado) {
+        throw new NotFoundException(
+          `Cliente con ID ${dto.clienteId} no encontrado o inactivo.`,
+        );
+      }
+      cliente = encontrado;
     }
 
-    // 3. Verificar que la sede existe y está activa
-    const [sede] = await this.db
-      .select()
-      .from(sedesMineras)
-      .where(
-        and(
-          eq(sedesMineras.id, dto.sedeMineraId),
-          eq(sedesMineras.activa, true),
-        ),
-      )
-      .limit(1);
-
-    if (!sede) {
-      throw new NotFoundException(
-        `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
-      );
+    // 3. Sede: existente por id, o creada/resuelta por nombre.
+    let sede: typeof sedesMineras.$inferSelect;
+    if (dto.sedeNombre?.trim()) {
+      sede = await this._resolverOCrearSedePorNombre(dto.sedeNombre);
+    } else {
+      if (!dto.sedeMineraId) throw new BadRequestException('Indica la sede del proyecto.');
+      const [encontrada] = await this.db
+        .select()
+        .from(sedesMineras)
+        .where(
+          and(
+            eq(sedesMineras.id, dto.sedeMineraId),
+            eq(sedesMineras.activa, true),
+            filtroPrograma(sedesMineras.programaId),
+          ),
+        )
+        .limit(1);
+      if (!encontrada) {
+        throw new NotFoundException(
+          `Sede minera con ID ${dto.sedeMineraId} no encontrada o inactiva.`,
+        );
+      }
+      sede = encontrada;
     }
 
     // 4. Generar código automático: PROJ-YYYY-NNNN
@@ -186,8 +200,8 @@ export class ProyectosService {
         // Dentro de un demo el subproyecto nace en su isla; fuera, se mantiene
         // el comportamiento histórico de San Martín (sin programa explícito).
         programaId: programaIdParaNuevo(),
-        clienteId: dto.clienteId,
-        sedeMineraId: dto.sedeMineraId,
+        clienteId: cliente.id,
+        sedeMineraId: sede.id,
         tipoServicio: dto.tipoServicio ?? null,
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,

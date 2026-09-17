@@ -5,6 +5,7 @@ import {
   IsOptional,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateProyectoDto {
@@ -13,11 +14,29 @@ export class CreateProyectoDto {
   @MaxLength(300)
   nombre: string;
 
+  /** Cliente existente. Alternativa: `clienteNombre` para crearlo desde el mismo formulario. */
+  @ValidateIf((o: CreateProyectoDto) => !o.clienteNombre)
   @IsUUID()
-  clienteId: string;
+  clienteId?: string;
 
+  /** Razón social de un cliente nuevo (o existente, se busca sin distinguir mayúsculas). */
+  @ValidateIf((o: CreateProyectoDto) => !o.clienteId)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(300)
+  clienteNombre?: string;
+
+  /** Sede existente. Alternativa: `sedeNombre` para crearla desde el mismo formulario. */
+  @ValidateIf((o: CreateProyectoDto) => !o.sedeNombre)
   @IsUUID()
-  sedeMineraId: string;
+  sedeMineraId?: string;
+
+  /** Nombre de una sede nueva (o existente, se busca sin distinguir mayúsculas). */
+  @ValidateIf((o: CreateProyectoDto) => !o.sedeMineraId)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  sedeNombre?: string;
 
   @IsDateString()
   fechaInicio: string; // ISO: 'YYYY-MM-DD'

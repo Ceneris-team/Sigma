@@ -9,7 +9,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { db } from '../../db/client';
 import { sedesConfigMensual, sedesMineras } from '../../db/schema/proyectos';
-import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
+import { filtroPrograma, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
 import { CreateSedeDto } from './dto/create-sede.dto';
 import { UpdateSedeDto } from './dto/update-sede.dto';
 import { GuardarConfigMensualDto } from './dto/config-mensual.dto';
@@ -53,9 +53,26 @@ export class SedesMinérasService {
     return rows.sort((a, b) => ordenCatalogo(a.nombre) - ordenCatalogo(b.nombre));
   }
 
-  /** Lista sedes activas del catálogo (cronograma / selects) */
+  private async fetchIslaDemo(programaId: string) {
+    const rows = await db
+      .select()
+      .from(sedesMineras)
+      .where(and(eq(sedesMineras.activa, true), eq(sedesMineras.programaId, programaId)));
+    return rows.sort((a, b) => {
+      const diff = ordenCatalogo(a.nombre) - ordenCatalogo(b.nombre);
+      return diff !== 0 ? diff : a.nombre.localeCompare(b.nombre, 'es');
+    });
+  }
+
+  /**
+   * Lista sedes activas para los selects (cronograma, crear proyecto).
+   * Plataforma compartida: solo el catálogo San Martín (las sedes de texto
+   * libre de Cerro Verde no deben colarse en SM). Entorno demo: toda su isla,
+   * incluidas las creadas a mano desde "Crear nuevo proyecto".
+   */
   async listarActivas() {
-    const rows = await this.fetchCatalogoRows();
+    const demo = programaActual();
+    const rows = demo?.esDemo ? await this.fetchIslaDemo(demo.id) : await this.fetchCatalogoRows();
     return rows.map((r) => ({
       id: r.id,
       nombre: r.nombre,
