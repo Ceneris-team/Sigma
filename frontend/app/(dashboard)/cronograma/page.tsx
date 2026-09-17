@@ -150,6 +150,14 @@ export default function CronogramaPage() {
   const [filtroSede, setFiltroSede] = useState('');
 
   useEffect(() => {
+    // `?nuevo=1` (viene de Fichas de campo / Informes sin proyectos): abre el
+    // formulario de alta directamente y limpia la URL para que un refresh no
+    // lo vuelva a abrir.
+    if (new URLSearchParams(window.location.search).get('nuevo') === '1') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModalOpen(true);
+      router.replace('/cronograma');
+    }
     void proyectoStore.refresh();
     void (async () => {
       setLoadingCompletados(true);
@@ -169,7 +177,7 @@ export default function CronogramaPage() {
         setLoadingCompletados(false);
       }
     })();
-  }, []);
+  }, [router]);
 
   const handleAbrirModal = () => setModalOpen(true);
 

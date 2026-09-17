@@ -14,6 +14,8 @@ import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeade
 import { CampoInformesTabs } from '@/components/campo/CampoInformesTabs';
 import { CustomSelect } from '@/components/campo/CustomSelect';
 import { AgentPicker } from '@/components/campo/AgentPicker';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_MONITORISTA } from '@/modules/auth/monitorista-access';
 import { getAgentVisual } from '@/components/campo/agentIcons';
 import {
   buscarEquipoCacheado,
@@ -133,10 +135,15 @@ interface FichaCreada {
 function CampoPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // El monitorista no entra a Cronograma, así que no se le ofrece crear proyectos.
+  const { usuario } = useAuth();
+  const esMonitorista = usuario?.rol?.nombre === ROL_MONITORISTA;
   const [agentes, setAgentes] = useState<Agente[]>([]);
   const [tiposEquipo, setTiposEquipo] = useState<TipoEquipo[]>([]);
   const [tipoEquipoId, setTipoEquipoId] = useState('');
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  // true cuando ya respondió la API: evita mostrar "sin proyectos" mientras carga.
+  const [proyectosCargados, setProyectosCargados] = useState(false);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [apiOnline, setApiOnline] = useState(true);
   const [pendientesCount, setPendientesCount] = useState(0);
@@ -610,6 +617,7 @@ function CampoPageContent() {
       ]);
       setAgentes(filtrarAgentesSanMartin(a));
       setProyectos(p);
+      setProyectosCargados(true);
       setTiposEquipo(tipos);
       writeCatalogoCache(CACHE_KEYS.agentes, a);
       writeCatalogoCache(CACHE_KEYS.proyectos, p);
@@ -837,8 +845,32 @@ function CampoPageContent() {
                   value: p.id,
                   label: p.codigo ? `${p.codigo} - ${p.nombre}` : p.nombre,
                 }))}
+                // Guía al usuario: los proyectos se crean en Cronograma; `?nuevo=1`
+                // abre allí el formulario directamente.
+                action={
+                  esMonitorista
+                    ? undefined
+                    : {
+                        label: 'Crear nuevo proyecto…',
+                        textoVacio: 'Sin proyectos en este espacio',
+                        onSelect: () => router.push('/cronograma?nuevo=1'),
+                      }
+                }
               />
             </div>
+            {proyectosCargados && !proyectos.length && !esMonitorista && (
+              <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1.5">
+                Aún no hay proyectos en este espacio. Las fichas se registran por proyecto:{' '}
+                <button
+                  type="button"
+                  onClick={() => router.push('/cronograma?nuevo=1')}
+                  className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] underline-offset-2 hover:underline"
+                >
+                  crea uno en Cronograma
+                </button>{' '}
+                para empezar.
+              </p>
+            )}
           </div>
           {proyectoId && apiOnline ? (
             <div className="animate-fade-in">
