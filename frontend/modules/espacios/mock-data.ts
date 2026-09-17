@@ -16,7 +16,7 @@ export const ESPACIOS_SEED: Espacio[] = [
     ubicacion: 'Región Norte, Sector B',
     responsable: 'Elena Rostova',
     estado: 'activo',
-    modulos: ['cronograma', 'personal', 'equipos', 'comercial', 'emergencias', 'metas_monitoreo', 'asistencia', 'admin_cliente_sedes'],
+    modulos: ['cronograma', 'personal', 'equipos', 'comercial', 'emergencias', 'metas_monitoreo'],
     // Usuarios reales (tabla `usuarios`/`roles`): ver `usuarios-api.ts`.
     // Este seed ya no se usa para san-martin (fetchUsuariosEspacio delega al backend).
     usuarios: [],

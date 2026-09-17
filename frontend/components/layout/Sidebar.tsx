@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  IconBuilding,
   IconCalendar,
   IconChevronDown,
   IconChevronLeft,
@@ -15,7 +14,6 @@ import {
   IconUsers,
   IconTarget,
   IconAlertTriangle,
-  IconClock,
   IconBriefcase,
   IconUserCog,
 } from '@tabler/icons-react';
@@ -123,14 +121,6 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Gestión',
     items: [
       {
-        icon: <IconClock size={17} />,
-        label: 'Asistencia',
-        subItems: [
-          { label: 'Solicitudes de Ausencia', href: '/ausencias/solicitudes', badgeKey: 'solicitudes' },
-          { label: 'Horas extra', href: '/horas-extra' },
-        ],
-      },
-      {
         icon: <IconClipboardList size={17} />,
         label: 'Campo',
         subItems: [
@@ -138,7 +128,6 @@ const NAV_SECTIONS: NavSection[] = [
           { label: 'Mi firma', href: '/mi-firma' },
         ],
       },
-      { icon: <IconBuilding size={17} />, label: 'Admin Clientes/Sedes', href: '/admin/clientes-sedes' },
       {
         icon: <IconUserCog size={17} />,
         label: 'Administrar monitoristas',

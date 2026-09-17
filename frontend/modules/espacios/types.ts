@@ -17,9 +17,7 @@ export type ModuloEspacioId =
   | 'equipos'
   | 'comercial'
   | 'emergencias'
-  | 'metas_monitoreo'
-  | 'asistencia'
-  | 'admin_cliente_sedes';
+  | 'metas_monitoreo';
 
 export interface ModuloEspacio {
   id: ModuloEspacioId;

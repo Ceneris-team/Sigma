@@ -2,7 +2,7 @@
 // Implementación mock (localStorage) con la misma firma que tendría un
 // cliente HTTP real, para que conectar el backend después sea un cambio
 // acotado a este archivo.
-import { colorParaIndice } from './constants';
+import { MODULOS_DISPONIBLES, colorParaIndice } from './constants';
 import { ESPACIOS_SEED } from './mock-data';
 import {
   ESPACIO_A_PROGRAMA_CODIGO,
@@ -150,9 +150,13 @@ function programaUsuariosDe(espacioId: string): string | null {
  */
 function conPortadaDelSeed(espacios: Espacio[]): Espacio[] {
   return espacios.map((e) => {
-    if (e.imagenUrl) return e;
-    const seed = ESPACIOS_SEED.find((s) => s.id === e.id);
-    return seed?.imagenUrl ? { ...e, imagenUrl: seed.imagenUrl } : e;
+    // Módulos retirados del catálogo (p. ej. 'asistencia', 'admin_cliente_sedes')
+    // pueden seguir en stores viejos: se descartan al leer.
+    const modulos = e.modulos.filter((m) => MODULOS_DISPONIBLES.some((d) => d.id === m));
+    const base = modulos.length === e.modulos.length ? e : { ...e, modulos };
+    if (base.imagenUrl) return base;
+    const seed = ESPACIOS_SEED.find((s) => s.id === base.id);
+    return seed?.imagenUrl ? { ...base, imagenUrl: seed.imagenUrl } : base;
   });
 }
 

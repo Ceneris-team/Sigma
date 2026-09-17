@@ -17,8 +17,6 @@ export const MODULOS_DISPONIBLES: ModuloEspacio[] = [
   { id: 'comercial', etiqueta: 'Comercial', icono: 'storefront' },
   { id: 'emergencias', etiqueta: 'Emergencias', icono: 'emergency' },
   { id: 'metas_monitoreo', etiqueta: 'Metas de monitoreo', icono: 'track_changes' },
-  { id: 'asistencia', etiqueta: 'Asistencia', icono: 'how_to_reg' },
-  { id: 'admin_cliente_sedes', etiqueta: 'Admin Cliente / Sedes', icono: 'business' },
 ];
 
 export const MODULO_LABEL: Record<ModuloEspacioId, string> = Object.fromEntries(
