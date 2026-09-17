@@ -29,7 +29,11 @@ function extraerToken(req: Request): string | null {
  * @Public, que son la mayoría del backend.
  *
  * Prioridad: programa del JWT > header `X-Programa` > null (compartido).
+ * Excepción: el rol `owner` cambia de espacio desde el selector, así que para
+ * él manda el header aunque su usuario tenga `programa_id` (el owner real
+ * está adscrito a SM); sin header, cae a su programa propio.
  */
+const ROL_OWNER = 'owner';
 @Injectable()
 export class ProgramaContextoMiddleware implements NestMiddleware {
   constructor(
@@ -50,12 +54,21 @@ export class ProgramaContextoMiddleware implements NestMiddleware {
   }
 
   private async resolver(req: Request): Promise<ProgramaContexto | null> {
+    const header = req.headers[HEADER_PROGRAMA];
+    const codigo = Array.isArray(header) ? header[0] : header;
+    const porHeader = () => this.contexto.porCodigoPrograma(codigo ?? null);
+
     const token = extraerToken(req);
     if (token) {
       try {
         const payload = this.jwtService.verify<JwtPayload>(token, {
           secret: this.configService.get<string>('JWT_SECRET'),
         });
+        const esOwner = payload.rolNombre === ROL_OWNER;
+        if (esOwner) {
+          const elegido = await porHeader();
+          if (elegido) return elegido;
+        }
         if (payload.programaId) {
           const propio = await this.contexto.porProgramaId(payload.programaId);
           if (propio) return propio;
@@ -65,8 +78,6 @@ export class ProgramaContextoMiddleware implements NestMiddleware {
       }
     }
 
-    const header = req.headers[HEADER_PROGRAMA];
-    const codigo = Array.isArray(header) ? header[0] : header;
-    return this.contexto.porCodigoPrograma(codigo ?? null);
+    return porHeader();
   }
 }

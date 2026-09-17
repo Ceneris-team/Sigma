@@ -1,5 +1,6 @@
 import { precachearFirmasMonitoristas } from './firmas-predefinidas';
 import { nuevoId } from '@/lib/uuid';
+import { getProgramaActivo } from '@/lib/programa-activo';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -319,8 +320,40 @@ async function precargarCatalogoTarmaFireAndForget(proyectoId: string): Promise<
   }
 }
 
-export function getFichasPendientes(): Record<string, unknown>[] {
+/** Espacio (programa) al que pertenece una ficha guardada offline. Se anota en
+ *  `_sync` al guardarla; las fichas anteriores a este campo no lo traen y se
+ *  consideran de la plataforma compartida (SM/CV), nunca de un demo. */
+type EspacioFichaOffline = { programa: string | null; programaEsDemo: boolean };
+
+function espacioActivoOffline(): EspacioFichaOffline {
+  const activo = getProgramaActivo();
+  return { programa: activo?.codigo ?? null, programaEsDemo: activo?.esDemo ?? false };
+}
+
+function espacioDeFicha(ficha: Record<string, unknown>): EspacioFichaOffline {
+  const sync = ficha._sync as Partial<EspacioFichaOffline> | undefined;
+  return { programa: sync?.programa ?? null, programaEsDemo: sync?.programaEsDemo ?? false };
+}
+
+/** El almacén offline es por dispositivo, pero cada espacio solo ve lo suyo:
+ *  un demo, únicamente las fichas guardadas dentro de ese demo; SM/CV (o sin
+ *  espacio activo), todo lo que no sea de un demo. */
+function esDelEspacioActivo(ficha: Record<string, unknown>): boolean {
+  const activo = espacioActivoOffline();
+  const propio = espacioDeFicha(ficha);
+  if (activo.programaEsDemo) return propio.programa === activo.programa;
+  return !propio.programaEsDemo;
+}
+
+/** TODAS las fichas pendientes del dispositivo, de todos los espacios. Solo
+ *  para escribir de vuelta al almacén sin perder las de otros espacios. */
+function leerPendientesTodas(): Record<string, unknown>[] {
   return readJson<Record<string, unknown>[]>(CACHE_KEYS.pendientes) ?? [];
+}
+
+/** Fichas pendientes del espacio activo (ver `esDelEspacioActivo`). */
+export function getFichasPendientes(): Record<string, unknown>[] {
+  return leerPendientesTodas().filter(esDelEspacioActivo);
 }
 
 /**
@@ -365,7 +398,7 @@ export function prepararFichasParaSync(
  *  (p. ej. cuota de almacenamiento excedida por firmas/fotos en base64), para
  *  que el caller pueda avisar al usuario en vez de asumir que se guardó. */
 export function guardarFichaPendiente(ficha: Record<string, unknown>): boolean {
-  const pendientes = getFichasPendientes();
+  const pendientes = leerPendientesTodas();
   pendientes.push(ficha);
   return writeJson(CACHE_KEYS.pendientes, pendientes);
 }
@@ -483,6 +516,8 @@ export function construirFichaOfflinePendiente(
 
   ficha._sync = {
     id: nuevoId(),
+    // Espacio en el que se guardó: un demo solo ve sus propias fichas offline.
+    ...espacioActivoOffline(),
     endpoint: endpoint ?? null,
     tipoAgente: endpoint ? ETIQUETA_POR_ENDPOINT[endpoint] ?? 'Ficha de campo' : 'Ficha de campo',
     resumen: resumenDeFicha(ficha),
@@ -635,8 +670,8 @@ export function buscarFichaPendientePorId(id: string): Record<string, unknown> |
 /** Aplica cambios a los campos de una ficha aún guardada solo en localStorage
  *  (revisión/edición antes de sincronizar). No toca `_sync` ni `pendienteOffline`. */
 export function actualizarFichaPendiente(id: string, cambios: Record<string, unknown>): boolean {
-  const pendientes = getFichasPendientes();
-  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  const pendientes = leerPendientesTodas();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id && esDelEspacioActivo(f));
   if (idx === -1) return false;
   pendientes[idx] = { ...pendientes[idx], ...cambios };
   return writeJson(CACHE_KEYS.pendientes, pendientes);
@@ -646,8 +681,8 @@ export function actualizarFichaPendiente(id: string, cambios: Record<string, unk
  *  intentar sincronizarla). Se usa cuando el usuario decide descartarla desde
  *  "Pendientes de sincronizar". Devuelve `false` si no se encontró. */
 export function eliminarFichaPendientePorId(id: string): boolean {
-  const pendientes = getFichasPendientes();
-  const restantes = pendientes.filter((f) => idSyncDe(f) !== id);
+  const pendientes = leerPendientesTodas();
+  const restantes = pendientes.filter((f) => idSyncDe(f) !== id || !esDelEspacioActivo(f));
   if (restantes.length === pendientes.length) return false;
   return writeJson(CACHE_KEYS.pendientes, restantes);
 }
@@ -661,8 +696,8 @@ export function eliminarFichaPendientePorId(id: string): boolean {
 export async function sincronizarFichaPendientePorId(
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const pendientes = getFichasPendientes();
-  const idx = pendientes.findIndex((f) => idSyncDe(f) === id);
+  const pendientes = leerPendientesTodas();
+  const idx = pendientes.findIndex((f) => idSyncDe(f) === id && esDelEspacioActivo(f));
   if (idx === -1) return { ok: false, error: 'Esta ficha ya no está pendiente en este dispositivo.' };
   const ficha = pendientes[idx];
 
@@ -704,7 +739,10 @@ export async function sincronizarFichaPendientePorId(
  */
 export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: number; fallidas: number }> {
   if (sincronizandoEnCurso) return { sincronizadas: 0, fallidas: 0 };
-  const pendientes = getFichasPendientes();
+  // Solo se sincroniza lo del espacio activo; lo de otros espacios se conserva
+  // tal cual en el almacén.
+  const todas = leerPendientesTodas();
+  const pendientes = todas.filter(esDelEspacioActivo);
   if (!pendientes.length) return { sincronizadas: 0, fallidas: 0 };
 
   const ok = await pingApi();
@@ -712,7 +750,8 @@ export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: nu
 
   sincronizandoEnCurso = true;
   let sincronizadas = 0;
-  const restantes: Record<string, unknown>[] = [];
+  const otrosEspacios = todas.filter((f) => !esDelEspacioActivo(f));
+  const restantes: Record<string, unknown>[] = [...otrosEspacios];
   const genericas: Record<string, unknown>[] = [];
 
   try {
@@ -750,13 +789,14 @@ export async function sincronizarFichasPendientes(): Promise<{ sincronizadas: nu
     sincronizandoEnCurso = false;
   }
 
+  const fallidas = restantes.length - otrosEspacios.length;
   if (sincronizadas > 0 && typeof window !== 'undefined') {
     window.dispatchEvent(
-      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas: restantes.length } }),
+      new CustomEvent(EVENTO_FICHAS_SINCRONIZADAS, { detail: { sincronizadas, fallidas } }),
     );
   }
 
-  return { sincronizadas, fallidas: restantes.length };
+  return { sincronizadas, fallidas };
 }
 
 /**

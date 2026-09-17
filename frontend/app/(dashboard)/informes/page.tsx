@@ -65,6 +65,13 @@ export default function InformesPage() {
           setProyectoId(pidUrl);
         } else if (lista.length > 0) {
           setProyectoId(lista[0].id);
+        } else {
+          // Espacio sin proyectos (p. ej. un demo recién creado): se muestra
+          // igualmente el catálogo de agentes del espacio, con cero fichas.
+          return informesService.listarAgentesCatalogo().then((data) => {
+            setAgentes(data.agentes);
+            setTotalesEstados(data.totalesEstados ?? CONTEO_ESTADOS_VACIO);
+          });
         }
       })
       .catch((e) => setError(getErrorMessage(e)))
@@ -287,8 +294,20 @@ export default function InformesPage() {
           </div>
         )}
 
+        {/* Sin proyectos en este espacio (p. ej. un demo recién creado): se
+            lista igual el catálogo de agentes, sin fichas ni informes. */}
+        {!loadingProyectos && proyectos.length === 0 && (
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-gray-200 dark:border-white/[0.1] bg-white dark:bg-[#0e1c2f] px-4 py-2.5 text-[12px] text-gray-500 dark:text-[#5a7a95]">
+            <IconBuildingFactory2 size={15} stroke={1.8} className="shrink-0 text-gray-400 dark:text-[#3d5a72]" />
+            <span>
+              Este espacio aún no tiene proyectos en ejecución. Las fichas e informes se registran por
+              proyecto: crea un subproyecto desde Cronograma para empezar a llenar estos agentes.
+            </span>
+          </div>
+        )}
+
         {/* Loading */}
-        {loading && (
+        {(loading || loadingProyectos) && (
           <div className="flex items-center justify-center gap-2 py-16 text-gray-400 dark:text-[#3d5a72] text-[13px]">
             <IconLoader2 size={18} className="animate-spin" />
             Cargando agentes...
@@ -296,7 +315,7 @@ export default function InformesPage() {
         )}
 
         {/* Fichas de campo por agente de higiene — barra de resumen + grid + drill-down */}
-        {!loading && proyectoId && (
+        {!loading && !loadingProyectos && (proyectoId || proyectos.length === 0) && (
           <AgentesFichasPanel
             proyectoId={proyectoId}
             agentes={agentes}

@@ -12,6 +12,7 @@ import {
 } from '../../db/schema/proyectos';
 import { fichasMonitoreo, fichaFirmas } from '../../db/schema/monitoreo';
 import { DB } from '../../db/tokens';
+import { filtroPrograma } from '../../common/programa-contexto';
 
 export type EstadoAvanceMonitorista = 'en_progreso' | 'retrasado' | 'completado';
 
@@ -92,7 +93,8 @@ export class ReportesCampoService {
       .from(proyectos)
       .innerJoin(clientes, eq(proyectos.clienteId, clientes.id))
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(inArray(proyectos.estado, [...ESTADOS_EJECUCION]))
+      // Isla por programa: un demo no lista los proyectos de SM/CV ni al revés.
+      .where(and(inArray(proyectos.estado, [...ESTADOS_EJECUCION]), filtroPrograma(proyectos.programaId)))
       .orderBy(proyectos.fechaInicio);
 
     return rows;

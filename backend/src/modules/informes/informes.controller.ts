@@ -33,6 +33,14 @@ export class InformesController {
     return this.informesService.listarPorProyecto(proyectoId);
   }
 
+  /* ── CATÁLOGO de agentes del espacio (sin proyecto, cero fichas) ────── */
+
+  @Get('agentes')
+  @UseGuards(JwtAuthGuard)
+  async listarAgentesCatalogo() {
+    return this.informesService.listarAgentesCatalogo();
+  }
+
   /* ── LISTAR agentes con fichas por proyecto ─────────────────────────── */
 
   @Get('proyecto/:proyectoId/agentes')

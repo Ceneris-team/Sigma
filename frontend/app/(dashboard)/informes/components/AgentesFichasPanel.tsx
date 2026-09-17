@@ -432,7 +432,10 @@ export function AgentesFichasPanel({
     agenteSel.agente.nombre,
     agentes.findIndex((a) => a.agente.id === agenteSel.agente.id),
   );
+  // Sin proyecto (espacio sin subproyectos aún) se muestra el catálogo de
+  // agentes, pero no hay informe que generar, previsualizar ni aprobar.
   const isBusy =
+    !proyectoId ||
     generando[agenteSel.agente.id] ||
     previsualizando[agenteSel.agente.id] ||
     descargando[agenteSel.agente.id] ||

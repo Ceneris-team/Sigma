@@ -52,6 +52,16 @@ export const informesService = {
     }
   },
 
+  /* ── Catálogo de agentes del espacio, sin proyecto (cero fichas) ──── */
+  listarAgentesCatalogo: async (): Promise<Pick<AgentesResponse, 'agentes' | 'totalesEstados'>> => {
+    try {
+      const res: AgentesResponse = await apiFetch('/informes/agentes');
+      return { ...res, agentes: soloAgentesSanMartin(res.agentes, (a) => a.agente.nombre) };
+    } catch (e) {
+      throw toError(e);
+    }
+  },
+
   /* ── Listar agentes con fichas por proyecto ───────────────────────── */
   listarAgentesConFichas: async (proyectoId: string): Promise<AgentesResponse> => {
     try {
