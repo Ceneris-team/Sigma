@@ -429,6 +429,8 @@ export const gasImportaciones = pgTable("gas_importaciones", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	programaId: uuid("programa_id").notNull(),
 	nombreArchivo: varchar("nombre_archivo", { length: 300 }).notNull(),
+	/** 'blackline' (Excel) | 'crowcon' (CSV). */
+	origen: varchar({ length: 20 }).default('blackline').notNull(),
 	filasTotal: integer("filas_total").default(0).notNull(),
 	filasImportadas: integer("filas_importadas").default(0).notNull(),
 	filasDuplicadas: integer("filas_duplicadas").default(0).notNull(),
@@ -449,6 +451,7 @@ export const gasLecturas = pgTable("gas_lecturas", {
 	importacionId: uuid("importacion_id").notNull(),
 	gas: varchar({ length: 20 }).notNull(),
 	equipo: varchar({ length: 60 }).notNull(),
+	origen: varchar({ length: 20 }).default('blackline').notNull(),
 	usuario: varchar({ length: 200 }),
 	organizacion: varchar({ length: 200 }),
 	grupo: varchar({ length: 200 }),

@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api';
+import { apiFetch } from "@/lib/api";
 
 // Espejo de `backend/src/modules/monitoreo/analisis-datos.service.ts`.
 // Todas las fechas son wall-clock del detector (`YYYY-MM-DDTHH:mm:ss`, sin zona).
@@ -14,9 +14,13 @@ export interface Umbral {
   umbralCambio: number;
 }
 
+/** De qué detector viene el export. */
+export type OrigenLecturas = "blackline" | "crowcon";
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
+  origen: OrigenLecturas;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -28,6 +32,7 @@ export interface Importacion {
 
 export interface SerieDisponible {
   equipo: string;
+  origen: OrigenLecturas;
   usuario: string | null;
   gas: string;
   unidad: string;
@@ -63,8 +68,18 @@ export interface HoraAgregada {
 export interface Exposicion {
   pico: { valor: number; hora: string } | null;
   minimo: { valor: number; hora: string } | null;
-  stel: { valor: number; inicio: string; coberturaMin: number; confiable: boolean } | null;
-  twa: { valor: number; fecha: string; coberturaMin: number; confiable: boolean } | null;
+  stel: {
+    valor: number;
+    inicio: string;
+    coberturaMin: number;
+    confiable: boolean;
+  } | null;
+  twa: {
+    valor: number;
+    fecha: string;
+    coberturaMin: number;
+    confiable: boolean;
+  } | null;
   aplicaExposicion: boolean;
   lecturas: number;
   negativas: number;
@@ -74,10 +89,11 @@ export interface Exposicion {
 
 export interface Serie {
   equipo: string;
+  origen: OrigenLecturas;
   gas: string;
   unidad: string;
   umbral: Umbral;
-  /** Intervalo de reporte del detector Blackline (min). */
+  /** Malla de análisis (min): 5 para cualquier origen. */
   cadenciaMin: number;
   puntosPorHora: number;
   horas: HoraAgregada[];
@@ -95,9 +111,9 @@ export interface ParamsSerie {
   hasta?: string;
 }
 
-export type GuardarUmbralInput = Omit<Umbral, 'gas' | 'unidad'>;
+export type GuardarUmbralInput = Omit<Umbral, "gas" | "unidad">;
 
-const BASE = '/monitoreo/analisis-datos';
+const BASE = "/monitoreo/analisis-datos";
 
 export function obtenerResumen(): Promise<Resumen> {
   return apiFetch<Resumen>(`${BASE}/resumen`);
@@ -105,21 +121,33 @@ export function obtenerResumen(): Promise<Resumen> {
 
 export function obtenerSerie(params: ParamsSerie): Promise<Serie> {
   const q = new URLSearchParams({ equipo: params.equipo, gas: params.gas });
-  if (params.desde) q.set('desde', params.desde);
-  if (params.hasta) q.set('hasta', params.hasta);
+  if (params.desde) q.set("desde", params.desde);
+  if (params.hasta) q.set("hasta", params.hasta);
   return apiFetch<Serie>(`${BASE}/serie?${q.toString()}`);
 }
 
-export function importarExcel(archivo: File): Promise<{ importacion: Importacion; series: SerieDisponible[] }> {
+export function importarExcel(
+  archivo: File,
+): Promise<{ importacion: Importacion; series: SerieDisponible[] }> {
   const fd = new FormData();
-  fd.append('archivo', archivo);
-  return apiFetch(`${BASE}/importar`, { method: 'POST', body: fd, isFormData: true });
+  fd.append("archivo", archivo);
+  return apiFetch(`${BASE}/importar`, {
+    method: "POST",
+    body: fd,
+    isFormData: true,
+  });
 }
 
 export function eliminarImportacion(id: string): Promise<void> {
-  return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: 'DELETE' });
+  return apiFetch<void>(`${BASE}/importaciones/${id}`, { method: "DELETE" });
 }
 
-export function guardarUmbral(gas: string, input: GuardarUmbralInput): Promise<Umbral> {
-  return apiFetch<Umbral>(`${BASE}/umbrales/${encodeURIComponent(gas)}`, { method: 'PUT', body: input });
+export function guardarUmbral(
+  gas: string,
+  input: GuardarUmbralInput,
+): Promise<Umbral> {
+  return apiFetch<Umbral>(`${BASE}/umbrales/${encodeURIComponent(gas)}`, {
+    method: "PUT",
+    body: input,
+  });
 }

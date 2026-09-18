@@ -12,12 +12,17 @@ import { cellText, normalizarTexto } from '../../common/excel/excel-parsing.util
 
 /**
  * Módulo "Análisis de datos" (Cerro Verde): seguimiento en el tiempo de las
- * lecturas de detectores de gases (export Excel de Blackline).
+ * lecturas de detectores de gases. Dos orígenes:
+ * - Blackline: Excel largo (una fila por lectura: Sensor Type / Date/Time /
+ *   Device ID / Sensor Reading / Units), una lectura cada 5 min.
+ * - Crowcon: CSV ancho (Time + una columna por gas "O2 (%vol)", "PID (ppm)"),
+ *   una lectura por minuto, sin identificador de equipo (se usa el nombre del
+ *   archivo).
  *
- * El detector Blackline reporta cada 5 minutos, así que la serie se lleva a
- * esa malla fija (12 intervalos por hora): cada intervalo vale el promedio de
- * las lecturas crudas que caen en él (normalmente una) y un intervalo sin
- * lectura es un corte. Sobre esos intervalos se calculan la hora (promedio de
+ * La serie se lleva siempre a la malla fija de 5 minutos (12 intervalos por
+ * hora): cada intervalo vale el promedio de las lecturas crudas que caen en
+ * él (una en Blackline, hasta cinco en Crowcon) y un intervalo sin lectura es
+ * un corte. Sobre esos intervalos se calculan la hora (promedio de
  * sus 12 puntos, mín/máx, cobertura = intervalos con dato × 5 min), el STEL
  * (3 intervalos) y el TWA (día). Todo se resuelve en PostgreSQL con funciones
  * de ventana; el navegador solo dibuja. Ver drizzle/0074_gas_lecturas.sql.
@@ -38,9 +43,13 @@ export interface Umbral {
   umbralCambio: number;
 }
 
+/** De qué detector viene el export. */
+export type OrigenLecturas = 'blackline' | 'crowcon';
+
 export interface Importacion {
   id: string;
   nombreArchivo: string;
+  origen: OrigenLecturas;
   filasTotal: number;
   filasImportadas: number;
   filasDuplicadas: number;
@@ -53,6 +62,7 @@ export interface Importacion {
 /** Una combinación equipo + gas con datos. */
 export interface SerieDisponible {
   equipo: string;
+  origen: OrigenLecturas;
   usuario: string | null;
   gas: string;
   unidad: string;
@@ -107,6 +117,7 @@ export interface Exposicion {
 
 export interface Serie {
   equipo: string;
+  origen: OrigenLecturas;
   gas: string;
   unidad: string;
   umbral: Umbral;
@@ -177,6 +188,7 @@ const UMBRALES_REFERENCIA: Record<string, Omit<Umbral, 'gas' | 'unidad'>> = {
 interface FilaLectura {
   gas: string;
   equipo: string;
+  origen: OrigenLecturas;
   usuario: string | null;
   organizacion: string | null;
   grupo: string | null;
@@ -218,6 +230,55 @@ function parseFechaLocal(v: unknown): string | null {
   if (ampm === 'PM' && h < 12) h += 12;
   if (ampm === 'AM' && h === 12) h = 0;
   return `${m[1]}-${m[2]}-${m[3]}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
+}
+
+const MESES: Record<string, number> = {
+  ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8,
+  sep: 9, set: 9, sept: 9, oct: 10, nov: 11, dic: 12, dec: 12,
+};
+
+/**
+ * Fecha del CSV de Crowcon: "20/feb./2026 14:45:06" (mes abreviado en español
+ * o inglés, con o sin punto) o "20/02/2026 14:45:06". Como respaldo acepta
+ * el formato ISO de Blackline.
+ */
+function parseFechaCrowcon(texto: string): string | null {
+  const t = texto.trim();
+  const m = t.match(/^(\d{1,2})[/.-]([A-Za-zÀ-ÿ]+\.?|\d{1,2})[/.-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/);
+  if (!m) return parseFechaLocal(t);
+  const mesTexto = m[2].replace('.', '');
+  const mes = /^\d+$/.test(mesTexto) ? Number(mesTexto) : MESES[normalizarTexto(mesTexto).slice(0, 4)] ?? MESES[normalizarTexto(mesTexto).slice(0, 3)];
+  if (!mes || mes < 1 || mes > 12) return null;
+  let h = Number(m[4]);
+  const ampm = m[7]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  const dia = Number(m[1]);
+  if (dia < 1 || dia > 31 || h > 23) return null;
+  return `${m[3]}-${pad2(mes)}-${pad2(dia)}T${pad2(h)}:${m[5]}:${m[6] ?? '00'}`;
+}
+
+/** Una línea CSV → celdas (comillas dobles con "" escapadas). */
+function partirCsv(linea: string): string[] {
+  const celdas: string[] = [];
+  let actual = '';
+  let enComillas = false;
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (enComillas) {
+      if (c === '"' && linea[i + 1] === '"') {
+        actual += '"';
+        i++;
+      } else if (c === '"') enComillas = false;
+      else actual += c;
+    } else if (c === '"') enComillas = true;
+    else if (c === ',' || c === ';') {
+      celdas.push(actual);
+      actual = '';
+    } else actual += c;
+  }
+  celdas.push(actual);
+  return celdas.map((x) => x.trim());
 }
 
 function parseNumero(v: unknown): number | null {
@@ -274,6 +335,7 @@ function mapImportacion(i: typeof gasImportaciones.$inferSelect): Importacion {
   return {
     id: i.id,
     nombreArchivo: i.nombreArchivo,
+    origen: i.origen === 'crowcon' ? 'crowcon' : 'blackline',
     filasTotal: i.filasTotal,
     filasImportadas: i.filasImportadas,
     filasDuplicadas: i.filasDuplicadas,
@@ -325,6 +387,7 @@ export class AnalisisDatosService {
   private async seriesDisponibles(programaId: string): Promise<SerieDisponible[]> {
     const filas = await this.db.execute<{
       equipo: string;
+      origen: OrigenLecturas;
       usuario: string | null;
       gas: string;
       unidad: string;
@@ -334,6 +397,7 @@ export class AnalisisDatosService {
       negativas: number;
     }>(sql`
       SELECT equipo, gas,
+             MODE() WITHIN GROUP (ORDER BY origen) AS origen,
              MODE() WITHIN GROUP (ORDER BY unidad) AS unidad,
              MODE() WITHIN GROUP (ORDER BY usuario) AS usuario,
              COUNT(*)::int AS lecturas,
@@ -347,6 +411,7 @@ export class AnalisisDatosService {
     `);
     return filas.map((f) => ({
       equipo: f.equipo,
+      origen: f.origen,
       usuario: f.usuario,
       gas: f.gas,
       unidad: f.unidad,
@@ -361,10 +426,14 @@ export class AnalisisDatosService {
 
   async importar(buffer: Buffer, nombreArchivo: string, usuarioId: string | null): Promise<ResultadoImportacion> {
     const programaId = await this.programaId();
-    const { filas, total, omitidas } = await this.parsearExcel(buffer);
+    const esCsv = /\.csv$/i.test(nombreArchivo);
+    const origen: OrigenLecturas = esCsv ? 'crowcon' : 'blackline';
+    const { filas, total, omitidas } = esCsv ? this.parsearCsvCrowcon(buffer, nombreArchivo) : await this.parsearExcel(buffer);
     if (filas.length === 0) {
       throw new BadRequestException(
-        'El archivo no tiene lecturas reconocibles. Se esperan las columnas del export de Blackline: "Sensor Type", "Date/Time", "Device ID", "Sensor Reading" y "Units".',
+        esCsv
+          ? 'El CSV no tiene lecturas reconocibles. Se espera el export de Crowcon: columna "Time" y una columna por gas, p. ej. "O2 (%vol)".'
+          : 'El archivo no tiene lecturas reconocibles. Se esperan las columnas del export de Blackline: "Sensor Type", "Date/Time", "Device ID", "Sensor Reading" y "Units".',
       );
     }
 
@@ -376,6 +445,7 @@ export class AnalisisDatosService {
         .values({
           programaId,
           nombreArchivo: nombreArchivo.slice(0, 300),
+          origen,
           filasTotal: total,
           filasOmitidas: omitidas,
           desde: fechas[0],
@@ -391,6 +461,7 @@ export class AnalisisDatosService {
           importacionId: imp.id,
           gas: f.gas,
           equipo: f.equipo,
+          origen: f.origen,
           usuario: f.usuario,
           organizacion: f.organizacion,
           grupo: f.grupo,
@@ -515,6 +586,7 @@ export class AnalisisDatosService {
       filas.push({
         gas,
         equipo,
+        origen: 'blackline',
         usuario,
         organizacion: textoONull(celda(row, cOrg), 200),
         grupo: textoONull(celda(row, cGrupo), 200),
@@ -529,6 +601,79 @@ export class AnalisisDatosService {
         latitud,
         hash,
       });
+    }
+    return { filas, total: datos.length, omitidas };
+  }
+
+  /**
+   * CSV de Crowcon: formato ancho. Primera fila "Time,<gas (unidad)>,…"; cada
+   * fila siguiente es una lectura por minuto de todos los gases a la vez. No
+   * trae identificador de equipo, así que el equipo es el nombre del archivo.
+   */
+  private parsearCsvCrowcon(buffer: Buffer, nombreArchivo: string): { filas: FilaLectura[]; total: number; omitidas: number } {
+    const texto = buffer.toString('utf8').replace(/^\uFEFF/, '');
+    const lineas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
+    if (lineas.length === 0) return { filas: [], total: 0, omitidas: 0 };
+
+    // Encabezado: "Time" y columnas "GAS (unidad)".
+    let idxEncabezado = -1;
+    let cFecha = -1;
+    let gases: Array<{ col: number; gas: string; unidad: string }> = [];
+    for (let i = 0; i < Math.min(lineas.length, 20); i++) {
+      const celdas = partirCsv(lineas[i]);
+      const iTime = celdas.findIndex((c) => ['time', 'date/time', 'fecha', 'fecha/hora', 'datetime'].includes(normalizarTexto(c)));
+      if (iTime < 0) continue;
+      const candidatos = celdas
+        .map((c, col) => ({ col, m: c.match(/^\s*([A-Za-z0-9]+)\s*\((.+?)\)\s*$/) }))
+        .filter((x): x is { col: number; m: RegExpMatchArray } => x.m !== null && x.col !== iTime)
+        .map((x) => ({ col: x.col, gas: x.m[1].toUpperCase().slice(0, 20), unidad: x.m[2].trim().slice(0, 20) }));
+      if (candidatos.length === 0) continue;
+      idxEncabezado = i;
+      cFecha = iTime;
+      gases = candidatos;
+      break;
+    }
+    if (idxEncabezado < 0) return { filas: [], total: lineas.length, omitidas: lineas.length };
+
+    const equipo = `Crowcon · ${nombreArchivo.replace(/\.csv$/i, '').trim()}`.slice(0, 60);
+    const filas: FilaLectura[] = [];
+    let omitidas = 0;
+    const datos = lineas.slice(idxEncabezado + 1);
+    for (const linea of datos) {
+      const celdas = partirCsv(linea);
+      const fechaLocal = parseFechaCrowcon(celdas[cFecha] ?? '');
+      if (!fechaLocal) {
+        omitidas += 1;
+        continue;
+      }
+      let alguna = false;
+      for (const g of gases) {
+        const valor = parseNumero(celdas[g.col]);
+        if (valor === null) continue;
+        alguna = true;
+        const hash = createHash('sha1')
+          .update([g.gas, equipo, fechaLocal, valor, g.unidad, '', '', ''].join('|'))
+          .digest('hex');
+        filas.push({
+          gas: g.gas,
+          equipo,
+          origen: 'crowcon',
+          usuario: null,
+          organizacion: null,
+          grupo: null,
+          zona: null,
+          fechaLocal,
+          zonaHoraria: null,
+          modo: null,
+          bomba: null,
+          valor,
+          unidad: g.unidad,
+          longitud: null,
+          latitud: null,
+          hash,
+        });
+      }
+      if (!alguna) omitidas += 1;
     }
     return { filas, total: datos.length, omitidas };
   }
@@ -796,8 +941,13 @@ export class AnalisisDatosService {
       ORDER BY t
     `);
 
+    const [origenFila] = await this.db.execute<{ origen: OrigenLecturas | null }>(sql`
+      SELECT MODE() WITHIN GROUP (ORDER BY origen) AS origen FROM gas_lecturas WHERE ${filtro}
+    `);
+
     return {
       equipo,
+      origen: origenFila?.origen ?? 'blackline',
       gas,
       unidad: umbral.unidad,
       umbral,

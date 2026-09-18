@@ -26,6 +26,7 @@ import {
   type Serie,
   type SerieDisponible,
   type Umbral,
+  type OrigenLecturas,
 } from "@/modules/monitoreo/analisis-datos.api";
 import { useEsEntornoDemo } from "@/modules/espacios/useEntornoDemo";
 import { useTheme } from "@/modules/theme/ThemeContext";
@@ -84,6 +85,7 @@ const GAS_LABEL: Record<string, string> = {
   LEL: "LEL",
   CO2: "CO₂",
   NO2: "NO₂",
+  PID: "COV (PID)",
 };
 
 const inputCls =
@@ -98,6 +100,24 @@ const btnPrimario =
 function gasLabel(gas: string): string {
   return GAS_LABEL[gas] ?? gas;
 }
+
+const ORIGEN: Record<
+  OrigenLecturas,
+  { nombre: string; detalle: string; cadenciaMin: number }
+> = {
+  blackline: {
+    nombre: "Blackline",
+    detalle:
+      "Excel reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading. El detector reporta cada 5 min.",
+    cadenciaMin: 5,
+  },
+  crowcon: {
+    nombre: "Crowcon",
+    detalle:
+      'CSV reconocido por su columna Time y una columna por gas (p. ej. "O2 (%vol)"). El detector reporta cada minuto; se promedia en intervalos de 5 min.',
+    cadenciaMin: 1,
+  },
+};
 
 /** `YYYY-MM-DDTHH:mm:ss` (wall-clock) → Date en la zona del navegador, sin desplazar. */
 function aFecha(iso: string): Date {
@@ -154,24 +174,27 @@ function fmtBytesFilas(n: number): string {
 /** Máximos locales del máximo horario, para etiquetar los picos con su valor. */
 // ── Componentes de presentación ──────────────────────────────────────────────
 
-/** Insignia de origen: deja claro que la serie viene del export de Blackline. */
-function InsigniaBlackline({
+/** Insignia de origen: deja claro de qué detector viene la serie. */
+function InsigniaOrigen({
+  origen,
   cadenciaMin,
   puntosPorHora,
 }: {
+  origen: OrigenLecturas;
   cadenciaMin: number;
   puntosPorHora: number;
 }) {
+  const o = ORIGEN[origen];
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(255,225,108)]/60 bg-[rgb(255,225,108)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--lg-on-surface)]"
-      title="Export reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading."
+      title={o.detalle}
     >
       <span
         className="h-2 w-2 rounded-full bg-[rgb(255,225,108)]"
         aria-hidden
       />
-      Datos Blackline · malla de {cadenciaMin} min · {puntosPorHora} pts/h
+      Datos {o.nombre} · malla de {cadenciaMin} min · {puntosPorHora} pts/h
     </span>
   );
 }
@@ -381,8 +404,7 @@ function ClaveGrafico({
       ? [
           {
             muestra: <Muestra tipo="linea" color={c.promedio} />,
-            texto:
-              "Concentración por intervalo de 5 min (malla Blackline, 12 por hora)",
+            texto: "Concentración por intervalo de 5 min (12 por hora)",
           },
           {
             muestra: <Muestra tipo="pin" color={c.maximo} />,
@@ -638,7 +660,7 @@ function rotuloOrigen(
 ): Pick<EChartOption, "title"> {
   return {
     title: {
-      text: `Datos Blackline · malla de ${serie.cadenciaMin} min (${serie.puntosPorHora} pts/h)`,
+      text: `Datos ${ORIGEN[serie.origen].nombre} · malla de ${serie.cadenciaMin} min (${serie.puntosPorHora} pts/h)`,
       right: 24,
       top: 4,
       textStyle: { color: colores.eje, fontSize: 10, fontWeight: "bold" },
@@ -1534,7 +1556,7 @@ export default function AnalisisDatosPage() {
       <CvPanelHero
         icon={<IconChartHistogram size={28} />}
         titulo="Análisis de datos"
-        descripcion="Concentración de gases en el tiempo, a partir del export de los detectores Blackline: qué pasó hora a hora y cuándo se movió algo."
+        descripcion="Concentración de gases en el tiempo, a partir del export de los detectores Blackline (Excel) o Crowcon (CSV): qué pasó hora a hora y cuándo se movió algo."
         acciones={
           <button
             type="button"
@@ -1563,13 +1585,13 @@ export default function AnalisisDatosPage() {
 
       {/* Importación */}
       <Tarjeta
-        titulo="Importar export de Blackline"
+        titulo="Importar export de Blackline o Crowcon"
         extra={
           <div className="flex items-center gap-2">
             <input
               ref={inputArchivo}
               type="file"
-              accept=".xlsx"
+              accept=".xlsx,.csv"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -1584,17 +1606,18 @@ export default function AnalisisDatosPage() {
               style={{ background: "rgb(255, 225, 108)" }}
             >
               <IconUpload size={16} />
-              {importando ? "Importando…" : "Subir Excel (.xlsx)"}
+              {importando ? "Importando…" : "Subir Excel o CSV"}
             </button>
           </div>
         }
       >
         <p className="mb-3 text-[13px] text-[var(--lg-on-surface-variant)]">
-          Se leen las columnas{" "}
-          <span className="font-medium">
-            Sensor Type, Date/Time, Device ID, User, Sensor Reading, Units
-          </span>{" "}
-          y las coordenadas. Volver a subir el mismo archivo no duplica
+          <span className="font-medium">Blackline (.xlsx):</span> se leen las
+          columnas Sensor Type, Date/Time, Device ID, User, Sensor Reading,
+          Units y las coordenadas.{" "}
+          <span className="font-medium">Crowcon (.csv):</span> columna Time y
+          una columna por gas, p. ej. &quot;O2 (%vol)&quot;; el equipo toma el
+          nombre del archivo. Volver a subir el mismo archivo no duplica
           lecturas.
         </p>
         {mensajeImport && (
@@ -1619,6 +1642,9 @@ export default function AnalisisDatosPage() {
                 />
                 <span className="font-medium text-[var(--lg-on-surface)]">
                   {i.nombreArchivo}
+                </span>
+                <span className="rounded-full border border-[var(--lg-overlay-border)] px-2 py-0.5 text-[11px] text-[var(--lg-on-surface-variant)]">
+                  {ORIGEN[i.origen].nombre}
                 </span>
                 <span className="text-[var(--lg-on-surface-variant)]">
                   {fmtBytesFilas(i.filasImportadas)} lecturas
@@ -1648,7 +1674,9 @@ export default function AnalisisDatosPage() {
       </Tarjeta>
 
       {sinDatos && (
-        <CvVacio>Sube un export de Blackline para ver el análisis.</CvVacio>
+        <CvVacio>
+          Sube un export de Blackline o Crowcon para ver el análisis.
+        </CvVacio>
       )}
 
       {resumen && resumen.series.length > 0 && (
@@ -1713,13 +1741,15 @@ export default function AnalisisDatosPage() {
                 Origen
                 <div
                   className={`${inputCls} flex items-center gap-2 normal-case tracking-normal`}
-                  title="Export reconocido por sus columnas Sensor Type / Date/Time / Device ID / Sensor Reading. El detector reporta cada 5 min."
+                  title={ORIGEN[serieActual?.origen ?? "blackline"].detalle}
                 >
                   <span
                     className="h-2 w-2 rounded-full bg-[rgb(255,225,108)]"
                     aria-hidden
                   />
-                  Blackline · 5 min · 12 pts/h
+                  {ORIGEN[serieActual?.origen ?? "blackline"].nombre} · lectura
+                  cada {ORIGEN[serieActual?.origen ?? "blackline"].cadenciaMin}{" "}
+                  min · malla 5 min · 12 pts/h
                 </div>
               </div>
             </div>
@@ -1902,7 +1932,8 @@ export default function AnalisisDatosPage() {
               <Tarjeta
                 titulo={`${gasLabel(gas)} · equipo ${serie.equipo} · ${vista === "intervalos" ? `concentración cada ${serie.cadenciaMin} min` : "mínimo, promedio y máximo por hora"}`}
                 insignia={
-                  <InsigniaBlackline
+                  <InsigniaOrigen
+                    origen={serie.origen}
                     cadenciaMin={serie.cadenciaMin}
                     puntosPorHora={serie.puntosPorHora}
                   />

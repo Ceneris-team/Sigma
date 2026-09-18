@@ -64,8 +64,8 @@ export class AnalisisDatosController {
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_XLSX_BYTES } }))
   importar(@UploadedFile() archivo: Express.Multer.File | undefined, @CurrentUser() user: JwtPayload | undefined) {
     if (!archivo) throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
-    if (!/\.xlsx$/i.test(archivo.originalname)) {
-      throw new BadRequestException('Solo se aceptan archivos .xlsx exportados desde Blackline.');
+    if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
+      throw new BadRequestException('Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).');
     }
     return this.analisisDatosService.importar(archivo.buffer, archivo.originalname, user?.sub ?? null);
   }
